@@ -3,10 +3,15 @@ import { adminInk } from '@/shared/lib/admin/adminChartColors';
 import type { AdminSentence } from '../api/getAdminSentences';
 import type { DrawStats } from '../lib/drawStats';
 
+/** GA 최근 7일 뽑기 — admin-analytics 의 EventTotals 한 칸과 같은 모양(feature 끼리 import 하지 않으려고 따로 적는다) */
+type GaDraws = { count: number; users: number };
+
 type SentenceDrawStatsProps = {
   /** null = 조회 실패 */
   stats: DrawStats | null;
   sentences: AdminSentence[] | null;
+  /** GA daily_sentence_draw 최근 7일 — null 이면 GA 설정 없음·조회 실패 */
+  ga: GaDraws | null;
 };
 
 const Tile = ({
@@ -31,13 +36,40 @@ const Tile = ({
 );
 
 /**
+ * DB 숫자 아래 GA 한 줄 — 왜 두 숫자가 다른지 화면에서 바로 알 수 있게 (HJ, 2026-11-29).
+ *
+ * DB(sentence_draws)는 로그인한 회원 뽑기만 남는다 — 비회원은 브라우저 열쇠로 문장만 받아 가고 기록하지 않는다.
+ * GA 는 비회원까지 센다. 관리자 기기(localStorage 표시)는 GA 에서 빠지지만,
+ * 시크릿 창은 그 표시가 없고 로그인도 안 돼 있어서 "GA 에만 잡히는 운영자 테스트"가 생긴다.
+ */
+const GaDrawsNote = ({ ga }: { ga: GaDraws | null }) => (
+  <p className='rounded-lg bg-sunken px-3 py-2 text-xs leading-relaxed text-text-subtle'>
+    {ga ? (
+      <>
+        <span className='font-medium text-text-strong'>
+          GA 전체(비회원 포함) 최근 7일 뽑기 {ga.count}회 · {ga.users}명
+        </span>
+        {' — '}비회원 뽑기는 DB 에 남지 않아 위 숫자에는 없어요. 시크릿 창으로
+        테스트한 뽑기도 여기에 섞일 수 있어요.
+      </>
+    ) : (
+      <>
+        GA 숫자를 불러오지 못했어요. 위 숫자는 회원 뽑기만이에요(비회원 뽑기는
+        DB 에 남지 않아요).
+      </>
+    )}
+  </p>
+);
+
+/**
  * "사람들이 뽑기를 쓰나?" — 문장 목록 위 요약 (HJ, 2026-11-24 S2).
- * 숫자 4칸 → 최근 7일 하루 막대 → 최근 4주 많이 뽑힌 문장 TOP 5.
+ * 숫자 4칸(DB·회원만) → GA 한 줄(비회원 포함) → 최근 7일 하루 막대 → 최근 4주 많이 뽑힌 문장 TOP 5.
  * 막대는 HTML 로 그린다(값이 0~수십이라 축이 필요 없고, 서버에서 그려져 JS 가 없다).
  */
 export const SentenceDrawStats = ({
   stats,
   sentences,
+  ga,
 }: SentenceDrawStatsProps) => {
   if (!stats) {
     return (
@@ -56,7 +88,11 @@ export const SentenceDrawStats = ({
   return (
     <section className='mb-6 space-y-3' aria-label='뽑기 현황'>
       <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
-        <Tile label='최근 7일 뽑기' value={`${stats.weekDraws}회`}>
+        <Tile
+          label='최근 7일 뽑기 · 회원'
+          value={`${stats.weekDraws}회`}
+          hint='운영자 제외'
+        >
           <span
             className={`text-xs font-medium ${
               diff > 0
@@ -73,9 +109,13 @@ export const SentenceDrawStats = ({
         <Tile
           label='최근 7일 뽑은 사람'
           value={`${stats.weekDrawers}명`}
-          hint='같은 사람은 한 번 · 운영자 제외'
+          hint='회원만 · 같은 사람은 한 번 · 운영자 제외'
         />
-        <Tile label='최근 4주 뽑은 사람' value={`${stats.monthDrawers}명`} />
+        <Tile
+          label='최근 4주 뽑은 사람'
+          value={`${stats.monthDrawers}명`}
+          hint='회원만 · 운영자 제외'
+        />
         <Tile
           label='아직 안 뽑힌 문장'
           value={`${neverDrawn}개`}
@@ -83,9 +123,11 @@ export const SentenceDrawStats = ({
         />
       </div>
 
+      <GaDrawsNote ga={ga} />
+
       <div className='grid gap-3 lg:grid-cols-2'>
         <div className='rounded-lg border border-line p-4'>
-          <p className='text-sm font-medium'>하루 뽑기 (최근 7일)</p>
+          <p className='text-sm font-medium'>하루 뽑기 (최근 7일 · 회원)</p>
           <ol className='mt-3 flex h-28 items-end gap-2'>
             {stats.daily.map((d, i) => {
               const isToday = i === stats.daily.length - 1;
@@ -117,7 +159,9 @@ export const SentenceDrawStats = ({
         </div>
 
         <div className='rounded-lg border border-line p-4'>
-          <p className='text-sm font-medium'>많이 뽑힌 문장 (최근 4주)</p>
+          <p className='text-sm font-medium'>
+            많이 뽑힌 문장 (최근 4주 · 회원)
+          </p>
           {stats.top.length === 0 ? (
             <p className='mt-3 text-xs text-text-subtle'>
               최근 4주 동안 뽑힌 문장이 없어요.

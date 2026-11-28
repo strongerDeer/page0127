@@ -1,3 +1,6 @@
+import { parseDateRange } from '@/shared/lib/admin/dateRange';
+
+import { getGaEventTotals } from '@/features/admin-analytics/api/getGaEventTotals';
 import { getAdminSentences } from '@/features/admin-sentences/api/getAdminSentences';
 import { getSentenceDrawStats } from '@/features/admin-sentences/api/getSentenceDrawStats';
 import { AdminSentenceManager } from '@/features/admin-sentences/ui/AdminSentenceManager';
@@ -10,9 +13,13 @@ import { SentenceDrawStats } from '@/features/admin-sentences/ui/SentenceDrawSta
 export const maxDuration = 120;
 
 export default async function AdminSentencesPage() {
-  const [sentences, stats] = await Promise.all([
+  const now = new Date();
+  // DB 카드와 같은 '최근 7일(오늘 포함, KST)' — GA 는 비회원 뽑기까지 센다
+  const week = parseDateRange({}, now, '7d');
+  const [sentences, stats, ga] = await Promise.all([
     getAdminSentences(),
-    getSentenceDrawStats(),
+    getSentenceDrawStats(now),
+    getGaEventTotals(week, ['daily_sentence_draw']),
   ]);
   return (
     <section>
@@ -21,7 +28,11 @@ export default async function AdminSentencesPage() {
         사용자가 서재에서 하루 한 번 펼치는 문장 풀이에요. 표시·공유 허락을
         확인한 문장만 넣어 주세요.
       </p>
-      <SentenceDrawStats stats={stats} sentences={sentences} />
+      <SentenceDrawStats
+        stats={stats}
+        sentences={sentences}
+        ga={ga?.daily_sentence_draw ?? null}
+      />
       <AdminSentenceManager sentences={sentences} />
     </section>
   );
