@@ -1,6 +1,4 @@
-import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
-
-import { AppShellLayout, getShellUser } from '@/widgets/AppShell';
+import { ClientAppShellLayout } from '@/widgets/AppShell';
 import { getNewsStamps } from '@/widgets/news-notice/server';
 import { PageNotFound } from '@/widgets/not-found';
 
@@ -26,13 +24,16 @@ export const metadata: Metadata = {
 };
 
 const NotFound = async () => {
-  const [user, news] = await Promise.all([getCurrentUser(), getNewsStamps()]);
-  const shellUser = user ? await getShellUser(user) : null;
+  // 로그인은 서버에서 읽지 않는다(쿠키 X). 루트 not-found 는 모든 페이지의 경계로 함께 그려져서,
+  // 여기서 cookies() 를 부르면 ISR 페이지(/books/info 등)가 실행 중 dynamic 으로 바뀌며 깨진다
+  // (2026-11-29 CI e2e "Page changed from static to dynamic at runtime … reason: cookies").
+  // (static) 레이아웃과 같은 클라이언트 셸을 쓴다 — 로그인 모양은 브라우저에서 채운다.
+  const news = await getNewsStamps();
 
   return (
-    <AppShellLayout user={shellUser} news={news}>
+    <ClientAppShellLayout news={news}>
       <PageNotFound />
-    </AppShellLayout>
+    </ClientAppShellLayout>
   );
 };
 
