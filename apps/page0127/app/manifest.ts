@@ -19,8 +19,9 @@ const manifest = (): MetadataRoute.Manifest => ({
   id: '/',
   name: 'page0127.',
   short_name: 'page0127.',
+  // 홈 메타 설명 첫 문장과 같은 결 — "링크 하나로 책장"이 먼저, 해요체
   description:
-    '읽은 책을 기록하면 AI 가 독서 취향을 분석하고 다음 책을 추천합니다.',
+    '앱 설치 없이 링크 하나로 책장을 보여 주는 독서 기록 서비스예요. 읽은 책을 꽂아 내 책장을 만들고 친구의 책장도 구경해 보세요.',
   start_url: '/',
   scope: '/',
   display: 'standalone',

@@ -101,6 +101,22 @@ describe('clarity-init 실행', () => {
     expect(queue).toEqual([['set', 'measurement', 'true']]);
   });
 
+  it('헤드리스 점검 브라우저(HeadlessChrome)에는 스크립트를 붙이지 않는다', () => {
+    const { inserted, queue } = runClarityInit({
+      userAgent: DESKTOP_CHROME.replace('Chrome/', 'HeadlessChrome/'),
+    });
+    expect(inserted).toHaveLength(0);
+    expect(queue).toHaveLength(0);
+  });
+
+  it('헤드리스여도 Lighthouse 는 붙인다(성능 측정 조건 유지) — measurement 태그와 함께', () => {
+    const { inserted, queue } = runClarityInit({
+      userAgent: `${DESKTOP_CHROME.replace('Chrome/', 'HeadlessChrome/')} Chrome-Lighthouse`,
+    });
+    expect(inserted).toHaveLength(1);
+    expect(queue).toEqual([['set', 'measurement', 'true']]);
+  });
+
   it('자동화 브라우저(navigator.webdriver)도 measurement 태그를 단다', () => {
     const { queue } = runClarityInit({ webdriver: true });
     expect(queue).toEqual([['set', 'measurement', 'true']]);

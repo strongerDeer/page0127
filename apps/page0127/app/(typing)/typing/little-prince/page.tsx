@@ -38,7 +38,8 @@ const DESCRIPTION =
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
 export const metadata: Metadata = {
-  title: TITLE,
+  // 탭 제목에만 서비스 이름을 붙인다(다른 페이지와 같은 꼬리표). 공유 제목은 아래 buildShareMetadata 가 TITLE 그대로 쓴다
+  title: `${TITLE} | page0127.`,
   description: DESCRIPTION,
   keywords: [
     '어린 왕자 필사',
