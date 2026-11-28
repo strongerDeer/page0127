@@ -22,8 +22,12 @@ import {
  * 제외 규칙
  * - 관리자 기기: 스크립트를 아예 붙이지 않는다. 운영 콘솔에는 다른 사람의 정보가 보이는데,
  *   녹화는 화면 내용을 외부(Microsoft)로 보내기 때문이다. GA 처럼 "전송만 끄는" 공식 스위치가 없다.
- * - 측정 도구·자동화 브라우저: 스크립트는 그대로 붙이고(성능 점수를 실제 사용자와 같은 조건으로 유지),
- *   measurement 태그만 달아 Clarity 대시보드 필터에서 뺄 수 있게 한다.
+ * - 헤드리스 브라우저(HeadlessChrome — Claude·playwright 점검 스크립트): 스크립트를 아예 붙이지 않는다.
+ *   2026-11-29 브랜드 점검 때 Claude 의 자동 점검 방문이 실제 방문자 녹화에 섞였다. 실사용자 한 명을
+ *   보는 게 중요한 지금은 잡음이다. 점검 스크립트마다 표시를 심게 하면 빠뜨리기 쉬워 여기서 막는다.
+ * - 단, Lighthouse(UA 에 Chrome-Lighthouse)는 예외: 스크립트를 그대로 붙이고 measurement 태그만 단다.
+ *   성능 점수를 실제 사용자와 같은 조건(녹화 스크립트 포함)으로 재야 해서다. 헤드리스가 아닌
+ *   자동화 브라우저(navigator.webdriver)도 같은 태그로 대시보드 필터에서 뺀다.
  *
  * CSP: next.config.ts 의 script-src·connect-src·img-src 에 *.clarity.ms·c.bing.com 이 열려 있어야 한다.
  * (안 열면 브라우저가 조용히 막아 녹화가 0건이 된다)
@@ -43,7 +47,10 @@ export const MicrosoftClarity = () => {
         try {
           isAdminDevice = localStorage.getItem('${ADMIN_DEVICE_KEY}') === '1';
         } catch (e) {}
-        if (!isAdminDevice) {
+        var ua = navigator.userAgent;
+        // 헤드리스 점검 방문은 녹화하지 않는다 — Lighthouse 는 성능 측정 조건을 지키려고 붙인다(위 주석)
+        var isHeadlessCheck = /HeadlessChrome/.test(ua) && !/Chrome-Lighthouse/.test(ua);
+        if (!isAdminDevice && !isHeadlessCheck) {
           (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
@@ -51,7 +58,7 @@ export const MicrosoftClarity = () => {
           })(window, document, "clarity", "script", ${JSON.stringify(clarityId)});
           if (
             navigator.webdriver === true ||
-            ${MEASUREMENT_UA_PATTERN}.test(navigator.userAgent)
+            ${MEASUREMENT_UA_PATTERN}.test(ua)
           ) {
             window.clarity('set', 'measurement', 'true');
           }
