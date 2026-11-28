@@ -32,7 +32,7 @@ export const updateSearchIndexableAction = async (
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { status: 'error', message: '로그인이 필요합니다.' };
+    return { status: 'error', message: '로그인이 필요해요.' };
   }
   if (isDemoUser(user)) {
     return { status: 'error', message: DEMO_READ_ONLY_MESSAGE };

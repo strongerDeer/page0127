@@ -446,7 +446,7 @@ const ReviewRow = ({
             className={`text-xs ${state === 'choose' ? 'font-medium text-text-strong' : 'text-text-subtle'}`}
           >
             {STATE_LABEL[state]}
-            {state === 'notFound' && ' — 도서 추가에서 직접 검색해 주세요.'}
+            {state === 'notFound' && ' — 책 추가에서 직접 검색해 주세요.'}
           </p>
         )}
         {item.candidates.length > 1 && (

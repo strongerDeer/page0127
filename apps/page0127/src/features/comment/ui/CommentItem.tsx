@@ -94,7 +94,7 @@ export const CommentItem = ({
       setIsEditing(false);
     },
     onError: (error) => {
-      toastApiError(error, '댓글 수정에 실패했습니다.');
+      toastApiError(error, '댓글 수정에 실패했어요.');
     },
   });
 
@@ -110,7 +110,7 @@ export const CommentItem = ({
       toast.success('댓글을 지웠어요.');
     },
     onError: (error) => {
-      toastApiError(error, '댓글 삭제에 실패했습니다.');
+      toastApiError(error, '댓글 삭제에 실패했어요.');
     },
   });
 
@@ -275,9 +275,9 @@ export const CommentItem = ({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>댓글을 삭제하시겠습니까?</AlertDialogTitle>
+            <AlertDialogTitle>댓글을 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              삭제한 댓글은 복구할 수 없습니다.
+              삭제한 댓글은 복구할 수 없어요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

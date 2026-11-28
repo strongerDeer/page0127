@@ -16,7 +16,7 @@ export const ActivityFeed = () => (
     queryKey={activityKeys.feeds()}
     queryFn={(params) => activityApi.getFeed(params)}
     emptyState={
-      <StatePanel message='팔로우한 사람이 책을 읽으면 여기에 쌓입니다.'>
+      <StatePanel message='팔로우한 사람이 책을 읽으면 여기에 쌓여요.'>
         <Link
           href='/search'
           className='text-sm font-medium text-primary hover:underline'

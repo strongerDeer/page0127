@@ -64,7 +64,7 @@ const loadImage = (file: File): Promise<HTMLImageElement> =>
     };
     image.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error('이미지를 읽지 못했습니다.'));
+      reject(new Error('이미지를 읽지 못했어요.'));
     };
 
     image.src = objectUrl;

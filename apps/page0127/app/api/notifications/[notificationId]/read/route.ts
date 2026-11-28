@@ -37,11 +37,11 @@ export async function PATCH(
     }
 
     if (!data) {
-      return errorResponse('알림을 찾을 수 없습니다.', 404);
+      return errorResponse('알림을 찾을 수 없어요.', 404);
     }
 
     return successResponse(data);
   } catch {
-    return errorResponse('알림 읽음 처리에 실패했습니다.');
+    return errorResponse('알림 읽음 처리에 실패했어요.');
   }
 }

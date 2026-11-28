@@ -58,7 +58,7 @@ export const completeOnboardingAction = async (
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { status: 'error', message: '로그인이 필요합니다.' };
+    return { status: 'error', message: '로그인이 필요해요.' };
   }
   // 체험 계정은 읽기만 된다(shared/lib/demo/demoAccount)
   if (isDemoUser(user)) {
@@ -99,7 +99,7 @@ export const completeOnboardingAction = async (
 
   if (readError || !current) {
     console.error('프로필 조회 실패:', readError?.message);
-    return { status: 'error', message: '프로필을 불러올 수 없습니다.' };
+    return { status: 'error', message: '프로필을 불러올 수 없어요.' };
   }
 
   // 이미 마친 사람은 설정 화면의 '아이디 변경'을 쓰게 한다.
@@ -131,7 +131,7 @@ export const completeOnboardingAction = async (
       return { status: 'error', message: '쓸 수 없는 아이디예요.' };
     }
     console.error('온보딩 완료 실패:', error.message);
-    return { status: 'error', message: '저장에 실패했습니다.' };
+    return { status: 'error', message: '저장에 실패했어요.' };
   }
 
   // 자동 생성됐던 주소는 이 순간부터 404 다. 양쪽을 함께 갱신한다.

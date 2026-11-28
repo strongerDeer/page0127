@@ -133,7 +133,7 @@ export const ReadingEnvelopeDialog = ({
             kind={kind}
             opened={opened}
             hasBook={Boolean(notification.target_id)}
-            caption={`${senderName}님이 보냈습니다.`}
+            caption={`${senderName}님이 보냈어요.`}
           />
         )}
         {opened ? (

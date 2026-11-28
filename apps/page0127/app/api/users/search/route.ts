@@ -90,6 +90,6 @@ export async function GET(request: NextRequest) {
 
     return successResponse(results);
   } catch {
-    return errorResponse('사용자 검색에 실패했습니다.');
+    return errorResponse('사용자 검색에 실패했어요.');
   }
 }

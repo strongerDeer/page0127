@@ -117,11 +117,11 @@ export const CompatibilityView = ({
         { targetUserId, force },
         ({ progress: next }) => setProgress(next)
       );
-      toast.success('케미 분석이 완료되었습니다!');
+      toast.success('케미 분석이 나왔어요!');
       trackEvent('chemistry_run', { rerun: force });
       router.refresh();
     } catch (error) {
-      toastApiError(error, '케미 분석 중 오류가 발생했습니다.');
+      toastApiError(error, '케미 분석 중 오류가 발생했어요.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -133,11 +133,11 @@ export const CompatibilityView = ({
         className='mb-8'
         above={
           <Button asChild variant='outline' size='sm'>
-            <Link href={`/${username}`}>← {targetName} 님의 서재로</Link>
+            <Link href={`/${username}`}>← {targetName}님의 서재로</Link>
           </Button>
         }
         title='독서 케미'
-        description={`${targetName} 님과 나, 얼마나 닮은 독서가일까요?`}
+        description={`${targetName}님과 나, 얼마나 닮은 독서가일까요?`}
       />
 
       {/* 분석 중에는 인트로·결과 대신 책장 로딩 화면 — 처음 분석이든 다시 분석이든 같다 */}
@@ -230,7 +230,7 @@ const CompatibilityIntro = ({
           isEnough={myBooksCount >= MIN_BOOKS}
         />
         <BookCountRow
-          label={`${targetName} 님의 공개된 책`}
+          label={`${targetName}님의 공개된 책`}
           count={targetBooksCount}
           isEnough={targetBooksCount >= MIN_BOOKS}
         />
@@ -323,8 +323,8 @@ const CompatibilityResult = ({
   // 화면에 뿌리기 직전에 보는 사람 기준으로 바꾼다 (저장값은 익명 그대로 둔다 —
   // 같은 결과를 상대가 열면 '나'가 반대쪽이어야 하기 때문이다)
   const labelNames = isCurrentUserFirst
-    ? { first: '나', second: `${targetName} 님` }
-    : { first: `${targetName} 님`, second: '나' };
+    ? { first: '나', second: `${targetName}님` }
+    : { first: `${targetName}님`, second: '나' };
   const label = (text: string) => replaceUserLabels(text, labelNames);
 
   return (
@@ -350,7 +350,7 @@ const CompatibilityResult = ({
               path={`/${username}/compatibility`}
               imagePath={`/${username}/compatibility/story-image`}
               fileName={`page0127-chemistry-${username}.png`}
-              title={`${targetName} 님과의 독서 케미`}
+              title={`${targetName}님과의 독서 케미`}
               sheetTitle='케미 공유하기'
               triggerLabel='케미 공유하기'
               loadingMessages={CHEMISTRY_LOADING}
@@ -438,14 +438,14 @@ const CompatibilityResult = ({
       {/* 3. 상호 추천 도서 */}
       <RecommendationList
         icon={<Inbox className='h-4.5 w-4.5 text-text-subtle' />}
-        title={`${targetName} 님의 책장에서 골라온 책`}
+        title={`${targetName}님의 책장에서 골라온 책`}
         description='상대방이 읽은 책 중, 지금 이어 읽기 좋은 책들이에요.'
         recommendations={recommendationsForMe}
         label={label}
       />
       <RecommendationList
         icon={<Gift className='h-4.5 w-4.5 text-text-subtle' />}
-        title={`내 책장에서 ${targetName} 님에게 건네는 책`}
+        title={`내 책장에서 ${targetName}님에게 건네는 책`}
         description='내가 읽은 책 중, 상대방이 좋아할 만한 책들이에요.'
         recommendations={recommendationsForTarget}
         label={label}
@@ -560,7 +560,7 @@ const ShareWithPartner = ({
   if (state === 'received') {
     return (
       <p className='mt-4 text-sm text-text-subtle'>
-        {targetName} 님이 보내 준 결과예요
+        {targetName}님이 보내 준 결과예요
       </p>
     );
   }
@@ -580,7 +580,7 @@ const ShareWithPartner = ({
       await apiClient.post('/compatibility/share', {
         analysisId: analysis.id,
       });
-      toast.success(`${targetName} 님에게 알렸어요`);
+      toast.success(`${targetName}님에게 알렸어요`);
       trackEvent('chemistry_notify');
       router.refresh();
     } catch (error) {

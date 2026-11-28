@@ -129,7 +129,7 @@ test('디자인 점검: 페이지 공통 폭과 흰색 면 및 모바일 보기 
       ['badges', `/${reader.username}/badges`, '배지 책장'],
       ['all-books', '/books/all', '전체 도서'],
       ['manage', '/library/manage', '서재 관리'],
-      ['add-book', '/books/add', '도서 추가'],
+      ['add-book', '/books/add', '책 추가'],
       ['import-books', '/books/import', '여러 권 한 번에 담기'],
       ['recap', '/books/recap', '주간 회상'],
     ]) {
@@ -212,7 +212,7 @@ test('디자인 점검: 페이지 공통 폭과 흰색 면 및 모바일 보기 
       }
       if (name === 'feed') {
         await expect(
-          page.getByText('팔로우한 사람이 책을 읽으면 여기에 쌓입니다.', {
+          page.getByText('팔로우한 사람이 책을 읽으면 여기에 쌓여요.', {
             exact: true,
           })
         ).toBeVisible({ timeout: 15_000 });
@@ -275,13 +275,13 @@ for (const { path, api, message, empty } of [
     path: '/notifications',
     api: '**/api/notifications?*',
     message: '알림을 불러오지 못했어요.',
-    empty: '알림이 없습니다',
+    empty: '아직 알림이 없어요',
   },
   {
     path: '/feed',
     api: '**/api/feed?*',
     message: '독서 기록을 불러오지 못했어요.',
-    empty: '팔로우한 사람이 책을 읽으면 여기에 쌓입니다.',
+    empty: '팔로우한 사람이 책을 읽으면 여기에 쌓여요.',
   },
 ]) {
   test(`${path}: 장애를 빈 목록과 구분하고 재시도로 복구한다`, async ({
@@ -361,13 +361,13 @@ test('피드 추가 조회 실패 시 기존 기록을 유지하고 실패한 �
     .filter({ hasText: '독서 기록을 불러오지 못했어요.' });
   await expect(alert).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('article')).toHaveCount(20);
-  await expect(page.getByText('모든 활동을 불러왔습니다')).toHaveCount(0);
+  await expect(page.getByText('모든 활동을 불러왔어요')).toHaveCount(0);
 
   failing = false;
   await alert.getByRole('button', { name: '다시 시도', exact: true }).click();
   await expect(alert).toHaveCount(0);
   await expect(page.locator('article')).toHaveCount(20);
-  await expect(page.getByText('모든 활동을 불러왔습니다')).toBeVisible();
+  await expect(page.getByText('모든 활동을 불러왔어요')).toBeVisible();
   expect(firstPageRequests).toBe(1);
 });
 
@@ -647,7 +647,7 @@ test('검색·등록·수정한 기록은 새로고침 후 유지되고 보관�
   ).toBeVisible();
   await context.clearCookies();
   await page.goto(path);
-  await expect(page.getByText('404 - 페이지를 찾을 수 없습니다')).toBeVisible();
+  await expect(page.getByText('이 페이지는 책장에 없어요')).toBeVisible();
   const hidden = await page.request.get(`/api/books/${record.id}`);
   expect(hidden.status()).toBe(404);
 });

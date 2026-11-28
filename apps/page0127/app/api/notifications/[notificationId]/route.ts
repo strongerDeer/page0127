@@ -35,6 +35,6 @@ export async function DELETE(
 
     return successResponse({ success: true });
   } catch {
-    return errorResponse('알림 삭제에 실패했습니다.');
+    return errorResponse('알림 삭제에 실패했어요.');
   }
 }

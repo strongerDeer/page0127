@@ -38,14 +38,14 @@ export function errorResponse(message: string, status = 500) {
  * 404 Not Found 응답
  */
 export function notFoundResponse(resource = '리소스') {
-  return errorResponse(`${resource}를 찾을 수 없습니다.`, 404);
+  return errorResponse(`${resource}를 찾을 수 없어요.`, 404);
 }
 
 /**
  * 401 Unauthorized 응답
  */
 export function unauthorizedResponse() {
-  return errorResponse('로그인이 필요합니다.', 401);
+  return errorResponse('로그인이 필요해요.', 401);
 }
 
 /**
@@ -53,6 +53,6 @@ export function unauthorizedResponse() {
  */
 export function internalErrorResponse(error?: unknown) {
   const message =
-    error instanceof Error ? error.message : '서버 오류가 발생했습니다.';
+    error instanceof Error ? error.message : '서버 오류가 발생했어요.';
   return errorResponse(message, 500);
 }

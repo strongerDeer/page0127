@@ -43,6 +43,6 @@ export async function GET(
 
     return successResponse({ is_following: !!data });
   } catch {
-    return errorResponse('팔로우 여부 확인에 실패했습니다.');
+    return errorResponse('팔로우 여부 확인에 실패했어요.');
   }
 }

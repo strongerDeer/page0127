@@ -49,8 +49,7 @@ export async function POST(request: NextRequest) {
       books?: unknown;
     } | null;
     const payload = parseImportPayload(body?.books, MAX_IMPORT_ROWS);
-    if (!payload)
-      return errorResponse('담을 책 목록이 올바르지 않습니다.', 400);
+    if (!payload) return errorResponse('담을 책 목록이 올바르지 않아요.', 400);
 
     const provider = getBookProvider();
     const fetched = await mapWithLimit(payload, PROVIDER_CONCURRENCY, (item) =>
@@ -71,7 +70,7 @@ export async function POST(request: NextRequest) {
       userId,
       pairs.map((p) => p.book)
     );
-    if (!existing) return errorResponse('서재를 확인하지 못했습니다.');
+    if (!existing) return errorResponse('서재를 확인하지 못했어요.');
 
     const fresh = pairs.filter(
       ({ book }) =>
@@ -103,7 +102,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       // 한 번에 넣으므로 실패하면 전부 안 담긴 것이다 — 일부만 담겼다고 말하지 않는다
       console.error('일괄 등록 실패:', error);
-      return errorResponse('책을 담지 못했습니다.');
+      return errorResponse('책을 담지 못했어요.');
     }
 
     failed += fresh.length - data.length;
@@ -137,7 +136,7 @@ export async function POST(request: NextRequest) {
       201
     );
   } catch {
-    return errorResponse('책을 담는 중 오류가 발생했습니다.');
+    return errorResponse('책을 담는 중 오류가 발생했어요.');
   }
 }
 

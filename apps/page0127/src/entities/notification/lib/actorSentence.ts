@@ -30,20 +30,18 @@ export const toActorSentence = (
     case 'chemistry':
       return '님이 나와의 독서 케미 결과를 보냈어요';
     case 'follow':
-      return '님이 팔로우했습니다';
+      return '님이 나를 팔로우했어요';
     case 'comment':
       if (target?.isReply) {
         return book
-          ? `님이 ${book}에서 내 댓글에 답글을 남겼습니다`
-          : '님이 내 댓글에 답글을 남겼습니다';
+          ? `님이 ${book}에서 내 댓글에 답글을 남겼어요`
+          : '님이 내 댓글에 답글을 남겼어요';
       }
-      return book
-        ? `님이 ${book}에 댓글을 남겼습니다`
-        : '님이 댓글을 남겼습니다';
+      return book ? `님이 ${book}에 댓글을 남겼어요` : '님이 댓글을 남겼어요';
     case 'like':
       return book
-        ? `님이 ${book}에 좋아요를 눌렀습니다`
-        : '님이 좋아요를 눌렀습니다';
+        ? `님이 ${book}에 좋아요를 눌렀어요`
+        : '님이 좋아요를 눌렀어요';
     default:
       return null;
   }

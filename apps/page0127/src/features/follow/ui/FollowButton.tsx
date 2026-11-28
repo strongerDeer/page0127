@@ -74,11 +74,11 @@ export const FollowButton = ({
       // 다른 탭에 팔로우 이벤트 전송
       followBroadcast.sendFollowEvent('follow', userId);
       trackEvent('follow_add');
-      toast.success('팔로우했습니다.');
+      toast.success('팔로우했어요.');
     },
     onError: (error, _vars, context) => {
       rollbackToggle(context?.previous);
-      toastApiError(error, '팔로우에 실패했습니다.');
+      toastApiError(error, '팔로우에 실패했어요.');
     },
     // 팔로워 수·목록 등 나머지 팔로우 쿼리를 서버 값으로 맞춘다
     onSettled: () => {
@@ -94,11 +94,11 @@ export const FollowButton = ({
       // 다른 탭에 언팔로우 이벤트 전송
       followBroadcast.sendFollowEvent('unfollow', userId);
       trackEvent('follow_remove');
-      toast.success('언팔로우했습니다.');
+      toast.success('팔로우를 끊었어요.');
     },
     onError: (error, _vars, context) => {
       rollbackToggle(context?.previous);
-      toastApiError(error, '언팔로우에 실패했습니다.');
+      toastApiError(error, '팔로우를 끊지 못했어요.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: followKeys.all });

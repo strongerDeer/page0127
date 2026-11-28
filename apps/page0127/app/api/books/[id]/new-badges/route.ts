@@ -64,6 +64,6 @@ export async function GET(_request: NextRequest, { params }: Params) {
     });
   } catch (error) {
     console.error('새 뱃지 계산 예외:', error);
-    return errorResponse('새 뱃지를 계산하지 못했습니다.');
+    return errorResponse('새 뱃지를 계산하지 못했어요.');
   }
 }

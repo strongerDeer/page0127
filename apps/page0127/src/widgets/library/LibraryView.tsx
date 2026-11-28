@@ -241,16 +241,15 @@ export const LibraryView = ({
         </CardTitle>
         <p className='text-sm text-muted-foreground'>
           {isOwner
-            ? '한 권을 넣으면 아래 통계가 채워지기 시작합니다. 한 권이면 충분해요.'
-            : '이 서재의 주인이 책을 공개하면 여기에 쌓입니다.'}
+            ? '한 권을 넣으면 아래 통계가 채워지기 시작해요. 한 권이면 충분해요.'
+            : '이 서재의 주인이 책을 공개하면 여기에 쌓여요.'}
         </p>
       </CardHeader>
       {isOwner && (
         <CardContent className='flex flex-wrap gap-2'>
           <Button asChild size='sm'>
             <Link href='/books/add'>
-              <Plus aria-hidden='true' />
-              도서 추가
+              <Plus aria-hidden='true' />책 추가
             </Link>
           </Button>
           {/* 목표 버튼은 아래 접힌 올해 요약 안에도 있지만, 접혀 있으면 못 찾는다.
@@ -481,7 +480,7 @@ export const LibraryView = ({
                       <CardHeader className='pb-4'>
                         <CardTitle>연도별 완독 추이</CardTitle>
                         <p className='text-sm text-muted-foreground'>
-                          올해를 강조해 연도별 완독 권수를 비교합니다
+                          올해를 강조해 연도별 완독 권수를 비교해요
                         </p>
                       </CardHeader>
                       <CardContent className='pb-6'>
@@ -499,7 +498,7 @@ export const LibraryView = ({
                       <CardHeader className='pb-4'>
                         <CardTitle>평점 분포</CardTitle>
                         <p className='text-sm text-muted-foreground'>
-                          전체 완독 기준입니다
+                          전체 완독 기준이에요
                         </p>
                       </CardHeader>
                       <CardContent className='pb-6'>

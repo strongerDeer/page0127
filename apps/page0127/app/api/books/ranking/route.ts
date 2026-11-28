@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       data = result.data;
       error = result.error;
     } else {
-      return errorResponse('잘못된 랭킹 타입입니다.');
+      return errorResponse('잘못된 랭킹 타입이에요.');
     }
 
     if (error) {
@@ -41,6 +41,6 @@ export async function GET(request: NextRequest) {
     return successResponse(data || []);
   } catch (e) {
     console.error(e);
-    return errorResponse('랭킹 조회에 실패했습니다.');
+    return errorResponse('랭킹 조회에 실패했어요.');
   }
 }

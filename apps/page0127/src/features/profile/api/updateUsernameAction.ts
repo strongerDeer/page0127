@@ -50,7 +50,7 @@ export const updateUsernameAction = async (
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { status: 'error', message: '로그인이 필요합니다.' };
+    return { status: 'error', message: '로그인이 필요해요.' };
   }
   // 체험 계정은 읽기만 된다(shared/lib/demo/demoAccount)
   if (isDemoUser(user)) {
@@ -74,7 +74,7 @@ export const updateUsernameAction = async (
 
   if (readError || !current) {
     console.error('프로필 조회 실패:', readError?.message);
-    return { status: 'error', message: '프로필을 불러올 수 없습니다.' };
+    return { status: 'error', message: '프로필을 불러올 수 없어요.' };
   }
 
   if (current.username_changed_at) {
@@ -109,7 +109,7 @@ export const updateUsernameAction = async (
       return { status: 'error', message: '쓸 수 없는 아이디예요.' };
     }
     console.error('아이디 변경 실패:', error.message);
-    return { status: 'error', message: '아이디 변경에 실패했습니다.' };
+    return { status: 'error', message: '아이디 변경에 실패했어요.' };
   }
 
   // 예전 주소는 이 순간부터 404 다. 공개 서재와 설정 화면을 함께 갱신한다.
@@ -147,7 +147,7 @@ export const checkUsernameAvailability = async (
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { available: false, message: '로그인이 필요합니다.' };
+    return { available: false, message: '로그인이 필요해요.' };
   }
 
   const { data, error } = await supabase

@@ -63,7 +63,7 @@ async function fetchAllPages<T>(
  */
 export async function GET(request: NextRequest) {
   const format = parseExportFormat(request.nextUrl.searchParams.get('format'));
-  if (!format) return errorResponse('format 은 csv 또는 md 여야 합니다.', 400);
+  if (!format) return errorResponse('format 은 csv 또는 md 여야 해요.', 400);
 
   const { user, error: authError } = await getCurrentUser();
   if (authError) return authError;
@@ -96,7 +96,7 @@ export async function GET(request: NextRequest) {
         )
       : [];
 
-  if (!books || !quotes) return errorResponse('기록을 불러오지 못했습니다.');
+  if (!books || !quotes) return errorResponse('기록을 불러오지 못했어요.');
 
   const exportedOn = toKstDateKey(new Date());
   const body =

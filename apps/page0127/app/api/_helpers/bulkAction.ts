@@ -56,12 +56,12 @@ export async function handleBulkAction(
   try {
     raw = await request.json();
   } catch {
-    return errorResponse('요청 형식이 올바르지 않습니다.', 400);
+    return errorResponse('요청 형식이 올바르지 않아요.', 400);
   }
   const body = parseBulkRequest(raw, resource);
   if (!body)
     return errorResponse(
-      '작업과 선택 항목을 확인해주세요. 한 번에 최대 500개까지 가능합니다.',
+      '작업과 선택 항목을 확인해주세요. 한 번에 최대 500개까지 할 수 있어요.',
       400
     );
   const supabase = await getSupabaseClient();
@@ -75,7 +75,7 @@ export async function handleBulkAction(
   if (error) {
     if (error.code === '42501')
       return errorResponse(
-        '선택 항목이 없거나 변경 권한이 없습니다. 목록을 새로고침해주세요.',
+        '선택 항목이 없거나 변경 권한이 없어요. 목록을 새로고침해주세요.',
         403
       );
     if (error.code === '22023')

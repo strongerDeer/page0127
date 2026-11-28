@@ -144,7 +144,7 @@ export const OnboardingForm = ({
           spellCheck={false}
         />
         <p className='text-xs text-text-subtle'>
-          공개 서재 주소가 됩니다 — /{normalized || '아이디'}
+          공개 서재 주소가 돼요 — /{normalized || '아이디'}
         </p>
         {/* 상태 문구는 한 줄만 — 여러 개를 동시에 띄우면 무엇을 고쳐야 할지 흐려진다 */}
         <p
@@ -177,7 +177,7 @@ export const OnboardingForm = ({
           placeholder='서재에서 보일 이름'
         />
         <p className='text-xs text-text-subtle'>
-          피드와 댓글에 이 이름으로 보입니다. 나중에 바꿀 수 있어요.
+          피드와 댓글에 이 이름으로 보여요. 나중에 바꿀 수 있어요.
         </p>
       </div>
 

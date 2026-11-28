@@ -20,7 +20,7 @@ export const ReviewDecisionForm = ({ book }: { book: BookReview }) => {
         id={`note-${book.id}`}
         name='note'
         maxLength={1000}
-        placeholder='승인 외 처리에는 사유가 필요해요. 등록한 사람에게 표시됩니다.'
+        placeholder='승인 외 처리에는 사유가 필요해요. 등록한 사람에게 표시돼요.'
       />
       <div className='flex flex-wrap gap-2'>
         <Button name='decision' value='approved' disabled={pending}>

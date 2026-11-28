@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const { user, error: authError } = await getCurrentUser();
 
     if (authError || !user) {
-      return errorResponse('로그인이 필요합니다.', 401);
+      return errorResponse('로그인이 필요해요.', 401);
     }
 
     const body = await request.json();

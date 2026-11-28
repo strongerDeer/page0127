@@ -49,7 +49,7 @@ export const BookEnvelopeArtwork = ({
             <>
               저쪽 책장 주인께서
               <br />
-              {hasBook ? '한 권 보내셨습니다.' : '한마디 보내셨습니다.'}
+              {hasBook ? '한 권 보냈어요.' : '한마디 보냈어요.'}
             </>
           )}
         </p>

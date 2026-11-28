@@ -53,7 +53,7 @@ const ENRICH_WAIT_MS = 8_000;
 /** 공급자 API 동시 호출 수 — 표지를 빨리 채우되 한 번에 몰아 보내지 않는다 */
 const ENRICH_CONCURRENCY = 3;
 
-const ANALYSIS_ERROR_MESSAGE = '취향 분석 중 오류가 발생했습니다.';
+const ANALYSIS_ERROR_MESSAGE = '취향 분석 중 오류가 발생했어요.';
 
 /** AI 응답 모양 — createTasteAnalysisSchema 와 같다 */
 type TasteAnalysisResponse = {
@@ -92,10 +92,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json(
-      { error: '로그인이 필요합니다.' },
-      { status: 401 }
-    );
+    return NextResponse.json({ error: '로그인이 필요해요.' }, { status: 401 });
   }
 
   // 2. 분석할 책 고르기 (최소 5권 필요) — 기준은 entities/taste-analysis/model/bookSelection
@@ -105,7 +102,7 @@ export async function POST(request: NextRequest) {
   if ('error' in selected) {
     console.error('책 목록 조회 실패:', selected.error);
     return NextResponse.json(
-      { error: '책 목록을 불러올 수 없습니다.' },
+      { error: '책 목록을 불러올 수 없어요.' },
       { status: 500 }
     );
   }
@@ -117,7 +114,7 @@ export async function POST(request: NextRequest) {
   if (books.length < TASTE_ANALYSIS_MIN_BOOKS) {
     return NextResponse.json(
       {
-        error: `분석을 위해 최소 ${TASTE_ANALYSIS_MIN_BOOKS}권의 완독한 책(별점 포함)이 필요합니다.`,
+        error: `분석을 위해 최소 ${TASTE_ANALYSIS_MIN_BOOKS}권의 완독한 책(별점 포함)이 필요해요.`,
       },
       { status: 400 }
     );
@@ -254,7 +251,7 @@ export async function POST(request: NextRequest) {
 
       if (analysisError) {
         console.error('분석 결과 저장 실패:', analysisError);
-        send({ type: 'error', message: '분석 결과를 저장할 수 없습니다.' });
+        send({ type: 'error', message: '분석 결과를 저장할 수 없어요.' });
         return;
       }
 

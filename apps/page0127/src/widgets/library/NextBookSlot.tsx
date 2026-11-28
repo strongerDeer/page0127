@@ -17,7 +17,7 @@ export const NextBookSlot = () => (
   <Link href='/books/add' prefetch={false} className={styles.slot}>
     <span className={styles.pill}>
       <Plus aria-hidden className={styles.icon} />
-      <span className={styles.label}>도서 추가</span>
+      <span className={styles.label}>책 추가</span>
     </span>
   </Link>
 );

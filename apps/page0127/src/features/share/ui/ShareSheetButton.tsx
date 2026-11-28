@@ -30,7 +30,7 @@ type ShareSheetButtonProps = {
   imagePath: string;
   /** 저장·공유될 이미지 파일 이름 */
   fileName: string;
-  /** 공유되는 것의 제목 — 휴대폰 공유 시트·받는 쪽에 보인다 ("OO님의 책장") */
+  /** 공유되는 것의 제목 — 휴대폰 공유 시트·받는 쪽에 보인다 ("OO님의 서재") */
   title: string;
   /** 시트 제목·버튼 이름 ("서재 공유하기") */
   sheetTitle: string;

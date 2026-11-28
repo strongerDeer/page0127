@@ -50,12 +50,12 @@ export const AvatarUpload = ({
     // 1. 파일 유효성 검사
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!validTypes.includes(file.type)) {
-      toast.error('JPG, PNG, WEBP, GIF 형식의 이미지만 업로드 가능합니다.');
+      toast.error('JPG, PNG, WEBP, GIF 형식의 이미지만 올릴 수 있어요.');
       return;
     }
 
     if (file.size > MAX_PROFILE_IMAGE_BYTES) {
-      toast.error(`이미지 크기는 ${MAX_PROFILE_IMAGE_LABEL} 이하여야 합니다.`);
+      toast.error(`이미지 크기는 ${MAX_PROFILE_IMAGE_LABEL} 이하여야 해요.`);
       return;
     }
 
@@ -153,7 +153,7 @@ export const AvatarUpload = ({
       {/* 안내 문구 */}
       <p className='text-xs text-muted-foreground'>
         JPG, PNG, WEBP, GIF (최대 {MAX_PROFILE_IMAGE_LABEL}) · 저장 버튼을
-        눌러야 업로드됩니다
+        눌러야 업로드돼요
       </p>
     </div>
   );

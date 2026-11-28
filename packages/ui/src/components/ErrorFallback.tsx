@@ -39,12 +39,12 @@ export const ErrorFallback = ({
         <CardHeader>
           {/* 보기에만 제목이면 안 된다 — 실제 heading 이어야 제목 목록에 잡힌다 */}
           <CardTitle className='text-destructive'>
-            <h2>오류가 발생했습니다</h2>
+            <h2>잠깐 문제가 생겼어요</h2>
           </CardTitle>
         </CardHeader>
         <CardContent className='space-y-4'>
           <p className='text-muted-foreground'>
-            예상치 못한 오류가 발생했습니다. 다시 시도해주세요.
+            예상치 못한 문제가 생겼어요. 다시 시도해 주세요.
           </p>
 
           {/* 개발 환경에서만 에러 메시지 표시 (운영 노출 방지)

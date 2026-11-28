@@ -82,7 +82,7 @@ export const LinkedAccountsSection = ({
       >
         {isDemo
           ? DEMO_LINK_BLOCKED_MESSAGE
-          : '연결해 두면 어느 쪽으로 로그인해도 같은 서재로 들어옵니다.'}
+          : '연결해 두면 어느 쪽으로 로그인해도 같은 서재로 들어와요.'}
       </p>
 
       {/* 목록을 읽기 전에는 빈 자리를 두지 않는다 — 갑자기 항목이 튀어나오면

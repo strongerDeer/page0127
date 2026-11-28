@@ -81,6 +81,6 @@ export async function GET(
 
     return successResponse(followingWithInfo);
   } catch {
-    return errorResponse('팔로잉 목록 조회에 실패했습니다.');
+    return errorResponse('팔로잉 목록 조회에 실패했어요.');
   }
 }

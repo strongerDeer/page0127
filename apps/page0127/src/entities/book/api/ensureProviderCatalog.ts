@@ -45,7 +45,7 @@ export async function ensureProviderCatalog(
     .select('id')
     .eq('isbn', isbn)
     .maybeSingle();
-  if (error) throw new Error('도서 정보를 확인하지 못했습니다.');
+  if (error) throw new Error('도서 정보를 확인하지 못했어요.');
   if (data) return;
   const verified = await getBookProvider().getByIsbn(isbn);
   if (!verified)
@@ -68,5 +68,5 @@ export async function ensureProviderCatalog(
     review_status: 'approved',
   });
   if (insertError && insertError.code !== '23505')
-    throw new Error('도서 정보 저장에 실패했습니다.');
+    throw new Error('도서 정보 저장에 실패했어요.');
 }

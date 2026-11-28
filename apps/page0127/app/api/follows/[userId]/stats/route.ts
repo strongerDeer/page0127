@@ -36,6 +36,6 @@ export async function GET(
 
     return successResponse(data);
   } catch {
-    return errorResponse('통계 조회에 실패했습니다.');
+    return errorResponse('통계 조회에 실패했어요.');
   }
 }

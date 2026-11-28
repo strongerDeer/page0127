@@ -101,10 +101,10 @@ export const generateMetadata = async ({
     totalBooks,
   });
 
-  const title = `${name}님의 책장 | page0127.`;
+  const title = `${name}님의 서재 | page0127.`;
   // 공유 미리보기의 굵은 줄은 "어떤 독자인가"부터 — 카드 이미지의 명함과 같은 이름.
   // 페이지 제목(<title>)은 이름 그대로 둔다: 성향은 분석마다 바뀌어 검색 노출 제목이 흔들린다
-  const shareTitle = identity ? `‘${identity.name}’ ${name}님의 책장` : title;
+  const shareTitle = identity ? `‘${identity.name}’ ${name}님의 서재` : title;
   // 한줄 소개를 쓴 사람은 그게 자기소개다 — 우리가 만든 문장보다 앞세운다
   const bio = profile.bio?.trim();
   // 0권이면 숫자를 쓰지 않는다 — "기록한 책 0권"은 초대가 아니라 빈 성적표로 읽힌다
@@ -217,7 +217,7 @@ const LibraryPage = async ({ params }: PageProps) => {
   const profileJsonLd = buildProfilePageJsonLd({
     name,
     username,
-    description: profile.bio?.trim() || `${name}님의 책장`,
+    description: profile.bio?.trim() || `${name}님의 서재`,
     url: `${siteUrl}/${encodeURIComponent(username)}`,
     image: profile.photo_url,
   });

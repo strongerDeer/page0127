@@ -11,7 +11,7 @@
 export const MONTHLY_LIMIT = 3;
 
 /** API 에러 응답용 — 두 라우트가 동일한 문구를 쓰도록 한 곳에서 관리한다 */
-export const USAGE_LIMIT_EXCEEDED_ERROR = `이번 달 무료 분석 횟수(${MONTHLY_LIMIT}회)를 모두 사용했습니다. 다음 달 1일에 초기화됩니다.`;
+export const USAGE_LIMIT_EXCEEDED_ERROR = `이번 달 무료 분석 횟수(${MONTHLY_LIMIT}회)를 모두 사용했어요. 다음 달 1일에 초기화돼요.`;
 
 /** UI 안내용 (토스트/캡션) — 여러 컴포넌트가 동일한 문구를 쓰도록 한 곳에서 관리한다 */
 export const USAGE_LIMIT_EXCEEDED_MESSAGE = `이번 달 무료 분석 횟수(${MONTHLY_LIMIT}회)를 모두 사용했어요. 다음 달 1일에 초기화돼요.`;
@@ -24,7 +24,7 @@ export const USAGE_LIMIT_EXCEEDED_MESSAGE = `이번 달 무료 분석 횟수(${M
  * 서비스 사정이라는 것을 밝히되, 운영자의 지갑 사정까지 설명할 필요는 없다.
  */
 export const BUDGET_EXCEEDED_ERROR =
-  '이번 달 AI 분석이 모두 소진됐습니다. 다음 달 1일에 다시 열립니다.';
+  '이번 달 AI 분석이 모두 소진됐어요. 다음 달 1일에 다시 열려요.';
 
 export const BUDGET_EXCEEDED_MESSAGE =
   '이번 달 AI 분석이 모두 소진됐어요. 다음 달 1일에 다시 열려요.';

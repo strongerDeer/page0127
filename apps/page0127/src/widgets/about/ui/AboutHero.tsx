@@ -201,7 +201,7 @@ export const AboutHero = ({
                   path={`/${member.username}`}
                   imagePath={`/${member.username}/story-image`}
                   fileName={`page0127-${member.username}.png`}
-                  title={`${member.displayName}님의 책장`}
+                  title={`${member.displayName}님의 서재`}
                   sheetTitle='서재 공유하기'
                   triggerLabel='서재 공유하기'
                   prominent

@@ -42,7 +42,7 @@ export default async function BookRequestsPage({
       </div>
       <p className='mb-5 text-sm text-text-subtle'>
         직접 등록한 책은 바로 기록할 수 있어요. 승인 전에는 나에게만 보이며,
-        승인 후에는 내가 선택한 공개 설정이 적용됩니다. 올린 표지 사진도 함께
+        승인 후에는 내가 선택한 공개 설정이 적용돼요. 올린 표지 사진도 함께
         확인해요.
       </p>
       <div className='space-y-4'>

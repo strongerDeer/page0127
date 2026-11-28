@@ -36,7 +36,7 @@ export const ArchiveToggleButton = ({
       toast.success(next ? '공개로 전환했어요.' : '비공개로 바꿨어요.');
       router.refresh();
     } else if (!wasDemoBlocked()) {
-      toast.error('전환 중 오류가 발생했습니다.');
+      toast.error('전환 중 오류가 발생했어요.');
     }
   };
 

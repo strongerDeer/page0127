@@ -138,6 +138,6 @@ export async function GET(request: NextRequest) {
     return successResponse(feed);
   } catch (error) {
     console.error('피드 조회 에러:', error);
-    return errorResponse('피드 조회에 실패했습니다.');
+    return errorResponse('피드 조회에 실패했어요.');
   }
 }

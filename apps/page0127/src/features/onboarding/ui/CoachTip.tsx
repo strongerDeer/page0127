@@ -11,7 +11,7 @@ const COACH_TIP_COPY: Record<CoachTipId, { title: string; body: string }> = {
   'add-book': {
     title: '첫 책을 추가해 보세요',
     // "여기서"만으로는 어디인지 모른다 — 버튼 이름을 직접 말한다(스크린리더에게도 통한다)
-    body: '오른쪽 위 "+ 도서 추가"를 누르면 돼요. 읽은 책도, 읽고 있는 책도 좋아요.',
+    body: '오른쪽 위 "+ 책 추가"를 누르면 돼요. 읽은 책도, 읽고 있는 책도 좋아요.',
   },
   'set-goal': {
     title: '올해 몇 권 읽어 볼까요?',

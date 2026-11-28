@@ -57,7 +57,7 @@ export function useMarkAsRead() {
       if (context) restoreNotificationCache(queryClient, context.snapshot);
       // 체험 계정이면 인터셉터가 이미 안내했다 — 실패 문구를 겹치지 않는다
       if (isDemoReadOnlyError(error)) return;
-      toast.error('알림 읽음 처리에 실패했습니다.');
+      toast.error('알림 읽음 처리에 실패했어요.');
     },
     // 성공이든 실패든 마지막엔 서버 값으로 맞춘다
     onSettled: () => {
@@ -88,7 +88,7 @@ export function useMarkAllAsRead() {
       if (context) restoreNotificationCache(queryClient, context.snapshot);
       // 체험 계정이면 인터셉터가 이미 안내했다 — 실패 문구를 겹치지 않는다
       if (isDemoReadOnlyError(error)) return;
-      toast.error('알림 읽음 처리에 실패했습니다.');
+      toast.error('알림 읽음 처리에 실패했어요.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all });

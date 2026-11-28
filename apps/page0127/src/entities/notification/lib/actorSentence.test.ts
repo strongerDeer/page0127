@@ -30,32 +30,32 @@ describe('toActorSentence', () => {
 
   it('댓글 — 책 제목을 넣는다', () => {
     expect(toActorSentence('comment', title)).toBe(
-      '님이 『데미안』에 댓글을 남겼습니다'
+      '님이 『데미안』에 댓글을 남겼어요'
     );
   });
 
   it('답글은 따로 말한다', () => {
     expect(toActorSentence('comment', { ...title, isReply: true })).toBe(
-      '님이 『데미안』에서 내 댓글에 답글을 남겼습니다'
+      '님이 『데미안』에서 내 댓글에 답글을 남겼어요'
     );
     expect(toActorSentence('comment', { title: null, isReply: true })).toBe(
-      '님이 내 댓글에 답글을 남겼습니다'
+      '님이 내 댓글에 답글을 남겼어요'
     );
   });
 
   it('좋아요 — 책 제목을 넣는다', () => {
     expect(toActorSentence('like', title)).toBe(
-      '님이 『데미안』에 좋아요를 눌렀습니다'
+      '님이 『데미안』에 좋아요를 눌렀어요'
     );
   });
 
   it('제목을 모르면 예전 문장 그대로', () => {
-    expect(toActorSentence('comment', null)).toBe('님이 댓글을 남겼습니다');
-    expect(toActorSentence('like', undefined)).toBe('님이 좋아요를 눌렀습니다');
+    expect(toActorSentence('comment', null)).toBe('님이 댓글을 남겼어요');
+    expect(toActorSentence('like', undefined)).toBe('님이 좋아요를 눌렀어요');
   });
 
   it('팔로우는 대상이 없다', () => {
-    expect(toActorSentence('follow', null)).toBe('님이 팔로우했습니다');
+    expect(toActorSentence('follow', null)).toBe('님이 나를 팔로우했어요');
   });
 
   it('나에게 오는 알림은 다루지 않는다', () => {

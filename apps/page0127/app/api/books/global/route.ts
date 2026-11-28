@@ -59,6 +59,6 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch {
-    return errorResponse('전체 도서 목록 조회에 실패했습니다.');
+    return errorResponse('전체 도서 목록 조회에 실패했어요.');
   }
 }

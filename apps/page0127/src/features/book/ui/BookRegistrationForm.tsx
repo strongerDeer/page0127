@@ -417,7 +417,7 @@ export const BookRegistrationForm = ({
       if (uniqueTags.length > 10) {
         dispatch({
           type: 'SET_TAG_ERROR',
-          error: '태그는 최대 10개까지 입력할 수 있습니다.',
+          error: '태그는 최대 10개까지 입력할 수 있어요.',
         });
         return;
       }
@@ -432,7 +432,7 @@ export const BookRegistrationForm = ({
     <Card>
       <CardHeader>
         <CardTitle>
-          {heading ?? (initialData ? '도서 수정' : '도서 등록')}
+          {heading ?? (initialData ? '책 수정' : '책 추가')}
         </CardTitle>
       </CardHeader>
 
@@ -771,8 +771,8 @@ export const BookRegistrationForm = ({
               </Label>
               <p className='text-sm text-muted-foreground'>
                 {isPublic
-                  ? '다른 사람들이 이 책을 볼 수 있습니다.'
-                  : '나만 볼 수 있습니다. (비공개)'}
+                  ? '다른 사람들이 이 책을 볼 수 있어요.'
+                  : '나만 볼 수 있어요. (비공개)'}
               </p>
               <p className='text-xs text-muted-foreground'>
                 나중에 서재에서 보관으로 옮길 수 있어요.

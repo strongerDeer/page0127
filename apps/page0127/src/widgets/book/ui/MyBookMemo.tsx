@@ -87,7 +87,7 @@ export const MyBookMemo = ({ myBook }: MyBookMemoProps) => {
         {/* Empty State message if nothing recorded */}
         {!myBook.one_line_review && !myBook.personal_memo && (
           <p className='text-sm text-text-subtle'>
-            아직 남긴 기록이 없어요. 한 줄이면 충분합니다.
+            아직 남긴 기록이 없어요. 한 줄이면 충분해요.
           </p>
         )}
       </div>

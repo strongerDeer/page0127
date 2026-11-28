@@ -85,7 +85,7 @@ export const TasteAnalysisResult = ({
         title='독서 취향 분석'
         description={`${new Date(analysis.created_at).toLocaleDateString(
           'ko-KR'
-        )} 분석 · 완독한 책 ${analysis.analyzed_books_count}권을 읽었습니다`}
+        )} 분석 · 완독한 책 ${analysis.analyzed_books_count}권을 읽었어요`}
       />
 
       {/* 1. 독서 성향 */}
@@ -335,7 +335,7 @@ const RecommendationSection = ({
             ))
           ) : (
             <p className='py-4 text-center text-text-subtle'>
-              추천 도서가 없습니다.
+              추천 도서가 없어요.
             </p>
           )}
         </div>

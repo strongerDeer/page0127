@@ -97,7 +97,7 @@ const StoryLikeButton = ({ storyId }: { storyId: string }) => {
     },
     onError: (error, _liked, context) => {
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      toastApiError(error, '좋아요에 실패했습니다.');
+      toastApiError(error, '좋아요에 실패했어요.');
     },
   });
 

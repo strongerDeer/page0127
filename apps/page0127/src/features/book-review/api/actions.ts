@@ -50,7 +50,7 @@ export async function reviewBook(
         message:
           error.code === '40001'
             ? '등록 정보가 변경됐어요. 새로고침 후 다시 확인해 주세요.'
-            : '검수 처리에 실패했습니다.',
+            : '검수 처리에 실패했어요.',
       };
     revalidatePath('/admin/books');
     // 메뉴 배지(어드민 레이아웃)의 대기 숫자도 같이 줄인다
@@ -59,7 +59,7 @@ export async function reviewBook(
     revalidatePath('/books');
     // 승인되면 캐시된 404 가, 반려되면 캐시된 책 페이지가 남아 있다
     revalidateBookInfoPages();
-    return { ok: true, message: '검수 결과를 저장했습니다.' };
+    return { ok: true, message: '검수 결과를 저장했어요.' };
   } catch (error) {
     return {
       ok: false,
@@ -76,7 +76,7 @@ export async function resubmitBook(
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) return { ok: false, message: '로그인이 필요합니다.' };
+  if (!user) return { ok: false, message: '로그인이 필요해요.' };
   try {
     const { id, version } = identifiers(form);
     const values = validateManualBook({
@@ -102,7 +102,7 @@ export async function resubmitBook(
       return {
         ok: false,
         message:
-          '정보가 변경됐거나 수정할 수 없는 요청입니다. 새로고침해 주세요.',
+          '정보가 변경됐거나 수정할 수 없는 요청이에요. 새로고침해 주세요.',
       };
     revalidatePath('/books/requests');
     revalidatePath('/admin/books');
@@ -142,7 +142,7 @@ export async function deleteCatalogBook(
     .select('id,isbn,source')
     .eq('id', id)
     .maybeSingle();
-  if (findError) return { ok: false, message: '책을 확인하지 못했습니다.' };
+  if (findError) return { ok: false, message: '책을 확인하지 못했어요.' };
   if (!book) return { ok: false, message: '이미 삭제된 책이에요.' };
   if (book.source !== 'manual')
     return { ok: false, message: '직접 등록한 책만 삭제할 수 있어요.' };
@@ -152,10 +152,10 @@ export async function deleteCatalogBook(
     .delete()
     .eq('isbn', book.isbn);
   if (readingsError)
-    return { ok: false, message: '독서 기록 삭제에 실패했습니다.' };
+    return { ok: false, message: '독서 기록 삭제에 실패했어요.' };
 
   const { error } = await admin.from('global_books').delete().eq('id', id);
-  if (error) return { ok: false, message: '도서 삭제에 실패했습니다.' };
+  if (error) return { ok: false, message: '책 삭제에 실패했어요.' };
 
   revalidatePath('/admin/books');
   revalidatePath('/books/requests');

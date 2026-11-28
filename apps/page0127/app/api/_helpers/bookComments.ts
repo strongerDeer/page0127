@@ -100,13 +100,13 @@ export function classifyBookCommentError(error: {
   message: string;
 }): ClassifiedError {
   if (error.message.includes('1depth')) {
-    return { message: '대댓글의 대댓글은 작성할 수 없습니다.', status: 400 };
+    return { message: '대댓글의 대댓글은 작성할 수 없어요.', status: 400 };
   }
   if (error.message.includes('다른 대상')) {
-    return { message: '잘못된 답글 대상입니다.', status: 400 };
+    return { message: '잘못된 답글 대상이에요.', status: 400 };
   }
   if (error.code === '42501' || error.message.includes('row-level security')) {
-    return { message: '권한이 없습니다.', status: 403 };
+    return { message: '권한이 없어요.', status: 403 };
   }
   return { message: error.message, status: 500 };
 }

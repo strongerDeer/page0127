@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
     // "검색 결과 없음"과 구분되지 않는다.
     console.error('도서 검색 실패:', error);
     return NextResponse.json(
-      { error: '도서 검색 중 오류가 발생했습니다.' },
+      { error: '도서 검색 중 오류가 발생했어요.' },
       { status: 500 }
     );
   }

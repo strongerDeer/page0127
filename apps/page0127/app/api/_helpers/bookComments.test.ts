@@ -125,7 +125,7 @@ describe('classifyBookCommentError', () => {
         message: '대댓글의 대댓글은 작성할 수 없습니다. (1depth만 허용)',
       })
     ).toEqual({
-      message: '대댓글의 대댓글은 작성할 수 없습니다.',
+      message: '대댓글의 대댓글은 작성할 수 없어요.',
       status: 400,
     });
   });
@@ -135,13 +135,13 @@ describe('classifyBookCommentError', () => {
       classifyBookCommentError({
         message: '부모 댓글과 다른 대상에는 답글을 달 수 없습니다.',
       })
-    ).toEqual({ message: '잘못된 답글 대상입니다.', status: 400 });
+    ).toEqual({ message: '잘못된 답글 대상이에요.', status: 400 });
   });
 
   it('code가 42501이면 403 권한 없음으로 분류한다', () => {
     expect(
       classifyBookCommentError({ code: '42501', message: '아무 메시지' })
-    ).toEqual({ message: '권한이 없습니다.', status: 403 });
+    ).toEqual({ message: '권한이 없어요.', status: 403 });
   });
 
   it('메시지에 row-level security가 포함되면 403 권한 없음으로 분류한다', () => {
@@ -150,7 +150,7 @@ describe('classifyBookCommentError', () => {
         message:
           'new row violates row-level security policy for table "book_comments"',
       })
-    ).toEqual({ message: '권한이 없습니다.', status: 403 });
+    ).toEqual({ message: '권한이 없어요.', status: 403 });
   });
 
   it('그 외 에러는 500과 원본 메시지를 그대로 유지한다', () => {

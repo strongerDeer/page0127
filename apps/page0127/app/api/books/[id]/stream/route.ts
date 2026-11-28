@@ -98,6 +98,6 @@ export async function GET(request: NextRequest, { params }: Params) {
     return successResponse({ items, hasMore });
   } catch (error) {
     console.error('책 스트림 조회 에러:', error);
-    return errorResponse('스트림 조회에 실패했습니다.');
+    return errorResponse('스트림 조회에 실패했어요.');
   }
 }

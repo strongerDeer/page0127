@@ -157,7 +157,7 @@ export const UsernameChangeDialog = ({
         <DialogHeader>
           <DialogTitle>아이디 변경</DialogTitle>
           <DialogDescription>
-            공개 서재 주소가 바뀝니다. <strong>한 번만 바꿀 수 있고</strong>,
+            공개 서재 주소가 바뀌어요. <strong>한 번만 바꿀 수 있고</strong>,
             바꾸면 예전 주소로 들어오던 링크는 열리지 않아요.
           </DialogDescription>
         </DialogHeader>

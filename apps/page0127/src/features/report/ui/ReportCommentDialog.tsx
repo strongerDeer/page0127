@@ -79,7 +79,7 @@ export const ReportCommentDialog = ({
       close();
     },
     onError: (error) => {
-      toastApiError(error, '신고에 실패했습니다.');
+      toastApiError(error, '신고에 실패했어요.');
     },
   });
 
@@ -99,7 +99,7 @@ export const ReportCommentDialog = ({
         <DialogHeader>
           <DialogTitle>댓글 신고</DialogTitle>
           <DialogDescription>
-            어떤 점이 문제인지 알려 주세요. 운영자가 확인한 뒤 조치합니다.
+            어떤 점이 문제인지 알려 주세요. 운영자가 확인한 뒤 조치해요.
           </DialogDescription>
         </DialogHeader>
 

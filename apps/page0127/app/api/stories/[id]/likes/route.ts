@@ -80,7 +80,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
     return successResponse(await readState(supabase, id, user!.id));
   } catch (error) {
     console.error('책 이야기 좋아요 에러:', error);
-    return errorResponse('좋아요에 실패했습니다.');
+    return errorResponse('좋아요에 실패했어요.');
   }
 }
 
@@ -102,6 +102,6 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     return successResponse(await readState(supabase, id, user!.id));
   } catch (error) {
     console.error('책 이야기 좋아요 취소 에러:', error);
-    return errorResponse('좋아요 취소에 실패했습니다.');
+    return errorResponse('좋아요 취소에 실패했어요.');
   }
 }

@@ -81,7 +81,7 @@ export const BookRecordLikeButton = ({
       if (context?.previousFeeds) {
         queryClient.setQueryData(activityKeys.feeds(), context.previousFeeds);
       }
-      toastApiError(error, '좋아요에 실패했습니다.');
+      toastApiError(error, '좋아요에 실패했어요.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: activityKeys.feeds() });
