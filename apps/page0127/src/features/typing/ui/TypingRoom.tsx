@@ -179,6 +179,7 @@ export const TypingRoom = ({
   // 타이핑 상태 — 쪽이 바뀌면 resetTyping 으로 모두 비운다
   const [value, setValue] = useState('');
   const [composing, setComposing] = useState(false);
+  const composingRef = useRef(false); // 이벤트 안에서 바로 읽는 조합 여부(pinCaretToEnd)
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -285,6 +286,7 @@ export const TypingRoom = ({
   const resetTyping = () => {
     setValue('');
     setComposing(false);
+    composingRef.current = false;
     setStartedAt(null);
     setNow(0);
     setResult(null);
@@ -496,7 +498,22 @@ export const TypingRoom = ({
       finish(next, t, startedAt ?? t);
   };
 
+  /**
+   * 숨은 입력칸의 커서를 항상 글 끝에 둔다(HJ 2026-11-28 A안).
+   * 입력칸은 투명하게 종이 전체를 덮고 있어서, 종이를 클릭·방향키·드래그하면 보이지 않는 커서가
+   * 글 중간으로 옮겨 간다. 화면 커서는 늘 끝에 그려지니 사용자는 모른 채 중간에 글자를 끼워 넣게 되고
+   * 뒤 글자가 모두 밀려 빨간 칸이 된다(11/27 방문자가 첫 문장에서 4분 막힌 원인).
+   * 한글 조합 중에는 커서를 건드리면 조합이 깨지므로 그대로 둔다 — state 는 이벤트 안에서 늦게 바뀌니 ref(composingRef)로 본다.
+   */
+  const pinCaretToEnd = (el: HTMLTextAreaElement) => {
+    if (composingRef.current) return;
+    const end = el.value.length;
+    if (el.selectionStart !== end || el.selectionEnd !== end)
+      el.setSelectionRange(end, end);
+  };
+
   const handleCompositionEnd = (e: CompositionEvent<HTMLTextAreaElement>) => {
+    composingRef.current = false;
     setComposing(false);
     if (result) return;
     const next = e.currentTarget.value
@@ -812,8 +829,12 @@ export const TypingRoom = ({
                     spellCheck={false}
                     disabled={!!result}
                     onChange={handleChange}
-                    onCompositionStart={() => setComposing(true)}
+                    onCompositionStart={() => {
+                      composingRef.current = true;
+                      setComposing(true);
+                    }}
                     onCompositionEnd={handleCompositionEnd}
+                    onSelect={(e) => pinCaretToEnd(e.currentTarget)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') e.preventDefault();
                     }}
