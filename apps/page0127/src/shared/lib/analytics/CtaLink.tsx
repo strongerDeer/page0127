@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 
-import { trackEvent } from './trackEvent';
+import { type CtaLocation, trackEvent } from './trackEvent';
 
 import type { ComponentProps } from 'react';
 
 type CtaLinkProps = ComponentProps<typeof Link> & {
   /** cta_click 의 location — 어드민 유입분석 'CTA 위치별 클릭'에 이 이름으로 쌓인다 */
-  location: string;
+  location: CtaLocation;
 };
 
 /**

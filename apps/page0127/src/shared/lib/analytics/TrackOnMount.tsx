@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react';
 import { type AnalyticsEvent, trackEvent } from './trackEvent';
 
 type TrackOnMountProps = {
-  event: AnalyticsEvent;
+  /** cta_click 은 누를 때 나가는 이벤트라 여기서 못 고른다(CtaLink 를 쓴다) */
+  event: Exclude<AnalyticsEvent, 'cta_click'>;
   params?: Record<string, unknown>;
 };
 

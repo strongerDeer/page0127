@@ -3,6 +3,8 @@
 
 import { readHeroVariantFromCookieString } from '@/shared/lib/experiment/heroVariant';
 
+import { isAdminDevice } from './MarkAdminDevice';
+
 // gtag 는 GoogleAnalytics.tsx 가 전역에 심는 함수
 type GtagFn = {
   (command: 'event', eventName: string, params?: Record<string, unknown>): void;
@@ -47,6 +49,14 @@ declare global {
  *   검색     book_search · reader_search
  *
  * 개인정보: 회원 id·상대 id·글 내용·검색어는 보내지 않는다. 종류·개수·참거짓만.
+ *
+ * 파라미터 이름 규칙(2026-11-29~, 새로 심는 이벤트부터)
+ * - "어디서 눌렀나/열었나"는 `location` 하나로 쓴다. 예전 이벤트는 from·place·source·via·on 을 섞어 썼는데,
+ *   GA 맞춤 측정기준은 이름마다 따로 등록해야 하고(이벤트 범위 50칸) 어드민에서 묶어 보기도 어렵다.
+ *   이미 쌓인 기록과 이어지도록 예전 이벤트의 이름은 그대로 둔다.
+ * - "종류"는 `kind`, "참거짓"은 형용사·과거분사(member·edit·found), 개수는 명사(count·rows).
+ * - cta_click 의 location 은 CtaLocation 에서만 고른다 — 새 곳을 더하면 어드민 이벤트 현황
+ *   (admin-analytics/lib/eventTimeline.ts)의 어느 줄에 넣을지도 정해야 테스트가 통과한다.
  *
  * 2026-11-26: 정의만 있고 아무 데서도 안 보내던 signup_start·scroll_depth 를 지웠다(어드민 표에 늘 0).
  * 스크롤은 GA '향상된 측정'(scroll, 90%)이 코드 없이 센다.
@@ -195,6 +205,47 @@ export type AnalyticsEvent =
   /** 홈 화면에 설치했다(안드로이드·PC 크롬만 알려 준다). ⚠️ ga-init 이 직접 보낸다 */
   | 'app_install';
 
+/**
+ * cta_click 의 location — 로그인·가입·다른 화면으로 데려가는 버튼이 놓인 곳.
+ * 어드민 '이벤트 현황'은 이 값으로 줄을 나눈다(가입 유도 / 배너 / 기능 안 버튼).
+ */
+export const CTA_LOCATIONS = [
+  // 가입·로그인으로 데려가는 곳
+  'library_bottom', // 남의 서재 맨 아래 "내 책장 만들기"
+  'typing_progress_login', // 필사 진행 카드 로그인
+  'typing_rank_login', // 필사 랭킹 로그인
+  'compatibility_guest_login', // 케미 비회원 로그인
+  'sentence_join', // 오늘의 문장 결과 "가입하고 모으기"
+  'in_app_notice', // 인앱 브라우저 안내 "브라우저로 열기"
+  // 배너
+  'cover_belt', // 홈 책 표지 띠지
+  'hero_banner', // 예전 홈 배너 캐러셀(지금은 안 씀, 지난 기록용)
+  // 기능 안 버튼
+  'library_chemi', // 남의 서재 케미 버튼
+  'sentence_book', // 오늘의 문장 결과 → 책
+  'sentence_calendar', // 오늘의 문장 결과 → 내 서재 달력
+  'blog_my_record', // 책 이야기 속 내 기록
+  'recap_more', // 주간 회상 카드 더 보기
+  'rating_nudge', // 별점 남기기 카드
+] as const;
+
+export type CtaLocation = (typeof CTA_LOCATIONS)[number];
+
+/**
+ * Clarity 에도 같이 보내는 이벤트 — 녹화를 "이 행동을 한 방문"으로 골라 보려고.
+ * (예: cta_click 은 있는데 sign_up 은 없는 녹화 = 버튼 누르고 가입 전에 떠난 사람)
+ * 전부 보내면 필터 목록만 길어져서 가입·첫 책 깔때기의 갈림길만 고른다.
+ */
+const CLARITY_EVENTS: ReadonlySet<AnalyticsEvent> = new Set<AnalyticsEvent>([
+  'cta_click',
+  'shelf_preview_save',
+  'login_start',
+  'sign_up',
+  'first_books_save',
+  'book_add',
+  'book_complete',
+]);
+
 // 사용자 속성은 페이지(문서)마다 한 번만 설정하면 이후 이벤트에 붙는다
 let experimentPropertiesSet = false;
 
@@ -215,14 +266,50 @@ const setExperimentProperties = (gtag: GtagFn) => {
   }
 };
 
-export const trackEvent = (
+/**
+ * Clarity 녹화에 이벤트 표시를 단다. 이름만 간다(파라미터는 못 붙인다).
+ * cta_click 은 어디서 눌렀는지가 중요해서 'cta_click:cover_belt' 처럼 location 을 붙인다.
+ * Clarity 가 안 붙은 기기(운영자·로컬·아직 lazyOnload 전)는 window.clarity 가 없어 조용히 넘어간다.
+ */
+const sendClarityEvent = (
   event: AnalyticsEvent,
   params?: Record<string, unknown>
 ) => {
-  // SSR 이거나 GA 미로드 시 no-op
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') {
+  if (!CLARITY_EVENTS.has(event) || typeof window.clarity !== 'function')
     return;
+  const location = params?.location;
+  const name =
+    event === 'cta_click' && typeof location === 'string'
+      ? `${event}:${location}`
+      : event;
+  try {
+    window.clarity('event', name);
+  } catch {
+    // 분석 도구 오류로 화면이 깨지면 안 된다
   }
+};
+
+/** cta_click 은 location 을 CtaLocation 에서만 고르게 묶는다(오타·분류 안 된 새 곳 방지) */
+export function trackEvent(
+  event: 'cta_click',
+  params: { location: CtaLocation } & Record<string, unknown>
+): void;
+export function trackEvent(
+  event: Exclude<AnalyticsEvent, 'cta_click'>,
+  params?: Record<string, unknown>
+): void;
+export function trackEvent(
+  event: AnalyticsEvent,
+  params?: Record<string, unknown>
+): void {
+  // SSR 이면 no-op
+  if (typeof window === 'undefined') return;
+  // 운영자 기기면 보내지 않는다 — ga-disable 은 페이지를 처음 열 때만 정해져서,
+  // 같은 세션 중에 운영자로 판정된 경우(테스트 계정 로그인)를 여기서 한 번 더 막는다
+  if (isAdminDevice()) return;
+  sendClarityEvent(event, params);
+  // GA 미로드 시 no-op
+  if (typeof window.gtag !== 'function') return;
   setExperimentProperties(window.gtag);
   window.gtag('event', event, params);
-};
+}

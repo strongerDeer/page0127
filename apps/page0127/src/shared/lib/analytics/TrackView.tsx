@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import { type AnalyticsEvent,trackEvent } from './trackEvent';
+import { type AnalyticsEvent, trackEvent } from './trackEvent';
 
 /**
  * 그려지면 이벤트를 한 번 보낸다 — 서버 컴포넌트가 "이 카드가 보였다"를 셀 때 쓴다.
@@ -12,7 +12,8 @@ export const TrackView = ({
   event,
   params,
 }: {
-  event: AnalyticsEvent;
+  /** cta_click 은 누를 때 나가는 이벤트라 여기서 못 고른다(CtaLink 를 쓴다) */
+  event: Exclude<AnalyticsEvent, 'cta_click'>;
   params?: Record<string, unknown>;
 }) => {
   useEffect(() => {
