@@ -36,7 +36,7 @@ import {
   toBookKey,
   toTasteEvidence,
 } from '@/entities/taste-analysis/model/evidence';
-import { READING_PERSONALITY_TYPES } from '@/entities/taste-analysis/model/personalityTypes';
+import { selectablePersonalityTypes } from '@/entities/taste-analysis/model/personalityTypes';
 import { RECOMMENDATIONS_REQUEST_COUNT } from '@/entities/taste-analysis/model/recommendations';
 
 import type { Book, ProviderBook } from '@/entities/book';
@@ -114,7 +114,9 @@ export async function POST(request: NextRequest) {
   if (books.length < TASTE_ANALYSIS_MIN_BOOKS) {
     return NextResponse.json(
       {
-        error: `분석을 위해 최소 ${TASTE_ANALYSIS_MIN_BOOKS}권의 완독한 책(별점 포함)이 필요해요.`,
+        // 게이트(서재 버튼)는 0점("평가 안 함")도 세지만 분석은 별점이 있어야 한다 —
+        // 버튼이 열렸는데 여기서 거절당한 사람에게 이유를 말해 준다
+        error: `분석에는 별점을 남긴 완독 책이 ${TASTE_ANALYSIS_MIN_BOOKS}권 필요해요. '평가 안 함'으로 남긴 책은 취향을 읽을 수 없어 들어가지 않아요.`,
       },
       { status: 400 }
     );
@@ -146,28 +148,50 @@ export async function POST(request: NextRequest) {
     let refundableRejection = false;
 
     try {
-      // 3. AI 분석 실행 — 성향 타입은 고정 카탈로그에서 고르게 한다(스키마 enum)
-      //    0("평가 안 함")은 점수가 아니므로 null 로 프롬프트에 넘긴다.
-      //    인생책은 별도 컬럼(is_life_book)이라 여기서는 rating 그대로 쓴다.
+      // 3. AI 분석 실행 — 성향 타입은 고정 카탈로그에서 고르게 한다(스키마 enum).
+      //    근거가 안 되는 타입(다독형인데 책이 적음 등)은 선택지에서 미리 뺀다.
+      const [otherShelf, memoBookIds, totalRatedBooksCount] = await Promise.all(
+        [
+          loadOtherShelfBooks(
+            supabase,
+            user.id,
+            books.map((book) => book.id)
+          ),
+          loadMemoBookIds(
+            supabase,
+            user.id,
+            books.map((book) => book.id)
+          ),
+          countRatedCompletedBooks(supabase, user.id, books.length),
+        ]
+      );
+      const personalityTypes = selectablePersonalityTypes({
+        ratedBooksCount: books.length,
+        maxSameAuthorCount: countMaxSameAuthor(books),
+        memoBooksCount: memoBookIds.size,
+      });
       const prompt = createTasteAnalysisPrompt(
         // key: 응답이 근거 책을 번호로 고르게 한다 — 지어낸 책이 근거로 들어오지 않는다
         books.map((book, index) => ({
           key: toBookKey(index),
           period: index < recentBooks.length ? 'recent' : 'lasting',
+          // 점수별로 묶이면 완독 순서가 사라지므로 책마다 최근 순서를 붙인다(1 = 가장 최근)
+          recency: index < recentBooks.length ? index + 1 : null,
           title: book.title,
           author: book.author,
           category: book.category,
           score: isRated(book.rating) ? book.rating : null,
+          pageCount: book.page_count,
+          publishedYear: toPublishedYear(book.pub_date),
+          isLifeBook: book.is_life_book,
+          hasMemo: memoBookIds.has(book.id),
           description: book.description,
           toc: book.toc,
         })),
-        READING_PERSONALITY_TYPES,
+        personalityTypes,
         RECOMMENDATIONS_REQUEST_COUNT,
-        await loadOtherShelfBooks(
-          supabase,
-          user.id,
-          books.map((book) => book.id)
-        )
+        otherShelf,
+        totalRatedBooksCount
       );
 
       send({ type: 'stage', stage: 'analyzing' });
@@ -180,7 +204,7 @@ export async function POST(request: NextRequest) {
         system: TASTE_ANALYSIS_SYSTEM,
         prompt,
         schema: createTasteAnalysisSchema(
-          READING_PERSONALITY_TYPES.map((type) => type.name)
+          personalityTypes.map((type) => type.name)
         ),
         // AI 가 쓴 키·추천 제목 수로 진행률을 잰다 — 추천은 세 종류 × RECOMMENDATIONS_REQUEST_COUNT 권
         onText: (snapshot) =>
@@ -353,14 +377,17 @@ async function selectBooksForAnalysis(
   supabase: SupabaseClient,
   userId: string
 ): Promise<{ recentBooks: Book[]; lastingBooks: Book[] } | { error: unknown }> {
-  // 평가(rating) 있는 완독 책 — 0("평가 안 함")도 게이트에선 센다(analysisGate)
+  // 점수(1점 이상) 있는 완독 책.
+  // 0("평가 안 함")은 게이트(analysisGate·서재 버튼)에선 세지만 여기선 뺀다 —
+  // 프롬프트 단계에서 어차피 버려지는데 최근 40권 자리만 차지해, 평가 안 한 책이
+  // 많은 사람은 AI 가 실제로 보는 책이 몇 권 안 됐다(2026-11-29 프롬프트 점검).
   const ratedCompleted = () =>
     supabase
       .from('books')
       .select('*')
       .eq('user_id', userId)
       .eq('status', 'completed')
-      .not('rating', 'is', null)
+      .gt('rating', 0)
       .order('completed_date', { ascending: false, nullsFirst: false })
       .order('completed_year', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false });
@@ -382,6 +409,68 @@ async function selectBooksForAnalysis(
   if (lastingError) return { error: lastingError };
 
   return { recentBooks, lastingBooks: (lasting ?? []) as Book[] };
+}
+
+/** pub_date('2021-03-15'·'2021' 모두 온다) → 출간 연도. 못 읽으면 null */
+function toPublishedYear(pubDate: string | null): number | null {
+  if (!pubDate) return null;
+  const year = Number(pubDate.slice(0, 4));
+  return Number.isInteger(year) && year > 0 ? year : null;
+}
+
+/** 같은 저자가 가장 많이 나온 횟수 — "한 작가를 따라 읽는 사람" 타입의 근거 조건 */
+function countMaxSameAuthor(books: Book[]): number {
+  const counts = new Map<string, number>();
+  for (const book of books) {
+    const author = book.author?.trim();
+    if (!author) continue;
+    counts.set(author, (counts.get(author) ?? 0) + 1);
+  }
+  return Math.max(0, ...counts.values());
+}
+
+/**
+ * 분석 책 중 메모를 남긴 책 — "밑줄을 모으는 사람" 타입의 근거이자 프롬프트의 "메모 있음" 줄.
+ * 메모 **내용**은 넘기지 않는다: 주인만 읽는 글이고, 있다는 사실만으로 충분한 근거다.
+ * 실패해도 분석은 계속한다(메모 신호 없이).
+ */
+async function loadMemoBookIds(
+  supabase: SupabaseClient,
+  userId: string,
+  bookIds: string[]
+): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('book_memos')
+    .select('book_id')
+    .eq('user_id', userId)
+    .in('book_id', bookIds);
+  if (error) {
+    console.warn('메모 목록 조회 실패 — 메모 신호 없이 분석:', error);
+    return new Set();
+  }
+  return new Set((data ?? []).map((row) => row.book_id));
+}
+
+/**
+ * 점수(1점 이상)를 남긴 완독 책 전체 수 — AI 에게 "전체 N권 중 M권 분석"을 알려 준다.
+ * 실패하면 분석 목록 수로 대신한다(최소한 거짓말은 아니다).
+ */
+async function countRatedCompletedBooks(
+  supabase: SupabaseClient,
+  userId: string,
+  fallback: number
+): Promise<number> {
+  const { count, error } = await supabase
+    .from('books')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('status', 'completed')
+    .gt('rating', 0);
+  if (error || count === null) {
+    console.warn('완독 책 수 조회 실패 — 분석 목록 수로 대신:', error);
+    return fallback;
+  }
+  return count;
 }
 
 /** 추천 제외용으로 AI에게 넘기는 책장 책 수 상한 — 제목만이라 400권이면 수천 토큰 */

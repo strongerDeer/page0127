@@ -4,8 +4,8 @@ import {
 } from '@/shared/lib/categoryMapper';
 
 import {
-  READING_PERSONALITY_TYPES,
-  type ReadingPersonalityType,
+  PERSONALITY_FAMILIES,
+  type PersonalityFamily,
 } from './personalityTypes';
 
 /** 홈 부제의 약속 — "기억나는 책 세 권을 골라보세요" */
@@ -19,9 +19,10 @@ type TypeName =
   | '쉬지 않고 페이지를 넘기는 사람';
 
 /**
- * 대분류 → 성향. AI 취향 노트와 같은 카탈로그를 쓴다 — 가입 뒤 노트가 나와도 언어가 이어진다.
+ * 대분류 → 성향 계열. AI 취향 노트와 같은 카탈로그의 **계열** 이름을 쓴다 —
+ * 고르기만으로는 세부 타입(별점·메모가 필요)까지 알 수 없고, 가입 뒤 노트가
+ * 세부 타입을 골라도 계열이 같으면 첫인상이 거짓말이 되지 않는다.
  * '기타'는 분류 불명이라 어느 쪽으로도 세지 않는다.
- * 정독·문장·위로처럼 별점과 메모가 있어야 보이는 타입은 고르기만으로는 알 수 없어 뺐다.
  */
 const TYPE_BY_CATEGORY: Record<Exclude<MainCategory, '기타'>, TypeName> = {
   '소설/시/희곡': '이야기에 사는 사람',
@@ -37,11 +38,11 @@ const TYPE_BY_CATEGORY: Record<Exclude<MainCategory, '기타'>, TypeName> = {
 /** 서로 다른 성향이 이만큼 고르게 나오면 한쪽으로 기운 게 아니라 넓게 읽는 사람이다 */
 const WIDE_SPECTRUM_TYPES = 3;
 
-const findType = (name: TypeName): ReadingPersonalityType => {
-  const type = READING_PERSONALITY_TYPES.find((t) => t.name === name);
+const findType = (name: TypeName): PersonalityFamily => {
+  const family = PERSONALITY_FAMILIES.find((f) => f.name === name);
   // 카탈로그 이름이 바뀌면 여기서 바로 터지게 한다 — 조용히 엉뚱한 타입을 내보내지 않는다
-  if (!type) throw new Error(`성향 카탈로그에 없는 타입: ${name}`);
-  return type;
+  if (!family) throw new Error(`성향 계열 카탈로그에 없는 이름: ${name}`);
+  return family;
 };
 
 /**
@@ -55,7 +56,7 @@ const findType = (name: TypeName): ReadingPersonalityType => {
  */
 export const toFirstImpression = (
   categories: (string | null)[]
-): ReadingPersonalityType | null => {
+): PersonalityFamily | null => {
   if (categories.length < FIRST_IMPRESSION_MIN_BOOKS) return null;
 
   // Map 은 넣은 순서를 지킨다 → 처음 등장한 순서가 동률 판정 기준이 된다

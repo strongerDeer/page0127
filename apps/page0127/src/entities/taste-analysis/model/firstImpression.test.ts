@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { READING_PERSONALITY_TYPES } from '@/entities/taste-analysis/model/personalityTypes';
+import { PERSONALITY_FAMILIES } from '@/entities/taste-analysis/model/personalityTypes';
 
 import { toFirstImpression } from './firstImpression';
 
@@ -52,7 +52,7 @@ describe('toFirstImpression', () => {
   });
 
   it('언제나 AI 취향 노트와 같은 카탈로그의 타입을 돌려준다', () => {
-    const names = READING_PERSONALITY_TYPES.map((t) => t.name);
+    const names = PERSONALITY_FAMILIES.map((t) => t.name);
     const result = toFirstImpression([NOVEL, NOVEL, NOVEL]);
     expect(result && names.includes(result.name)).toBe(true);
     expect(result?.color).toMatch(/^#/);
