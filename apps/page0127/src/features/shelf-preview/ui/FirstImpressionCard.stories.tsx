@@ -1,11 +1,11 @@
-import { READING_PERSONALITY_TYPES } from '@/entities/taste-analysis/model/personalityTypes';
+import { PERSONALITY_FAMILIES } from '@/entities/taste-analysis/model/personalityTypes';
 
 import { FirstImpressionCard } from './FirstImpressionCard';
 
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 const typeOf = (name: string) =>
-  READING_PERSONALITY_TYPES.find((t) => t.name === name)!;
+  PERSONALITY_FAMILIES.find((t) => t.name === name)!;
 
 const meta = {
   title: 'Features/ShelfPreview/FirstImpressionCard',

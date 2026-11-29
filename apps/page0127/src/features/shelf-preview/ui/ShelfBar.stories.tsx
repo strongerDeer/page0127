@@ -1,6 +1,6 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 
-import { READING_PERSONALITY_TYPES } from '@/entities/taste-analysis/model/personalityTypes';
+import { PERSONALITY_FAMILIES } from '@/entities/taste-analysis/model/personalityTypes';
 
 import { ShelfBar } from './ShelfBar';
 
@@ -37,7 +37,7 @@ export const WithImpression: Story = {
   name: '첫인상 (3권)',
   args: {
     count: 3,
-    impression: READING_PERSONALITY_TYPES.find(
+    impression: PERSONALITY_FAMILIES.find(
       (t) => t.name === '쉬지 않고 페이지를 넘기는 사람'
     )!,
   },
