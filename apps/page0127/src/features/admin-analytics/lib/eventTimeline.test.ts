@@ -31,9 +31,34 @@ const find = (groups: ReturnType<typeof parseDailyEvents>, name: string) =>
   groups.flatMap((g) => g.rows).find((r) => r.name === name);
 
 describe('eventTimeline', () => {
-  it('목록의 이벤트 이름은 겹치지 않는다', () => {
-    const names = CATALOG_EVENTS.map((e) => e.name);
-    expect(new Set(names).size).toBe(names.length);
+  it('줄 id 는 겹치지 않는다(쪼갠 cta_click 포함)', () => {
+    const groups = parseDailyEvents([], ['2026-11-26']);
+    const ids = groups.flatMap((g) => g.rows).map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBe(CATALOG_EVENTS.length);
+  });
+
+  it('cta_click 은 location 으로 줄을 나누고, 모르는 location 은 나머지 줄로 간다', () => {
+    const groups = parseDailyEvents(
+      [
+        row(['cta_click', '20261126', 'cover_belt'], 1),
+        row(['cta_click', '20261126', 'library_bottom'], 2),
+        row(['cta_click', '20261126', 'typing_rank_login'], 3),
+        row(['cta_click', '20261126', 'new_place'], 4),
+        row(['cta_click', '20261126', '(not set)'], 5),
+        row(['sign_up', '20261126', '(not set)'], 6),
+      ],
+      ['2026-11-26']
+    );
+    const byId = (id: string) =>
+      groups.flatMap((g) => g.rows).find((r) => r.id === id)?.total;
+    expect(byId('cta_click:library_bottom')).toBe(5); // 가입 유도 버튼
+    expect(byId('cta_click:cover_belt')).toBe(1); // 홈 띠지 배너
+    expect(byId('cta_click:rest')).toBe(9);
+    expect(byId('sign_up')).toBe(6);
+    // 가입 묶음엔 띠지 클릭이 섞이지 않는다
+    const signup = groups.find((g) => g.key === 'signup');
+    expect(signup?.rows.find((r) => r.name === 'cta_click')?.total).toBe(5);
   });
 
   it('긴 기간은 끝에서 31일만 칸으로 그린다', () => {
@@ -47,8 +72,8 @@ describe('eventTimeline', () => {
     const days = ['2026-11-25', '2026-11-26'];
     const groups = parseDailyEvents(
       [
-        row(['typing_start', '20261126'], 3),
-        row(['typing_start', '20261101'], 9),
+        row(['typing_start', '20261126', '(not set)'], 3),
+        row(['typing_start', '20261101', '(not set)'], 9),
       ],
       days
     );
@@ -62,9 +87,9 @@ describe('eventTimeline', () => {
   it('시간 칸: 앞 24칸 어제, 뒤 24칸 오늘', () => {
     const groups = parseHourlyEvents(
       [
-        row(['sign_up', '2026112514'], 1),
-        row(['sign_up', '2026112609'], 2),
-        row(['sign_up', '2026112409'], 5), // 그제는 버린다
+        row(['sign_up', '2026112514', '(not set)'], 1),
+        row(['sign_up', '2026112609', '(not set)'], 2),
+        row(['sign_up', '2026112409', '(not set)'], 5), // 그제는 버린다
       ],
       '2026-11-26'
     );
@@ -87,9 +112,11 @@ describe('eventTimeline', () => {
       parseRealtimeEvents([
         row(['typing_start'], 1),
         row(['typing_page_complete'], 4),
+        row(['cta_click'], 2),
       ])
     ).toEqual([
       { name: 'typing_page_complete', label: '쪽 완료', count: 4 },
+      { name: 'cta_click', label: '버튼·배너 클릭 (합계)', count: 2 },
       { name: 'typing_start', label: '필사 시작', count: 1 },
     ]);
   });

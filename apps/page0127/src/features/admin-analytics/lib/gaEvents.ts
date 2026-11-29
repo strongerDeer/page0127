@@ -15,7 +15,7 @@ export const FUNNEL_EVENTS = [
   { name: 'shelf_preview_pick', label: '맛보기에서 책 고름' },
   { name: 'shelf_preview_save', label: '맛보기 책장 저장' },
   { name: 'shelf_preview_goal', label: '맛보기 목표 저장 (0권)' },
-  { name: 'cta_click', label: 'CTA 클릭' },
+  { name: 'cta_click', label: 'CTA 클릭 (버튼·배너 전체)' },
   { name: 'login_start', label: '로그인 버튼 (구글·카카오)' },
   { name: 'sign_up', label: '가입 완료 (온보딩)' },
   { name: 'shelf_preview_claim', label: '맛보기 책 서재에 담김' },
