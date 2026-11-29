@@ -15,7 +15,10 @@ import Link from 'next/link';
 import { Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import {
+  type CtaLocation,
+  trackEvent,
+} from '@/shared/lib/analytics/trackEvent';
 
 import { dailyScore, formatSentenceSource } from '@/entities/daily-sentence';
 
@@ -327,7 +330,7 @@ export const SentenceBook = ({
   };
 
   /** 결과 화면 버튼 — 기존 CTA 위치별 클릭 보고서(cta_click · location)에 함께 쌓인다 */
-  const trackCta = (location: string) =>
+  const trackCta = (location: CtaLocation) =>
     trackEvent('cta_click', { location, member: Boolean(memberId), place });
 
   const dateLabel = `${Number(todayKey.slice(5, 7))}월 ${Number(todayKey.slice(8, 10))}일`;

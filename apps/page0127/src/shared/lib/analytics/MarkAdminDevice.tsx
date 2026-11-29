@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { ADMIN_DEVICE_KEY } from './GoogleAnalytics';
 
 /**
- * 이 브라우저를 "운영자 기기"로 표시한다 — 이후 GA 전송이 꺼지고 Clarity 가 붙지 않는다
+ * 이 브라우저를 "운영자 기기"로 표시한다 — 그 자리에서 GA 전송이 꺼지고, 다음 페이지부터 Clarity 가 붙지 않는다
  * (GoogleAnalytics 의 ga-init, MicrosoftClarity 의 clarity-init 참고).
  *
  * 표시를 남기는 곳은 두 군데다.
@@ -23,6 +23,19 @@ export const markAdminDevice = (): void => {
   } catch {
     // 시크릿 창 등 저장소가 막힌 환경 — 표시 없이 넘어간다
   }
+  disableGaNow();
+};
+
+/**
+ * 지금 이 페이지의 GA 전송도 바로 끈다.
+ * ga-init 은 페이지를 처음 열 때만 표시를 보고 ga-disable 을 정한다. Next.js 는 링크를 눌러도
+ * 문서를 새로 받지 않아서, 테스트 계정으로 로그인해 운영자로 판정돼도 새로고침 전까지는
+ * 페이지 이동(page_view)이 계속 GA 로 갔다(2026-11-29 점검). GA 공식 스위치를 지금 켠다.
+ */
+const disableGaNow = (): void => {
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  if (!gaId || typeof window === 'undefined') return;
+  (window as unknown as Record<string, unknown>)[`ga-disable-${gaId}`] = true;
 };
 
 /** 이미 운영자 기기로 표시된 브라우저인가 */

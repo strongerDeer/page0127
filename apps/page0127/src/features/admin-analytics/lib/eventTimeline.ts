@@ -1,7 +1,10 @@
 import { addDays, type DateRange } from '@/shared/lib/admin/dateRange';
 
 import type { GaRow } from './ga4Reports';
-import type { AnalyticsEvent } from '@/shared/lib/analytics/trackEvent';
+import type {
+  AnalyticsEvent,
+  CtaLocation,
+} from '@/shared/lib/analytics/trackEvent';
 
 /**
  * 유입분석 '이벤트 현황' — 어떤 GA 이벤트가 언제 났나.
@@ -17,7 +20,7 @@ type CatalogEvent = {
    * 한 이벤트를 GA 파라미터 `location` 으로 쪼개 여러 줄로 보일 때만 쓴다(지금은 cta_click 만).
    * 목록이면 그 location 만 세고, 'rest' 면 같은 이름의 다른 줄이 안 가져간 나머지(location 없음 포함)를 센다.
    */
-  locations?: readonly string[] | 'rest';
+  locations?: readonly CtaLocation[] | 'rest';
 };
 
 /**
@@ -33,7 +36,7 @@ const SIGNUP_CTA_LOCATIONS = [
   'compatibility_guest_login',
   'sentence_join',
   'in_app_notice',
-] as const;
+] as const satisfies readonly CtaLocation[];
 
 export const EVENT_GROUPS: {
   key: string;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { CTA_LOCATIONS } from '@/shared/lib/analytics/trackEvent';
+
 import {
   CATALOG_EVENTS,
   heatDays,
@@ -36,6 +38,15 @@ describe('eventTimeline', () => {
     const ids = groups.flatMap((g) => g.rows).map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.length).toBe(CATALOG_EVENTS.length);
+  });
+
+  it('모든 CtaLocation 이 어드민 줄 하나에 배정돼 있다(새 곳을 더하면 여기서 알려 준다)', () => {
+    const assigned = CATALOG_EVENTS.flatMap((e) =>
+      e.name === 'cta_click' && Array.isArray(e.locations) ? e.locations : []
+    );
+    for (const loc of CTA_LOCATIONS) {
+      expect(assigned.filter((a) => a === loc)).toHaveLength(1);
+    }
   });
 
   it('cta_click 은 location 으로 줄을 나누고, 모르는 location 은 나머지 줄로 간다', () => {
