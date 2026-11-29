@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { cn } from '@/shared/lib/utils';
 
+import { ProfileDropdown } from '@/features/profile';
+
 import { getShellUser, SiteFooter } from '@/widgets/AppShell';
 import { TocMenu } from '@/widgets/Gnb';
 
@@ -65,18 +67,35 @@ export const StandaloneShell = async ({
         <div className='flex shrink-0 items-center gap-1'>
           <Link
             href={shellUser ? libraryHref : loginHref}
-            className={
+            className={cn(
               !shellUser && emphasizeLogin
                 ? 'rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90'
-                : 'rounded-lg px-2.5 py-1.5 text-sm text-text-subtle hover:bg-accent hover:text-text-strong'
-            }
+                : 'rounded-lg px-2.5 py-1.5 text-sm text-text-subtle hover:bg-accent hover:text-text-strong',
+              // PC 로그인은 아래 프로필 동그라미가 내 서재까지 맡는다
+              shellUser && 'md:hidden'
+            )}
           >
             {shellUser ? '내 서재' : '로그인'}
           </Link>
+          {/*
+            PC 는 보통 머리글처럼 프로필 동그라미 — 내 서재·문장 서랍 등·설정·로그아웃이 여기 있다.
+            그래서 ☰ 목차엔 PC 에서 프로필 묶음을 넣지 않는다(2026-11-29 HJ, 목차 줄이기).
+            폰은 머리글이 좁아 그대로 "내 서재" 글자 + ☰ 맨 위 프로필.
+          */}
+          {shellUser && (
+            <div className='mr-1 hidden md:block'>
+              <ProfileDropdown
+                photoUrl={shellUser.photoUrl}
+                displayName={shellUser.displayName}
+                username={shellUser.username}
+              />
+            </div>
+          )}
           {/* 사이트 다른 화면과 같은 목차(PC·폰 모두) */}
           {/* standalone: 여긴 상단 메뉴·하단 탭이 없어 목차에 메뉴 네 칸까지 넣는다 */}
           <TocMenu
             standalone
+            loginHref={loginHref}
             user={
               shellUser
                 ? {
