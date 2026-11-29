@@ -41,6 +41,7 @@ import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { CheerEntryCard } from '@/features/year-cheer';
 
 import { LibraryNewsCard } from '@/widgets/news-notice';
+import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import { LIBRARY_BOOK_COLUMNS } from '@/widgets/public-library/model/libraryBookColumns';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
@@ -320,15 +321,29 @@ const LibraryContent = async ({
   let tasteAnalysisRemaining = 0;
 
   if (isOwnProfile && currentUser) {
-    const [{ count }, { remaining }] = await Promise.all([
-      supabase
-        .from('books')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', profile.id)
-        .eq('status', 'completed')
-        .not('rating', 'is', null),
-      checkUsageLimit(supabase, currentUser.id, 'taste_analysis'),
-    ]);
+    const [{ count }, { remaining }, { data: latestSelection }] =
+      await Promise.all([
+        supabase
+          .from('books')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', profile.id)
+          .eq('status', 'completed')
+          .not('rating', 'is', null),
+        checkUsageLimit(supabase, currentUser.id, 'taste_analysis'),
+        // 다시 분석의 기준점 — 분석이 저장해 둔 "그 시점의 평가한 완독 책 전체 수".
+        // RPC(tasteHistory)는 공개용이라 preference_profile 을 주지 않아 따로 읽는다
+        supabase
+          .from('taste_analyses')
+          .select('preference_profile')
+          .eq('user_id', profile.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle<{
+            preference_profile: {
+              selection?: { shelf_rated_count?: number };
+            } | null;
+          }>(),
+      ]);
 
     analyzableBookCount = count ?? 0;
     tasteAnalysisRemaining = remaining;
@@ -338,21 +353,21 @@ const LibraryContent = async ({
     if (lastAnalyzedCount !== null) {
       // 이전에는 completed_date(date)를 created_at(timestamptz)와 직접 비교했다.
       // 타입이 어긋나는 데다, 과거에 읽은 책을 오늘 등록하면 새 기록으로 세지 않았다.
-      // analyzed_books_count 는 분석 당시의 "완독 + 별점" 권수라 지금 값과 같은 집합이다.
       // → 총량 차이로 세면 '읽고싶어요로 담아둔 책을 나중에 완독'하는 흐름도 잡힌다.
       //
-      // 알려진 한계 (둘 다 수용) — 오차 방향이 한쪽이 아니다:
-      //  1) 과다 계산(허용 쪽): 분석 라우트가 프롬프트용으로 100권까지만 세므로
-      //     (MAX_BOOKS_FOR_PROMPT) 분석 대상이 100권을 넘으면 델타가 커진다.
-      //     사용자를 막지 않고 재분석은 월간 사용량 한도로 이미 묶여 있다.
-      //  2) 과소 계산(막는 쪽): 책 삭제·별점 제거는 현재 총량만 줄이고 저장된
-      //     analyzed_books_count 는 그대로 두므로 델타가 실제보다 작아진다.
-      //     2권을 지우고 5권을 새로 읽으면 델타가 3이라 아래 게이트(< 5)에 막힌다.
-      //     다음 분석을 한 번 하면 저장값이 현재 총량으로 맞춰져 스스로 회복된다.
-      newBooksSinceLastAnalysis = Math.max(
-        0,
-        analyzableBookCount - lastAnalyzedCount
-      );
+      // 기준점이 analyzed_books_count(최대 50)이던 때는 55권 넘는 서재가
+      // 방금 분석해도 늘 "새 책 5권 이상"이었다(2026-11-29 HJ). 지금은 분석이
+      // 저장한 shelf_rated_count 를 쓰고, 그 값이 없는 옛 분석만 예전 근사로 돌아간다.
+      //
+      // 알려진 한계(수용): 책 삭제·별점 제거는 현재 총량만 줄여 델타가 실제보다
+      // 작아질 수 있다. 다음 분석 한 번이면 기준점이 현재 총량으로 맞춰진다.
+      newBooksSinceLastAnalysis = countNewBooksSinceAnalysis({
+        currentRatedCount: analyzableBookCount,
+        shelfRatedCountAtAnalysis:
+          latestSelection?.preference_profile?.selection?.shelf_rated_count ??
+          null,
+        analyzedBooksCount: lastAnalyzedCount,
+      });
     }
   }
 

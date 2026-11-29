@@ -70,3 +70,30 @@ export const isReanalyzeLocked = ({
   hasHistory &&
   newBooksSinceLastAnalysis !== null &&
   newBooksSinceLastAnalysis < minNewBooks;
+
+type NewBooksInput = {
+  /** 지금의 "평가한 완독 책" 전체 수 (게이트와 같은 기준) */
+  currentRatedCount: number;
+  /** 지난 분석이 저장한 같은 기준의 전체 수 — 2026-11-29 이전 분석엔 없다 */
+  shelfRatedCountAtAnalysis: number | null | undefined;
+  /** 지난 분석에 들어간 책 수 — 최대 50이라 근사치로만 쓴다 */
+  analyzedBooksCount: number | null;
+};
+
+/**
+ * 지난 분석 뒤 새로 평가한 완독 책 수.
+ *
+ * 기준점은 분석이 저장해 둔 "그 시점의 전체 수"(shelf_rated_count)다. 전에는
+ * analyzed_books_count(분석에 들어간 책 수, 최대 50)와 비교해서, 55권 넘는 서재는
+ * 방금 분석해도 늘 "새 책 5권 이상"으로 계산돼 다시 분석이 열려 있었다(2026-11-29 HJ).
+ * 그 값이 없는 옛 분석은 예전 근사를 그대로 쓴다 — 다음 분석 한 번이면 기준점이 생긴다.
+ */
+export const countNewBooksSinceAnalysis = ({
+  currentRatedCount,
+  shelfRatedCountAtAnalysis,
+  analyzedBooksCount,
+}: NewBooksInput): number | null => {
+  const base = shelfRatedCountAtAnalysis ?? analyzedBooksCount;
+  if (base === null || base === undefined) return null;
+  return Math.max(0, currentRatedCount - base);
+};

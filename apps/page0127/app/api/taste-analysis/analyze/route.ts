@@ -150,8 +150,8 @@ export async function POST(request: NextRequest) {
     try {
       // 3. AI 분석 실행 — 성향 타입은 고정 카탈로그에서 고르게 한다(스키마 enum).
       //    근거가 안 되는 타입(다독형인데 책이 적음 등)은 선택지에서 미리 뺀다.
-      const [otherShelf, memoBookIds, totalRatedBooksCount] = await Promise.all(
-        [
+      const [otherShelf, memoBookIds, totalRatedBooksCount, shelfRatedCount] =
+        await Promise.all([
           loadOtherShelfBooks(
             supabase,
             user.id,
@@ -163,8 +163,8 @@ export async function POST(request: NextRequest) {
             books.map((book) => book.id)
           ),
           countRatedCompletedBooks(supabase, user.id, books.length),
-        ]
-      );
+          countGateBooks(supabase, user.id),
+        ]);
       const personalityTypes = selectablePersonalityTypes({
         ratedBooksCount: books.length,
         maxSameAuthorCount: countMaxSameAuthor(books),
@@ -252,6 +252,8 @@ export async function POST(request: NextRequest) {
         version: BOOK_SELECTION_VERSION,
         recent_count: recentBooks.length,
         lasting_count: lastingBooks.length,
+        // "다시 분석" 버튼의 기준점 — 못 세었으면(null) 칸을 비워 둔다(옛 분석과 같은 모양)
+        ...(shelfRatedCount !== null && { shelf_rated_count: shelfRatedCount }),
       };
       const preferenceProfile = aiResponse.preference_profile
         ? { ...aiResponse.preference_profile, evidence, selection }
@@ -469,6 +471,28 @@ async function countRatedCompletedBooks(
   if (error || count === null) {
     console.warn('완독 책 수 조회 실패 — 분석 목록 수로 대신:', error);
     return fallback;
+  }
+  return count;
+}
+
+/**
+ * 서재 버튼 게이트와 같은 기준(완독 + 평가, 0점 포함)의 책 수 — selection.shelf_rated_count 용.
+ * 프롬프트용 수(countRatedCompletedBooks, 0점 제외)와 기준이 달라 따로 센다.
+ * 실패하면 null — 칸을 비워 두면 버튼 계산이 옛 방식으로 근사한다.
+ */
+async function countGateBooks(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<number | null> {
+  const { count, error } = await supabase
+    .from('books')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('status', 'completed')
+    .not('rating', 'is', null);
+  if (error || count === null) {
+    console.warn('게이트 기준 책 수 조회 실패 — 기준점 없이 저장:', error);
+    return null;
   }
   return count;
 }
