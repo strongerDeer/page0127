@@ -36,7 +36,7 @@ export const Open: Story = {
     await expect(
       await dialog.findByRole('img', { name: '혜진님의 책장 미리보기' })
     ).toBeInTheDocument();
-    // 이미지는 어느 기기든 저장(다운로드) 하나 — 공유는 링크만
+    // 이미지 버튼은 하나 — 폰은 공유 시트(사진첩 저장), PC는 다운로드
     await expect(
       dialog.getByRole('button', { name: '이미지 저장하기' })
     ).toBeEnabled();
