@@ -100,7 +100,7 @@ export const AutobiographyView = ({
           </span>
           {actions}
         </div>
-        <h1 className='text-balance font-serif text-3xl font-bold leading-snug text-text-strong md:text-4xl'>
+        <h1 className='text-balance text-3xl font-bold leading-snug text-text-strong md:text-4xl'>
           {content.title}
         </h1>
         <p className='text-lg leading-relaxed text-text-body'>{content.lead}</p>
@@ -177,12 +177,12 @@ export const AutobiographyView = ({
             className='flex flex-col gap-4.5'
             aria-labelledby={`chapter-${chapter.year}`}
           >
-            <span className='font-serif text-xs tracking-widest text-text-subtle'>
+            <span className='text-xs tracking-widest text-text-subtle'>
               제{index + 1}장 · {chapter.year}
             </span>
             <h2
               id={`chapter-${chapter.year}`}
-              className='text-balance font-serif text-2xl font-bold leading-snug text-text-strong md:text-[28px]'
+              className='text-balance text-2xl font-bold leading-snug text-text-strong md:text-[28px]'
             >
               {chapter.title}
             </h2>
@@ -232,15 +232,15 @@ export const AutobiographyView = ({
                 </Chip>
               )}
             </div>
-            <div className='flex flex-col gap-3.5 font-serif text-[16.5px] leading-[1.9] text-text-body'>
+            <div className='flex flex-col gap-3.5 text-base leading-[1.8] text-text-body'>
               {chapter.paragraphs.map((paragraph, i) => (
                 <p key={i}>{paragraph}</p>
               ))}
             </div>
             {quote?.review && (
-              <blockquote className='rounded-xl border border-line bg-card px-3.5 py-3 font-serif text-[15px] text-text-strong'>
+              <blockquote className='rounded-xl border border-line bg-card px-3.5 py-3 text-[15px] text-text-strong'>
                 {quote.review}
-                <small className='mt-1 block font-sans text-xs text-text-subtle'>
+                <small className='mt-1 block text-xs text-text-subtle'>
                   『{quote.title}』에 남긴 한줄평
                   {quote.monthDay && ` · ${quote.monthDay}`}
                 </small>
@@ -315,7 +315,7 @@ export const AutobiographyView = ({
       )}
 
       {content.closing && (
-        <p className='py-2 text-center font-serif text-lg leading-relaxed text-text-strong'>
+        <p className='py-2 text-center text-lg leading-relaxed text-text-strong'>
           {content.closing}
         </p>
       )}
