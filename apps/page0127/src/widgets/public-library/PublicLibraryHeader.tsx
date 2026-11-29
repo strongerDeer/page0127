@@ -32,6 +32,7 @@ import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysis
 import {
   TASTE_ANALYSIS_BOOK_LABEL,
   TASTE_ANALYSIS_MIN_BOOKS,
+  TASTE_REANALYZE_MIN_NEW_BOOKS,
 } from '@/entities/taste-analysis/model/analysisGate';
 
 import { FollowButton, FollowListModal, FollowStats } from '@/features/follow';
@@ -41,7 +42,10 @@ import { ShareButton, ShareSheetButton } from '@/features/share';
 import { TasteAnalysisLoading } from '@/features/taste-analysis/ui/TasteAnalysisLoading';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
-import { toTasteBannerDescription } from './model/featureBanner';
+import {
+  isReanalyzeLocked,
+  toTasteBannerDescription,
+} from './model/featureBanner';
 import { type ReaderCard, toIdentityLabel } from './model/readerCard';
 
 import type { FollowSnapshot } from '@/entities/follow';
@@ -106,6 +110,14 @@ export const PublicLibraryHeader = ({
 
   const isTasteAnalysisUnlocked =
     analyzableBookCount >= TASTE_ANALYSIS_MIN_BOOKS;
+  // 다시 분석까지 새 책이 모자라면 버튼부터 낮춰 보인다 — 눌러야 거절을 알게 하지 않는다
+  const reanalyzeLocked = isReanalyzeLocked({
+    hasHistory: analysisHistory.length > 0,
+    newBooksSinceLastAnalysis,
+    minNewBooks: TASTE_REANALYZE_MIN_NEW_BOOKS,
+  });
+  // 분석 버튼이 파란 주 버튼인지 — 열렸고, 다시 분석이 막히지 않았을 때만
+  const isAnalyzePrimary = isTasteAnalysisUnlocked && !reanalyzeLocked;
 
   const handleAnalyzeTaste = () => {
     if (!isTasteAnalysisUnlocked) {
@@ -125,9 +137,10 @@ export const PublicLibraryHeader = ({
       return;
     }
 
-    if (newBooksSinceLastAnalysis !== null && newBooksSinceLastAnalysis < 5) {
-      toast.error(
-        `이전 분석 이후 새로 읽은 책이 ${newBooksSinceLastAnalysis}권이에요. 5권 이상 쌓이면 다시 분석할 수 있어요.`
+    if (reanalyzeLocked) {
+      // 잘못한 게 아니라 아직 때가 아닌 것 — 빨간 error 가 아니라 info 로, 남은 권수(보상)로 말한다
+      toast.info(
+        `지난 분석 뒤로 ${TASTE_ANALYSIS_BOOK_LABEL}이 ${TASTE_REANALYZE_MIN_NEW_BOOKS - (newBooksSinceLastAnalysis ?? 0)}권 더 모이면 다시 분석할 수 있어요.`
       );
       return;
     }
@@ -172,8 +185,8 @@ export const PublicLibraryHeader = ({
       onClick={handleAnalyzeTaste}
       disabled={isAnalyzing}
       // 아직 열리지 않은 기능은 한 단계 낮춰 보인다 — 누르면 몇 권 남았는지 안내한다
-      variant={isTasteAnalysisUnlocked ? 'default' : 'outline'}
-      className={isTasteAnalysisUnlocked ? undefined : 'shadow-none'}
+      variant={isAnalyzePrimary ? 'default' : 'outline'}
+      className={isAnalyzePrimary ? undefined : 'shadow-none'}
       {...coachTarget('taste-analysis')}
     >
       {isAnalyzing && <Loader2 className='h-4 w-4 animate-spin' />}
@@ -182,11 +195,14 @@ export const PublicLibraryHeader = ({
         : isTasteAnalysisUnlocked
           ? // 남은 횟수는 배너 설명 줄("이번 달 n번 남음")로 옮겼다
             analysisHistory.length > 0
-            ? '다시 분석'
+            ? reanalyzeLocked
+              ? // 분석 전 "(3/5권)"과 같은 모양 — 새 책이 몇 권 모였는지
+                `다시 분석 (${newBooksSinceLastAnalysis ?? 0}/${TASTE_REANALYZE_MIN_NEW_BOOKS}권)`
+              : '다시 분석'
             : '취향 분석'
           : // 5권이 모이기 전에 "3/3 남음"을 보이면 지금 바로 쓸 수 있는 것처럼 읽힌다
             `취향 분석 (${analyzableBookCount}/${TASTE_ANALYSIS_MIN_BOOKS}권)`}
-      {!isAnalyzing && isTasteAnalysisUnlocked && (
+      {!isAnalyzing && isAnalyzePrimary && (
         <ArrowRight aria-hidden className='h-4 w-4' />
       )}
     </Button>
@@ -218,11 +234,19 @@ export const PublicLibraryHeader = ({
       actions={
         <>
           {latestAnalysisId && (
-            <Button asChild variant='outline' className='shadow-none'>
+            // 다시 분석이 아직이면 지금 할 수 있는 일은 결과 보기 — 이쪽이 주 버튼이 된다
+            <Button
+              asChild
+              variant={reanalyzeLocked ? 'default' : 'outline'}
+              className={reanalyzeLocked ? undefined : 'shadow-none'}
+            >
               <IntentPrefetchLink
                 href={`/dashboard/taste-analysis/${latestAnalysisId}`}
               >
                 결과 보기
+                {reanalyzeLocked && (
+                  <ArrowRight aria-hidden className='h-4 w-4' />
+                )}
               </IntentPrefetchLink>
             </Button>
           )}

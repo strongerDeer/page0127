@@ -16,3 +16,11 @@ export const TASTE_ANALYSIS_MIN_BOOKS = 5;
  * "별점"이 아니라 "평가"인 이유: 0점("평가 안 함")도 세기 때문이다 (PublicLibraryHeader 주석).
  */
 export const TASTE_ANALYSIS_BOOK_LABEL = '평가한 완독 책';
+
+/**
+ * 다시 분석을 열어 주는 "지난 분석 이후 새로 평가한 완독 책" 권수.
+ *
+ * 서재 버튼 모양(주 버튼인지)과 누른 뒤 안내가 같은 값을 봐야 한다 —
+ * 예전엔 버튼은 파란 주 버튼인데 누르면 "아직 0권"으로 거절해 화면과 동작이 어긋났다(2026-11-29).
+ */
+export const TASTE_REANALYZE_MIN_NEW_BOOKS = 5;
