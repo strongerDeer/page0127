@@ -102,7 +102,7 @@ const ImageLoading = ({ messages }: { messages: LoadingMessages }) => {
 
 type ImageState =
   | { status: 'loading' }
-  | { status: 'ready'; url: string }
+  | { status: 'ready'; url: string; file: File }
   | { status: 'error' };
 
 /**
@@ -110,10 +110,15 @@ type ImageState =
  *
  * 학습 포인트:
  * - 플랫폼별 버튼(인스타·카톡)을 두지 않는다. 링크는 휴대폰 공유 시트가 보낼 앱을 정한다.
- * - 이미지는 **저장(다운로드)만** 한다. 예전엔 navigator.share 로 파일을 보냈는데,
- *   맥에선 저장할 길이 없었고 공유 → 붙여넣기 하면 이미지가 두 장 붙었다(2026-11-28 HJ).
- *   저장한 그림을 사용자가 원하는 곳에 직접 올리는 쪽이 예측 가능하다.
+ * - 이미지 저장은 기기에 따라 길이 다르다.
+ *   · PC·맥: a[download] 로 다운로드 폴더에 저장. 맥에서 공유 시트를 쓰면 저장할 길이 없었다(2026-11-28 HJ).
+ *   · 폰: iOS 사파리는 a[download] 를 "파일 받기"로만 처리해 사진첩에 들어가지 않는다(2026-11-29 HJ).
+ *     웹이 사진첩에 바로 쓰는 API는 없어서, 공유 시트(navigator.share)의 "이미지 저장"으로 보낸다.
+ *   그래서 터치 기기 + 파일 공유 가능일 때만 공유 시트, 나머지는 다운로드(기능 감지 → 점진적 개선).
+ * - 공유 시트엔 **파일만** 넣는다. title·text·url 을 같이 넣으면 앱에 따라 글이 따로 붙어 두 개로 들어간다.
  * - 이미지는 **시트가 열릴 때 미리 받는다.** 미리보기도 보여 주고, 누르면 기다림 없이 바로 저장된다.
+ *   iOS 는 navigator.share 를 "누른 직후"에만 허락한다(transient activation).
+ *   누른 뒤에 await 로 이미지를 받으면 허락이 사라져 NotAllowedError 가 나므로, 파일은 미리 손에 있어야 한다.
  */
 export const ShareSheetButton = ({
   path,
@@ -147,7 +152,11 @@ export const ShareSheetButton = ({
         if (!res.ok) throw new Error(String(res.status));
         const blob = await res.blob();
         objectUrl = URL.createObjectURL(blob);
-        setImage({ status: 'ready', url: objectUrl });
+        setImage({
+          status: 'ready',
+          url: objectUrl,
+          file: new File([blob], fileName, { type: blob.type || 'image/png' }),
+        });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -160,14 +169,23 @@ export const ShareSheetButton = ({
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [open, imagePath]);
+  }, [open, imagePath, fileName]);
 
-  /** 받아 둔 이미지를 파일로 내려받는다 — PC는 다운로드 폴더, 폰은 브라우저가 묻는 저장 위치로 */
-  const downloadImage = () => {
-    if (image.status !== 'ready') return;
+  /**
+   * 폰(터치 기기)이고 파일 공유를 지원하면 true.
+   * pointer: coarse 로 터치 기기만 고른다 — 맥 사파리도 canShare({ files }) 가 true 라서 기능 감지만으론 못 거른다.
+   */
+  const shouldShareFile = (file: File) =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [file] });
+
+  /** 받아 둔 이미지를 파일로 내려받는다 — PC·맥은 다운로드 폴더로 */
+  const downloadImage = (url: string) => {
     try {
       const link = document.createElement('a');
-      link.href = image.url;
+      link.href = url;
       link.download = fileName;
       document.body.appendChild(link);
       try {
@@ -180,6 +198,31 @@ export const ShareSheetButton = ({
     } catch {
       toast.error('이미지를 저장하지 못했어요. 링크로 공유해 주세요.');
     }
+  };
+
+  /** 이미지 저장 버튼 — 폰은 공유 시트("이미지 저장" → 사진첩), 그 밖은 다운로드 */
+  const saveImage = () => {
+    if (image.status !== 'ready') return;
+    const { file, url } = image;
+
+    if (!shouldShareFile(file)) {
+      downloadImage(url);
+      return;
+    }
+
+    // await 없이 바로 부른다 — 누른 직후여야 iOS 가 공유 시트를 허락한다
+    navigator
+      .share({ files: [file] })
+      .then(() => {
+        // 공유 시트에서 무엇을 골랐는지(저장·인스타·카톡)는 알 수 없어서 토스트는 띄우지 않는다
+        trackEvent('share_click', { method: 'image_share', path: trackPath });
+      })
+      .catch((error: unknown) => {
+        // 사용자가 닫은 건 존중한다. 그 밖의 실패(권한·플랫폼)만 다운로드로 이어 간다
+        if (error instanceof DOMException && error.name === 'AbortError')
+          return;
+        downloadImage(url);
+      });
   };
 
   return (
@@ -255,7 +298,7 @@ export const ShareSheetButton = ({
               />
             )}
             <Button
-              onClick={downloadImage}
+              onClick={saveImage}
               disabled={image.status !== 'ready'}
               className='w-full gap-2'
             >
