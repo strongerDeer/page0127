@@ -37,13 +37,18 @@ export async function getCostSummary(): Promise<CostSummary> {
   const supabase = createAdminClient();
   const since = monthStartISO();
 
-  const [taste, compat, usage] = await Promise.all([
+  const [taste, compat, autobiography, usage] = await Promise.all([
     supabase
       .from('taste_analyses')
       .select('cost_in_cents, created_at')
       .gte('created_at', since),
     supabase
       .from('compatibility_analyses')
+      .select('cost_in_cents, created_at')
+      .gte('created_at', since),
+    // 독서 자서전 — 기능별 칸은 아직 없고 월 합계·일별에만 더한다(어드민만 쓰는 동안)
+    supabase
+      .from('reading_autobiographies')
       .select('cost_in_cents, created_at')
       .gte('created_at', since),
     supabase
@@ -60,18 +65,25 @@ export async function getCostSummary(): Promise<CostSummary> {
       '[admin] compatibility_analyses 조회 실패:',
       compat.error.message
     );
+  if (autobiography.error)
+    console.error(
+      '[admin] reading_autobiographies 조회 실패:',
+      autobiography.error.message
+    );
   if (usage.error)
     console.error('[admin] ai_usage_logs 조회 실패:', usage.error.message);
 
   const tasteRows = taste.data ?? [];
   const compatRows = compat.data ?? [];
+  const autobiographyRows = autobiography.data ?? [];
   const usageRows = usage.data ?? [];
 
-  const monthTotalCents = sumCents(tasteRows) + sumCents(compatRows);
+  const monthTotalCents =
+    sumCents(tasteRows) + sumCents(compatRows) + sumCents(autobiographyRows);
 
   // 일별 비용 합산
   const dailyMap = new Map<string, number>();
-  for (const r of [...tasteRows, ...compatRows]) {
+  for (const r of [...tasteRows, ...compatRows, ...autobiographyRows]) {
     const k = dayKey(r.created_at);
     dailyMap.set(k, (dailyMap.get(k) ?? 0) + (r.cost_in_cents ?? 0));
   }
