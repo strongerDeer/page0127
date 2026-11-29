@@ -19,8 +19,8 @@
     "@iconify/react": "^6.0.4"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.73.0",
+    "@types/react": "^19.3.3",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.48.0",
     "eslint": "^9.39.1",
     "typescript": "^5.7.2"
