@@ -10,7 +10,8 @@ import s from './RetroListDialog.module.css';
  * - RetroListPanel: 창 자체(제목판 + 짙은 초록 목록 + 볼록 단추). 시작 화면처럼 처음부터 떠 있는 팝업에 쓴다.
  * - RetroListDialog: 고르기 단추를 누르면 <dialog> 로 같은 창을 띄운다(모바일 장·명문장 고르기).
  *
- * ↑↓ 로 옮기고 Enter·두 번 누르기로 확인, Esc 는 취소.
+ * 줄을 누르면 바로 확인(HJ 2026-11-29 A안 — Clarity 녹화에서 사용자가 [다음] 대신 줄만 반복 클릭).
+ * 키보드는 ↑↓ 로 옮기고 Enter 로 확인, Esc 는 취소.
  * 색은 필사 창 LCD 와 같은 고정값(다크 모드에서도 같은 "화면 속 화면").
  */
 export type RetroListItem = {
@@ -119,8 +120,13 @@ export const RetroListPanel = ({
               aria-selected={i === active}
               aria-disabled={item.disabled || undefined}
               className={s.row}
-              onClick={() => !item.disabled && setActive(i)}
-              onDoubleClick={() => confirm(i)}
+              // 웹 사용자는 줄 자체를 단추로 여긴다 → 누르면 바로 진행.
+              // 처음부터 골라져 있는 줄(노란 줄)을 눌러도 아무 일이 없던 게 막힘의 원인이었다.
+              onClick={() => {
+                if (item.disabled) return;
+                setActive(i);
+                confirm(i);
+              }}
             >
               <span className={s.rowText}>
                 <span>{item.label}</span>
