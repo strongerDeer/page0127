@@ -205,6 +205,9 @@ const nextConfig: NextConfig = {
       // Microsoft Clarity — 설치 코드는 www.clarity.ms/tag/<ID>, 본 스크립트는
       // scripts.clarity.ms 에서 온다. 호스트가 둘이라 와일드카드로 연다.
       'https://*.clarity.ms',
+      // 네이버 애널리틱스(wcslog.js). 이 스크립트가 덧붙이는 광고 식별 동기화
+      // 스크립트(ssl.pstatic.net/melona/…)는 일부러 열지 않는다 — NaverAnalytics.tsx 참고
+      'https://wcs.pstatic.net',
     ].join(' ');
     const contentSecurityPolicy = [
       "default-src 'self'",
@@ -216,7 +219,7 @@ const nextConfig: NextConfig = {
       // 프로필 사진 출처: 구글(googleusercontent)·카카오(kakaocdn).
       // remotePatterns 와 짝을 이룬다 — 한쪽만 열면 next/image 가 통과시킨 뒤
       // 브라우저가 막거나, 그 반대가 되어 조용히 깨진다.
-      `img-src 'self' data: blob: https://image.yes24.com ${supabaseOrigin} https://*.googleusercontent.com https://*.kakaocdn.net https://www.googletagmanager.com https://www.google-analytics.com https://*.clarity.ms https://c.bing.com`,
+      `img-src 'self' data: blob: https://image.yes24.com ${supabaseOrigin} https://*.googleusercontent.com https://*.kakaocdn.net https://www.googletagmanager.com https://www.google-analytics.com https://*.clarity.ms https://c.bing.com https://wcs.naver.com`,
       // Pretendard woff 폰트(jsdelivr)
       "font-src 'self' https://cdn.jsdelivr.net",
       // API·Sentry 터널(self) + Supabase REST/realtime(wss) + GA 비콘
@@ -228,7 +231,10 @@ const nextConfig: NextConfig = {
       //   2026-08-06 운영에서 체류가 쌓인 뒤 4건 차단되는 것을 확인하고 열었다.
       // + *.clarity.ms·c.bing.com: Clarity 녹화 데이터 업로드(x.clarity.ms 등 여러 호스트)와
       //   Bing 연동 픽셀(img-src 에도 같은 두 출처를 열었다). Microsoft 공식 CSP 안내 그대로다.
-      `connect-src 'self' ${supabaseOrigin} ${supabaseSocketOrigin} https://cdn.jsdelivr.net https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://*.clarity.ms https://c.bing.com`,
+      // + wcs.naver.com: 네이버 애널리틱스 페이지뷰. sendBeacon(/b)이 기본이고, 못 쓰는
+      //   브라우저는 1x1 이미지(/m)로 보낸다 — 그래서 img-src 에도 같은 출처를 열었다.
+      //   (2026-11-29 wcslog.js 소스에서 wcs_SerName 기본값으로 확인)
+      `connect-src 'self' ${supabaseOrigin} ${supabaseSocketOrigin} https://cdn.jsdelivr.net https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://*.clarity.ms https://c.bing.com https://wcs.naver.com`,
       // 클릭재킹 방지(X-Frame-Options의 현대적 대응) + 기타 하드닝
       "frame-ancestors 'self'",
       "base-uri 'self'",

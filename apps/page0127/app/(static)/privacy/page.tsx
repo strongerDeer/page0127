@@ -40,6 +40,8 @@ const ExternalLink = ({ href }: { href: string }) => (
  * - 사용 통계: Google Analytics 4 (NEXT_PUBLIC_GA_ID 설정 시)
  * - 화면 이용 기록(히트맵·세션 녹화): Microsoft Clarity (NEXT_PUBLIC_CLARITY_ID 설정 시,
  *   입력칸 마스킹 기본, 관리자 기기 제외 — shared/lib/analytics/MicrosoftClarity.tsx)
+ * - 네이버 검색 유입 통계: 네이버 애널리틱스 (NEXT_PUBLIC_NAVER_WA_ID 설정 시, 광고 식별 동기화
+ *   스크립트는 CSP 로 막음 — shared/lib/analytics/NaverAnalytics.tsx)
  * - 성능 측정: 자체 RUM(quality_rum_samples) + Vercel Speed Insights
  * - 오류 모니터링: Sentry (us 리전, userInfo 수집 끔)
  * - 댓글 신고: comment_reports (신고자·사유·상세)
@@ -89,7 +91,7 @@ const PrivacyPage = () => {
         <DocList
           items={[
             '로그인 상태를 유지하기 위한 인증 쿠키',
-            '어떤 화면이 많이 쓰이는지에 대한 이용 통계 (Google Analytics, Vercel Analytics)',
+            '어떤 화면이 많이 쓰이는지에 대한 이용 통계 (Google Analytics, 네이버 애널리틱스, Vercel Analytics)',
             '화면 이용 기록 — 화면에서 어디를 누르고 얼마나 스크롤했는지, 기기·브라우저 정보 (Microsoft Clarity). 입력칸에 쓴 글자는 가려진 채로 기록됩니다',
             '서비스에 접속한 날짜와 그날 첫 접속 시각',
             '처음 들어온 경로 — 처음 방문했을 때 거쳐 온 사이트나 앱의 이름(예: 인스타그램, 네이버), 링크에 붙은 홍보 표시, 처음 연 페이지. 가입하면 계정에 함께 저장해 어떤 홍보가 도움이 됐는지 보는 데만 씁니다. 검색어나 방문한 페이지 전체 주소는 남기지 않습니다',
@@ -167,6 +169,13 @@ const PrivacyPage = () => {
                 <td className='py-2.5 pr-4'>Google Analytics</td>
                 <td className='py-2.5 pr-4'>서비스 이용 통계</td>
                 <td className='py-2.5'>페이지 조회 및 기기·브라우저 정보</td>
+              </tr>
+              <tr className='border-b border-line-soft'>
+                <td className='py-2.5 pr-4'>네이버 애널리틱스</td>
+                <td className='py-2.5 pr-4'>네이버 검색 유입 통계</td>
+                <td className='py-2.5'>
+                  페이지 조회, 들어온 경로, 기기·브라우저 정보
+                </td>
               </tr>
               <tr className='border-b border-line-soft'>
                 <td className='py-2.5 pr-4'>
@@ -359,11 +368,11 @@ const PrivacyPage = () => {
         <p>
           로그인 상태를 유지하기 위해 인증 쿠키를 씁니다. 처음 방문한 경로를
           가입할 때까지 기억하는 쿠키(최대 30일, 가입하면 지움)도 씁니다.
-          브라우저에서 쿠키를 지우면 로그아웃됩니다. Google Analytics와
-          Microsoft Clarity가 설정된 경우 서비스 이용 통계와 화면 이용 기록을
-          위한 쿠키 또는 유사 기술이 사용될 수 있으며, 브라우저 설정에서 쿠키를
-          차단하거나 삭제할 수 있습니다. 광고를 노출하기 위한 쿠키는 쓰지
-          않습니다.
+          브라우저에서 쿠키를 지우면 로그아웃됩니다. Google Analytics, 네이버
+          애널리틱스, Microsoft Clarity가 설정된 경우 서비스 이용 통계와 화면
+          이용 기록을 위한 쿠키 또는 유사 기술이 사용될 수 있으며, 브라우저
+          설정에서 쿠키를 차단하거나 삭제할 수 있습니다. 광고를 노출하기 위한
+          쿠키는 쓰지 않습니다.
         </p>
       </DocSection>
 
