@@ -19,5 +19,7 @@ export const revalidateStoryPages = () => {
   // 'layout' — 글 페이지와 그 아래 경로까지 함께 버린다. 공유 이미지는 주소에 수정 시각(?v=)이 붙어 저장하면 새 주소가 된다
   revalidatePath('/(static)/blog/[slug]', 'layout');
   revalidatePath('/(static)/books/info/[id]', 'page');
+  // RSS 피드(네이버 서치어드바이저 제출용) — 새 글이 피드에 바로 보이게
+  revalidatePath('/rss.xml');
   revalidatePath('/admin/stories');
 };

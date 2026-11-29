@@ -22,7 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: BLOG_TITLE,
     description: BLOG_DESCRIPTION,
-    alternates: { canonical: '/blog' },
+    // types: <link rel="alternate" type="application/rss+xml"> — 수집 로봇·피드 리더가 /blog 에서 피드를 찾게
+    alternates: {
+      canonical: '/blog',
+      types: { 'application/rss+xml': '/rss.xml' },
+    },
     ...buildShareMetadata({
       path: '/blog',
       title: BLOG_TITLE,
