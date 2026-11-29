@@ -438,7 +438,7 @@ console.log(`✓ 체험 계정 ${DEMO_EMAIL} (${userId})`);
     email: DEMO_EMAIL,
     username: DEMO_USERNAME,
     nickname: "체험 독자",
-    bio: "page0127 체험 계정이에요. 둘러보기만 되고 저장은 되지 않아요.",
+    bio: "page0127. 체험 계정이에요. 둘러보기만 되고 저장은 되지 않아요.",
     reading_goal: { year: 2026, target: 24 },
     onboarded_at: "2025-11-01T00:00:00Z",
     is_demo: true,

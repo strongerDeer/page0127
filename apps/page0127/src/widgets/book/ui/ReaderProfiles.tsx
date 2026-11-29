@@ -126,13 +126,24 @@ export const ReaderProfiles = ({
         </p>
       )}
 
-      {/* 책에서 만난 리더 → 더 많은 리더로 (비로그인이면 로그인 화면을 거친다) */}
-      <Link
-        href='/search'
-        className='inline-block text-sm text-primary hover:underline'
-      >
-        다른 리더 둘러보기 →
-      </Link>
+      {/* 책에서 만난 리더 → 더 많은 리더로.
+          리더 검색(/search)은 로그인 전용이라 비회원은 로그인에 튕긴다(2026-11-29 면접관 동선 점검 1번)
+          → 비회원에게는 로그인 없이 열리는 제작자 서재를 보여 준다 */}
+      {isLoggedIn ? (
+        <Link
+          href='/search'
+          className='inline-block text-sm text-primary hover:underline'
+        >
+          다른 리더 둘러보기 →
+        </Link>
+      ) : (
+        <Link
+          href='/stronger_khj'
+          className='inline-block text-sm text-primary hover:underline'
+        >
+          제작자 서재 구경하기 →
+        </Link>
+      )}
     </section>
   );
 };

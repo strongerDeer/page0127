@@ -4,6 +4,7 @@ import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
+import { attachRecommendationHrefs } from '@/entities/taste-analysis/api/attachRecommendationHrefs';
 import { groupRecommendationsByType } from '@/entities/taste-analysis/model/recommendations';
 
 import { TasteAnalysisResult } from '@/features/taste-analysis/ui/TasteAnalysisResult';
@@ -58,8 +59,10 @@ const TasteAnalysisPage = async () => {
     .eq('user_id', user.id)
     .order('created_at', { ascending: false });
 
-  // 타입별로 그룹화 (노출 상한까지만)
-  const groupedRecommendations = groupRecommendationsByType(recommendations);
+  // 보러 가기 링크를 붙이고 타입별로 그룹화 (노출 상한까지만)
+  const groupedRecommendations = groupRecommendationsByType(
+    await attachRecommendationHrefs(supabase, recommendations)
+  );
 
   const analysisWithRecommendations = {
     ...analysis,
