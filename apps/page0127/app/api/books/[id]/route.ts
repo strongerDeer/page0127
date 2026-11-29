@@ -49,7 +49,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     // 메모는 RLS 가 주인에게만 붙여 준다 — 남의 공개 책이거나 비로그인이면 null 이다
     return successResponse(withPersonalMemo(data));
   } catch {
-    return errorResponse('책 조회에 실패했습니다.');
+    return errorResponse('책 조회에 실패했어요.');
   }
 }
 
@@ -123,7 +123,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     revalidateBookInfoPages();
     return successResponse(data);
   } catch {
-    return errorResponse('책 수정에 실패했습니다.');
+    return errorResponse('책 수정에 실패했어요.');
   }
 }
 
@@ -165,8 +165,8 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     }
 
     revalidateBookInfoPages();
-    return successResponse({ message: '삭제되었습니다.' });
+    return successResponse({ message: '삭제됐어요.' });
   } catch {
-    return errorResponse('책 삭제에 실패했습니다.');
+    return errorResponse('책 삭제에 실패했어요.');
   }
 }

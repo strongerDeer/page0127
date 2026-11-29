@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
 
     return successResponse(data);
   } catch {
-    return errorResponse('책 목록 조회에 실패했습니다.');
+    return errorResponse('책 목록 조회에 실패했어요.');
   }
 }
 
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
       .eq('isbn', body.isbn)
       .maybeSingle();
     if (catalogError)
-      return errorResponse('도서 정보를 확인하지 못했습니다.', 500);
+      return errorResponse('도서 정보를 확인하지 못했어요.', 500);
     if (!catalog) {
       if (body.source === 'manual') {
         let manual;
@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
           submitted_by: user.id,
         });
         if (error && error.code !== '23505')
-          return errorResponse('등록 요청 저장에 실패했습니다.', 500);
+          return errorResponse('등록 요청 저장에 실패했어요.', 500);
       } else {
         // 브라우저의 source/제목/표지를 신뢰하지 않고 공급자에서 직접 확인한다.
         await ensureProviderCatalog(body.isbn);
@@ -204,6 +204,6 @@ export async function POST(request: NextRequest) {
     revalidateBookInfoPages();
     return successResponse(data, 201);
   } catch {
-    return errorResponse('책 추가에 실패했습니다.');
+    return errorResponse('책 추가에 실패했어요.');
   }
 }

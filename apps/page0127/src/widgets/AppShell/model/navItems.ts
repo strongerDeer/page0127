@@ -37,7 +37,7 @@ export const navItems: NavItem[] = [
   },
   { href: '/books/all', label: '전체 도서', icon: LibraryBig, primary: true },
   { href: '/blog', label: '책 이야기', icon: BookText, primary: true },
-  { href: '/books/add', label: '도서 추가', icon: PlusCircle },
+  { href: '/books/add', label: '책 추가', icon: PlusCircle },
 ];
 
 /** '내 서재'는 username이 없으면(드문 과도 상태) 링크를 만들 수 없다 — 홈으로 폴백 */

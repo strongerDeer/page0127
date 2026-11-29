@@ -27,7 +27,9 @@ import { YearSummary } from '@/features/stats/ui/YearSummary';
 import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
 import { ReadingJourneyCard } from '@/widgets/dashboard/ReadingJourneyCard';
 import { ViewTabs } from '@/widgets/dashboard/ViewTabs';
+import { MissingSpineArt } from '@/widgets/not-found';
 
+import { EmptyShelfNote } from './EmptyShelfNote';
 import { LibrarySectionNav } from './LibrarySectionNav';
 import { NextBookSlot } from './NextBookSlot';
 import { ReadingCalendar } from './ReadingCalendar';
@@ -236,21 +238,22 @@ export const LibraryView = ({
   const emptyNotice = isLibraryEmpty && (
     <Card className='rounded-2xl border-dashed bg-card py-6 shadow-none'>
       <CardHeader>
+        {/* 방문자에게는 빈 선반 그림부터 — 주인 화면은 첫 책 이탈 작업과 함께 본다 */}
+        {!isOwner && <MissingSpineArt className='mx-auto mb-2 h-20 w-32' />}
         <CardTitle>
-          {isOwner ? '첫 책을 기록해 보세요' : '아직 공개된 기록이 없어요'}
+          {isOwner ? '첫 책을 기록해 보세요' : '아직 꽂힌 책이 없어요'}
         </CardTitle>
         <p className='text-sm text-muted-foreground'>
           {isOwner
-            ? '한 권을 넣으면 아래 통계가 채워지기 시작합니다. 한 권이면 충분해요.'
-            : '이 서재의 주인이 책을 공개하면 여기에 쌓입니다.'}
+            ? '한 권을 넣으면 아래 통계가 채워지기 시작해요. 한 권이면 충분해요.'
+            : '이 서재의 주인이 책을 공개하면 여기에 쌓여요.'}
         </p>
       </CardHeader>
       {isOwner && (
         <CardContent className='flex flex-wrap gap-2'>
           <Button asChild size='sm'>
             <Link href='/books/add'>
-              <Plus aria-hidden='true' />
-              도서 추가
+              <Plus aria-hidden='true' />책 추가
             </Link>
           </Button>
           {/* 목표 버튼은 아래 접힌 올해 요약 안에도 있지만, 접혀 있으면 못 찾는다.
@@ -267,7 +270,8 @@ export const LibraryView = ({
 
   // 기록이 없을 때 통계·책장을 접어 두는 틀 — 기록이 있으면 그대로 펼쳐 둔다
   const collapseWhenEmpty = (content: ReactNode) =>
-    isLibraryEmpty ? (
+    // 미리 보기는 주인을 위한 것 — 방문자에게 0 으로 찬 통계는 빈 성적표라 접힌 상자째 뺀다
+    isLibraryEmpty && !isOwner ? null : isLibraryEmpty ? (
       <details className='group rounded-2xl border border-line-soft bg-card'>
         <summary className='flex cursor-pointer list-none items-center gap-1.5 px-5 py-4 text-sm text-text-body hover:text-text-strong [&::-webkit-details-marker]:hidden'>
           <ChevronDown
@@ -466,7 +470,15 @@ export const LibraryView = ({
                       <CardTitle>지금까지의 기록</CardTitle>
                     </CardHeader>
                     <CardContent className='space-y-4'>
-                      <ReadingJourneyCard data={overallStats.journey} />
+                      {/* 완독 0권이면 방문자에게 0 숫자판 대신 한 줄 (읽는 중인 책은 위 스트립에 보인다) */}
+                      {!isOwner && completedBooks.length === 0 ? (
+                        <EmptyShelfNote
+                          title='아직 다 읽은 책이 없어요'
+                          description='다 읽은 책이 한 권씩 꽂히면 여기에 기록이 쌓여요.'
+                        />
+                      ) : (
+                        <ReadingJourneyCard data={overallStats.journey} />
+                      )}
                     </CardContent>
                   </Card>
 
@@ -481,7 +493,7 @@ export const LibraryView = ({
                       <CardHeader className='pb-4'>
                         <CardTitle>연도별 완독 추이</CardTitle>
                         <p className='text-sm text-muted-foreground'>
-                          올해를 강조해 연도별 완독 권수를 비교합니다
+                          올해를 강조해 연도별 완독 권수를 비교해요
                         </p>
                       </CardHeader>
                       <CardContent className='pb-6'>
@@ -499,7 +511,7 @@ export const LibraryView = ({
                       <CardHeader className='pb-4'>
                         <CardTitle>평점 분포</CardTitle>
                         <p className='text-sm text-muted-foreground'>
-                          전체 완독 기준입니다
+                          전체 완독 기준이에요
                         </p>
                       </CardHeader>
                       <CardContent className='pb-6'>

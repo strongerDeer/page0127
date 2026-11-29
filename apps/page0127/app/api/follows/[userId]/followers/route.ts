@@ -80,6 +80,6 @@ export async function GET(
 
     return successResponse(followersWithInfo);
   } catch {
-    return errorResponse('팔로워 목록 조회에 실패했습니다.');
+    return errorResponse('팔로워 목록 조회에 실패했어요.');
   }
 }

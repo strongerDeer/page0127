@@ -10,7 +10,7 @@ import type { ReaderCard } from '@/widgets/public-library/model/readerCard';
 //
 // 소개 페이지(/about)의 '공개 서재' 카드와 같은 구도다. 소개 페이지에서 "링크로
 // 공유하면 이렇게 보여요"라고 약속한 모습과 실제 미리보기를 맞췄다(2026-10-06).
-// 이름은 이미지에 쓰지 않는다 — 카톡이 바로 아래 페이지 제목("…님의 책장")으로 보여 준다.
+// 이름은 이미지에 쓰지 않는다 — 카톡이 바로 아래 페이지 제목("…님의 서재")으로 보여 준다.
 //
 // runtime 을 지정하지 않는다 = Node.js 런타임.
 // 'edge' 로 두면 next/og(satori + resvg wasm, ~2.4MB)가 Edge Function 번들에 통째로
@@ -20,7 +20,7 @@ import type { ReaderCard } from '@/widgets/public-library/model/readerCard';
 // 폰트는 shared/lib/og/render.tsx 가 붙인다(Pretendard). 폰트를 못 받으면 글자가
 // 사라질 수 있어, 카드의 뼈대는 글자가 아니라 표지·색면이 지도록 짰다.
 
-export const alt = '공개 책장 | page0127.';
+export const alt = '공개 서재 | page0127.';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 

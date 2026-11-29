@@ -101,6 +101,6 @@ export async function GET(
     return successResponse(items);
   } catch (error) {
     console.error('책 활동 조회 에러:', error);
-    return errorResponse('책 활동 조회에 실패했습니다.');
+    return errorResponse('책 활동 조회에 실패했어요.');
   }
 }

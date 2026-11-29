@@ -152,14 +152,14 @@ export const PublicLibraryHeader = ({
       );
       // 성공한 것만 센다 — 월 한도 초과나 실패는 "실행"이 아니다
       trackEvent('taste_analysis_run');
-      toast.success('취향 분석이 완료되었습니다!');
+      toast.success('취향 분석이 나왔어요!');
       // 분석 성공으로 남은 횟수가 줄었으므로, 다른 화면으로 이동하기 전에
       // 이 라우트의 캐시를 무효화해둔다 — 나중에 "내 서재로" 등으로
       // 돌아왔을 때 남은 횟수가 갱신 전 값으로 보이는 것을 방지한다.
       router.refresh();
       router.push('/dashboard/taste-analysis');
     } catch (error) {
-      toastApiError(error, '취향 분석 중 오류가 발생했습니다.');
+      toastApiError(error, '취향 분석 중 오류가 발생했어요.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -437,13 +437,13 @@ export const PublicLibraryHeader = ({
                       path={`/${username}`}
                       imagePath={`/${username}/story-image`}
                       fileName={`page0127-${username}.png`}
-                      title={`${displayName}님의 책장`}
+                      title={`${displayName}님의 서재`}
                       sheetTitle='서재 공유하기'
                     />
                   ) : (
                     <ShareButton
                       path={`/${username}`}
-                      title={`${displayName}님의 책장`}
+                      title={`${displayName}님의 서재`}
                     />
                   ))}
               </div>
@@ -463,7 +463,7 @@ export const PublicLibraryHeader = ({
               <AlertDialogTitle>AI 독서 취향 분석</AlertDialogTitle>
               <AlertDialogDescription>
                 분석에 최대 1분 정도 소요될 수 있어요. 완료될 때까지 이 화면을
-                유지해주세요. 시작하시겠습니까?
+                유지해주세요. 시작할까요?
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

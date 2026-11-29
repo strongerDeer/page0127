@@ -63,7 +63,7 @@ export const BookLikeButton = ({
         //    단, "왜 돌아왔는지" 알림은 자동이 아니므로 toast는 직접 띄운다.
         // 체험 계정이면 인터셉터가 이미 안내했다 — 실패 문구를 겹치지 않는다
         if (!isDemoReadOnlyError(error)) {
-          toast.error('좋아요 처리 중 오류가 발생했습니다.');
+          toast.error('좋아요 처리 중 오류가 발생했어요.');
         }
       }
     });

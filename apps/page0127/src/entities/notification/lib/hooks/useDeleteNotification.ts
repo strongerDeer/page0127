@@ -52,7 +52,7 @@ export function useDeleteNotification() {
       if (context) restoreNotificationCache(queryClient, context.snapshot);
       // 체험 계정이면 인터셉터가 이미 안내했다 — 실패 문구를 겹치지 않는다
       if (isDemoReadOnlyError(error)) return;
-      toast.error('알림 삭제에 실패했습니다.');
+      toast.error('알림 삭제에 실패했어요.');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: notificationKeys.all });

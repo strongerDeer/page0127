@@ -38,7 +38,7 @@ export default async function SettingsPage() {
     return (
       <PageContainer>
         <p className='text-center text-muted-foreground'>
-          프로필 정보를 불러올 수 없습니다.
+          프로필 정보를 불러올 수 없어요.
         </p>
       </PageContainer>
     );

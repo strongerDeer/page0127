@@ -46,9 +46,9 @@ export const DeleteBookButton = ({
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>책을 삭제하시겠습니까?</AlertDialogTitle>
+            <AlertDialogTitle>책을 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              삭제한 책은 복구할 수 없습니다.
+              삭제한 책은 복구할 수 없어요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

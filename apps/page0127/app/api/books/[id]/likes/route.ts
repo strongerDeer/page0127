@@ -27,7 +27,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
     const { id } = await params;
     const { user } = await getCurrentUser();
 
-    if (!user) return errorResponse('로그인이 필요합니다.', 401);
+    if (!user) return errorResponse('로그인이 필요해요.', 401);
 
     const { error } = await supabase
       .from('book_record_likes')
@@ -35,13 +35,13 @@ export async function POST(_request: NextRequest, { params }: Params) {
 
     if (error) {
       if (error.code === '23505') {
-        return errorResponse('이미 좋아요를 누르셨습니다.', 409);
+        return errorResponse('이미 좋아요를 눌렀어요.', 409);
       }
       if (
         error.code === '42501' ||
         error.message.includes('row-level security')
       ) {
-        return errorResponse('권한이 없습니다.', 403);
+        return errorResponse('권한이 없어요.', 403);
       }
       return errorResponse(error.message);
     }
@@ -70,10 +70,10 @@ export async function POST(_request: NextRequest, { params }: Params) {
       if (!notifyError) schedulePush([notification]);
     }
 
-    return successResponse({ message: '좋아요를 추가했습니다.' }, 201);
+    return successResponse({ message: '좋아요를 추가했어요.' }, 201);
   } catch (error) {
     console.error('책 좋아요 추가 예외:', error);
-    return errorResponse('좋아요 추가에 실패했습니다.');
+    return errorResponse('좋아요 추가에 실패했어요.');
   }
 }
 
@@ -87,7 +87,7 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
     const { id } = await params;
     const { user } = await getCurrentUser();
 
-    if (!user) return errorResponse('로그인이 필요합니다.', 401);
+    if (!user) return errorResponse('로그인이 필요해요.', 401);
 
     const { error } = await supabase
       .from('book_record_likes')
@@ -104,9 +104,9 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
       targetId: id,
     });
 
-    return successResponse({ message: '좋아요를 취소했습니다.' });
+    return successResponse({ message: '좋아요를 취소했어요.' });
   } catch (error) {
     console.error('책 좋아요 취소 예외:', error);
-    return errorResponse('좋아요 취소에 실패했습니다.');
+    return errorResponse('좋아요 취소에 실패했어요.');
   }
 }

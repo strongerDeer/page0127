@@ -102,7 +102,7 @@ export const UserSearch = ({ currentUserId, emptyState }: UserSearchProps) => {
           </p>
 
           {users.length === 0 ? (
-            <StatePanel message='검색 결과가 없습니다.' />
+            <StatePanel message='검색 결과가 없어요.' />
           ) : (
             <div className='space-y-2'>
               {users.map((user) => (

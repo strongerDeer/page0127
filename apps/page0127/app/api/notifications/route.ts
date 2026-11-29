@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
 
     return successResponse(notificationsWithActor);
   } catch {
-    return errorResponse('알림 조회에 실패했습니다.');
+    return errorResponse('알림 조회에 실패했어요.');
   }
 }
 

@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     if (authError) return authError;
 
     if (!isPushConfigured()) {
-      return errorResponse('푸시 알림이 준비되지 않은 환경입니다.', 503);
+      return errorResponse('푸시 알림이 준비되지 않은 환경이에요.', 503);
     }
 
     const body = (await request
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     const auth = body?.keys?.auth;
 
     if (!isPushEndpoint(endpoint) || !isKey(p256dh) || !isKey(auth)) {
-      return errorResponse('구독 정보가 올바르지 않습니다.', 400);
+      return errorResponse('구독 정보가 올바르지 않아요.', 400);
     }
 
     const admin = createAdminClient();
@@ -72,13 +72,13 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error('푸시 구독 저장 실패:', error);
-      return errorResponse('푸시 구독 저장에 실패했습니다.');
+      return errorResponse('푸시 구독 저장에 실패했어요.');
     }
 
     return successResponse({ subscribed: true }, 201);
   } catch (error) {
     console.error('POST /api/push/subscriptions error:', error);
-    return errorResponse('푸시 구독 저장에 실패했습니다.');
+    return errorResponse('푸시 구독 저장에 실패했어요.');
   }
 }
 
@@ -95,7 +95,7 @@ export async function DELETE(request: NextRequest) {
       .json()
       .catch(() => null)) as SubscriptionBody | null;
     if (!isPushEndpoint(body?.endpoint)) {
-      return errorResponse('구독 정보가 올바르지 않습니다.', 400);
+      return errorResponse('구독 정보가 올바르지 않아요.', 400);
     }
 
     const admin = createAdminClient();
@@ -107,12 +107,12 @@ export async function DELETE(request: NextRequest) {
 
     if (error) {
       console.error('푸시 구독 삭제 실패:', error);
-      return errorResponse('푸시 구독 해제에 실패했습니다.');
+      return errorResponse('푸시 구독 해제에 실패했어요.');
     }
 
     return successResponse({ subscribed: false });
   } catch (error) {
     console.error('DELETE /api/push/subscriptions error:', error);
-    return errorResponse('푸시 구독 해제에 실패했습니다.');
+    return errorResponse('푸시 구독 해제에 실패했어요.');
   }
 }

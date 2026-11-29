@@ -36,12 +36,12 @@ export const updateReadingGoalAction = async (
 
   // 유효성 검사 (서버에서 수행 → 신뢰 가능)
   if (!target || target < 1) {
-    return { status: 'error', message: '목표는 최소 1권 이상이어야 합니다.' };
+    return { status: 'error', message: '목표는 최소 1권 이상이어야 해요.' };
   }
   if (target > 1000) {
     return {
       status: 'error',
-      message: '목표는 최대 1,000권까지 설정할 수 있습니다.',
+      message: '목표는 최대 1,000권까지 설정할 수 있어요.',
     };
   }
 
@@ -53,7 +53,7 @@ export const updateReadingGoalAction = async (
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { status: 'error', message: '로그인이 필요합니다.' };
+    return { status: 'error', message: '로그인이 필요해요.' };
   }
   // 체험 계정은 읽기만 된다(shared/lib/demo/demoAccount)
   if (isDemoUser(user)) {
@@ -70,8 +70,8 @@ export const updateReadingGoalAction = async (
 
   if (error) {
     console.error('독서 목표 업데이트 실패:', error.message);
-    return { status: 'error', message: '독서 목표 설정에 실패했습니다.' };
+    return { status: 'error', message: '독서 목표 설정에 실패했어요.' };
   }
 
-  return { status: 'success', message: '독서 목표가 설정되었습니다!' };
+  return { status: 'success', message: '독서 목표가 설정됐어요!' };
 };

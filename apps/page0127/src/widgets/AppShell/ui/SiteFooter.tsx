@@ -159,7 +159,7 @@ export const SiteFooter = ({ className }: SiteFooterProps) => {
             >
               문의
             </Link>
-            로 알려 주시면 큰 도움이 됩니다.
+            로 알려 주시면 큰 도움이 돼요.
           </p>
           <div className='mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-subtle'>
             <p>© 2026 page0127.</p>

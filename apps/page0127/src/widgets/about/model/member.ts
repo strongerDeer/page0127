@@ -4,6 +4,6 @@
  */
 export type HomeMember = {
   username: string;
-  /** 공유 시트·받는 쪽에 보이는 이름 ("OO님의 책장") */
+  /** 공유 시트·받는 쪽에 보이는 이름 ("OO님의 서재") */
   displayName: string;
 };

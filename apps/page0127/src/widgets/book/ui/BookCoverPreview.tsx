@@ -189,7 +189,7 @@ export const BookCoverPreview = ({
           >
             <p className={styles.previewTitle}>{title}</p>
             <p className={styles.description}>
-              {description || '책 소개가 없습니다.'}
+              {description || '책 소개가 없어요.'}
             </p>
             {(publisher || category) && (
               <dl className={styles.previewMetadata}>

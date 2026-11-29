@@ -38,10 +38,10 @@ export async function POST(request: NextRequest) {
     if (error) {
       // 중복 팔로우 시도 또는 자기 자신 팔로우 시도
       if (error.code === '23505') {
-        return errorResponse('이미 팔로우 중입니다.', 400);
+        return errorResponse('이미 팔로우 중이에요.', 400);
       }
       if (error.code === '23514') {
-        return errorResponse('자기 자신을 팔로우할 수 없습니다.', 400);
+        return errorResponse('자기 자신을 팔로우할 수 없어요.', 400);
       }
       return errorResponse(error.message);
     }
@@ -62,6 +62,6 @@ export async function POST(request: NextRequest) {
 
     return successResponse(data, 201);
   } catch {
-    return errorResponse('팔로우에 실패했습니다.');
+    return errorResponse('팔로우에 실패했어요.');
   }
 }

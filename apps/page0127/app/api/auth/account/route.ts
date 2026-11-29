@@ -38,7 +38,7 @@ export async function DELETE() {
 
     if (!user) {
       return NextResponse.json(
-        { error: '로그인이 필요합니다.' },
+        { error: '로그인이 필요해요.' },
         { status: 401 }
       );
     }
@@ -69,7 +69,7 @@ export async function DELETE() {
       console.error('❌ 계정(auth.users) 삭제 실패:', deleteUserError);
       // 실패 시 "삭제됨" 응답 금지 — 데이터는 아직 그대로 남아 있다.
       return NextResponse.json(
-        { error: '계정 삭제에 실패했습니다. 잠시 후 다시 시도해주세요.' },
+        { error: '계정 삭제에 실패했어요. 잠시 후 다시 시도해주세요.' },
         { status: 500 }
       );
     }
@@ -111,13 +111,13 @@ export async function DELETE() {
     // 탈퇴한 사람의 기록이 완독 수·리더 수에서 빠진다
     revalidateBookInfoPages();
     return NextResponse.json(
-      { message: '계정이 삭제되었습니다.' },
+      { message: '계정이 삭제됐어요.' },
       { status: 200 }
     );
   } catch (error) {
     console.error('계정 삭제 중 오류:', error);
     return NextResponse.json(
-      { error: '계정 삭제 중 오류가 발생했습니다.' },
+      { error: '계정 삭제 중 오류가 발생했어요.' },
       { status: 500 }
     );
   }

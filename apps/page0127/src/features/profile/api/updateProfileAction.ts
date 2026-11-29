@@ -70,7 +70,7 @@ export const updateProfileAction = async (
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { status: 'error', message: '로그인이 필요합니다.' };
+    return { status: 'error', message: '로그인이 필요해요.' };
   }
   // 체험 계정은 읽기만 된다(shared/lib/demo/demoAccount)
   if (isDemoUser(user)) {
@@ -87,7 +87,7 @@ export const updateProfileAction = async (
 
   if (profileError) {
     console.error('현재 프로필 조회 실패:', profileError.message);
-    return { status: 'error', message: '프로필을 불러올 수 없습니다.' };
+    return { status: 'error', message: '프로필을 불러올 수 없어요.' };
   }
 
   const currentPhotoUrl = currentProfile?.photo_url ?? null;
@@ -128,12 +128,12 @@ export const updateProfileAction = async (
       };
       const fileExt = extensionByMimeType[avatarFile.type];
       if (!fileExt) {
-        return { status: 'error', message: '지원하지 않는 이미지 형식입니다.' };
+        return { status: 'error', message: '지원하지 않는 이미지 형식이에요.' };
       }
       if (avatarFile.size > MAX_PROFILE_IMAGE_BYTES) {
         return {
           status: 'error',
-          message: `이미지 크기는 ${MAX_PROFILE_IMAGE_LABEL} 이하여야 합니다.`,
+          message: `이미지 크기는 ${MAX_PROFILE_IMAGE_LABEL} 이하여야 해요.`,
         };
       }
 
@@ -145,7 +145,7 @@ export const updateProfileAction = async (
         .from(BUCKET)
         .upload(filePath, avatarFile, { cacheControl: '3600', upsert: false });
       if (uploadError) {
-        return { status: 'error', message: '이미지 업로드에 실패했습니다.' };
+        return { status: 'error', message: '이미지 업로드에 실패했어요.' };
       }
 
       const {
@@ -155,7 +155,7 @@ export const updateProfileAction = async (
     }
   } catch (error) {
     console.error('아바타 처리 실패:', error);
-    return { status: 'error', message: '이미지 처리 중 오류가 발생했습니다.' };
+    return { status: 'error', message: '이미지 처리 중 오류가 발생했어요.' };
   }
 
   // 5. DB 업데이트
@@ -180,12 +180,12 @@ export const updateProfileAction = async (
 
   if (error) {
     console.error('프로필 업데이트 실패:', error.message);
-    return { status: 'error', message: '프로필 저장에 실패했습니다.' };
+    return { status: 'error', message: '프로필 저장에 실패했어요.' };
   }
 
   return {
     status: 'success',
-    message: '프로필이 저장되었습니다.',
+    message: '프로필이 저장됐어요.',
     photoUrl,
   };
 };

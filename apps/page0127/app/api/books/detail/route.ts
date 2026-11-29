@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('도서 상세 정보 조회 실패:', error);
     return NextResponse.json(
-      { error: '도서 상세 정보 조회 중 오류가 발생했습니다.' },
+      { error: '도서 상세 정보 조회 중 오류가 발생했어요.' },
       { status: 500 }
     );
   }

@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
-      return errorResponse('잘못된 요청입니다.', 400);
+      return errorResponse('잘못된 요청이에요.', 400);
     }
 
     const { commentId, commentType, reason, detail } = body as {
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     };
 
     if (typeof commentId !== 'string' || !commentId) {
-      return errorResponse('신고할 댓글을 찾을 수 없습니다.', 400);
+      return errorResponse('신고할 댓글을 찾을 수 없어요.', 400);
     }
     if (!isReportReason(reason)) {
       return errorResponse('신고 사유를 골라 주세요.', 400);
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
         return successResponse({ alreadyReported: true }, 200);
       }
       if (error.code === RLS_VIOLATION) {
-        return errorResponse('신고할 수 없는 댓글입니다.', 403);
+        return errorResponse('신고할 수 없는 댓글이에요.', 403);
       }
       throw error;
     }

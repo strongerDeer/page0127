@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       rows?: unknown;
     } | null;
     const rows = parseQueries(body?.rows);
-    if (!rows) return errorResponse('찾을 책 목록이 올바르지 않습니다.', 400);
+    if (!rows) return errorResponse('찾을 책 목록이 올바르지 않아요.', 400);
 
     const provider = getBookProvider();
     const results = await mapWithLimit(
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
 
     return successResponse<MatchResponse>({ results, existing });
   } catch {
-    return errorResponse('책을 찾는 중 오류가 발생했습니다.');
+    return errorResponse('책을 찾는 중 오류가 발생했어요.');
   }
 }
 

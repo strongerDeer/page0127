@@ -72,7 +72,7 @@ export const DeleteAccountDialog = ({
   // 계정 삭제 핸들러
   const handleDeleteAccount = async () => {
     if (!isConfirmed) {
-      toast.error('아이디가 일치하지 않습니다.');
+      toast.error('아이디가 일치하지 않아요.');
       return;
     }
 
@@ -83,7 +83,7 @@ export const DeleteAccountDialog = ({
       const response = await apiClient.delete('/auth/account');
 
       if (response.status === 200) {
-        toast.success('계정이 삭제되었습니다.');
+        toast.success('계정이 삭제됐어요.');
 
         // 로그아웃 처리 (Supabase Auth)
         const { createClient } =
@@ -99,13 +99,13 @@ export const DeleteAccountDialog = ({
         router.push('/');
         router.refresh();
       } else {
-        toast.error('계정 삭제에 실패했습니다.');
+        toast.error('계정 삭제에 실패했어요.');
       }
     } catch (error) {
       // 버튼을 잠가 두지만 혹시 열려도 — 체험 안내는 인터셉터가 띄운다
       if (isDemoReadOnlyError(error)) return;
       console.error('계정 삭제 오류:', error);
-      toast.error('계정 삭제 중 오류가 발생했습니다.');
+      toast.error('계정 삭제 중 오류가 발생했어요.');
     } finally {
       setIsDeleting(false);
     }
@@ -131,17 +131,17 @@ export const DeleteAccountDialog = ({
           이 다이얼로그는 목록·입력창이 있는 긴 글이라 가운데로 두면 읽기 어렵다.
         */}
         <AlertDialogHeader className='text-left'>
-          <AlertDialogTitle>정말로 계정을 삭제하시겠습니까?</AlertDialogTitle>
+          <AlertDialogTitle>정말로 계정을 삭제할까요?</AlertDialogTitle>
           <AlertDialogDescription className='flex items-center gap-1.5 font-medium text-destructive'>
             <AlertTriangle className='size-4 shrink-0' aria-hidden />이 작업은
-            되돌릴 수 없습니다.
+            되돌릴 수 없어요.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className='space-y-4 text-sm'>
           <div className='rounded-lg bg-muted/50 p-4'>
             <p className='mb-2 font-medium'>
-              계정을 삭제하면 다음 데이터가 영구적으로 삭제됩니다.
+              계정을 삭제하면 다음 데이터가 영구적으로 삭제돼요.
             </p>
             <ul className='list-disc space-y-1 pl-5 text-muted-foreground'>
               <li>모든 독서 기록</li>
@@ -158,7 +158,7 @@ export const DeleteAccountDialog = ({
             <Info className='mt-0.5 size-4 shrink-0' aria-hidden />
             <span className='text-pretty'>
               다른 사람 글에 작성한 댓글은 &quot;탈퇴한 사용자&quot;로 표시되며
-              삭제되지 않습니다.
+              삭제되지 않아요.
             </span>
           </p>
 

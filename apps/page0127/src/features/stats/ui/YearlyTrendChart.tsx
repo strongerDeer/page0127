@@ -77,7 +77,7 @@ export const YearlyTrendChart = ({ data, goals = [] }: Props) => {
   if (data.length === 0) {
     return (
       <div className='flex h-[300px] items-center justify-center text-sm text-text-subtle'>
-        연도별 독서 기록이 아직 없습니다.
+        연도별 독서 기록이 아직 없어요.
       </div>
     );
   }

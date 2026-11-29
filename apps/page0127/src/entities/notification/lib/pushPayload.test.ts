@@ -26,7 +26,7 @@ describe('buildPushPayload', () => {
       )
     ).toEqual({
       title: 'page0127.',
-      body: '책벌레님이 좋아요를 눌렀습니다',
+      body: '책벌레님이 좋아요를 눌렀어요',
       url: '/books/b1',
     });
   });
@@ -38,13 +38,13 @@ describe('buildPushPayload', () => {
         { nickname: '책벌레', username: 'reader' },
         { title: '데미안', isReply: true }
       )?.body
-    ).toBe('책벌레님이 『데미안』에서 내 댓글에 답글을 남겼습니다');
+    ).toBe('책벌레님이 『데미안』에서 내 댓글에 답글을 남겼어요');
   });
 
   it('보낸 사람 프로필을 못 읽었으면 이름을 비우지 않고 "누군가"로 쓴다', () => {
     expect(buildPushPayload({ ...base, type: 'follow' }, null)).toEqual({
       title: 'page0127.',
-      body: '누군가님이 팔로우했습니다',
+      body: '누군가님이 나를 팔로우했어요',
       url: '/notifications',
     });
   });

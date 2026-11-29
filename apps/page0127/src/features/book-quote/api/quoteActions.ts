@@ -43,7 +43,7 @@ export const addQuoteAction = async (
   if (!isbn) return { ok: false, message: '새로고침 후 다시 시도해 주세요.' };
 
   const { supabase, user } = await requireUser();
-  if (!user) return { ok: false, message: '로그인이 필요합니다.' };
+  if (!user) return { ok: false, message: '로그인이 필요해요.' };
   if (isDemoUser(user)) return { ok: false, message: DEMO_READ_ONLY_MESSAGE };
 
   // 내 서재에 있는 책에만 적는다 — 아무 ISBN 에나 문장을 쌓지 않도록
@@ -78,7 +78,7 @@ export const updateQuoteAction = async (
   if (!parsed.ok) return parsed;
 
   const { supabase, user } = await requireUser();
-  if (!user) return { ok: false, message: '로그인이 필요합니다.' };
+  if (!user) return { ok: false, message: '로그인이 필요해요.' };
   if (isDemoUser(user)) return { ok: false, message: DEMO_READ_ONLY_MESSAGE };
 
   const { data, error } = await supabase
@@ -106,7 +106,7 @@ export const deleteQuoteAction = async (
     return { ok: false, message: '새로고침 후 다시 시도해 주세요.' };
 
   const { supabase, user } = await requireUser();
-  if (!user) return { ok: false, message: '로그인이 필요합니다.' };
+  if (!user) return { ok: false, message: '로그인이 필요해요.' };
   if (isDemoUser(user)) return { ok: false, message: DEMO_READ_ONLY_MESSAGE };
 
   const { error } = await supabase
@@ -152,7 +152,7 @@ export const addQuotesAction = async (
     return { ok: false, message: '새로고침 후 다시 시도해 주세요.' };
 
   const { supabase, user } = await requireUser();
-  if (!user) return { ok: false, message: '로그인이 필요합니다.' };
+  if (!user) return { ok: false, message: '로그인이 필요해요.' };
   if (isDemoUser(user)) return { ok: false, message: DEMO_READ_ONLY_MESSAGE };
 
   const { count } = await supabase

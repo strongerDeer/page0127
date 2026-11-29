@@ -96,14 +96,14 @@ const ProfileSettingsFormUsername = ({
     <p className='text-xs text-text-subtle'>공개 서재 주소 /{username}</p>
     {changedAt ? (
       <p className='text-xs text-text-subtle'>
-        아이디는 한 번만 바꿀 수 있어요. 이미 변경해서 더는 바꿀 수 없습니다.
+        아이디는 한 번만 바꿀 수 있어요. 이미 변경해서 더는 바꿀 수 없어요.
       </p>
     ) : (
       // 재료가 이메일일 수도 닉네임일 수도 있다(카카오는 이메일을 안 줄 수 있다).
       // 어느 쪽인지 단정하지 않고 "자동으로 만들어졌다"까지만 말한다.
       <p className='text-xs text-text-subtle'>
         가입할 때 자동으로 만들어진 아이디예요. <strong>한 번만</strong> 바꿀 수
-        있습니다.
+        있어요.
       </p>
     )}
   </div>
@@ -164,7 +164,7 @@ const ProfileSettingsFormDangerZone = ({
       <p id={descriptionId} className='text-sm text-text-subtle'>
         {isDemo
           ? '체험 계정은 삭제할 수 없어요.'
-          : '계정을 삭제하면 독서 기록과 계정 정보가 영구적으로 사라집니다.'}
+          : '계정을 삭제하면 독서 기록과 계정 정보가 영구적으로 사라져요.'}
       </p>
       <DeleteAccountDialog
         username={username}

@@ -35,7 +35,7 @@ import type { Book } from '@/entities/book';
 // 스트리밍이어도 이 상한은 스트림 전체(답 쓰기 + 저장)에 그대로 걸린다.
 export const maxDuration = 60;
 
-const ANALYSIS_ERROR_MESSAGE = '케미 분석 중 오류가 발생했습니다.';
+const ANALYSIS_ERROR_MESSAGE = '케미 분석 중 오류가 발생했어요.';
 
 /** 상호 추천은 한 사람당 3권 — 진행률이 제목 6개를 센다 */
 const RECOMMENDATIONS_PER_USER = 3;
@@ -70,10 +70,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json(
-      { error: '로그인이 필요합니다.' },
-      { status: 401 }
-    );
+    return NextResponse.json({ error: '로그인이 필요해요.' }, { status: 401 });
   }
 
   // 2. 요청 검증
@@ -95,7 +92,7 @@ export async function POST(request: NextRequest) {
   }
   if (targetUserId === user.id) {
     return NextResponse.json(
-      { error: '자기 자신과는 케미를 볼 수 없습니다.' },
+      { error: '자기 자신과는 케미를 볼 수 없어요.' },
       { status: 400 }
     );
   }
@@ -146,7 +143,7 @@ export async function POST(request: NextRequest) {
   if (!myBooks || myBooks.length < MIN_BOOKS) {
     return NextResponse.json(
       {
-        error: `케미 분석을 위해 내 완독 책(별점 포함)이 ${MIN_BOOKS}권 이상 필요합니다.`,
+        error: `케미 분석을 위해 내 완독 책(별점 포함)이 ${MIN_BOOKS}권 이상 필요해요.`,
       },
       { status: 400 }
     );
@@ -154,7 +151,7 @@ export async function POST(request: NextRequest) {
   if (!targetBooks || targetBooks.length < MIN_BOOKS) {
     return NextResponse.json(
       {
-        error: `상대방의 공개된 완독 책(별점 포함)이 ${MIN_BOOKS}권 이상일 때 분석할 수 있습니다.`,
+        error: `상대방의 공개된 완독 책(별점 포함)이 ${MIN_BOOKS}권 이상일 때 분석할 수 있어요.`,
       },
       { status: 400 }
     );
@@ -271,7 +268,7 @@ export async function POST(request: NextRequest) {
 
       if (analysisError) {
         console.error('궁합 분석 저장 실패:', analysisError);
-        send({ type: 'error', message: '분석 결과를 저장할 수 없습니다.' });
+        send({ type: 'error', message: '분석 결과를 저장할 수 없어요.' });
         return;
       }
 

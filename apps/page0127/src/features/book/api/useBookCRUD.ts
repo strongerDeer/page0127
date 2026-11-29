@@ -37,9 +37,7 @@ export const useBookCRUD = () => {
     } catch (err) {
       demoBlocked.current = isDemoReadOnlyError(err);
       const message =
-        err instanceof Error
-          ? err.message
-          : '도서 추가 중 오류가 발생했습니다.';
+        err instanceof Error ? err.message : '책 추가 중 오류가 발생했어요.';
       setError(message);
       console.error(err);
       return null;
@@ -67,7 +65,7 @@ export const useBookCRUD = () => {
       const message =
         err instanceof Error
           ? err.message
-          : '도서 목록 조회 중 오류가 발생했습니다.';
+          : '도서 목록 조회 중 오류가 발생했어요.';
       setError(message);
       console.error(err);
       return [];
@@ -92,9 +90,7 @@ export const useBookCRUD = () => {
       demoBlocked.current = isDemoReadOnlyError(err);
       demoBlocked.current = isDemoReadOnlyError(err);
       const message =
-        err instanceof Error
-          ? err.message
-          : '도서 조회 중 오류가 발생했습니다.';
+        err instanceof Error ? err.message : '책 조회 중 오류가 발생했어요.';
       setError(message);
       console.error(err);
       return null;
@@ -119,9 +115,7 @@ export const useBookCRUD = () => {
     } catch (err) {
       demoBlocked.current = isDemoReadOnlyError(err);
       const message =
-        err instanceof Error
-          ? err.message
-          : '도서 수정 중 오류가 발생했습니다.';
+        err instanceof Error ? err.message : '책 수정 중 오류가 발생했어요.';
       setError(message);
       console.error(err);
       return null;
@@ -143,9 +137,7 @@ export const useBookCRUD = () => {
     } catch (err) {
       demoBlocked.current = isDemoReadOnlyError(err);
       const message =
-        err instanceof Error
-          ? err.message
-          : '도서 삭제 중 오류가 발생했습니다.';
+        err instanceof Error ? err.message : '책 삭제 중 오류가 발생했어요.';
       setError(message);
       console.error(err);
       return false;
@@ -173,9 +165,7 @@ export const useBookCRUD = () => {
     } catch (err) {
       demoBlocked.current = isDemoReadOnlyError(err);
       const message =
-        err instanceof Error
-          ? err.message
-          : 'ISBN 검색 중 오류가 발생했습니다.';
+        err instanceof Error ? err.message : 'ISBN 검색 중 오류가 발생했어요.';
       setError(message);
       console.error(err);
       return [];

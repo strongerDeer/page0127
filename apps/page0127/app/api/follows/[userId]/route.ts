@@ -41,8 +41,8 @@ export async function DELETE(
       userId,
     });
 
-    return successResponse({ message: '언팔로우했습니다.' });
+    return successResponse({ message: '팔로우를 끊었어요.' });
   } catch {
-    return errorResponse('언팔로우에 실패했습니다.');
+    return errorResponse('팔로우를 끊지 못했어요.');
   }
 }

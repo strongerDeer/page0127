@@ -22,7 +22,7 @@ export const drawDailySentenceAction = async (): Promise<DrawResult> => {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: '로그인이 필요합니다.' };
+  if (!user) return { ok: false, message: '로그인이 필요해요.' };
 
   const { data, error } = await supabase
     .rpc('draw_daily_sentence')

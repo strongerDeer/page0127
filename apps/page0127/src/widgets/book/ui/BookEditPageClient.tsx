@@ -138,7 +138,7 @@ export const BookEditPageClient = ({
         void notifyNewBadges(id, router.push);
       }
 
-      toast.success('도서 정보가 수정되었습니다!');
+      toast.success('책 정보를 고쳤어요!');
       router.push(`/${username}/${id}`); // 수정한 책 상세로 이동
 
       // 책등 이미지 확인 — 저장을 막지 않도록 결과를 기다리지 않는다. 서버에서 먼저 확인한다
@@ -151,7 +151,7 @@ export const BookEditPageClient = ({
         });
       }
     } else if (!wasDemoBlocked()) {
-      toast.error('도서 수정에 실패했습니다.');
+      toast.error('책 수정에 실패했어요.');
     }
 
     setIsUpdating(false);
@@ -171,7 +171,7 @@ export const BookEditPageClient = ({
     } catch (error) {
       console.error('상세 정보 조회 실패:', error);
       setReselectedBook(selected);
-      toast.error('상세 정보 조회에 실패했습니다. 기본 정보로 진행합니다.');
+      toast.error('상세 정보 조회에 실패했어요. 기본 정보로 진행할게요.');
     } finally {
       setIsLoadingDetail(false);
       setIsReselecting(false);

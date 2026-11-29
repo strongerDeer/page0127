@@ -22,7 +22,7 @@ export async function POST(_request: NextRequest, { params }: Params) {
     const { id } = await params;
     const { user } = await getCurrentUser();
 
-    if (!user) return successResponse({ message: '기록하지 않았습니다.' });
+    if (!user) return successResponse({ message: '기록하지 않았어요.' });
 
     const { error } = await supabase.from('book_thread_reads').upsert(
       {
@@ -35,9 +35,9 @@ export async function POST(_request: NextRequest, { params }: Params) {
 
     if (error) return errorResponse(error.message);
 
-    return successResponse({ message: '열람 시각을 기록했습니다.' });
+    return successResponse({ message: '열람 시각을 기록했어요.' });
   } catch (error) {
     console.error('스레드 열람 기록 예외:', error);
-    return errorResponse('열람 기록에 실패했습니다.');
+    return errorResponse('열람 기록에 실패했어요.');
   }
 }

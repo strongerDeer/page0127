@@ -58,8 +58,8 @@ export const FollowListModal = ({
           ) : users.length === 0 ? (
             <div className='py-8 text-center text-sm text-muted-foreground'>
               {type === 'followers'
-                ? '아직 팔로워가 없습니다.'
-                : '아직 팔로잉한 사용자가 없습니다.'}
+                ? '아직 팔로워가 없어요.'
+                : '아직 팔로잉한 사용자가 없어요.'}
             </div>
           ) : (
             users.map((user) => (

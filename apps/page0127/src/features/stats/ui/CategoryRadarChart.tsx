@@ -50,7 +50,7 @@ export const CategoryRadarChart = ({
         className='flex items-center justify-center text-sm text-text-subtle'
         style={{ height }}
       >
-        책을 완독하면 카테고리 취향이 표시됩니다.
+        책을 완독하면 카테고리 취향이 표시돼요.
       </div>
     );
   }

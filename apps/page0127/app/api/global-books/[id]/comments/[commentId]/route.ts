@@ -57,7 +57,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       const { message, status } = classifyBookCommentError(error);
       return errorResponse(message, status);
     }
-    if (!data) return errorResponse('댓글을 찾을 수 없습니다.', 404);
+    if (!data) return errorResponse('댓글을 찾을 수 없어요.', 404);
 
     const row = data as CommentRow;
     const { data: profileRows } = await supabase
@@ -70,7 +70,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return successResponse(node);
   } catch (error) {
     console.error('전역 책 댓글 수정 에러:', error);
-    return errorResponse('댓글 수정에 실패했습니다.');
+    return errorResponse('댓글 수정에 실패했어요.');
   }
 }
 
@@ -112,9 +112,9 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
       });
     }
 
-    return successResponse({ message: '댓글이 삭제되었습니다.' });
+    return successResponse({ message: '댓글이 삭제됐어요.' });
   } catch (error) {
     console.error('전역 책 댓글 삭제 에러:', error);
-    return errorResponse('댓글 삭제에 실패했습니다.');
+    return errorResponse('댓글 삭제에 실패했어요.');
   }
 }

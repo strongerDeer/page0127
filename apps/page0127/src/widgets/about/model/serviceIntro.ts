@@ -21,7 +21,7 @@ export const SERVICE_TAGLINE =
   '읽은 책으로 내 책장을 만들어 앱 설치 없이 링크 하나로 보여 주는 무료 웹 독서 기록 서비스';
 
 /** 정의 문장 — 메타 설명·JSON-LD·llms.txt 첫 줄에 그대로 쓴다 */
-export const SERVICE_DEFINITION = `${SERVICE_NAME}은 ${SERVICE_TAGLINE}입니다. 책장이 쌓이면 AI가 독서 취향을 분석하고 다음 책을 추천합니다.`;
+export const SERVICE_DEFINITION = `${SERVICE_NAME}은 ${SERVICE_TAGLINE}예요. 책장이 쌓이면 AI가 독서 취향을 분석하고 다음 책을 추천해요.`;
 
 export type ServiceFact = {
   label: string;

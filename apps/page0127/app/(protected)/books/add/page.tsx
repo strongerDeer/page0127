@@ -210,7 +210,7 @@ const AddBookPage = () => {
     } catch (error) {
       console.error('상세 정보 조회 실패:', error);
       setSelectedBook(book);
-      toast.error('상세 정보 조회에 실패했습니다. 기본 정보로 진행합니다.');
+      toast.error('상세 정보 조회에 실패했어요. 기본 정보로 진행할게요.');
     } finally {
       setIsLoadingDetail(false);
     }
@@ -311,7 +311,7 @@ const AddBookPage = () => {
     if (!existingBook) return;
 
     setDuplicateDialogOpen(false);
-    toast.info('기존 책 수정 페이지로 이동합니다.');
+    toast.info('기존 책 수정 페이지로 이동할게요.');
     router.push(`/books/${existingBook.id}/edit`);
   };
 
@@ -467,8 +467,8 @@ const AddBookPage = () => {
       if (formData.status !== 'completed') {
         toast.success(
           readCount > 1
-            ? `${readCount}회독 도서가 등록되었습니다!`
-            : '도서가 등록되었습니다!'
+            ? `${readCount}회독으로 책장에 꽂았어요!`
+            : '책장에 꽂았어요!'
         );
         router.push('/books');
         return;
@@ -502,7 +502,7 @@ const AddBookPage = () => {
       // `한 권 더 기록` 으로 돌아온 다음 폼의 등록 버튼이 죽은 채로 남는다.
       setIsFinishing(false);
     } else if (!wasDemoBlocked()) {
-      toast.error('도서 등록에 실패했습니다.');
+      toast.error('책을 꽂지 못했어요.');
     }
   };
 
@@ -532,7 +532,7 @@ const AddBookPage = () => {
     <ErrorBoundary>
       <PageContainer>
         <div className='mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2'>
-          <h1 className='heading-1'>도서 추가</h1>
+          <h1 className='heading-1'>책 추가</h1>
           <div className='flex flex-wrap items-center gap-4'>
             <Link
               href='/books/requests'

@@ -66,7 +66,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
     return successResponse(buildCommentTree(rows, profiles));
   } catch (error) {
     console.error('책 댓글 조회 에러:', error);
-    return errorResponse('댓글 조회에 실패했습니다.');
+    return errorResponse('댓글 조회에 실패했어요.');
   }
 }
 
@@ -170,6 +170,6 @@ export async function POST(request: NextRequest, { params }: Params) {
     return successResponse(node, 201);
   } catch (error) {
     console.error('책 댓글 작성 에러:', error);
-    return errorResponse('댓글 작성에 실패했습니다.');
+    return errorResponse('댓글 작성에 실패했어요.');
   }
 }

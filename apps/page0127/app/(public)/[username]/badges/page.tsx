@@ -30,7 +30,8 @@ export const generateMetadata = async ({
   const name = toDisplayName(profile);
   const title = `${name}님의 배지 책장 | page0127.`;
   const shareTitle = `${name}님의 배지 책장`;
-  const description = `${name}님이 책을 읽으며 모은 배지예요. 독서의 순간을 한 권씩 모아요.`;
+  // 80자 이상 — 짧으면 Bing "meta description too short" 대상(2026-11-29 점검 때 48자였다)
+  const description = `${name}님이 책을 읽으며 모은 배지예요. 첫 책, 꽂힌 책 권수, 여러 분야 읽기처럼 독서의 순간마다 하나씩 생겨요. page0127. 서재에서 어떤 배지를 모았는지 구경해 보세요.`;
   // openGraph 를 안 적으면 루트 레이아웃의 홈 문구가 그대로 공유 카드에 실린다
   // (그림은 상위 [username]/opengraph-image 를 물려받는다)
   return {

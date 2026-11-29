@@ -38,14 +38,14 @@ export const DuplicateBookDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>이미 등록된 책입니다</DialogTitle>
+          <DialogTitle>이미 등록된 책이에요</DialogTitle>
           <DialogDescription>
             <span className='font-medium text-foreground'>
               &quot;{bookTitle}&quot;
             </span>
             <br />
             <br />
-            이 책은 이미 등록되어 있습니다.
+            이 책은 이미 등록되어 있어요.
             <br />
             {existingBook.read_count > 1 && (
               <span className='text-primary'>

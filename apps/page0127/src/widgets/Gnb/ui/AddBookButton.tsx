@@ -24,8 +24,8 @@ export const AddBookButton = () => (
       {...coachTarget('add-book')}
     >
       <Plus aria-hidden='true' />
-      <span className='hidden md:inline'>도서 추가</span>
-      <span className='sr-only md:hidden'>도서 추가</span>
+      <span className='hidden md:inline'>책 추가</span>
+      <span className='sr-only md:hidden'>책 추가</span>
     </IntentPrefetchLink>
   </Button>
 );

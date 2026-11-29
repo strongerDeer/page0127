@@ -367,8 +367,8 @@ export const NotificationPage = ({
           <StatePanel
             message={
               filter === 'unread'
-                ? '읽지 않은 알림이 없습니다'
-                : '알림이 없습니다'
+                ? '읽지 않은 알림이 없어요'
+                : '아직 알림이 없어요'
             }
           />
         )

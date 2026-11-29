@@ -41,7 +41,7 @@ export const encodeShelfTransfer = (
     .replace(/\//g, '_')
     .replace(/=+$/, '');
   if (!parseShelfTransfer(token, now))
-    throw new Error('선택한 책 정보를 전달할 수 없습니다.');
+    throw new Error('선택한 책 정보를 전달할 수 없어요.');
   return token;
 };
 

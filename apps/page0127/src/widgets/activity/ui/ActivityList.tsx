@@ -95,7 +95,7 @@ export const ActivityList = ({
       </div>
       {!isError && !hasNextPage && activities.length > 0 && (
         <p className='py-4 text-center text-sm text-muted-foreground'>
-          모든 활동을 불러왔습니다
+          모든 활동을 불러왔어요
         </p>
       )}
     </div>

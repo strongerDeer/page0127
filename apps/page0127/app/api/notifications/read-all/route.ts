@@ -30,6 +30,6 @@ export async function PATCH() {
 
     return successResponse({ success: true });
   } catch {
-    return errorResponse('전체 읽음 처리에 실패했습니다.');
+    return errorResponse('전체 읽음 처리에 실패했어요.');
   }
 }

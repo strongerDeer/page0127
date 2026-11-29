@@ -50,7 +50,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     if (error) {
       if (error.code === 'PGRST116') {
-        return errorResponse('댓글을 수정할 권한이 없습니다.', 403);
+        return errorResponse('댓글을 수정할 권한이 없어요.', 403);
       }
       const { message, status } = classifyBookCommentError(error);
       return errorResponse(message, status);
@@ -68,7 +68,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return successResponse(node);
   } catch (error) {
     console.error('책 이야기 댓글 수정 에러:', error);
-    return errorResponse('댓글 수정에 실패했습니다.');
+    return errorResponse('댓글 수정에 실패했어요.');
   }
 }
 
@@ -93,11 +93,11 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
       const { message, status } = classifyBookCommentError(error);
       return errorResponse(message, status);
     }
-    if (!count) return errorResponse('댓글을 삭제할 권한이 없습니다.', 403);
+    if (!count) return errorResponse('댓글을 삭제할 권한이 없어요.', 403);
 
     return successResponse({ success: true });
   } catch (error) {
     console.error('책 이야기 댓글 삭제 에러:', error);
-    return errorResponse('댓글 삭제에 실패했습니다.');
+    return errorResponse('댓글 삭제에 실패했어요.');
   }
 }
