@@ -37,12 +37,14 @@ describe('groupTasteHistory', () => {
         personalityType: '한 우물을 깊이 파는 사람',
         count: 2,
         startedAt: '2026-07-21T01:00:00Z',
+        endedAt: '2026-07-21T02:00:00Z',
         latestId: 'b',
       },
       {
         personalityType: '내일의 나를 준비하는 사람',
         count: 2,
         startedAt: '2026-07-29T00:00:00Z',
+        endedAt: '2026-10-07T00:00:00Z',
         latestId: 'd',
       },
     ]);

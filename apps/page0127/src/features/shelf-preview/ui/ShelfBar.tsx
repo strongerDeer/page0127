@@ -3,11 +3,11 @@ import { ArrowRight, BookOpen, ChevronDown } from 'lucide-react';
 
 import { toShelfBarHint } from '../model/shelfBarHint';
 
-import type { ReadingPersonalityType } from '@/entities/taste-analysis/model/personalityTypes';
+import type { PersonalityFamily } from '@/entities/taste-analysis/model/personalityTypes';
 
 type ShelfBarProps = {
   count: number;
-  impression: ReadingPersonalityType | null;
+  impression: PersonalityFamily | null;
   /** 바를 띄울지 — 책장·저장 버튼이 아직 화면 아래에 있을 때만 */
   visible: boolean;
   /** 책장 쪽으로 데려간다 */

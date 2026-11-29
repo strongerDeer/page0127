@@ -15,7 +15,10 @@ import {
 } from 'lucide-react';
 
 import { toCoverSource } from '@/entities/book';
-import { getPersonalityColor } from '@/entities/taste-analysis/model/personalityTypes';
+import {
+  getPersonalityColor,
+  getPersonalityFamilyName,
+} from '@/entities/taste-analysis/model/personalityTypes';
 
 import { ShareSheetButton } from '@/features/share';
 
@@ -35,7 +38,7 @@ const TASTE_LOADING = {
 type TasteAnalysisResultProps = {
   analysis: TasteAnalysisWithRecommendations;
   username: string;
-  /** 내 분석 이력(최신순) — 두 가지 이상 성향이 나왔으면 '취향의 변화'를 보여 준다 */
+  /** 내 분석 이력(최신순) — 2회부터 분석 기록, 성향이 두 가지 이상이면 '취향의 변화'도 보여 준다 */
   history?: ComponentProps<typeof TasteHistoryTrail>['history'];
 };
 
@@ -101,22 +104,30 @@ export const TasteAnalysisResult = ({
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {/* "가장 가까운 타입" — 16개 중 하나로 단정해 꽂는 게 아니라 지금 기록의 대표라는 뜻.
+              근거 제한(판단의 한계)과 짝을 이루는 화면 쪽 표현이다(2026-11-29 프롬프트 점검) */}
+          <p className='mb-2 text-sm text-text-subtle'>
+            지금 기록과 가장 가까운 타입이에요
+          </p>
           <div className='mb-4 flex items-stretch gap-3 rounded-lg bg-sunken px-4 py-3'>
             <div
               className='w-1 shrink-0 rounded-full'
               style={{ backgroundColor: getPersonalityColor(personality_type) }}
             />
-            <p className='flex items-center text-lg font-bold text-text-strong'>
-              {personality_type}
-            </p>
+            <div className='flex flex-col justify-center'>
+              <p className='text-lg font-bold text-text-strong'>
+                {personality_type}
+              </p>
+              <PersonalityFamilyLine typeName={personality_type} />
+            </div>
           </div>
           <p className='whitespace-pre-wrap leading-relaxed text-text-body'>
             {personality_description}
           </p>
-          {/* 취향의 변화 — 서재 머리 카드에서 옮겨 왔다(명함은 지금 성향만 말한다) */}
-          {new Set(history.map((item) => item.personality_type)).size > 1 && (
+          {/* 취향의 변화·분석 기록 — 서재 머리 카드에서 옮겨 왔다(명함은 지금 성향만 말한다).
+              성향이 한 가지뿐이어도 지난 회차로 갈 수 있게 2회부터 보인다 */}
+          {history.length > 1 && (
             <div className='mt-6 border-t border-line-soft pt-5'>
-              <p className='mb-2 text-sm text-text-subtle'>취향의 변화</p>
               <TasteHistoryTrail history={history} currentId={analysis.id} />
             </div>
           )}
@@ -172,40 +183,31 @@ export const TasteAnalysisResult = ({
             </div>
           </div>
 
-          {/* 덜 끌리는 것 — "피하는 것"은 단정적이라 표현을 눅였다 */}
-          <div>
-            <h3 className='mb-3 font-medium text-text-subtle'>덜 끌리는 것</h3>
-            <div className='space-y-3'>
-              <TagRow
-                label='주제'
-                tags={preference_profile.disliked.topics}
-                muted
-              />
-              <TagRow
-                label='스타일'
-                tags={preference_profile.disliked.styles}
-                muted
-              />
+          {/* 덜 끌리는 것 — "피하는 것"은 단정적이라 표현을 눅였다.
+              낮은 별점 책이 모자라면 AI 가 빈 배열을 주고(프롬프트 규칙), 그땐 영역째 숨긴다 */}
+          {(preference_profile.disliked.topics.length > 0 ||
+            preference_profile.disliked.styles.length > 0) && (
+            <div>
+              <h3 className='mb-3 font-medium text-text-subtle'>
+                덜 끌리는 것
+              </h3>
+              <div className='space-y-3'>
+                <TagRow
+                  label='주제'
+                  tags={preference_profile.disliked.topics}
+                  muted
+                />
+                <TagRow
+                  label='스타일'
+                  tags={preference_profile.disliked.styles}
+                  muted
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* 기타 패턴 */}
-          <div className='rounded-lg bg-sunken p-4'>
-            <h3 className='mb-2 flex items-center gap-1.5 font-medium text-text-strong'>
-              <BarChart3 className='h-4 w-4 text-text-subtle' />
-              독서 패턴
-            </h3>
-            <div className='space-y-1 text-sm text-text-body'>
-              <p>
-                선호 페이지 수:{' '}
-                {preference_profile.patterns.page_count_preference}
-              </p>
-              <p>선호 저자 유형: {preference_profile.patterns.author_type}</p>
-              <p>
-                선호 출판 시기: {preference_profile.patterns.publication_period}
-              </p>
-            </div>
-          </div>
+          {/* 기타 패턴 — 근거가 없는 칸은 null 로 와서 줄째로 숨긴다. 전부 없으면 상자째 */}
+          <PatternBox patterns={preference_profile.patterns} />
         </CardContent>
       </Card>
 
@@ -341,5 +343,54 @@ const RecommendationSection = ({
         </div>
       </CardContent>
     </Card>
+  );
+};
+
+/**
+ * 타입 이름 아래 계열 줄 — 세분화 이전 분석(personality_type 이 곧 계열 이름)과
+ * 카탈로그 밖 이름(AI 드리프트)에는 그리지 않는다.
+ */
+const PersonalityFamilyLine = ({ typeName }: { typeName: string }) => {
+  const family = getPersonalityFamilyName(typeName);
+  if (!family || family === typeName) return null;
+  return (
+    <p className='mt-0.5 flex items-center gap-1.5 text-xs text-text-subtle'>
+      <span
+        aria-hidden='true'
+        className='h-2 w-2 rounded-full'
+        style={{ backgroundColor: getPersonalityColor(typeName) }}
+      />
+      {family} 계열
+    </p>
+  );
+};
+
+/** 독서 패턴 상자 — null(근거 없음)은 줄째로, 전부 없으면 상자째 숨긴다 */
+const PatternBox = ({
+  patterns,
+}: {
+  patterns: TasteAnalysisWithRecommendations['preference_profile']['patterns'];
+}) => {
+  const rows = [
+    ['선호 페이지 수', patterns.page_count_preference],
+    ['선호 저자 유형', patterns.author_type],
+    ['선호 출판 시기', patterns.publication_period],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+  if (rows.length === 0) return null;
+
+  return (
+    <div className='rounded-lg bg-sunken p-4'>
+      <h3 className='mb-2 flex items-center gap-1.5 font-medium text-text-strong'>
+        <BarChart3 className='h-4 w-4 text-text-subtle' />
+        독서 패턴
+      </h3>
+      <div className='space-y-1 text-sm text-text-body'>
+        {rows.map(([label, value]) => (
+          <p key={label}>
+            {label}: {value}
+          </p>
+        ))}
+      </div>
+    </div>
   );
 };

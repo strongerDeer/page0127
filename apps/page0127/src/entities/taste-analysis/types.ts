@@ -59,14 +59,17 @@ export type PreferenceProfile = {
     styles: string[];
     structures: string[];
   };
-  /** 기타 패턴 */
+  /**
+   * 기타 패턴 — 2026-11-29 부터 근거가 없으면 null 이 온다
+   * (그 전 분석은 추측으로라도 채워져 있어 string 이다)
+   */
   patterns: {
     /** 선호 페이지 수 (예: "300-500") */
-    page_count_preference: string;
+    page_count_preference: string | null;
     /** 선호 저자 유형 (예: "작가 출신") */
-    author_type: string;
+    author_type: string | null;
     /** 선호 출판 시기 (예: "2000-2010") */
-    publication_period: string;
+    publication_period: string | null;
   };
   /** 근거 책 — 2026-10-25 이전 분석에는 없다 */
   evidence?: TasteEvidence[];

@@ -163,7 +163,8 @@ const BOOKS = [
     done: "2026-02-03",
     rating: 5,
     lifeBook: true,
-    review: "SF로 시작해서 그리움으로 끝나는 단편집. 마지막 장을 덮고 한참 앉아 있었다.",
+    review:
+      "SF로 시작해서 그리움으로 끝나는 단편집. 마지막 장을 덮고 한참 앉아 있었다.",
     memo: "「스펙트럼」의 루이가 남긴 기록 장면. 언어가 달라도 마음은 옮겨진다는 것.\n다음엔 「관내분실」을 다시 읽어 볼 것.",
   },
   {
@@ -193,7 +194,8 @@ const BOOKS = [
     start: "2026-03-16",
     done: "2026-04-02",
     rating: 4,
-    review: "출근길에 한 장씩. 2천 년 전 사람도 똑같이 지쳐 있었다는 게 위로가 됐다.",
+    review:
+      "출근길에 한 장씩. 2천 년 전 사람도 똑같이 지쳐 있었다는 게 위로가 됐다.",
   },
   {
     isbn: "9788954672214",
@@ -201,7 +203,8 @@ const BOOKS = [
     start: "2026-04-10",
     done: "2026-04-27",
     rating: 5,
-    review: "가족 이야기를 이렇게 경쾌하게 쓸 수 있다니. 하와이에 가고 싶어졌다.",
+    review:
+      "가족 이야기를 이렇게 경쾌하게 쓸 수 있다니. 하와이에 가고 싶어졌다.",
     quote: { page: 100, text: "리브 어 리틀. 난 좀 살아볼 거야." },
   },
   {
@@ -231,7 +234,8 @@ const BOOKS = [
     start: "2026-06-15",
     done: "2026-06-30",
     rating: 3,
-    review: "핵심은 앞의 세 장에 다 있다. 그래도 고정 마인드셋이라는 말은 오래 남는다.",
+    review:
+      "핵심은 앞의 세 장에 다 있다. 그래도 고정 마인드셋이라는 말은 오래 남는다.",
   },
   {
     isbn: "9791190090261",
@@ -296,9 +300,9 @@ const BOOKS = [
 
 // AI 취향 분석 결과 — 미리 저장해 둔다(체험 계정은 "다시 분석"이 막혀 OpenAI 비용이 들지 않는다)
 const TASTE = {
-  personality_type: "이야기에 사는 사람",
+  personality_type: "인물 곁에 오래 머무는 사람", // "이야기에 사는 사람" 계열의 세부 타입 (2026-11-29 16타입 세분화)
   personality_description:
-    "소설 속 인물의 시선으로 세상을 다시 보는 데서 즐거움을 찾는 독자예요. 『우리가 빛의 속도로 갈 수 없다면』, 『시선으로부터,』처럼 사람 사이의 거리와 그리움을 다루는 이야기에 높은 점수를 줬고, SF·고전·한국 소설을 가리지 않고 \"결국 사람에 관한 이야기\"를 골라 읽어요. 자기계발서도 읽지만 별점은 짧고 담백한 편이라, 정보보다 장면과 인물이 오래 남는 책을 더 좋아하는 것으로 보여요. 최근에는 『명상록』, 『처음 만나는 스피노자』로 생각의 근육을 키우는 쪽으로 넓혀 가고 있어요.",
+    '소설 속 인물의 시선으로 세상을 다시 보는 데서 즐거움을 찾는 독자예요. 『우리가 빛의 속도로 갈 수 없다면』, 『시선으로부터,』처럼 사람 사이의 거리와 그리움을 다루는 이야기에 높은 점수를 줬고, SF·고전·한국 소설을 가리지 않고 "결국 사람에 관한 이야기"를 골라 읽어요. 자기계발서도 읽지만 별점은 짧고 담백한 편이라, 정보보다 장면과 인물이 오래 남는 책을 더 좋아하는 것으로 보여요. 최근에는 『명상록』, 『처음 만나는 스피노자』로 생각의 근육을 키우는 쪽으로 넓혀 가고 있어요.',
   liked: {
     topics: ["사람 사이의 거리와 그리움", "가족과 관계", "삶을 긍정하는 태도"],
     styles: ["다정한 문장", "여러 인물이 엮이는 구성", "유머가 있는 서술"],
@@ -327,7 +331,8 @@ const TASTE = {
     },
     {
       isbn: "9788932030982",
-      reason: "몸으로 사는 인물을 응원하는 한줄평에서 삶을 긍정하는 결이 보여요.",
+      reason:
+        "몸으로 사는 인물을 응원하는 한줄평에서 삶을 긍정하는 결이 보여요.",
       topics: ["삶을 긍정하는 태도"],
     },
   ],
@@ -337,21 +342,24 @@ const TASTE = {
       isbn: "9791141603762",
       title: "태풍의 이름을 잊은 것처럼",
       author: "정세랑",
-      reason: "『시선으로부터,』와 『피프티 피플』을 좋게 읽었다면 같은 작가의 다정한 시선을 이어서 만날 수 있어요.",
+      reason:
+        "『시선으로부터,』와 『피프티 피플』을 좋게 읽었다면 같은 작가의 다정한 시선을 이어서 만날 수 있어요.",
     },
     {
       type: "expand",
       isbn: "9791170614029",
       title: "연금술사",
       author: "파울로 코엘료",
-      reason: "삶을 긍정하는 이야기를 좋아하는 취향을 우화 형식으로 넓혀 볼 수 있어요.",
+      reason:
+        "삶을 긍정하는 이야기를 좋아하는 취향을 우화 형식으로 넓혀 볼 수 있어요.",
     },
     {
       type: "challenge",
       isbn: "9791199849327",
       title: "주의를 기울이는 법",
       author: "롭 워커",
-      reason: "소설 밖의 책은 짧게 평가하는 편이지만, 장면처럼 읽히는 에세이형 논픽션이라 도전해 볼 만해요.",
+      reason:
+        "소설 밖의 책은 짧게 평가하는 편이지만, 장면처럼 읽히는 에세이형 논픽션이라 도전해 볼 만해요.",
     },
   ],
 };
@@ -375,10 +383,12 @@ const ensureUser = async () => {
       (user) => user.email?.toLowerCase() === DEMO_EMAIL,
     );
     if (found) {
-      const { error: updateError } =
-        await supabase.auth.admin.updateUserById(found.id, {
+      const { error: updateError } = await supabase.auth.admin.updateUserById(
+        found.id,
+        {
           app_metadata: { ...found.app_metadata, demo: true },
-        });
+        },
+      );
       if (updateError) fail("체험 표시 붙이기", updateError);
       return found.id;
     }
@@ -522,8 +532,14 @@ if (env.YES24_API_KEY) {
     try {
       const url =
         "https://apis.yes24.com/v1/goods/itemDetail?" +
-        new URLSearchParams({ searchType: "ISBN13", query: book.isbn, detail: "Y" });
-      const res = await fetch(url, { headers: { "X-Api-Key": env.YES24_API_KEY } });
+        new URLSearchParams({
+          searchType: "ISBN13",
+          query: book.isbn,
+          detail: "Y",
+        });
+      const res = await fetch(url, {
+        headers: { "X-Api-Key": env.YES24_API_KEY },
+      });
       if (res.ok) {
         const body = await res.json();
         const pages = Number(body?.data?.items?.[0]?.pages);
@@ -537,7 +553,8 @@ if (env.YES24_API_KEY) {
   }
   const missingPages = books.length - pageCountByIsbn.size;
   console.log(
-    `✓ 쪽수 ${pageCountByIsbn.size}권` + (missingPages ? ` (못 받은 ${missingPages}권은 비워 둠)` : ""),
+    `✓ 쪽수 ${pageCountByIsbn.size}권` +
+      (missingPages ? ` (못 받은 ${missingPages}권은 비워 둠)` : ""),
   );
 } else {
   console.warn(
@@ -672,7 +689,9 @@ console.log(`✓ 메모 ${memoRows.length}개 · 문장 ${quoteRows.length}개`)
       }),
     );
   if (recError) fail("추천 도서 넣기", recError);
-  console.log(`✓ 취향 분석 (${TASTE.personality_type}, 근거 ${evidence.length}권)`);
+  console.log(
+    `✓ 취향 분석 (${TASTE.personality_type}, 근거 ${evidence.length}권)`,
+  );
 }
 
 /**
@@ -703,9 +722,11 @@ console.log(`✓ 메모 ${memoRows.length}개 · 문장 ${quoteRows.length}개`)
     }
   }
   if (targets?.length) {
-    const { error } = await supabase.from("follows").insert(
-      targets.map((t) => ({ follower_id: userId, following_id: t.id })),
-    );
+    const { error } = await supabase
+      .from("follows")
+      .insert(
+        targets.map((t) => ({ follower_id: userId, following_id: t.id })),
+      );
     if (error) fail("팔로우 넣기", error);
   }
   console.log(
@@ -713,4 +734,6 @@ console.log(`✓ 메모 ${memoRows.length}개 · 문장 ${quoteRows.length}개`)
   );
 }
 
-console.log("\n끝났어요. /demo 로 들어가 「체험 계정으로 둘러보기」로 확인해 보세요.");
+console.log(
+  "\n끝났어요. /demo 로 들어가 「체험 계정으로 둘러보기」로 확인해 보세요.",
+);

@@ -1,6 +1,6 @@
-import type { ReadingPersonalityType } from '@/entities/taste-analysis/model/personalityTypes';
+import type { PersonalityFamily } from '@/entities/taste-analysis/model/personalityTypes';
 
-type FirstImpressionCardProps = { type: ReadingPersonalityType };
+type FirstImpressionCardProps = { type: PersonalityFamily };
 
 /**
  * 세 권을 고르면 나오는 책장의 첫인상 — 홈 부제("세 권을 골라보세요")의 약속을 갚는 자리.
