@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toTasteBannerDescription } from './featureBanner';
+import { isReanalyzeLocked, toTasteBannerDescription } from './featureBanner';
 
 const base = {
   unlocked: true,
@@ -31,5 +31,46 @@ describe('toTasteBannerDescription', () => {
     expect(toTasteBannerDescription(base)).toBe(
       '평가한 완독 책으로 독서 성향을 읽어 줘요 · 이번 달 3번 남음'
     );
+  });
+});
+
+describe('isReanalyzeLocked', () => {
+  const gate = { minNewBooks: 5 };
+
+  it('분석 이력이 있고 새 책이 5권 미만이면 막힌다 — 버튼이 주 버튼이 아니다', () => {
+    expect(
+      isReanalyzeLocked({
+        ...gate,
+        hasHistory: true,
+        newBooksSinceLastAnalysis: 0,
+      })
+    ).toBe(true);
+    expect(
+      isReanalyzeLocked({
+        ...gate,
+        hasHistory: true,
+        newBooksSinceLastAnalysis: 4,
+      })
+    ).toBe(true);
+  });
+
+  it('새 책이 5권 이상이면 열린다', () => {
+    expect(
+      isReanalyzeLocked({
+        ...gate,
+        hasHistory: true,
+        newBooksSinceLastAnalysis: 5,
+      })
+    ).toBe(false);
+  });
+
+  it('첫 분석 전(이력 없음)은 다시 분석 게이트와 상관없다', () => {
+    expect(
+      isReanalyzeLocked({
+        ...gate,
+        hasHistory: false,
+        newBooksSinceLastAnalysis: null,
+      })
+    ).toBe(false);
   });
 });

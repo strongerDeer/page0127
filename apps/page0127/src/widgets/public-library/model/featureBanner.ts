@@ -46,3 +46,27 @@ export const toTasteBannerDescription = ({
   }
   return `${bookLabel}으로 독서 성향을 읽어 줘요 · ${left}`;
 };
+
+type ReanalyzeInput = {
+  /** 분석 이력이 있는지 — 없으면 "다시"가 아니라 첫 분석이다 */
+  hasHistory: boolean;
+  /** 지난 분석 이후 새로 평가한 완독 책 권수 — 이력이 없으면 null */
+  newBooksSinceLastAnalysis: number | null;
+  /** 다시 분석을 여는 권수 (TASTE_REANALYZE_MIN_NEW_BOOKS) */
+  minNewBooks: number;
+};
+
+/**
+ * 다시 분석을 아직 못 하는지 — 버튼 모양·글자와 누른 뒤 안내가 이 한 판정을 본다.
+ *
+ * 못 하면 「결과 보기」가 주 버튼이 되고 「다시 분석 (2/5권)」은 한 단계 낮아진다.
+ * 분석 전 「취향 분석 (3/5권)」과 같은 규칙: 누르기 전에 조건이 보인다.
+ */
+export const isReanalyzeLocked = ({
+  hasHistory,
+  newBooksSinceLastAnalysis,
+  minNewBooks,
+}: ReanalyzeInput): boolean =>
+  hasHistory &&
+  newBooksSinceLastAnalysis !== null &&
+  newBooksSinceLastAnalysis < minNewBooks;
