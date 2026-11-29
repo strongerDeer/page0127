@@ -59,7 +59,7 @@ const AutobiographyPage = async () => {
           <span className='text-xs tracking-wide text-text-subtle'>
             독서 자서전 · 어드민 미리 보기
           </span>
-          <h1 className='text-balance font-serif text-3xl font-bold leading-snug text-text-strong'>
+          <h1 className='text-balance text-3xl font-bold leading-snug text-text-strong'>
             끝까지 읽은 책을 읽은 순서대로 엮어요
           </h1>
           <p className='leading-relaxed text-text-body'>
