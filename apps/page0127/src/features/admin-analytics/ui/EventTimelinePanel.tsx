@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { adminInk } from '@/shared/lib/admin/adminChartColors';
 import { shortDate } from '@/shared/lib/admin/dateRange';
@@ -31,7 +31,7 @@ const Cell = ({
       <span
         title={title}
         aria-label={title}
-        className='block h-3 w-full min-w-3 rounded-[3px] bg-line/70 sm:h-3.5 sm:min-w-3.5'
+        className='block h-3 w-full min-w-[5px] rounded-[2px] bg-line/70 sm:h-3.5'
         style={
           level > 0
             ? {
@@ -57,36 +57,65 @@ const Grid = ({
   columnTitle: (i: number) => string;
   /** 머리줄 칸 i 에 적을 짧은 글자 (빈 문자열이면 비움) */
   header: (i: number) => string;
-}) => (
-  <div className='overflow-x-auto'>
-    {/* 칸 수가 적은 날짜별(7일)도 카드 폭을 꽉 채우게 칸이 늘어난다 — 왼쪽에만 붙으면 오른쪽이 비어 보인다(HJ 2026-11-26) */}
-    <table className='w-full border-separate border-spacing-0 text-sm'>
-      <thead>
-        <tr className='text-[10px] text-text-subtle'>
-          <th className='sticky left-0 w-36 bg-background' />
-          {Array.from({ length: columns }, (_, i) => (
-            <th key={i} className='p-0 text-left font-normal'>
-              <span className='block min-w-3 overflow-visible whitespace-nowrap sm:min-w-3.5'>
-                {header(i)}
-              </span>
-            </th>
-          ))}
-          <th className='w-12 pl-2 text-right font-normal'>합계</th>
-        </tr>
-      </thead>
-      <tbody>
-        {groups.map((g) => (
-          <GroupRows
-            key={g.key}
-            group={g}
-            columns={columns}
-            columnTitle={columnTitle}
-          />
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+}) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+
+  // 카드보다 표가 넓을 때(폰)만 옆으로 민다. 맥은 스크롤바를 숨겨서 밀 수 있는지 안 보이고
+  // 앞쪽(어제)만 보여 "잘렸다"로 읽힌다(HJ 2026-11-29) → 처음엔 오른쪽 끝(가장 최근)으로 맞추고 안내를 띄운다.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const check = () => setOverflows(el.scrollWidth > el.clientWidth + 1);
+    el.scrollLeft = el.scrollWidth;
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [columns]);
+
+  return (
+    <div>
+      {overflows && (
+        <p className='mb-1 text-right text-[11px] text-text-subtle'>
+          ← 옆으로 밀면 앞 칸이 보여요
+        </p>
+      )}
+      <div ref={scrollRef} className='overflow-x-auto'>
+        {/* 칸 수가 적은 날짜별(7일)도 카드 폭을 꽉 채우게 칸이 늘어난다 — 왼쪽에만 붙으면 오른쪽이 비어 보인다(HJ 2026-11-26).
+        칸 최소 폭은 5px — 창이 좁아도 PC 폭(약 520px 이상)에선 48칸이 한 화면에 들어간다 */}
+        <table className='w-full border-separate border-spacing-0 text-sm'>
+          <thead>
+            <tr className='text-[10px] text-text-subtle'>
+              <th className='sticky left-0 z-10 w-28 bg-background' />
+              {Array.from({ length: columns }, (_, i) => (
+                <th key={i} className='p-0 text-left font-normal'>
+                  <span className='block min-w-[5px] overflow-visible whitespace-nowrap'>
+                    {header(i)}
+                  </span>
+                </th>
+              ))}
+              {/* 합계는 오른쪽에 붙여 둔다 — 밀어도 항상 보이게 */}
+              <th className='sticky right-0 z-10 w-10 bg-background pl-1.5 text-right font-normal'>
+                합계
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((g) => (
+              <GroupRows
+                key={g.key}
+                group={g}
+                columns={columns}
+                columnTitle={columnTitle}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
 
 const GroupRows = ({
   group,
@@ -101,16 +130,17 @@ const GroupRows = ({
     <tr>
       <td
         colSpan={columns + 2}
-        className='sticky left-0 bg-background pb-1 pt-3 text-xs font-medium text-text-subtle'
+        className='pb-1 pt-3 text-xs font-medium text-text-subtle'
       >
-        {group.label}
+        {/* 칸 전체를 덮는 td 는 sticky 가 안 먹어서, 글자만 왼쪽에 붙인다 — 밀어도 묶음 이름이 보이게 */}
+        <span className='sticky left-0'>{group.label}</span>
       </td>
     </tr>
     {group.rows.map((r) => {
       const max = Math.max(0, ...r.counts);
       return (
         <tr key={r.id} className={r.total === 0 ? 'opacity-50' : undefined}>
-          <td className='sticky left-0 z-10 max-w-36 bg-background py-0.5 pr-3'>
+          <td className='sticky left-0 z-10 max-w-28 bg-background py-0.5 pr-2'>
             <span className='block truncate'>{r.label}</span>
             <span
               title={r.caption}
@@ -127,7 +157,9 @@ const GroupRows = ({
               title={`${columnTitle(i)} · ${r.label} ${n(c)}회`}
             />
           ))}
-          <td className='pl-2 text-right tabular-nums'>{n(r.total)}</td>
+          <td className='sticky right-0 z-10 bg-background pl-1.5 text-right tabular-nums'>
+            {n(r.total)}
+          </td>
         </tr>
       );
     })}
