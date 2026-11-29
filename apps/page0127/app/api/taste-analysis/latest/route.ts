@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/shared/config/supabase/server';
 
+import { attachRecommendationHrefs } from '@/entities/taste-analysis/api/attachRecommendationHrefs';
 import { groupRecommendationsByType } from '@/entities/taste-analysis/model/recommendations';
 
 /**
@@ -22,7 +23,10 @@ export async function GET(_request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json({ error: '로그인이 필요해요.' }, { status: 401 });
+      return NextResponse.json(
+        { error: '로그인이 필요해요.' },
+        { status: 401 }
+      );
     }
 
     // 2. 최신 분석 결과 조회
@@ -40,7 +44,10 @@ export async function GET(_request: NextRequest) {
         return NextResponse.json({ analysis: null });
       }
       console.error('분석 결과 조회 실패:', analysisError);
-      return NextResponse.json({ error: '분석 결과를 불러올 수 없어요.' }, { status: 500 });
+      return NextResponse.json(
+        { error: '분석 결과를 불러올 수 없어요.' },
+        { status: 500 }
+      );
     }
 
     // 3. 추천 도서 조회
@@ -53,11 +60,16 @@ export async function GET(_request: NextRequest) {
 
     if (recError) {
       console.error('추천 도서 조회 실패:', recError);
-      return NextResponse.json({ error: '추천 도서를 불러올 수 없어요.' }, { status: 500 });
+      return NextResponse.json(
+        { error: '추천 도서를 불러올 수 없어요.' },
+        { status: 500 }
+      );
     }
 
-    // 4. 타입별로 그룹화 (노출 상한까지만 — 화면 3곳이 같은 규칙을 쓴다)
-    const groupedRecommendations = groupRecommendationsByType(recommendations);
+    // 4. 보러 가기 링크를 붙이고 타입별로 그룹화 (노출 상한까지만 — 화면 3곳이 같은 규칙을 쓴다)
+    const groupedRecommendations = groupRecommendationsByType(
+      await attachRecommendationHrefs(supabase, recommendations)
+    );
 
     // 5. 성공 응답
     return NextResponse.json({

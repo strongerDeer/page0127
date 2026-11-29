@@ -283,6 +283,8 @@ type RecommendationSectionProps = {
     provider_item_id?: string | null;
     isbn: string | null;
     reason: string;
+    /** 보러 가기 — 도서 정보 또는 담기 화면. 서버에서 붙여 준다(attachRecommendationHrefs) */
+    href?: string | null;
   }>;
 };
 
@@ -315,17 +317,39 @@ const RecommendationSection = ({
               >
                 {/* 표지가 없으면 아무것도 그리지 않는다 — 추천 목록이라 빈 상자를
                     세우지 않는다. 그래서 BookCover 의 대체 조판을 쓰지 않고 가드를 남긴다 */}
-                {book.cover_image && (
+                {book.cover_image &&
                   // 판형을 크롭하지 않는다 — 높이만 고정하고 너비는 원본 비율대로
-                  <BookCover
-                    {...toCoverSource(book)}
-                    title={book.title}
-                    decorative
-                    size='lg'
-                  />
-                )}
+                  (book.href ? (
+                    <Link href={book.href} tabIndex={-1} className='shrink-0'>
+                      <BookCover
+                        {...toCoverSource(book)}
+                        title={book.title}
+                        decorative
+                        size='lg'
+                      />
+                    </Link>
+                  ) : (
+                    <BookCover
+                      {...toCoverSource(book)}
+                      title={book.title}
+                      decorative
+                      size='lg'
+                    />
+                  ))}
                 <div className='flex-1'>
-                  <h3 className='font-medium text-text-strong'>{book.title}</h3>
+                  <h3 className='font-medium text-text-strong'>
+                    {/* 도서 정보에 있으면 그 화면으로, 없으면 담기 화면으로 (A안, 2026-11-29 HJ) */}
+                    {book.href ? (
+                      <Link
+                        href={book.href}
+                        className='underline-offset-2 hover:text-primary hover:underline'
+                      >
+                        {book.title}
+                      </Link>
+                    ) : (
+                      book.title
+                    )}
+                  </h3>
                   {book.author && (
                     <p className='text-sm text-text-subtle'>{book.author}</p>
                   )}

@@ -27,12 +27,12 @@ export const RECOMMENDATIONS_REQUEST_COUNT = RECOMMENDATIONS_DISPLAY_LIMIT + 1;
  * 공급자가 느리면 응답 뒤 백그라운드에서 마저 채워지므로, 여기서 걸러내면
  * 분석 직후에 들어온 사용자에게는 섹션이 통째로 비어 보일 수 있다.
  */
-export function groupRecommendationsByType(
-  recommendations: BookRecommendation[] | null
+export function groupRecommendationsByType<T extends BookRecommendation>(
+  recommendations: T[] | null
 ): {
-  match: BookRecommendation[];
-  expand: BookRecommendation[];
-  challenge: BookRecommendation[];
+  match: T[];
+  expand: T[];
+  challenge: T[];
 } {
   const pick = (type: BookRecommendation['recommendation_type']) =>
     (recommendations ?? [])
