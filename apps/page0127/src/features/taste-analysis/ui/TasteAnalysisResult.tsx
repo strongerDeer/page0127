@@ -35,7 +35,7 @@ const TASTE_LOADING = {
 type TasteAnalysisResultProps = {
   analysis: TasteAnalysisWithRecommendations;
   username: string;
-  /** 내 분석 이력(최신순) — 두 가지 이상 성향이 나왔으면 '취향의 변화'를 보여 준다 */
+  /** 내 분석 이력(최신순) — 2회부터 분석 기록, 성향이 두 가지 이상이면 '취향의 변화'도 보여 준다 */
   history?: ComponentProps<typeof TasteHistoryTrail>['history'];
 };
 
@@ -113,10 +113,10 @@ export const TasteAnalysisResult = ({
           <p className='whitespace-pre-wrap leading-relaxed text-text-body'>
             {personality_description}
           </p>
-          {/* 취향의 변화 — 서재 머리 카드에서 옮겨 왔다(명함은 지금 성향만 말한다) */}
-          {new Set(history.map((item) => item.personality_type)).size > 1 && (
+          {/* 취향의 변화·분석 기록 — 서재 머리 카드에서 옮겨 왔다(명함은 지금 성향만 말한다).
+              성향이 한 가지뿐이어도 지난 회차로 갈 수 있게 2회부터 보인다 */}
+          {history.length > 1 && (
             <div className='mt-6 border-t border-line-soft pt-5'>
-              <p className='mb-2 text-sm text-text-subtle'>취향의 변화</p>
               <TasteHistoryTrail history={history} currentId={analysis.id} />
             </div>
           )}

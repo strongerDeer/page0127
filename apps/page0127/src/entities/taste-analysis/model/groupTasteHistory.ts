@@ -3,8 +3,10 @@ import type { TasteAnalysisSummary } from '../types';
 export type TasteHistoryRun = {
   personalityType: string;
   count: number;
-  /** 묶음에서 가장 오래된 분석 시각 — 뱃지 옆 "7월~" */
+  /** 묶음에서 가장 오래된 분석 시각 — 뱃지 옆 기간의 시작 */
   startedAt: string;
+  /** 묶음에서 가장 최신 분석 시각 — 기간의 끝(한 달 안이면 시작과 같은 달) */
+  endedAt: string;
   /** 묶음에서 가장 최신 분석 — 주인이 누르면 이 회차 상세로 */
   latestId: string;
 };
@@ -23,12 +25,14 @@ export const groupTasteHistory = (
     if (last && last.personalityType === item.personality_type) {
       last.count += 1;
       last.latestId = item.id;
+      last.endedAt = item.created_at;
       return runs;
     }
     runs.push({
       personalityType: item.personality_type,
       count: 1,
       startedAt: item.created_at,
+      endedAt: item.created_at,
       latestId: item.id,
     });
     return runs;
