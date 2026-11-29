@@ -16,7 +16,8 @@ export {
   USAGE_LIMIT_EXCEEDED_MESSAGE,
 } from './aiUsageMessages';
 
-export type AiUsageFeature = 'taste_analysis' | 'compatibility';
+export type AiUsageFeature =
+  'taste_analysis' | 'compatibility' | 'autobiography';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
@@ -105,7 +106,7 @@ export async function getMonthlySpentCents(
 ): Promise<number> {
   const since = getStartOfMonthKst().toISOString();
 
-  const [taste, compat] = await Promise.all([
+  const [taste, compat, autobiography] = await Promise.all([
     supabase
       .from('taste_analyses')
       .select('cost_in_cents')
@@ -114,12 +115,18 @@ export async function getMonthlySpentCents(
       .from('compatibility_analyses')
       .select('cost_in_cents')
       .gte('created_at', since),
+    supabase
+      .from('reading_autobiographies')
+      .select('cost_in_cents')
+      .gte('created_at', since),
   ]);
 
-  if (taste.error || compat.error) {
+  if (taste.error || compat.error || autobiography.error) {
     console.error(
       'AI 사용액 조회 실패:',
-      taste.error?.message ?? compat.error?.message
+      taste.error?.message ??
+        compat.error?.message ??
+        autobiography.error?.message
     );
     return 0;
   }
@@ -127,7 +134,7 @@ export async function getMonthlySpentCents(
   const sum = (rows: { cost_in_cents: number | null }[] | null) =>
     (rows ?? []).reduce((acc, r) => acc + (r.cost_in_cents ?? 0), 0);
 
-  return sum(taste.data) + sum(compat.data);
+  return sum(taste.data) + sum(compat.data) + sum(autobiography.data);
 }
 
 export async function reserveUsage(

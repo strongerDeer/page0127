@@ -101,28 +101,40 @@ export const streamClaudeJson = async <T>({
   prompt,
   schema,
   onText,
+  maxTokens = MAX_TOKENS,
+  timeoutMs,
 }: {
   system: string;
   prompt: string;
   schema: Record<string, unknown>;
   onText?: (snapshot: string) => void;
+  /** 응답 길이 상한 — 글이 긴 기능(독서 자서전)만 늘린다 */
+  maxTokens?: number;
+  /**
+   * 이 요청만의 제한 시간. 기본은 클라이언트의 AI_REQUEST_TIMEOUT_MS.
+   * 라우트 maxDuration 을 늘린 기능만 함께 늘린다(함수가 먼저 끊기면 오류 줄을 못 보낸다)
+   */
+  timeoutMs?: number;
 }): Promise<{
   data: T;
   usage: { input_tokens: number; output_tokens: number };
   model: string;
 }> => {
-  const stream = getClaude().beta.messages.stream({
-    model: AI_MODEL,
-    max_tokens: MAX_TOKENS,
-    betas: [AI_FALLBACK_BETA],
-    fallbacks: 'default',
-    system,
-    messages: [{ role: 'user', content: prompt }],
-    output_config: {
-      effort: AI_EFFORT,
-      format: { type: 'json_schema', schema },
+  const stream = getClaude().beta.messages.stream(
+    {
+      model: AI_MODEL,
+      max_tokens: maxTokens,
+      betas: [AI_FALLBACK_BETA],
+      fallbacks: 'default',
+      system,
+      messages: [{ role: 'user', content: prompt }],
+      output_config: {
+        effort: AI_EFFORT,
+        format: { type: 'json_schema', schema },
+      },
     },
-  });
+    timeoutMs ? { timeout: timeoutMs } : undefined
+  );
 
   if (onText) {
     stream.on('text', (_delta, snapshot) => onText(snapshot));
