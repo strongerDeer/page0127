@@ -59,6 +59,15 @@ describe('getTocGroups — 단독 페이지(/sentence·/typing)', () => {
     expect(hrefs(main)).toEqual(['/hj', '/feed', '/books/all', '/blog']);
   });
 
+  it('내 서재 줄은 PC 에서만(폰은 맨 위 이름 줄이 내 서재로 간다)', () => {
+    const { main } = getTocGroups({
+      isLoggedIn: true,
+      username: 'hj',
+      standalone: true,
+    });
+    expect(main.filter((l) => l.pcOnly).map((l) => l.href)).toEqual(['/hj']);
+  });
+
   it('비로그인: 전체 도서·책 이야기(내 서재·라운지는 로그인 뒤)', () => {
     const { main } = getTocGroups({ isLoggedIn: false, standalone: true });
     expect(hrefs(main)).toEqual(['/books/all', '/blog']);

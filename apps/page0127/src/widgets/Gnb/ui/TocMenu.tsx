@@ -15,6 +15,7 @@ import {
   Info,
   Keyboard,
   LibraryBig,
+  LogIn,
   LogOut,
   Mail,
   Megaphone,
@@ -82,10 +83,13 @@ type TocMenuProps = {
   /** null 이면 비로그인 방문자 */
   user: TocUser | null;
   /**
-   * 상단 메뉴·하단 탭·프로필 메뉴가 없는 단독 페이지(StandaloneShell)에서 true.
-   * 목차가 유일한 길이라 메뉴 네 칸과 내 공간·로그아웃을 PC 에서도 보여 준다(2026-11-27 HJ A안).
+   * 상단 메뉴·하단 탭이 없는 단독 페이지(StandaloneShell)에서 true.
+   * 목차가 유일한 길이라 메뉴 네 칸을 PC 에서도 보여 준다(2026-11-27 HJ A안).
+   * 내 공간·로그아웃은 PC 에선 머리글 프로필 동그라미가 맡는다(2026-11-29 HJ, 보통 페이지와 같게).
    */
   standalone?: boolean;
+  /** 비로그인 폰 목차 맨 위 "로그인" 버튼이 갈 곳 — 단독 페이지는 로그인 뒤 돌아오게 next 를 붙여 넘긴다 */
+  loginHref?: string;
 };
 
 /**
@@ -107,7 +111,11 @@ const LinkIcon = ({ link, size }: { link: TocLink; size: 'main' | 'sub' }) => {
   );
 };
 
-export const TocMenu = ({ user, standalone = false }: TocMenuProps) => {
+export const TocMenu = ({
+  user,
+  standalone = false,
+  loginHref = '/login',
+}: TocMenuProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { logout } = useLogout();
@@ -150,13 +158,33 @@ export const TocMenu = ({ user, standalone = false }: TocMenuProps) => {
     username,
     standalone,
   });
-  // 보통 화면의 PC 는 상단 메뉴·프로필 메뉴가 같은 일을 해서 숨긴다. 단독 페이지엔 그게 없다.
-  const pcHidden = standalone ? '' : 'md:hidden';
+  // 메뉴 네 칸 묶음: 보통 화면의 PC 는 상단 메뉴가 같은 일을 해서 숨긴다. 단독 페이지엔 상단 메뉴가 없다.
+  // (프로필 묶음·로그아웃은 어느 페이지든 PC 에서 숨긴다 — 머리글 동그라미가 같은 일을 한다)
+  const mainPcHidden = standalone ? '' : 'md:hidden';
+
+  const profileRow = user ? (
+    <>
+      <Avatar className='size-9'>
+        <AvatarImage src={user.photoUrl || undefined} alt='' />
+        <AvatarFallback>{nameInitials(user.displayName)}</AvatarFallback>
+      </Avatar>
+      <span className='min-w-0 flex-1 truncate text-sm font-semibold text-text-strong'>
+        {user.displayName}
+      </span>
+      {username && (
+        <span className='shrink-0 text-xs text-text-subtle'>내 서재 ›</span>
+      )}
+    </>
+  ) : null;
 
   const renderLink = (link: TocLink, size: 'main' | 'sub') => {
     const active = isTocLinkActive(pathname, link, username);
     return (
-      <li key={link.href}>
+      // pcOnly: 폰에선 맨 위 이름 줄이 같은 곳(내 서재)으로 가서 뺀다
+      <li
+        key={link.href}
+        className={link.pcOnly ? 'hidden md:block' : undefined}
+      >
         {link.fullPageLoad ? (
           // 가로채기 라우트를 피해 페이지로 — 일반 a 는 전체 페이지를 새로 불러온다(tocLinks 의 fullPageLoad 참고)
           <a
@@ -254,27 +282,50 @@ export const TocMenu = ({ user, standalone = false }: TocMenuProps) => {
             aria-label='전체 메뉴'
             className='flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-6'
           >
-            {user && (
-              // PC 에선 프로필 메뉴가 같은 목록을 보여 준다 → 폰에서만
-              <div className={cn('border-b border-line pb-4', pcHidden)}>
-                {/* 누구로 로그인했는지 — 데스크톱 드롭다운의 이름 줄과 같은 역할 */}
-                <div className='mb-2 flex items-center gap-3 px-3'>
-                  <Avatar className='size-9'>
-                    <AvatarImage src={user.photoUrl || undefined} alt='' />
-                    <AvatarFallback>
-                      {nameInitials(user.displayName)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className='min-w-0 truncate text-sm font-semibold text-text-strong'>
-                    {user.displayName}
-                  </span>
-                </div>
+            {user ? (
+              // PC 에선 머리글 프로필 동그라미가 같은 목록을 보여 준다 → 폰에서만(단독 페이지도 같음)
+              <div className='border-b border-line pb-4 md:hidden'>
+                {/* 누구로 로그인했는지 — 누르면 내 서재(PC 드롭다운의 이름 줄·내 서재와 같은 역할) */}
+                {username ? (
+                  <IntentPrefetchLink
+                    href={`/${username}`}
+                    onClick={() => setOpen(false)}
+                    className='mb-2 flex items-center gap-3 rounded-md px-3 py-1 transition-colors hover:bg-sunken'
+                  >
+                    {profileRow}
+                  </IntentPrefetchLink>
+                ) : (
+                  <div className='mb-2 flex items-center gap-3 px-3 py-1'>
+                    {profileRow}
+                  </div>
+                )}
                 <ul>{account.map((link) => renderLink(link, 'main'))}</ul>
+              </div>
+            ) : (
+              // 비로그인도 같은 자리에 "나" 칸 — 로그인으로 가는 길(2026-11-29 HJ).
+              // PC 는 머리글에 로그인 버튼이 이미 있어서 폰에서만.
+              <div className='flex items-center gap-3 border-b border-line px-3 pb-4 md:hidden'>
+                <span className='flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-sunken'>
+                  <LogIn
+                    aria-hidden='true'
+                    className='size-4 text-text-subtle'
+                  />
+                </span>
+                <span className='min-w-0 flex-1 truncate text-sm text-text-strong'>
+                  내 서재 만들기
+                </span>
+                <IntentPrefetchLink
+                  href={loginHref}
+                  onClick={() => setOpen(false)}
+                  className='shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90'
+                >
+                  로그인
+                </IntentPrefetchLink>
               </div>
             )}
             {/* 메뉴 칸으로 가는 길 — 보통은 비로그인 폰만(PC 는 상단 메뉴에 같은 칸), 단독 페이지는 PC·폰 모두 */}
             {main.length > 0 && (
-              <ul className={cn('border-b border-line pb-4', pcHidden)}>
+              <ul className={cn('border-b border-line pb-4', mainPcHidden)}>
                 {main.map((link) => renderLink(link, 'main'))}
               </ul>
             )}
@@ -300,10 +351,7 @@ export const TocMenu = ({ user, standalone = false }: TocMenuProps) => {
                   setOpen(false);
                   logout();
                 }}
-                className={cn(
-                  'mt-auto flex h-10 items-center gap-2 rounded-md px-3 text-sm text-destructive transition-colors hover:bg-sunken',
-                  pcHidden
-                )}
+                className='mt-auto flex h-10 items-center gap-2 rounded-md px-3 text-sm text-destructive transition-colors hover:bg-sunken md:hidden'
               >
                 <LogOut aria-hidden='true' className='size-4' />
                 로그아웃
