@@ -39,6 +39,17 @@ const supabaseOrigin = (() => {
 })();
 const supabaseUrl = new URL(supabaseOrigin);
 
+// 브라우저가 Sentry 로 오류를 "직접" 보내는 주소(CSP connect-src 에 연다).
+// DSN(https://<key>@o123.ingest.us.sentry.io/456)의 호스트가 곧 전송 주소다.
+// DSN 이 없는 빌드(로컬·타입체크)에서는 Sentry 가 꺼져 있으니 아무것도 열지 않는다.
+const sentryIngestOrigin = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SENTRY_DSN ?? '').origin;
+  } catch {
+    return '';
+  }
+})();
+
 const nextConfig: NextConfig = {
   // React Compiler 자동 메모이제이션 (Next.js 16부터 stable)
   reactCompiler: true,
@@ -222,7 +233,9 @@ const nextConfig: NextConfig = {
       `img-src 'self' data: blob: https://image.yes24.com ${supabaseOrigin} https://*.googleusercontent.com https://*.kakaocdn.net https://www.googletagmanager.com https://www.google-analytics.com https://*.clarity.ms https://c.bing.com https://wcs.naver.com`,
       // Pretendard woff 폰트(jsdelivr)
       "font-src 'self' https://cdn.jsdelivr.net",
-      // API·Sentry 터널(self) + Supabase REST/realtime(wss) + GA 비콘
+      // API(self) + Supabase REST/realtime(wss) + GA 비콘
+      // + Sentry 전송 주소(sentryIngestOrigin): 2026-11-29 터널(/monitoring)을 끄고 브라우저가
+      //   Sentry 로 바로 보낸다. 이 출처가 빠지면 브라우저 오류가 조용히 하나도 안 온다.
       // + jsdelivr: Pretendard 폰트 CSS의 소스맵(.map) fetch. DevTools를 열었을
       //   때만 요청되고 일반 방문자엔 영향 없지만, 콘솔 위반을 없애려고 허용한다.
       // + www.google.com: GA4 의 Google 신호(Google Signals) 핑이 여기로 간다.
@@ -234,7 +247,7 @@ const nextConfig: NextConfig = {
       // + wcs.naver.com: 네이버 애널리틱스 페이지뷰. sendBeacon(/b)이 기본이고, 못 쓰는
       //   브라우저는 1x1 이미지(/m)로 보낸다 — 그래서 img-src 에도 같은 출처를 열었다.
       //   (2026-11-29 wcslog.js 소스에서 wcs_SerName 기본값으로 확인)
-      `connect-src 'self' ${supabaseOrigin} ${supabaseSocketOrigin} https://cdn.jsdelivr.net https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://*.clarity.ms https://c.bing.com https://wcs.naver.com`,
+      `connect-src 'self' ${supabaseOrigin} ${supabaseSocketOrigin} https://cdn.jsdelivr.net https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://*.clarity.ms https://c.bing.com https://wcs.naver.com ${sentryIngestOrigin}`.trimEnd(),
       // 클릭재킹 방지(X-Frame-Options의 현대적 대응) + 기타 하드닝
       "frame-ancestors 'self'",
       "base-uri 'self'",
@@ -331,11 +344,12 @@ export default withSentryConfig(nextConfig, {
   // Upload a larger set of source maps for prettier stack traces (increases build time)
   widenClientFileUpload: true,
 
-  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  // This can increase your server load as well as your hosting bill.
-  // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-  // side errors will fail.
-  tunnelRoute: '/monitoring',
+  // tunnelRoute 를 쓰지 않는다(2026-11-29). 브라우저가 Sentry 로 바로 보낸다.
+  //   @sentry/nextjs 11.13 부터 터널이 Vercel 함수(app/sentry-tunnel)로 바뀌어, 브라우저가
+  //   무언가 보낼 때마다 함수 CPU·전송·메모리가 청구됐다. 11/23 이후 Vercel Active CPU 가
+  //   두 배로 뛴 시점과 겹친다(Hobby 한도 4시간 초과 위험).
+  //   잃는 것: 광고 차단기가 sentry.io 를 막는 사용자의 브라우저 오류 일부.
+  //   ⚠️ 다시 켜면 app/sentry-tunnel/route.ts(maxDuration)도 함께 되살릴 것.
 
   webpack: {
     // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)

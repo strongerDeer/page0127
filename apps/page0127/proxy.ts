@@ -151,7 +151,8 @@ export const config = {
      * - _next/static (정적 파일)
      * - _next/image (이미지 최적화)
      * - favicon.ico (파비콘)
-     * - monitoring (Sentry 터널 라우트 — 인증/세션 로직을 우회해야 에러 전송이 막히지 않음)
+     * - monitoring (옛 Sentry 터널 주소. 2026-11-29 터널을 껐지만, 예전 JS 를 캐시한 브라우저가
+     *   한동안 보내올 수 있어 세션 확인 없이 404 로 끝나게 남겨 둔다)
      * - sw.js · offline.html · icons/ (서비스워커·PWA 정적 자원 — 세션을 읽을 이유가 없다.
      *   sw.js 는 브라우저가 수시로 갱신 확인을 해서, 태우면 그때마다 Supabase 인증 호출이 나간다)
      * - llms.txt (AI용 사이트 요약 — 빌드 때 만든 정적 텍스트. 크롤러가 가져갈 때마다
