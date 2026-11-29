@@ -31,4 +31,11 @@ export type BookSelectionMeta = {
   version: typeof BOOK_SELECTION_VERSION;
   recent_count: number;
   lasting_count: number;
+  /**
+   * 분석 시점의 "평가한 완독 책" 전체 수 — 서재 버튼 게이트와 같은 기준(0점 포함).
+   * "다시 분석" 버튼이 지난 분석 뒤 새 책 수를 셀 때의 기준점이다.
+   * 분석에 들어간 책 수(analyzed_books_count, 최대 50)와 비교하면 55권 넘는 서재는
+   * 늘 "새 책 5권 이상"이 되는 버그가 있었다(2026-11-29). 2026-11-29 이전 분석에는 없다.
+   */
+  shelf_rated_count?: number;
 };

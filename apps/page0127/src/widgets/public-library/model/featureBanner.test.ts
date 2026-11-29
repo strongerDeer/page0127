@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { isReanalyzeLocked, toTasteBannerDescription } from './featureBanner';
+import {
+  countNewBooksSinceAnalysis,
+  isReanalyzeLocked,
+  toTasteBannerDescription,
+} from './featureBanner';
 
 const base = {
   unlocked: true,
@@ -72,5 +76,58 @@ describe('isReanalyzeLocked', () => {
         newBooksSinceLastAnalysis: null,
       })
     ).toBe(false);
+  });
+});
+
+describe('countNewBooksSinceAnalysis', () => {
+  it('분석이 저장한 기준점(shelf_rated_count)과의 차이가 새 책 수다', () => {
+    expect(
+      countNewBooksSinceAnalysis({
+        currentRatedCount: 168,
+        shelfRatedCountAtAnalysis: 165,
+        analyzedBooksCount: 50,
+      })
+    ).toBe(3);
+  });
+
+  it('55권 넘는 서재도 방금 분석했으면 0 — analyzed_books_count(최대 50) 근사를 안 쓴다', () => {
+    // 버그 재현(2026-11-29): 165권 서재가 기준점 없이 50과 비교되면 늘 115로 열려 있었다
+    expect(
+      countNewBooksSinceAnalysis({
+        currentRatedCount: 165,
+        shelfRatedCountAtAnalysis: 165,
+        analyzedBooksCount: 50,
+      })
+    ).toBe(0);
+  });
+
+  it('기준점이 없는 옛 분석은 예전 근사(analyzed_books_count)로 돌아간다', () => {
+    expect(
+      countNewBooksSinceAnalysis({
+        currentRatedCount: 12,
+        shelfRatedCountAtAnalysis: undefined,
+        analyzedBooksCount: 10,
+      })
+    ).toBe(2);
+  });
+
+  it('책을 지워 총량이 기준점보다 줄어도 음수가 아니라 0', () => {
+    expect(
+      countNewBooksSinceAnalysis({
+        currentRatedCount: 160,
+        shelfRatedCountAtAnalysis: 165,
+        analyzedBooksCount: 50,
+      })
+    ).toBe(0);
+  });
+
+  it('둘 다 없으면 셀 수 없다 — null', () => {
+    expect(
+      countNewBooksSinceAnalysis({
+        currentRatedCount: 10,
+        shelfRatedCountAtAnalysis: null,
+        analyzedBooksCount: null,
+      })
+    ).toBe(null);
   });
 });

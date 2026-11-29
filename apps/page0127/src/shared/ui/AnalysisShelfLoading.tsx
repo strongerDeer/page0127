@@ -9,7 +9,12 @@ import { Card, CardContent } from '@repo/ui';
  *
  * 취향 분석과 독서 케미가 같이 쓴다(2026-11-28 HJ: 두 로딩이 달라 보인다 → 케미의 책장 그림으로 통일).
  * 진행률은 서버가 실시간으로 보낸다(NDJSON 스트림 → postAnalysisStream → 0~1).
- * 그래서 책장이 끝까지 차면 정말로 끝난 것이다.
+ *
+ * 책장은 서버 진행률을 그대로 따르지 않고 **시간으로 보간**해서 차오른다(2026-11-29 HJ B안).
+ * 실제 분석은 앞 20초쯤 진행률이 한 자리에 멈춰 있어서, 그대로 그리면 책 한 권만 세워 둔
+ * 멈춘 화면이 됐다가 마지막에 몰아서 찼다. 보간은 92%에서 기다리고,
+ * 마지막 칸은 서버가 끝을 알릴 때만 찬다 — "다 차면 정말 끝"은 마지막 칸이 지킨다.
+ * 아래 단계 문구는 보간이 아니라 **실제 서버 진행률**을 따른다.
  *
  * 책등은 실제 책이 아니라 장식이다 — 높이만 고정 배열로 정해서
  * 서버·브라우저가 같은 모양을 그린다(무작위면 hydration 이 어긋난다).
@@ -33,6 +38,13 @@ export type AnalysisLoadingStep = {
 const SLOW_AFTER_SECONDS = 40;
 const SLOW_TEXT = '생각보다 오래 걸리고 있어요. 조금만 더 기다려 주세요';
 const TICK_MS = 500;
+
+/** 보간 속도(초당) — 서버가 조용해도 이 속도로는 차오른다. 40초쯤에 92%에 닿는 걸음 */
+const CREEP_PER_SECOND = 0.023;
+/** 서버가 끝(0.98)을 알리기 전까지 보간이 멈춰 기다리는 자리 */
+const CREEP_CAP = 0.92;
+/** 한 틱에 전진할 수 있는 최대 — 서버 진행률이 크게 뛰어도 책이 우르르 꽂히지 않게 */
+const MAX_STEP_PER_TICK = 0.04;
 
 /**
  * 책등 장식(2026-11-28 HJ "책 디테일만 조금") — 두께와 무늬를 자리마다 고정 배열로 돌린다.
@@ -87,6 +99,10 @@ export const AnalysisShelfLoading = ({
 }: AnalysisShelfLoadingProps) => {
   // 경과 시간(초). 분석 중에만 마운트되므로 마운트 시점이 곧 시작 시점이다
   const [elapsed, setElapsed] = useState(initialElapsed);
+  // 책장에 그리는 보간 진행률 — 서버 진행률(progress)과 따로 간다(파일 머리 주석)
+  const [display, setDisplay] = useState(
+    Math.min(Math.max(initialElapsed * CREEP_PER_SECOND, 0.04), CREEP_CAP)
+  );
 
   useEffect(() => {
     const startedAt = Date.now() - initialElapsed * 1000;
@@ -95,6 +111,23 @@ export const AnalysisShelfLoading = ({
     }, TICK_MS);
     return () => window.clearInterval(id);
   }, [initialElapsed]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setDisplay((current) => {
+        // 서버가 끝(0.98)에 닿기 전엔 92%에서 기다린다 — 마지막 칸은 진짜 끝에만
+        const cap = progress >= 0.98 ? 1 : CREEP_CAP;
+        const creep = current + CREEP_PER_SECOND * (TICK_MS / 1000);
+        const target = Math.min(Math.max(progress, creep), cap);
+        // 뒤로는 안 가고, 한 번에 크게 뛰지도 않는다
+        return Math.max(
+          current,
+          Math.min(target, current + MAX_STEP_PER_TICK)
+        );
+      });
+    }, TICK_MS);
+    return () => window.clearInterval(id);
+  }, [progress]);
 
   const stepText =
     elapsed >= SLOW_AFTER_SECONDS
@@ -113,7 +146,7 @@ export const AnalysisShelfLoading = ({
             // 책장이 곧 진행 막대 — 시작하자마자 한 권은 세워 둔다(빈 책장은 멈춤으로 읽힌다)
             const visible = Math.max(
               1,
-              Math.min(count, Math.round(progress * count))
+              Math.min(count, Math.round(display * count))
             );
             return (
               <div key={shelf.key}>
@@ -126,16 +159,14 @@ export const AnalysisShelfLoading = ({
                   {shelf.heights.map((height, i) => {
                     const isVisible = i < visible;
                     const isLit = isVisible && litIndexes.has(i);
-                    // 막 꽂은 책은 살짝 기대 세운다 — '지금 꽂는 중'. 다 차면 바로 세운다
-                    const isLeaning = i === visible - 1 && visible < count;
+                    // 기운 책은 뺐다(2026-11-29 HJ) — 모양이 바뀌는 게 로딩바의 '쭉' 흐름을 깬다
                     return (
                       <span
                         key={i}
                         style={{ height: `${height}%` }}
                         className={[
                           SPINE_WIDTHS[i % SPINE_WIDTHS.length],
-                          'relative overflow-hidden origin-bottom-right rounded-t-[1px] transition-all duration-500 motion-reduce:transition-none',
-                          isLeaning && '-rotate-12',
+                          'relative overflow-hidden rounded-t-[1px] transition-colors duration-500 motion-reduce:transition-none',
                           // 브랜드 색만, 납작하게(2026-11-28 HJ): 남색 두 톤 + 결이 맞는 책만 파랑.
                           // 빈 자리는 옅은 윤곽만 — 남은 칸이 보여야 '얼마나 남았나'가 읽힌다
                           isVisible
@@ -157,8 +188,6 @@ export const AnalysisShelfLoading = ({
                       </span>
                     );
                   })}
-                  {/* 북엔드 — 책장 끝을 닫아 '여기까지 차면 끝'이 읽힌다 */}
-                  <span className='ml-1 h-[45%] w-1 rounded-t-[1px] bg-text-subtle/40' />
                 </div>
               </div>
             );
