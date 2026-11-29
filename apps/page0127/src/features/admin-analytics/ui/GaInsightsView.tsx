@@ -331,7 +331,14 @@ type SectionProps = { title: string; cols?: 1 | 2; children: ReactNode };
 export const Section = ({ title, cols = 2, children }: SectionProps) => (
   <div>
     <h2 className='mb-2 text-sm font-medium'>{title}</h2>
-    <div className={cols === 2 ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3'}>
+    {/* grid-cols-1 = minmax(0,1fr): 열을 안 정하면 칸이 안의 넓은 표만큼 늘어나 폰 화면 밖으로 나간다(HJ 2026-11-29) */}
+    <div
+      className={
+        cols === 2
+          ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+          : 'grid grid-cols-1 gap-3'
+      }
+    >
       {children}
     </div>
   </div>

@@ -10,10 +10,35 @@ import type { AnalyticsEvent } from '@/shared/lib/analytics/trackEvent';
  * 새 이벤트를 심으면 여기에 한 줄 넣어야 판에 나온다 — 넣지 않은 이벤트는 GA 에 묻지 않는다.
  * 묶음 순서 = 화면 순서. 'GA 자동'(page_view 등)은 숫자가 커서 판을 덮으니 넣지 않는다.
  */
+type CatalogEvent = {
+  name: AnalyticsEvent;
+  label: string;
+  /**
+   * 한 이벤트를 GA 파라미터 `location` 으로 쪼개 여러 줄로 보일 때만 쓴다(지금은 cta_click 만).
+   * 목록이면 그 location 만 세고, 'rest' 면 같은 이름의 다른 줄이 안 가져간 나머지(location 없음 포함)를 센다.
+   */
+  locations?: readonly string[] | 'rest';
+};
+
+/**
+ * cta_click 은 버튼·배너 13곳을 한 이름으로 보내서(location 으로 구분) 한 줄로 두면
+ * 띠지 배너 클릭도 '가입' 칸에 섞여 보인다(HJ 2026-11-29). 그래서 가입·로그인으로 가는 곳만
+ * '가입' 묶음에 두고 나머지는 '배너·버튼' 묶음으로 나눈다. 새 location 을 심으면 여기 한 곳에 더하고,
+ * 안 더해도 '그 밖의 버튼' 줄에 잡혀서 합계는 빠지지 않는다.
+ */
+const SIGNUP_CTA_LOCATIONS = [
+  'library_bottom',
+  'typing_progress_login',
+  'typing_rank_login',
+  'compatibility_guest_login',
+  'sentence_join',
+  'in_app_notice',
+] as const;
+
 export const EVENT_GROUPS: {
   key: string;
   label: string;
-  events: { name: AnalyticsEvent; label: string }[];
+  events: CatalogEvent[];
 }[] = [
   {
     key: 'sentence',
@@ -57,10 +82,46 @@ export const EVENT_GROUPS: {
     label: '가입',
     events: [
       { name: 'shelf_preview_save', label: '맛보기 저장' },
-      { name: 'cta_click', label: 'CTA 클릭' },
+      {
+        name: 'cta_click',
+        label: '가입 유도 버튼',
+        locations: SIGNUP_CTA_LOCATIONS,
+      },
       { name: 'login_start', label: '로그인 버튼' },
       { name: 'sign_up', label: '가입 완료' },
       { name: 'first_books_save', label: '첫 책 고름' },
+    ],
+  },
+  {
+    key: 'cta',
+    label: '배너·버튼 클릭',
+    events: [
+      {
+        name: 'cta_click',
+        label: '홈 띠지 배너',
+        locations: ['cover_belt', 'hero_banner'],
+      },
+      {
+        name: 'cta_click',
+        label: '서재 케미 버튼',
+        locations: ['library_chemi'],
+      },
+      {
+        name: 'cta_click',
+        label: '오늘의 문장 결과 버튼',
+        locations: ['sentence_book', 'sentence_calendar'],
+      },
+      {
+        name: 'cta_click',
+        label: '책 이야기 내 기록',
+        locations: ['blog_my_record'],
+      },
+      {
+        name: 'cta_click',
+        label: '회상·별점 카드',
+        locations: ['recap_more', 'rating_nudge'],
+      },
+      { name: 'cta_click', label: '그 밖의 버튼', locations: 'rest' },
     ],
   },
   {
@@ -116,7 +177,33 @@ export const EVENT_GROUPS: {
 ];
 
 export const CATALOG_EVENTS = EVENT_GROUPS.flatMap((g) => g.events);
-const CATALOG_NAMES = CATALOG_EVENTS.map((e) => e.name);
+const CATALOG_NAMES = [...new Set(CATALOG_EVENTS.map((e) => e.name))];
+
+/** 줄 id — 쪼갠 이벤트는 'cta_click:cover_belt' 처럼 첫 location 을 붙인다 */
+const rowId = (e: CatalogEvent) =>
+  e.locations === undefined
+    ? e.name
+    : `${e.name}:${e.locations === 'rest' ? 'rest' : e.locations[0]}`;
+
+/** 화면 아래 작은 글씨 — 쪼갠 줄은 어떤 location 을 세는지 보여 준다 */
+const rowCaption = (e: CatalogEvent) =>
+  e.locations === undefined
+    ? e.name
+    : e.locations === 'rest'
+      ? `${e.name} · 나머지`
+      : `${e.name} · ${e.locations.join(', ')}`;
+
+/** GA 한 줄(이름·location) → 어느 줄에 더할지. 목록에 없는 이벤트면 undefined */
+const resolveRow = (name: string, location: string): string | undefined => {
+  const same = CATALOG_EVENTS.filter((e) => e.name === name);
+  const hit =
+    same.find((e) => e.locations === undefined) ??
+    same.find(
+      (e) => Array.isArray(e.locations) && e.locations.includes(location)
+    ) ??
+    same.find((e) => e.locations === 'rest');
+  return hit && rowId(hit);
+};
 
 /** 이 칸 수를 넘는 긴 기간은 마지막 날들만 칸으로 그린다(30일이면 한 줄에 들어간다) */
 export const MAX_HEAT_DAYS = 31;
@@ -138,7 +225,12 @@ export const heatDays = (range: DateRange): string[] => {
 /** 이벤트 × 날짜별 횟수 */
 export const toDailyEventsRequest = (days: string[]) => ({
   dateRanges: [{ startDate: days[0], endDate: days.at(-1) }],
-  dimensions: [{ name: 'eventName' }, { name: 'date' }],
+  // location: cta_click 을 줄별로 나누려고. 다른 이벤트는 '(not set)' 으로 온다
+  dimensions: [
+    { name: 'eventName' },
+    { name: 'date' },
+    { name: 'customEvent:location' },
+  ],
   metrics: [{ name: 'eventCount' }],
   dimensionFilter: eventFilter,
   limit: 5000,
@@ -150,7 +242,11 @@ export const toDailyEventsRequest = (days: string[]) => ({
  */
 export const toHourlyEventsRequest = (today: string) => ({
   dateRanges: [{ startDate: addDays(today, -1), endDate: today }],
-  dimensions: [{ name: 'eventName' }, { name: 'dateHour' }],
+  dimensions: [
+    { name: 'eventName' },
+    { name: 'dateHour' },
+    { name: 'customEvent:location' },
+  ],
   metrics: [{ name: 'eventCount' }],
   dimensionFilter: eventFilter,
   limit: 5000,
@@ -161,8 +257,12 @@ const toDateKey = (v: string) =>
   `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`;
 
 export type TimelineRow = {
+  /** 줄 id(React key) — 보통 이벤트 이름, 쪼갠 줄은 'cta_click:cover_belt' */
+  id: string;
   name: string;
   label: string;
+  /** 이름 아래 작은 글씨 */
+  caption: string;
   /** 칸마다 횟수 — 날짜 칸이면 days 순서, 시간 칸이면 [어제 0~23시, 오늘 0~23시] */
   counts: number[];
   total: number;
@@ -175,10 +275,13 @@ const toGroups = (counts: Map<string, number[]>, size: number) =>
     key: g.key,
     label: g.label,
     rows: g.events.map((e) => {
-      const c = counts.get(e.name) ?? Array<number>(size).fill(0);
+      const id = rowId(e);
+      const c = counts.get(id) ?? Array<number>(size).fill(0);
       return {
+        id,
         name: e.name,
         label: e.label,
+        caption: rowCaption(e),
         counts: c,
         total: c.reduce((s, v) => s + v, 0),
       };
@@ -193,14 +296,15 @@ export const parseDailyEvents = (
   const index = new Map(days.map((d, i) => [d, i]));
   const counts = new Map<string, number[]>();
   for (const r of rows) {
-    const [name = '', date = ''] = (r.dimensionValues ?? []).map(
+    const [name = '', date = '', location = ''] = (r.dimensionValues ?? []).map(
       (d) => d.value ?? ''
     );
     const i = index.get(toDateKey(date));
-    if (i === undefined) continue;
-    const c = counts.get(name) ?? Array<number>(days.length).fill(0);
+    const id = resolveRow(name, location);
+    if (i === undefined || id === undefined) continue;
+    const c = counts.get(id) ?? Array<number>(days.length).fill(0);
     c[i] += Number(r.metricValues?.[0]?.value ?? 0);
-    counts.set(name, c);
+    counts.set(id, c);
   }
   return toGroups(counts, days.length);
 };
@@ -213,16 +317,18 @@ export const parseHourlyEvents = (
   const yesterday = addDays(today, -1);
   const counts = new Map<string, number[]>();
   for (const r of rows) {
-    const [name = '', dateHour = ''] = (r.dimensionValues ?? []).map(
-      (d) => d.value ?? ''
-    );
+    const [name = '', dateHour = '', location = ''] = (
+      r.dimensionValues ?? []
+    ).map((d) => d.value ?? '');
     const day = toDateKey(dateHour);
     const hour = Number(dateHour.slice(8, 10));
     const base = day === today ? 24 : day === yesterday ? 0 : -1;
+    const id = resolveRow(name, location);
     if (base < 0 || !Number.isInteger(hour) || hour < 0 || hour > 23) continue;
-    const c = counts.get(name) ?? Array<number>(48).fill(0);
+    if (id === undefined) continue;
+    const c = counts.get(id) ?? Array<number>(48).fill(0);
     c[base + hour] += Number(r.metricValues?.[0]?.value ?? 0);
-    counts.set(name, c);
+    counts.set(id, c);
   }
   return toGroups(counts, 48);
 };
@@ -248,11 +354,17 @@ export const toRealtimeEventsRequest = () => ({
   limit: 20,
 });
 
+const SPLIT_EVENT_LABEL = '버튼·배너 클릭 (합계)';
+
 export type RealtimeEventRow = { name: string; label: string; count: number };
 
 export const parseRealtimeEvents = (rows: GaRow[] = []): RealtimeEventRow[] => {
-  const labels = new Map(
-    CATALOG_EVENTS.map((e) => [e.name as string, e.label])
+  // 실시간은 location 없이 이름만 받는다 — 쪼갠 이벤트는 합친 이름으로
+  const labels = new Map<string, string>(
+    CATALOG_EVENTS.map((e) => [
+      e.name,
+      e.locations === undefined ? e.label : SPLIT_EVENT_LABEL,
+    ])
   );
   return rows
     .map((r) => {

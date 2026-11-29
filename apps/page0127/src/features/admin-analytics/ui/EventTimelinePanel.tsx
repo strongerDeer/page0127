@@ -109,11 +109,14 @@ const GroupRows = ({
     {group.rows.map((r) => {
       const max = Math.max(0, ...r.counts);
       return (
-        <tr key={r.name} className={r.total === 0 ? 'opacity-50' : undefined}>
+        <tr key={r.id} className={r.total === 0 ? 'opacity-50' : undefined}>
           <td className='sticky left-0 z-10 max-w-36 bg-background py-0.5 pr-3'>
             <span className='block truncate'>{r.label}</span>
-            <span className='block truncate font-mono text-[10px] text-text-subtle'>
-              {r.name}
+            <span
+              title={r.caption}
+              className='block truncate font-mono text-[10px] text-text-subtle'
+            >
+              {r.caption}
             </span>
           </td>
           {r.counts.slice(0, columns).map((c, i) => (
