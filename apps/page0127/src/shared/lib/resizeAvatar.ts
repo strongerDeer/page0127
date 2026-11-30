@@ -50,8 +50,10 @@ export const calcResizedSize = (
  * GIF 를 건너뛰는 이유: canvas 로 다시 그리면 **첫 프레임만 남는다.** 움직이는
  * 프로필 사진을 올린 사람에게는 그게 "줄었다"가 아니라 "망가졌다"이다.
  */
-export const shouldSkipResize = (file: File): boolean =>
-  file.type === 'image/gif' || file.size <= SKIP_RESIZE_BYTES;
+export const shouldSkipResize = (
+  file: File,
+  skipBelowBytes: number = SKIP_RESIZE_BYTES
+): boolean => file.type === 'image/gif' || file.size <= skipBelowBytes;
 
 const loadImage = (file: File): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
@@ -84,15 +86,22 @@ const toWebpBlob = (canvas: HTMLCanvasElement): Promise<Blob | null> =>
  * 못 바꾸게 된다. 크기 상한은 서버가 따로 확인한다.
  *
  * 줄인 결과가 원본보다 크면(작고 잘 압축된 PNG 등) 원본을 쓴다.
+ *
+ * `skipBelowBytes`: 이 크기 이하면 변환을 건너뛴다(기본 300KB).
+ * 프로필 사진처럼 "작으면 그냥 둬도 되는" 곳은 기본값을 쓰고, 화면이 변환 없이
+ * 그대로 그리는 그림(홈 띠지 배경)은 0 을 넘겨 **항상** 줄인다.
+ * 2026-11-30: 250KB·680px PNG 띠지 그림이 300KB 기준에 걸려 그대로 저장됐고,
+ * 홈이 그 PNG 를 163px 칸에 그려 홈 이미지 전송량이 +253KB 늘었다.
  */
 export const resizeAvatarFile = async (
   file: File,
   {
     maxEdge = AVATAR_MAX_EDGE,
     name = 'avatar.webp',
-  }: { maxEdge?: number; name?: string } = {}
+    skipBelowBytes = SKIP_RESIZE_BYTES,
+  }: { maxEdge?: number; name?: string; skipBelowBytes?: number } = {}
 ): Promise<File> => {
-  if (shouldSkipResize(file)) return file;
+  if (shouldSkipResize(file, skipBelowBytes)) return file;
 
   try {
     const image = await loadImage(file);
