@@ -48,7 +48,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Chromatic 은 "직전 빌드 이후 무엇이 바뀌었나"를 커밋 이력으로 찾는다.
           # 기본 얕은 클론(depth=1)이면 baseline 을 못 찾아 매번 전체를 변경으로
@@ -56,7 +56,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
