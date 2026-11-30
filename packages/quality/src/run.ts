@@ -83,6 +83,7 @@ const measurePages = async (
       samples: lh.samples,
       lcpSpreadMs: lh.lcpSpreadMs,
       tbtSpreadMs: lh.tbtSpreadMs,
+      lostAudits: lh.lostAudits,
       ...(real && { realLcp: real.lcp, realFcp: real.fcp }),
     });
   }

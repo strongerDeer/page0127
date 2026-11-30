@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   assertMeasurable,
   extractEnvironment,
+  extractLostAudits,
   extractRealVitals,
   median,
+  mergeLostAudits,
+  summarizeAuditItem,
 } from './lighthouse';
 
 describe('assertMeasurable', () => {
@@ -18,7 +21,8 @@ describe('assertMeasurable', () => {
         {
           runtimeError: {
             code: 'ERRORED_DOCUMENT_REQUEST',
-            message: 'Lighthouse was unable to reliably load the page (Status code: 404)',
+            message:
+              'Lighthouse was unable to reliably load the page (Status code: 404)',
           },
         },
         'https://x/dreamfulbud'
@@ -94,5 +98,90 @@ describe('extractRealVitals', () => {
 
   it('audit이 없으면 0', () => {
     expect(extractRealVitals({ audits: {} })).toEqual({ lcp: 0, fcp: 0 });
+  });
+});
+
+describe('extractLostAudits', () => {
+  const lhr = {
+    categories: {
+      'best-practices': {
+        auditRefs: [
+          { id: 'errors-in-console', weight: 1 },
+          { id: 'third-party-cookies', weight: 5 },
+          { id: 'csp-xss', weight: 0 },
+          { id: 'doctype', weight: 1 },
+          { id: 'geolocation-on-start', weight: 1 },
+        ],
+      },
+      seo: { auditRefs: [{ id: 'is-crawlable', weight: 4.04 }] },
+    },
+    audits: {
+      'errors-in-console': {
+        score: 0,
+        title: 'Browser errors were logged to the console',
+        details: {
+          items: [
+            {
+              source: 'other',
+              description:
+                "Loading the script 'https://ssl.pstatic.net/x.js' violates CSP",
+              sourceLocation: { url: 'https://wcs.pstatic.net/wcslog.js' },
+            },
+          ],
+        },
+      },
+      'third-party-cookies': {
+        score: 0,
+        title: 'Uses third-party cookies',
+        details: { items: [{ name: 'MUID', url: 'https://c.bing.com/c.gif' }] },
+      },
+      'csp-xss': { score: 0, title: 'CSP' }, // 가중치 0 — 점수에 안 들어감
+      doctype: { score: 1, title: 'Has a doctype' },
+      'geolocation-on-start': { score: null, title: 'n/a' },
+      'is-crawlable': { score: 1, title: 'crawlable' },
+    },
+  };
+
+  it('가중치가 있고 만점이 아닌 감사만 남긴다', () => {
+    const lost = extractLostAudits(lhr);
+    expect(lost.map((a) => a.id)).toEqual([
+      'errors-in-console',
+      'third-party-cookies',
+    ]);
+    expect(lost[0]).toMatchObject({ category: 'bestPractices', weight: 1 });
+  });
+
+  it('항목은 원인 문구와 URL 로 줄인다', () => {
+    const [consoleErr, cookies] = extractLostAudits(lhr);
+    expect(consoleErr.items[0]).toContain('violates CSP');
+    expect(consoleErr.items[0]).toContain('wcslog.js');
+    expect(cookies.items[0]).toBe('MUID · https://c.bing.com/c.gif');
+  });
+});
+
+describe('mergeLostAudits', () => {
+  const a = (id: string, weight: number) => ({
+    id,
+    category: 'bestPractices' as const,
+    weight,
+    title: id,
+    items: [id],
+  });
+
+  it('표본 중 한 번이라도 깎이면 남기고, 가중치 큰 순으로 정렬한다', () => {
+    const merged = mergeLostAudits([
+      [a('errors-in-console', 1)],
+      [a('errors-in-console', 1), a('deprecations', 5)],
+    ]);
+    expect(merged.map((m) => m.id)).toEqual([
+      'deprecations',
+      'errors-in-console',
+    ]);
+  });
+});
+
+describe('summarizeAuditItem', () => {
+  it('아는 칸이 없으면 JSON 앞부분을 쓴다', () => {
+    expect(summarizeAuditItem({ foo: 1 })).toBe('{"foo":1}');
   });
 });

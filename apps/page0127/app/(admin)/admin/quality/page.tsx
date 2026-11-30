@@ -4,6 +4,7 @@ import { BundlePanel } from '@/features/admin-quality/ui/BundlePanel';
 import { CodeHealthPanel } from '@/features/admin-quality/ui/CodeHealthPanel';
 import { FieldComparisonTable } from '@/features/admin-quality/ui/FieldComparisonTable';
 import { FieldTrendChart } from '@/features/admin-quality/ui/FieldTrendChart';
+import { LostAuditsPanel } from '@/features/admin-quality/ui/LostAuditsPanel';
 import { QualityGrid } from '@/features/admin-quality/ui/QualityGrid';
 import { QualityReport } from '@/features/admin-quality/ui/QualityReport';
 import { QualityTrend } from '@/features/admin-quality/ui/QualityTrend';
@@ -64,6 +65,7 @@ export default async function AdminQualityPage() {
       {/* 그 외 점검 */}
       <SeoPanel record={latest} />
       <BundlePanel record={latest} />
+      <LostAuditsPanel record={latest} />
       <CodeHealthPanel record={latest} />
     </section>
   );
