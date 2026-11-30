@@ -113,22 +113,6 @@ const subscribeTimer = (onChange: () => void) => {
   return () => clearInterval(id);
 };
 
-/** 종이 결 — 홈처럼 캔버스 노이즈를 한 번 만들어 배경으로 쓴다 */
-const makeGrain = () => {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 160;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const img = ctx.createImageData(160, 160);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const v = 200 + Math.random() * 55;
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-    img.data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  return `url(${canvas.toDataURL()})`;
-};
-
 /**
  * 오늘의 문장 — 당근을 뽑으면 책이 펼쳐진다 (Client Component, HJ 2026-11-24 랜딩 시안 v5)
  *
@@ -172,7 +156,6 @@ export const SentenceBook = ({
     () => null
   );
 
-  const rootRef = useRef<HTMLDivElement>(null);
   const deskRef = useRef<HTMLDivElement>(null);
   const carrotRef = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ y0: number; dy: number; pointerId: number } | null>(
@@ -182,11 +165,6 @@ export const SentenceBook = ({
 
   // 결과가 있으면(오늘 이미 뽑음) 표지 없이 바로 결과 쪽
   const shown: Phase = result && phase === 'closed' ? 'result' : phase;
-
-  useEffect(() => {
-    const grain = makeGrain();
-    if (grain) rootRef.current?.style.setProperty('--grain', grain);
-  }, []);
 
   useEffect(() => {
     if (copied === 'idle') return;
@@ -361,7 +339,7 @@ export const SentenceBook = ({
   const ringLength = 2 * Math.PI * 24;
 
   return (
-    <div ref={rootRef} className={styles.root} data-variant={variant}>
+    <div className={styles.root} data-variant={variant}>
       <div
         ref={deskRef}
         className={styles.desk}

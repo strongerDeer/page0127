@@ -57,6 +57,44 @@ const STEPS = [
 ];
 
 const STEP_MS = 85;
+
+/**
+ * 표지 그림 — 정지 첫 프레임(20KB)을 먼저 그리고, 페이지가 다 뜬 뒤 움직이는 그림(107KB)으로 바꾼다(2026-11-30).
+ * 움직이는 webp 는 파일을 끝까지 받아야 그려져서, 이 그림이 LCP 가 되면 느린 폰에서 4초대로 밀렸다.
+ * 같은 크기 그림으로 src 만 바꾸면 "더 큰 새 후보"가 아니라 LCP 는 정지 그림 시점에 머문다.
+ */
+const HERO_STILL = '/typing/hero-typing-still.webp';
+const HERO_ANIMATED = '/typing/hero-typing.webp';
+
+/** 페이지 load 가 끝난 뒤 움직이는 그림을 받아, 다 받았을 때만 바꾼다(반쯤 받은 그림으로 깜빡이지 않게) */
+const useAnimatedHero = () => {
+  const [src, setSrc] = useState(HERO_STILL);
+
+  useEffect(() => {
+    // 움직임 줄이기 설정이면 정지 그림 그대로
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let cancelled = false;
+    const swap = () => {
+      const img = new Image();
+      img.src = HERO_ANIMATED;
+      img
+        .decode()
+        .then(() => {
+          if (!cancelled) setSrc(HERO_ANIMATED);
+        })
+        // 못 받으면 정지 그림으로 둔다
+        .catch(() => {});
+    };
+    if (document.readyState === 'complete') swap();
+    else window.addEventListener('load', swap, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', swap);
+    };
+  }, []);
+
+  return src;
+};
 const START_DELAY_MS = 450;
 
 export const TypingHero = ({ targetId }: { targetId: string }) => {
@@ -64,6 +102,7 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
   const [frame, setFrame] = useState(-1);
   const last = FRAMES.length - 1;
   const done = frame >= last;
+  const heroSrc = useAnimatedHero();
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -92,10 +131,10 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
 
   return (
     <section className={s.hero} data-done={done || undefined}>
-      {/* 주인공 — HJ가 그린 타자 치는 아이(2026-11-26), 배경을 투명하게 한 움직이는 webp */}
+      {/* 주인공 — HJ가 그린 타자 치는 아이(2026-11-26), 배경을 투명하게 한 webp. 정지 → 움직이는 그림(useAnimatedHero) */}
       {/* eslint-disable-next-line @next/next/no-img-element -- 움직이는 webp 는 next/image 최적화 대상이 아님 */}
       <img
-        src='/typing/hero-typing.webp'
+        src={heroSrc}
         width={720}
         height={227}
         alt='책상에서 타자기를 치는 아이'
