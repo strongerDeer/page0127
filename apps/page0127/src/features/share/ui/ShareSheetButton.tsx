@@ -18,6 +18,7 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { ShareButton } from './ShareButton';
 
+import type { ShareLocation } from '@/shared/lib/analytics/trackEvent';
 import type { ReactNode } from 'react';
 
 type ShareSheetButtonProps = {
@@ -26,6 +27,8 @@ type ShareSheetButtonProps = {
    * 없으면 링크 공유 버튼을 그리지 않는다 — 문장 카드처럼 남이 열 수 있는 페이지가 없는 것
    */
   path?: string;
+  /** 어느 공유 버튼인지 — GA share_click 의 location(어드민이 기능별로 나눠 센다) */
+  location: ShareLocation;
   /** 공유 이미지를 그리는 경로 (같은 origin) */
   imagePath: string;
   /** 저장·공유될 이미지 파일 이름 */
@@ -122,6 +125,7 @@ type ImageState =
  */
 export const ShareSheetButton = ({
   path,
+  location,
   imagePath,
   fileName,
   title,
@@ -193,7 +197,11 @@ export const ShareSheetButton = ({
       } finally {
         link.remove();
       }
-      trackEvent('share_click', { method: 'image_download', path: trackPath });
+      trackEvent('share_click', {
+        method: 'image_download',
+        path: trackPath,
+        location,
+      });
       toast.success('이미지를 저장했어요.');
     } catch {
       toast.error('이미지를 저장하지 못했어요. 링크로 공유해 주세요.');
@@ -215,7 +223,11 @@ export const ShareSheetButton = ({
       .share({ files: [file] })
       .then(() => {
         // 공유 시트에서 무엇을 골랐는지(저장·인스타·카톡)는 알 수 없어서 토스트는 띄우지 않는다
-        trackEvent('share_click', { method: 'image_share', path: trackPath });
+        trackEvent('share_click', {
+          method: 'image_share',
+          path: trackPath,
+          location,
+        });
       })
       .catch((error: unknown) => {
         // 사용자가 닫은 건 존중한다. 그 밖의 실패(권한·플랫폼)만 다운로드로 이어 간다
@@ -293,6 +305,7 @@ export const ShareSheetButton = ({
               <ShareButton
                 path={path}
                 title={title}
+                location={location}
                 label='링크 공유'
                 className='w-full'
               />

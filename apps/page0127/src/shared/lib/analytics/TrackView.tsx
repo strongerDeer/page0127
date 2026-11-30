@@ -12,8 +12,8 @@ export const TrackView = ({
   event,
   params,
 }: {
-  /** cta_click 은 누를 때 나가는 이벤트라 여기서 못 고른다(CtaLink 를 쓴다) */
-  event: Exclude<AnalyticsEvent, 'cta_click'>;
+  /** cta_click·share_click 은 누를 때 나가는 이벤트라 여기서 못 고른다(CtaLink·공유 버튼이 보낸다) */
+  event: Exclude<AnalyticsEvent, 'cta_click' | 'share_click'>;
   params?: Record<string, unknown>;
 }) => {
   useEffect(() => {

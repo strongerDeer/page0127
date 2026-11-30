@@ -177,6 +177,7 @@ const BookDetailPage = async ({ params }: PageProps) => {
               버튼 하나 → 시트에서 스토리 이미지(한줄평) 또는 링크 (서재 공유와 같은 시트) */}
           {book.is_public && (
             <ShareSheetButton
+              location='book'
               path={`/${username}/${book.id}`}
               imagePath={`/${username}/${book.id}/story-image`}
               fileName={`page0127-${username}-book.png`}

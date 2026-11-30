@@ -190,6 +190,7 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
         {quote.page && <span className='mr-1'>p. {quote.page}</span>}
         {/* 문장은 나만 보이니 링크는 없다 — 이미지(문장 카드)만 공유한다. 이미지는 주인만 그릴 수 있다 */}
         <ShareSheetButton
+          location='quote'
           imagePath={imagePath}
           fileName={`page0127-quote-${quote.id.slice(0, 8)}.png`}
           title='책 속 한 문장'

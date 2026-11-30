@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { ShareButton } from '@/features/share';
+
 import s from './TypingHero.module.css';
 
 /**
@@ -144,10 +146,21 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
 
       <div className={s.after}>
         <p className={s.desc}>그때 그 타자 연습처럼, 이번엔 필사로.</p>
-        <button type='button' className={s.cta} onClick={scrollToRoom}>
-          필사 시작하기
-          <span aria-hidden>↓</span>
-        </button>
+        {/* 시작 버튼 옆에 페이지 링크 공유 — 받은 사람은 이 표지부터 본다(HJ 2026-11-30).
+            사이트 규칙대로 주 동작(시작)이 오른쪽 */}
+        <div className={s.ctaRow}>
+          <ShareButton
+            path='/typing/little-prince'
+            title='『어린 왕자』 온라인 필사'
+            location='typing_page'
+            label='친구에게 알리기'
+            className={s.share}
+          />
+          <button type='button' className={s.cta} onClick={scrollToRoom}>
+            필사 시작하기
+            <span aria-hidden>↓</span>
+          </button>
+        </div>
         <ol className={s.steps}>
           {STEPS.map((step, i) => (
             <li key={step.title}>

@@ -10,7 +10,9 @@ import {
   parseDailyEvents,
   parseEventTotals,
   parseHourlyEvents,
+  parseLocationTotals,
   parseRealtimeEvents,
+  toLocationTotalsRequest,
 } from './eventTimeline';
 
 import type { DateRange } from '@/shared/lib/admin/dateRange';
@@ -142,5 +144,28 @@ describe('eventTimeline', () => {
       typing_start: { count: 5, users: 3 },
       typing_rank_join: { count: 0, users: 0 },
     });
+  });
+
+  it('location 별 합계: 이름:location 열쇠, 안 온 곳·목록 밖은 0/무시', () => {
+    expect(
+      parseLocationTotals(
+        [row(['sentence'], 4, 2), row(['library'], 9, 5)],
+        'share_click',
+        ['sentence', 'typing_result']
+      )
+    ).toEqual({
+      'share_click:sentence': { count: 4, users: 2 },
+      'share_click:typing_result': { count: 0, users: 0 },
+    });
+  });
+
+  it('location 별 요청: 이벤트 이름과 location 둘 다로 거른다', () => {
+    const req = toLocationTotalsRequest(
+      range('2026-11-24', '2026-11-30', 7),
+      'share_click',
+      ['sentence']
+    );
+    expect(req.dimensions).toEqual([{ name: 'customEvent:location' }]);
+    expect(req.dimensionFilter.andGroup.expressions).toHaveLength(2);
   });
 });

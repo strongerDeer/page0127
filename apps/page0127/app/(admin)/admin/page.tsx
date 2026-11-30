@@ -30,7 +30,10 @@ import { getOverview } from '@/features/admin-overview/api/getOverview';
 import { getRetention } from '@/features/admin-overview/api/getRetention';
 import { getTrends } from '@/features/admin-overview/api/getTrends';
 import { buildAttention } from '@/features/admin-overview/lib/attention';
-import { FEATURE_EVENT_NAMES } from '@/features/admin-overview/lib/featureUsage';
+import {
+  FEATURE_EVENT_NAMES,
+  FEATURE_SHARE_LOCATIONS,
+} from '@/features/admin-overview/lib/featureUsage';
 import { sumPoints } from '@/features/admin-overview/lib/trend';
 import { peakHour } from '@/features/admin-overview/lib/visitHours';
 import { AttentionList } from '@/features/admin-overview/ui/AttentionList';
@@ -200,7 +203,10 @@ const RetentionSection = async ({ range }: RangeProps) => {
 const FeatureUsageSection = async ({ range }: RangeProps) => {
   const [usage, ga] = await Promise.all([
     getFeatureUsage(range),
-    getGaEventTotals(range, FEATURE_EVENT_NAMES),
+    getGaEventTotals(range, FEATURE_EVENT_NAMES, {
+      event: 'share_click',
+      locations: FEATURE_SHARE_LOCATIONS,
+    }),
   ]);
   return <FeatureUsageCards usage={usage} ga={ga} periodLabel={range.label} />;
 };

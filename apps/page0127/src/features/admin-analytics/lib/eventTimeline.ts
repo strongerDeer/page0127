@@ -395,6 +395,55 @@ export const toEventTotalsRequest = (range: DateRange, names: string[]) => ({
 
 export type EventTotals = Record<string, { count: number; users: number }>;
 
+/**
+ * 한 이벤트를 location 별로 — 'share_click:sentence' 처럼 이름:location 열쇠로 센다(HJ 2026-11-30 M1).
+ * 사람 수(totalUsers)는 location 줄마다 따로 세서 정확하다(여러 줄을 더하면 겹친 사람이 두 번 세진다 — 그래서
+ * 이름별 합계 요청과 섞지 않고 따로 보낸다).
+ */
+export const toLocationTotalsRequest = (
+  range: DateRange,
+  event: string,
+  locations: string[]
+) => ({
+  dateRanges: [{ startDate: range.from, endDate: range.to }],
+  dimensions: [{ name: 'customEvent:location' }],
+  metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }],
+  dimensionFilter: {
+    andGroup: {
+      expressions: [
+        { filter: { fieldName: 'eventName', stringFilter: { value: event } } },
+        {
+          filter: {
+            fieldName: 'customEvent:location',
+            inListFilter: { values: locations },
+          },
+        },
+      ],
+    },
+  },
+  limit: 50,
+});
+
+/** GA 가 0건이라 빼먹은 location 도 0 으로 채운다 */
+export const parseLocationTotals = (
+  rows: GaRow[] = [],
+  event: string,
+  locations: string[]
+): EventTotals => {
+  const out: EventTotals = Object.fromEntries(
+    locations.map((l) => [`${event}:${l}`, { count: 0, users: 0 }])
+  );
+  for (const r of rows) {
+    const key = `${event}:${r.dimensionValues?.[0]?.value ?? ''}`;
+    if (!(key in out)) continue;
+    out[key] = {
+      count: Number(r.metricValues?.[0]?.value ?? 0),
+      users: Number(r.metricValues?.[1]?.value ?? 0),
+    };
+  }
+  return out;
+};
+
 /** GA 가 0건이라 빼먹은 이벤트도 0 으로 채운다 */
 export const parseEventTotals = (
   rows: GaRow[] = [],

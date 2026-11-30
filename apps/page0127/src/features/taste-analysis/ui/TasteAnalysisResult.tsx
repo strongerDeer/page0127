@@ -140,6 +140,7 @@ export const TasteAnalysisResult = ({
               이 화면은 본인만 열리므로 링크는 내 서재로 보낸다(서재 머리 카드에 같은 성향이 보인다) */}
           <div className='mt-6 flex justify-center border-t border-line-soft pt-5'>
             <ShareSheetButton
+              location='taste'
               path={`/${username}`}
               imagePath={`/dashboard/taste-analysis/${analysis.id}/story-image`}
               fileName={`page0127-taste-${username}.png`}

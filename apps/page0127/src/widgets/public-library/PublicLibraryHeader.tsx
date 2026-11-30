@@ -458,6 +458,7 @@ export const PublicLibraryHeader = ({
                 {isOwnProfile &&
                   (hasShareableBooks ? (
                     <ShareSheetButton
+                      location='library'
                       path={`/${username}`}
                       imagePath={`/${username}/story-image`}
                       fileName={`page0127-${username}.png`}
@@ -466,6 +467,7 @@ export const PublicLibraryHeader = ({
                     />
                   ) : (
                     <ShareButton
+                      location='library'
                       path={`/${username}`}
                       title={`${displayName}님의 서재`}
                     />

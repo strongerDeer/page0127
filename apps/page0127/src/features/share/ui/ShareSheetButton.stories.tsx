@@ -9,6 +9,7 @@ const meta = {
   component: ShareSheetButton,
   args: {
     path: '/hyejin',
+    location: 'library',
     // 실제로는 /{username}/story-image (서버가 그린 1080×1920). 스토리에선 정적 세로 이미지로 대신한다
     imagePath: '/images/no-book.jpg',
     fileName: 'page0127-hyejin.png',
