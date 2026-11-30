@@ -42,6 +42,18 @@ export type PageMetrics = {
   // 같은 조건(느린4G·CPU 4x)을 브라우저에 직접 걸어 잰 값이라 LCP 판단은 이걸 우선한다.
   realLcp?: number; // ms
   realFcp?: number; // ms
+  // 점수를 깎은 감사(권장사항·접근성·SEO). 2026-11-30 이후 레코드에만 있다.
+  // 점수만 남기면 "73점"이 어느 항목 때문인지 사후에 알 수 없었다(권장사항 96→73, 원인 추적 불가).
+  lostAudits?: LostAudit[];
+};
+
+// 가중치가 있는데 만점이 아닌 Lighthouse 감사 하나. 표본(N회) 중 한 번이라도 깎이면 남긴다.
+export type LostAudit = {
+  id: string; // Lighthouse 감사 id (예: 'third-party-cookies')
+  category: 'bestPractices' | 'accessibility' | 'seo';
+  weight: number; // 카테고리 안 가중치 — 클수록 점수를 많이 깎는다
+  title: string;
+  items: string[]; // 대표 원인(최대 3개, 각 200자) — 어떤 URL·문구 때문인지
 };
 
 // ── 필드 데이터(CrUX) — 실제 크롬 사용자 28일 75분위 ────────────────────
@@ -143,6 +155,8 @@ export type RuntimeMetrics = {
   consoleWarnings: number;
   failedRequests: number;
   hydrationWarnings: number;
+  // 콘솔 에러 원문(최대 5개, 각 300자). 2026-11-30 이후 레코드에만 있다 — 개수만으론 원인을 못 찾았다.
+  consoleErrorMessages?: string[];
 };
 
 export type CodeHealthMetrics = {

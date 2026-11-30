@@ -6,6 +6,7 @@ import type {
   CoreWebVitals,
   FormFactor,
   LighthouseScores,
+  LostAudit,
   MeasureEnvironment,
   WeightMetrics,
 } from './types';
@@ -15,6 +16,99 @@ export type LighthouseResult = {
   cwv: CoreWebVitals;
   weight: WeightMetrics;
   environment: MeasureEnvironment;
+  lostAudits: LostAudit[];
+};
+
+// 감사 원인을 모으는 카테고리. 성능은 지표(cwv)로 따로 보므로 뺀다.
+const LOST_AUDIT_CATEGORIES = [
+  ['best-practices', 'bestPractices'],
+  ['accessibility', 'accessibility'],
+  ['seo', 'seo'],
+] as const;
+
+const MAX_ITEMS = 3;
+const MAX_ITEM_CHARS = 200;
+
+type LhrAuditItem = Record<string, unknown>;
+type LhrForLostAudits = {
+  categories: Record<
+    string,
+    { auditRefs?: { id: string; weight: number }[] } | undefined
+  >;
+  audits: Record<
+    string,
+    | {
+        score: number | null;
+        title?: string;
+        details?: { items?: LhrAuditItem[] };
+      }
+    | undefined
+  >;
+};
+
+const str = (v: unknown): string | undefined =>
+  typeof v === 'string' && v.trim() ? v.trim() : undefined;
+
+/**
+ * 감사 항목(details.items) 한 줄을 사람이 읽을 문장으로 줄인다.
+ * 감사마다 칸 이름이 달라서(콘솔 에러는 description·sourceLocation, 쿠키는 url·name,
+ * 접근성은 node.snippet) 아는 칸을 차례로 모은다. 하나도 없으면 JSON 앞부분.
+ */
+export const summarizeAuditItem = (item: LhrAuditItem): string => {
+  const loc = item.sourceLocation as { url?: unknown } | undefined;
+  const node = item.node as { snippet?: unknown } | undefined;
+  const sub = item.subItems as { items?: LhrAuditItem[] } | undefined;
+  const parts = [
+    str(item.issueType),
+    str(item.name),
+    str(item.description),
+    str(item.value),
+    str(loc?.url) ?? str(item.url) ?? str(item.source),
+    str(node?.snippet),
+    str(sub?.items?.[0]?.url),
+  ].filter((v, i, a): v is string => !!v && a.indexOf(v) === i);
+  const text = parts.length ? parts.join(' · ') : JSON.stringify(item);
+  return text.slice(0, MAX_ITEM_CHARS);
+};
+
+/**
+ * 점수를 깎은 감사만 꺼낸다(가중치 > 0, 점수 < 1).
+ * score null(해당 없음·정보용)은 점수에 안 들어가므로 뺀다.
+ */
+export const extractLostAudits = (lhr: LhrForLostAudits): LostAudit[] => {
+  const lost: LostAudit[] = [];
+  for (const [lhId, key] of LOST_AUDIT_CATEGORIES) {
+    for (const ref of lhr.categories[lhId]?.auditRefs ?? []) {
+      const audit = lhr.audits[ref.id];
+      if (ref.weight <= 0 || !audit || audit.score === null) continue;
+      if (audit.score >= 1) continue;
+      lost.push({
+        id: ref.id,
+        category: key,
+        weight: ref.weight,
+        title: audit.title ?? ref.id,
+        items: (audit.details?.items ?? [])
+          .slice(0, MAX_ITEMS)
+          .map(summarizeAuditItem),
+      });
+    }
+  }
+  return lost;
+};
+
+/**
+ * 표본 N회의 감사 목록을 합친다. 한 번이라도 깎인 감사는 남긴다(가끔 깎이는 것도 단서다).
+ * 같은 감사면 먼저 나온 표본의 원인을 쓴다. 가중치 큰 순 → 점수에 큰 것부터 보이게.
+ */
+export const mergeLostAudits = (samples: LostAudit[][]): LostAudit[] => {
+  const byKey = new Map<string, LostAudit>();
+  for (const list of samples) {
+    for (const a of list) {
+      const key = `${a.category}:${a.id}`;
+      if (!byKey.has(key)) byKey.set(key, a);
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.weight - a.weight);
 };
 
 /**
@@ -32,8 +126,7 @@ export const extractEnvironment = (
   runnerImage: string | undefined
 ): MeasureEnvironment => ({
   chromeVersion:
-    lhr.environment?.hostUserAgent?.match(/Chrome\/([\d.]+)/)?.[1] ??
-    'unknown',
+    lhr.environment?.hostUserAgent?.match(/Chrome\/([\d.]+)/)?.[1] ?? 'unknown',
   lighthouseVersion: lhr.lighthouseVersion ?? 'unknown',
   runnerImage: runnerImage ?? 'local',
   benchmarkIndex: Math.round(lhr.environment?.benchmarkIndex ?? 0),
@@ -79,7 +172,11 @@ const kb = (bytes: number | null | undefined): number =>
 // Lighthouse `resource-summary` audit 에서 리소스 유형별 transferSize 추출.
 const extractWeight = (audits: Record<string, unknown>): WeightMetrics => {
   const summary = audits['resource-summary'] as
-    | { details?: { items?: { resourceType?: string; transferSize?: number }[] } }
+    | {
+        details?: {
+          items?: { resourceType?: string; transferSize?: number }[];
+        };
+      }
     | undefined;
   const items = summary?.details?.items ?? [];
   const byType = (type: string): number =>
@@ -137,6 +234,7 @@ export const measureLighthouse = async (
         si: numeric('speed-index'),
       },
       weight: extractWeight(audits as Record<string, unknown>),
+      lostAudits: extractLostAudits(runnerResult.lhr as LhrForLostAudits),
       environment: extractEnvironment(
         runnerResult.lhr,
         process.env.ImageVersion
@@ -195,6 +293,7 @@ export const measureLighthouseMedian = async (
       ...results[0].environment,
       benchmarkIndex: pick((r) => r.environment.benchmarkIndex),
     },
+    lostAudits: mergeLostAudits(results.map((r) => r.lostAudits)),
     samples: n,
     lcpSpreadMs: lcps.length ? Math.max(...lcps) - Math.min(...lcps) : 0,
     tbtSpreadMs: tbts.length ? Math.max(...tbts) - Math.min(...tbts) : 0,

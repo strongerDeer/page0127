@@ -20,7 +20,9 @@ const Stat = ({
   sev: Sev;
 }) => (
   <div className='rounded-md border border-line px-3 py-2.5'>
-    <div className={`text-xl font-medium tabular-nums ${valueClass(value, sev)}`}>
+    <div
+      className={`text-xl font-medium tabular-nums ${valueClass(value, sev)}`}
+    >
       {value}
     </div>
     <div className='mt-0.5 text-xs text-text-subtle'>{label}</div>
@@ -50,6 +52,24 @@ export const CodeHealthPanel = ({ record }: { record: QualityRecord }) => {
           <Stat key={it.label} label={it.label} value={it.value} sev={it.sev} />
         ))}
       </div>
+      {/* 콘솔 에러 원문 — 홈 한 페이지를 헤드리스로 열어 잡은 것(2026-11-30 이후 측정부터) */}
+      {r.consoleErrorMessages && r.consoleErrorMessages.length > 0 && (
+        <div className='mt-3'>
+          <div className='mb-1 text-xs text-text-subtle'>
+            콘솔 에러 내용 (홈)
+          </div>
+          <ul className='space-y-1'>
+            {r.consoleErrorMessages.map((m, i) => (
+              <li
+                key={i}
+                className='break-all rounded bg-muted px-2 py-1 font-mono text-xs'
+              >
+                {m}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 };
