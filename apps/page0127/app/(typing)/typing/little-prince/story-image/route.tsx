@@ -12,7 +12,7 @@ import {
   LITTLE_PRINCE_WORK,
 } from '@/entities/typing';
 
-import { MAX_CPM } from '@/features/typing/lib/recordCheck';
+import { MAX_CPM } from '@/features/typing/model/cpmLimit';
 import { shareRankFor } from '@/features/typing/model/rankRows';
 
 // 어린 왕자 온라인 필사 결과 스토리 이미지 (1080×1920) — 결과 창의 공유 버튼이 받아 간다(HJ 2026-11-30 A안).

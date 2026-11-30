@@ -42,7 +42,7 @@ import {
   setTypingRankOptInAction,
 } from '../api/typingActions';
 import { isAssistedInput } from '../lib/assistedInput';
-import { MAX_CPM } from '../lib/recordCheck';
+import { MAX_CPM } from '../model/cpmLimit';
 import {
   GUEST_NICKNAME_MAX,
   validateGuestNickname,

@@ -1,5 +1,6 @@
 import { accuracyOf, judgeTyping } from '@/entities/typing';
 
+import { MAX_CPM } from '../model/cpmLimit';
 import { maxCpmFor } from './guestToken';
 
 /**
@@ -11,7 +12,7 @@ import { maxCpmFor } from './guestToken';
  *     (정상 기록은 늘 이보다 낮아 그대로 남고, 조작한 숫자만 깎인다)
  *   - 서버 시간이 없거나(시작 기록 실패) 자동 입력이 감지되면 타수 0 → 진행도만 남고 랭킹엔 안 오른다.
  */
-export const MAX_CPM = 1500;
+export { MAX_CPM };
 
 export type RecordCheckInput = {
   /** 원문 */
