@@ -59,6 +59,25 @@ describe('mapYes24Book', () => {
     expect(book?.source).toBe('yes24');
   });
 
+  it('책 소개·목차의 HTML 태그를 지우고 순수 텍스트로 저장한다', () => {
+    // 이 assertion 이 잠그는 버그(2026-11-30): YES24 가 보낸 `<b>…</b>` 를 그대로 저장해서
+    // 책 소개 화면에 태그가 글자로 보였다 (『100일 습관 노트』).
+    const book = mapYes24Book({
+      ...소년이온다,
+      contentDetail: {
+        bookIntroduction:
+          '<b>“매일 조금씩, 그런 내가 된다”</b><br>본문 &amp; 소개',
+        bookSummary: null,
+        tableOfContents: '<b>1장</b> 어린 새<br/>2장 검은 숨',
+      },
+    });
+
+    expect(book?.description).toBe(
+      '“매일 조금씩, 그런 내가 된다”\n본문 & 소개'
+    );
+    expect(book?.toc).toBe('1장 어린 새\n2장 검은 숨');
+  });
+
   it('출간일을 저장 형식으로 정규화한다', () => {
     expect(mapYes24Book(소년이온다)?.pubDate).toBe('2014-05-19');
   });
@@ -113,7 +132,8 @@ describe('mapYes24Book', () => {
   it('목차와 책소개를 가져온다', () => {
     // 문서상 목차는 별도 API인데 실제로는 검색·상세 응답에 같이 온다 → 호출 절반.
     const book = mapYes24Book(소년이온다);
-    expect(book?.toc).toBe('1장 어린 새\r\n2장 검은 숨');
+    // 정제하면서 CRLF 는 LF 로 맞춘다 (htmlToPlainText)
+    expect(book?.toc).toBe('1장 어린 새\n2장 검은 숨');
     expect(book?.description).toBe('말라파르테 문학상, 만해문학상 수상작');
   });
 

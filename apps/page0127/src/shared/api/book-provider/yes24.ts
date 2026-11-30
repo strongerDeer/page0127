@@ -1,3 +1,4 @@
+import { htmlToPlainText } from '@/shared/lib/htmlEntities';
 import { isValidIsbn13 } from '@/shared/lib/isbn';
 import { normalizePubDate } from '@/shared/lib/pubDate';
 
@@ -85,13 +86,17 @@ export const mapYes24Book = (item: Yes24Item): ProviderBook | null => {
     author: item.author ?? '',
     publisher: item.publisher ?? '',
     pubDate: normalizePubDate(item.publishDate),
-    description: item.contentDetail?.bookIntroduction ?? '',
+    // YES24 는 책 소개·목차에 `<b>`·`<br>` 같은 HTML 을 그대로 담아 보낸다.
+    // 들어오는 이 자리에서 한 번 순수 텍스트로 바꿔 저장한다 — 화면·AI 프롬프트는 깨끗한 값만 쓴다.
+    description: htmlToPlainText(item.contentDetail?.bookIntroduction ?? ''),
     category: item.goodsSortNm ?? '',
     coverImage: buildYes24CoverUrl(itemId),
     spineImage: buildYes24SpineUrl(itemId),
     backImage: buildYes24BackUrl(itemId),
     page: item.pages ?? null,
-    toc: item.contentDetail?.tableOfContents ?? null,
+    toc: item.contentDetail?.tableOfContents
+      ? htmlToPlainText(item.contentDetail.tableOfContents)
+      : null,
     // ⚠️ YES24 는 `height` 가 **두께**다. 판형 세로는 `length` 다. 바꿔 넣기 쉬운 자리.
     dimensions: toDimensions(item),
     source: 'yes24',
