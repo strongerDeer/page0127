@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { PageContainer } from '@repo/ui';
+import { ChevronDown } from 'lucide-react';
 
 import { OG_SIZE } from '@/shared/lib/og/theme';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
@@ -123,17 +124,53 @@ export default async function StoryPage({ params }: PageProps) {
   // 본문에 [[인물관계도]] 줄이 있으면 그 자리에, 없으면 예전처럼 맨 끝에 (HJ 2026-11-30 A안)
   const mapInBody = Boolean(mapImage) && hasMapMarker(story.body);
   /**
-   * 관계도 섹션. 맨 끝에 둘 때는 페이지의 큰 갈래라 h2.
+   * 관계도 그림 + 등장인물 목록. 둘은 짝이라 같이 움직인다(HJ 2026-11-30: 목록도 그림 아래로).
+   * 맨 끝에 둘 때는 페이지의 큰 갈래라 h2.
    * 본문 안에 둘 때는 본문 소제목과 같은 단계 — 독후감 글이면 "독후감" h2 아래라 h3 이어야
    * 뒤따르는 본문 소제목들이 관계도 아래로 잘못 묶이지 않는다. 겉모양(heading-2)은 같다.
    */
-  const renderMapSection = (Heading: 'h2' | 'h3') =>
-    mapImage ? (
-      <section id='character-map' className='flex scroll-mt-20 flex-col gap-4'>
-        <Heading className='heading-2'>{mapTitle} 인물관계도</Heading>
-        <CharacterMap full={mapImage} cards={story.mapCards} />
-      </section>
-    ) : null;
+  const renderMapSection = (Heading: 'h2' | 'h3') => (
+    <>
+      {mapImage && (
+        <section
+          id='character-map'
+          className='flex scroll-mt-20 flex-col gap-4'
+        >
+          <Heading className='heading-2'>{mapTitle} 인물관계도</Heading>
+          <CharacterMap full={mapImage} cards={story.mapCards} />
+        </section>
+      )}
+      {hasCharacters && (
+        // 본문 안에서는 위 관계도와 붙여(mt-10), 맨 끝에서는 article 의 gap 이 띄운다
+        <section
+          id='characters'
+          className={`scroll-mt-20 ${mapInBody ? 'mt-10' : ''}`}
+        >
+          {/*
+            처음엔 접어 둔다(HJ 2026-11-30: 그림 아래 글 목록이 길다).
+            <details> 라 JS 없이 열리고, 접혀 있어도 글자가 HTML 에 그대로 있어
+            검색엔진이 읽는다(이 목록을 둔 이유 — CharacterList 주석).
+          */}
+          <details className='group'>
+            <summary className='flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden'>
+              <Heading className='heading-2'>{mapTitle} 등장인물</Heading>
+              <span className='inline-flex shrink-0 items-center gap-1 text-sm text-text-subtle'>
+                <span className='group-open:hidden'>펼치기</span>
+                <span className='hidden group-open:inline'>접기</span>
+                <ChevronDown
+                  aria-hidden='true'
+                  className='size-4 transition-transform group-open:rotate-180'
+                />
+              </span>
+            </summary>
+            <div className='mt-5'>
+              <CharacterList groups={story.characters} />
+            </div>
+          </details>
+        </section>
+      )}
+    </>
+  );
 
   // 대표 이미지가 글을 가장 잘 나타낸다 — 없으면 관계도
   const articleImage = coverImage ?? mapImage;
@@ -212,18 +249,16 @@ export default async function StoryPage({ params }: PageProps) {
             // 독후감은 위 "독후감" h2 아래라 h3, 그 밖의 글은 본문 소제목이 곧 h2
             headingLevel={isReview ? 3 : 2}
             renderMyRecord={() => <MyRecordBlock />}
-            renderCharacterMap={() => renderMapSection(isReview ? 'h3' : 'h2')}
+            // 관계도 그림이 없으면 표시 줄은 비우고(맨 끝 규칙만 따른다) 두 번 그리지 않는다
+            renderCharacterMap={
+              mapInBody
+                ? () => renderMapSection(isReview ? 'h3' : 'h2')
+                : undefined
+            }
           />
         </section>
 
         {!mapInBody && renderMapSection('h2')}
-
-        {hasCharacters && (
-          <section id='characters' className='scroll-mt-20'>
-            <h2 className='heading-2 mb-5'>{mapTitle} 등장인물</h2>
-            <CharacterList groups={story.characters} />
-          </section>
-        )}
 
         {bookId && (
           <StoryBookCard

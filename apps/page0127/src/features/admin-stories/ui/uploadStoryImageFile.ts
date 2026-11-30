@@ -17,15 +17,36 @@ const measure = async (file: File) => {
   return size;
 };
 
-/** 브라우저에서 줄이고 → 크기를 재고 → 서버 액션으로 올린다. 실패하면 메시지를 던진다 */
+/** satori(next/og)가 그릴 수 있는 형식 — WebP 는 빈칸이 된다 */
+const OG_DRAWABLE = ['image/jpeg', 'image/png'];
+
+/**
+ * 브라우저에서 줄이고 → 크기를 재고 → 서버 액션으로 올린다. 실패하면 메시지를 던진다.
+ *
+ * `forShare`: 대표·공유 그림처럼 공유 미리보기(OG)에도 쓰는 그림. WebP 대신 JPEG 로 줄인다.
+ * 2026-11-30 운영: 300KB 넘는 대표 이미지가 WebP 로 바뀌어 저장됐고, OG 를 그리는
+ * satori 가 WebP 를 못 그려 공유 미리보기가 하얗게 나갔다(HJ A안: 업로드를 JPG 로 + OG 안전장치).
+ */
 export const uploadStoryImageFile = async (
   file: File,
-  alt: string
+  alt: string,
+  { forShare = false }: { forShare?: boolean } = {}
 ): Promise<StoryImage> => {
-  const resized = await resizeAvatarFile(file, {
-    maxEdge: STORY_IMAGE_MAX_EDGE,
-    name: 'story.webp',
-  });
+  const resized = await resizeAvatarFile(
+    file,
+    forShare
+      ? {
+          maxEdge: STORY_IMAGE_MAX_EDGE,
+          name: 'story.jpg',
+          type: 'image/jpeg',
+          // 작아도 WebP 면 꼭 바꾼다(작은 PNG·JPG 는 그대로 둔다)
+          ...(file.type === 'image/webp' ? { skipBelowBytes: 0 } : {}),
+        }
+      : { maxEdge: STORY_IMAGE_MAX_EDGE, name: 'story.webp' }
+  );
+  // 변환에 실패해 WebP 원본이 그대로 돌아온 경우 — 올려 봐야 공유 미리보기에 안 나온다
+  if (forShare && !OG_DRAWABLE.includes(resized.type))
+    throw new Error('대표·공유 그림은 JPG·PNG로 올려 주세요.');
   const { width, height } = await measure(resized);
   const form = new FormData();
   form.append('file', resized);

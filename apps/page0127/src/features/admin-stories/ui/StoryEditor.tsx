@@ -163,11 +163,14 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
     setMessage(null);
     try {
       if (target === 'share') {
-        setShareImage(await uploadStoryImageFile(files[0], title));
+        setShareImage(
+          await uploadStoryImageFile(files[0], title, { forShare: true })
+        );
       } else if (target === 'cover') {
         const image = await uploadStoryImageFile(
           files[0],
-          coverImage?.alt || title
+          coverImage?.alt || title,
+          { forShare: true }
         );
         setCoverImage(image);
         // 새 그림은 가운데부터 — 앞 그림의 위치가 새 그림에 맞을 리 없다

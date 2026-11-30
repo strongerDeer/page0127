@@ -72,9 +72,14 @@ const loadImage = (file: File): Promise<HTMLImageElement> =>
     image.src = objectUrl;
   });
 
-const toWebpBlob = (canvas: HTMLCanvasElement): Promise<Blob | null> =>
+type OutputType = 'image/webp' | 'image/jpeg';
+
+const toBlob = (
+  canvas: HTMLCanvasElement,
+  type: OutputType
+): Promise<Blob | null> =>
   new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), 'image/webp', AVATAR_QUALITY);
+    canvas.toBlob((blob) => resolve(blob), type, AVATAR_QUALITY);
   });
 
 /**
@@ -86,6 +91,8 @@ const toWebpBlob = (canvas: HTMLCanvasElement): Promise<Blob | null> =>
  * 못 바꾸게 된다. 크기 상한은 서버가 따로 확인한다.
  *
  * 줄인 결과가 원본보다 크면(작고 잘 압축된 PNG 등) 원본을 쓴다.
+ *
+ * `type`: 결과 형식(기본 WebP). 책 이야기 대표·공유 그림은 JPEG(uploadStoryImageFile).
  *
  * `skipBelowBytes`: 이 크기 이하면 변환을 건너뛴다(기본 300KB).
  * 프로필 사진처럼 "작으면 그냥 둬도 되는" 곳은 기본값을 쓰고, 화면이 변환 없이
@@ -99,7 +106,14 @@ export const resizeAvatarFile = async (
     maxEdge = AVATAR_MAX_EDGE,
     name = 'avatar.webp',
     skipBelowBytes = SKIP_RESIZE_BYTES,
-  }: { maxEdge?: number; name?: string; skipBelowBytes?: number } = {}
+    type = 'image/webp',
+  }: {
+    maxEdge?: number;
+    name?: string;
+    skipBelowBytes?: number;
+    /** 기본 WebP. 공유 미리보기(OG)에 쓰는 그림은 JPEG — satori 가 WebP 를 못 그린다 */
+    type?: OutputType;
+  } = {}
 ): Promise<File> => {
   if (shouldSkipResize(file, skipBelowBytes)) return file;
 
@@ -118,14 +132,19 @@ export const resizeAvatarFile = async (
     const context = canvas.getContext('2d');
     if (!context) return file;
 
+    // JPEG 는 투명을 모른다 — 안 칠하면 투명한 곳이 검게 나온다
+    if (type === 'image/jpeg') {
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, width, height);
+    }
     context.drawImage(image, 0, 0, width, height);
 
-    const blob = await toWebpBlob(canvas);
+    const blob = await toBlob(canvas, type);
     if (!blob || blob.size >= file.size) return file;
 
     // 확장자는 서버가 MIME 으로 정한다(updateProfileAction). 이름만 맞춰 둔다.
     return new File([blob], name, {
-      type: 'image/webp',
+      type,
       lastModified: Date.now(),
     });
   } catch {
