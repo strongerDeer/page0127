@@ -144,8 +144,8 @@ export const GET = async (_request: Request, { params }: Context) => {
 
   if (!story) return renderOg(<BrandStage cta={CTA_BOOK} />);
 
-  // 대표 이미지 — 받아서 data URI 로 넘긴다(업로드한 WEBP 도 이 카드는 PNG 로 나가 카톡이 읽는다).
-  // 못 받으면 loadImage 가 null 을 주고 아래 자동 그림으로 넘어간다(공유 미리보기가 비지 않게)
+  // 대표 이미지 — 받아서 data URI 로 넘긴다. 못 받거나 WebP 면(satori 가 못 그린다) loadImage 가
+  // null 을 주고 아래 자동 그림으로 넘어간다(공유 미리보기가 하얗게 비지 않게, 2026-11-30)
   const fullBleed = story.shareImage ?? story.coverImage;
   if (fullBleed) {
     const cover = await loadImage(absoluteImageUrl(fullBleed.src, siteUrl));
