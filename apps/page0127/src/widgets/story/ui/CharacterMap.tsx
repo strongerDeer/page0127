@@ -2,9 +2,10 @@
 
 import { useRef, useState } from 'react';
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 
-import { Maximize2, Minus, Plus, X } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 
 import { mapCardAlt, type StoryImage } from '@/entities/story';
 
@@ -13,9 +14,14 @@ type CharacterMapProps = {
   cards: StoryImage[];
 };
 
-const ZOOM_MIN = 0.25;
-const ZOOM_MAX = 2.5;
-const ZOOM_STEP = 0.25;
+// 확대 창 안쪽은 열 때 불러온다(ssr:false — 서버 HTML 에는 필요 없는 부분)
+const CharacterMapViewer = dynamic(
+  () => import('./CharacterMapViewer').then((m) => m.CharacterMapViewer),
+  {
+    ssr: false,
+    loading: () => <p className='p-4 text-sm text-text-subtle'>불러오는 중…</p>,
+  }
+);
 
 /**
  * 인물관계도 — PC 는 원본 1장, 모바일은 카드(있으면) 세로 나열. 누르면 크게 보기.
@@ -24,18 +30,16 @@ const ZOOM_STEP = 0.25;
  * 그림과 alt 는 서버 HTML 에 그대로 들어가므로(클라이언트 컴포넌트도 처음엔 서버에서 그린다)
  * 이미지 검색에는 영향이 없다.
  *
- * - 확대 창은 <dialog>: ESC 닫기·포커스 가두기·배경 막기를 브라우저가 해 준다(라이브러리 불필요)
- * - 모바일 확대는 손가락 핀치(브라우저 기본)에 맡기고, PC 는 +/− 버튼
+ * - 확대 창은 <dialog>: ESC 닫기·포커스 가두기·배경 막기를 브라우저가 해 준다
+ * - 확대·이동(핀치·+/−·두 번 탭)은 CharacterMapViewer 가 맡는다
  * - 이미지는 미리 줄인 webp 를 그대로 쓴다(unoptimized) — Vercel 이미지 변환 한도를 쓰지 않는다
  */
 export const CharacterMap = ({ full, cards }: CharacterMapProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [isOpen, setIsOpen] = useState(false);
 
   const open = () => {
-    // 화면 폭에 딱 맞춰 시작한다(PC 는 원본 크기까지만). 좌우 여백 p-4 = 32px
-    const fit = (window.innerWidth - 32) / full.width;
-    setZoom(Math.max(ZOOM_MIN, Math.min(1, fit)));
+    setIsOpen(true);
     dialogRef.current?.showModal();
   };
   const close = () => dialogRef.current?.close();
@@ -103,63 +107,15 @@ export const CharacterMap = ({ full, cards }: CharacterMapProps) => {
       <dialog
         ref={dialogRef}
         aria-label='인물관계도 크게 보기'
+        onClose={() => setIsOpen(false)}
         className='m-auto h-dvh max-h-dvh w-screen max-w-none bg-background p-0 text-text-strong backdrop:bg-black/70 md:h-[90dvh] md:w-[min(1200px,95vw)] md:rounded-xl'
         // 배경(창 바깥)을 누르면 닫는다 — dialog 자신이 클릭 대상일 때가 바깥이다
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
       >
-        <div className='flex h-full flex-col'>
-          <div className='flex items-center justify-between gap-2 border-b border-line px-3 py-2'>
-            <span className='truncate text-sm text-text-subtle'>
-              인물관계도
-            </span>
-            <div className='flex items-center gap-1'>
-              <button
-                type='button'
-                onClick={() =>
-                  setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))
-                }
-                disabled={zoom <= ZOOM_MIN}
-                aria-label='작게'
-                className='grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40'
-              >
-                <Minus aria-hidden='true' className='size-4' />
-              </button>
-              <button
-                type='button'
-                onClick={() =>
-                  setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP))
-                }
-                disabled={zoom >= ZOOM_MAX}
-                aria-label='크게'
-                className='grid size-9 place-items-center rounded-lg border border-line disabled:opacity-40'
-              >
-                <Plus aria-hidden='true' className='size-4' />
-              </button>
-              <button
-                type='button'
-                onClick={close}
-                aria-label='닫기'
-                className='grid size-9 place-items-center rounded-lg border border-line'
-              >
-                <X aria-hidden='true' className='size-4' />
-              </button>
-            </div>
-          </div>
-          {/* touch-action: 이 칸 안에서는 핀치 확대·스크롤을 브라우저에 맡긴다 */}
-          <div className='flex-1 touch-pan-x touch-pan-y touch-pinch-zoom overflow-auto p-4'>
-            <Image
-              src={full.src}
-              width={full.width}
-              height={full.height}
-              alt=''
-              unoptimized
-              className='mx-auto h-auto max-w-none'
-              style={{ width: full.width * zoom }}
-            />
-          </div>
-        </div>
+        {/* 닫힌 <dialog> 는 display:none 이라 그 안에서 창 크기를 재면 0 이 나온다 → 열려 있을 때만 그린다 */}
+        {isOpen && <CharacterMapViewer full={full} onClose={close} />}
       </dialog>
     </>
   );
