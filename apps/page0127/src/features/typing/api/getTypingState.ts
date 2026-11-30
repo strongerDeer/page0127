@@ -109,6 +109,9 @@ export const getTypingState = async (): Promise<TypingState> => {
 
   if (recordsResult.error)
     console.warn('필사 기록 불러오기 실패:', recordsResult.error.message);
+  // 실패하면 스위치가 꺼짐으로 보인다 — 조용히 삼키지 않고 남긴다(2026-11-30 grant 누락 사례)
+  if (optInResult.error)
+    console.warn('필사 순위 참여 불러오기 실패:', optInResult.error.message);
 
   return {
     memberId: user.id,
