@@ -97,7 +97,21 @@ type TocMenuProps = {
  * (2026-11-24 HJ, C안). 320px 폰에서 상단 바가 40px 넘쳐 페이지가 좌우로 흔들렸기 때문이다.
  * 드롭다운에 있던 것(이름·설정·로그아웃)이 여기 있어야 잃는 기능이 없다. 내 서재는 하단 탭바 첫 칸이다.
  */
-const LinkIcon = ({ link, size }: { link: TocLink; size: 'main' | 'sub' }) => {
+/**
+ * 줄 크기
+ * - main: 1뎁스(내 서재와 같은 높이 — 오늘의 문장·필사, 메뉴 네 칸)
+ * - nested: 내 서재의 2뎁스(문장 서랍~설정) — 들여쓰고 작게, 흐리게(2026-11-30 HJ B안)
+ * - sub: 잘 안 가는 곳(소개·공지·문의)
+ */
+type LinkSize = 'main' | 'nested' | 'sub';
+
+const LINK_SIZE_CLASS: Record<LinkSize, string> = {
+  main: 'h-12 text-base text-text-strong',
+  nested: 'h-10 text-sm text-text-subtle hover:text-text-strong',
+  sub: 'h-10 text-sm text-text-subtle hover:text-text-strong',
+};
+
+const LinkIcon = ({ link, size }: { link: TocLink; size: LinkSize }) => {
   if (!link.icon) return null;
   const Icon = TOC_ICONS[link.icon];
   return (
@@ -168,7 +182,8 @@ export const TocMenu = ({
         <AvatarImage src={user.photoUrl || undefined} alt='' />
         <AvatarFallback>{nameInitials(user.displayName)}</AvatarFallback>
       </Avatar>
-      <span className='min-w-0 flex-1 truncate text-sm font-semibold text-text-strong'>
+      {/* 이름 줄이 곧 내 서재(1뎁스) — 아래 2뎁스보다 커야 위계가 보인다(2026-11-30 HJ B안) */}
+      <span className='min-w-0 flex-1 truncate text-base font-semibold text-text-strong'>
         {user.displayName}
       </span>
       {username && (
@@ -177,7 +192,7 @@ export const TocMenu = ({
     </>
   ) : null;
 
-  const renderLink = (link: TocLink, size: 'main' | 'sub') => {
+  const renderLink = (link: TocLink, size: LinkSize) => {
     const active = isTocLinkActive(pathname, link, username);
     return (
       // pcOnly: 폰에선 맨 위 이름 줄이 같은 곳(내 서재)으로 가서 뺀다
@@ -193,9 +208,7 @@ export const TocMenu = ({
             onClick={() => setOpen(false)}
             className={cn(
               'relative flex items-center rounded-md px-3 transition-colors hover:bg-sunken',
-              size === 'main'
-                ? 'h-12 text-base text-text-strong'
-                : 'h-10 text-sm text-text-subtle hover:text-text-strong',
+              LINK_SIZE_CLASS[size],
               active && 'font-semibold text-text-strong'
             )}
           >
@@ -218,9 +231,7 @@ export const TocMenu = ({
             onClick={() => setOpen(false)}
             className={cn(
               'relative flex items-center rounded-md px-3 transition-colors hover:bg-sunken',
-              size === 'main'
-                ? 'h-12 text-base text-text-strong'
-                : 'h-10 text-sm text-text-subtle hover:text-text-strong',
+              LINK_SIZE_CLASS[size],
               active && 'font-semibold text-text-strong'
             )}
           >
@@ -284,7 +295,7 @@ export const TocMenu = ({
           >
             {user ? (
               // PC 에선 머리글 프로필 동그라미가 같은 목록을 보여 준다 → 폰에서만(단독 페이지도 같음)
-              <div className='border-b border-line pb-4 md:hidden'>
+              <div className='md:hidden'>
                 {/* 누구로 로그인했는지 — 누르면 내 서재(PC 드롭다운의 이름 줄·내 서재와 같은 역할) */}
                 {username ? (
                   <IntentPrefetchLink
@@ -299,7 +310,10 @@ export const TocMenu = ({
                     {profileRow}
                   </div>
                 )}
-                <ul>{account.map((link) => renderLink(link, 'main'))}</ul>
+                {/* 내 서재의 2뎁스 — 아바타 가운데 줄에 맞춘 세로선으로 "이름 줄에 딸린 것"임을 보인다 */}
+                <ul className='ml-[1.875rem] border-l border-line pl-1'>
+                  {account.map((link) => renderLink(link, 'nested'))}
+                </ul>
               </div>
             ) : (
               // 비로그인도 같은 자리에 "나" 칸 — 로그인으로 가는 길(2026-11-29 HJ).
@@ -323,24 +337,37 @@ export const TocMenu = ({
                 </IntentPrefetchLink>
               </div>
             )}
-            {/* 메뉴 칸으로 가는 길 — 보통은 비로그인 폰만(PC 는 상단 메뉴에 같은 칸), 단독 페이지는 PC·폰 모두 */}
+            {/*
+              오늘의 문장·필사 — 내 서재(이름 줄)와 같은 1뎁스(2026-11-30 HJ B안).
+              "하루 한 번" 이름표는 뺐다: 이름표가 있으면 두 줄이 서재와 다른 층으로 읽힌다.
+              로그인하면 이름 줄 바로 아래(폰), 비로그인은 둘러볼 곳 다음.
+            */}
+            {user && (
+              <ul aria-label='하루 한 번'>
+                {daily.map((link) => renderLink(link, 'main'))}
+              </ul>
+            )}
+            {/*
+              메뉴 칸으로 가는 길 — 보통은 비로그인 폰만(PC 는 상단 메뉴에 같은 칸), 단독 페이지는 PC·폰 모두.
+              로그인: 폰은 하루 한 번 아래 선 긋고, PC 는 프로필 묶음이 숨어 있어 맨 위로 올린다(md:-order-1).
+            */}
             {main.length > 0 && (
-              <ul className={cn('border-b border-line pb-4', mainPcHidden)}>
+              <ul
+                className={cn(
+                  user
+                    ? 'border-t border-line pt-4 md:-order-1 md:border-b md:border-t-0 md:pb-4 md:pt-0'
+                    : 'border-b border-line pb-4',
+                  mainPcHidden
+                )}
+              >
                 {main.map((link) => renderLink(link, 'main'))}
               </ul>
             )}
-            {/* 하루 한 번 하는 놀이 묶음 — 이름표로 묶음임을 알린다(2026-11-26 HJ C안) */}
-            <div>
-              <p
-                id='toc-daily'
-                className='mb-1 px-3 text-xs font-semibold text-text-subtle'
-              >
-                하루 한 번
-              </p>
-              <ul aria-labelledby='toc-daily'>
+            {!user && (
+              <ul aria-label='하루 한 번'>
                 {daily.map((link) => renderLink(link, 'main'))}
               </ul>
-            </div>
+            )}
             <ul className='border-t border-line pt-4'>
               {sub.map((link) => renderLink(link, 'sub'))}
             </ul>
