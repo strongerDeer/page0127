@@ -94,3 +94,36 @@ export const VisitorWithMaskedBooks: Story = {
     ],
   },
 };
+
+const MANY_COLORS = ['#e8d3b0', '#cfe3f2', '#f2d0d0', '#d6ecd2', '#e4dcf3'];
+
+/** 책이 많은 서재 — 앞의 몇 단(PC 3단·폰 4단)만 그리고 "더 보기"로 펼친다 */
+export const ManyBooksPaginated: Story = {
+  args: {
+    username: 'someone',
+    plateLabel: undefined,
+    paginate: true,
+    books: Array.from({ length: 120 }, (_, i) =>
+      createTestBook({
+        id: `many-${i}`,
+        title: `책 ${i + 1}`,
+        rating: i % 9 === 0 ? 5 : 3,
+        is_public: true,
+        spine_image: null,
+        thickness_mm: 14 + (i % 5) * 6,
+        cover_image: fakeCover(
+          `책 ${i + 1}`,
+          MANY_COLORS[i % 5],
+          MANY_COLORS[(i + 2) % 5]
+        ),
+      })
+    ),
+  },
+  decorators: [
+    (Story) => (
+      <div className='mx-auto max-w-6xl p-5'>
+        <Story />
+      </div>
+    ),
+  ],
+};

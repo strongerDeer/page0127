@@ -102,3 +102,38 @@ export const packShelfRows = (
   if (row.length > 0) rows.push(row);
   return rows;
 };
+
+/**
+ * "더 보기" 한 번에 펼치는 단 수 — 폭에 따라 다르다(HJ 2026-11-30, A안).
+ *
+ * 왜 권수가 아니라 단인가: 40권처럼 권수로 자르면 마지막 단에 책 2권만 덩그러니 남는다.
+ * 단으로 자르면 보이는 책장은 늘 꽉 찬 단으로 끝난다.
+ * 3~4단 ≈ 첫 화면 + 한 화면 반 — 이미지 lazy 로딩이 미리 받는 범위(첫 화면 아래 ~1250px)와 비슷하다.
+ */
+export const SHELF_PAGE_ROWS = { wide: 3, narrow: 4 } as const;
+
+/** 이 폭 미만이면 좁은 화면(폰)으로 본다 — Tailwind `sm` 과 같다 */
+export const NARROW_SHELF_MAX_PX = 640;
+
+/** 폰 책장 폭 어림 — 390px 화면에서 좌우 여백 16px 씩 뺀 값. 실제 폭을 재기 전 첫 그림에만 쓴다 */
+export const NARROW_SHELF_GUESS_PX = 358;
+
+export const shelfPageRows = (containerWidth: number): number =>
+  containerWidth < NARROW_SHELF_MAX_PX
+    ? SHELF_PAGE_ROWS.narrow
+    : SHELF_PAGE_ROWS.wide;
+
+/**
+ * 앞에서부터 `pages` 쪽(쪽마다 shelfPageRows 단)만큼 보일 때 몇 개 항목이 보이는지.
+ * 단 경계에서 자르므로 마지막 단이 반쯤 빈 채로 끝나지 않는다.
+ */
+export const countVisibleShelfItems = (
+  widths: number[],
+  containerWidth: number,
+  pages: number,
+  size: Size = 'normal'
+): number => {
+  const rows = packShelfRows(widths, containerWidth, size);
+  const visibleRows = rows.slice(0, shelfPageRows(containerWidth) * pages);
+  return visibleRows.reduce((sum, row) => sum + row.length, 0);
+};

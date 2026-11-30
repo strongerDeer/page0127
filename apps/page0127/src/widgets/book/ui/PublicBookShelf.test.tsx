@@ -264,3 +264,41 @@ describe('PublicBookShelf 인생책 왕관', () => {
     expect(html).not.toContain('data-crown');
   });
 });
+
+describe('PublicBookShelf — 더 보기(paginate)', () => {
+  // 이미지 책등 100권: 어림 폭 28px → 넓은 화면(1100) 한 단 36권, 폰(358) 한 단 12권
+  const books = Array.from({ length: 100 }, (_, i) =>
+    createTestBook({ id: `p${i}`, title: `책 ${i}`, rating: 3 })
+  );
+  const countItems = (html: string) => (html.match(/<li/g) ?? []).length;
+
+  it('서버 첫 그림은 넓은 화면 3단까지만 그리고 나머지는 더 보기로 남긴다', () => {
+    const html = renderToStaticMarkup(
+      <PublicBookShelf books={books} paginate />
+    );
+    expect(countItems(html)).toBeLessThan(100);
+    expect(html).toContain('더 보기');
+    expect(html).toContain('100권 중');
+  });
+
+  it('폰 어림을 넘는 책에는 폰에서만 숨기는 표시를 단다(첫 그림이 길었다 줄지 않게)', () => {
+    const html = renderToStaticMarkup(
+      <PublicBookShelf books={books} paginate />
+    );
+    expect(html).toContain('narrowHidden');
+  });
+
+  it('paginate 를 안 주면 지금처럼 전부 그린다', () => {
+    const html = renderToStaticMarkup(<PublicBookShelf books={books} />);
+    expect(countItems(html)).toBe(100);
+    expect(html).not.toContain('더 보기');
+  });
+
+  it('한 번에 다 들어가면 더 보기를 그리지 않는다', () => {
+    const html = renderToStaticMarkup(
+      <PublicBookShelf books={books.slice(0, 5)} paginate />
+    );
+    expect(countItems(html)).toBe(5);
+    expect(html).not.toContain('더 보기');
+  });
+});
