@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState } from 'react';
 
+import { pageLabel } from '@repo/quality/pages';
+
 import {
   DESKTOP_REAL_LCP_NOTE,
   METRIC_ORDER,
@@ -12,7 +14,8 @@ import {
 import type { FormFactor, MetricKey, TrendPayload } from '../lib/metrics';
 
 // viewBox 좌표계(가로 넓은 3:1). 실제 표시 폭은 CSS가 100%로 늘린다.
-const CH = { w: 900, h: 300, l: 46, r: 66, t: 16, b: 30 };
+// r: 끝점 라벨 자리 — 한글 이름(예: '내 서재 책 상세')이 잘리지 않을 만큼
+const CH = { w: 900, h: 300, l: 46, r: 100, t: 16, b: 30 };
 
 // 축 눈금을 깔끔한 수로 나눈다(0/1000/2000 식).
 const niceTicks = (min: number, max: number) => {
@@ -225,7 +228,7 @@ const Panel = ({
               fontWeight={600}
               fill={colorOf(pages, e.page)}
             >
-              {e.page}
+              {pageLabel(e.page)}
             </text>
           ))}
           {/* 호버 크로스헤어 */}
@@ -274,7 +277,7 @@ const Panel = ({
                     className='mr-1.5 inline-block h-2 w-2 rounded-full'
                     style={{ background: colorOf(pages, r.page) }}
                   />
-                  {r.page}
+                  {pageLabel(r.page)}
                 </span>
                 <b className='font-medium tabular-nums'>{def.format(r.v)}</b>
               </div>
@@ -369,7 +372,7 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
                 style={{ background: on ? color : '#c3c2b7' }}
               />
               <span className={on ? '' : 'line-through decoration-gray-300'}>
-                {p}
+                {pageLabel(p)}
               </span>
             </button>
           );

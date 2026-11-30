@@ -192,6 +192,13 @@ describe('buildTrendPayload', () => {
     expect(p.mobile.perf[0].values).toEqual([50, 55]);
     expect(p.desktop.perf[0].values).toEqual([70, 75]);
   });
+
+  it('최신 측정이 잰 주소를 페이지별로 담는다(바로가기 링크용)', () => {
+    const p = buildTrendPayload([
+      rec('2026-07-14T00:00:00Z', [{ name: 'home' }], [{ name: 'desk' }]),
+    ]);
+    expect(p.urls).toEqual({ home: '/home', desk: '/desk' });
+  });
 });
 
 describe('buildTrendPayload — 측정을 그만둔 페이지', () => {

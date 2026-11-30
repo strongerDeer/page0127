@@ -155,6 +155,9 @@ export const seriesDelta = (
 export type TrendPayload = {
   weeks: string[]; // x축 라벨, records 순서(오래된→최신)
   pages: string[]; // 표준 페이지 순서(모바일 기준, 없으면 데스크탑)
+  // 페이지 키 → 최신 측정이 실제로 잰 주소(운영 전체 URL). 표의 바로가기 링크에 쓴다.
+  // config 에서 책·사용자를 바꿔도 기록을 따라가므로 링크가 어긋나지 않는다.
+  urls: Record<string, string>;
   mobile: Record<MetricKey, MetricSeries[]>;
   desktop: Record<MetricKey, MetricSeries[]>;
 };
@@ -185,9 +188,18 @@ export const buildTrendPayload = (records: QualityRecord[]): TrendPayload => {
       : buildSeries(records, 'desktop', METRICS.perf)
   ).map((s) => s.page);
 
+  // 데스크탑을 먼저 깔고 모바일로 덮는다 — 둘 다 같은 주소를 재지만 모바일이 기준이다
+  const urls: Record<string, string> = {};
+  if (latest) {
+    for (const ff of ['desktop', 'mobile'] as const) {
+      for (const p of pagesOf(latest, ff)) if (p.url) urls[p.name] = p.url;
+    }
+  }
+
   return {
     weeks: records.map((r) => weekLabel(r.timestamp)),
     pages,
+    urls,
     mobile,
     desktop: byFf('desktop'),
   };
@@ -197,4 +209,3 @@ export const buildTrendPayload = (records: QualityRecord[]): TrendPayload => {
 // 랩 LCP와 실제 값이 거의 같으므로, 빈 칸이 '측정 실패'로 읽히지 않게 이유를 적는다.
 export const DESKTOP_REAL_LCP_NOTE =
   '데스크탑은 랩 LCP로 충분해 따로 재지 않아요. LCP(랩) 탭을 보세요.';
-

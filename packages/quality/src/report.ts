@@ -1,4 +1,5 @@
 import type { Analysis } from './analyze.ts';
+import { PAGE_LABELS } from './pages.ts';
 
 // 측정 결과를 사람이 읽을 해석으로 바꾼다 — Claude API(Messages)를 직접 부른다.
 //
@@ -34,6 +35,11 @@ const buildPrompt = (a: Analysis): string =>
 규칙: \`##\`·\`#\` 제목 금지(불릿/굵은 라벨만). 표·인사말 금지. 굵은 라벨(\`**핵심:**\`·\`**주요 발견**\`·\`**다음 주 우선순위**\`)의 글자를 바꾸지 마라 — 어드민 화면이 이 라벨로 글을 구역별로 나눠 보여 준다. 우선순위 각 항목은 "20자 안팎의 짧은 제목: 무엇을 왜 하는지 설명" 형식으로 쓴다(제목이 카드 제목이 된다). 핵심은 한 문장, 80자 안팎.
 
 쉬운 말(가장 중요): JSON 필드명을 본문에 그대로 쓰지 마라 — \`regressions\`·\`sameDeployment\`·\`scriptKb\`·\`hreflangValid\`·\`weight\` 같은 원어 표기 금지. 우리말로 풀어 써라: 회귀→"지난주보다 나빠진 항목", weight/imageKb→"이미지 전송량", scriptKb→"JS 전송량", bundle→"첫 로드 JS", sameDeployment→"같은 배포본 재측정", hreflang→"다국어 검색 태그(hreflang)". 전문 지표는 처음 나올 때 한 번만 괄호로 짧게 풀어라 — 예: "LCP(주요 콘텐츠가 뜨는 시간)", "TTFB(서버 첫 응답 시간)". 수치는 사람 단위로 반올림해라(1444ms→약 1.4초, 835KB는 그대로). 백틱 코드 표기는 실제 파일·코드 이름에만 쓴다.
+
+페이지 이름(중요): 본문에서 페이지를 가리킬 때는 \`name\` 키(home·library 등)를 쓰지 말고 아래 이름을 그대로 써라 — 어드민 표가 같은 이름을 쓴다. 특히 library는 "서재"가 아니라 "전체 도서"이고, 내 서재는 profile이다. 표에 없는 키는 키를 그대로 쓴다.
+${Object.entries(PAGE_LABELS)
+  .map(([key, label]) => `- ${key} → ${label}`)
+  .join('\n')}
 
 측정 해석 주의(중요): \`lcp\`·\`si\`는 느린4G 랩 측정이라 표본마다 크게 출렁인다(각 페이지 \`lcpSpreadMs\`가 그 흔들림 폭이고, \`cwv\`는 \`samples\`회 중앙값이다). 따라서 LCP/SI 한 주 변동은 회귀로 단정하지 말고, \`regressions\`에 실제로 잡힌 항목만 회귀로 다뤄라. 추세·개선/악화 판단은 노이즈가 적은 \`weight\`(전송 바이트, 특히 \`imageKb\`)·\`bundle\`·\`cls\`를 1순위로 삼아라.
 
