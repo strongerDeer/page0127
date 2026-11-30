@@ -74,9 +74,17 @@ const siteDescription =
 
   metadata 가 아니라 viewport 로 나가는 이유: Next.js 14부터 themeColor·colorScheme·
   viewport 는 metadata 에서 분리됐다. metadata 에 두면 빌드 경고가 뜬다.
+
+  viewportFit: 'cover' (2026-11-30 HJ A안):
+  아이폰 Safari 는 기본으로 상태바 영역을 페이지 밖으로 두어, 그 안에선
+  env(safe-area-inset-*) 가 늘 0 이다. 그래서 폰 ☰ 목차를 열면 흰 판이 상태바 아래에서
+  잘리고 상태바는 덮개 회색이 됐다. cover 로 "상태바 뒤까지 그려도 된다"고 알려야
+  목차 판(TocMenu 의 pt-[env(safe-area-inset-top)])이 상태바까지 올라가 이어진다.
+  홈 화면 앱(standalone)은 statusBarStyle 'default' 라 콘텐츠가 상태바 밑으로 들어가지 않는다.
 */
 export const viewport: Viewport = {
   themeColor: '#1e69cb',
+  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
