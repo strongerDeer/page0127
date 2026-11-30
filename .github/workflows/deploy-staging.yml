@@ -13,14 +13,13 @@ name: "1. 스테이징 배포"
 # Functions Storage 한도(10GB)를 넘었다. 확인 없이 바로 운영에 나가는 것도 문제였다.
 #
 # 실행: GitHub → Actions → "1. 스테이징 배포" → Run workflow
-# 자동: 매일 23:00 KST. main 이 staging 과 같으면(새로 머지된 게 없으면) 아무것도 안 한다.
-#   GitHub 의 예약 실행은 붐비면 몇 분~수십 분 늦을 수 있다.
-#   운영 배포(2번)는 자동으로 하지 않는다 — staging 을 보고 사람이 누른다.
+# 수동으로만 돈다(2026-11-30~). main 이 staging 과 같으면(새로 머지된 게 없으면) 아무것도 안 한다.
+#   예전엔 매일 23:00 KST 예약 실행(schedule)도 있었지만, GitHub 예약 실행은 제때를 보장하지 않아
+#   2026-11-29 23:00 몫이 다음 날 06:37 에야 돌았다. 언제 staging 이 바뀌는지 사람이 정하도록 뺐다.
+#   운영 배포(2번)도 자동으로 하지 않는다 — staging 을 보고 사람이 누른다.
 
 on:
   workflow_dispatch: {}
-  schedule:
-    - cron: "0 14 * * *" # 23:00 KST (UTC 14:00)
 
 permissions:
   contents: write

@@ -47,3 +47,19 @@ updates:
         update-types:
           - minor
           - patch
+
+  # GitHub Actions 도 매주 올린다. chromaui/action 처럼 커밋 SHA 로 고정한 Action 은
+  # 사람이 손으로 올리지 않으면 영영 옛 버전에 머문다 — dependabot 이 SHA·버전 주석을 같이 바꿔 준다.
+  # (2026-11-30 React2STEAL·wfx-loot 계기로 SHA 고정 도입)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "00:30"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns:
+          - "*"
