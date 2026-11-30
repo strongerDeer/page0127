@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
@@ -52,14 +51,6 @@ export const StandaloneShell = async ({
           className='flex min-w-0 items-center gap-2.5 text-text-strong'
           aria-label='page0127. 홈으로'
         >
-          <Image
-            src='/brand/app-icon-96.webp'
-            alt=''
-            width={28}
-            height={28}
-            unoptimized
-            className='size-7'
-          />
           <span className='text-lg font-bold text-primary'>page0127.</span>
           <span aria-hidden className='h-4 w-px bg-line-soft' />
           <span className='truncate text-base font-bold'>{title}</span>
