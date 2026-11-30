@@ -1,6 +1,12 @@
 'use client';
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -136,11 +142,22 @@ export const PublicBookShelf = ({
   // 배열 주소가 아니라 책 id 들로 비교한다 — 부모가 같은 목록을 새 배열로 다시 만들어도 펼친 채로 둔다
   const booksKey = books.map((book) => book.id).join(',');
   const [expanded, setExpanded] = useState(false);
+  // 키보드로 "모두 보기"를 눌렀을 때 새로 나타난 첫 책의 순번 — 버튼이 사라져도 초점이 갈 곳을 잃지 않게
+  const focusIndexRef = useRef<number | null>(null);
   const [pagedKey, setPagedKey] = useState(booksKey);
   if (pagedKey !== booksKey) {
     setPagedKey(booksKey);
     setExpanded(false);
   }
+
+  // 펼친 뒤 그 책으로 초점을 옮긴다. DOM 에 그려진 다음이어야 하므로 effect 에서 한다
+  useEffect(() => {
+    const index = focusIndexRef.current;
+    if (!expanded || index === null) return;
+    focusIndexRef.current = null;
+    const item = shelfRef.current?.querySelectorAll(':scope > ul > li')[index];
+    item?.querySelector<HTMLElement>('a, [tabindex="0"]')?.focus();
+  }, [expanded]);
 
   // 단 나누기는 책장 폭에 달렸다 — 창 크기가 바뀌면 다시 나눈다
   useLayoutEffect(() => {
@@ -509,7 +526,12 @@ export const PublicBookShelf = ({
           <button
             type='button'
             className={`${styles.moreButton} border-line bg-card text-text-strong hover:bg-sunken`}
-            onClick={() => setExpanded(true)}
+            onClick={(event) => {
+              // detail 0 = 키보드(Enter·Space)로 누름. 마우스·터치로 누르면 초점을 옮기지 않는다 —
+              // 옮기면 그 책의 말풍선이 저절로 떠서 오히려 어색하다
+              if (event.detail === 0) focusIndexRef.current = visibleCount;
+              setExpanded(true);
+            }}
           >
             나머지{' '}
             <MeasuredNumber
