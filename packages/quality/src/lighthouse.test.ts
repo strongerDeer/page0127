@@ -5,6 +5,8 @@ import {
   extractEnvironment,
   extractLostAudits,
   extractRealVitals,
+  LIGHTHOUSE_UA_TOKEN,
+  lighthouseUserAgent,
   median,
   mergeLostAudits,
   summarizeAuditItem,
@@ -183,5 +185,28 @@ describe('mergeLostAudits', () => {
 describe('summarizeAuditItem', () => {
   it('아는 칸이 없으면 JSON 앞부분을 쓴다', () => {
     expect(summarizeAuditItem({ foo: 1 })).toBe('{"foo":1}');
+  });
+});
+
+describe('lighthouseUserAgent', () => {
+  // 앱 next.config 의 htmlLimitedBots 에 있는 이름 — 이게 있어야 meta 가 <head> 에 실린다
+  const htmlLimitedBots = /Chrome-Lighthouse/i;
+
+  it('모바일·데스크탑 UA 모두 Chrome-Lighthouse 로 끝나 봇 목록에 걸린다', () => {
+    for (const ff of ['mobile', 'desktop'] as const) {
+      const ua = lighthouseUserAgent(ff);
+      expect(ua.endsWith(LIGHTHOUSE_UA_TOKEN)).toBe(true);
+      expect(htmlLimitedBots.test(ua)).toBe(true);
+    }
+  });
+
+  it('폼팩터에 맞는 기기 UA 를 쓴다', () => {
+    expect(lighthouseUserAgent('mobile')).toContain('Mobile');
+    expect(lighthouseUserAgent('desktop')).not.toContain('Mobile');
+  });
+
+  it('이름을 두 번 붙이지 않는다', () => {
+    const ua = lighthouseUserAgent('mobile');
+    expect(ua.split(LIGHTHOUSE_UA_TOKEN)).toHaveLength(2);
   });
 });
