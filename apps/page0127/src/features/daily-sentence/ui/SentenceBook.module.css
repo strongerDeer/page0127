@@ -27,8 +27,12 @@
   --carrot: #ec6f14;
   --serif: "AppleMyungjo", "Noto Serif KR", "Nanum Myeongjo", "Batang", serif;
 
-  /* 종이 결 — SentenceBook 가 캔버스 노이즈로 덮어쓴다. 그 전·실패 시엔 결 없이 */
-  --grain: none;
+  /*
+   * 종이 결 — 160px 노이즈 한 장(8KB)을 CSS 가 처음부터 불러온다(2026-11-30).
+   * 예전엔 하이드레이션 뒤 useEffect 가 캔버스로 만들어 넣었는데, 배경 그림도 LCP 후보라
+   * "표지 크기 그림이 하이드레이션 시점(느린 폰 4~5초)에 나타남"으로 잡혀 LCP 가 5.8초로 밀렸다.
+   */
+  --grain: url("/sentence/grain.webp");
 
   container: sentence-book / inline-size;
   position: relative;
@@ -69,7 +73,7 @@
   --desk-h: min(760px, calc(100svh - 2rem));
 }
 
-/* 종이 결 — 캔버스 노이즈 한 장(SentenceBook 가 --grain 으로 넣는다) */
+/* 종이 결 — 노이즈 한 장(.root 의 --grain) */
 .desk::after {
   content: "";
   position: absolute;
