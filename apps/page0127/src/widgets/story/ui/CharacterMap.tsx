@@ -6,7 +6,7 @@ import Image from 'next/image';
 
 import { Maximize2, Minus, Plus, X } from 'lucide-react';
 
-import type { StoryImage } from '@/entities/story';
+import { mapCardAlt, type StoryImage } from '@/entities/story';
 
 type CharacterMapProps = {
   full: StoryImage;
@@ -75,7 +75,12 @@ export const CharacterMap = ({ full, cards }: CharacterMapProps) => {
                 src={card.src}
                 width={card.width}
                 height={card.height}
-                alt={card.alt}
+                alt={mapCardAlt({
+                  card,
+                  index,
+                  total: cards.length,
+                  fullAlt: full.alt,
+                })}
                 sizes='100vw'
                 className='h-auto w-full rounded-xl border border-line'
                 unoptimized

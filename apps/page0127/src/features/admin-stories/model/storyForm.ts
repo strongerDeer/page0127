@@ -242,8 +242,10 @@ export const validateStoryInput = (
   if (input.mapCards.length > MAX_CARDS)
     return { ok: false, message: `카드는 ${MAX_CARDS}장까지 올릴 수 있어요.` };
   const mapCards: StoryImage[] = [];
-  for (const [index, card] of input.mapCards.entries()) {
-    const checked = sanitizeImage(card, supabaseUrl, `${altBase} ${index + 1}`);
+  for (const card of input.mapCards) {
+    // 카드 alt 는 비워 둘 수 있다 — 공개 페이지가 그릴 때 "전체 그림 설명 (n/N)"으로 채운다
+    // (mapCardAlt). 저장할 때 번호를 박아 두면 카드 순서가 바뀔 때 어긋난다.
+    const checked = sanitizeImage(card, supabaseUrl, '');
     if (!checked.ok) return checked;
     mapCards.push(checked.value);
   }
