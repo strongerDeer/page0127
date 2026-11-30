@@ -1,4 +1,5 @@
 export type { MyRecordChart } from './model/chartBlock';
+export { mapCardAlt, ownCardAlt } from './model/mapCardAlt';
 export { hasMapMarker, MAP_MARKER } from './model/mapMarker';
 export {
   absoluteImageUrl,

@@ -11,6 +11,8 @@ import { ExternalLink, ImagePlus, Trash2, X } from 'lucide-react';
 import {
   DEFAULT_COVER_POSITION,
   MAP_MARKER,
+  mapCardAlt,
+  ownCardAlt,
   StoryMarkdown,
   storyPath,
 } from '@/entities/story';
@@ -182,15 +184,11 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
         );
         setMapImage(image);
       } else {
-        const start = mapCards.length;
+        // alt 는 빈칸으로 올린다 — 비어 있으면 공개 페이지가 "전체 그림 설명 (n/N)"으로 채운다.
+        // 예전엔 여기서 번호를 붙여 저장했는데, 카드를 빼고 다시 올리면 번호가 겹쳤다(4,4,3,4).
         const uploaded: StoryImage[] = [];
-        for (const [index, file] of [...files].entries()) {
-          uploaded.push(
-            await uploadStoryImageFile(
-              file,
-              bookTitle ? `${bookTitle} 인물관계도 ${start + index + 1}` : ''
-            )
-          );
+        for (const file of [...files]) {
+          uploaded.push(await uploadStoryImageFile(file, ''));
         }
         setMapCards((cards) => [...cards, ...uploaded]);
       }
@@ -647,33 +645,63 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
               4:5 카드 그대로 OK).
             </p>
             {mapCards.length > 0 && (
-              <ul className='flex flex-wrap gap-2'>
+              <ul className='flex flex-col gap-3'>
                 {mapCards.map((card, index) => (
-                  <li key={card.src} className='relative'>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={card.src}
-                      alt=''
-                      className='h-28 rounded border border-line'
-                    />
-                    <span className='absolute top-1 left-1 rounded bg-background/90 px-1 text-xs'>
-                      {index + 1}
-                    </span>
-                    <button
-                      type='button'
-                      aria-label={`${index + 1}번 카드 빼기`}
-                      onClick={() =>
-                        setMapCards((cards) =>
-                          cards.filter((_, i) => i !== index)
-                        )
-                      }
-                      className='absolute top-1 right-1 grid size-6 place-items-center rounded bg-background/90'
-                    >
-                      <X className='size-3.5' aria-hidden />
-                    </button>
+                  <li key={card.src} className='flex items-start gap-3'>
+                    <div className='relative shrink-0'>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={card.src}
+                        alt=''
+                        className='h-28 rounded border border-line'
+                      />
+                      <span className='absolute top-1 left-1 rounded bg-background/90 px-1 text-xs'>
+                        {index + 1}
+                      </span>
+                      <button
+                        type='button'
+                        aria-label={`${index + 1}번 카드 빼기`}
+                        onClick={() =>
+                          setMapCards((cards) =>
+                            cards.filter((_, i) => i !== index)
+                          )
+                        }
+                        className='absolute top-1 right-1 grid size-6 place-items-center rounded bg-background/90'
+                      >
+                        <X className='size-3.5' aria-hidden />
+                      </button>
+                    </div>
+                    <label className={`${LABEL} min-w-0 flex-1`}>
+                      {index + 1}번 카드 그림 설명(선택)
+                      <input
+                        value={ownCardAlt(card.alt)}
+                        onChange={(e) =>
+                          setMapCards((cards) =>
+                            cards.map((c, i) =>
+                              i === index ? { ...c, alt: e.target.value } : c
+                            )
+                          )
+                        }
+                        // 비워 두면 공개 페이지에 이렇게 나간다
+                        placeholder={mapCardAlt({
+                          card: { ...card, alt: '' },
+                          index,
+                          total: mapCards.length,
+                          fullAlt: mapImage.alt,
+                        })}
+                        className={INPUT}
+                      />
+                    </label>
                   </li>
                 ))}
               </ul>
+            )}
+            {mapCards.length > 0 && (
+              <p className={HINT}>
+                비워 두면 전체 그림 설명 뒤에 (순서/전체)를 붙여 내보내요.
+                카드마다 다른 사람이 나오면 그 이름을 적어 주면 이미지 검색에 더
+                좋아요.
+              </p>
             )}
           </div>
         )}

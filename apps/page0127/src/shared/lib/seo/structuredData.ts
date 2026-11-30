@@ -7,6 +7,8 @@
  * - WebSite 스키마는 검색 결과에 "사이트 이름"을 어떻게 보여줄지 판단하는 근거가 된다.
  */
 
+import { parseBookCredits, toPersons } from './bookCredits';
+
 type WebSiteJsonLdInput = {
   name: string;
   url: string;
@@ -106,6 +108,17 @@ export const buildFaqPageJsonLd = (items: readonly FaqItem[]) => ({
   })),
 });
 
+/**
+ * 저자 칸 원문 → Book 의 author·translator. "김금희 (지은이)" 를 사람 이름 "김금희" 로.
+ * 비어 있는 필드는 넣지 않는다(빈 author 를 넣으면 리치 결과 검사가 경고한다).
+ */
+const bookCreditFields = (raw: string | null) => {
+  const { authors, translators } = parseBookCredits(raw);
+  const author = toPersons(authors);
+  const translator = toPersons(translators);
+  return { ...(author && { author }), ...(translator && { translator }) };
+};
+
 type StoryArticleJsonLdInput = {
   title: string;
   description: string;
@@ -154,7 +167,7 @@ export const buildStoryArticleJsonLd = ({
     about: {
       '@type': 'Book',
       name: book.title,
-      author: { '@type': 'Person', name: book.author },
+      ...bookCreditFields(book.author),
       url: book.url,
     },
   }),
@@ -192,7 +205,7 @@ export const buildBookJsonLd = ({
   '@context': 'https://schema.org',
   '@type': 'Book',
   name: title,
-  ...(author && { author: { '@type': 'Person', name: author } }),
+  ...bookCreditFields(author),
   isbn,
   ...(publisher && { publisher: { '@type': 'Organization', name: publisher } }),
   ...(pubDate && { datePublished: pubDate }),

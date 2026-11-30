@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { BookCover } from '@repo/ui';
 import { Star } from 'lucide-react';
 
+import { objectParticle } from '@/shared/lib/hangul';
+
 import { RATING_MAX, toCoverSource } from '@/entities/book';
 
 import type { getStoryBook } from '../api/getStoryBook';
@@ -35,14 +37,16 @@ export const StoryBookCard = ({
   const href = `/books/info/${bookId}`;
 
   if (variant === 'end') {
+    // 받침 따라 을/를. 제목이 영문·숫자로 끝나 고를 수 없으면 "이 책을"로 (HJ 2026-11-30 A안)
+    const particle = objectParticle(bookTitle);
     return (
       <aside className='rounded-2xl border border-line bg-muted p-5'>
         <p className='font-semibold text-text-strong'>
           이 책, 내 서재에도 있나요?
         </p>
         <p className='mt-1 text-sm text-text-subtle'>
-          『{bookTitle}』을 읽은 리더들과 별점을 책 정보 페이지에서 볼 수
-          있어요.
+          {particle ? `『${bookTitle}』${particle}` : '이 책을'} 읽은 리더들과
+          별점을 책 정보 페이지에서 볼 수 있어요.
         </p>
         <Link
           href={href}
