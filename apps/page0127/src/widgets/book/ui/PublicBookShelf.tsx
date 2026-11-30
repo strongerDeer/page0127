@@ -1,6 +1,12 @@
 'use client';
 
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -76,7 +82,8 @@ type PublicBookShelfProps = {
    */
   groupBy?: (book: Book) => string;
   /**
-   * 처음엔 앞의 몇 단만 그리고 "더 보기"로 펼친다(PC 3단·폰 4단씩, HJ 2026-11-30).
+   * 처음엔 앞의 몇 단(PC 3단·폰 4단)만 그리고, "모두 보기"를 누르면 나머지를 한 번에 펼친다
+   * (HJ 2026-11-30 — 3~4단씩 나눠 펼치면 "나머지 100권"이라 써 놓고 몇 권만 늘어 어색했다).
    *
    * 왜: 서재는 책이 늘기만 한다. 전부 그리면 DOM·hydration 이 책 수에 비례해 늘고,
    * 정면 표지가 lazy 범위 안에 몰리면 이미지도 크게 는다(방문자 전체 보기 1.1MB).
@@ -130,16 +137,27 @@ export const PublicBookShelf = ({
   const [shelfWidth, setShelfWidth] = useState(DEFAULT_SHELF_WIDTH);
   // 실제 폭을 재기 전(서버 렌더·첫 그림)인지 — 그동안은 PC·폰 두 폭을 어림해 CSS 로 나눠 감춘다
   const [measured, setMeasured] = useState(false);
-  // "더 보기"를 누른 횟수 + 1. 목록이 바뀌면(필터·탭) 처음 쪽으로 돌아간다 —
+  // "모두 보기"를 눌렀는지. 목록이 바뀌면(필터·탭) 다시 접는다 —
   // effect 대신 렌더 중에 이전 값과 비교하는 React 권장 패턴(렌더 한 번 덜 함)
   // 배열 주소가 아니라 책 id 들로 비교한다 — 부모가 같은 목록을 새 배열로 다시 만들어도 펼친 채로 둔다
   const booksKey = books.map((book) => book.id).join(',');
-  const [pages, setPages] = useState(1);
+  const [expanded, setExpanded] = useState(false);
+  // 키보드로 "모두 보기"를 눌렀을 때 새로 나타난 첫 책의 순번 — 버튼이 사라져도 초점이 갈 곳을 잃지 않게
+  const focusIndexRef = useRef<number | null>(null);
   const [pagedKey, setPagedKey] = useState(booksKey);
   if (pagedKey !== booksKey) {
     setPagedKey(booksKey);
-    setPages(1);
+    setExpanded(false);
   }
+
+  // 펼친 뒤 그 책으로 초점을 옮긴다. DOM 에 그려진 다음이어야 하므로 effect 에서 한다
+  useEffect(() => {
+    const index = focusIndexRef.current;
+    if (!expanded || index === null) return;
+    focusIndexRef.current = null;
+    const item = shelfRef.current?.querySelectorAll(':scope > ul > li')[index];
+    item?.querySelector<HTMLElement>('a, [tabindex="0"]')?.focus();
+  }, [expanded]);
 
   // 단 나누기는 책장 폭에 달렸다 — 창 크기가 바뀌면 다시 나눈다
   useLayoutEffect(() => {
@@ -443,15 +461,16 @@ export const PublicBookShelf = ({
     ({ book, bookend }) =>
       estimateShelfItemWidth(book, size) + (bookend ? BOOKEND_PX : 0)
   );
-  const canPaginate = paginate && !shouldVirtualize;
+  // 펼친 뒤엔 나누지 않는다 — 데이터는 이미 다 있고 그림은 lazy 라, 나눠 펼쳐도 아끼는 게 거의 없다
+  const canPaginate = paginate && !shouldVirtualize && !expanded;
   // 재기 전: 넓은 화면 어림으로 그리고, 폰 어림을 넘는 책은 CSS(폰에서만 숨김)로 감춘다.
   // 서버는 화면 폭을 모르니 이렇게 해야 폰에서 첫 그림이 길었다 줄어드는 일이 없다.
   const visibleCount = canPaginate
-    ? countVisibleShelfItems(itemWidths, shelfWidth, pages, size)
+    ? countVisibleShelfItems(itemWidths, shelfWidth, 1, size)
     : shelfItems.length;
   const narrowCount =
     canPaginate && !measured
-      ? countVisibleShelfItems(itemWidths, NARROW_SHELF_GUESS_PX, pages, size)
+      ? countVisibleShelfItems(itemWidths, NARROW_SHELF_GUESS_PX, 1, size)
       : visibleCount;
   const hiddenCount = shelfItems.length - visibleCount;
   const narrowHiddenCount = shelfItems.length - narrowCount;
@@ -507,7 +526,12 @@ export const PublicBookShelf = ({
           <button
             type='button'
             className={`${styles.moreButton} border-line bg-card text-text-strong hover:bg-sunken`}
-            onClick={() => setPages((p) => p + 1)}
+            onClick={(event) => {
+              // detail 0 = 키보드(Enter·Space)로 누름. 마우스·터치로 누르면 초점을 옮기지 않는다 —
+              // 옮기면 그 책의 말풍선이 저절로 떠서 오히려 어색하다
+              if (event.detail === 0) focusIndexRef.current = visibleCount;
+              setExpanded(true);
+            }}
           >
             나머지{' '}
             <MeasuredNumber
@@ -515,7 +539,7 @@ export const PublicBookShelf = ({
               wide={hiddenCount}
               narrow={narrowHiddenCount}
             />
-            권 더 보기
+            권 모두 보기
             <ChevronDown aria-hidden='true' className='size-4' />
           </button>
           <span className={`${styles.moreCount} text-text-subtle`}>
