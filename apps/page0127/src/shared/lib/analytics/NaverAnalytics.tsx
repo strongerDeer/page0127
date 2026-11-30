@@ -18,7 +18,8 @@ import { NaverPageviewTracker } from './NaverPageviewTracker';
  * 열려 있어야 한다. wcslog.js 가 덧붙이는 광고 식별 동기화 스크립트
  * (ssl.pstatic.net/melona/…/synchronizer.js, 약 46KB + 숨은 iframe)는 일부러 열지 않는다.
  * 방문 집계에는 필요 없고, "광고용 쿠키를 쓰지 않는다"는 처리방침과도 맞지 않아서다.
- * 그래서 콘솔에 CSP 차단 한 줄이 찍히는 건 의도된 것이다.
+ * 막힌 채로 붙으면 콘솔에 CSP 차단이 찍혀서, 아예 붙지 않게 blockNaverAdSync(naverWcs.ts)로
+ * wcslog.js 실행 동안만 걸러 낸다(2026-11-30).
  */
 export const NaverAnalytics = () => {
   const waId = process.env.NEXT_PUBLIC_NAVER_WA_ID;
