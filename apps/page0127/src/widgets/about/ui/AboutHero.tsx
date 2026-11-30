@@ -140,7 +140,7 @@ export const AboutHero = ({
                 >
                   {customBelt.beltArt && (
                     // 띠지 배경 그림 — 높이 꽉 차게·오른쪽 붙임, 왼쪽 끝은 띠지 색으로 흐린다.
-                    // 장식이라 alt 는 비운다(문구가 링크 이름). 이미 600px WEBP 라 변환 없이 쓴다
+                    // 장식이라 alt 는 비운다(문구가 링크 이름). 업로드 때 항상 600px WEBP 로 줄여(SlideCard skipBelowBytes: 0) 변환 없이 쓴다
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={customBelt.beltArt}

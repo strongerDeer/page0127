@@ -60,4 +60,12 @@ describe('shouldSkipResize', () => {
     );
     expect(shouldSkipResize(makeFile('image/png', 1024 * 1024))).toBe(false);
   });
+
+  it('기준을 0 으로 주면 작은 PNG 도 줄인다(띠지 그림처럼 변환 없이 그리는 곳)', () => {
+    expect(shouldSkipResize(makeFile('image/png', 250 * 1024), 0)).toBe(false);
+  });
+
+  it('기준을 0 으로 줘도 GIF 는 건너뛴다', () => {
+    expect(shouldSkipResize(makeFile('image/gif', 250 * 1024), 0)).toBe(true);
+  });
 });

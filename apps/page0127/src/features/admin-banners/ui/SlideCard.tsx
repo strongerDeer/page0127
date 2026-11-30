@@ -140,6 +140,9 @@ export const SlideCard = ({
       const resized = await resizeAvatarFile(file, {
         maxEdge: ART_MAX_EDGE,
         name: 'art.webp',
+        // 홈이 이 그림을 변환 없이 그대로 그린다 → 작아 보여도 항상 600px WEBP 로 바꾼다.
+        // (300KB 기준에 걸려 680px PNG 250KB 가 그대로 올라간 일이 있었다, 2026-11-30)
+        skipBelowBytes: 0,
       });
       const body = new FormData();
       body.set('file', resized);
