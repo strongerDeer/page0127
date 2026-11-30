@@ -54,12 +54,16 @@ const nextConfig: NextConfig = {
   // React Compiler 자동 메모이제이션 (Next.js 16부터 stable)
   reactCompiler: true,
   // 프로덕션 빌드에서 console.* 호출을 제거한다. F12를 연 사용자에게 개발용
-  // 디버그 로그(console.log/info/debug/warn)가 보이지 않게 한다.
-  // 단, console.error는 남겨 실제 에러가 Sentry로 수집되도록 유지한다.
+  // 디버그 로그(console.log/info/debug)가 보이지 않게 한다.
+  // console.error는 남겨 실제 에러가 Sentry로 수집되도록 유지한다.
+  // console.warn도 남긴다 — 알림은 울리지 않지만 Vercel 로그에는 남아야 하는
+  // "실패했지만 넘어간" 기록이다. 예: Supabase 타임아웃 재시도(timeout.ts)가
+  // 운영에서 몇 번 일어났는지. 예전엔 warn까지 지워져 재시도 효과를 볼 수 없었다
+  // (2026-11-30 서재 db-timeout 조사에서 발견).
   // (dev 모드에는 영향 없음 — 개발 중엔 로그가 그대로 보인다.)
   compiler: {
     removeConsole: {
-      exclude: ['error'],
+      exclude: ['error', 'warn'],
     },
   },
   // 모노레포 패키지의 CSS/JS 파일을 트랜스파일하도록 설정
