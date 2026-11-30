@@ -41,16 +41,22 @@ export const TypingRankStrip = ({ rows }: { rows: TypingRankRow[] }) => {
               key={i}
               className='flex min-w-0 flex-col items-start gap-0.5 sm:flex-row sm:items-baseline sm:gap-2'
             >
-              <span className='flex min-w-0 items-baseline gap-1.5 text-sm'>
-                <span className='font-bold tabular-nums text-primary'>
+              {/* max-w-full: li 가 items-start 라 이 줄이 칸 너비를 넘어 커지지 않게 막아야 truncate 가 걸린다.
+                  "(나)"는 따로 떼어 이름만 줄인다 → "stronger_… (나)" (HJ 2026-11-30) */}
+              <span className='flex min-w-0 max-w-full items-baseline gap-1.5 text-sm'>
+                <span className='shrink-0 font-bold tabular-nums text-primary'>
                   {rank}
                 </span>
                 <span
                   className={`truncate ${row.isMe ? 'font-bold text-text-strong' : 'text-text-body'}`}
                 >
                   {row.nickname}
-                  {row.isMe && ' (나)'}
                 </span>
+                {row.isMe && (
+                  <span className='-ml-1 shrink-0 font-bold text-text-strong'>
+                    (나)
+                  </span>
+                )}
               </span>
               <span className='text-sm font-bold tabular-nums text-text-strong'>
                 {row.value}타
