@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
+import { isIosDevice } from '../lib/iosDevice';
 import { ShareButton } from './ShareButton';
 
 import type { ShareLocation } from '@/shared/lib/analytics/trackEvent';
@@ -117,7 +118,8 @@ type ImageState =
  *   · PC·맥: a[download] 로 다운로드 폴더에 저장. 맥에서 공유 시트를 쓰면 저장할 길이 없었다(2026-11-28 HJ).
  *   · 폰: iOS 사파리는 a[download] 를 "파일 받기"로만 처리해 사진첩에 들어가지 않는다(2026-11-29 HJ).
  *     웹이 사진첩에 바로 쓰는 API는 없어서, 공유 시트(navigator.share)의 "이미지 저장"으로 보낸다.
- *   그래서 터치 기기 + 파일 공유 가능일 때만 공유 시트, 나머지는 다운로드(기능 감지 → 점진적 개선).
+ *   · 안드로이드: 다운로드가 갤러리에 바로 보이고 공유 시트엔 저장 항목이 없는 경우가 많아 다운로드(2026-11-30).
+ *   그래서 iOS + 파일 공유 가능일 때만 공유 시트, 나머지는 다운로드.
  * - 공유 시트엔 **파일만** 넣는다. title·text·url 을 같이 넣으면 앱에 따라 글이 따로 붙어 두 개로 들어간다.
  * - 이미지는 **시트가 열릴 때 미리 받는다.** 미리보기도 보여 주고, 누르면 기다림 없이 바로 저장된다.
  *   iOS 는 navigator.share 를 "누른 직후"에만 허락한다(transient activation).
@@ -176,12 +178,12 @@ export const ShareSheetButton = ({
   }, [open, imagePath, fileName]);
 
   /**
-   * 폰(터치 기기)이고 파일 공유를 지원하면 true.
-   * pointer: coarse 로 터치 기기만 고른다 — 맥 사파리도 canShare({ files }) 가 true 라서 기능 감지만으론 못 거른다.
+   * 아이폰·아이패드이고 파일 공유를 지원하면 true.
+   * 맥 사파리도 canShare({ files }) 가 true 라 기능 감지만으론 못 거르고, 안드로이드는 다운로드가 낫다(isIosDevice).
    */
   const shouldShareFile = (file: File) =>
     typeof window !== 'undefined' &&
-    window.matchMedia('(pointer: coarse)').matches &&
+    isIosDevice(navigator.userAgent, navigator.maxTouchPoints) &&
     typeof navigator.canShare === 'function' &&
     navigator.canShare({ files: [file] });
 
@@ -208,7 +210,7 @@ export const ShareSheetButton = ({
     }
   };
 
-  /** 이미지 저장 버튼 — 폰은 공유 시트("이미지 저장" → 사진첩), 그 밖은 다운로드 */
+  /** 이미지 저장 버튼 — 아이폰·아이패드는 공유 시트("이미지 저장" → 사진첩), 그 밖(맥·PC·안드로이드)은 다운로드 */
   const saveImage = () => {
     if (image.status !== 'ready') return;
     const { file, url } = image;
@@ -291,7 +293,10 @@ export const ShareSheetButton = ({
               <p className='break-keep px-4 text-center text-sm text-text-subtle'>
                 이미지를 만들지 못했어요.
                 <br />
-                링크로는 공유할 수 있어요.
+                {/* 링크 버튼이 없는 시트(간직한 문장·연말 응원)에서는 링크를 권하지 않는다 */}
+                {path
+                  ? '링크로는 공유할 수 있어요.'
+                  : '잠시 뒤 다시 열어 주세요.'}
               </p>
             ) : (
               <ImageLoading messages={loadingMessages} />
