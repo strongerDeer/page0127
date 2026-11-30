@@ -10,6 +10,7 @@ import { ExternalLink, ImagePlus, Trash2, X } from 'lucide-react';
 
 import {
   DEFAULT_COVER_POSITION,
+  MAP_MARKER,
   StoryMarkdown,
   storyPath,
 } from '@/entities/story';
@@ -52,6 +53,34 @@ const MyRecordPreview = () => (
   <div className='mt-2 rounded-2xl border border-dashed border-line p-5 text-sm text-text-subtle'>
     내 기록 칸 — 공개 페이지에서는 로그인한 사람의 올해 완독 수가, 로그인 안 한
     사람에게는 &quot;내 서재 만들기&quot; 버튼이 보여요.
+  </div>
+);
+
+/**
+ * 어드민 미리보기의 인물관계도 자리 — 본문 [[인물관계도]] 줄이 여기로 바뀐다.
+ * 크게 보기까지 그릴 필요는 없어 작은 그림만 보여 준다. 그림이 없으면 공개 페이지에서는 아무것도 안 나온다.
+ */
+const CharacterMapPreview = ({ image }: { image: StoryImage | null }) => (
+  <div className='rounded-2xl border border-dashed border-line p-4 text-sm text-text-subtle'>
+    {image ? (
+      <>
+        <p>
+          인물관계도 자리 — 공개 페이지에서는 여기에 관계도(크게 보기·폰 카드)가
+          나와요.
+        </p>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 어드민 미리보기, 원본 주소 그대로 */}
+        <img
+          src={image.src}
+          alt=''
+          className='mt-3 w-40 rounded-md border border-line'
+        />
+      </>
+    ) : (
+      <p className='text-destructive'>
+        인물관계도 자리 — 아래 &quot;인물관계도&quot;에 그림을 올려야 공개
+        페이지에 나와요.
+      </p>
+    )}
   </div>
 );
 
@@ -492,6 +521,10 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
             예시 넣기
           </button>
         </p>
+        <p className={HINT}>
+          인물관계도: 본문에 <code>{MAP_MARKER}</code> 한 줄만 적으면 그 자리에
+          나와요. 없으면 글 맨 끝에 나와요.
+        </p>
         <div className='grid gap-4 lg:grid-cols-2'>
           <textarea
             ref={bodyRef}
@@ -510,6 +543,9 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
                 preview
                 headingLevel={showsReviewHeading ? 3 : 2}
                 renderMyRecord={() => <MyRecordPreview />}
+                renderCharacterMap={() => (
+                  <CharacterMapPreview image={mapImage} />
+                )}
               />
             ) : (
               <p className={HINT}>미리보기가 여기에 보여요.</p>

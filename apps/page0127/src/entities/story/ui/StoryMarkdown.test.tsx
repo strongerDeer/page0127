@@ -120,3 +120,34 @@ describe('StoryMarkdown 본문 그림', () => {
     expect(preview).toContain('공개 페이지에 나오지 않아요');
   });
 });
+
+describe('StoryMarkdown 인물관계도 자리', () => {
+  const body = '앞 문단\n\n[[인물관계도]]\n\n뒤 문단';
+
+  it('표시 줄을 넘겨받은 관계도로 바꿔 그 자리에 그린다', () => {
+    const html = render(body, {
+      renderCharacterMap: () => <section id='character-map'>관계도</section>,
+    });
+    expect(html).not.toContain('[[인물관계도]]');
+    const map = html.indexOf('character-map');
+    expect(html.indexOf('앞 문단')).toBeLessThan(map);
+    expect(map).toBeLessThan(html.indexOf('뒤 문단'));
+    // <p> 안에 <section> 이 들어가면 하이드레이션 경고 — 문단을 통째로 바꿔야 한다
+    expect(html).not.toMatch(/<p[^>]*><div/);
+  });
+
+  it('관계도를 안 넘기면 표시 줄은 글자로도 남지 않는다', () => {
+    expect(render(body)).not.toContain('[[인물관계도]]');
+  });
+
+  it('문장 속이나 코드 블록 안의 표시는 그대로 둔다', () => {
+    const html = render(
+      '여기 [[인물관계도]] 있어요\n\n```\n[[인물관계도]]\n```',
+      {
+        renderCharacterMap: () => <section id='character-map' />,
+      }
+    );
+    expect(html).not.toContain('character-map');
+    expect(html.match(/\[\[인물관계도\]\]/g)).toHaveLength(2);
+  });
+});

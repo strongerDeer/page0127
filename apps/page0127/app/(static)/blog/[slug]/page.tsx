@@ -10,6 +10,7 @@ import { buildStoryArticleJsonLd } from '@/shared/lib/seo/structuredData';
 import {
   absoluteImageUrl,
   formatStoryDate,
+  hasMapMarker,
   isBookReview,
   StoryMarkdown,
   storyPath,
@@ -119,6 +120,20 @@ export default async function StoryPage({ params }: PageProps) {
     ...(hasCharacters ? [['#characters', '등장인물']] : []),
   ];
   const mapTitle = story.bookTitle || story.title;
+  // 본문에 [[인물관계도]] 줄이 있으면 그 자리에, 없으면 예전처럼 맨 끝에 (HJ 2026-11-30 A안)
+  const mapInBody = Boolean(mapImage) && hasMapMarker(story.body);
+  /**
+   * 관계도 섹션. 맨 끝에 둘 때는 페이지의 큰 갈래라 h2.
+   * 본문 안에 둘 때는 본문 소제목과 같은 단계 — 독후감 글이면 "독후감" h2 아래라 h3 이어야
+   * 뒤따르는 본문 소제목들이 관계도 아래로 잘못 묶이지 않는다. 겉모양(heading-2)은 같다.
+   */
+  const renderMapSection = (Heading: 'h2' | 'h3') =>
+    mapImage ? (
+      <section id='character-map' className='flex scroll-mt-20 flex-col gap-4'>
+        <Heading className='heading-2'>{mapTitle} 인물관계도</Heading>
+        <CharacterMap full={mapImage} cards={story.mapCards} />
+      </section>
+    ) : null;
 
   // 대표 이미지가 글을 가장 잘 나타낸다 — 없으면 관계도
   const articleImage = coverImage ?? mapImage;
@@ -197,18 +212,11 @@ export default async function StoryPage({ params }: PageProps) {
             // 독후감은 위 "독후감" h2 아래라 h3, 그 밖의 글은 본문 소제목이 곧 h2
             headingLevel={isReview ? 3 : 2}
             renderMyRecord={() => <MyRecordBlock />}
+            renderCharacterMap={() => renderMapSection(isReview ? 'h3' : 'h2')}
           />
         </section>
 
-        {mapImage && (
-          <section
-            id='character-map'
-            className='flex scroll-mt-20 flex-col gap-4'
-          >
-            <h2 className='heading-2'>{mapTitle} 인물관계도</h2>
-            <CharacterMap full={mapImage} cards={story.mapCards} />
-          </section>
-        )}
+        {!mapInBody && renderMapSection('h2')}
 
         {hasCharacters && (
           <section id='characters' className='scroll-mt-20'>

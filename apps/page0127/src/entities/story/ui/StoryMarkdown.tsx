@@ -6,6 +6,7 @@ import ReactMarkdown, {
 import { isAllowedImageSrc, readImageSize } from '../model/bodyImage';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
+import { isMapMarkerText } from '../model/mapMarker';
 import {
   AgeTableChart,
   BarChart,
@@ -36,6 +37,12 @@ const keepBracketsTogether = (children: ReactNode): ReactNode => {
   });
 };
 
+const Paragraph = ({ children }: { children?: ReactNode }) => (
+  <p className='mt-4 break-keep text-[17px] leading-[1.75] text-text-body first:mt-0'>
+    {keepBracketsTogether(children)}
+  </p>
+);
+
 /**
  * 독후감 본문(마크다운) → 서비스 스타일. 공개 페이지(서버)와 어드민 미리보기(브라우저)가 같이 쓴다.
  * 훅이 없어 서버·클라이언트 어디서든 그려진다 — 미리보기가 실제 화면과 똑같아야 해서 한 곳에 둔다.
@@ -50,11 +57,7 @@ const keepBracketsTogether = (children: ReactNode): ReactNode => {
  */
 const components: Components = {
   // 본문 안 제목 단계(#, ##, ###)는 StoryMarkdown 이 headingLevel 에 맞춰 덮어쓴다(아래 headingComponents)
-  p: ({ children }) => (
-    <p className='mt-4 break-keep text-[17px] leading-[1.75] text-text-body first:mt-0'>
-      {keepBracketsTogether(children)}
-    </p>
-  ),
+  p: ({ children }) => <Paragraph>{children}</Paragraph>,
   blockquote: ({ children }) => (
     <blockquote className='mt-6 border-l-2 border-line pl-4 text-text-subtle [&>p]:mt-2 [&>p]:text-base'>
       {children}
@@ -194,6 +197,14 @@ type StoryMarkdownProps = {
    * 책 없는 글처럼 본문 소제목이 글의 큰 갈래면 2.
    */
   headingLevel?: 2 | 3;
+  /**
+   * 본문 속 `[[인물관계도]]` 한 줄 자리에 그릴 관계도 섹션(HJ 2026-11-30 A안, model/mapMarker).
+   *
+   * renderMyRecord 와 같은 이유로 밖에서 받는다 — 관계도(크게 보기)는 widgets 층의 클라이언트
+   * 컴포넌트라 entities 가 직접 import 하지 않는다. 안 넘기면 표시 줄은 아무것도 그리지 않는다
+   * (글자 "[[인물관계도]]"가 그대로 보이지 않게).
+   */
+  renderCharacterMap?: () => ReactNode;
 };
 
 /**
@@ -208,10 +219,20 @@ export const StoryMarkdown = ({
   preview = false,
   renderMyRecord,
   headingLevel = 3,
+  renderCharacterMap,
 }: StoryMarkdownProps) => {
   const withCharts: Components = {
     ...components,
     ...headingComponents(headingLevel),
+    // `[[인물관계도]]` 만 있는 문단 → 그 자리에 관계도. <p> 를 통째로 바꿔 끼우므로
+    // 관계도의 <section>·<div> 가 <p> 안에 들어가지 않는다(하이드레이션 경고 X).
+    p: ({ children }) => {
+      if (typeof children === 'string' && isMapMarkerText(children))
+        return renderCharacterMap ? (
+          <div className='mt-10 first:mt-0'>{renderCharacterMap()}</div>
+        ) : null;
+      return <Paragraph>{children}</Paragraph>;
+    },
     img: ({ src, alt, title }) => (
       <StoryImage src={src} alt={alt} title={title} preview={preview} />
     ),
