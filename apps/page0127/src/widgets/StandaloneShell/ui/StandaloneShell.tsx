@@ -44,8 +44,10 @@ export const StandaloneShell = async ({
   return (
     <div className='flex min-h-svh flex-col'>
       {/* 높이 59px 고정 — 오늘의 문장 책상이 calc(100svh - 59px) 로 화면을 채운다(SentenceBook.module.css).
-          ☰(36px)가 붙어도 머리글이 커지지 않게 py 대신 높이로 정한다 */}
-      <header className='relative z-10 flex h-[59px] shrink-0 items-center justify-between gap-3 border-b border-line-soft bg-card px-4 sm:px-6'>
+          ☰(36px)가 붙어도 머리글이 커지지 않게 py 대신 높이로 정한다.
+          sticky top-0: 아이폰 Safari(iOS 26)는 상태바 뒤 색을 맨 위에 붙은 머리글에서 가져온다.
+          relative 일 땐 회색 페이지 바탕을 집어 와 머리글 위가 번져 보였다(2026-11-30 HJ A안, Gnb 와 같게) */}
+      <header className='sticky top-0 z-30 flex h-[59px] shrink-0 items-center justify-between gap-3 border-b border-line-soft bg-card px-4 sm:px-6'>
         <Link
           href='/'
           className='flex min-w-0 items-center gap-2.5 text-text-strong'
