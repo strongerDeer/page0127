@@ -75,14 +75,20 @@ const TYPING_PATH = '/typing/little-prince';
 /** 결과 공유 그림 주소 — 원문 글자는 싣지 않고 쪽 열쇠만(서버가 원고에서 읽는다) */
 const typingStoryImagePath = (
   key: string,
-  r: { cpm: number; accuracy: number; durationMs: number }
-) =>
-  `${TYPING_PATH}/story-image?${new URLSearchParams({
+  r: { cpm: number; accuracy: number; durationMs: number },
+  /** 이번 기록이 랭킹에 올라 있다 — 서버가 랭킹표를 읽어 1~3위면 순위를 넣는다 */
+  joined: boolean
+) => {
+  const params = new URLSearchParams({
     k: key,
     cpm: String(r.cpm),
     acc: String(r.accuracy),
     t: String(Math.max(1, Math.round(r.durationMs / 1000))),
-  }).toString()}`;
+  });
+  // 주소가 바뀌어야 이름을 올리기 전에 받아 둔(순위 없는) 그림을 다시 받는다
+  if (joined) params.set('j', '1');
+  return `${TYPING_PATH}/story-image?${params.toString()}`;
+};
 
 /** 공유 그림을 그리는 동안의 문구 */
 const TYPING_LOADING = {
@@ -1064,7 +1070,14 @@ export const TypingRoom = ({
                   <ShareSheetButton
                     location='typing_result'
                     path={TYPING_PATH}
-                    imagePath={typingStoryImagePath(sheet.key, result)}
+                    imagePath={typingStoryImagePath(
+                      sheet.key,
+                      result,
+                      !result.assisted &&
+                        ((result.save === 'saved' && optIn) ||
+                          (result.save === 'guest' &&
+                            rankAction.status === 'done'))
+                    )}
                     fileName={`page0127-typing-${sheet.key.replace(':', '-')}.png`}
                     title='『어린 왕자』 온라인 필사'
                     sheetTitle='필사 결과 공유하기'

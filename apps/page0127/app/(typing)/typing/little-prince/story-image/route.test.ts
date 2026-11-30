@@ -5,6 +5,18 @@ vi.mock('@/shared/lib/og/render', () => ({
   renderOg: () => new Response('png', { status: 200 }),
 }));
 
+// 타수 랭킹 — 1위 520타(2장 1쪽), 2위 490타(명문장 여우의 비밀)
+const rpc = vi.fn(async () => ({
+  data: [
+    { value: 520, page_key: '2-0' },
+    { value: 490, page_key: 'f:fox-secret' },
+  ],
+  error: null,
+}));
+vi.mock('@/shared/config/supabase/admin', () => ({
+  createAdminClient: () => ({ rpc }),
+}));
+
 const { GET } = await import('./route');
 
 /** 응답 상태 — 그림 응답은 Promise 일 수 있어 await 로 푼다 */
@@ -34,5 +46,19 @@ describe('필사 결과 스토리 이미지 주소', async () => {
     expect(await statusOf('k=2-0&cpm=1e3&acc=98&t=151')).toBe(400);
     expect(await statusOf('k=2-0&cpm=&acc=98&t=151')).toBe(400);
     expect(await statusOf('k=2-0&cpm=512.5&acc=98&t=151')).toBe(400);
+  });
+
+  it('j=1 일 때만 랭킹을 읽고, 순위 그림은 캐시를 짧게', async () => {
+    rpc.mockClear();
+    const plain = await GET(
+      new Request(
+        'http://localhost/typing/little-prince/story-image?k=2-0&cpm=520&acc=98&t=60'
+      )
+    );
+    expect(rpc).not.toHaveBeenCalled();
+    expect(plain.status).toBe(200);
+
+    expect(await statusOf('k=2-0&cpm=520&acc=98&t=60&j=1')).toBe(200);
+    expect(rpc).toHaveBeenCalledOnce();
   });
 });

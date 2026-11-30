@@ -25,6 +25,7 @@ const TYPING_COLORS = {
   src: '#3b3fc4',
   lcd: '#24392d',
   lcdOn: '#e6f59a',
+  navy: '#0f2350',
 } as const;
 
 /** 원문 발췌 — 44px 글씨로 한 줄 약 17자, 4줄까지(넘치면 말줄임) */
@@ -94,6 +95,8 @@ export type TypingStoryCardProps = {
   seconds: number;
   /** 도트 아이(기쁨) PNG data URI — satori 는 webp 를 못 읽는다 */
   kidSrc: string;
+  /** 타수 랭킹 1~3위면 그 순위 — 서버가 랭킹표로 확인한 값만(route 참고). 없으면 순위 줄을 안 그린다 */
+  rank?: number | null;
 };
 
 /**
@@ -101,7 +104,7 @@ export type TypingStoryCardProps = {
  *
  * 결과 창(TypingRoom "필사 결과")을 그대로 옮긴다: 갈색 제목줄 창 안에
  * "○장 ○쪽 끝까지 썼어요" → 크림 종이에 그 쪽 원문 앞부분(파란 글씨) → LCD 숫자 세 칸 + 기쁜 아이.
- * 순위는 넣지 않는다 — 숫자는 주소에 실려 오므로 꾸밀 수 있는데, "1위"까지 꾸며지면 랭킹을 믿을 수 없다.
+ * 1~3위면 제목 위에 "타수 랭킹 ○위" 띠를 단다(HJ 2026-11-30) — 순위는 서버가 랭킹표로 확인한 것만 온다.
  * 본문은 피드 4:5 안전 영역(위아래 285px + 틈 40px) 안에서 끝난다.
  */
 export const TypingStoryCard = ({
@@ -111,6 +114,7 @@ export const TypingStoryCard = ({
   accuracy,
   seconds,
   kidSrc,
+  rank = null,
 }: TypingStoryCardProps) => {
   const excerpt = toExcerptLines(text);
 
@@ -186,6 +190,25 @@ export const TypingStoryCard = ({
               borderTop: `3px solid ${TYPING_COLORS.hi}`,
             }}
           >
+            {rank !== null && (
+              <div style={{ display: 'flex', marginBottom: 20 }}>
+                {/* 남색 알약 — 필사 화면의 저장 버튼 색. 큰 면은 민트를 쓰지 않는다 */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '10px 26px',
+                    borderRadius: 999,
+                    background: TYPING_COLORS.navy,
+                    color: '#ffffff',
+                    fontSize: 32,
+                    fontWeight: 800,
+                  }}
+                >
+                  {`타수 랭킹 ${rank}위`}
+                </div>
+              </div>
+            )}
             <div
               style={{
                 display: 'flex',

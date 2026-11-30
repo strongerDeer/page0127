@@ -70,3 +70,27 @@ export const placeFor = (
     gapToNext: next === null ? null : next - value,
   };
 };
+
+/** 공유 카드에 순위를 넣는 기준 — 1~3위만(HJ 2026-11-30) */
+export const SHARE_RANK_MAX = 3;
+
+/**
+ * 공유 카드에 넣을 타수 순위 — 랭킹표(상위 몇 줄)에 "같은 쪽 + 같은 타수" 기록이 1~3위로 있으면 그 순위.
+ *
+ * 숫자는 공유 그림 주소에 실려 와서 꾸밀 수 있다. 그래서 순위는 주소가 아니라 서버가 읽은 랭킹표로만 정한다.
+ * 주소를 고쳐 봐야 이미 있는 남의 기록과 똑같이 맞춰야 그 순위가 나온다(가짜 1위는 못 만든다).
+ * 같은 값이면 같은 순위(1, 2, 2, 4) — 랭킹 카드(rankLines)와 같은 규칙.
+ */
+export const shareRankFor = (
+  rows: Pick<TypingRankRow, 'value' | 'pageKey'>[],
+  pageKey: string,
+  cpm: number
+): number | null => {
+  let rank = 0;
+  for (let i = 0; i < rows.length; i++) {
+    if (i === 0 || rows[i - 1].value !== rows[i].value) rank = i + 1;
+    if (rank > SHARE_RANK_MAX) return null;
+    if (rows[i].pageKey === pageKey && rows[i].value === cpm) return rank;
+  }
+  return null;
+};
