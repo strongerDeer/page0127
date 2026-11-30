@@ -1,3 +1,5 @@
+import { pageLabel } from '@repo/quality/pages';
+
 import {
   DESKTOP_REAL_LCP_NOTE,
   METRIC_ORDER,
@@ -135,7 +137,31 @@ const GridTable = ({
                         className='inline-block h-2 w-2 flex-none rounded-full'
                         style={{ background: color }}
                       />
-                      {page}
+                      {/* 측정한 운영 주소 그대로 새 탭 — 숫자를 낸 바로 그 화면을 연다 */}
+                      {payload.urls[page] ? (
+                        <a
+                          href={payload.urls[page]}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          title={payload.urls[page]}
+                          className='group inline-flex items-center gap-1 whitespace-nowrap'
+                        >
+                          <span className='underline decoration-line underline-offset-4 group-hover:decoration-current'>
+                            {pageLabel(page)}
+                          </span>
+                          <span
+                            aria-hidden='true'
+                            className='text-xs text-text-subtle'
+                          >
+                            ↗
+                          </span>
+                          <span className='sr-only'>(새 탭에서 열기)</span>
+                        </a>
+                      ) : (
+                        <span className='whitespace-nowrap'>
+                          {pageLabel(page)}
+                        </span>
+                      )}
                     </span>
                   </td>
                   {METRIC_ORDER.map((mk) => {
