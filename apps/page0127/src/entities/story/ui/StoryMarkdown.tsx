@@ -4,6 +4,7 @@ import ReactMarkdown, {
 } from 'react-markdown';
 
 import { isAllowedImageSrc, readImageSize } from '../model/bodyImage';
+import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
 import {
   AgeTableChart,
@@ -18,11 +19,30 @@ import {
 import type { MyRecordChart } from '../model/chartBlock';
 import type { ReactNode } from 'react';
 
+/** 문단 속 글자 조각에서 『』 붙은 어절을 nowrap 으로 감싼다(이유: model/bracketTokens) */
+const keepBracketsTogether = (children: ReactNode): ReactNode => {
+  const list = Array.isArray(children) ? children : [children];
+  return list.map((child, i) => {
+    if (typeof child !== 'string') return child;
+    return splitBracketTokens(child).map((part, j) =>
+      part.nowrap ? (
+        <span key={`${i}-${j}`} className='whitespace-nowrap'>
+          {part.text}
+        </span>
+      ) : (
+        part.text
+      )
+    );
+  });
+};
+
 /**
  * 독후감 본문(마크다운) → 서비스 스타일. 공개 페이지(서버)와 어드민 미리보기(브라우저)가 같이 쓴다.
  * 훅이 없어 서버·클라이언트 어디서든 그려진다 — 미리보기가 실제 화면과 똑같아야 해서 한 곳에 둔다.
  *
- * 독후감은 일반 게시글처럼 읽혀야 해서 본문 글자를 크게, 줄 간격을 넉넉하게 둔다.
+ * 독후감은 일반 게시글처럼 읽혀야 해서 본문 글자는 17px 로 크게 둔다.
+ * 줄 간격 1.75·문단 사이 16px(HJ 2026-11-30: 1.9·20px 은 폰에서 너무 듬성듬성). 정렬은 왼쪽 —
+ * 양쪽 정렬은 keep-all 과 같이 쓰면 좁은 폰 화면에서 단어 사이가 벌어져 HJ 가 왼쪽을 골랐다.
  * 한글은 단어 중간에서 끊기지 않게 break-keep.
  *
  * 보안: react-markdown 은 본문 속 HTML 태그를 그리지 않고 글자로 둔다(rehype-raw 를 안 쓴다).
@@ -31,8 +51,8 @@ import type { ReactNode } from 'react';
 const components: Components = {
   // 본문 안 제목 단계(#, ##, ###)는 StoryMarkdown 이 headingLevel 에 맞춰 덮어쓴다(아래 headingComponents)
   p: ({ children }) => (
-    <p className='mt-5 break-keep text-[17px] leading-[1.9] text-text-body first:mt-0'>
-      {children}
+    <p className='mt-4 break-keep text-[17px] leading-[1.75] text-text-body first:mt-0'>
+      {keepBracketsTogether(children)}
     </p>
   ),
   blockquote: ({ children }) => (
@@ -41,12 +61,12 @@ const components: Components = {
     </blockquote>
   ),
   ul: ({ children }) => (
-    <ul className='mt-5 list-disc space-y-1 pl-5 text-[17px] leading-[1.8] text-text-body'>
+    <ul className='mt-5 list-disc space-y-1 pl-5 text-[17px] leading-[1.75] text-text-body'>
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className='mt-5 list-decimal space-y-1 pl-5 text-[17px] leading-[1.8] text-text-body'>
+    <ol className='mt-5 list-decimal space-y-1 pl-5 text-[17px] leading-[1.75] text-text-body'>
       {children}
     </ol>
   ),
