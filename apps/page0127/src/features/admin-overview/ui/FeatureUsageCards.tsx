@@ -1,6 +1,11 @@
 import { adminInk } from '@/shared/lib/admin/adminChartColors';
 
-import { SENTENCE_STEPS, TYPING_STEPS } from '../lib/featureUsage';
+import {
+  type FeatureStep,
+  SENTENCE_STEPS,
+  stepKey,
+  TYPING_STEPS,
+} from '../lib/featureUsage';
 
 import type { FeatureUsage } from '../api/getFeatureUsage';
 import type { TrendPoint } from '../lib/trend';
@@ -23,7 +28,7 @@ const GaFunnel = ({
   totals,
   color,
 }: {
-  steps: { name: string; label: string }[];
+  steps: FeatureStep[];
   totals: GaTotals | null;
   color: string;
 }) => {
@@ -32,15 +37,30 @@ const GaFunnel = ({
       <p className='text-xs text-text-subtle'>GA 숫자를 불러오지 못했어요.</p>
     );
   }
-  const base = Math.max(1, totals[steps[0].name]?.users ?? 0);
+  const base = Math.max(1, totals[stepKey(steps[0])]?.users ?? 0);
   return (
     <ul className='space-y-1.5 text-sm'>
       {steps.map((s) => {
-        const t = totals[s.name] ?? { count: 0, users: 0 };
+        const key = stepKey(s);
+        // location 별 요청만 실패하면 그 줄은 열쇠가 없다 — 0 이 아니라 '못 불러옴'
+        const t = totals[key];
+        if (!t)
+          return (
+            <li
+              key={key}
+              className='grid grid-cols-[5.5rem_1fr_7rem] items-center gap-2'
+            >
+              <span className='truncate'>{s.label}</span>
+              <span className='h-3 rounded-sm bg-line/60' />
+              <span className='text-right text-xs text-text-subtle'>
+                못 불러옴
+              </span>
+            </li>
+          );
         const pct = Math.min(100, Math.round((t.users / base) * 100));
         return (
           <li
-            key={s.name}
+            key={key}
             className='grid grid-cols-[5.5rem_1fr_7rem] items-center gap-2'
           >
             <span className='truncate'>{s.label}</span>

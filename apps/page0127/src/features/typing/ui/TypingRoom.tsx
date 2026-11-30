@@ -30,6 +30,8 @@ import {
   strokesPerMinute,
 } from '@/entities/typing';
 
+import { ShareSheetButton } from '@/features/share';
+
 import {
   finishTypingAction,
   startTypingAction,
@@ -40,6 +42,7 @@ import {
   setTypingRankOptInAction,
 } from '../api/typingActions';
 import { isAssistedInput } from '../lib/assistedInput';
+import { MAX_CPM } from '../model/cpmLimit';
 import {
   GUEST_NICKNAME_MAX,
   validateGuestNickname,
@@ -65,6 +68,34 @@ type RankAction =
 
 /** 비회원 닉네임을 다음에도 채워 두는 곳(이 브라우저에만) */
 const NICKNAME_STORAGE_KEY = 'p0127:typing-guest-nickname';
+
+/** 필사 페이지 — 결과 공유의 링크 */
+const TYPING_PATH = '/typing/little-prince';
+
+/** 결과 공유 그림 주소 — 원문 글자는 싣지 않고 쪽 열쇠만(서버가 원고에서 읽는다) */
+const typingStoryImagePath = (
+  key: string,
+  r: { cpm: number; accuracy: number; durationMs: number },
+  /** 이번 기록이 랭킹에 올라 있다 — 서버가 랭킹표를 읽어 1~3위면 순위를 넣는다 */
+  joined: boolean
+) => {
+  const params = new URLSearchParams({
+    k: key,
+    cpm: String(r.cpm),
+    acc: String(r.accuracy),
+    t: String(Math.max(1, Math.round(r.durationMs / 1000))),
+  });
+  // 주소가 바뀌어야 이름을 올리기 전에 받아 둔(순위 없는) 그림을 다시 받는다
+  if (joined) params.set('j', '1');
+  return `${TYPING_PATH}/story-image?${params.toString()}`;
+};
+
+/** 공유 그림을 그리는 동안의 문구 */
+const TYPING_LOADING = {
+  title: '필사 결과를 카드에 옮기고 있어요',
+  wait: '타수를 찍는 중…',
+  slow: '도트 그림을 붙이는 중이에요. 조금만 기다려 주세요.',
+};
 
 /** 타수 랭킹에 오르는 정확도 기준 — DB 와 같다 */
 const SPEED_RANK_MIN_ACCURACY = 95;
@@ -309,6 +340,9 @@ export const TypingRoom = ({
     if (!isResultOpen) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // 결과 창 위에 공유 창이 떠 있으면 Esc 는 그 창 몫이다 — 공유 창(Radix)이 먼저 받아
+      // preventDefault 하고 닫히므로, 여기서는 결과 창까지 닫지 않는다
+      if (e.defaultPrevented) return;
       e.preventDefault();
       onEscape();
     };
@@ -1030,6 +1064,36 @@ export const TypingRoom = ({
                 >
                   다 시
                 </button>
+                {/* 결과 공유 — 이미지(타수·정확도·시간 + 그 쪽 원문 앞부분)와 필사 페이지 링크(HJ 2026-11-30 A안).
+                    숫자가 0이거나 너무 크면(자동 입력 등) 그림 주소가 400 이라 버튼을 숨긴다 */}
+                {result.cpm >= 1 && result.cpm <= MAX_CPM && (
+                  <ShareSheetButton
+                    location='typing_result'
+                    path={TYPING_PATH}
+                    imagePath={typingStoryImagePath(
+                      sheet.key,
+                      result,
+                      !result.assisted &&
+                        ((result.save === 'saved' && optIn) ||
+                          (result.save === 'guest' &&
+                            rankAction.status === 'done'))
+                    )}
+                    fileName={`page0127-typing-${sheet.key.replace(':', '-')}.png`}
+                    title='『어린 왕자』 온라인 필사'
+                    sheetTitle='필사 결과 공유하기'
+                    loadingMessages={TYPING_LOADING}
+                    description='이미지는 스토리에, 링크는 친구가 같이 필사해 보기 좋아요.'
+                    renderTrigger={(openSheet) => (
+                      <button
+                        type='button'
+                        className={s.btn}
+                        onClick={openSheet}
+                      >
+                        공 유
+                      </button>
+                    )}
+                  />
+                )}
                 <button
                   type='button'
                   className={`${s.btn} ${s.btnMain}`}

@@ -310,6 +310,7 @@ export const LibraryView = ({
         // 자랑은 주인이 한다. 이미지는 올해 목표만 그린다(goal-story 라우트)
         isOwner && username && selectedYear === currentYear ? (
           <ShareSheetButton
+            location='goal'
             path={`/${username}`}
             imagePath={`/${username}/goal-story`}
             fileName={`page0127-${username}-goal.png`}

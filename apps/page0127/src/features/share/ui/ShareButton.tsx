@@ -10,11 +10,15 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { buildShareUrl } from '../lib/shareUrl';
 
+import type { ShareLocation } from '@/shared/lib/analytics/trackEvent';
+
 type ShareButtonProps = {
   /** 공유할 경로. 절대 URL 은 이 컴포넌트가 현재 origin 으로 만든다 */
   path: string;
   /** 네이티브 공유 시트에 뜨는 제목 */
   title: string;
+  /** 어느 공유 버튼인지 — GA share_click 의 location(어드민이 기능별로 나눠 센다) */
+  location: ShareLocation;
   /** 버튼에 보일 문구. 없으면 아이콘만 (아이콘 버튼) */
   label?: string;
   className?: string;
@@ -31,6 +35,7 @@ type ShareButtonProps = {
 export const ShareButton = ({
   path,
   title,
+  location,
   label,
   className,
 }: ShareButtonProps) => {
@@ -50,7 +55,7 @@ export const ShareButton = ({
         // 붙여 복사해서, 붙여 넣을 때 문구가 링크 앞에 딸려 온다. 카톡 등은 링크 미리보기(OG)로 충분하다
         await navigator.share({ title, url });
         // 성공한 뒤에만 센다 — 시트를 열었다 닫은 것은 공유가 아니다
-        trackEvent('share_click', { method: 'native', path });
+        trackEvent('share_click', { method: 'native', path, location });
         return;
       } catch (error) {
         // 사용자가 공유 시트를 닫은 것은 실패가 아니다 — 아무 말도 하지 않는다
@@ -65,7 +70,7 @@ export const ShareButton = ({
 
     try {
       await navigator.clipboard.writeText(url);
-      trackEvent('share_click', { method: 'copy', path });
+      trackEvent('share_click', { method: 'copy', path, location });
       toast.success('주소를 복사했어요.');
     } catch {
       toast.error('주소를 복사하지 못했어요.');

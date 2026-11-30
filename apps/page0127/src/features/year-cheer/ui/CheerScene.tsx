@@ -243,6 +243,7 @@ export const CheerScene = ({
       {phase === 'open' && isOwner && (
         <div className='flex flex-col gap-2'>
           <ShareSheetButton
+            location='year_cheer'
             imagePath={`${cheerPath}/story-image`}
             fileName={`page0127-cheer-${CHEER_YEAR}.png`}
             title={`${CHEER_YEAR}년을 보낸 나에게 온 응원`}
@@ -253,6 +254,7 @@ export const CheerScene = ({
             triggerClassName='h-12 w-full rounded-[14px] border-0 bg-[#d64554] text-base font-bold text-white hover:bg-[#c23a49]'
           />
           <ShareButton
+            location='year_cheer'
             path={cheerPath}
             title={`${name}님이 받은 ${CHEER_YEAR}년 응원`}
             label='친구에게 응원 보내기'

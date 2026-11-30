@@ -547,6 +547,7 @@ export const SentenceBook = ({
                     링크는 /sentence — 받은 사람이 자기 문장을 뽑는다(내 결과 화면이 아니다) */}
                 {score && (
                   <ShareSheetButton
+                    location='sentence'
                     path='/sentence'
                     imagePath={`/sentence/story-image?id=${result.sentence.sentence_id}&score=${score.total}&d=${todayKey}`}
                     fileName={`page0127-sentence-${todayKey}.png`}

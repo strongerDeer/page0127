@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeFor } from './rankRows';
+import { placeFor, shareRankFor } from './rankRows';
 
 import type { TypingRankRow } from '@/entities/typing';
 
@@ -36,5 +36,28 @@ describe('placeFor — 이 타수면 몇 위', () => {
     const rows = [row(300), row(200)];
     expect(placeFor(rows, 100, 2)).toEqual({ rank: null, gapToNext: null });
     expect(placeFor(rows, 250, 2).rank).toBe(2);
+  });
+});
+
+describe('shareRankFor (공유 카드 순위)', () => {
+  const rows = [
+    { value: 520, pageKey: '2-0' },
+    { value: 490, pageKey: 'f:fox-secret' },
+    { value: 490, pageKey: '3-1' },
+    { value: 400, pageKey: '4-0' },
+  ];
+
+  it('같은 쪽·같은 타수가 1~3위에 있으면 그 순위', () => {
+    expect(shareRankFor(rows, '2-0', 520)).toBe(1);
+    expect(shareRankFor(rows, '3-1', 490)).toBe(2);
+  });
+
+  it('타수만 같고 쪽이 다르면 순위 없음 — 주소를 고친 가짜 기록', () => {
+    expect(shareRankFor(rows, '2-0', 490)).toBeNull();
+    expect(shareRankFor(rows, '9-9', 9999)).toBeNull();
+  });
+
+  it('4위부터는 넣지 않는다', () => {
+    expect(shareRankFor(rows, '4-0', 400)).toBeNull();
   });
 });

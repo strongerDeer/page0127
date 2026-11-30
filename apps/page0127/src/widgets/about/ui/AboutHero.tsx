@@ -198,6 +198,7 @@ export const AboutHero = ({
                   <Link href={`/${member.username}`}>내 서재로</Link>
                 </Button>
                 <ShareSheetButton
+                  location='about'
                   path={`/${member.username}`}
                   imagePath={`/${member.username}/story-image`}
                   fileName={`page0127-${member.username}.png`}

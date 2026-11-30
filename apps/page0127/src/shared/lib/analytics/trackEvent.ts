@@ -198,7 +198,10 @@ export type AnalyticsEvent =
   | 'records_export'
   /** AI 취향 분석을 실행했다 */
   | 'taste_analysis_run'
-  /** 공유를 눌렀다. method 로 네이티브 공유/링크 복사를 구분한다 */
+  /**
+   * 공유를 마쳤다(링크 공유·복사, 이미지 저장). method: 'native' | 'copy' | 'image_download' | 'image_share',
+   * path: 공유한 경로, location: 어느 공유 버튼인지(ShareLocation, 2026-11-30~ — 그 전 기록엔 없다)
+   */
   | 'share_click'
   /** 홈 화면에 설치한 앱으로 열었다(세션당 한 번). ⚠️ GoogleAnalytics 의 ga-init 이 직접 보낸다 */
   | 'app_open'
@@ -230,6 +233,27 @@ export const CTA_LOCATIONS = [
 ] as const;
 
 export type CtaLocation = (typeof CTA_LOCATIONS)[number];
+
+/**
+ * share_click 의 location — 어느 공유 버튼인지(HJ 2026-11-30 M1).
+ * 공유는 버튼 10곳이 한 이벤트라 그동안 "오늘의 문장 공유"만 골라 볼 수 없었다.
+ * path 는 GA 맞춤 측정기준에 없어서 어드민이 못 나눈다 → 이미 등록된 location 을 같이 쓴다.
+ */
+export const SHARE_LOCATIONS = [
+  'library', // 내 서재 헤더
+  'goal', // 올해 목표 달성
+  'about', // /about 회원 카드
+  'book', // 책 기록(공개)
+  'quote', // 간직한 문장
+  'chemistry', // 독서 케미 결과
+  'taste', // AI 취향 분석
+  'sentence', // 오늘의 문장 결과
+  'year_cheer', // 연말 응원 카드
+  'typing_result', // 필사 결과 창
+  'typing_page', // 필사 시작 화면(페이지 링크)
+] as const;
+
+export type ShareLocation = (typeof SHARE_LOCATIONS)[number];
 
 /**
  * Clarity 에도 같이 보내는 이벤트 — 녹화를 "이 행동을 한 방문"으로 골라 보려고.
@@ -294,8 +318,13 @@ export function trackEvent(
   event: 'cta_click',
   params: { location: CtaLocation } & Record<string, unknown>
 ): void;
+/** share_click 도 location 을 ShareLocation 에서만 고른다 */
 export function trackEvent(
-  event: Exclude<AnalyticsEvent, 'cta_click'>,
+  event: 'share_click',
+  params: { location: ShareLocation } & Record<string, unknown>
+): void;
+export function trackEvent(
+  event: Exclude<AnalyticsEvent, 'cta_click' | 'share_click'>,
   params?: Record<string, unknown>
 ): void;
 export function trackEvent(

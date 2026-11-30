@@ -347,6 +347,7 @@ const CompatibilityResult = ({
               링크는 상대 서재의 케미 화면 — 받은 사람이 열면 "그 사람과 나의 케미"를 볼 수 있다 */}
           <div className='mt-8 flex justify-center'>
             <ShareSheetButton
+              location='chemistry'
               path={`/${username}/compatibility`}
               imagePath={`/${username}/compatibility/story-image`}
               fileName={`page0127-chemistry-${username}.png`}
