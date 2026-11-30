@@ -1,5 +1,6 @@
 import * as chromeLauncher from 'chrome-launcher';
 import lighthouse from 'lighthouse';
+import { userAgents } from 'lighthouse/core/config/constants.js';
 import desktopConfig from 'lighthouse/core/config/desktop-config.js';
 
 import type {
@@ -25,6 +26,25 @@ const LOST_AUDIT_CATEGORIES = [
   ['accessibility', 'accessibility'],
   ['seo', 'seo'],
 ] as const;
+
+/**
+ * Lighthouse 가 흉내 내는 브라우저 이름(UA) 끝에 `Chrome-Lighthouse` 를 붙인다.
+ *
+ * 왜(2026-11-30): Lighthouse 13 부터 UA 에서 `Chrome-Lighthouse` 가 빠졌다. 앱은
+ * next.config 의 htmlLimitedBots 에 이 이름이 있을 때만 제목·설명(meta)을 <head> 에
+ * 넣어 보내고, 아니면 사람 방문자처럼 본문 끝에 흘려보낸다(스트리밍 메타데이터).
+ * 그래서 매번 새로 그리는 내 서재(/[username])만 "설명 없음"으로 SEO 92점이 나왔다.
+ * 구글봇·네이버·카카오는 목록에 있어 head 로 받는다 — 검색엔진이 받는 HTML 과 같은 것을
+ * 재려고 이름을 붙인다.
+ */
+export const LIGHTHOUSE_UA_TOKEN = 'Chrome-Lighthouse';
+
+export const lighthouseUserAgent = (formFactor: FormFactor): string => {
+  const base = formFactor === 'desktop' ? userAgents.desktop : userAgents.mobile;
+  return base.includes(LIGHTHOUSE_UA_TOKEN)
+    ? base
+    : `${base} ${LIGHTHOUSE_UA_TOKEN}`;
+};
 
 const MAX_ITEMS = 3;
 const MAX_ITEM_CHARS = 200;
@@ -202,6 +222,7 @@ export const measureLighthouse = async (
       {
         port: chrome.port,
         output: 'json',
+        emulatedUserAgent: lighthouseUserAgent(formFactor),
         onlyCategories: [
           'performance',
           'accessibility',
@@ -328,6 +349,7 @@ export const measureRealVitals = async (url: string): Promise<RealVitals> => {
     const runnerResult = await lighthouse(url, {
       port: chrome.port,
       output: 'json',
+      emulatedUserAgent: lighthouseUserAgent('mobile'),
       onlyCategories: ['performance'],
       throttlingMethod: 'devtools',
     });
