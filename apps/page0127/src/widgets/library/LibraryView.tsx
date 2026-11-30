@@ -365,10 +365,13 @@ export const LibraryView = ({
                 username={username}
                 groupBy={groupByCategory ? bookendCategory : undefined}
                 compact
+                // 책이 늘기만 하는 전체 책장은 앞의 몇 단만 그리고 "더 보기"로 펼친다(HJ 2026-11-30)
+                paginate
               />
             ) : (
               <PublicBookShelf
                 books={filteredBooks}
+                paginate
                 groupBy={groupByCategory ? bookendCategory : undefined}
                 // 조건이 걸리면 읽는 중 책을 덧붙이지 않는다 — 조건을 거치지 않은 책이 섞인다
                 readingBooks={hasActiveShelfFilter(filters) ? [] : readingBooks}

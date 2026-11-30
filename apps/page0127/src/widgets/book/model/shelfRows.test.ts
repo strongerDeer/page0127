@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { estimateShelfItemWidth, packShelfRows } from './shelfRows';
+import {
+  countVisibleShelfItems,
+  estimateShelfItemWidth,
+  packShelfRows,
+  SHELF_PAGE_ROWS,
+  shelfPageRows,
+} from './shelfRows';
 
 type ShelfBook = Parameters<typeof estimateShelfItemWidth>[0];
 
@@ -67,5 +73,25 @@ describe('packShelfRows', () => {
 
   it('책이 없으면 단도 없다', () => {
     expect(packShelfRows([], 1000)).toEqual([]);
+  });
+});
+
+describe('countVisibleShelfItems', () => {
+  it('넓은 화면은 3단, 단 경계에서 자른다', () => {
+    // 100px 책 25권, 폭 1000 → 쓸 수 있는 폭 940 → 단마다 9권
+    const widths = Array.from({ length: 25 }, () => 100);
+    expect(countVisibleShelfItems(widths, 1000, 1)).toBe(25);
+    expect(countVisibleShelfItems(widths.slice(0, 20), 1000, 1)).toBe(20);
+    const many = Array.from({ length: 60 }, () => 100);
+    expect(countVisibleShelfItems(many, 1000, 1)).toBe(27);
+    expect(countVisibleShelfItems(many, 1000, 2)).toBe(54);
+  });
+
+  it('좁은 화면은 4단', () => {
+    // 폭 358 → 쓸 수 있는 폭 336.5 → 100px 책 3권씩
+    const widths = Array.from({ length: 30 }, () => 100);
+    expect(countVisibleShelfItems(widths, 358, 1)).toBe(12);
+    expect(shelfPageRows(358)).toBe(SHELF_PAGE_ROWS.narrow);
+    expect(shelfPageRows(1100)).toBe(SHELF_PAGE_ROWS.wide);
   });
 });

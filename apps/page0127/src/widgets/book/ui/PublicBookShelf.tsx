@@ -7,6 +7,7 @@ import Link from 'next/link';
 
 import { StatePanel } from '@repo/ui';
 import { CoverImage, isPreOptimizedImageSrc, ReadCountBadge } from '@repo/ui';
+import { ChevronDown } from 'lucide-react';
 
 import {
   isRated,
@@ -21,7 +22,9 @@ import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 
 import {
   BOOKEND_PX,
+  countVisibleShelfItems,
   estimateShelfItemWidth,
+  NARROW_SHELF_GUESS_PX,
   packShelfRows,
   SHELF_ROW_GAP,
   SHELF_ROW_HEIGHT,
@@ -72,6 +75,14 @@ type PublicBookShelfProps = {
    * 예: 정렬 "분야순"에서 분야 이름. 묶는 순서는 부르는 쪽이 정해 넘긴다 — 선반은 이어진 칸만 센다.
    */
   groupBy?: (book: Book) => string;
+  /**
+   * 처음엔 앞의 몇 단만 그리고 "더 보기"로 펼친다(PC 3단·폰 4단씩, HJ 2026-11-30).
+   *
+   * 왜: 서재는 책이 늘기만 한다. 전부 그리면 DOM·hydration 이 책 수에 비례해 늘고,
+   * 정면 표지가 lazy 범위 안에 몰리면 이미지도 크게 는다(방문자 전체 보기 1.1MB).
+   * 데이터는 이미 브라우저에 있으니 서버를 다시 부르지 않는다 — 그리는 양만 줄인다.
+   */
+  paginate?: boolean;
 };
 
 type Bookend = { label: string; count: number };
@@ -112,10 +123,23 @@ export const PublicBookShelf = ({
   plateLabel,
   trailingSlot,
   groupBy,
+  paginate = false,
 }: PublicBookShelfProps) => {
   const [imgSrc, setImgSrc] = useState<Record<string, string>>({});
   const shelfRef = useRef<HTMLDivElement>(null);
   const [shelfWidth, setShelfWidth] = useState(DEFAULT_SHELF_WIDTH);
+  // 실제 폭을 재기 전(서버 렌더·첫 그림)인지 — 그동안은 PC·폰 두 폭을 어림해 CSS 로 나눠 감춘다
+  const [measured, setMeasured] = useState(false);
+  // "더 보기"를 누른 횟수 + 1. 목록이 바뀌면(필터·탭) 처음 쪽으로 돌아간다 —
+  // effect 대신 렌더 중에 이전 값과 비교하는 React 권장 패턴(렌더 한 번 덜 함)
+  // 배열 주소가 아니라 책 id 들로 비교한다 — 부모가 같은 목록을 새 배열로 다시 만들어도 펼친 채로 둔다
+  const booksKey = books.map((book) => book.id).join(',');
+  const [pages, setPages] = useState(1);
+  const [pagedKey, setPagedKey] = useState(booksKey);
+  if (pagedKey !== booksKey) {
+    setPagedKey(booksKey);
+    setPages(1);
+  }
 
   // 단 나누기는 책장 폭에 달렸다 — 창 크기가 바뀌면 다시 나눈다
   useLayoutEffect(() => {
@@ -123,6 +147,7 @@ export const PublicBookShelf = ({
     if (!shelf) return;
     const observer = new ResizeObserver(([entry]) => {
       setShelfWidth(Math.round(entry.contentRect.width));
+      setMeasured(true);
     });
     observer.observe(shelf);
     return () => observer.disconnect();
@@ -183,11 +208,11 @@ export const PublicBookShelf = ({
     tip.style.setProperty('--tip-shift', `${shift}px`);
   };
 
-  const renderItem = ({
-    book,
-    isReading,
-    bookend,
-  }: (typeof shelfItems)[number]) => {
+  const renderItem = (
+    { book, isReading, bookend }: (typeof shelfItems)[number],
+    // 첫 그림에서만 쓰는 폰용 숨김 — 실제 폭을 재면 visibleCount 가 정확해져 빠진다
+    narrowHidden = false
+  ) => {
     // 최고 평가(5점·인생책)만 표지를 크게 세우고 나머지는 책등으로 꽂는다
     const isCoverView = isTopRated(book.rating, book.is_life_book);
     // 책등만 여기서 대체한다 — onError 로 대체된 뒤에는 로컬 이미지(no-book.jpg)가
@@ -365,7 +390,12 @@ export const PublicBookShelf = ({
     );
 
     return (
-      <li key={book.id} onMouseEnter={placeTip} onFocus={placeTip}>
+      <li
+        key={book.id}
+        className={narrowHidden ? styles.narrowHidden : undefined}
+        onMouseEnter={placeTip}
+        onFocus={placeTip}
+      >
         {/* 북엔드는 첫 권과 같은 칸에 — 따로 세우면 줄 끝에 북엔드만 남고 책은 다음 줄로 넘어간다 */}
         {bookend && (
           <span data-bookend className={styles.bookend}>
@@ -407,47 +437,120 @@ export const PublicBookShelf = ({
   // 많을 때만 가상화 — 끝칸(도서 추가)도 한 칸으로 같이 단에 나눈다
   const size = compact ? 'compact' : 'normal';
   const shouldVirtualize = shelfItems.length > VIRTUALIZE_MIN_ITEMS;
+
+  // ── 더 보기 ── 가상화하는 큰 책장(300권+)은 이미 보이는 단만 그리므로 나누지 않는다
+  const itemWidths = shelfItems.map(
+    ({ book, bookend }) =>
+      estimateShelfItemWidth(book, size) + (bookend ? BOOKEND_PX : 0)
+  );
+  const canPaginate = paginate && !shouldVirtualize;
+  // 재기 전: 넓은 화면 어림으로 그리고, 폰 어림을 넘는 책은 CSS(폰에서만 숨김)로 감춘다.
+  // 서버는 화면 폭을 모르니 이렇게 해야 폰에서 첫 그림이 길었다 줄어드는 일이 없다.
+  const visibleCount = canPaginate
+    ? countVisibleShelfItems(itemWidths, shelfWidth, pages, size)
+    : shelfItems.length;
+  const narrowCount =
+    canPaginate && !measured
+      ? countVisibleShelfItems(itemWidths, NARROW_SHELF_GUESS_PX, pages, size)
+      : visibleCount;
+  const hiddenCount = shelfItems.length - visibleCount;
+  const narrowHiddenCount = shelfItems.length - narrowCount;
+  const visibleItems = shelfItems.slice(0, visibleCount);
   const rows = shouldVirtualize
     ? packShelfRows(
-        [
-          ...shelfItems.map(
-            ({ book, bookend }) =>
-              estimateShelfItemWidth(book, size) + (bookend ? BOOKEND_PX : 0)
-          ),
-          ...(trailing ? [TRAILING_SLOT_PX] : []),
-        ],
+        [...itemWidths, ...(trailing ? [TRAILING_SLOT_PX] : [])],
         shelfWidth,
         size
       )
     : [];
 
   return (
-    <div
-      ref={shelfRef}
-      className={`${styles.shelf} ${compact ? styles.compact : ''}`}
-    >
-      {shouldVirtualize ? (
-        <VirtualShelfRows
-          rows={rows}
-          rowHeight={SHELF_ROW_HEIGHT[size]}
-          rowGap={SHELF_ROW_GAP[size]}
-          rowClassName={styles.books}
-          renderItem={(index) =>
-            index < shelfItems.length ? renderItem(shelfItems[index]) : trailing
-          }
-        />
-      ) : (
-        <ul className={styles.books} data-align='center'>
-          {shelfItems.map(renderItem)}
-          {trailing}
-        </ul>
-      )}
+    <>
+      <div
+        ref={shelfRef}
+        className={`${styles.shelf} ${compact ? styles.compact : ''}`}
+      >
+        {shouldVirtualize ? (
+          <VirtualShelfRows
+            rows={rows}
+            rowHeight={SHELF_ROW_HEIGHT[size]}
+            rowGap={SHELF_ROW_GAP[size]}
+            rowClassName={styles.books}
+            renderItem={(index) =>
+              index < shelfItems.length
+                ? renderItem(shelfItems[index])
+                : trailing
+            }
+          />
+        ) : (
+          <ul className={styles.books} data-align='center'>
+            {visibleItems.map((item, index) =>
+              renderItem(item, index >= narrowCount)
+            )}
+            {/* 끝칸(도서 추가)은 책장을 다 펼쳤을 때만 — 접힌 책장 끝에 있으면 "여기가 끝"으로 읽힌다 */}
+            {hiddenCount === 0 && trailing}
+          </ul>
+        )}
 
-      {plateLabel && (
-        <span aria-hidden='true' className={styles.plate}>
-          {plateLabel}
-        </span>
+        {plateLabel && hiddenCount === 0 && (
+          <span aria-hidden='true' className={styles.plate}>
+            {plateLabel}
+          </span>
+        )}
+      </div>
+
+      {narrowHiddenCount > 0 && (
+        // 선반 div 밖에 둔다 — 안에 두면 선반 배경(280px 반복)이 버튼 뒤에 빈 선반을 한 단 더 그린다
+        <div
+          className={`${styles.more} ${hiddenCount === 0 ? styles.moreNarrowOnly : ''}`}
+        >
+          <button
+            type='button'
+            className={`${styles.moreButton} border-line bg-card text-text-strong hover:bg-sunken`}
+            onClick={() => setPages((p) => p + 1)}
+          >
+            나머지{' '}
+            <MeasuredNumber
+              measured={measured}
+              wide={hiddenCount}
+              narrow={narrowHiddenCount}
+            />
+            권 더 보기
+            <ChevronDown aria-hidden='true' className='size-4' />
+          </button>
+          <span className={`${styles.moreCount} text-text-subtle`}>
+            {shelfItems.length}권 중{' '}
+            <MeasuredNumber
+              measured={measured}
+              wide={visibleCount}
+              narrow={narrowCount}
+            />
+            권
+          </span>
+        </div>
       )}
-    </div>
+    </>
   );
 };
+
+/**
+ * 실제 폭을 재기 전엔 넓은 화면·폰 숫자를 둘 다 넣고 CSS 로 하나만 보인다.
+ * 서버는 화면 폭을 모르기 때문 — 재고 나면 정확한 숫자 하나만 남는다.
+ */
+const MeasuredNumber = ({
+  measured,
+  wide,
+  narrow,
+}: {
+  measured: boolean;
+  wide: number;
+  narrow: number;
+}) =>
+  measured ? (
+    <>{wide}</>
+  ) : (
+    <>
+      <span className={styles.wideOnly}>{wide}</span>
+      <span className={styles.narrowOnly}>{narrow}</span>
+    </>
+  );
