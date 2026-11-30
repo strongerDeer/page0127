@@ -41,8 +41,8 @@ jobs:
       matrix:
         form-factor: [mobile, desktop]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -54,7 +54,7 @@ jobs:
         env:
           QUALITY_TARGET_URL: ${{ secrets.QUALITY_TARGET_URL }}
           LH_FORM_FACTORS: ${{ matrix.form-factor }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: quality-lighthouse-${{ matrix.form-factor }}
           path: packages/quality/measure-parts/
@@ -66,8 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -90,7 +90,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           # OPENAI 는 모듈 로드 시 필요해서 더미 값.
           OPENAI_API_KEY: dummy
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: quality-build
           path: packages/quality/measure-parts/
@@ -103,15 +103,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
 
       # 세 조각(lighthouse-mobile.json, lighthouse-desktop.json, build.json)을 한 폴더로 모은다.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: quality-*
           merge-multiple: true
