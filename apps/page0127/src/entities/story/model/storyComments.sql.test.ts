@@ -22,7 +22,9 @@ const read = (file: string) =>
 
 /** 로그인한 사용자(authenticated)로 한 문장 실행 */
 const asUser = async (uid: string, sql: string, params: unknown[] = []) => {
-  await db.exec(`SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${uid}', false);`);
+  await db.exec(
+    `SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub', '${uid}', false);`
+  );
   try {
     return await db.query(sql, params);
   } finally {
@@ -30,7 +32,11 @@ const asUser = async (uid: string, sql: string, params: unknown[] = []) => {
   }
 };
 
-const insertComment = (story: string, user: string, parent: string | null = null) =>
+const insertComment = (
+  story: string,
+  user: string,
+  parent: string | null = null
+) =>
   db.query<{ id: string }>(
     `INSERT INTO public.story_comments (story_id, user_id, parent_comment_id, content)
      VALUES ($1, $2, $3, '좋은 글') RETURNING id`,
@@ -91,22 +97,38 @@ afterAll(async () => {
 
 describe('story_comments 규칙', () => {
   it('답글의 답글은 막는다(1단계까지)', async () => {
-    const { rows: [root] } = await insertComment(published, ME);
-    const { rows: [reply] } = await insertComment(published, OTHER, root.id);
-    await expect(insertComment(published, ME, reply.id)).rejects.toThrow('1depth');
+    const {
+      rows: [root],
+    } = await insertComment(published, ME);
+    const {
+      rows: [reply],
+    } = await insertComment(published, OTHER, root.id);
+    await expect(insertComment(published, ME, reply.id)).rejects.toThrow(
+      '1depth'
+    );
   });
 
   it('다른 글의 댓글에는 답글을 달 수 없다', async () => {
-    const { rows: [root] } = await insertComment(published, ME);
-    await expect(insertComment(draft, ME, root.id)).rejects.toThrow('다른 대상');
+    const {
+      rows: [root],
+    } = await insertComment(published, ME);
+    await expect(insertComment(draft, ME, root.id)).rejects.toThrow(
+      '다른 대상'
+    );
   });
 
   it('빈 댓글·2000자 넘는 댓글은 막는다', async () => {
     await expect(
-      db.query(`INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, '   ')`, [published, ME])
+      db.query(
+        `INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, '   ')`,
+        [published, ME]
+      )
     ).rejects.toThrow();
     await expect(
-      db.query(`INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, $3)`, [published, ME, 'a'.repeat(2001)])
+      db.query(
+        `INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, $3)`,
+        [published, ME, 'a'.repeat(2001)]
+      )
     ).rejects.toThrow();
   });
 });
@@ -123,42 +145,73 @@ describe('story_comments RLS', () => {
 
   it('남의 이름으로는 못 쓴다', async () => {
     await expect(
-      asUser(ME, `INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, '사칭')`, [published, OTHER])
+      asUser(
+        ME,
+        `INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, '사칭')`,
+        [published, OTHER]
+      )
     ).rejects.toThrow(/row-level security/);
   });
 
   it('공개 안 된 글에는 못 쓴다', async () => {
     await expect(
-      asUser(ME, `INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, '초안')`, [draft, ME])
+      asUser(
+        ME,
+        `INSERT INTO public.story_comments (story_id, user_id, content) VALUES ($1, $2, '초안')`,
+        [draft, ME]
+      )
     ).rejects.toThrow(/row-level security/);
   });
 
   it('가려진 댓글은 아무에게도 안 보인다', async () => {
-    const { rows: [c] } = await insertComment(published, OTHER);
-    await db.query(`UPDATE public.story_comments SET is_hidden = true WHERE id = $1`, [c.id]);
-    const { rows } = await asUser(ME, `SELECT id FROM public.story_comments WHERE id = $1`, [c.id]);
+    const {
+      rows: [c],
+    } = await insertComment(published, OTHER);
+    await db.query(
+      `UPDATE public.story_comments SET is_hidden = true WHERE id = $1`,
+      [c.id]
+    );
+    const { rows } = await asUser(
+      ME,
+      `SELECT id FROM public.story_comments WHERE id = $1`,
+      [c.id]
+    );
     expect(rows).toHaveLength(0);
   });
 });
 
 describe('story_likes', () => {
   it('공개 글에 한 번만 누를 수 있다', async () => {
-    await asUser(ME, `INSERT INTO public.story_likes (user_id, story_id) VALUES ($1, $2)`, [ME, published]);
+    await asUser(
+      ME,
+      `INSERT INTO public.story_likes (user_id, story_id) VALUES ($1, $2)`,
+      [ME, published]
+    );
     await expect(
-      asUser(ME, `INSERT INTO public.story_likes (user_id, story_id) VALUES ($1, $2)`, [ME, published])
+      asUser(
+        ME,
+        `INSERT INTO public.story_likes (user_id, story_id) VALUES ($1, $2)`,
+        [ME, published]
+      )
     ).rejects.toThrow();
   });
 
   it('공개 안 된 글에는 못 누른다', async () => {
     await expect(
-      asUser(ME, `INSERT INTO public.story_likes (user_id, story_id) VALUES ($1, $2)`, [ME, draft])
+      asUser(
+        ME,
+        `INSERT INTO public.story_likes (user_id, story_id) VALUES ($1, $2)`,
+        [ME, draft]
+      )
     ).rejects.toThrow(/row-level security/);
   });
 });
 
 describe('reports — 책 이야기 댓글 신고', () => {
   it('남의 책 이야기 댓글을 신고할 수 있다', async () => {
-    const { rows: [c] } = await insertComment(published, OTHER);
+    const {
+      rows: [c],
+    } = await insertComment(published, OTHER);
     const { rows } = await asUser(
       ME,
       `INSERT INTO public.reports (reporter_id, story_comment_id, reason) VALUES ($1, $2, 'spam') RETURNING id`,
@@ -168,15 +221,24 @@ describe('reports — 책 이야기 댓글 신고', () => {
   });
 
   it('내 댓글은 신고할 수 없다', async () => {
-    const { rows: [c] } = await insertComment(published, ME);
+    const {
+      rows: [c],
+    } = await insertComment(published, ME);
     await expect(
-      asUser(ME, `INSERT INTO public.reports (reporter_id, story_comment_id, reason) VALUES ($1, $2, 'spam')`, [ME, c.id])
+      asUser(
+        ME,
+        `INSERT INTO public.reports (reporter_id, story_comment_id, reason) VALUES ($1, $2, 'spam')`,
+        [ME, c.id]
+      )
     ).rejects.toThrow(/row-level security/);
   });
 
   it('대상은 정확히 하나 — 둘 다 비거나 둘 다 차면 막는다', async () => {
     await expect(
-      db.query(`INSERT INTO public.reports (reporter_id, reason) VALUES ($1, 'spam')`, [ME])
+      db.query(
+        `INSERT INTO public.reports (reporter_id, reason) VALUES ($1, 'spam')`,
+        [ME]
+      )
     ).rejects.toThrow(/reports_one_target/);
   });
 });
