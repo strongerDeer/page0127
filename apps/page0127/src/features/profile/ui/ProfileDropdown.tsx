@@ -73,6 +73,11 @@ export const ProfileDropdown = ({
   // hydration 이 깨진다 — 근거는 nameInitials 주석 참조.
   const initial = nameInitials(displayName);
 
+  // 내 서재(1뎁스)와 거기 딸린 곳(2뎁스)을 나눠 그린다
+  const libraryLinks = getMyLibraryLinks(username);
+  const myLibrary = libraryLinks.find((link) => link.key === 'library');
+  const libraryChildren = libraryLinks.filter((link) => link.key !== 'library');
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -99,28 +104,44 @@ export const ProfileDropdown = ({
         {/*
           내 서재와 거기 딸린 곳 — 문장 서랍·주간 회상·배지·AI 취향 분석은 서재 안 내용이라
           상단 메뉴 칸 대신 여기서 닿는다(2026-11-26 HJ). 폰 ☰ 목차와 같은 목록(getMyLibraryLinks).
+          위계(2026-11-30 HJ): 내 서재가 1뎁스, 나머지와 설정은 그 2뎁스 — 세로선 안쪽에 작고 흐리게.
         */}
-        {getMyLibraryLinks(username).map(({ key, href, label }) => {
-          const Icon = MY_LIBRARY_ICONS[key];
-          return (
-            <DropdownMenuItem key={key} asChild>
-              <Link href={href} className='flex cursor-pointer items-center'>
-                <Icon className='mr-2 h-4 w-4' />
-                <span>{label}</span>
-              </Link>
-            </DropdownMenuItem>
-          );
-        })}
-
-        <DropdownMenuSeparator />
-
-        {/* 설정 */}
-        <DropdownMenuItem asChild>
-          <Link href='/settings' className='flex cursor-pointer items-center'>
-            <Settings className='mr-2 h-4 w-4' />
-            <span>설정</span>
-          </Link>
-        </DropdownMenuItem>
+        {myLibrary && (
+          <DropdownMenuItem asChild>
+            <Link
+              href={myLibrary.href}
+              className='flex cursor-pointer items-center font-semibold'
+            >
+              <BookOpen className='mr-2 h-4 w-4' />
+              <span>{myLibrary.label}</span>
+            </Link>
+          </DropdownMenuItem>
+        )}
+        <div className='ml-4 border-l border-line'>
+          {libraryChildren.map(({ key, href, label }) => {
+            const Icon = MY_LIBRARY_ICONS[key];
+            return (
+              <DropdownMenuItem key={key} asChild>
+                <Link
+                  href={href}
+                  className='flex cursor-pointer items-center text-[13px] text-text-subtle'
+                >
+                  <Icon className='mr-2 h-4 w-4' />
+                  <span>{label}</span>
+                </Link>
+              </DropdownMenuItem>
+            );
+          })}
+          <DropdownMenuItem asChild>
+            <Link
+              href='/settings'
+              className='flex cursor-pointer items-center text-[13px] text-text-subtle'
+            >
+              <Settings className='mr-2 h-4 w-4' />
+              <span>설정</span>
+            </Link>
+          </DropdownMenuItem>
+        </div>
 
         <DropdownMenuSeparator />
 
