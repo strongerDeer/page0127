@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/shared/config/supabase/server';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
@@ -144,7 +145,7 @@ export const generateMetadata = async ({
     title,
     description,
     // 사람마다 결과가 다른 화면이라 검색에는 올리지 않는다
-    robots: { index: false, follow: true },
+    robots: coverPageRobots({ index: false }),
     ...buildShareMetadata({
       path: `/${username}/compatibility`,
       title,

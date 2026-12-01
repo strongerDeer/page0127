@@ -5,6 +5,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import { getPublicProfileByUsername } from '@/entities/profile/api/getPublicProfileByUsername';
@@ -63,7 +64,7 @@ export const generateMetadata = async ({
   return {
     title,
     description,
-    robots: { index: false, follow: false },
+    robots: coverPageRobots({ index: false, follow: false }),
     // og:title·그림이 홈·책장 것을 물려받지 않게 — 그림은 같은 폴더 opengraph-image.tsx
     ...buildShareMetadata({ path: `/${username}/cheer`, title, description }),
   };

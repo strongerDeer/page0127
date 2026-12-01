@@ -18,9 +18,9 @@ describe('libraryRobots', () => {
     expect(libraryRobots({ search_indexable: true })).toEqual({});
   });
 
-  it('끄면 noindex, follow', () => {
+  it('끄면 noindex, follow — 표지 이미지 색인 제외는 유지', () => {
     expect(libraryRobots({ search_indexable: false })).toEqual({
-      robots: { index: false, follow: true },
+      robots: { index: false, follow: true, noimageindex: true },
     });
   });
 });
