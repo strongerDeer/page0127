@@ -46,8 +46,13 @@ export type StorySummary = {
   description: string;
   /** 0 이면 별점을 그리지 않는다 */
   rating: number;
-  /** 관계도 전체 그림. 없으면 관계도 칸을 그리지 않는다 */
+  /** 관계도 전체 그림. 없어도 카드(mapCards)가 있으면 관계도 칸을 그린다 */
   mapImage: StoryImage | null;
+  /**
+   * 관계도 카드(인스타 4:5 등) — 슬라이드로 보여 준다. 전체 그림이 있으면 폰에서만, 없으면 PC·폰 모두.
+   * 목록 썸네일·사이트맵도 전체 그림이 없을 때 첫 카드를 쓰므로 요약에 둔다(카드 몇 장의 주소뿐이라 작다).
+   */
+  mapCards: StoryImage[];
   /**
    * 대표 이미지 — 목록 썸네일·공유 미리보기(og:image)에 쓴다. 본문에는 그리지 않는다(HJ 2026-11-27).
    * 없으면 목록은 관계도 윗부분·첫 차트 숫자, 공유는 자동 그림(share-image)
@@ -78,8 +83,6 @@ export type StorySummary = {
 export type Story = StorySummary & {
   /** 독후감 본문(마크다운) */
   body: string;
-  /** 모바일용 분할 카드 — 비어 있으면 모바일에서도 원본 1장 */
-  mapCards: StoryImage[];
   /** 그림과 같은 내용을 글자로 — 검색엔진·AI 가 읽는 부분 */
   characters: StoryCharacterGroup[];
 };

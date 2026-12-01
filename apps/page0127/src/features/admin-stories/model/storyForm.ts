@@ -249,11 +249,7 @@ export const validateStoryInput = (
     if (!checked.ok) return checked;
     mapCards.push(checked.value);
   }
-  if (mapCards.length > 0 && !mapImage)
-    return {
-      ok: false,
-      message: '모바일 카드는 관계도 전체 그림이 있을 때만 쓸 수 있어요.',
-    };
+  // 카드만 있어도 된다(2026-12-01 혼모노: 인스타 4:5 카드 9장이 곧 관계도) — 공개 페이지가 슬라이드로 보여 준다
 
   let coverImage: StoryImage | null = null;
   if (input.coverImage) {
@@ -276,7 +272,7 @@ export const validateStoryInput = (
   if (!COVER_POSITION.test(coverPosition))
     return { ok: false, message: '대표 이미지 위치를 다시 골라 주세요.' };
 
-  if (input.isPublished && !body && !mapImage)
+  if (input.isPublished && !body && !mapImage && mapCards.length === 0)
     return {
       ok: false,
       message: '공개하려면 본문이나 관계도 그림이 하나는 있어야 해요.',

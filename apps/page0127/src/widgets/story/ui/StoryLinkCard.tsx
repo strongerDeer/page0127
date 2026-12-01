@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { ArrowRight } from 'lucide-react';
 
-import { storyPath } from '@/entities/story';
+import { mapThumb, storyPath } from '@/entities/story';
 import { getLatestStoryForBook } from '@/entities/story/server';
 
 /**
@@ -15,7 +15,7 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
   const story = await getLatestStoryForBook(bookId);
   if (!story) return null;
 
-  const hasMap = Boolean(story.mapImage);
+  const hasMap = mapThumb(story) !== null;
   // 독후감이 아닌 글(필사 소개 등)은 "독후감"이라 부르지 않고 글 제목만 크게
   const heading = !story.isReview
     ? story.title

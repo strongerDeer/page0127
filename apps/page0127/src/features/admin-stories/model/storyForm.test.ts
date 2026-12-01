@@ -139,11 +139,17 @@ describe('validateStoryInput', () => {
     ).toBe(false);
   });
 
-  it('카드는 전체 그림이 있을 때만', () => {
+  it('카드만 있어도 저장되고, 본문 없이 카드만으로도 공개할 수 있다', () => {
     const card = { src: BUCKET_SRC, width: 1080, height: 1350, alt: '' };
-    expect(
-      validateStoryInput(input({ mapCards: [card] }), SUPABASE, '책').ok
-    ).toBe(false);
+    const result = validateStoryInput(
+      input({ body: '', mapCards: [card], isPublished: true }),
+      SUPABASE,
+      '책'
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.map_image).toBeNull();
+    expect(result.value.map_cards).toHaveLength(1);
   });
 
   it('책 없는 글: 별점은 0 으로, 그림 대체 글은 글 제목으로', () => {

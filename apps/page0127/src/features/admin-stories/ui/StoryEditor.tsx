@@ -67,8 +67,8 @@ const CharacterMapPreview = ({ image }: { image: StoryImage | null }) => (
     {image ? (
       <>
         <p>
-          인물관계도 자리 — 공개 페이지에서는 여기에 관계도(크게 보기·폰 카드)가
-          나와요.
+          인물관계도 자리 — 공개 페이지에서는 여기에 관계도(전체 그림 또는 카드
+          슬라이드)가 나와요.
         </p>
         {/* eslint-disable-next-line @next/next/no-img-element -- 어드민 미리보기, 원본 주소 그대로 */}
         <img
@@ -79,8 +79,8 @@ const CharacterMapPreview = ({ image }: { image: StoryImage | null }) => (
       </>
     ) : (
       <p className='text-destructive'>
-        인물관계도 자리 — 아래 &quot;인물관계도&quot;에 그림을 올려야 공개
-        페이지에 나와요.
+        인물관계도 자리 — 아래 &quot;인물관계도&quot;에 전체 그림이나 카드를
+        올려야 공개 페이지에 나와요.
       </p>
     )}
   </div>
@@ -545,7 +545,9 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
                 headingLevel={showsReviewHeading ? 3 : 2}
                 renderMyRecord={() => <MyRecordPreview />}
                 renderCharacterMap={() => (
-                  <CharacterMapPreview image={mapImage} />
+                  <CharacterMapPreview
+                    image={mapImage ?? mapCards[0] ?? null}
+                  />
                 )}
               />
             ) : (
@@ -620,91 +622,93 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
           </div>
         </div>
 
-        {mapImage && (
-          <div className='flex flex-col gap-2 rounded-md border border-dashed border-line p-3'>
-            <div className='flex flex-wrap items-center gap-2'>
-              <span className='text-sm'>모바일용 카드(선택)</span>
-              <label className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-3 py-1.5 text-xs hover:bg-accent'>
-                <ImagePlus className='size-3.5' aria-hidden />
-                카드 추가
-                <input
-                  type='file'
-                  accept='image/png,image/webp,image/jpeg'
-                  multiple
-                  className='sr-only'
-                  disabled={busy}
-                  onChange={(e) => {
-                    void onUpload(e.target.files, 'cards');
-                    e.target.value = '';
-                  }}
-                />
-              </label>
-            </div>
-            <p className={HINT}>
-              있으면 모바일에서 전체 그림 대신 카드를 차례로 보여 줘요(인스타
-              4:5 카드 그대로 OK).
-            </p>
-            {mapCards.length > 0 && (
-              <ul className='flex flex-col gap-3'>
-                {mapCards.map((card, index) => (
-                  <li key={card.src} className='flex items-start gap-3'>
-                    <div className='relative shrink-0'>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={card.src}
-                        alt=''
-                        className='h-28 rounded border border-line'
-                      />
-                      <span className='absolute top-1 left-1 rounded bg-background/90 px-1 text-xs'>
-                        {index + 1}
-                      </span>
-                      <button
-                        type='button'
-                        aria-label={`${index + 1}번 카드 빼기`}
-                        onClick={() =>
-                          setMapCards((cards) =>
-                            cards.filter((_, i) => i !== index)
-                          )
-                        }
-                        className='absolute top-1 right-1 grid size-6 place-items-center rounded bg-background/90'
-                      >
-                        <X className='size-3.5' aria-hidden />
-                      </button>
-                    </div>
-                    <label className={`${LABEL} min-w-0 flex-1`}>
-                      {index + 1}번 카드 그림 설명(선택)
-                      <input
-                        value={ownCardAlt(card.alt)}
-                        onChange={(e) =>
-                          setMapCards((cards) =>
-                            cards.map((c, i) =>
-                              i === index ? { ...c, alt: e.target.value } : c
-                            )
-                          )
-                        }
-                        // 비워 두면 공개 페이지에 이렇게 나간다
-                        placeholder={mapCardAlt({
-                          card: { ...card, alt: '' },
-                          index,
-                          total: mapCards.length,
-                          fullAlt: mapImage.alt,
-                        })}
-                        className={INPUT}
-                      />
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {mapCards.length > 0 && (
-              <p className={HINT}>
-                비워 두면 전체 그림 설명 뒤에 (순서/전체)를 붙여 내보내요.
-                카드마다 다른 사람이 나오면 그 이름을 적어 주면 이미지 검색에 더
-                좋아요.
-              </p>
-            )}
+        {/* 카드는 전체 그림 없이도 올릴 수 있다(2026-12-01) — 카드만 있으면 PC·폰 모두 슬라이드 */}
+        <div className='flex flex-col gap-2 rounded-md border border-dashed border-line p-3'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <span className='text-sm'>관계도 카드(선택)</span>
+            <label className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-3 py-1.5 text-xs hover:bg-accent'>
+              <ImagePlus className='size-3.5' aria-hidden />
+              카드 추가
+              <input
+                type='file'
+                accept='image/png,image/webp,image/jpeg'
+                multiple
+                className='sr-only'
+                disabled={busy}
+                onChange={(e) => {
+                  void onUpload(e.target.files, 'cards');
+                  e.target.value = '';
+                }}
+              />
+            </label>
           </div>
-        )}
+          <p className={HINT}>
+            옆으로 넘기는 슬라이드로 보여 줘요(인스타 4:5 카드 그대로 OK). 전체
+            그림도 있으면 PC 는 전체 그림, 폰은 카드 슬라이드. 카드만 있으면
+            PC·폰 모두 슬라이드.
+          </p>
+          {mapCards.length > 0 && (
+            <ul className='flex flex-col gap-3'>
+              {mapCards.map((card, index) => (
+                <li key={card.src} className='flex items-start gap-3'>
+                  <div className='relative shrink-0'>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={card.src}
+                      alt=''
+                      className='h-28 rounded border border-line'
+                    />
+                    <span className='absolute top-1 left-1 rounded bg-background/90 px-1 text-xs'>
+                      {index + 1}
+                    </span>
+                    <button
+                      type='button'
+                      aria-label={`${index + 1}번 카드 빼기`}
+                      onClick={() =>
+                        setMapCards((cards) =>
+                          cards.filter((_, i) => i !== index)
+                        )
+                      }
+                      className='absolute top-1 right-1 grid size-6 place-items-center rounded bg-background/90'
+                    >
+                      <X className='size-3.5' aria-hidden />
+                    </button>
+                  </div>
+                  <label className={`${LABEL} min-w-0 flex-1`}>
+                    {index + 1}번 카드 그림 설명(선택)
+                    <input
+                      value={ownCardAlt(card.alt)}
+                      onChange={(e) =>
+                        setMapCards((cards) =>
+                          cards.map((c, i) =>
+                            i === index ? { ...c, alt: e.target.value } : c
+                          )
+                        )
+                      }
+                      // 비워 두면 공개 페이지에 이렇게 나간다
+                      placeholder={mapCardAlt({
+                        card: { ...card, alt: '' },
+                        index,
+                        total: mapCards.length,
+                        fullAlt:
+                          mapImage?.alt ||
+                          (bookTitle ? `${bookTitle} 인물관계도` : ''),
+                      })}
+                      className={INPUT}
+                    />
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          {mapCards.length > 0 && (
+            <p className={HINT}>
+              비워 두면 전체 그림 설명 뒤에 (순서/전체)를 붙여 내보내요.
+              카드마다 다른 사람이 나오면 그 이름을 적어 주면 이미지 검색에 더
+              좋아요.
+            </p>
+          )}
+        </div>
       </section>
 
       {/* 등장인물 */}

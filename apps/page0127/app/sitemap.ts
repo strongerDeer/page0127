@@ -49,10 +49,10 @@ const getStoryRoutes = (
       lastModified: new Date(story.updatedAt),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
-      // 대표 이미지·관계도 — 있는 것만 이미지 검색에 알린다
-      ...((story.coverImage || story.mapImage) && {
-        images: [story.coverImage, story.mapImage].flatMap((image) =>
-          image ? [absoluteImageUrl(image.src, siteUrl)] : []
+      // 대표 이미지·관계도(전체 그림·카드) — 있는 것만 이미지 검색에 알린다
+      ...((story.coverImage || story.mapImage || story.mapCards.length > 0) && {
+        images: [story.coverImage, story.mapImage, ...story.mapCards].flatMap(
+          (image) => (image ? [absoluteImageUrl(image.src, siteUrl)] : [])
         ),
       }),
     })),

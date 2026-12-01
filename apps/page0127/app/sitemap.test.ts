@@ -24,6 +24,7 @@ const STORY = {
     height: 1536,
     alt: '인물관계도',
   },
+  mapCards: [],
   publishedAt: '2026-11-23T00:00:00Z',
   updatedAt: '2026-11-23T00:00:00Z',
 };

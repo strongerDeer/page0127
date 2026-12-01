@@ -14,7 +14,7 @@ import { Minus, Plus, X } from 'lucide-react';
 import type { StoryImage } from '@/entities/story';
 
 type CharacterMapViewerProps = {
-  full: StoryImage;
+  image: StoryImage;
   onClose: () => void;
 };
 
@@ -33,7 +33,7 @@ const ZOOM_FACTOR = 1.5;
  * 블로그 글 첫 화면 JS 에 넣지 않기 위해서다.
  */
 export const CharacterMapViewer = ({
-  full,
+  image,
   onClose,
 }: CharacterMapViewerProps) => {
   const zoomRef = useRef<ReactZoomPanPinchContentRef>(null);
@@ -49,13 +49,13 @@ export const CharacterMapViewer = ({
   const fitWidth = (ref: ReactZoomPanPinchContentRef) => {
     const wrapper = ref.instance.wrapperComponent;
     if (!wrapper) return;
-    const fit = Math.min(1, wrapper.clientWidth / full.width);
+    const fit = Math.min(1, wrapper.clientWidth / image.width);
     const contain = Math.min(
-      wrapper.clientWidth / full.width,
-      wrapper.clientHeight / full.height
+      wrapper.clientWidth / image.width,
+      wrapper.clientHeight / image.height
     );
     setMinScale(Math.min(fit, contain));
-    const x = (wrapper.clientWidth - full.width * fit) / 2;
+    const x = (wrapper.clientWidth - image.width * fit) / 2;
     ref.setTransform(x, 0, fit, 0);
   };
 
@@ -110,14 +110,14 @@ export const CharacterMapViewer = ({
         >
           <TransformComponent wrapperStyle={{ width: '100%', height: '100%' }}>
             <Image
-              src={full.src}
-              width={full.width}
-              height={full.height}
+              src={image.src}
+              width={image.width}
+              height={image.height}
               alt=''
               unoptimized
               draggable={false}
               className='block max-w-none select-none'
-              style={{ width: full.width, height: full.height }}
+              style={{ width: image.width, height: image.height }}
             />
           </TransformComponent>
         </TransformWrapper>
