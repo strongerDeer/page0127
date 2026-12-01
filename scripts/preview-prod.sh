@@ -41,6 +41,31 @@ if [[ $PHONE -eq 1 ]]; then
     export NEXT_PUBLIC_SUPABASE_URL="${ENV_URL/127.0.0.1/$IP}"
     export NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL/localhost/$IP}"
     echo "• Supabase 주소를 폰에서 닿는 $NEXT_PUBLIC_SUPABASE_URL 로 바꿔 빌드한다"
+
+    # 로컬 Supabase(Docker)는 127.0.0.1 로만 열려 있어서 맥 IP 로 오면 거절한다(ECONNREFUSED).
+    # (2026-12-01 첫 실행: 폰 화면 데이터가 비고 테스트 로그인도 실패)
+    # 맥 IP 의 같은 포트에서 받아 127.0.0.1 로 넘겨 주는 작은 중계기를 띄운다. 미리보기를 끄면 같이 꺼진다.
+    SB_PORT="$(echo "$ENV_URL" | sed -E 's#.*:([0-9]+).*#\1#')"
+    if ! curl -s -m 2 -o /dev/null "http://$IP:$SB_PORT/auth/v1/health"; then
+      node -e "
+        const net = require('net');
+        const [host, port] = [process.argv[1], Number(process.argv[2])];
+        net.createServer((client) => {
+          const upstream = net.connect(port, '127.0.0.1');
+          client.pipe(upstream).pipe(client);
+          upstream.on('error', () => client.destroy());
+          client.on('error', () => upstream.destroy());
+        }).listen(port, host);
+      " "$IP" "$SB_PORT" &
+      RELAY_PID=$!
+      trap 'kill $RELAY_PID 2>/dev/null' EXIT
+      sleep 1
+      if curl -s -m 2 -o /dev/null "http://$IP:$SB_PORT/auth/v1/health"; then
+        echo "• 로컬 Supabase 를 $IP:$SB_PORT 로도 열었다 (폰·서버가 여기로 닿는다)"
+      else
+        echo "✗ $IP:$SB_PORT 로 Supabase 에 닿지 않는다 — supabase start 가 켜져 있는지 확인한다" >&2
+      fi
+    fi
   fi
 fi
 
@@ -73,4 +98,4 @@ echo "   맥:  http://localhost:$PORT"
 echo "   끄기: Ctrl+C"
 echo
 cd "$APP"
-exec npx next start --port "$PORT" --hostname 0.0.0.0
+npx next start --port "$PORT" --hostname 0.0.0.0
