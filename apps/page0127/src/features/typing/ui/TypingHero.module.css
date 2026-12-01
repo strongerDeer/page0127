@@ -332,13 +332,73 @@
   color: #f4e6c4;
 }
 .hero[data-theme="dickens"]::before {
+  /* 눈 열 겹(HJ 12/1 "흩날려야 하는데 너무 균일해") — 겹마다 점 하나, 칸 크기는 157~467px 로 서로
+     나눠떨어지지 않게 두어 바둑판 무늬가 보이지 않는다. 점 자리·크기·밝기도 겹마다 다르게.
+     가까운 눈(크고 밝음)은 빨리, 먼 눈(작고 흐림)은 천천히 내리고, 겹마다 옆바람 방향을 엇갈린다.
+     값은 한 번 무작위로 뽑아 고정한 것 — 그림 파일·JS 없이 CSS 만(LCP·TBT 영향 없음). */
   background:
-    radial-gradient(circle, rgb(255 240 200 / 0.85) 1.4px, transparent 2px) 0
-      0 / 120px 120px,
-    radial-gradient(circle, rgb(255 240 200 / 0.45) 1px, transparent 1.6px) 50px
-      60px / 70px 70px,
+    radial-gradient(
+        circle at 53% 88%,
+        rgb(255 240 200 / 0.9) 2px,
+        transparent 2.6px
+      )
+      165px 378px / 467px 467px,
+    radial-gradient(
+        circle at 95% 76%,
+        rgb(255 240 200 / 0.85) 1.9px,
+        transparent 2.5px
+      )
+      250px 169px / 431px 431px,
+    radial-gradient(
+        circle at 9% 5%,
+        rgb(255 240 200 / 0.8) 1.7px,
+        transparent 2.3px
+      )
+      65px 66px / 389px 389px,
+    radial-gradient(
+        circle at 45% 19%,
+        rgb(255 240 200 / 0.7) 1.5px,
+        transparent 2.1px
+      )
+      204px 242px / 349px 349px,
+    radial-gradient(
+        circle at 44% 80%,
+        rgb(255 240 200 / 0.65) 1.4px,
+        transparent 2px
+      )
+      196px 212px / 307px 307px,
+    radial-gradient(
+        circle at 82% 80%,
+        rgb(255 240 200 / 0.55) 1.2px,
+        transparent 1.8px
+      )
+      32px 42px / 263px 263px,
+    radial-gradient(
+        circle at 67% 93%,
+        rgb(255 240 200 / 0.5) 1.1px,
+        transparent 1.7px
+      )
+      161px 179px / 239px 239px,
+    radial-gradient(
+        circle at 41% 82%,
+        rgb(255 240 200 / 0.42) 1px,
+        transparent 1.6px
+      )
+      168px 178px / 211px 211px,
+    radial-gradient(
+        circle at 80% 38%,
+        rgb(255 240 200 / 0.35) 0.9px,
+        transparent 1.5px
+      )
+      23px 12px / 181px 181px,
+    radial-gradient(
+        circle at 43% 61%,
+        rgb(255 240 200 / 0.3) 0.8px,
+        transparent 1.4px
+      )
+      46px 2px / 157px 157px,
     #172b1e;
-  animation: snowFall 18s linear infinite;
+  animation: snowFall 40s linear infinite;
 }
 .hero[data-theme="dickens"] .title {
   color: #f2c46d;
@@ -396,17 +456,45 @@
   padding-top: 48px;
 }
 
+/* 머리글 바로 아래부터 밤하늘이 시작되게 — 기본 ::before 는 위로 40px 만 번지는데(옅은 그라데이션이라 끝이 안 보임),
+   페이지 위 여백이 PC 48px(sm:pt-12)이라 짙은 초록 위로 종이색 띠 8px 가 보였다(HJ 12/1). 여백과 똑같이 맞춘다. */
+.hero[data-theme="dickens"]::before {
+  top: -32px;
+}
+@media (min-width: 640px) {
+  .hero[data-theme="dickens"]::before {
+    top: -48px;
+  }
+}
+
 @keyframes snowFall {
+  /* 겹마다 [옆, 아래] 이동 = 칸 크기 × 정수 — 끝 무늬가 처음과 같아 이음매 없이 돈다 */
   from {
     background-position:
-      0 0,
-      50px 60px,
+      165px 378px,
+      250px 169px,
+      65px 66px,
+      204px 242px,
+      196px 212px,
+      32px 42px,
+      161px 179px,
+      168px 178px,
+      23px 12px,
+      46px 2px,
       0 0;
   }
   to {
     background-position:
-      0 360px,
-      50px 270px,
+      632px 1779px,
+      -181px 1462px,
+      454px 1233px,
+      -145px 1289px,
+      503px 826px,
+      -231px 568px,
+      400px 657px,
+      -43px 600px,
+      204px 374px,
+      -111px 316px,
       0 0;
   }
 }

@@ -50,9 +50,17 @@ const loadPublishedStories = async (): Promise<StorySummary[]> => {
   return ((data as StoryRow[] | null) ?? []).map(toStorySummary);
 };
 
+/**
+ * 캐시 열쇠에 붙이는 모양 버전 — StorySummary·Story 에 필드를 더하면 올린다.
+ * Vercel 데이터 캐시는 배포를 넘어 살아남아서, 열쇠가 같으면 새 코드가 옛 모양(필드 없음)을 받는다.
+ * 2026-12-01: #638 이 mapCards 를 더했는데 옛 캐시엔 없어서 sitemap.xml 이
+ * "mapCards is not iterable" 로 500 이 났다 → v2.
+ */
+const STORY_CACHE_SHAPE = 'v2-map-cards';
+
 const cachedPublishedStories = unstable_cache(
   loadPublishedStories,
-  ['stories-published'],
+  ['stories-published', STORY_CACHE_SHAPE],
   { revalidate: ONE_DAY, tags: [STORIES_CACHE_TAG] }
 );
 
@@ -84,7 +92,7 @@ const loadPublishedStory = async (slug: string): Promise<Story | null> => {
 
 const cachedPublishedStory = unstable_cache(
   loadPublishedStory,
-  ['stories-by-slug'],
+  ['stories-by-slug', STORY_CACHE_SHAPE],
   { revalidate: ONE_DAY, tags: [STORIES_CACHE_TAG] }
 );
 
