@@ -1,8 +1,8 @@
-import { execSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { execSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
-import type { BundleMetrics, CodeHealthMetrics } from "./types";
+import type { BundleMetrics, CodeHealthMetrics } from './types';
 
 type BuildManifest = {
   rootMainFiles?: string[];
@@ -21,14 +21,14 @@ export const computeFirstLoadKb = (
 };
 
 export const measureBundle = (repoPath: string): BundleMetrics => {
-  const nextDir = join(repoPath, ".next");
-  const manifestPath = join(nextDir, "build-manifest.json");
+  const nextDir = join(repoPath, '.next');
+  const manifestPath = join(nextDir, 'build-manifest.json');
   if (!existsSync(manifestPath)) {
     return { totalFirstLoadKb: 0, routes: [] };
   }
   let manifest: BuildManifest;
   try {
-    manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as BuildManifest;
+    manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as BuildManifest;
   } catch {
     console.warn(`[quality] build-manifest 파싱 실패: ${manifestPath}`);
     return { totalFirstLoadKb: 0, routes: [] };
@@ -43,7 +43,7 @@ export const measureBundle = (repoPath: string): BundleMetrics => {
   ];
   const totalFirstLoadKb = computeFirstLoadKb(shared, sizeOf);
   const routes: { route: string; firstLoadKb: number }[] = [
-    { route: "shared", firstLoadKb: totalFirstLoadKb },
+    { route: 'shared', firstLoadKb: totalFirstLoadKb },
   ];
   for (const [route, files] of Object.entries(manifest.pages ?? {})) {
     routes.push({
@@ -55,7 +55,7 @@ export const measureBundle = (repoPath: string): BundleMetrics => {
 };
 
 export const parseTscCount = (output: string): number =>
-  output.split("\n").filter((l) => /error TS\d+:/.test(l)).length;
+  output.split('\n').filter((l) => /error TS\d+:/.test(l)).length;
 
 export const parseEslintCount = (
   output: string,
@@ -69,8 +69,8 @@ const BUILD_LOG_TAIL_LINES = 40;
 
 // 순수: 문자열의 마지막 n줄만 남긴다(빈 줄은 앞뒤로 정리).
 export const tailLines = (output: string, n: number): string => {
-  const lines = output.trimEnd().split("\n");
-  return lines.slice(-n).join("\n");
+  const lines = output.trimEnd().split('\n');
+  return lines.slice(-n).join('\n');
 };
 
 const execStatus = (
@@ -80,8 +80,8 @@ const execStatus = (
   try {
     const output = execSync(cmd, {
       cwd,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
     return { ok: true, output };
   } catch (e) {
@@ -90,7 +90,7 @@ const execStatus = (
     // message 까지 남겨야 "빈 출력으로 실패"가 원인 없이 묻히지 않는다.
     return {
       ok: false,
-      output: `${err.stdout ?? ""}\n${err.stderr ?? ""}\n${err.message ?? ""}`,
+      output: `${err.stdout ?? ''}\n${err.stderr ?? ''}\n${err.message ?? ''}`,
     };
   }
 };
@@ -99,12 +99,12 @@ const safeExec = (cmd: string, cwd: string): string => {
   try {
     return execSync(cmd, {
       cwd,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (e) {
     const err = e as { stdout?: string; stderr?: string };
-    return `${err.stdout ?? ""}\n${err.stderr ?? ""}`;
+    return `${err.stdout ?? ''}\n${err.stderr ?? ''}`;
   }
 };
 
@@ -125,7 +125,7 @@ export type BuildResult = {
 export const measureBuild = (repoPath: string): BuildResult => {
   // 빌드 명령은 대상 repo의 패키지 매니저에 맞춘다. yarn.lock이 있으면 yarn,
   // 없으면 npm(page0127은 npm workspaces). shop-chart 원본은 'chart' 경로만 npm run이었다.
-  const pm = existsSync(join(repoPath, "yarn.lock")) ? "yarn" : "npm run";
+  const pm = existsSync(join(repoPath, 'yarn.lock')) ? 'yarn' : 'npm run';
 
   const start = Date.now();
   const build = execStatus(`${pm} build`, repoPath);

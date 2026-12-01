@@ -6,7 +6,7 @@ import type {
   FieldMetricPoint,
   FieldMetrics,
   FormFactor,
-} from "./types.ts";
+} from './types.ts';
 
 // CrUX(Chrome UX Report) = 실제 크롬 사용자에게서 수집된 필드 데이터(최근 28일, 75분위).
 // 우리 Lighthouse 측정(콜드캐시·1.6Mbps·CPU 4x 랩)과는 **다른 것을 재는 다른 숫자**다.
@@ -14,13 +14,13 @@ import type {
 //
 // 인증: API 키를 `?key=` 쿼리 파라미터로만 받는다(OAuth Bearer 미지원 — 400으로 거절).
 // 무료: GCP 프로젝트당 분당 150 쿼리. 주 1회 × 폼팩터 2 = 주당 2쿼리라 여유롭다.
-const ENDPOINT = "https://chromeuxreport.googleapis.com/v1/records:queryRecord";
+const ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryRecord';
 const HISTORY_ENDPOINT =
-  "https://chromeuxreport.googleapis.com/v1/records:queryHistoryRecord";
+  'https://chromeuxreport.googleapis.com/v1/records:queryHistoryRecord';
 
-const FORM_FACTOR_PARAM: Record<FormFactor, "PHONE" | "DESKTOP"> = {
-  mobile: "PHONE",
-  desktop: "DESKTOP",
+const FORM_FACTOR_PARAM: Record<FormFactor, 'PHONE' | 'DESKTOP'> = {
+  mobile: 'PHONE',
+  desktop: 'DESKTOP',
 };
 
 type CruxMetric = { percentiles?: { p75?: number | string } };
@@ -41,9 +41,9 @@ type CruxRecord = {
 // (같은 실수: `?? []` 폴백이 "값 없음"을 "빈 결과"로 만든 전례)
 const toFinite = (raw: unknown): number | undefined => {
   if (raw === null || raw === undefined) return undefined;
-  if (typeof raw === "string" && raw.trim() === "") return undefined;
+  if (typeof raw === 'string' && raw.trim() === '') return undefined;
   const n =
-    typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
+    typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN;
   return Number.isFinite(n) ? n : undefined; // "NaN" → NaN → undefined
 };
 
@@ -51,28 +51,26 @@ const num = (m: CruxMetric | undefined): number | undefined =>
   toFinite(m?.percentiles?.p75);
 
 const ymd = (d: { year: number; month: number; day: number }): string =>
-  `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
+  `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
 
 // CrUX 응답 → 우리 스키마. 순수 함수라 단위 테스트 대상.
 export const parseCruxRecord = (record: CruxRecord): FieldCwv => {
   const m = record.metrics;
-  const ttfb = num(m["largest_contentful_paint_image_time_to_first_byte"]);
-  const loadDelay = num(
-    m["largest_contentful_paint_image_resource_load_delay"],
-  );
+  const ttfb = num(m['largest_contentful_paint_image_time_to_first_byte']);
+  const loadDelay = num(m['largest_contentful_paint_image_resource_load_delay']);
   const loadDuration = num(
-    m["largest_contentful_paint_image_resource_load_duration"],
+    m['largest_contentful_paint_image_resource_load_duration']
   );
   const renderDelay = num(
-    m["largest_contentful_paint_image_element_render_delay"],
+    m['largest_contentful_paint_image_element_render_delay']
   );
 
   const cwv: FieldCwv = {
-    lcp: num(m["largest_contentful_paint"]),
-    inp: num(m["interaction_to_next_paint"]),
-    cls: num(m["cumulative_layout_shift"]),
-    fcp: num(m["first_contentful_paint"]),
-    ttfb: num(m["experimental_time_to_first_byte"]),
+    lcp: num(m['largest_contentful_paint']),
+    inp: num(m['interaction_to_next_paint']),
+    cls: num(m['cumulative_layout_shift']),
+    fcp: num(m['first_contentful_paint']),
+    ttfb: num(m['experimental_time_to_first_byte']),
   };
 
   // LCP 하위분해 — 4개가 모두 있어야 의미가 있다(합이 대략 LCP).
@@ -98,11 +96,11 @@ type QueryTarget = { url: string } | { origin: string };
 const queryCrux = async (
   key: string,
   target: QueryTarget,
-  formFactor: FormFactor,
+  formFactor: FormFactor
 ): Promise<CruxRecord | undefined> => {
   const res = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ...target,
       formFactor: FORM_FACTOR_PARAM[formFactor],
@@ -122,23 +120,23 @@ const queryCrux = async (
 // (CrUX는 자동 폴백을 하지 않는다 — 직접 두 번 물어야 한다.)
 // shop 홈은 현재 URL 단위 데이터가 없어 origin 집계가 쓰인다.
 export const measureField = async (
-  targetUrl: string,
+  targetUrl: string
 ): Promise<FieldMetrics | undefined> => {
   const key = process.env.CRUX_API_KEY;
   if (!key) {
     console.warn(
-      "[quality] CRUX_API_KEY 없음 → 실사용자(필드) 지표 생략. .env.local에 키를 넣으면 수집된다.",
+      '[quality] CRUX_API_KEY 없음 → 실사용자(필드) 지표 생략. .env.local에 키를 넣으면 수집된다.'
     );
     return undefined;
   }
 
   const origin = new URL(targetUrl).origin;
-  const formFactors: FormFactor[] = ["mobile", "desktop"];
+  const formFactors: FormFactor[] = ['mobile', 'desktop'];
   const result: FieldMetrics = {
-    scope: "url",
+    scope: 'url',
     target: targetUrl,
-    periodStart: "",
-    periodEnd: "",
+    periodStart: '',
+    periodEnd: '',
   };
 
   for (const ff of formFactors) {
@@ -146,7 +144,7 @@ export const measureField = async (
     if (!record) {
       record = await queryCrux(key, { origin }, ff);
       if (record) {
-        result.scope = "origin";
+        result.scope = 'origin';
         result.target = origin;
       }
     }
@@ -159,7 +157,7 @@ export const measureField = async (
 
   if (!result.mobile && !result.desktop) {
     console.warn(
-      `[quality] CrUX 데이터 없음(${origin}) — 트래픽이 임계 미만. 필드 지표 생략.`,
+      `[quality] CrUX 데이터 없음(${origin}) — 트래픽이 임계 미만. 필드 지표 생략.`
     );
     return undefined;
   }
@@ -172,11 +170,11 @@ export const measureField = async (
 // (실측: LCP [0,2500)[2500,4000)[4000,∞) · INP [0,200)[200,500)[500,∞) · CLS [0,0.1)[0.1,0.25)[0.25,∞)).
 // 따라서 bin0 밀도가 곧 "good 비율"이고, 합격선은 good ≥ 0.75다.
 const HISTORY_METRICS = {
-  lcp: "largest_contentful_paint",
-  inp: "interaction_to_next_paint",
-  cls: "cumulative_layout_shift",
-  fcp: "first_contentful_paint",
-  ttfb: "experimental_time_to_first_byte",
+  lcp: 'largest_contentful_paint',
+  inp: 'interaction_to_next_paint',
+  cls: 'cumulative_layout_shift',
+  fcp: 'first_contentful_paint',
+  ttfb: 'experimental_time_to_first_byte',
 } as const;
 
 type CruxHistoryMetric = {
@@ -195,7 +193,7 @@ type CruxHistoryRecord = {
 /** i번째 주의 한 지표. 값이 하나도 없으면 undefined(0으로 채우지 않는다). */
 const metricPointAt = (
   m: CruxHistoryMetric | undefined,
-  i: number,
+  i: number
 ): FieldMetricPoint | undefined => {
   const bins = m?.histogramTimeseries ?? [];
   const p75 = toFinite(m?.percentilesTimeseries?.p75s?.[i]);
@@ -206,7 +204,8 @@ const metricPointAt = (
   const point: FieldMetricPoint = {};
   if (p75 !== undefined) point.p75 = p75;
   if (good !== undefined) point.good = good;
-  if (needsImprovement !== undefined) point.needsImprovement = needsImprovement;
+  if (needsImprovement !== undefined)
+    point.needsImprovement = needsImprovement;
   if (poor !== undefined) point.poor = poor;
   return Object.keys(point).length > 0 ? point : undefined;
 };
@@ -220,7 +219,7 @@ const metricPointAt = (
  * undefined가 된다 → 차트에서 선을 잇지 말 것(`connectNulls={false}`).
  */
 export const parseCruxHistoryRecord = (
-  record: CruxHistoryRecord,
+  record: CruxHistoryRecord
 ): FieldHistoryPoint[] => {
   const periods = record.collectionPeriods ?? [];
   const points: FieldHistoryPoint[] = [];
@@ -249,21 +248,18 @@ export const parseCruxHistoryRecord = (
 const queryCruxHistory = async (
   key: string,
   target: QueryTarget,
-  formFactor?: FormFactor,
+  formFactor?: FormFactor
 ): Promise<CruxHistoryRecord | undefined> => {
-  const res = await fetch(
-    `${HISTORY_ENDPOINT}?key=${encodeURIComponent(key)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      // formFactor를 **생략**하면 폼팩터 합산이다. 표본이 안 쪼개져 시계열이 가장 길다
-      // (실측 2026-07-09: 합산 8주 vs PHONE/DESKTOP 각 4주). TABLET은 404라 다루지 않는다.
-      body: JSON.stringify({
-        ...target,
-        ...(formFactor ? { formFactor: FORM_FACTOR_PARAM[formFactor] } : {}),
-      }),
-    },
-  );
+  const res = await fetch(`${HISTORY_ENDPOINT}?key=${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // formFactor를 **생략**하면 폼팩터 합산이다. 표본이 안 쪼개져 시계열이 가장 길다
+    // (실측 2026-07-09: 합산 8주 vs PHONE/DESKTOP 각 4주). TABLET은 404라 다루지 않는다.
+    body: JSON.stringify({
+      ...target,
+      ...(formFactor ? { formFactor: FORM_FACTOR_PARAM[formFactor] } : {}),
+    }),
+  });
   if (res.status === 404) return undefined;
   if (!res.ok) {
     const body = (await res.text()).slice(0, 200);
@@ -274,13 +270,13 @@ const queryCruxHistory = async (
 };
 
 // 합산 · 모바일 · 데스크탑. `undefined`(합산)는 폼팩터 파라미터를 생략한다는 뜻.
-const SERIES_FORM_FACTORS = [undefined, "mobile", "desktop"] as const;
+const SERIES_FORM_FACTORS = [undefined, 'mobile', 'desktop'] as const;
 
 const fetchAt = async (
   key: string,
   target: QueryTarget,
-  scope: "url" | "origin",
-  targetLabel: string,
+  scope: 'url' | 'origin',
+  targetLabel: string
 ): Promise<(FieldHistorySeries | undefined)[]> =>
   Promise.all(
     SERIES_FORM_FACTORS.map(async (ff) => {
@@ -290,7 +286,7 @@ const fetchAt = async (
       return points.length > 0
         ? { scope, target: targetLabel, points }
         : undefined;
-    }),
+    })
   );
 
 /**
@@ -304,15 +300,15 @@ const fetchAt = async (
  */
 export const measureFieldHistory = async (
   targetUrl: string,
-  now: () => string = () => new Date().toISOString(),
+  now: () => string = () => new Date().toISOString()
 ): Promise<FieldHistory | undefined> => {
   const key = process.env.CRUX_API_KEY;
   if (!key) return undefined;
 
   const origin = new URL(targetUrl).origin;
-  let series = await fetchAt(key, { url: targetUrl }, "url", targetUrl);
+  let series = await fetchAt(key, { url: targetUrl }, 'url', targetUrl);
   if (series.some((s) => !s)) {
-    series = await fetchAt(key, { origin }, "origin", origin);
+    series = await fetchAt(key, { origin }, 'origin', origin);
   }
 
   const [all, mobile, desktop] = series;
@@ -340,7 +336,7 @@ export const measureFieldHistory = async (
  */
 export const mergeSeries = (
   prev: FieldHistorySeries | undefined,
-  next: FieldHistorySeries,
+  next: FieldHistorySeries
 ): FieldHistorySeries => {
   if (!prev || prev.target !== next.target) return next;
 
@@ -352,22 +348,20 @@ export const mergeSeries = (
     scope: next.scope,
     target: next.target,
     points: [...byPeriod.values()].sort((a, b) =>
-      a.periodEnd.localeCompare(b.periodEnd),
+      a.periodEnd.localeCompare(b.periodEnd)
     ),
   };
 };
 
 export const mergeFieldHistory = (
   prev: FieldHistory | undefined,
-  next: FieldHistory,
+  next: FieldHistory
 ): FieldHistory => {
   const merged: FieldHistory = { updatedAt: next.updatedAt };
-  for (const ff of ["all", "mobile", "desktop"] as const) {
+  for (const ff of ['all', 'mobile', 'desktop'] as const) {
     const nextSeries = next[ff];
     // 이번 응답에 없는 폼팩터는 기존 값을 보존한다(일시적 404로 과거를 지우지 않는다).
-    const series = nextSeries
-      ? mergeSeries(prev?.[ff], nextSeries)
-      : prev?.[ff];
+    const series = nextSeries ? mergeSeries(prev?.[ff], nextSeries) : prev?.[ff];
     if (series) merged[ff] = series;
   }
   return merged;

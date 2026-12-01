@@ -1,15 +1,20 @@
-import { execSync } from "node:child_process";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { execSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { analyze } from "./analyze.ts";
-import { measureBuild } from "./build.ts";
-import { APP, FORM_FACTORS, LIGHTHOUSE_RUNS, REAL_LCP_RUNS } from "./config.ts";
-import { measureField, measureFieldHistory } from "./crux.ts";
+import { analyze } from './analyze.ts';
+import { measureBuild } from './build.ts';
+import {
+  APP,
+  FORM_FACTORS,
+  LIGHTHOUSE_RUNS,
+  REAL_LCP_RUNS,
+} from './config.ts';
+import { measureField, measureFieldHistory } from './crux.ts';
 import {
   measureLighthouseMedian,
   measureRealVitalsMedian,
-} from "./lighthouse.ts";
+} from './lighthouse.ts';
 import {
   assembleRecord,
   BUILD_PART_FILE,
@@ -18,12 +23,16 @@ import {
   type LighthousePart,
   readPart,
   writePart,
-} from "./parts.ts";
-import { buildNarrative } from "./report.ts";
-import { measureRuntime } from "./runtime.ts";
-import { measureSeo } from "./seo.ts";
-import { readPriorRecords, saveFieldHistoryToDb, saveRecord } from "./store.ts";
-import type { FormFactor, MeasureEnvironment, PageMetrics } from "./types.ts";
+} from './parts.ts';
+import { buildNarrative } from './report.ts';
+import { measureRuntime } from './runtime.ts';
+import { measureSeo } from './seo.ts';
+import { readPriorRecords, saveFieldHistoryToDb, saveRecord } from './store.ts';
+import type {
+  FormFactor,
+  MeasureEnvironment,
+  PageMetrics,
+} from './types.ts';
 
 // 번들/코드건강을 측정할 대상 = page0127 앱 디렉터리(자기 repo).
 // shop-chart처럼 별도 repo를 체크아웃하지 않는다 — CI가 이미 page0127을 체크아웃해 둔다.
@@ -32,26 +41,26 @@ import type { FormFactor, MeasureEnvironment, PageMetrics } from "./types.ts";
 // packages/quality 에서 실행되므로, 상대경로 'apps/page0127' 은 없는 폴더를 가리킨다.
 // 그 상태로 빌드가 0초 만에 출력 없이 실패해 번들·코드건강이 0, gitRef 가
 // 'unknown' 으로 기록돼 왔다(2026-09-28 실행 로그로 확인).
-const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const BUILD_PATH = resolve(
   REPO_ROOT,
-  process.env.QUALITY_BUILD_PATH ?? "apps/page0127",
+  process.env.QUALITY_BUILD_PATH ?? 'apps/page0127'
 );
 
 const gitRef = (repoPath: string): string => {
   try {
-    return execSync("git rev-parse --short HEAD", {
+    return execSync('git rev-parse --short HEAD', {
       cwd: repoPath,
-      encoding: "utf8",
+      encoding: 'utf8',
     }).trim();
   } catch {
-    return "unknown";
+    return 'unknown';
   }
 };
 
 // 측정 환경은 첫 페이지 것을 쓴다 — 한 실행 안에서 Chrome·Lighthouse·러너는 같다.
 const measurePages = async (
-  formFactor: FormFactor,
+  formFactor: FormFactor
 ): Promise<{ pages: PageMetrics[]; environment?: MeasureEnvironment }> => {
   const pages: PageMetrics[] = [];
   let environment: MeasureEnvironment | undefined;
@@ -61,7 +70,7 @@ const measurePages = async (
     environment ??= lh.environment;
     // 실제 스로틀 LCP 는 mobile 만 — 시뮬레이션이 부풀리는 건 느린4G·CPU 4x 조건이다.
     const real =
-      formFactor === "mobile" && REAL_LCP_RUNS > 0
+      formFactor === 'mobile' && REAL_LCP_RUNS > 0
         ? await measureRealVitalsMedian(url, REAL_LCP_RUNS)
         : undefined;
     pages.push({
@@ -91,13 +100,13 @@ const measurePages = async (
 // 왜 Lighthouse 를 한 러너 안에서 동시에 돌리지 않고 러너를 나누나:
 // 같은 컴퓨터에서 동시에 돌리면 CPU 를 나눠 써서 점수가 실제보다 나쁘게 나온다.
 // 러너가 다르면 서로 간섭이 없다.
-type Phase = "lighthouse" | "build" | "report" | "all";
-const PHASES: Phase[] = ["lighthouse", "build", "report", "all"];
+type Phase = 'lighthouse' | 'build' | 'report' | 'all';
+const PHASES: Phase[] = ['lighthouse', 'build', 'report', 'all'];
 
 const parsePhase = (raw: string | undefined): Phase => {
-  const phase = (raw ?? "all") as Phase;
+  const phase = (raw ?? 'all') as Phase;
   if (!PHASES.includes(phase)) {
-    throw new Error(`알 수 없는 단계: '${raw}' (허용: ${PHASES.join(", ")})`);
+    throw new Error(`알 수 없는 단계: '${raw}' (허용: ${PHASES.join(', ')})`);
   }
   return phase;
 };
@@ -107,10 +116,10 @@ const parsePhase = (raw: string | undefined): Phase => {
 // `.parts` 였을 때 "No files were found" 로 실패했다(2026-11-16 실행 #28).
 const PARTS_DIR = resolve(
   REPO_ROOT,
-  process.env.QUALITY_PARTS_DIR ?? "packages/quality/measure-parts",
+  process.env.QUALITY_PARTS_DIR ?? 'packages/quality/measure-parts'
 );
 
-const homeUrl = `${APP.targetUrl}${APP.pages[0]?.path ?? "/"}`;
+const homeUrl = `${APP.targetUrl}${APP.pages[0]?.path ?? '/'}`;
 
 const runLighthouse = async (): Promise<void> => {
   for (const formFactor of FORM_FACTORS) {
@@ -123,12 +132,10 @@ const runLighthouse = async (): Promise<void> => {
     writePart(PARTS_DIR, lighthousePartFile(formFactor), part);
     if (environment) {
       console.error(
-        `[quality] 측정 환경(${formFactor}): Chrome ${environment.chromeVersion} · Lighthouse ${environment.lighthouseVersion} · 러너 ${environment.runnerImage} · 성능지수 ${environment.benchmarkIndex}`,
+        `[quality] 측정 환경(${formFactor}): Chrome ${environment.chromeVersion} · Lighthouse ${environment.lighthouseVersion} · 러너 ${environment.runnerImage} · 성능지수 ${environment.benchmarkIndex}`
       );
     }
-    console.error(
-      `[quality] Lighthouse ${formFactor} ${pages.length}페이지 완료`,
-    );
+    console.error(`[quality] Lighthouse ${formFactor} ${pages.length}페이지 완료`);
   }
 };
 
@@ -139,9 +146,7 @@ const runBuild = async (): Promise<void> => {
   const build = measureBuild(BUILD_PATH);
   const part: BuildPart = { gitRef: gitRef(BUILD_PATH), build, seo, runtime };
   writePart(PARTS_DIR, BUILD_PART_FILE, part);
-  console.error(
-    `[quality] 빌드·SEO·런타임 완료 (빌드 ${build.buildTimeSec}초)`,
-  );
+  console.error(`[quality] 빌드·SEO·런타임 완료 (빌드 ${build.buildTimeSec}초)`);
 };
 
 const runReport = async (): Promise<void> => {
@@ -150,18 +155,18 @@ const runReport = async (): Promise<void> => {
   try {
     field = await measureField(homeUrl);
   } catch (e) {
-    console.warn("[quality] CrUX 조회 실패 — 필드 지표 없이 진행:", e);
+    console.warn('[quality] CrUX 조회 실패 — 필드 지표 없이 진행:', e);
   }
   try {
     const fieldHistory = await measureFieldHistory(homeUrl);
     if (fieldHistory) await saveFieldHistoryToDb(fieldHistory);
   } catch (e) {
-    console.warn("[quality] CrUX 추세 조회 실패 — 추세 없이 진행:", e);
+    console.warn('[quality] CrUX 추세 조회 실패 — 추세 없이 진행:', e);
   }
 
   const record = assembleRecord({
-    mobile: readPart<LighthousePart>(PARTS_DIR, lighthousePartFile("mobile")),
-    desktop: readPart<LighthousePart>(PARTS_DIR, lighthousePartFile("desktop")),
+    mobile: readPart<LighthousePart>(PARTS_DIR, lighthousePartFile('mobile')),
+    desktop: readPart<LighthousePart>(PARTS_DIR, lighthousePartFile('desktop')),
     build: readPart<BuildPart>(PARTS_DIR, BUILD_PART_FILE),
     field,
     app: { name: APP.name, env: APP.env, targetUrl: APP.targetUrl },
@@ -175,20 +180,20 @@ const runReport = async (): Promise<void> => {
   record.regressions = analysis.regressions;
   record.suppressedRegressions = analysis.suppressedRegressions;
 
-  await saveRecord(record, record.analysisComment ?? "");
+  await saveRecord(record, record.analysisComment ?? '');
   console.error(
-    `[quality] 완료: ${APP.name} (회귀 ${analysis.regressions.length}건)`,
+    `[quality] 완료: ${APP.name} (회귀 ${analysis.regressions.length}건)`
   );
 };
 
 const main = async (): Promise<void> => {
   const phase = parsePhase(process.argv[2]);
   console.error(
-    `[quality] ${phase} 단계 시작: ${APP.name} (폼팩터: ${FORM_FACTORS.join(", ")})`,
+    `[quality] ${phase} 단계 시작: ${APP.name} (폼팩터: ${FORM_FACTORS.join(', ')})`
   );
-  if (phase === "lighthouse" || phase === "all") await runLighthouse();
-  if (phase === "build" || phase === "all") await runBuild();
-  if (phase === "report" || phase === "all") await runReport();
+  if (phase === 'lighthouse' || phase === 'all') await runLighthouse();
+  if (phase === 'build' || phase === 'all') await runBuild();
+  if (phase === 'report' || phase === 'all') await runReport();
 };
 
 // 실패 원인을 나눠서 알린다(uptime.yml과 같은 이유). "품질 측정 실패" 한 줄만
@@ -199,18 +204,18 @@ const main = async (): Promise<void> => {
 // 매번 성공하고 마지막 insert만 실패해서, 로그 끝을 보지 않으면 알 수 없었다.
 const explain = (e: unknown): string => {
   const err = e as { code?: string; message?: string };
-  if (err?.code === "42501") {
+  if (err?.code === '42501') {
     return [
-      "DB 저장 거부(RLS) — 측정은 성공했지만 기록되지 않았습니다.",
-      "service_role이 아닌 키로 붙었다는 뜻입니다(키가 틀렸다면 401이 납니다).",
-      "대응: GitHub secret PRODUCTION_SUPABASE_SERVICE_ROLE_KEY에 운영 프로젝트의 secret 키를 다시 넣습니다.",
-    ].join(" ");
+      'DB 저장 거부(RLS) — 측정은 성공했지만 기록되지 않았습니다.',
+      'service_role이 아닌 키로 붙었다는 뜻입니다(키가 틀렸다면 401이 납니다).',
+      '대응: GitHub secret PRODUCTION_SUPABASE_SERVICE_ROLE_KEY에 운영 프로젝트의 secret 키를 다시 넣습니다.',
+    ].join(' ');
   }
   return `품질 측정 실패: ${err?.message ?? String(e)}`;
 };
 
 main().catch((e) => {
-  console.error("[quality] 실패:", e);
+  console.error('[quality] 실패:', e);
   // ::error:: 는 GitHub Actions가 요약 화면 최상단에 띄운다 — 로그를 안 열어도 보인다.
   console.error(`::error::${explain(e)}`);
   process.exitCode = 1;

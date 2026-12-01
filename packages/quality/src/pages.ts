@@ -7,15 +7,15 @@
 //
 // config.ts 에 페이지를 더하면 여기에도 이름을 넣는다. 빠지면 키가 그대로 보인다.
 export const PAGE_LABELS: Readonly<Record<string, string>> = {
-  home: "메인",
-  updates: "공지·업데이트",
-  library: "전체 도서",
-  profile: "내 서재",
-  detail: "내 서재 책 상세",
-  bookinfo: "공개 책 정보",
-  sentence: "오늘의 문장",
-  typing: "어린 왕자 필사",
-  "typing-carol": "크리스마스 캐럴 필사",
+  home: '메인',
+  updates: '공지·업데이트',
+  library: '전체 도서',
+  profile: '내 서재',
+  detail: '내 서재 책 상세',
+  bookinfo: '공개 책 정보',
+  sentence: '오늘의 문장',
+  typing: '어린 왕자 필사',
+  'typing-carol': '크리스마스 캐럴 필사',
 };
 
 /** 키의 한글 이름. 표에 없는 키(예전 기록의 about 등)는 키를 그대로 돌려준다. */
