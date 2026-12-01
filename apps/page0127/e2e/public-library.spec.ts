@@ -61,7 +61,7 @@ test('방문자는 전체 서재부터 보고, 연도를 고르면 독서 캘린
   test.skip(!path, '이 DB 에는 공개 서재가 없다');
   await page.goto(path!);
 
-  // 방문자 기본 탭 = 전체(HJ, 2026-11-24) — 주인은 올해
+  // 기본 탭 = 전체 — 방문자(HJ, 2026-11-24)·주인(HJ, 2026-12-01) 같다
   const allTab = page.getByRole('button', { name: '전체', exact: true });
   await expect(allTab).toHaveAttribute('aria-pressed', 'true');
 

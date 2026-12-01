@@ -123,12 +123,10 @@ export const PublicLibraryContent = ({
   // 위시리스트는 내 서재에서만, 연도와 무관한 별도 탭이다
   const isWishlistView = isOwnProfile && yearParam === 'wishlist';
   const parsedYear = yearParam ? Number(yearParam) : NaN;
-  // 기본 보기 — 주인은 올해(비었으면 가장 최근 해): 매일 들르는 입구(오늘의 문장·캘린더 오늘 칸)가 연도 보기에 있다.
-  // 방문자는 전체: 남의 서재는 "올해 몇 권"보다 "어떤 책을 읽어 온 사람인가"가 먼저다(HJ, 2026-11-24)
-  const isAllView =
-    yearParam === 'all' ||
-    isWishlistView ||
-    (!isOwnProfile && yearParam === null);
+  // 기본 보기 — 주인·방문자 모두 전체(HJ, 2026-12-01). 예전엔 주인만 올해로 열려
+  // 같은 서재가 로그인 여부에 따라 다르게 열려 헷갈렸다. 서재는 "어떤 책을 읽어 온 사람인가"가 먼저다(HJ, 2026-11-24).
+  // 매일 들르는 오늘의 문장 입구는 전체 보기에도 배너로 남긴다(LibraryView todayShortcut)
+  const isAllView = yearParam === null || yearParam === 'all' || isWishlistView;
   const defaultYear = useMemo(
     () => resolveDefaultLibraryYear(books, currentYear),
     [books, currentYear]

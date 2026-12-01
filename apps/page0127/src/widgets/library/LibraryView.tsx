@@ -420,8 +420,9 @@ export const LibraryView = ({
   // 캘린더가 '기록' 묶음으로 내려가면서 매일 펼치는 입구가 묻히지 않게 남긴다.
   // 펼친 뒤에는 숨긴다 — 펼친 문장은 캘린더 오늘 칸에서 본다(HJ, 2026-11-12)
   const drewToday = sentenceDraws.some((draw) => draw.draw_date === today);
+  // 전체 보기(기본, HJ 2026-12-01)에도 띄운다 — 첫 화면이 전체가 되면서 캘린더 오늘 칸이 올해 탭으로 들어갔다
   const todayShortcut = calendarTodaySlot &&
-    selectedYear === currentYear &&
+    (isAllView || selectedYear === currentYear) &&
     !drewToday && <TodaySentenceBanner today={today} />;
 
   return (
@@ -454,7 +455,9 @@ export const LibraryView = ({
 
             {isLibraryEmpty ? (
               // 빈 서재 — 묶음·탭 없이 예전처럼 "통계 미리 보기" 하나로 접는다(연도 보기와 같은 규칙)
+              // 오늘의 문장 입구는 접히는 영역 밖에 둔다
               <>
+                {todayShortcut}
                 {collapseWhenEmpty(
                   <>
                     <ReadingJourneyCard data={overallStats.journey} />
@@ -469,6 +472,7 @@ export const LibraryView = ({
                 <LibrarySectionNav />
 
                 <LibraryGroup id='library-shelf' title='서재'>
+                  {todayShortcut}
                   <Card className='rounded-2xl bg-card py-6 shadow-none'>
                     <CardHeader>
                       <CardTitle>지금까지의 기록</CardTitle>
