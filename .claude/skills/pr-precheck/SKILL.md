@@ -96,9 +96,16 @@ node scripts/precheck-shots.mjs http://localhost:3002 / /books/all /sentence /ty
 
 "HJ가 볼 것"은 **2~3개, 누를 것까지** 적는다. 사람 눈이 꼭 필요한 것만.
 
+**머지 순서 (HJ 결정 2026-12-01):**
+- "HJ가 볼 것"이 **없으면**(Claude 점검으로 끝남) → 바로 머지해도 된다.
+- "HJ가 볼 것"이 **있으면** → 머지 **전에** HJ가 맥에서 `pv <PR 브랜치>` 로 보고 머지한다.
+  PR 링크와 함께 "맥에서 `pv <브랜치>` 로 확인 후 머지해 주세요"를 답장에 적는다.
+- 저녁 1→2 전에는 `pv`(main)로 그날 머지분을 한 번 훑는다.
+
 ## HJ 맥 미리보기
 
-HJ 맥에서 `bash scripts/preview-prod.sh --phone` 으로 띄우면 같은 와이파이 폰에서
+HJ 맥에서 `pv`(main) 또는 `pv <브랜치>` 를 치면 — ~/.zshrc 함수: ~/stronger/0127 로 가서
+fetch → checkout → `pull --ff-only` → `bash scripts/preview-prod.sh --phone` — 같은 와이파이 폰에서
 `http://<맥 IP>:3002` 로 본다(빌드비 0원). 로그인 뒤 화면은 로그인 화면의
 「테스트 계정으로 로그인 (로컬 전용)」으로 들어간다(.env.local 의 LOCAL_TEST_LOGIN_EMAIL 계정).
 먼저 챙길 것: Docker Desktop 켜짐 → `supabase start` → 새 마이그레이션이 있으면 `supabase migration up`
