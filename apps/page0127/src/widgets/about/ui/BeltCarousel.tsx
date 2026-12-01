@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { BELT_CONTROLS_SLOT } from '../model/beltControls';
 import { BeltLink } from './BeltLink';
 
 import type { HeroSlide } from '@/entities/banner/types';
@@ -22,9 +23,6 @@ type BeltCarouselProps = {
    */
   start?: number;
 };
-
-/** 책 아래 넘기기 버튼 자리 — AboutHero 가 책 바로 뒤에 빈 칸으로 둔다(높이를 미리 잡아 CLS 0) */
-export const BELT_CONTROLS_SLOT = 'data-belt-controls';
 
 /** 버튼 자리는 페이지가 그려진 뒤 바뀌지 않으므로 구독할 것이 없다 */
 const subscribeNever = () => () => {};

@@ -6,7 +6,8 @@ import { Button } from '@repo/ui';
 import { CarrotBookmark } from '@/features/daily-sentence';
 import { ShareSheetButton } from '@/features/share';
 
-import { BELT_CONTROLS_SLOT, BeltCarousel } from './BeltCarousel';
+import { BELT_CONTROLS_SLOT } from '../model/beltControls';
+import { BeltCarousel } from './BeltCarousel';
 import { CoverArt } from './CoverArt';
 
 import type { HomeMember } from '../model/member';
