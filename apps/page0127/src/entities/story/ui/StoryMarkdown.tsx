@@ -3,10 +3,13 @@ import ReactMarkdown, {
   type ExtraProps,
 } from 'react-markdown';
 
+import { ChevronDown } from 'lucide-react';
+
 import { isAllowedImageSrc, readImageSize } from '../model/bodyImage';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
 import { isMapMarkerText } from '../model/mapMarker';
+import { splitSpoilers } from '../model/spoilerBlock';
 import {
   AgeTableChart,
   BarChart,
@@ -272,5 +275,48 @@ export const StoryMarkdown = ({
     },
   };
 
-  return <ReactMarkdown components={withCharts}>{body}</ReactMarkdown>;
+  // 결말 접기(model/spoilerBlock): 표시 줄로 본문을 나눠 조각마다 따로 그리고, 결말 조각만 접어 둔다.
+  // 표시가 없으면 조각이 하나라 예전과 똑같이 그려진다.
+  return splitSpoilers(body).map((segment, i) =>
+    segment.spoiler ? (
+      <SpoilerFold key={i}>
+        <ReactMarkdown components={withCharts}>{segment.body}</ReactMarkdown>
+      </SpoilerFold>
+    ) : (
+      <ReactMarkdown key={i} components={withCharts}>
+        {segment.body}
+      </ReactMarkdown>
+    )
+  );
 };
+
+/**
+ * 결말 구간 상자 — 브라우저 기본 접기(<details>/<summary>).
+ *
+ * 왜 useState 버튼이 아니라 <details> 인가(HJ 2026-12-01 A안):
+ * - 열고 닫기를 브라우저가 하므로 JS·하이드레이션 없이 서버 컴포넌트 그대로 동작한다.
+ * - 키보드(Enter·Space)·스크린리더(펼침/접힘 상태)를 기본으로 지원한다.
+ * - 접힌 글도 HTML 안에 있어 검색엔진이 읽는다(SEO 손해 없음).
+ * 펼침/접힘 글자는 group-open 으로 CSS 만으로 바꾼다.
+ */
+const SpoilerFold = ({ children }: { children: ReactNode }) => (
+  <details className='group mt-8 rounded-2xl border border-line bg-card first:mt-0'>
+    <summary className='flex cursor-pointer list-none items-center gap-3 rounded-2xl px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden'>
+      <span className='flex min-w-0 flex-1 flex-col gap-0.5 break-keep'>
+        <span className='font-semibold text-text-strong'>⚠️ 스포주의!</span>
+        <span className='text-sm text-text-subtle'>
+          결말 이야기가 있어요. 아직 안 읽었다면 책을 먼저 펼쳐 보세요.
+        </span>
+      </span>
+      <span className='flex shrink-0 items-center gap-1 text-sm text-text-subtle'>
+        <span className='group-open:hidden'>펼치기</span>
+        <span className='hidden group-open:inline'>접기</span>
+        <ChevronDown
+          aria-hidden
+          className='size-4 transition-transform group-open:rotate-180'
+        />
+      </span>
+    </summary>
+    <div className='border-t border-line-soft px-5 pt-5 pb-6'>{children}</div>
+  </details>
+);

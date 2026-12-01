@@ -13,6 +13,8 @@ import {
   MAP_MARKER,
   mapCardAlt,
   ownCardAlt,
+  SPOILER_CLOSE,
+  SPOILER_OPEN,
   StoryMarkdown,
   storyPath,
 } from '@/entities/story';
@@ -525,6 +527,11 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
         <p className={HINT}>
           인물관계도: 본문에 <code>{MAP_MARKER}</code> 한 줄만 적으면 그 자리에
           나와요. 없으면 글 맨 끝에 나와요.
+        </p>
+        <p className={HINT}>
+          스포주의 접기: <code>{SPOILER_OPEN}</code> 줄과{' '}
+          <code>{SPOILER_CLOSE}</code> 줄 사이 글은 처음엔 접혀 있고, 눌러야
+          보여요. 닫는 줄이 없으면 글 끝까지 접혀요.
         </p>
         <div className='grid gap-4 lg:grid-cols-2'>
           <textarea
