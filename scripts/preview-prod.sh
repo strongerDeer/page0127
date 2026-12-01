@@ -78,6 +78,18 @@ if ! grep -qE '^LOCAL_TEST_LOGIN_EMAIL=.+' "$APP/.env.local" 2>/dev/null; then
   echo "• 테스트 로그인을 쓰려면 apps/page0127/.env.local 에 LOCAL_TEST_LOGIN_EMAIL=내이메일 한 줄을 넣는다"
 fi
 
+# 로컬 Supabase 가 꺼져 있으면 빌드·화면이 전부 빈 데이터로 만들어진다(2026-12-01: Docker 꺼짐).
+# 빌드 5분을 버리기 전에 먼저 멈춘다.
+LOCAL_SB_URL="$(grep -E '^NEXT_PUBLIC_SUPABASE_URL=' "$APP/.env.local" 2>/dev/null | cut -d= -f2- || true)"
+if [[ "$LOCAL_SB_URL" == *127.0.0.1* || "$LOCAL_SB_URL" == *localhost* ]]; then
+  if ! curl -s -m 3 -o /dev/null "$LOCAL_SB_URL/auth/v1/health"; then
+    echo "✗ 로컬 Supabase($LOCAL_SB_URL)가 꺼져 있다. 먼저 켠다:" >&2
+    echo "   1) Docker Desktop 실행 (open -a Docker)" >&2
+    echo "   2) cd $ROOT && set -a && source supabase/.env.local && set +a && supabase start" >&2
+    exit 1
+  fi
+fi
+
 cd "$ROOT"
 echo "▶ 지금 브랜치: $(git rev-parse --abbrev-ref HEAD) ($(git rev-parse --short HEAD))"
 # 브랜치를 바꾸면 package-lock.json 이 달라져 새 라이브러리가 node_modules 에 없을 수 있다
