@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# 맥에서 "운영 모드" 미리보기 — 배포하지 않고 운영과 같은 빌드로 화면을 확인한다 (2026-12-01).
+#
+# 왜:
+#   Claude 작업 브랜치(claude/*)와 main 은 Vercel 이 빌드하지 않는다(scripts/vercel-ignore-build.sh).
+#   그래서 화면을 보려면 "1. 스테이징 → 2. 운영"을 눌러야 했고, 확인하려고 하루 3~12번 운영 배포가 생겼다.
+#   next dev 는 운영과 다르게 동작한다(번들·이미지 최적화·캐시·LCP). next build → next start 는
+#   Vercel 운영 빌드와 같은 결과물이라, 배포 전에 "운영에서 보일 모습"을 빌드비 0원으로 본다.
+#
+# 사용 (리포 루트 어디서든):
+#   bash scripts/preview-prod.sh            # 맥에서만: http://localhost:3002
+#   bash scripts/preview-prod.sh --phone    # 같은 와이파이의 폰에서도: http://<맥 IP>:3002
+#
+# 알아 둘 것:
+#   - 포트 3002 를 쓴다. 평소 dev 서버(3000·3001)는 그대로 켜 둬도 된다
+#     (Next 16 은 dev 결과물을 .next/dev 에 따로 둬서 build 와 안 부딪힌다).
+#   - DB 는 apps/page0127/.env.local 의 값(보통 로컬 Supabase)을 쓴다. 운영 데이터와 다르다.
+#   - --phone 은 Supabase 주소를 맥 IP 로 바꿔 빌드한다. 로컬 Supabase 가 그 IP 로 안 열리면
+#     폰에서 데이터가 비어 보일 수 있다. 로그인은 콜백 주소(127.0.0.1)가 달라 폰에서 안 될 수 있다
+#     → 로그인 화면은 맥 크롬 개발자도구의 폰 크기로 본다.
+#   - 폰에서는 http 라 공유 시트·사진첩 저장(navigator.share)은 확인할 수 없다(https 전용).
+#     그런 PR 은 커밋 메시지에 [preview] 를 넣어 Vercel 미리보기 링크로 본다.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP="$ROOT/apps/page0127"
+PORT=3002
+
+PHONE=0
+[[ "${1:-}" == "--phone" ]] && PHONE=1
+
+if [[ $PHONE -eq 1 ]]; then
+  IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+  if [[ -z "$IP" ]]; then
+    echo "✗ 맥의 와이파이 IP 를 못 찾았다 — 와이파이 연결을 확인한다" >&2
+    exit 1
+  fi
+  # NEXT_PUBLIC_* 는 빌드 때 번들에 박히므로 build·start 둘 다에 같은 값을 준다.
+  ENV_URL="$(grep -E '^NEXT_PUBLIC_SUPABASE_URL=' "$APP/.env.local" 2>/dev/null | cut -d= -f2- || true)"
+  if [[ "$ENV_URL" == *127.0.0.1* || "$ENV_URL" == *localhost* ]]; then
+    export NEXT_PUBLIC_SUPABASE_URL="${ENV_URL/127.0.0.1/$IP}"
+    export NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL/localhost/$IP}"
+    echo "• Supabase 주소를 폰에서 닿는 $NEXT_PUBLIC_SUPABASE_URL 로 바꿔 빌드한다"
+  fi
+fi
+
+cd "$ROOT"
+echo "▶ 지금 브랜치: $(git rev-parse --abbrev-ref HEAD) ($(git rev-parse --short HEAD))"
+echo "▶ 운영과 같은 빌드 만드는 중… (3~5분)"
+npm run build -w page0127
+
+echo
+echo "✓ 미리보기 주소"
+echo "   맥:  http://localhost:$PORT"
+[[ $PHONE -eq 1 ]] && echo "   폰:  http://$IP:$PORT   (같은 와이파이)"
+echo "   끄기: Ctrl+C"
+echo
+cd "$APP"
+exec npx next start --port "$PORT" --hostname 0.0.0.0
