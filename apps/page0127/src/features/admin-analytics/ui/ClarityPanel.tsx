@@ -52,7 +52,7 @@ export const ClarityPanel = ({ days }: ClarityPanelProps) => {
     {
       label: '세션',
       value: s.sessions.toLocaleString('ko-KR'),
-      hint: `${s.days}일치 · 봇 ${s.botSessions.toLocaleString('ko-KR')} 제외`,
+      hint: `${s.days}일치 · 봇으로 걸러진 세션 ${s.botSessions.toLocaleString('ko-KR')}개는 따로`,
     },
     {
       label: '평균 스크롤 깊이',
