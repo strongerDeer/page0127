@@ -15,6 +15,7 @@ import {
   missingGoogleConfig,
 } from '@/shared/lib/google/serviceAccount';
 
+import { cacheGaResult } from '../lib/gaCache';
 import {
   type CtaLocationRow,
   type EventRow,
@@ -103,9 +104,7 @@ const countSignups = async (
  * 가입 유도 이벤트 깔때기 + CTA 위치 + 히어로 A/B + DB 가입 수. 현재 기간과 바로 앞 같은 길이 기간을 함께 본다.
  * CTA 위치·히어로 A/B 는 맞춤 측정기준이 없으면 실패하므로 따로 보내고, 실패해도 나머지는 보여 준다.
  */
-export async function getGaEvents(range: DateRange): Promise<GaEventsResult> {
-  await assertAdmin();
-
+async function loadGaEvents(range: DateRange): Promise<GaEventsResult> {
   const propertyId = process.env.GA4_PROPERTY_ID;
   const missing = missingGoogleConfig(propertyId ? [] : ['GA4_PROPERTY_ID']);
   if (!propertyId || missing.length > 0)
@@ -166,4 +165,14 @@ export async function getGaEvents(range: DateRange): Promise<GaEventsResult> {
     console.error('[admin] GA4 이벤트 조회 실패:', message);
     return { status: 'error', message };
   }
+}
+
+// 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
+const cached = cacheGaResult(loadGaEvents, 'ga-events');
+
+/** 가입 유도 이벤트 깔때기 — 관리자만. 실제 조회는 loadGaEvents */
+export async function getGaEvents(range: DateRange): Promise<GaEventsResult> {
+  // 관리자 확인은 캐시 밖에서 — 캐시 안에서는 쿠키를 못 읽는다
+  await assertAdmin();
+  return cached(range);
 }

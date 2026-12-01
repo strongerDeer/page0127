@@ -18,6 +18,7 @@ import {
   type ReportTable,
   toRunReportRequest,
 } from '../lib/ga4Reports';
+import { cacheGaResult } from '../lib/gaCache';
 import { fetchWithGaRetry, mapWithConcurrency } from '../lib/gaRetry';
 
 const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
@@ -52,9 +53,7 @@ export type GaResult =
  * 15개(+ 앞 기간 요약 1개)를 따로 부르면 GA 의 "속성당 동시 요청 10개" 한도에 걸릴 수 있어
  * 5개씩 묶은 batch 요청으로 보낸다.
  */
-export async function getGaReports(range: DateRange): Promise<GaResult> {
-  await assertAdmin();
-
+async function loadGaReports(range: DateRange): Promise<GaResult> {
   const propertyId = process.env.GA4_PROPERTY_ID;
   const missing = missingGoogleConfig(propertyId ? [] : ['GA4_PROPERTY_ID']);
   if (missing.length > 0) return { status: 'unconfigured', missing };
@@ -137,4 +136,14 @@ export async function getGaReports(range: DateRange): Promise<GaResult> {
     console.error('[admin] GA4 보고서 조회 실패:', message);
     return { status: 'error', message };
   }
+}
+
+// 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
+const cached = cacheGaResult(loadGaReports, 'ga-reports');
+
+/** 유입분석 보고서 — 관리자만. 실제 조회는 loadGaReports */
+export async function getGaReports(range: DateRange): Promise<GaResult> {
+  // 관리자 확인은 캐시 밖에서 — 캐시 안에서는 쿠키를 못 읽는다
+  await assertAdmin();
+  return cached(range);
 }
