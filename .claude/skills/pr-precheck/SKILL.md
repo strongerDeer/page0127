@@ -100,7 +100,9 @@ node scripts/precheck-shots.mjs http://localhost:3002 / /books/all /sentence /ty
 
 HJ 맥에서 `bash scripts/preview-prod.sh --phone` 으로 띄우면 같은 와이파이 폰에서
 `http://<맥 IP>:3002` 로 본다(빌드비 0원). 로그인 뒤 화면은 로그인 화면의
-「테스트 계정으로 로그인 (로컬 전용)」으로 들어간다(.env.local 의 LOCAL_TEST_LOGIN_EMAIL 계정). PR 브랜치에 push 했고 맥 미리보기가 떠 있으면
+「테스트 계정으로 로그인 (로컬 전용)」으로 들어간다(.env.local 의 LOCAL_TEST_LOGIN_EMAIL 계정).
+먼저 챙길 것: Docker Desktop 켜짐 → `supabase start` → 새 마이그레이션이 있으면 `supabase migration up`
+(로컬 DB에 새 테이블이 없으면 "잠깐 문제가 생겼어요" 화면이 뜬다). PR 브랜치에 push 했고 맥 미리보기가 떠 있으면
 묻지 말고 맥에서 pull 후 다시 띄워 둔다. 폰 공유 시트·저장처럼 https 가 필요한 것만
 커밋 메시지에 `[preview]` 를 넣어 Vercel 미리보기 링크를 만든다(빌드 1번 ≈ $0.07).
 
