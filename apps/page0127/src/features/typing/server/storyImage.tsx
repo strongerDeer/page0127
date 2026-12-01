@@ -61,7 +61,7 @@ const toInt = (raw: string | null): number | null =>
   raw !== null && /^\d{1,5}$/.test(raw) ? Number(raw) : null;
 
 /** 작품의 기쁜 얼굴 PNG(public/ 기준 경로) → data URI. 그림이 아직 없는 작품은 null */
-const readFace = (file: string | undefined) =>
+const readFace = (file: string | null | undefined) =>
   file
     ? `data:image/png;base64,${readFileSync(join(process.cwd(), file)).toString('base64')}`
     : null;

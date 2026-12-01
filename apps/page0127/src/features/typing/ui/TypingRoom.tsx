@@ -915,7 +915,7 @@ export const TypingRoom = ({
           <div className={s.side}>
             <div className={s.badge}>목표 300타</div>
             <div className={`${s.art} ${s.raised}`}>
-              {work.art ? (
+              {work.art?.faces ? (
                 // eslint-disable-next-line @next/next/no-img-element -- 150px 도트 그림, 픽셀 그대로 키워야 해서 최적화를 거치지 않는다
                 <img
                   src={`${work.art.faces}${face}.webp`}
@@ -1031,7 +1031,7 @@ export const TypingRoom = ({
                   <span>필사시간</span>: {minutesSeconds(result.durationMs)}
                 </div>
                 <div className={s.reportFace}>
-                  {work.art ? (
+                  {work.art?.faces ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 도트 그림
                     <img
                       src={`${work.art.faces}happy.webp`}

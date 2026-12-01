@@ -53,7 +53,16 @@ const WORKS: Partial<Record<TypingWorkId, TypingWork>> = {
     path: CHRISTMAS_CAROL_PATH,
     query: 'lang=en',
     theme: 'dickens',
-    // 그림: 스크루지 표지·표정 4종은 HJ가 그리는 중(gpt-prompts-scrooge.md) — 오기 전엔 그림 없이 촛불만
+    // 표지·표정 4종: HJ가 만든 스크루지(12/1, gpt-prompts-scrooge.md)
+    art: {
+      hero: {
+        still: '/typing/carol/hero-1080.webp',
+        animated: null,
+        alt: '촛불 아래 타자기를 치는 스크루지',
+      },
+      faces: '/typing/carol/face-',
+      storyFace: 'public/og/typing-carol-happy.png',
+    },
     unit: '장면',
     chapterNames: CHRISTMAS_CAROL_SCENE_NAMES,
     totalChapters: CHRISTMAS_CAROL_SCENE_NAMES.length,

@@ -337,7 +337,7 @@
       0 / 120px 120px,
     radial-gradient(circle, rgb(255 240 200 / 0.45) 1px, transparent 1.6px) 50px
       60px / 70px 70px,
-    #15291f;
+    #192b20;
   animation: snowFall 18s linear infinite;
 }
 .hero[data-theme="dickens"] .title {
@@ -367,7 +367,18 @@
 .hero[data-theme="dickens"] .share * {
   color: var(--text-strong);
 }
-/* 그림이 없을 때(스크루지 그림 전) 제목이 너무 위로 붙지 않게 */
+/* 스크루지 표지(HJ 12/1)는 배경까지 그린 그림 — 바탕색을 그림과 같게(#192b20) 두고 좌우 끝만 흐려 이음매를 감춘다 */
+.hero[data-theme="dickens"] .visual {
+  image-rendering: auto;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+}
+/* 그림이 없을 때 제목이 너무 위로 붙지 않게 */
 .hero[data-theme="dickens"]:not(:has(.visual)) {
   padding-top: 48px;
 }
