@@ -71,14 +71,8 @@ describe('compareCompleted', () => {
     ]);
   });
 
-  it('오래된순에서도 모르는 책은 맨 뒤다(NULLS LAST)', () => {
-    expect(ids('asc')).toEqual([
-      'y-2015',
-      'y-2024',
-      'd-2024-03',
-      'd-2025-01',
-      'unknown-old',
-      'unknown-new',
-    ]);
+  it('오래된순은 최신순을 정확히 뒤집는다 — 모르는 책이 맨 앞(ASC NULLS FIRST)', () => {
+    expect(ids('asc')).toEqual([...ids('desc')].reverse());
+    expect(ids('asc').slice(0, 2)).toEqual(['unknown-old', 'unknown-new']);
   });
 });

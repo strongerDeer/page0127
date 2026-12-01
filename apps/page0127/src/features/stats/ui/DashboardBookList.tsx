@@ -218,7 +218,7 @@ export const DashboardBookList = ({
 
       // 분야순 — 분야 안에서는 최신순. 분야끼리 묶는 건 아래 orderByCategory 가 한다
       // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
-      // 날짜·연도 모두 없는 책은 어느 방향이든 맨 뒤(compareCompleted — NULLS LAST)
+      // 날짜·연도 모두 없는 책은 최신순에선 맨 뒤, 오래된순에선 맨 앞(compareCompleted — 정확히 뒤집기)
       if (field === 'created_at') {
         return compareCompleted(a, b, order === 'asc' ? 'asc' : 'desc');
       }
