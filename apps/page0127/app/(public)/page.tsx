@@ -16,6 +16,11 @@ import {
   buildWebSiteJsonLd,
 } from '@/shared/lib/seo/structuredData';
 
+import { getActiveCover } from '@/entities/banner/api/getActiveCoverTheme';
+import {
+  pickBeltStart,
+  pickHomeBelts,
+} from '@/entities/banner/lib/pickHomeBanner';
 import { getProfile } from '@/entities/profile/api/getProfile';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
@@ -138,11 +143,16 @@ const Home = async () => {
   // waitUntil 에 실리지 않아 [db-timeout] 으로 끊긴다(ShelfPreviewData 주석).
   // 표지는 소개 페이지와 같은 조회라 1시간 캐시를 함께 쓴다(widgets/about/api/aboutCache.ts)
   // 배너 대상(로그인/비로그인)은 세션 기준이다 — 예전 HeroBannerSection 과 같다
-  const [books, preview, banner] = await Promise.all([
+  const [books, preview, banner, cover] = await Promise.all([
     getRecentBooks(),
     loadShelfPreview(member ? null : heroVariant),
     getHeroBanner(Boolean(user)),
+    getActiveCover(),
   ]);
+
+  // 띠지는 여러 개를 롤링, 표지는 표지 테이블에서 하나 — 따로 고른다(2026-12-01 HJ). 첫 띠지는 방문마다 무작위
+  const belts = pickHomeBelts(banner?.slides ?? []);
+  const beltStart = pickBeltStart(belts.length);
 
   const chapters = buildChapters({ preview: preview?.variant ?? null });
   const covers = { books };
@@ -212,7 +222,9 @@ const Home = async () => {
             member={member}
             startHref={`#${chapterAnchor('pick')}`}
             guideHref={`#${chapterAnchor('sentence')}`}
-            belt={banner?.slides[0] ?? null}
+            belts={belts}
+            beltStart={beltStart}
+            cover={cover}
           />
         </CoverPage>
 

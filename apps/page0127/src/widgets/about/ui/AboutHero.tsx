@@ -6,11 +6,11 @@ import { Button } from '@repo/ui';
 import { CarrotBookmark } from '@/features/daily-sentence';
 import { ShareSheetButton } from '@/features/share';
 
-import { BeltLink } from './BeltLink';
+import { BeltCarousel } from './BeltCarousel';
 import { CoverArt } from './CoverArt';
 
 import type { HomeMember } from '../model/member';
-import type { HeroSlide } from '@/entities/banner/types';
+import type { HeroCover, HeroSlide } from '@/entities/banner/types';
 import type { CSSProperties } from 'react';
 
 import styles from './AboutHero.module.css';
@@ -23,12 +23,18 @@ type AboutHeroProps = {
   /** 로그인 사용자 — 있으면 버튼이 "내 서재로·서재 공유하기"로 바뀐다 */
   member?: HomeMember | null;
   /**
-   * 어드민 배너 — 있으면 띠지 문구를 갈아 끼운다(제목=큰 문장, 설명=아랫줄, 띠지 전체가 링크).
-   * 없으면 기본 띠지 문구. 예전엔 표지 위에 배너 칸이 따로 있어 표지를 화면 아래로 밀었다(2026-11-17).
-   * 기념일 표지(2026-11-17 HJ): 슬라이드가 '기본 띠지'를 고르면 띠지는 기본 문구, '표지 갈아입히기'면
-   * 앞표지 색·제목·그림까지 바뀐다(slide.cover).
+   * 어드민 배너 띠지(직접 띠지만) — 있으면 띠지 문구를 갈아 끼운다(제목=큰 문장, 설명=아랫줄, 띠지 전체가 링크).
+   * 여러 개면 7초마다 넘긴다(BeltCarousel, 2026-12-01 HJ). 없으면 기본 띠지 문구.
+   * 예전엔 표지 위에 배너 칸이 따로 있어 표지를 화면 아래로 밀었다(2026-11-17).
    */
-  belt?: HeroSlide | null;
+  belts?: HeroSlide[];
+  /** 처음 보일 띠지 번호 — 서버가 방문마다 고른다(lib/pickHomeBanner) */
+  beltStart?: number;
+  /**
+   * 기념일 표지(2026-11-17 HJ) — 앞표지 색·제목·그림·숫자를 갈아입힌다. 띠지와 따로 고른다:
+   * 띠지가 넘어가도 표지는 그대로(2026-12-01 HJ "배너랑 표지 분리").
+   */
+  cover?: HeroCover | null;
 };
 
 // 표지 제목에서 돌아가는 단어. 스크린리더·검색엔진은 첫 단어로 고정된 문장을 읽는다.
@@ -51,10 +57,11 @@ export const AboutHero = ({
   startHref = '/',
   guideHref = '#steps',
   member = null,
-  belt = null,
+  belts = [],
+  beltStart = 0,
+  cover: coverTheme = null,
 }: AboutHeroProps) => {
-  const cover = belt?.cover.style === 'custom' ? belt.cover : null;
-  const customBelt = belt?.beltStyle === 'custom' ? belt : null;
+  const cover = coverTheme?.style === 'custom' ? coverTheme : null;
   // 표지·책갈피·0127. 음각이 모두 --cover 를 쓰므로 변수만 바꾸면 함께 갈아입는다
   const frontStyle = cover
     ? ({ '--cover': cover.bg, '--cover-ink': cover.fg } as CSSProperties)
@@ -79,8 +86,16 @@ export const AboutHero = ({
             <div className={styles.front} style={frontStyle}>
               {cover?.art && <CoverArt art={cover.art} />}
               {(!cover || cover.showNumber) && (
-                <span aria-hidden='true' className={styles.bigNum}>
-                  0127<i>.</i>
+                // 큰 음각 숫자 — 기념일 표지는 1225 처럼 바꿀 수 있다(2026-12-01 HJ).
+                // 그림이 깔린 표지에선 곱하기 섞기(.bigNumOverArt)로 그림이 숫자 모양대로 비쳐 보인다
+                <span
+                  aria-hidden='true'
+                  className={`${styles.bigNum} ${cover?.art ? styles.bigNumOverArt : ''}`}
+                >
+                  <span className={styles.bigNumDigits}>
+                    {cover?.number ?? '0127'}
+                  </span>
+                  <i>.</i>
                 </span>
               )}
               <div className={styles.titleRow}>
@@ -125,44 +140,8 @@ export const AboutHero = ({
 
               {/* 띠지 — 실제 책처럼 표지 아래를 감싸는 종이 띠. 숫자 아랫단을 살짝 가린다.
                 어드민 배너가 있으면 그 문구로 갈아 끼우고 띠지가 링크가 된다 */}
-              {customBelt ? (
-                <BeltLink
-                  slideId={customBelt.id}
-                  href={customBelt.href}
-                  cta={customBelt.cta}
-                  className={`${styles.belt} ${styles.beltLink} ${styles.beltCustom}`}
-                  style={
-                    {
-                      '--belt': customBelt.bg,
-                      '--belt-ink': customBelt.fg,
-                    } as CSSProperties
-                  }
-                >
-                  {customBelt.beltArt && (
-                    // 띠지 배경 그림 — 높이 꽉 차게·오른쪽 붙임, 왼쪽 끝은 띠지 색으로 흐린다.
-                    // 장식이라 alt 는 비운다(문구가 링크 이름). 업로드 때 항상 600px WEBP 로 줄여(SlideCard skipBelowBytes: 0) 변환 없이 쓴다
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={customBelt.beltArt}
-                      alt=''
-                      decoding='async'
-                      className={styles.beltArt}
-                    />
-                  )}
-                  <span className={styles.beltEyebrow}>
-                    {customBelt.eyebrow}
-                  </span>
-                  {/* 배너 문구는 그때그때 바뀌어 띠지 명조 서브셋에 글자가 없다 → 본문 고딕 */}
-                  <span className={styles.beltHeadSans}>
-                    {customBelt.lines[0]}
-                    <br />
-                    {customBelt.lines[1]}
-                  </span>
-                  <span className={styles.beltFoot}>
-                    {customBelt.sub} <span aria-hidden='true'>→</span>
-                  </span>
-                  <i aria-hidden='true' className={styles.bookmark} />
-                </BeltLink>
+              {belts.length > 0 ? (
+                <BeltCarousel belts={belts} start={beltStart} />
               ) : (
                 <div aria-hidden='true' className={styles.belt}>
                   <span className={styles.beltEyebrow}>

@@ -61,6 +61,10 @@ export const FIELD_LABEL: Record<string, string> = {
   art_y: '그림 세로 위치',
   art_w: '그림 크기',
   belt_art_url: '띠지 배경 그림',
+  // 표지(cover_themes, 2026-12-01) — 기록은 같은 표에 "[표지] 이름"으로 남긴다
+  name: '표지 이름',
+  title: '표지 제목',
+  big_number: '큰 숫자',
 };
 
 const TIME_KEYS = new Set(['starts_at', 'ends_at']);
@@ -80,13 +84,13 @@ const sameValue = (key: string, a: unknown, b: unknown): boolean => {
  * 저장 전 행과 저장할 값을 견줘 바뀐 칸만 돌려준다.
  * next 에 있는 칸만 본다(id·클릭 수·순서처럼 저장 폼이 안 건드리는 칸은 제외).
  */
-export const diffSlide = (
-  before: HeroSlideRow,
-  next: Partial<Record<keyof HeroSlideRow, unknown>>
+export const diffSlide = <R extends object = HeroSlideRow>(
+  before: R,
+  next: Partial<Record<keyof R, unknown>>
 ): Record<string, SlideChange> => {
   const changes: Record<string, SlideChange> = {};
   for (const [key, to] of Object.entries(next)) {
-    const from = before[key as keyof HeroSlideRow];
+    const from = before[key as keyof R];
     if (!sameValue(key, from, to)) changes[key] = { from, to };
   }
   return changes;

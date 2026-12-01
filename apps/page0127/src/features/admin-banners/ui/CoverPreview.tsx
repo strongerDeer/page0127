@@ -2,8 +2,6 @@
 
 import { type PointerEvent, useRef } from 'react';
 
-import type { SlideFields } from '@/features/admin-banners/api/slideActions';
-
 /** 홈 표지 기본값 — AboutHero.module.css 의 --cover/--cover-ink/--belt 와 같다 */
 const DEFAULT_COVER = { bg: '#0969e0', fg: '#fbf1e6' };
 const DEFAULT_BELT = {
@@ -14,10 +12,34 @@ const DEFAULT_BELT = {
   fg: '#14294e',
 };
 
+/** 미리보기에 그릴 표지 — 없으면 기본 파란 표지 */
+export type PreviewCover = {
+  bg: string;
+  fg: string;
+  /** 비우면 기본 제목 */
+  title: string;
+  showNumber: boolean;
+  /** 비우면 0127 */
+  number: string;
+  art: { url: string; x: number; y: number; w: number } | null;
+};
+
+/** 미리보기에 그릴 띠지 — 없으면 기본 띠지 문구 */
+export type PreviewBelt = {
+  eyebrow: string;
+  line1: string;
+  line2: string;
+  sub: string;
+  bg: string;
+  fg: string;
+  art: string | null;
+};
+
 type CoverPreviewProps = {
-  fields: SlideFields;
-  /** 그림을 끌어 옮기면 표지 기준 % 로 알려 준다 */
-  onMoveArt: (x: number, y: number) => void;
+  cover?: PreviewCover | null;
+  belt?: PreviewBelt | null;
+  /** 그림을 끌어 옮기면 표지 기준 % 로 알려 준다(표지 편집에서만) */
+  onMoveArt?: (x: number, y: number) => void;
   disabled?: boolean;
 };
 
@@ -30,34 +52,35 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  * 이 작은 미리보기에서 맞춘 자리가 홈의 큰 표지에서도 같은 자리다.
  */
 export const CoverPreview = ({
-  fields,
+  cover = null,
+  belt: customBelt = null,
   onMoveArt,
   disabled,
 }: CoverPreviewProps) => {
   const frameRef = useRef<HTMLDivElement>(null);
-  const isCustomCover = fields.cover_style === 'custom';
-  const coverBg = isCustomCover ? fields.cover_bg : DEFAULT_COVER.bg;
-  const coverFg = isCustomCover ? fields.cover_fg : DEFAULT_COVER.fg;
-  const showNumber = !isCustomCover || fields.show_number;
-  const title =
-    isCustomCover && fields.cover_title.trim()
-      ? fields.cover_title
-      : '읽은 책을 꽂아 두면,\n책장이 취향을 말해 줍니다';
-  const isCustomBelt = fields.belt_style === 'custom';
-  const belt = isCustomBelt
+  const coverBg = cover?.bg ?? DEFAULT_COVER.bg;
+  const coverFg = cover?.fg ?? DEFAULT_COVER.fg;
+  const showNumber = !cover || cover.showNumber;
+  const number = cover?.number.trim() || '0127';
+  const art = cover?.art ?? null;
+  const title = cover?.title.trim()
+    ? cover.title
+    : '읽은 책을 꽂아 두면,\n책장이 취향을 말해 줍니다';
+  const isCustomBelt = customBelt !== null;
+  const belt = customBelt
     ? {
-        eyebrow: fields.eyebrow,
-        head: `${fields.line1}\n${fields.line2}`,
-        foot: `${fields.sub} →`,
-        bg: fields.bg,
-        fg: fields.fg,
+        eyebrow: customBelt.eyebrow,
+        head: `${customBelt.line1}\n${customBelt.line2}`,
+        foot: `${customBelt.sub} →`,
+        bg: customBelt.bg,
+        fg: customBelt.fg,
       }
     : DEFAULT_BELT;
 
   // 끄는 동안 포인터를 붙잡아 두어 미리보기 밖으로 나가도 계속 따라오게 한다
   const moveTo = (e: PointerEvent) => {
     const rect = frameRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    if (!rect || !onMoveArt) return;
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
     onMoveArt(
@@ -79,24 +102,24 @@ export const CoverPreview = ({
         fontSize: 210 * 0.063,
       }}
     >
-      {isCustomCover && fields.art_url && (
+      {art && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={fields.art_url}
+          src={art.url}
           alt='표지 그림 — 끌어서 옮기기'
           draggable={false}
           onPointerDown={(e) => {
-            if (disabled) return;
+            if (disabled || !onMoveArt) return;
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
             if (e.currentTarget.hasPointerCapture(e.pointerId)) moveTo(e);
           }}
-          className='absolute -z-10 h-auto cursor-move touch-none select-none'
+          className={`absolute -z-10 h-auto touch-none select-none ${onMoveArt ? 'cursor-move' : ''}`}
           style={{
-            left: `${fields.art_x}%`,
-            top: `${fields.art_y}%`,
-            width: `${fields.art_w}%`,
+            left: `${art.x}%`,
+            top: `${art.y}%`,
+            width: `${art.w}%`,
             transform: 'translate(-50%, -50%)',
           }}
         />
@@ -111,10 +134,13 @@ export const CoverPreview = ({
             fontSize: 210 * 0.36,
             lineHeight: 0.8,
             letterSpacing: '-0.06em',
-            color: `color-mix(in srgb, ${coverBg} 92%, #000)`,
+            // 홈과 같은 음각(AboutHero.module.css .bigNumOverArt) — 그림이 있으면 곱하기로 비친다
+            ...(art
+              ? { color: 'rgb(240 240 240)', mixBlendMode: 'multiply' as const }
+              : { color: `color-mix(in srgb, ${coverBg} 92%, #000)` }),
           }}
         >
-          0127.
+          {number}.
         </span>
       )}
       <p
@@ -132,10 +158,10 @@ export const CoverPreview = ({
           color: belt.fg,
         }}
       >
-        {isCustomBelt && fields.belt_art_url && (
+        {customBelt?.art && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={fields.belt_art_url}
+            src={customBelt.art}
             alt=''
             className='absolute inset-y-0 right-0 -z-10 h-full w-auto max-w-[70%] object-cover object-right'
             style={{

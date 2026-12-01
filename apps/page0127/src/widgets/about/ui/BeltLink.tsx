@@ -11,6 +11,11 @@ type BeltLinkProps = {
   className: string;
   /** 기념일 띠지 색(--belt·--belt-ink) */
   style?: React.CSSProperties;
+  /**
+   * 롤링 띠지에서 지금 안 보이는 장(BeltCarousel) — 겹쳐 그려 둔 채 투명할 뿐이라
+   * inert 로 클릭·탭 이동·스크린리더에서 모두 뺀다
+   */
+  hidden?: boolean;
   children: React.ReactNode;
 };
 
@@ -24,12 +29,14 @@ export const BeltLink = ({
   cta,
   className,
   style,
+  hidden = false,
   children,
 }: BeltLinkProps) => (
   <a
     href={href}
     className={className}
     style={style}
+    inert={hidden}
     onClick={() => {
       trackEvent('cta_click', {
         location: 'cover_belt',

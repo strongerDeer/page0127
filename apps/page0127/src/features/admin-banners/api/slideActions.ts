@@ -6,16 +6,17 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 
 import { HERO_SLIDES_CACHE_TAG } from '@/entities/banner/api/getActiveHeroSlides';
-import {
-  type BeltStyle,
-  type CoverStyle,
-  HERO_SLIDE_COLUMNS,
-  type HeroSlideRow,
-} from '@/entities/banner/types';
+import { HERO_SLIDE_COLUMNS, type HeroSlideRow } from '@/entities/banner/types';
 
 import { kstInputToIso } from '../lib/kstTime';
 import { diffSlide, type SlideEventAction } from '../lib/slideEvents';
 import { slideTitle } from '../lib/slideStatus';
+import {
+  ART_EXTENSION_BY_TYPE,
+  artUrlOrNull,
+  BANNER_ART_BUCKET,
+  MAX_BANNER_ART_BYTES,
+} from './formValues';
 
 export type SlideFields = {
   eyebrow: string;
@@ -31,65 +32,9 @@ export type SlideFields = {
   /** 예약 게시. 폼에서는 datetime-local 문자열(**한국 시간**)이고, 비어 있으면 '제한 없음' */
   starts_at: string;
   ends_at: string;
-  /** 띠지: default=기본 문구, custom=위 문구와 bg/fg */
-  belt_style: BeltStyle;
-  /** 표지: default=기본 파란 표지, custom=아래 값으로 갈아입힘 */
-  cover_style: CoverStyle;
-  cover_bg: string;
-  cover_fg: string;
-  /** 비우면 기본 제목 */
-  cover_title: string;
-  show_number: boolean;
-  /** banner-art 버킷 공개 URL. 비우면 그림 없음 */
-  art_url: string;
-  /** 그림 가운데 위치(표지 기준 %) */
-  art_x: number;
-  art_y: number;
-  /** 그림 너비(표지 너비 대비 %) */
-  art_w: number;
   /** 띠지 배경 그림 — banner-art 버킷 공개 URL. 비우면 그림 없음 */
   belt_art_url: string;
 };
-
-const BANNER_ART_BUCKET = 'banner-art';
-/** 브라우저가 600px WEBP 로 줄여 보내므로 보통 100KB 안팎. 버킷 한도와 같다 */
-const MAX_BANNER_ART_BYTES = 1024 * 1024;
-const ART_EXTENSION_BY_TYPE: Record<string, string> = {
-  'image/webp': 'webp',
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-};
-
-/** DB CHECK 과 같은 범위 — 범위 밖이면 저장 자체가 실패하므로 미리 맞춘다 */
-const clamp = (value: number, min: number, max: number) =>
-  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
-
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-const colorOrNull = (value: string): string | null =>
-  HEX_COLOR.test(value.trim()) ? value.trim() : null;
-
-/** 그림 주소는 우리 버킷에서 올린 것만 받는다(아무 외부 주소나 홈 표지에 뜨지 않게) */
-const artUrlOrNull = (value: string): string | null => {
-  const url = value.trim();
-  if (!url) return null;
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (
-    !base ||
-    !url.startsWith(`${base}/storage/v1/object/public/${BANNER_ART_BUCKET}/`)
-  ) {
-    throw new Error('그림은 이 화면에서 올린 파일만 쓸 수 있습니다.');
-  }
-  return url;
-};
-
-/**
- * 빈 문자열을 NULL 로 되돌린다.
- *
- * datetime-local 입력을 비우면 '' 가 오는데, 그대로 넣으면 timestamptz 캐스팅이
- * 실패한다. 빈 값의 뜻은 "제한 없음"이므로 NULL 이어야 한다 — 여기서 안 바꾸면
- * 운영자가 예약을 **취소할 방법이 없어진다**(한 번 넣으면 못 지운다).
- */
-const emptyToNull = (value: string): string | null => value.trim() || null;
 
 /** 폼 값 → DB 행. 예약 시각은 KST 로 붙이고, 종류·범위를 DB CHECK 에 맞춘다 */
 const toRow = (fields: SlideFields) => ({
@@ -104,16 +49,9 @@ const toRow = (fields: SlideFields) => ({
   audience: fields.audience,
   starts_at: kstInputToIso(fields.starts_at),
   ends_at: kstInputToIso(fields.ends_at),
-  belt_style: fields.belt_style === 'default' ? 'default' : 'custom',
-  cover_style: fields.cover_style === 'custom' ? 'custom' : 'default',
-  cover_bg: colorOrNull(fields.cover_bg),
-  cover_fg: colorOrNull(fields.cover_fg),
-  cover_title: emptyToNull(fields.cover_title),
-  show_number: Boolean(fields.show_number),
-  art_url: artUrlOrNull(fields.art_url),
-  art_x: clamp(fields.art_x, 0, 100),
-  art_y: clamp(fields.art_y, 0, 100),
-  art_w: clamp(fields.art_w, 10, 60),
+  // 띠지 배너 테이블엔 이제 띠지만 — 저장하면 늘 '직접 띠지'다(표지는 cover_themes, 2026-12-01).
+  // 옛 '기본 띠지 + 표지만' 줄도 고쳐 저장하면 띠지 롤링에 들어온다
+  belt_style: 'custom' as const,
   belt_art_url: artUrlOrNull(fields.belt_art_url),
 });
 

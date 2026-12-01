@@ -26,23 +26,45 @@ export const slideStatus = (slide: StatusFields, now: Date): SlideStatus => {
 };
 
 /**
- * 지금 홈 띠지에 실제로 나오는 배너 — 비회원·회원 각각.
+ * 지금 홈 띠지에 돌아가며 나오는 배너 — 비회원·회원 각각(2026-12-01 HJ ③ 롤링).
  *
- * 홈은 보는 사람에게 맞는 게시 중 배너 중 **맨 앞 하나만** 띠지에 쓴다
- * (app/(public)/page.tsx 의 `banner?.slides[0]`). 그래서 순서가 곧 "무엇이 보이나"다.
- * 없으면 null — 홈은 기본 띠지 문구를 보여 준다.
+ * 홈(app/(public)/page.tsx → pickHomeBelts)과 같은 규칙: 보는 사람에게 맞는 게시 중
+ * '직접 띠지' 배너 **전부**, 목록 순서대로. 비면 홈은 기본 띠지 문구.
+ * 표지는 따로다(homeCover, cover_themes).
  */
 export const homeSlides = <
-  T extends StatusFields & Pick<HeroSlideRow, 'id' | 'audience'>,
+  T extends StatusFields & Pick<HeroSlideRow, 'id' | 'audience' | 'belt_style'>,
 >(
   slides: T[],
   now: Date
-): { guest: T | null; member: T | null } => {
-  const live = slides.filter((s) => slideStatus(s, now) === 'live');
+): { guest: T[]; member: T[] } => {
+  const live = slides.filter(
+    (s) => slideStatus(s, now) === 'live' && s.belt_style !== 'default'
+  );
   return {
-    guest: live.find((s) => isForViewer(s.audience, false)) ?? null,
-    member: live.find((s) => isForViewer(s.audience, true)) ?? null,
+    guest: live.filter((s) => isForViewer(s.audience, false)),
+    member: live.filter((s) => isForViewer(s.audience, true)),
   };
+};
+
+/**
+ * 지금 홈 표지 — 게시 중인 표지 가운데 시작이 가장 늦은 것(getActiveCoverTheme 와 같은 순서).
+ * 늘 켜 둔 표지 위에 크리스마스처럼 좁은 기념일이 덮인다. 없으면 null(기본 표지).
+ */
+export const homeCover = <T extends StatusFields & { updated_at: string }>(
+  covers: T[],
+  now: Date
+): T | null => {
+  const startOf = (c: T) =>
+    c.starts_at ? new Date(c.starts_at).getTime() : -Infinity;
+  const live = covers
+    .filter((c) => slideStatus(c, now) === 'live')
+    .sort(
+      (a, b) =>
+        startOf(b) - startOf(a) ||
+        new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+    );
+  return live[0] ?? null;
 };
 
 /** 목록·요약에서 배너를 부르는 이름 — 띠지 큰 문장, 없으면 통계 이름 */

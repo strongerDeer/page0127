@@ -30,6 +30,8 @@ const ALLOWED: Record<string, string> = {
   typing_guest_scores:
     '비회원 필사 점수 — 서버(service_role)만 쓰고 로그인 사용자와 무관',
   hero_slide_events: '메인 배너 수정 기록 — 어드민(service_role)만 쓴다',
+  cover_themes:
+    '홈 표지 테마 — 어드민(service_role)만 쓴다, anon·authenticated 는 SELECT 만',
   reading_autobiographies:
     '독서 자서전 — 서버(service_role)만 쓰고, 지금은 어드민만 만들 수 있다',
 };

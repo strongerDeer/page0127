@@ -1,17 +1,24 @@
-import type { HeroCover, HeroSlide, HeroSlideRow } from '../types';
+import type {
+  CoverThemeRow,
+  HeroCover,
+  HeroSlide,
+  HeroSlideRow,
+} from '../types';
 
 /** 기본 표지 색 — AboutHero.module.css 의 --cover/--cover-ink 와 같은 값 */
 export const DEFAULT_COVER_BG = '#0969e0';
 export const DEFAULT_COVER_FG = '#fbf1e6';
 
-export function rowToCover(row: HeroSlideRow): HeroCover {
-  if (row.cover_style !== 'custom') return { style: 'default' };
+/** 표지 테마 행 → 홈 표지. 행이 없으면 기본 표지 */
+export function themeToCover(row: CoverThemeRow | null): HeroCover {
+  if (!row) return { style: 'default' };
   return {
     style: 'custom',
-    bg: row.cover_bg || DEFAULT_COVER_BG,
-    fg: row.cover_fg || DEFAULT_COVER_FG,
-    title: row.cover_title?.trim() || null,
+    bg: row.bg || DEFAULT_COVER_BG,
+    fg: row.fg || DEFAULT_COVER_FG,
+    title: row.title?.trim() || null,
     showNumber: row.show_number,
+    number: row.big_number?.trim() || null,
     art: row.art_url
       ? { url: row.art_url, x: row.art_x, y: row.art_y, w: row.art_w }
       : null,
@@ -30,7 +37,6 @@ export function rowToHeroSlide(row: HeroSlideRow): HeroSlide {
     fg: row.fg,
     beltStyle: row.belt_style === 'default' ? 'default' : 'custom',
     beltArt: row.belt_art_url ?? null,
-    cover: rowToCover(row),
   };
 }
 

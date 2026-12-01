@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 
 import { toast } from 'sonner';
 
@@ -31,43 +31,8 @@ const AUDIENCE_OPTIONS = [
 const INPUT_CLASS =
   'mt-0.5 w-full rounded border border-line bg-white px-2 py-1 text-sm text-text-strong disabled:opacity-50';
 
-/** 홈 표지에 올릴 그림의 최대 변. 표지 너비의 60% 를 레티나 2배로 보여도 충분하다 */
+/** 띠지 배경 그림의 최대 변. 띠지 높이(표지의 31%)를 레티나 2배로 보여도 충분하다 */
 const ART_MAX_EDGE = 600;
-
-/** 두 갈래 선택(기본/직접) — 라디오를 버튼처럼 */
-const Segmented = <T extends string>({
-  name,
-  value,
-  options,
-  onChange,
-  disabled,
-}: {
-  name: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-  disabled?: boolean;
-}) => (
-  <div className='inline-flex overflow-hidden rounded border border-line text-xs'>
-    {options.map((o) => (
-      <label
-        key={o.value}
-        className={`cursor-pointer px-3 py-1.5 ${value === o.value ? 'bg-text-strong text-white' : 'bg-white text-text-strong'}`}
-      >
-        <input
-          type='radio'
-          name={name}
-          value={o.value}
-          checked={value === o.value}
-          onChange={() => onChange(o.value)}
-          disabled={disabled}
-          className='sr-only'
-        />
-        {o.label}
-      </label>
-    ))}
-  </div>
-);
 
 export const SlideCard = ({
   slide,
@@ -90,19 +55,8 @@ export const SlideCard = ({
     // 예약 시각은 어느 나라에서 열어도 한국 시간으로 보인다
     starts_at: isoToKstInput(slide.starts_at),
     ends_at: isoToKstInput(slide.ends_at),
-    belt_style: slide.belt_style,
-    cover_style: slide.cover_style,
-    cover_bg: slide.cover_bg ?? '#0969e0',
-    cover_fg: slide.cover_fg ?? '#fbf1e6',
-    cover_title: slide.cover_title ?? '',
-    show_number: slide.show_number,
-    art_url: slide.art_url ?? '',
-    art_x: slide.art_x,
-    art_y: slide.art_y,
-    art_w: slide.art_w,
     belt_art_url: slide.belt_art_url ?? '',
   });
-  const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -147,12 +101,9 @@ export const SlideCard = ({
     });
   };
 
-  // 그림은 브라우저에서 600px WEBP 로 줄여 보낸 뒤, 돌아온 주소만 폼에 담는다(저장은 따로)
-  // 표지 그림(art_url)과 띠지 배경 그림(belt_art_url)이 같은 버킷·같은 방식으로 올라간다
-  const onPickArt = (
-    file: File | undefined,
-    key: 'art_url' | 'belt_art_url' = 'art_url'
-  ) => {
+  // 띠지 배경 그림은 브라우저에서 600px WEBP 로 줄여 보낸 뒤, 돌아온 주소만 폼에 담는다(저장은 따로).
+  // 표지 그림은 표지 편집(CoverCard)이 1000px 로 같은 버킷에 올린다
+  const onPickArt = (file: File | undefined) => {
     if (!file) return;
     run(async () => {
       const resized = await resizeAvatarFile(file, {
@@ -165,9 +116,8 @@ export const SlideCard = ({
       const body = new FormData();
       body.set('file', resized);
       const url = await uploadBannerArt(body);
-      set(key, url);
+      set('belt_art_url', url);
     }, '그림을 올렸어요. 저장을 눌러야 홈에 반영돼요');
-    if (fileRef.current) fileRef.current.value = '';
   };
 
   return (
@@ -254,181 +204,32 @@ export const SlideCard = ({
             </label>
           </fieldset>
 
-          {/* ── 띠지 ── */}
+          {/* ── 띠지 ── 표지는 위 '표지' 칸에서 따로 바꾼다(2026-12-01 HJ "배너랑 표지 분리") */}
           <fieldset className='flex flex-col gap-2'>
             <legend className='mb-1 text-sm font-semibold'>띠지</legend>
-            <Segmented
-              name={`belt-${slide.id}`}
-              value={fields.belt_style}
-              options={[
-                { value: 'default', label: '기본 띠지' },
-                { value: 'custom', label: '직접 쓰기' },
-              ]}
-              onChange={(v) => set('belt_style', v)}
+            <BeltFields
+              fields={fields}
+              set={set}
               disabled={isPending}
+              onPickArt={onPickArt}
             />
-            {fields.belt_style === 'custom' ? (
-              <BeltFields
-                fields={fields}
-                set={set}
-                disabled={isPending}
-                onPickArt={(file) => onPickArt(file, 'belt_art_url')}
-              />
-            ) : (
-              <p className='text-xs text-text-subtle'>
-                홈 기본 띠지 문구를 그대로 보여 줘요. 띠지 글자를 바꾸려면 “직접
-                쓰기”를 고르세요.
-              </p>
-            )}
-          </fieldset>
-
-          {/* ── 표지 ── */}
-          <fieldset className='flex flex-col gap-2'>
-            <legend className='mb-1 text-sm font-semibold'>표지</legend>
-            <Segmented
-              name={`cover-${slide.id}`}
-              value={fields.cover_style}
-              options={[
-                { value: 'default', label: '기본 표지' },
-                { value: 'custom', label: '갈아입히기' },
-              ]}
-              onChange={(v) => set('cover_style', v)}
-              disabled={isPending}
-            />
-            {fields.cover_style === 'custom' && (
-              <div className='grid gap-2 sm:grid-cols-2'>
-                <label className='text-xs'>
-                  표지 색
-                  <input
-                    type='color'
-                    value={fields.cover_bg}
-                    onChange={(e) => set('cover_bg', e.target.value)}
-                    disabled={isPending}
-                    className='mt-0.5 block h-8 w-16 disabled:opacity-50'
-                  />
-                </label>
-                <label className='text-xs'>
-                  표지 글자색
-                  <input
-                    type='color'
-                    value={fields.cover_fg}
-                    onChange={(e) => set('cover_fg', e.target.value)}
-                    disabled={isPending}
-                    className='mt-0.5 block h-8 w-16 disabled:opacity-50'
-                  />
-                </label>
-                <label className='text-xs sm:col-span-2'>
-                  표지 제목 (비우면 기본 제목, 줄바꿈 그대로)
-                  <textarea
-                    rows={2}
-                    value={fields.cover_title}
-                    onChange={(e) => set('cover_title', e.target.value)}
-                    disabled={isPending}
-                    className={INPUT_CLASS}
-                  />
-                </label>
-                <label className='flex items-center gap-1.5 text-xs sm:col-span-2'>
-                  <input
-                    type='checkbox'
-                    checked={fields.show_number}
-                    onChange={(e) => set('show_number', e.target.checked)}
-                    disabled={isPending}
-                  />
-                  큰 숫자 “0127.” 보이기
-                </label>
-
-                <div className='flex flex-wrap items-center gap-2 text-xs sm:col-span-2'>
-                  <input
-                    ref={fileRef}
-                    type='file'
-                    accept='image/png,image/webp,image/jpeg'
-                    onChange={(e) => onPickArt(e.target.files?.[0])}
-                    disabled={isPending}
-                    className='sr-only'
-                    id={`art-${slide.id}`}
-                  />
-                  <label
-                    htmlFor={`art-${slide.id}`}
-                    className='cursor-pointer rounded border border-line px-3 py-1.5 hover:bg-accent'
-                  >
-                    {fields.art_url ? '그림 바꾸기' : '그림 올리기'}
-                  </label>
-                  {fields.art_url && (
-                    <button
-                      type='button'
-                      onClick={() => set('art_url', '')}
-                      disabled={isPending}
-                      className='rounded border border-line px-3 py-1.5 text-destructive hover:bg-accent disabled:opacity-50'
-                    >
-                      그림 빼기
-                    </button>
-                  )}
-                  <span className='text-text-subtle'>
-                    PNG(투명 배경 추천)·WEBP·JPG. 올리면 600px 로 줄어요.
-                  </span>
-                </div>
-
-                {fields.art_url && (
-                  <>
-                    <label className='text-xs'>
-                      가로 위치 {fields.art_x}%
-                      <input
-                        type='range'
-                        min={0}
-                        max={100}
-                        step={0.5}
-                        value={fields.art_x}
-                        onChange={(e) => set('art_x', Number(e.target.value))}
-                        disabled={isPending}
-                        className='block w-full'
-                      />
-                    </label>
-                    <label className='text-xs'>
-                      세로 위치 {fields.art_y}%
-                      <input
-                        type='range'
-                        min={0}
-                        max={100}
-                        step={0.5}
-                        value={fields.art_y}
-                        onChange={(e) => set('art_y', Number(e.target.value))}
-                        disabled={isPending}
-                        className='block w-full'
-                      />
-                    </label>
-                    <label className='text-xs sm:col-span-2'>
-                      크기 (표지 너비의 {fields.art_w}%, 최대 60%)
-                      <input
-                        type='range'
-                        min={10}
-                        max={60}
-                        step={1}
-                        value={fields.art_w}
-                        onChange={(e) => set('art_w', Number(e.target.value))}
-                        disabled={isPending}
-                        className='block w-full'
-                      />
-                    </label>
-                  </>
-                )}
-              </div>
-            )}
           </fieldset>
         </div>
 
         {/* ── 미리보기 — 그림은 끌어서 옮긴다 ── */}
         <div className='flex flex-col items-center gap-1.5'>
-          <span className='text-xs text-text-subtle'>홈 표지 미리보기</span>
+          <span className='text-xs text-text-subtle'>홈 띠지 미리보기</span>
           <CoverPreview
-            fields={fields}
-            disabled={isPending}
-            onMoveArt={(x, y) => edit((f) => ({ ...f, art_x: x, art_y: y }))}
+            belt={{
+              eyebrow: fields.eyebrow,
+              line1: fields.line1,
+              line2: fields.line2,
+              sub: fields.sub,
+              bg: fields.bg,
+              fg: fields.fg,
+              art: fields.belt_art_url || null,
+            }}
           />
-          {fields.cover_style === 'custom' && fields.art_url && (
-            <span className='text-[11px] text-text-subtle'>
-              그림을 끌어서 옮길 수 있어요
-            </span>
-          )}
         </div>
       </div>
 

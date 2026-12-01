@@ -42,6 +42,14 @@ import type { SlideEvent } from '@/features/admin-banners/lib/slideEvents';
  * 3) 지난·꺼진 배너 — 접어 둔 히스토리. 복제해서 다시 쓸 수 있다
  * 줄을 누르면 그 아래에 편집 칸(SlideCard)이 열린다. 한 번에 하나만.
  */
+/** "지금 홈" 한 줄 — 돌아가는 띠지 이름들 */
+const homeSummary = (belts: HeroSlideRow[]): string =>
+  belts.length === 0
+    ? '기본 띠지 문구'
+    : belts.length === 1
+      ? slideTitle(belts[0])
+      : `${belts.map(slideTitle).join(' · ')} (7초마다 돌아가며)`;
+
 export const BannerManager = ({
   initial,
   events,
@@ -89,8 +97,8 @@ export const BannerManager = ({
     startTransition(async () => {
       try {
         await reorderSlides(next.map((s) => s.id));
-        // 홈엔 맨 위 배너 하나만 나오므로 순서가 곧 "무엇이 보이나"다
-        toast.success('순서를 바꿨어요. 홈엔 맨 위 배너가 나와요');
+        // 띠지는 이 순서대로 돌아가고(첫 장은 방문마다 무작위), 표지는 맨 위 하나가 나온다
+        toast.success('순서를 바꿨어요');
       } catch (err) {
         setSlides(before); // 낙관적 갱신 되돌리기
         toast.error(
@@ -118,8 +126,8 @@ export const BannerManager = ({
     slide: s,
     status: slideStatus(s, now),
     onHome: {
-      guest: home.guest?.id === s.id,
-      member: home.member?.id === s.id,
+      guest: home.guest.some((b) => b.id === s.id),
+      member: home.member.some((b) => b.id === s.id),
     },
     open: openId === s.id,
     events: events.filter((e) => e.slide_id === s.id),
@@ -133,13 +141,14 @@ export const BannerManager = ({
         <h2 className='mb-2 text-sm font-semibold'>지금 홈 띠지</h2>
         <dl className='grid gap-1.5 text-sm sm:grid-cols-[6rem_1fr]'>
           <dt className='text-text-subtle'>비회원 홈</dt>
-          <dd>{home.guest ? slideTitle(home.guest) : '기본 띠지 문구'}</dd>
+          <dd>{homeSummary(home.guest)}</dd>
           <dt className='text-text-subtle'>회원 홈</dt>
-          <dd>{home.member ? slideTitle(home.member) : '기본 띠지 문구'}</dd>
+          <dd>{homeSummary(home.member)}</dd>
         </dl>
         <p className='mt-2 text-xs text-text-subtle'>
-          홈 띠지엔 게시 중인 배너 중 <b>맨 위 하나</b>만 나와요. 순서는 아래
-          목록에서 끌어서 바꿔요.
+          게시 중인 띠지가 모두 <b>7초마다 돌아가며</b> 나와요(첫 장은 방문마다
+          무작위). 도는 순서는 아래 목록에서 끌어서 바꿔요. 표지는 위
+          &lsquo;표지&rsquo;에서 따로 바꿔요.
         </p>
       </section>
 

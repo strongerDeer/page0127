@@ -323,6 +323,25 @@
   text-shadow: none;
 }
 
+/*
+ * 그림이 깔린 기념일 표지(2026-12-01 HJ a안 "리스가 숫자 뒤로 비쳐 보이게, 음각 느낌").
+ *
+ * 평소 숫자는 "표지색보다 6% 어두운 색"으로 꽉 칠해 그 아래 그림을 가린다.
+ * 대신 94% 회색을 곱하기(multiply)로 얹으면, 빈 표지 위에선 같은 색(표지색 × 0.94)이 되고
+ * 그림 위에선 그림이 숫자 모양만큼 살짝 어두워진다 → 종이를 눌러 찍은 자국처럼 비친다.
+ * 곱하기는 숫자에만 건다 — 민트 점(i)까지 곱하면 점 색이 탁해진다.
+ * 위쪽 어두운 그림자는 곱해도 그대로 음각 윤곽이 되고, 아래 밝은 그림자는 곱하면 사라지므로 뺀다.
+ */
+.bigNumOverArt {
+  text-shadow: none;
+}
+
+.bigNumOverArt .bigNumDigits {
+  color: rgb(240 240 240);
+  mix-blend-mode: multiply;
+  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.2);
+}
+
 /* ---------- 띠지 ---------- */
 .belt {
   position: absolute;
@@ -463,6 +482,89 @@
 .beltLink:focus-visible .beltFoot {
   background: var(--belt-ink);
   color: var(--belt);
+}
+
+/*
+ * 롤링 띠지(BeltCarousel, 2026-12-01 HJ ③) — 장들을 같은 자리에 겹쳐 두고 opacity 만 바꾼다.
+ * 띠지 상자 크기는 그대로라 레이아웃이 움직이지 않는다(CLS 0).
+ */
+.beltStack {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 31%;
+}
+
+.beltSlide {
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.beltSlideActive {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ❚❚ 버튼과 점 — 띠지 오른쪽 아래. 그림 위에서도 보이게 띠지 색 알약을 깐다 */
+.beltControls {
+  position: absolute;
+  right: 3%;
+  bottom: 9%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--bw) * 0.01);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--belt) 82%, transparent);
+  color: var(--belt-ink);
+}
+
+/* 누르는 자리는 24px 이상(WCAG 2.5.8), 보이는 점은 작게 */
+.beltControl,
+.beltDot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.beltControl {
+  font-size: 9px;
+  letter-spacing: -0.1em;
+}
+
+.beltDot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0.6;
+}
+
+.beltDotActive::before {
+  background: currentColor;
+  opacity: 1;
+}
+
+.beltControl:focus-visible,
+.beltDot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beltSlide {
+    transition: none;
+  }
 }
 
 /* 배너를 단 띠지 — 링크다(누를 수 있다는 신호는 아랫줄 버튼이 맡는다) */
