@@ -312,3 +312,23 @@ export const pickCheerSentence = (
   );
   return CHEER_SENTENCES[index];
 };
+
+/**
+ * 친구에게 보내는 응원 주소의 쿼리 이름 — `/아이디/cheer?g=cheer-07` (HJ 2026-12-01, 기획 B안)
+ * 문장 글자가 아니라 id 만 싣는다 — 주소를 고쳐도 목록 안의 문장만 뜨게(아무 글이나 브랜드 아래 뜨지 않게).
+ */
+export const FRIEND_CHEER_PARAM = 'g';
+
+/**
+ * 친구 몫 문장 — 주인이 받은 문장(excludeId)만 빼고 무작위로 한 줄.
+ * "친구에게 응원 보내기"를 **누를 때** 브라우저에서 부른다(HJ 2026-12-01 A안).
+ * 렌더 중에 부르면 서버 HTML 과 브라우저 첫 렌더가 달라져 하이드레이션 불일치가 난다.
+ */
+export const pickFriendCheerSentence = (
+  excludeId: string | null,
+  random: () => number = Math.random
+): CheerSentence => {
+  const pool = CHEER_SENTENCES.filter((sentence) => sentence.id !== excludeId);
+  const index = Math.min(pool.length - 1, Math.floor(random() * pool.length));
+  return pool[index];
+};
