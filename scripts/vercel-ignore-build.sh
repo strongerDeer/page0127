@@ -34,6 +34,16 @@ if [[ "$BRANCH" == dependabot/* ]]; then
   exit 0
 fi
 
+# 커밋 메시지에 [preview] 가 있으면 미리보기를 만든다 (2026-12-01):
+#   평소 화면 확인은 맥의 운영 모드 미리보기(scripts/preview-prod.sh)로 빌드비 없이 한다.
+#   다만 아이폰 공유 시트·사진첩 저장처럼 https 에서만 되는 기능은 맥(http)으로 못 본다.
+#   그런 PR 만 커밋 메시지에 [preview] 를 넣어 진짜 https 링크를 만든다(빌드 1번 ≈ $0.07).
+#   main·release 는 아래 규칙을 그대로 따른다 — 이 예외는 작업 브랜치에서만 쓴다.
+if [[ "$BRANCH" != "main" && "${VERCEL_GIT_COMMIT_MESSAGE:-}" == *"[preview]"* ]]; then
+  echo "커밋 메시지에 [preview] — 미리보기를 만든다"
+  exit 1
+fi
+
 # Claude 작업 브랜치도 미리보기를 만들지 않는다 (2026-11-03):
 #   Functions Storage 는 "보관 중인 배포 수 × 배포 하나 크기(약 90MB)"다. 10/21~11/2 13일간
 #   빌드된 배포 252개 중 147개가 미리보기였고, 거의 다 claude/* PR 푸시였다.
