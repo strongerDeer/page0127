@@ -18,13 +18,13 @@ export type WreathLeaf = {
 
 export type WreathBerry = { cx: number; cy: number; r: number; fill: string };
 
-const LEAF_GREENS = ['#2f8f4e', '#277a42', '#38a05a'] as const;
-const LEAF = { rx: 10, ry: 4.2 } as const;
+const LEAF_GREENS = ['#2f8f4e', '#277a42', '#38a05a', '#226b3a'] as const;
+const LEAF = { rx: 12.5, ry: 5.4 } as const;
 const CENTER = WREATH_VIEWBOX / 2;
-const RADIUS = 98;
-const LAYERS = 4;
-const LEAVES_PER_LAYER = 46;
-const BERRY_CLUSTERS = 9;
+const RADIUS = 92;
+const LAYERS = 6;
+const LEAVES_PER_LAYER = 50;
+const BERRY_CLUSTERS = 12;
 
 /** 늘 같은 모양이 나오게 — 고정 씨앗 난수(서버·브라우저가 같은 그림을 그린다 → 하이드레이션 불일치 X) */
 const seeded = (seed: number) => {
@@ -44,11 +44,11 @@ const build = () => {
     for (let i = 0; i < LEAVES_PER_LAYER; i += 1) {
       const a =
         (i / LEAVES_PER_LAYER) * Math.PI * 2 + layer * 0.06 + rnd() * 0.05;
-      const r = RADIUS + (layer - 1.5) * 6.5 + (rnd() - 0.5) * 4;
+      const r = RADIUS + (layer - 2.5) * 6 + (rnd() - 0.5) * 5;
       const cx = CENTER + Math.cos(a) * r;
       const cy = CENTER + Math.sin(a) * r;
       const rotate =
-        (a * 180) / Math.PI + 90 + (layer - 1.5) * 24 + (rnd() - 0.5) * 20;
+        (a * 180) / Math.PI + 90 + (layer - 2.5) * 18 + (rnd() - 0.5) * 24;
       leaves.push({
         cx: round(cx),
         cy: round(cy),
@@ -60,11 +60,14 @@ const build = () => {
   const berries: WreathBerry[] = [];
   for (let k = 0; k < BERRY_CLUSTERS; k += 1) {
     const a = (k / BERRY_CLUSTERS) * Math.PI * 2 + 0.3;
-    const x = CENTER + Math.cos(a) * RADIUS;
-    const y = CENTER + Math.sin(a) * RADIUS;
+    // 열매 세 알씩 — 링 바깥·안쪽으로 조금씩 흩어 덜 기계적으로
+    const out = k % 2 ? 7 : -5;
+    const bx = CENTER + Math.cos(a) * (RADIUS + out);
+    const by = CENTER + Math.sin(a) * (RADIUS + out);
     berries.push(
-      { cx: round(x - 3), cy: round(y), r: 4, fill: '#d64554' },
-      { cx: round(x + 3), cy: round(y + 2), r: 3.5, fill: '#c23a49' }
+      { cx: round(bx - 4), cy: round(by), r: 5, fill: '#d64554' },
+      { cx: round(bx + 4), cy: round(by + 2), r: 4.5, fill: '#c23a49' },
+      { cx: round(bx), cy: round(by - 4.5), r: 4, fill: '#e0606d' }
     );
   }
   return { leaves, berries };

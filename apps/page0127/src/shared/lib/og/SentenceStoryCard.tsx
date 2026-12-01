@@ -58,7 +58,7 @@ const SNOW_SRC = (() => {
   return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${dots}</svg>`)}`;
 })();
 
-const WREATH_SIZE = 190;
+const WREATH_SIZE = 250;
 /** 종이 좌우 — 본문 폭(904px)은 그대로 두고 종이를 그 바깥 48px 까지 */
 const PAPER_PAD_X = 48;
 const STRIPE_CELL = 40;

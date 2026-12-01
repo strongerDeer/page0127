@@ -1233,6 +1233,11 @@
   background: var(--page);
 }
 
+.root[data-theme="christmas"] .below {
+  position: relative;
+  z-index: 2;
+}
+
 .root[data-theme="christmas"] .below p {
   color: #e3ecfa;
 }
@@ -1325,14 +1330,15 @@
 }
 
 /*
- * 책 뒤 리스 — .book 첫 자식(DOM 순서상 맨 뒤에 그려진다). 크기는 책 높이의 약 1.2배(= 책 폭의 171%),
+ * 책 뒤 리스 — .book 첫 자식(DOM 순서상 맨 뒤에 그려진다). 크기는 책 높이보다 조금 크게(= 책 폭의 152%) —
+ * 더 키우면 아래 안내 글(.below)을 잎이 덮는다.
  * 좁은 화면에선 칸 폭을 넘지 않게. 책이 펼쳐지면 사라진다.
  */
 .wreath {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(171%, calc(100cqw - 8px));
+  width: min(152%, calc(100cqw - 8px));
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
