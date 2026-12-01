@@ -36,9 +36,13 @@ import { useLogout } from '@/features/auth/api/useLogout';
 
 import { NewsDot, useUnseenNews } from '@/widgets/news-notice';
 
-import { getTocGroups, isTocLinkActive } from '../model/tocLinks';
+import {
+  getTocGroups,
+  isTocLinkActive,
+  isTocLinkGroup,
+} from '../model/tocLinks';
 
-import type { TocIcon, TocLink } from '../model/tocLinks';
+import type { TocEntry, TocIcon, TocLink } from '../model/tocLinks';
 import type { LucideIcon } from 'lucide-react';
 
 // PC 프로필 메뉴(ProfileDropdown)와 같은 그림을 쓴다 — 같은 곳은 같은 아이콘
@@ -111,7 +115,21 @@ const LINK_SIZE_CLASS: Record<LinkSize, string> = {
   sub: 'h-10 text-sm text-text-subtle hover:text-text-strong',
 };
 
-const LinkIcon = ({ link, size }: { link: TocLink; size: LinkSize }) => {
+/**
+ * 지금 페이지 점의 가로 자리 — 2뎁스(nested)는 묶음의 세로선 한가운데에 얹는다(2026-12-01 HJ).
+ * 세로선(border-l 1px)과 링크 사이에 pl-1(4px)이 있어서, 선 중심은 링크 왼쪽 끝에서 -4.5px.
+ * 점(6px)의 중심을 거기 두려면 -4.5 - 3 = -7.5px.
+ */
+const activeDotPosition = (size: LinkSize) =>
+  size === 'nested' ? '-left-[7.5px]' : 'left-0';
+
+const LinkIcon = ({
+  link,
+  size,
+}: {
+  link: { icon?: TocIcon };
+  size: LinkSize;
+}) => {
   if (!link.icon) return null;
   const Icon = TOC_ICONS[link.icon];
   return (
@@ -192,6 +210,25 @@ export const TocMenu = ({
     </>
   ) : null;
 
+  // 묶음(온라인 필사 > 작품들) — 이름 줄은 1뎁스 크기, 아래 작품은 내 서재 2뎁스와 같은 세로선·들여쓰기(2026-12-01 HJ)
+  const renderEntry = (entry: TocEntry, size: LinkSize) => {
+    if (!isTocLinkGroup(entry)) return renderLink(entry, size);
+    return (
+      <li key={`group:${entry.label}`}>
+        <div className={cn('flex items-center px-3', LINK_SIZE_CLASS[size])}>
+          <LinkIcon link={entry} size={size} />
+          {entry.label}
+        </div>
+        <ul
+          aria-label={entry.label}
+          className='mb-1 ml-[1.375rem] border-l border-line pl-1'
+        >
+          {entry.children.map((child) => renderLink(child, 'nested'))}
+        </ul>
+      </li>
+    );
+  };
+
   const renderLink = (link: TocLink, size: LinkSize) => {
     const active = isTocLinkActive(pathname, link, username);
     return (
@@ -216,7 +253,10 @@ export const TocMenu = ({
             {active && (
               <span
                 aria-hidden='true'
-                className='absolute left-0 size-1.5 rounded-full bg-mint'
+                className={cn(
+                  'absolute size-1.5 rounded-full bg-mint',
+                  activeDotPosition(size)
+                )}
               />
             )}
             <LinkIcon link={link} size={size} />
@@ -239,7 +279,10 @@ export const TocMenu = ({
             {active && (
               <span
                 aria-hidden='true'
-                className='absolute left-0 size-1.5 rounded-full bg-mint'
+                className={cn(
+                  'absolute size-1.5 rounded-full bg-mint',
+                  activeDotPosition(size)
+                )}
               />
             )}
             <LinkIcon link={link} size={size} />
@@ -344,7 +387,7 @@ export const TocMenu = ({
             */}
             {user && (
               <ul aria-label='하루 한 번'>
-                {daily.map((link) => renderLink(link, 'main'))}
+                {daily.map((entry) => renderEntry(entry, 'main'))}
               </ul>
             )}
             {/*
@@ -365,7 +408,7 @@ export const TocMenu = ({
             )}
             {!user && (
               <ul aria-label='하루 한 번'>
-                {daily.map((link) => renderLink(link, 'main'))}
+                {daily.map((entry) => renderEntry(entry, 'main'))}
               </ul>
             )}
             <ul className='border-t border-line pt-4'>
