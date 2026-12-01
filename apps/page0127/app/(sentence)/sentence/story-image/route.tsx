@@ -7,6 +7,7 @@ import {
   commentFor,
   formatSentenceSource,
   isDailyScoreTotal,
+  resolveSentenceTheme,
 } from '@/entities/daily-sentence';
 
 import type { DailySentence } from '@/entities/daily-sentence';
@@ -14,6 +15,7 @@ import type { DailySentence } from '@/entities/daily-sentence';
 // 오늘의 문장 스토리 이미지 (1080×1920) — /sentence 결과 화면(랜딩·모달)의 공유 버튼이 받아 간다.
 //
 // GET /sentence/story-image?id=<문장 uuid>&score=<70~99>&d=<YYYY-MM-DD>   (HJ A안, 2026-11-27)
+//   &theme=christmas — 미리 보기용(로컬·스테이징만). 운영에서는 d 날짜로만 테마를 정한다(12/24·25 → 크리스마스).
 //
 // 왜 주소에 "문장 번호 + 점수"인가
 // - 비회원도 공유한다 → 쿠키로 "누가 뽑았는지"를 알 수 없다. 그림에 필요한 것을 주소가 들고 와야 한다.
@@ -67,8 +69,12 @@ export const GET = async (request: Request) => {
       >();
     if (!sentence) return notFound();
 
+    // 특별한 날 — 뽑은 날짜(d)가 크리스마스면 그 옷으로(HJ 12/01). 주소의 theme 은 미리 보기에서만 받는다
+    const theme = resolveSentenceTheme(date, params.get('theme') ?? undefined);
+
     return renderOg(
       <SentenceStoryCard
+        theme={theme}
         dateLabel={toDateLabel(date)}
         text={sentence.text}
         source={formatSentenceSource(sentence)}

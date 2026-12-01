@@ -2,11 +2,13 @@
 export { getBookInfoId } from './api/getBookInfoId';
 export { getDailySentences, hasDailySentences } from './api/getDailySentences';
 export type { DailyScore, DailyScoreItem } from './model/dailyScore';
-export {
-  commentFor,
-  dailyScore,
-  isDailyScoreTotal,
-} from './model/dailyScore';
+export { commentFor, dailyScore, isDailyScoreTotal } from './model/dailyScore';
 export { sentenceBookHref } from './model/sentenceBookHref';
 export { formatSentenceSource } from './model/sentenceSource';
+export type { SentenceTheme } from './model/specialDay';
+export {
+  isSentenceTheme,
+  resolveSentenceTheme,
+  sentenceThemeFor,
+} from './model/specialDay';
 export type { DailySentence } from './model/types';

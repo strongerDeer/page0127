@@ -1015,6 +1015,19 @@
   border-top: 1px dashed var(--line);
 }
 
+.guestJoin {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.guestJoin p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+
 .join p {
   margin: 0;
   font-size: 12.5px;
@@ -1199,6 +1212,154 @@
   .foot {
     font-size: 13.5px;
   }
+}
+
+/* ==========================================================================
+ * 특별한 날 테마 — 크리스마스 (HJ 2026-12-01 E2: 파란 무대 + 눈 + 책 뒤 리스, 당근은 그대로)
+ * 색은 연말 응원 카드(CheerScene)와 같다: 파랑 #1e69cb→#0b4fae, 빨강 #d64554, 아래 빨강·흰 띠.
+ * 그림 파일은 하나도 없다 — 눈은 CSS 점, 리스는 인라인 SVG(LCP 후보가 늘지 않는다).
+ * 다크 모드에서도 같은 파란 무대(하나의 장면이라 고정).
+ * ========================================================================== */
+.root[data-theme="christmas"] .desk {
+  background: linear-gradient(180deg, #1e69cb 0%, #0b4fae 100%);
+}
+
+/* 종이결은 파란 무대 위에선 얼룩처럼 보여서 아주 옅게 */
+.root[data-theme="christmas"] .desk::after {
+  opacity: 0.06;
+}
+
+/* 맨 아래 빨강·흰 띠 — 결과 종이 위에도 남는다 */
+.root[data-theme="christmas"] .desk::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, #d64554 0 16px, #fff 16px 32px);
+}
+
+.root[data-theme="christmas"] .desk[data-phase="result"] {
+  background: var(--page);
+}
+
+.root[data-theme="christmas"] .below {
+  position: relative;
+  z-index: 2;
+}
+
+.root[data-theme="christmas"] .below p {
+  color: #e3ecfa;
+}
+
+.root[data-theme="christmas"] .tip {
+  color: #c6d6f0;
+}
+
+.root[data-theme="christmas"] .bubble {
+  background: #fffdf8;
+  color: #14294e;
+}
+
+.root[data-theme="christmas"] .bubble::after {
+  border-left-color: #fffdf8;
+}
+
+.root[data-theme="christmas"] .belt small {
+  color: #d64554;
+}
+
+.root[data-theme="christmas"] .carrotBtn {
+  box-shadow: 0 8px 18px -8px rgb(11 42 96 / 0.6);
+}
+
+/*
+ * 눈 — 점 무늬 두 겹을 타일 높이만큼 내렸다가 처음으로(이어 붙는다). 배경 위치가 아니라 transform 이라 다시 그리지 않는다.
+ * 타일 높이(211px·173px)의 두 배만큼 위로 늘려 두고 그만큼 내린다.
+ */
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snow i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: -422px;
+  background-image:
+    radial-gradient(2.5px 2.5px at 23px 31px, #fff 60%, transparent 61%),
+    radial-gradient(1.6px 1.6px at 97px 113px, #fff 60%, transparent 61%),
+    radial-gradient(
+      3px 3px at 151px 57px,
+      rgb(255 255 255 / 0.82) 60%,
+      transparent 61%
+    ),
+    radial-gradient(1.8px 1.8px at 211px 167px, #fff 60%, transparent 61%),
+    radial-gradient(
+      2.2px 2.2px at 67px 197px,
+      rgb(255 255 255 / 0.7) 60%,
+      transparent 61%
+    ),
+    radial-gradient(1.4px 1.4px at 181px 11px, #fff 60%, transparent 61%);
+  background-size: 233px 211px;
+  opacity: 0.85;
+  animation: snowfall-a 26s linear infinite;
+  will-change: transform;
+}
+
+.snow i + i {
+  top: -346px;
+  background-image:
+    radial-gradient(1.5px 1.5px at 41px 83px, #fff 60%, transparent 61%),
+    radial-gradient(
+      2px 2px at 131px 19px,
+      rgb(255 255 255 / 0.75) 60%,
+      transparent 61%
+    ),
+    radial-gradient(1.2px 1.2px at 103px 143px, #fff 60%, transparent 61%);
+  background-size: 157px 173px;
+  background-position: 37px 59px;
+  opacity: 0.6;
+  animation: snowfall-b 18s linear infinite;
+}
+
+@keyframes snowfall-a {
+  to {
+    transform: translateY(422px);
+  }
+}
+
+@keyframes snowfall-b {
+  to {
+    transform: translateY(346px);
+  }
+}
+
+/*
+ * 책 뒤 리스 — .book 첫 자식(DOM 순서상 맨 뒤에 그려진다). 책 양옆으로 링이 조금 보이는 크기(책 폭의 150%).
+ * 링 윗부분이 책 위 가장자리 아래에 숨게 해서, 책 위로 고개를 내민 당근 뒤에는 파란 하늘만 보이게 한다(HJ 12/1).
+ * 좁은 화면에선 칸 폭을 넘지 않게. 책이 펼쳐지면 사라진다.
+ */
+.wreath {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(150%, calc(100cqw - 8px));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.desk:not([data-phase="closed"]) .wreath {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
