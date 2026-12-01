@@ -89,7 +89,7 @@ export type HeroSlideRow = {
 
 /**
  * 표지 테마 행(cover_themes) — 2026-12-01 띠지 배너에서 떼어 낸 표지.
- * hero_slides 에 남은 옛 표지 열(cover_style·cover_bg…)은 이제 읽지 않는다(다음 마이그레이션에서 지운다).
+ * hero_slides 의 옛 표지 열(cover_style·cover_bg…)은 20261201004000 마이그레이션에서 지웠다.
  */
 export const COVER_THEME_COLUMNS =
   'id, name, bg, fg, title, big_number, show_number, art_url, art_x, art_y, art_w, is_active, starts_at, ends_at, created_at, updated_at';
