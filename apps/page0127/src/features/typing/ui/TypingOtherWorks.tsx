@@ -61,6 +61,8 @@ export const TypingOtherWorks = ({ current }: { current: TypingWorkSlug }) => {
                 alt=''
                 width={56}
                 height={56}
+                // public/typing 의 150px 로컬 WebP — 변환 한도를 쓰지 않게 그대로 그린다
+                unoptimized
                 // 픽셀 그림 — 흐리게 늘리지 않는다
                 className='size-14 shrink-0 rounded-xl [image-rendering:pixelated]'
               />
