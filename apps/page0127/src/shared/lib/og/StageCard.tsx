@@ -100,6 +100,11 @@ type StageCardProps = {
    * 공개 서재처럼 두 줄(독서 명함)을 세울 때는 노드를 넘긴다(글자 크기 26 · 굵게를 물려받는다).
    */
   cta: React.ReactNode;
+  /**
+   * 무대 배경 — 기본은 파란 무대. 작품 테마가 있는 페이지만 바꾼다
+   * (크리스마스 캐럴 필사: 표지 그림과 같은 짙은 초록, HJ 2026-12-01).
+   */
+  stageBackground?: string;
 };
 
 /**
@@ -113,7 +118,11 @@ const ctaFontSize = (cta: React.ReactNode): number =>
     ? Math.min(CTA_MAX_SIZE, Math.floor(CTA_MAX_WIDTH / textWidth(cta)))
     : CTA_MAX_SIZE;
 
-export const StageCard = ({ children, cta }: StageCardProps) => (
+export const StageCard = ({
+  children,
+  cta,
+  stageBackground = STAGE_BACKGROUND,
+}: StageCardProps) => (
   <div
     style={{
       width: '100%',
@@ -131,7 +140,7 @@ export const StageCard = ({ children, cta }: StageCardProps) => (
         display: 'flex',
         position: 'relative',
         height: STAGE_HEIGHT,
-        backgroundImage: STAGE_BACKGROUND,
+        backgroundImage: stageBackground,
       }}
     >
       {children}

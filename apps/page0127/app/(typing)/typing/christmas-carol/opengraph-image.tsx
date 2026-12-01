@@ -25,6 +25,15 @@ export const contentType = 'image/png';
 const SCALE = 0.8;
 const HERO = { width: 1080 * SCALE, height: 338 * SCALE } as const;
 
+/**
+ * 무대 배경 — 표지 그림 바탕(#192b20)과 같은 초록이라 그림 가장자리가 무대에 녹아든다.
+ * 위쪽에 촛불 같은 금빛을 옅게 번지게 한다(satori: 빛은 같은 색 알파 0 으로 끝낸다 — StageCard 참조).
+ */
+const DICKENS_STAGE = [
+  'radial-gradient(50% 42% at 50% 0%, rgba(226, 183, 90, 0.2) 0%, rgba(226, 183, 90, 0) 100%)',
+  'linear-gradient(#192b20, #192b20)',
+].join(', ');
+
 const readHero = () =>
   `data:image/png;base64,${readFileSync(
     join(process.cwd(), 'public/og/typing-carol-hero.png')
@@ -32,7 +41,7 @@ const readHero = () =>
 
 const Image = () =>
   renderOg(
-    <StageCard cta='온라인 필사 시작하기'>
+    <StageCard cta='온라인 필사 시작하기' stageBackground={DICKENS_STAGE}>
       <StageSlogan
         lines={['『크리스마스 캐럴』을', '영어 원문으로 따라 치기']}
       />
@@ -49,7 +58,6 @@ const Image = () =>
             position: 'absolute',
             left: STAGE_CENTER - HERO.width / 2,
             top: STAGE_HEIGHT - HERO.height,
-            borderRadius: 16,
           }}
         />
       </StageCrop>
