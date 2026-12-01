@@ -61,9 +61,11 @@ const toInt = (raw: string | null): number | null =>
   raw !== null && /^\d{1,5}$/.test(raw) ? Number(raw) : null;
 
 /** 작품의 기쁜 얼굴 PNG(public/ 기준 경로) → data URI. 그림이 아직 없는 작품은 null */
+// 경로를 public/og 아래로 못박아야 빌드가 그 폴더만 함수에 싣는다.
+// 변수 하나로 된 경로(join(cwd, file))는 Turbopack 이 "어디든 읽을 수 있다"고 보고 프로젝트 전체를 싣는다(빌드 경고).
 const readFace = (file: string | null | undefined) =>
   file
-    ? `data:image/png;base64,${readFileSync(join(process.cwd(), file)).toString('base64')}`
+    ? `data:image/png;base64,${readFileSync(join(process.cwd(), 'public', 'og', file)).toString('base64')}`
     : null;
 
 export const typingStoryImageResponse = async (

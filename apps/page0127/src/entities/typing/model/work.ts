@@ -29,7 +29,7 @@ export type TypingArt = {
   hero: { still: string; animated: string | null; alt: string };
   /** 표정 그림 주소 앞부분 — `${faces}${face}.webp` (150×150 도트). 없으면 도트 촛불 */
   faces: string | null;
-  /** 결과 공유 그림(satori)용 기쁜 얼굴 PNG — public/ 기준 경로. 없으면 숫자 칸만 */
+  /** 결과 공유 그림(satori)용 기쁜 얼굴 PNG — public/og/ 안의 파일 이름. 없으면 숫자 칸만 */
   storyFace: string | null;
 };
 
