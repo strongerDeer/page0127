@@ -14,3 +14,9 @@ export const toCheerLine = (books: number): string => {
   if (n <= 50) return `끝까지 읽은 책 ${n}권, 책장이 부쩍 자란 한 해였어요.`;
   return `끝까지 읽은 책 ${n}권, 책장이 한 칸 더 필요해진 한 해였어요.`;
 };
+
+/**
+ * 친구가 받은 응원 카드의 첫 줄 — 친구의 독서 기록은 모르므로 숫자 없이 한 해를 다독인다(HJ 2026-12-01).
+ */
+export const CHEER_FRIEND_LINE =
+  '올 한 해도 끝까지 걸어온 당신에게, 작은 응원을 보내요.';

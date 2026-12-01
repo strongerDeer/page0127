@@ -13,8 +13,12 @@ import { buildShareUrl } from '../lib/shareUrl';
 import type { ShareLocation } from '@/shared/lib/analytics/trackEvent';
 
 type ShareButtonProps = {
-  /** 공유할 경로. 절대 URL 은 이 컴포넌트가 현재 origin 으로 만든다 */
-  path: string;
+  /**
+   * 공유할 경로. 절대 URL 은 이 컴포넌트가 현재 origin 으로 만든다.
+   * 함수를 넘기면 **누를 때마다** 불러서 경로를 정한다 — 무작위 값처럼 렌더 중에 만들면
+   * 하이드레이션이 어긋나는 경로용(연말 응원 친구 몫 문장 ?g=, 2026-12-01).
+   */
+  path: string | (() => string);
   /** 네이티브 공유 시트에 뜨는 제목 */
   title: string;
   /** 어느 공유 버튼인지 — GA share_click 의 location(어드민이 기능별로 나눠 센다) */
@@ -42,12 +46,13 @@ export const ShareButton = ({
   const [isSharing, setIsSharing] = useState(false);
 
   const handleShare = async () => {
+    // 공유 시트가 열려 있는 동안 다시 호출하면 InvalidStateError 가 난다 — 경로를 새로 뽑기 전에 막는다
+    if (isSharing) return;
+    const sharePath = typeof path === 'function' ? path() : path;
     // origin 은 브라우저에서만 알 수 있다 — 서버 렌더 시점에는 window 가 없다
-    const url = buildShareUrl(window.location.origin, path);
+    const url = buildShareUrl(window.location.origin, sharePath);
 
     if (navigator.share) {
-      // 공유 시트가 열려 있는 동안 다시 호출하면 InvalidStateError 가 난다
-      if (isSharing) return;
       setIsSharing(true);
 
       try {
@@ -55,7 +60,11 @@ export const ShareButton = ({
         // 붙여 복사해서, 붙여 넣을 때 문구가 링크 앞에 딸려 온다. 카톡 등은 링크 미리보기(OG)로 충분하다
         await navigator.share({ title, url });
         // 성공한 뒤에만 센다 — 시트를 열었다 닫은 것은 공유가 아니다
-        trackEvent('share_click', { method: 'native', path, location });
+        trackEvent('share_click', {
+          method: 'native',
+          path: sharePath,
+          location,
+        });
         return;
       } catch (error) {
         // 사용자가 공유 시트를 닫은 것은 실패가 아니다 — 아무 말도 하지 않는다
@@ -70,7 +79,7 @@ export const ShareButton = ({
 
     try {
       await navigator.clipboard.writeText(url);
-      trackEvent('share_click', { method: 'copy', path, location });
+      trackEvent('share_click', { method: 'copy', path: sharePath, location });
       toast.success('주소를 복사했어요.');
     } catch {
       toast.error('주소를 복사하지 못했어요.');

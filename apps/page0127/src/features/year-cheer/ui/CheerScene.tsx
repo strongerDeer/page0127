@@ -12,6 +12,8 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import {
   CHEER_YEAR,
   type CheerSentence,
+  FRIEND_CHEER_PARAM,
+  pickFriendCheerSentence,
   toCheerSource,
 } from '@/entities/year-cheer';
 
@@ -41,8 +43,10 @@ type CheerSceneProps = {
   viewerUsername: string | null;
   /** 첫 줄(올해 끝까지 읽은 책 수) */
   firstLine: string;
-  /** 이미 연 문장 — 안 열었으면 null */
+  /** 이미 연 문장 — 안 열었으면 null. 친구 몫 카드(isGift)면 주소 ?g= 의 문장 */
   initialSentence: CheerSentence | null;
+  /** 주인이 친구에게 보낸 친구 몫 카드인가(?g=, HJ 2026-12-01) — 친구에게만 true */
+  isGift?: boolean;
 };
 
 type Phase = 'closed' | 'untying' | 'open';
@@ -53,6 +57,7 @@ type Phase = 'closed' | 'untying' | 'open';
  * - 주인 · 처음: 리본을 누르면 서버 액션이 문장을 골라 저장하고(2번 B) 카드가 뒤집힌다.
  * - 주인 · 이미 열었음: 열린 카드로 시작한다.
  * - 친구(비회원 포함): 주인 카드를 그대로 본다(3번 B). 상자 푸는 재미는 남기되 아무것도 저장하지 않는다.
+ * - 친구 몫 카드(isGift): 주인이 보낸 다른 문장. 제목·힌트·상자 꼬리표만 "보낸 응원"으로 바뀌고 동작은 친구와 같다.
  *
  * 리본 애니메이션(0.42s)과 서버 응답을 **둘 다** 기다린 뒤 뒤집는다 — 응답이 빨라도 리본이 풀리는 장면은 보이고,
  * 응답이 느리면 리본이 풀린 채 기다린다.
@@ -64,6 +69,7 @@ export const CheerScene = ({
   viewerUsername,
   firstLine,
   initialSentence,
+  isGift = false,
 }: CheerSceneProps) => {
   const [sentence, setSentence] = useState(initialSentence);
   const [phase, setPhase] = useState<Phase>(
@@ -73,6 +79,13 @@ export const CheerScene = ({
   const boxRef = useRef<HTMLButtonElement>(null);
 
   const cheerPath = `/${username}/cheer`;
+
+  /**
+   * 친구에게 보낼 주소 — 누를 때마다 주인 문장과 다른 한 줄을 뽑아 ?g= 로 싣는다(HJ 2026-12-01 A안).
+   * 렌더 중이 아니라 클릭 때 뽑는 이유: Math.random 을 렌더에서 부르면 서버 HTML 과 하이드레이션 결과가 달라진다.
+   */
+  const toFriendCheerPath = () =>
+    `${cheerPath}?${FRIEND_CHEER_PARAM}=${pickFriendCheerSentence(sentence?.id ?? null).id}`;
   // 친구가 볼 카드가 아직 없다 — 주인이 상자를 열기 전
   const waitingForOwner = !isOwner && !initialSentence;
 
@@ -117,6 +130,12 @@ export const CheerScene = ({
       <br />
       {name}님에게
     </>
+  ) : isGift ? (
+    <>
+      {CHEER_YEAR}년을 보낸 당신에게
+      <br />
+      {name}님이 보낸 응원
+    </>
   ) : (
     <>
       {CHEER_YEAR}년을 보낸
@@ -130,12 +149,19 @@ export const CheerScene = ({
     : phase === 'open'
       ? isOwner
         ? '올해의 응원 문장이에요'
-        : `${name}님이 받은 올해의 응원이에요`
+        : isGift
+          ? '당신 몫으로 온 응원 문장이에요'
+          : `${name}님이 받은 올해의 응원이에요`
       : phase === 'untying'
         ? '선물이 열리고 있어요'
         : '리본을 눌러 풀어 보세요';
 
-  const loginNext = encodeURIComponent(cheerPath);
+  // 친구 몫 카드에서 가입하면 같은 선물로 돌아온다
+  const loginNext = encodeURIComponent(
+    isGift && initialSentence
+      ? `${cheerPath}?${FRIEND_CHEER_PARAM}=${initialSentence.id}`
+      : cheerPath
+  );
 
   return (
     <section
@@ -204,7 +230,7 @@ export const CheerScene = ({
                 <circle cx='42' cy='28' r='9' fill='#a8303e' />
               </svg>
               <span className='absolute bottom-4 left-4 rounded-lg bg-[#14294e] px-3 py-1.5 text-[13px] font-bold text-white'>
-                To. {name}
+                {isGift ? `From. ${name}` : `To. ${name}`}
               </span>
             </button>
 
@@ -267,8 +293,8 @@ export const CheerScene = ({
           />
           <ShareButton
             location='year_cheer'
-            path={cheerPath}
-            title={`${name}님이 받은 ${CHEER_YEAR}년 응원`}
+            path={toFriendCheerPath}
+            title={`${name}님이 보낸 ${CHEER_YEAR}년 응원`}
             label='친구에게 응원 보내기'
             className='h-12 w-full rounded-[14px] border-0 bg-white text-base font-bold text-[#14294e] hover:bg-white/90'
           />

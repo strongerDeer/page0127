@@ -6,6 +6,7 @@ import {
   CHEER_SENTENCES,
   findCheerSentence,
   pickCheerSentence,
+  pickFriendCheerSentence,
   toCheerSource,
 } from './sentences';
 
@@ -93,5 +94,25 @@ describe('입구 카드 기간', () => {
     expect(isCheerSeason(`${CHEER_YEAR}-12-01`)).toBe(true);
     expect(isCheerSeason(`${CHEER_YEAR}-12-31`)).toBe(true);
     expect(isCheerSeason(`${CHEER_YEAR + 1}-01-01`)).toBe(false);
+  });
+});
+
+describe('친구 몫 문장(pickFriendCheerSentence)', () => {
+  it('주인이 받은 문장은 절대 뽑지 않는다 — random 끝값까지', () => {
+    const owner = CHEER_SENTENCES[0];
+    for (const r of [0, 0.5, 0.999999]) {
+      expect(pickFriendCheerSentence(owner.id, () => r).id).not.toBe(owner.id);
+    }
+  });
+
+  it('주인 문장이 맨 끝이어도 범위를 넘지 않는다', () => {
+    const last = CHEER_SENTENCES[CHEER_SENTENCES.length - 1];
+    const picked = pickFriendCheerSentence(last.id, () => 0.999999);
+    expect(picked).toBeDefined();
+    expect(picked.id).not.toBe(last.id);
+  });
+
+  it('주인 문장을 모르면(null) 전체에서 뽑는다', () => {
+    expect(pickFriendCheerSentence(null, () => 0)).toBe(CHEER_SENTENCES[0]);
   });
 });
