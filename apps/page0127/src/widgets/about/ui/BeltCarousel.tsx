@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
 import { BELT_CONTROLS_SLOT } from '../model/beltControls';
@@ -13,6 +13,9 @@ import styles from './AboutHero.module.css';
 
 /** 띠지가 넘어가는 간격 — 처음 7초였다가 "엄청 느리다"로 5초(2026-12-01 HJ) */
 export const BELT_INTERVAL_MS = 5000;
+
+/** 한 장 미는 시간 */
+const SLIDE_MS = 700;
 
 type BeltCarouselProps = {
   /** 게시 중인 배너 띠지(직접 띠지만). 1개면 넘기기 없이 그대로 */
@@ -93,17 +96,24 @@ const SLIDE_CLASS = `${styles.belt} ${styles.beltLink} ${styles.beltCustom}`;
  */
 export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
   const count = belts.length;
-  const [index, setIndexState] = useState(() =>
-    count > 0 ? Math.min(Math.max(start, 0), count - 1) : 0
-  );
-  /** 방금 빠져나간 장 — 이 장만 왼쪽으로 빠져나가게 전환을 건다(나머지는 오른쪽 대기 자리로 순간이동) */
-  const [prev, setPrev] = useState<number | null>(null);
-  const setIndex = (next: number | ((i: number) => number)) =>
-    setIndexState((i) => {
-      const n = typeof next === 'function' ? next(i) : next;
-      if (n !== i) setPrev(i);
-      return n;
-    });
+  /**
+   * 지금 장 + 넘어온 방향. 방향은 1(왼쪽으로 밀기: 다음 장) / -1(오른쪽으로 밀기: 앞 장).
+   * 한 상태에 같이 둔다 — 방향만 따로 두면 두 setState 가 어긋날 수 있다.
+   */
+  const [{ index, dir }, setView] = useState(() => ({
+    index: count > 0 ? Math.min(Math.max(start, 0), count - 1) : 0,
+    dir: 1 as 1 | -1,
+  }));
+  /** 점으로 고르기 — 오른쪽 점이면 왼쪽으로, 왼쪽 점이면 오른쪽으로 민다(2026-12-01 HJ A) */
+  const goTo = (to: number) =>
+    setView((v) =>
+      to === v.index ? v : { index: to, dir: to > v.index ? 1 : -1 }
+    );
+
+  /** 슬라이드 묶음 — 장마다 ref 를 달지 않고 순서대로 자식을 찾는다 */
+  const slidesRef = useRef<HTMLDivElement>(null);
+  const shownRef = useRef(index);
+
   /**
    * 책 아래 버튼 자리 — 띠지는 표지 안(책 안)에 있지만 버튼은 책 밖에 둔다(2026-12-01 HJ "버튼 책 아래").
    * 띠지 그림·문구를 가리지 않게. DOM 은 다른 곳이라 포털로 그 자리에 그린다(마운트 뒤에야 찾을 수 있다).
@@ -138,14 +148,50 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
     };
   }, []);
 
+  /*
+   * 넘기는 움직임 — CSS transition 대신 Web Animations API.
+   * 왜: transition 은 "지금 자리 → 새 자리"만 알아서, 방금 나간 장(왼쪽 밖)을 다시 고르면
+   * 왼쪽에서 들어오고 지금 장은 왼쪽으로 나가 둘이 엇갈렸다(지그재그, 2026-12-01 HJ).
+   * 여기서는 바꿀 때마다 출발점을 방향에 맞춰 직접 정한다(2026-12-01 HJ A "방향 따라 밀기").
+   * 끝나면 CSS 자리(가운데·오른쪽 밖)로 돌아간다.
+   */
+  useEffect(() => {
+    const from = shownRef.current;
+    shownRef.current = index;
+    if (from === index || reducedMotion) return;
+    const slides = slidesRef.current?.children;
+    const incoming = slides?.[index] as HTMLElement | undefined;
+    const outgoing = slides?.[from] as HTMLElement | undefined;
+    if (!incoming || !outgoing || !incoming.animate) return;
+    const timing = {
+      duration: SLIDE_MS,
+      easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+    };
+    // 빠르게 연달아 누르면 앞 움직임을 끊고 새로 시작
+    for (const el of slides ?? [])
+      el.getAnimations().forEach((a) => a.cancel());
+    incoming.animate(
+      [{ transform: `translateX(${dir * 100}%)` }, { transform: 'none' }],
+      timing
+    );
+    outgoing.animate(
+      [
+        { transform: 'none', visibility: 'visible' },
+        { transform: `translateX(${-dir * 100}%)`, visibility: 'visible' },
+      ],
+      timing
+    );
+  }, [index, dir, reducedMotion]);
+
   const autoplay =
     count > 1 && !paused && !holding && !reducedMotion && !pageHidden;
 
   // setInterval 대신 장마다 setTimeout — 점을 눌러 장을 바꾸면 index 가 바뀌어 5초가 처음부터 다시 센다
   useEffect(() => {
     if (!autoplay) return;
+    // 자동 넘김 — 마지막 장 다음은 첫 장이지만 방향은 늘 왼쪽
     const timer = window.setTimeout(
-      () => setIndex((i) => (i + 1) % count),
+      () => setView((v) => ({ index: (v.index + 1) % count, dir: 1 })),
       BELT_INTERVAL_MS
     );
     return () => window.clearTimeout(timer);
@@ -194,7 +240,7 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
           key={belt.id}
           type='button'
           className={`${styles.beltDot} ${i === index ? styles.beltDotActive : ''}`}
-          onClick={() => setIndex(i)}
+          onClick={() => goTo(i)}
           aria-label={`띠지 ${i + 1}/${count} 보기`}
           aria-current={i === index ? 'true' : undefined}
         />
@@ -221,13 +267,13 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
       }}
     >
       {/* 자동으로 넘어갈 땐 읽어 주지 않고(off), 멈췄을 때만 바뀐 장을 알린다(WAI 캐러셀 패턴) */}
-      <div aria-live={autoplay ? 'off' : 'polite'}>
+      <div ref={slidesRef} aria-live={autoplay ? 'off' : 'polite'}>
         {belts.map((belt, i) => (
           <BeltSlide
             key={belt.id}
             belt={belt}
             hidden={i !== index}
-            className={`${SLIDE_CLASS} ${styles.beltSlide} ${i === index ? styles.beltSlideActive : i === prev ? styles.beltSlidePrev : ''}`}
+            className={`${SLIDE_CLASS} ${styles.beltSlide} ${i === index ? styles.beltSlideActive : ''}`}
           />
         ))}
       </div>
