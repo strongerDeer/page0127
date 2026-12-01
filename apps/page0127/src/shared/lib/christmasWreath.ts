@@ -96,7 +96,7 @@ const build = (topGap: boolean) => {
 
 /** 리스 꼭대기에 매듭처럼 세우는 당근(CarrotSvg 와 같은 모양·홈 세 줄, 60×98 → 약 69×113, 링 위로 머리를 내민다) */
 const TOP_CARROT =
-  `<g transform="translate(85.5 -51.8) scale(1.15)">` +
+  `<g transform="translate(85.5 -32) scale(1.15)">` +
   `<rect x="11" y="11" width="18" height="29" rx="9" transform="rotate(-12 20 38)" fill="#2f8f4e"/>` +
   `<rect x="31" y="11" width="18" height="29" rx="9" transform="rotate(12 40 38)" fill="#2f8f4e"/>` +
   `<rect x="21" y="5" width="18" height="35" rx="9" fill="#38a05a"/>` +
@@ -122,7 +122,7 @@ const TOP_CARROT =
 export const WREATH_MARKUP = build(false);
 
 /** 공유 이미지 리스는 꼭대기 당근 잎이 링 위로 나오게 viewBox 를 위로 이만큼 늘린다(240 기준 단위) */
-export const WREATH_TOP_EXTRA = 48;
+export const WREATH_TOP_EXTRA = 28;
 
 /** satori(공유 이미지)용 — 12시에 당근을 세운 리스, <img src> 에 바로 넣는 SVG data URI */
 export const wreathDataUri = () =>
