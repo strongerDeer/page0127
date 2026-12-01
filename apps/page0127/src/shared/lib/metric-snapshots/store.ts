@@ -3,7 +3,7 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import 'server-only';
 
 /**
- * 외부 지표 하루 스냅샷 저장소 — admin_metric_snapshots (20261201001000).
+ * 외부 지표 하루 스냅샷 저장소 — admin_metric_snapshots (20261201002000).
  *
  * 크론만 쓴다(사용자 세션 없음 → service_role). 어드민 화면 쪽 읽기는
  * features/admin-analytics/api/getMetricSnapshots.ts 가 assertAdmin 뒤에 한다.
