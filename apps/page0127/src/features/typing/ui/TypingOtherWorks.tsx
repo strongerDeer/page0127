@@ -30,7 +30,7 @@ const WORKS: {
     slug: 'christmas-carol',
     href: '/typing/christmas-carol',
     title: '『크리스마스 캐럴』',
-    desc: '1장 영어 원문 · 영타',
+    desc: '1장 한글 번역 · 영어 원문',
     face: '/typing/carol/face-happy.webp',
   },
 ];

@@ -42,9 +42,7 @@ const readHero = () =>
 const Image = () =>
   renderOg(
     <StageCard cta='온라인 필사 시작하기' stageBackground={DICKENS_STAGE}>
-      <StageSlogan
-        lines={['『크리스마스 캐럴』을', '영어 원문으로 따라 치기']}
-      />
+      <StageSlogan lines={['『크리스마스 캐럴』을', '한글·영어로 따라 치기']} />
 
       {/* 타자 치는 스크루지 — 그림 아랫변을 무대 바닥선에 맞춘다 */}
       <StageCrop>
