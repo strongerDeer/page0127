@@ -50,9 +50,16 @@ const getStoryRoutes = (
       changeFrequency: 'monthly' as const,
       priority: 0.7,
       // 대표 이미지·관계도(전체 그림·카드) — 있는 것만 이미지 검색에 알린다
-      ...((story.coverImage || story.mapImage || story.mapCards.length > 0) && {
-        images: [story.coverImage, story.mapImage, ...story.mapCards].flatMap(
-          (image) => (image ? [absoluteImageUrl(image.src, siteUrl)] : [])
+      ...((story.coverImage ||
+        story.mapImage ||
+        (story.mapCards?.length ?? 0) > 0) && {
+        images: [
+          story.coverImage,
+          story.mapImage,
+          // 옛 캐시 모양(mapCards 없음)이 와도 사이트맵 전체가 500 이 나지 않게
+          ...(story.mapCards ?? []),
+        ].flatMap((image) =>
+          image ? [absoluteImageUrl(image.src, siteUrl)] : []
         ),
       }),
     })),
