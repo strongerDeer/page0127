@@ -49,7 +49,22 @@ describe('getTocGroups', () => {
     ]);
   });
 
-  it('메뉴 네 칸(내 서재·라운지·전체 도서·책 이야기)은 로그인하면 목차에 다시 넣지 않는다', () => {
+  it('로그인: 메뉴 네 칸을 늘 넣는다 — PC ☰ 가 어느 페이지든 같게(2026-12-01 HJ B안)', () => {
+    const { main } = getTocGroups({ isLoggedIn: true, username: 'hj' });
+    expect(hrefs(main)).toEqual(['/hj', '/feed', '/books/all', '/blog']);
+  });
+
+  it('내 서재 줄은 PC 에서만(폰은 맨 위 이름 줄이 내 서재로 간다)', () => {
+    const { main } = getTocGroups({ isLoggedIn: true, username: 'hj' });
+    expect(main.filter((l) => l.pcOnly).map((l) => l.href)).toEqual(['/hj']);
+  });
+
+  it('아이디를 아직 모르면 내 서재는 뺀다', () => {
+    const { main } = getTocGroups({ isLoggedIn: true, username: null });
+    expect(hrefs(main)).toEqual(['/feed', '/books/all', '/blog']);
+  });
+
+  it('같은 곳이 두 묶음에 나오지 않는다', () => {
     const { account, main, daily, sub } = getTocGroups({
       isLoggedIn: true,
       username: 'hj',
@@ -60,44 +75,7 @@ describe('getTocGroups', () => {
       ...flattenTocEntries(daily),
       ...sub,
     ]);
-
-    for (const href of ['/hj', '/feed', '/books/all', '/blog']) {
-      expect(all).not.toContain(href);
-    }
-  });
-});
-
-describe('getTocGroups — 단독 페이지(/sentence·/typing)', () => {
-  it('로그인: 상단 메뉴·하단 탭이 없으니 메뉴 네 칸을 목차에 넣는다', () => {
-    const { main } = getTocGroups({
-      isLoggedIn: true,
-      username: 'hj',
-      standalone: true,
-    });
-    expect(hrefs(main)).toEqual(['/hj', '/feed', '/books/all', '/blog']);
-  });
-
-  it('내 서재 줄은 PC 에서만(폰은 맨 위 이름 줄이 내 서재로 간다)', () => {
-    const { main } = getTocGroups({
-      isLoggedIn: true,
-      username: 'hj',
-      standalone: true,
-    });
-    expect(main.filter((l) => l.pcOnly).map((l) => l.href)).toEqual(['/hj']);
-  });
-
-  it('비로그인: 전체 도서·책 이야기(내 서재·라운지는 로그인 뒤)', () => {
-    const { main } = getTocGroups({ isLoggedIn: false, standalone: true });
-    expect(hrefs(main)).toEqual(['/books/all', '/blog']);
-  });
-
-  it('아이디를 아직 모르면 내 서재는 뺀다', () => {
-    const { main } = getTocGroups({
-      isLoggedIn: true,
-      username: null,
-      standalone: true,
-    });
-    expect(hrefs(main)).toEqual(['/feed', '/books/all', '/blog']);
+    expect(new Set(all).size).toBe(all.length);
   });
 });
 

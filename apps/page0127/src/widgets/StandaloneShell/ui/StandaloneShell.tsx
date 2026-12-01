@@ -85,9 +85,7 @@ export const StandaloneShell = async ({
             </div>
           )}
           {/* 사이트 다른 화면과 같은 목차(PC·폰 모두) */}
-          {/* standalone: 여긴 상단 메뉴·하단 탭이 없어 목차에 메뉴 네 칸까지 넣는다 */}
           <TocMenu
-            standalone
             loginHref={loginHref}
             user={
               shellUser

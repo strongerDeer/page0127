@@ -86,12 +86,6 @@ type TocUser = {
 type TocMenuProps = {
   /** null 이면 비로그인 방문자 */
   user: TocUser | null;
-  /**
-   * 상단 메뉴·하단 탭이 없는 단독 페이지(StandaloneShell)에서 true.
-   * 목차가 유일한 길이라 메뉴 네 칸을 PC 에서도 보여 준다(2026-11-27 HJ A안).
-   * 내 공간·로그아웃은 PC 에선 머리글 프로필 동그라미가 맡는다(2026-11-29 HJ, 보통 페이지와 같게).
-   */
-  standalone?: boolean;
   /** 비로그인 폰 목차 맨 위 "로그인" 버튼이 갈 곳 — 단독 페이지는 로그인 뒤 돌아오게 next 를 붙여 넘긴다 */
   loginHref?: string;
 };
@@ -145,7 +139,6 @@ const LinkIcon = ({
 
 export const TocMenu = ({
   user,
-  standalone = false,
   loginHref = '/login',
 }: TocMenuProps) => {
   const pathname = usePathname();
@@ -188,11 +181,7 @@ export const TocMenu = ({
   const { account, main, daily, sub } = getTocGroups({
     isLoggedIn,
     username,
-    standalone,
   });
-  // 메뉴 네 칸 묶음: 보통 화면의 PC 는 상단 메뉴가 같은 일을 해서 숨긴다. 단독 페이지엔 상단 메뉴가 없다.
-  // (프로필 묶음·로그아웃은 어느 페이지든 PC 에서 숨긴다 — 머리글 동그라미가 같은 일을 한다)
-  const mainPcHidden = standalone ? '' : 'md:hidden';
 
   const profileRow = user ? (
     <>
@@ -381,36 +370,27 @@ export const TocMenu = ({
               </div>
             )}
             {/*
-              오늘의 문장·필사 — 내 서재(이름 줄)와 같은 1뎁스(2026-11-30 HJ B안).
-              "하루 한 번" 이름표는 뺐다: 이름표가 있으면 두 줄이 서재와 다른 층으로 읽힌다.
-              로그인하면 이름 줄 바로 아래(폰), 비로그인은 둘러볼 곳 다음.
-            */}
-            {user && (
-              <ul aria-label='하루 한 번'>
-                {daily.map((entry) => renderEntry(entry, 'main'))}
-              </ul>
-            )}
-            {/*
-              메뉴 칸으로 가는 길 — 보통은 비로그인 폰만(PC 는 상단 메뉴에 같은 칸), 단독 페이지는 PC·폰 모두.
-              로그인: 폰은 하루 한 번 아래 선 긋고, PC 는 프로필 묶음이 숨어 있어 맨 위로 올린다(md:-order-1).
+              메뉴 네 칸 — PC·폰, 로그인·비로그인, 어느 페이지든 같은 자리(맨 위, 폰은 "나" 칸 바로 아래).
+              2026-12-01 HJ: ☰ 내용이 페이지마다 바뀌어 헷갈렸다 → 하단 탭·머리글과 겹쳐도 늘 넣는다.
+              폰 로그인은 맨 위 이름 줄이 내 서재라 내 서재 줄은 PC 에서만(pcOnly).
             */}
             {main.length > 0 && (
               <ul
                 className={cn(
-                  user
-                    ? 'border-t border-line pt-4 md:-order-1 md:border-b md:border-t-0 md:pb-4 md:pt-0'
-                    : 'border-b border-line pb-4',
-                  mainPcHidden
+                  'border-b border-line pb-4',
+                  user && 'border-t pt-4 md:border-t-0 md:pt-0'
                 )}
               >
                 {main.map((link) => renderLink(link, 'main'))}
               </ul>
             )}
-            {!user && (
-              <ul aria-label='하루 한 번'>
-                {daily.map((entry) => renderEntry(entry, 'main'))}
-              </ul>
-            )}
+            {/*
+              오늘의 문장·필사 — 메뉴 네 칸과 같은 1뎁스(2026-11-30 HJ B안).
+              "하루 한 번" 이름표는 뺐다: 이름표가 있으면 두 줄이 다른 층으로 읽힌다.
+            */}
+            <ul aria-label='하루 한 번'>
+              {daily.map((entry) => renderEntry(entry, 'main'))}
+            </ul>
             <ul className='border-t border-line pt-4'>
               {sub.map((link) => renderLink(link, 'sub'))}
             </ul>
