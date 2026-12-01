@@ -52,30 +52,39 @@ const completedSortKey = (book: CompletedWhen): string | null => {
 /**
  * 완독 시점으로 두 책을 비교한다 — Array.prototype.sort 비교 함수.
  *
- * - 날짜 → 연도만 순으로 비교하고, 언제 읽었는지 모르는 책은
- *   최신순·오래된순 모두 **맨 뒤**에 둔다(SQL 의 NULLS LAST).
+ * - 최신순(desc): 날짜 → 연도만 → 언제 읽었는지 모름(맨 뒤, SQL `DESC NULLS LAST`).
  *   예전엔 `completed_date ?? created_at` 으로 대신해서, 날짜 없이 최근 등록한 책이
  *   "방금 읽은 책"처럼 최신순 맨 앞에 섰다(HJ, 2026-12-01).
- * - 키가 같으면(같은 날 완독, 둘 다 모름 등) 등록 시각을 같은 방향으로 본다.
+ * - 오래된순(asc): 최신순을 **정확히 뒤집는다** → 모름이 맨 앞(SQL `ASC NULLS FIRST`).
+ *   날짜 없는 책은 대개 오래전에 읽어 날짜를 잊은 책이라 가장 오래된 쪽에 둔다(HJ, 2026-12-01).
+ * - 키가 같으면(같은 날 완독, 둘 다 모름 등) 등록 시각으로 가른다.
  */
 export const compareCompleted = (
   a: CompletedWhen & { created_at: string },
   b: CompletedWhen & { created_at: string },
   order: 'asc' | 'desc'
 ): number => {
+  const newestFirst = compareNewestFirst(a, b);
+  return order === 'desc' ? newestFirst : -newestFirst;
+};
+
+/** 최신순 기준 비교 — 오래된순은 이 결과의 부호만 뒤집는다 */
+const compareNewestFirst = (
+  a: CompletedWhen & { created_at: string },
+  b: CompletedWhen & { created_at: string }
+): number => {
   const keyA = completedSortKey(a);
   const keyB = completedSortKey(b);
 
-  // 모름은 정렬 방향과 상관없이 뒤로
+  // 모르는 책은 최신순에서 맨 뒤
   if (keyA === null && keyB !== null) return 1;
   if (keyA !== null && keyB === null) return -1;
 
-  const sign = order === 'desc' ? -1 : 1;
   if (keyA !== null && keyB !== null && keyA !== keyB) {
-    return keyA < keyB ? -sign : sign;
+    return keyA < keyB ? 1 : -1;
   }
   if (a.created_at === b.created_at) return 0;
-  return a.created_at < b.created_at ? -sign : sign;
+  return a.created_at < b.created_at ? 1 : -1;
 };
 
 /** 연도만 기록할 때 받을 수 있는 범위 — DB CHECK 와 아래쪽을 맞춘다 */
