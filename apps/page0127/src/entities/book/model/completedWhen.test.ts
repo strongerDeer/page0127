@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  compareCompleted,
   formatCompletedWhen,
   getCompletedPrecision,
   getCompletedYear,
@@ -36,5 +37,48 @@ describe('completedWhen', () => {
     expect(isValidCompletedYear(2027, 2026)).toBe(false);
     expect(isValidCompletedYear(1899, 2026)).toBe(false);
     expect(isValidCompletedYear(2015.5, 2026)).toBe(false);
+  });
+});
+
+describe('compareCompleted', () => {
+  const book = (
+    id: string,
+    completed_date: string | null,
+    completed_year: number | null,
+    created_at = '2026-01-01T00:00:00Z'
+  ) => ({ id, completed_date, completed_year, created_at });
+
+  const books = [
+    // 날짜 없이 가장 최근에 등록 — 예전엔 최신순 맨 앞에 섰다
+    book('unknown-new', null, null, '2026-12-01T00:00:00Z'),
+    book('d-2024-03', '2024-03-01', null),
+    book('y-2024', null, 2024),
+    book('d-2025-01', '2025-01-10', null),
+    book('unknown-old', null, null, '2025-06-01T00:00:00Z'),
+    book('y-2015', null, 2015),
+  ];
+  const ids = (order: 'asc' | 'desc') =>
+    [...books].sort((a, b) => compareCompleted(a, b, order)).map((b) => b.id);
+
+  it('최신순: 날짜 → 그 해 연도만 → 모름(맨 뒤, 최근 등록 먼저)', () => {
+    expect(ids('desc')).toEqual([
+      'd-2025-01',
+      'd-2024-03',
+      'y-2024',
+      'y-2015',
+      'unknown-new',
+      'unknown-old',
+    ]);
+  });
+
+  it('오래된순에서도 모르는 책은 맨 뒤다(NULLS LAST)', () => {
+    expect(ids('asc')).toEqual([
+      'y-2015',
+      'y-2024',
+      'd-2024-03',
+      'd-2025-01',
+      'unknown-old',
+      'unknown-new',
+    ]);
   });
 });

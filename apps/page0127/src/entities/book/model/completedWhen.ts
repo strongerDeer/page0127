@@ -37,6 +37,47 @@ export const formatCompletedWhen = (book: CompletedWhen): string | null => {
   return null;
 };
 
+/**
+ * 완독 시점 정렬 키 — 날짜는 'YYYY-MM-DD', 연도만 알면 'YYYY', 모르면 null.
+ *
+ * 'YYYY' 는 같은 해의 'YYYY-MM-DD' 보다 문자열로 작다 → 최신순에서
+ * "그 해 날짜 있는 책들 바로 뒤"에 선다(연도만 아는 책은 그 해 어딘가라서).
+ */
+const completedSortKey = (book: CompletedWhen): string | null => {
+  if (book.completed_date) return book.completed_date;
+  if (book.completed_year) return String(book.completed_year);
+  return null;
+};
+
+/**
+ * 완독 시점으로 두 책을 비교한다 — Array.prototype.sort 비교 함수.
+ *
+ * - 날짜 → 연도만 순으로 비교하고, 언제 읽었는지 모르는 책은
+ *   최신순·오래된순 모두 **맨 뒤**에 둔다(SQL 의 NULLS LAST).
+ *   예전엔 `completed_date ?? created_at` 으로 대신해서, 날짜 없이 최근 등록한 책이
+ *   "방금 읽은 책"처럼 최신순 맨 앞에 섰다(HJ, 2026-12-01).
+ * - 키가 같으면(같은 날 완독, 둘 다 모름 등) 등록 시각을 같은 방향으로 본다.
+ */
+export const compareCompleted = (
+  a: CompletedWhen & { created_at: string },
+  b: CompletedWhen & { created_at: string },
+  order: 'asc' | 'desc'
+): number => {
+  const keyA = completedSortKey(a);
+  const keyB = completedSortKey(b);
+
+  // 모름은 정렬 방향과 상관없이 뒤로
+  if (keyA === null && keyB !== null) return 1;
+  if (keyA !== null && keyB === null) return -1;
+
+  const sign = order === 'desc' ? -1 : 1;
+  if (keyA !== null && keyB !== null && keyA !== keyB) {
+    return keyA < keyB ? -sign : sign;
+  }
+  if (a.created_at === b.created_at) return 0;
+  return a.created_at < b.created_at ? -sign : sign;
+};
+
 /** 연도만 기록할 때 받을 수 있는 범위 — DB CHECK 와 아래쪽을 맞춘다 */
 export const MIN_COMPLETED_YEAR = 1900;
 
