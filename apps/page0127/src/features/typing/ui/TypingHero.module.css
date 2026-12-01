@@ -458,8 +458,10 @@
 
 /* 머리글 바로 아래부터 밤하늘이 시작되게 — 기본 ::before 는 위로 40px 만 번지는데(옅은 그라데이션이라 끝이 안 보임),
    페이지 위 여백이 PC 48px(sm:pt-12)이라 짙은 초록 위로 종이색 띠 8px 가 보였다(HJ 12/1). 여백과 똑같이 맞춘다. */
+/* 아래로는 번지지 않게 — 기본 bottom -80px 이면 짙은 밤하늘이 바로 아래 언어 단추(한글/English)를 덮어 안 보였다(12/1) */
 .hero[data-theme="dickens"]::before {
   top: -32px;
+  bottom: 0;
 }
 @media (min-width: 640px) {
   .hero[data-theme="dickens"]::before {

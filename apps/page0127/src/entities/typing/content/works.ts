@@ -10,6 +10,10 @@ import {
   CHRISTMAS_CAROL_SCENE_NAMES,
 } from './christmasCarolEn';
 import {
+  CHRISTMAS_CAROL_KO_CHAPTERS,
+  CHRISTMAS_CAROL_KO_FAMOUS,
+} from './christmasCarolKo';
+import {
   LITTLE_PRINCE_CHAPTERS,
   LITTLE_PRINCE_FAMOUS,
   LITTLE_PRINCE_SOURCE_LENGTHS,
@@ -69,14 +73,36 @@ const WORKS: Partial<Record<TypingWorkId, TypingWork>> = {
     chapters: CHRISTMAS_CAROL_EN_CHAPTERS,
     famous: CHRISTMAS_CAROL_EN_FAMOUS,
   }),
-  // 'christmas-carol-ko' — 한국어 번역 확정 뒤 같은 모양으로 넣는다(장면 4개, query: 'lang=ko')
+  // 한국어 번역(12/1 page0127. 번역) — 영어 판과 그림·장면 나눔이 같고, 진행도·랭킹만 따로 센다
+  'christmas-carol-ko': buildTypingWork({
+    id: 'christmas-carol-ko',
+    lang: 'ko',
+    title: '크리스마스 캐럴',
+    path: CHRISTMAS_CAROL_PATH,
+    query: 'lang=ko',
+    theme: 'dickens',
+    art: {
+      hero: {
+        still: '/typing/carol/hero-1080.webp',
+        animated: '/typing/carol/hero-typing.webp',
+        alt: '촛불 아래 타자기를 치는 스크루지',
+      },
+      faces: '/typing/carol/face-',
+      storyFace: 'typing-carol-happy.png',
+    },
+    unit: '장면',
+    chapterNames: CHRISTMAS_CAROL_SCENE_NAMES,
+    totalChapters: CHRISTMAS_CAROL_SCENE_NAMES.length,
+    chapters: CHRISTMAS_CAROL_KO_CHAPTERS,
+    famous: CHRISTMAS_CAROL_KO_FAMOUS,
+  }),
 };
 
 /** 열려 있는 작품만 돌려준다(번역 전 작품은 undefined) */
 export const getTypingWork = (id: TypingWorkId): TypingWork | undefined =>
   WORKS[id];
 
-/** 크리스마스 캐럴 — 고를 수 있는 언어(한국어 번역이 들어오면 'ko' 가 생긴다) */
+/** 크리스마스 캐럴 — 고를 수 있는 언어(한글 먼저 → 기본은 한글) */
 export const christmasCarolLangs = (): TypingLang[] =>
   (['ko', 'en'] as const).filter((lang) =>
     Boolean(WORKS[`christmas-carol-${lang}`])

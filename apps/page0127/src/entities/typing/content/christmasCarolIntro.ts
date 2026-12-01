@@ -5,7 +5,6 @@ import type { TypingBookInfo } from '../model/types';
  *
  * 화면과 구조화 데이터(JSON-LD)가 같은 배열을 받는다 — 화면에 없는 FAQ 를 JSON-LD 에만 넣으면
  * 검색엔진 정책 위반이라서다. 문장은 모두 page0127.이 직접 썼다(출판사·서점 소개 문구 X).
- * 한국어 번역이 열리면 "한글 번역" 질문의 답을 바꾼다.
  */
 export const CHRISTMAS_CAROL_FAQ: TypingBookInfo['faq'] = [
   {
@@ -26,7 +25,7 @@ export const CHRISTMAS_CAROL_FAQ: TypingBookInfo['faq'] = [
   {
     question: '한글 번역으로도 쓸 수 있나요?',
     answer:
-      'page0127.이 원문을 직접 옮기고 있어요. 다듬는 대로 이 페이지에서 한글로 바꿔 쓸 수 있게 열어요.',
+      '네. page0127.이 원문을 문단마다 대조하며 직접 옮겼어요. 화면 위 "한글 번역" 단추로 바꾸면 한타로 따라 쓸 수 있고, 진행도와 랭킹은 영어 원문과 따로 남아요.',
   },
   {
     question: '로그인하지 않아도 쓸 수 있나요?',

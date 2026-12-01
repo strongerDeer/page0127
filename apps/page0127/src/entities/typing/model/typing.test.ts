@@ -22,6 +22,7 @@ const LP = getTypingWork('little-prince')!;
 const FULL_SHEETS = LP.fullSheets;
 const FAMOUS_SHEETS = LP.famousSheets;
 const CAROL = getTypingWork('christmas-carol-en')!;
+const CAROL_KO = getTypingWork('christmas-carol-ko')!;
 
 describe('strokesOf — 한글 자판 타수', () => {
   it('받침 없는 글자는 2타, 받침 있으면 3타', () => {
@@ -173,11 +174,34 @@ describe('splitLinesToFit', () => {
   });
 });
 
+describe('크리스마스 캐럴(한국어) 본문', () => {
+  const sheets = [...CAROL_KO.fullSheets, ...CAROL_KO.famousSheets];
+  it('쪽 열쇠는 DB CHECK 모양, 겹치지 않고, 2000자 안', () => {
+    const shape = /^([0-9]{1,2}-[0-9]{1,3}|f:[a-z0-9-]{1,40})$/;
+    sheets.forEach((s) => {
+      expect(s.key).toMatch(shape);
+      expect(s.text.length).toBeLessThanOrEqual(2000);
+    });
+    expect(new Set(sheets.map((s) => s.key)).size).toBe(sheets.length);
+  });
+  it('영어 판과 같은 장면 4개 · 같은 명문장 id', () => {
+    expect(CAROL_KO.chapters.map((c) => c.label)).toEqual(
+      CAROL.chapters.map((c) => c.label)
+    );
+    expect(CAROL_KO.famousSheets.map((s) => s.key)).toEqual(
+      CAROL.famousSheets.map((s) => s.key)
+    );
+  });
+  it('공유 주소는 ?lang=ko', () => {
+    expect(CAROL_KO.lang).toBe('ko');
+  });
+});
+
 describe('본문 — 키보드로 칠 수 있는 글자만', () => {
   // 한글 완성형 + 키보드에 있는 ASCII(공백·영문·숫자·" ' . , ? ! ( ) - 등)만 허용한다.
   // 「」 “” … — 같은 문자는 자판으로 칠 수 없어 필사가 막힌다.
   const TYPABLE = /^[가-힣\x20-\x7E]*$/;
-  const texts = [LP, CAROL].flatMap((w) =>
+  const texts = [LP, CAROL, CAROL_KO].flatMap((w) =>
     [...w.fullSheets, ...w.famousSheets].map((s) => s.text)
   );
 

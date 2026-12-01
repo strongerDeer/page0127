@@ -35,13 +35,13 @@ import paperStyles from './page.module.css';
  * 어린 왕자 필사와 같은 화면(TypingRoom)에 작품만 바꿔 넣는다. 1장 「말리의 유령」을 장면 4개로 나눴다.
  * 영어 원문(영타)과 한국어 번역(한타)을 이 한 주소에서 고른다(?lang=en | ko, HJ A안).
  * 한타·영타는 타수 기준이 달라 진행도·랭킹을 언어별로 따로 낸다(작품 id christmas-carol-en / -ko).
- * 한국어 번역은 다듬는 중 — 열리기 전에는 영어만 보이고 한글 단추는 "준비 중"이다.
+ * 한국어 번역은 page0127.이 직접 옮겼다(12/1) — 기본은 한글, 아직 없는 언어 단추는 "준비 중"으로 보인다.
  */
 const PATH = CHRISTMAS_CAROL_PATH;
 
-const TITLE = '『크리스마스 캐럴』 온라인 필사 · 영어 타자 연습';
+const TITLE = '『크리스마스 캐럴』 온라인 필사 · 한글·영어 타자 연습';
 const DESCRIPTION =
-  '찰스 디킨스 『크리스마스 캐럴』 1장 「말리의 유령」을 영어 원문 그대로 한 쪽씩 따라 치는 온라인 필사예요. 타수·정확도를 재고, 명문장만 짧게 쓰거나 장면을 골라 쓸 수 있어요. 로그인하면 진행도와 랭킹이 남아요.';
+  '찰스 디킨스 『크리스마스 캐럴』 1장 「말리의 유령」을 한글 번역이나 영어 원문으로 한 쪽씩 따라 치는 온라인 필사예요. 타수·정확도를 재고, 명문장만 짧게 쓰거나 장면을 골라 쓸 수 있어요. 로그인하면 진행도와 랭킹이 남아요.';
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
 export const metadata: Metadata = {
@@ -51,6 +51,7 @@ export const metadata: Metadata = {
     '크리스마스 캐럴 필사',
     '크리스마스 캐럴 온라인 필사',
     '스크루지 필사',
+    '한글 타자 연습',
     '영어 필사',
     '영어 원문 필사',
     '영어 타자 연습',
@@ -136,7 +137,11 @@ const TypingChristmasCarolPage = async ({
           titleParts={TITLE_PARTS}
           overline={OVERLINE}
           sharePath={work.sharePath}
-          desc='스크루지의 크리스마스이브를, 영어 원문으로.'
+          desc={
+            lang === 'ko'
+              ? '스크루지의 크리스마스이브를, 한글 번역으로.'
+              : '스크루지의 크리스마스이브를, 영어 원문으로.'
+          }
           unit={work.unit}
           theme={work.theme}
           art={work.art?.hero}
@@ -148,7 +153,7 @@ const TypingChristmasCarolPage = async ({
             aria-label='필사 언어'
             className='flex flex-wrap items-center gap-2 text-sm'
           >
-            {(['en', 'ko'] as const).map((l) => {
+            {(['ko', 'en'] as const).map((l) => {
               const open = langs.includes(l);
               const current = l === lang;
               const base =
