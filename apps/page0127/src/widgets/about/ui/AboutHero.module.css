@@ -436,6 +436,11 @@
 
 .beltCustom .beltFoot {
   align-self: flex-start;
+  /* 알약 버튼은 늘 한 줄 — 길면 말줄임. 두 줄로 늘어나면 띠지 아래쪽 넘기기 버튼과 부딪혔다(2026-12-01 HJ) */
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 0.35em;
   padding: 0.32em 0.95em;
   border: 1.5px solid currentColor;
@@ -485,40 +490,70 @@
 }
 
 /*
- * 롤링 띠지(BeltCarousel, 2026-12-01 HJ ③) — 장들을 같은 자리에 겹쳐 두고 opacity 만 바꾼다.
- * 띠지 상자 크기는 그대로라 레이아웃이 움직이지 않는다(CLS 0).
+ * 롤링 띠지(BeltCarousel, 2026-12-01 HJ ③ + "옆으로 밀기") — 장들을 같은 자리에 겹쳐 두고
+ * transform 으로만 옆으로 민다. 띠지 상자 크기는 그대로라 레이아웃이 움직이지 않는다(CLS 0),
+ * transform 은 합성 단계에서 처리돼 레이아웃·페인트가 없다.
+ *
+ * 밖으로 나간 장은 잘라 낸다(overflow hidden). 각 장의 위쪽 그림자도 같이 잘리므로 그림자는 묶음이 진다.
  */
 .beltStack {
   position: absolute;
   inset: auto 0 0 0;
   height: 31%;
+  overflow: hidden;
+  box-shadow: 0 -3px 8px -2px rgb(0 0 0 / 0.28);
 }
 
-.beltSlide {
+/*
+ * .beltStack 을 앞에 붙여 명시도를 올린다 — 아래쪽 .beltLink { transition: filter } 가
+ * 같은 명시도라 나중에 쓴 쪽이 이겨서 전환을 지워 버렸다(띠지가 "띡" 하고 바뀜, 2026-12-01 HJ).
+ */
+.beltStack .beltSlide {
   inset: 0;
   height: 100%;
-  opacity: 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
   pointer-events: none;
-  transition: opacity 0.6s ease;
+  /* 기다리는 장은 오른쪽 대기 자리 — 대기 자리로 갈 땐 움직임 없이 순간이동(전환 없음) */
+  transform: translateX(100%);
+  transition: filter 0.15s;
 }
 
-.beltSlideActive {
-  opacity: 1;
+/* 들어오는 장(오른쪽→가운데)과 나가는 장(가운데→왼쪽)만 움직인다 */
+.beltStack .beltSlideActive,
+.beltStack .beltSlidePrev {
+  transition:
+    transform 0.7s cubic-bezier(0.65, 0, 0.35, 1),
+    filter 0.15s;
+}
+
+.beltStack .beltSlideActive {
+  transform: none;
   pointer-events: auto;
 }
 
-/* ❚❚ 버튼과 점 — 띠지 오른쪽 아래. 그림 위에서도 보이게 띠지 색 알약을 깐다 */
+.beltStack .beltSlidePrev {
+  transform: translateX(-100%);
+}
+
+/* 책 아래 버튼 자리 — 서버가 미리 높이를 잡아 둔다(나중에 버튼이 들어와도 아래가 밀리지 않게) */
+.beltControlsSlot {
+  height: 24px;
+  margin-top: calc(clamp(20px, 3.5svh, 36px) * -0.4);
+  display: flex;
+  justify-content: center;
+}
+
+/* ❚❚ 버튼과 점 — 책 밖, 표지 바로 아래(띠지 그림·문구를 가리지 않게, 2026-12-01 HJ) */
 .beltControls {
-  position: absolute;
-  right: 3%;
-  bottom: 9%;
-  z-index: 3;
   display: flex;
   align-items: center;
-  padding: 0 calc(var(--bw) * 0.01);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--belt) 82%, transparent);
-  color: var(--belt-ink);
+  color: var(--text-subtle);
+}
+
+@media (prefers-color-scheme: dark) {
+  .beltControls {
+    color: var(--navy-300);
+  }
 }
 
 /* 누르는 자리는 24px 이상(WCAG 2.5.8), 보이는 점은 작게 */
@@ -533,11 +568,6 @@
   background: none;
   color: inherit;
   cursor: pointer;
-}
-
-.beltControl {
-  font-size: 9px;
-  letter-spacing: -0.1em;
 }
 
 .beltDot::before {
@@ -562,7 +592,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .beltSlide {
+  .beltStack .beltSlide,
+  .beltStack .beltSlideActive,
+  .beltStack .beltSlidePrev {
     transition: none;
   }
 }

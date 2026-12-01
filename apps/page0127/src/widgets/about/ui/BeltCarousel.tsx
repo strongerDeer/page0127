@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 
 import { BeltLink } from './BeltLink';
 
@@ -21,6 +22,14 @@ type BeltCarouselProps = {
    */
   start?: number;
 };
+
+/** 책 아래 넘기기 버튼 자리 — AboutHero 가 책 바로 뒤에 빈 칸으로 둔다(높이를 미리 잡아 CLS 0) */
+export const BELT_CONTROLS_SLOT = 'data-belt-controls';
+
+/** 버튼 자리는 페이지가 그려진 뒤 바뀌지 않으므로 구독할 것이 없다 */
+const subscribeNever = () => () => {};
+const findControlsSlot = () =>
+  document.querySelector<HTMLElement>(`[${BELT_CONTROLS_SLOT}]`);
 
 /** 띠지 한 장 — 배너 문구·색·배경 그림. 띠지 전체가 링크(BeltLink) */
 const BeltSlide = ({
@@ -77,7 +86,7 @@ const SLIDE_CLASS = `${styles.belt} ${styles.beltLink} ${styles.beltCustom}`;
  *
  * 왜 이렇게 만들었나
  * - 서버 컴포넌트(AboutHero) 안의 "움직이는 띠지"만 클라이언트 섬으로 뺐다. 표지·제목은 그대로 서버 HTML.
- * - 모든 장을 처음부터 같은 자리에 겹쳐 그리고 opacity 만 바꾼다 → 띠지 크기가 안 변해 CLS 0,
+ * - 모든 장을 처음부터 같은 자리에 겹쳐 그리고 transform 으로 옆으로 민다 → 띠지 크기가 안 변해 CLS 0,
  *   첫 장은 서버 HTML 그대로라 LCP 에도 영향이 없다.
  * - 시작 장은 서버가 고른다 — 홈을 몇 초 만에 떠나는 사람이 늘 1번만 보지 않게(노출 고르게).
  * - 접근성(WCAG 2.2.2 "5초 넘게 자동으로 움직이면 멈출 수 있어야"): ❚❚ 버튼, 마우스를 올리거나
@@ -86,8 +95,27 @@ const SLIDE_CLASS = `${styles.belt} ${styles.beltLink} ${styles.beltCustom}`;
  */
 export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
   const count = belts.length;
-  const [index, setIndex] = useState(() =>
+  const [index, setIndexState] = useState(() =>
     count > 0 ? Math.min(Math.max(start, 0), count - 1) : 0
+  );
+  /** 방금 빠져나간 장 — 이 장만 왼쪽으로 빠져나가게 전환을 건다(나머지는 오른쪽 대기 자리로 순간이동) */
+  const [prev, setPrev] = useState<number | null>(null);
+  const setIndex = (next: number | ((i: number) => number)) =>
+    setIndexState((i) => {
+      const n = typeof next === 'function' ? next(i) : next;
+      if (n !== i) setPrev(i);
+      return n;
+    });
+  /**
+   * 책 아래 버튼 자리 — 띠지는 표지 안(책 안)에 있지만 버튼은 책 밖에 둔다(2026-12-01 HJ "버튼 책 아래").
+   * 띠지 그림·문구를 가리지 않게. DOM 은 다른 곳이라 포털로 그 자리에 그린다(마운트 뒤에야 찾을 수 있다).
+   */
+  // useSyncExternalStore: 서버·하이드레이션 땐 null(서버 HTML 과 같게), 그 뒤엔 DOM 에서 찾은 자리.
+  // useEffect + setState 로 하면 렌더가 한 번 더 돈다(react-hooks/set-state-in-effect)
+  const slot = useSyncExternalStore(
+    subscribeNever,
+    findControlsSlot,
+    () => null
   );
   /** ❚❚ 버튼으로 멈춘 상태 — 사람이 고른 것이라 마우스를 떼도 그대로 */
   const [paused, setPaused] = useState(false);
@@ -125,6 +153,57 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
     return () => window.clearTimeout(timer);
   }, [autoplay, index, count]);
 
+  const controls = (
+    <div
+      className={styles.beltControls}
+      onMouseEnter={() => setHolding(true)}
+      onMouseLeave={() => setHolding(false)}
+    >
+      <button
+        type='button'
+        className={styles.beltControl}
+        onClick={() => setPaused((p) => !p)}
+        aria-label={paused ? '띠지 다시 넘기기' : '띠지 넘기기 멈추기'}
+      >
+        {/* 글자(❚❚)는 자간을 줄이면 네모(■)로 뭉개져 "정지"처럼 보였다 — 아이콘은 SVG 로 그린다 */}
+        <svg aria-hidden='true' viewBox='0 0 10 10' width='10' height='10'>
+          {paused ? (
+            <path d='M2 1 L9 5 L2 9 Z' fill='currentColor' />
+          ) : (
+            <>
+              <rect
+                x='1.5'
+                y='1'
+                width='2.5'
+                height='8'
+                rx='0.5'
+                fill='currentColor'
+              />
+              <rect
+                x='6'
+                y='1'
+                width='2.5'
+                height='8'
+                rx='0.5'
+                fill='currentColor'
+              />
+            </>
+          )}
+        </svg>
+      </button>
+      {belts.map((belt, i) => (
+        <button
+          key={belt.id}
+          type='button'
+          className={`${styles.beltDot} ${i === index ? styles.beltDotActive : ''}`}
+          onClick={() => setIndex(i)}
+          aria-label={`띠지 ${i + 1}/${count} 보기`}
+          aria-current={i === index ? 'true' : undefined}
+        />
+      ))}
+    </div>
+  );
+
   if (count === 0) return null;
   if (count === 1) return <BeltSlide belt={belts[0]} className={SLIDE_CLASS} />;
 
@@ -134,13 +213,6 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
       aria-roledescription='carousel'
       aria-label='소식 띠지'
       className={styles.beltStack}
-      // 넘기기 버튼 알약이 지금 장의 띠지 색을 따라가게
-      style={
-        {
-          '--belt': belts[index].bg,
-          '--belt-ink': belts[index].fg,
-        } as CSSProperties
-      }
       onMouseEnter={() => setHolding(true)}
       onMouseLeave={() => setHolding(false)}
       onFocus={() => setHolding(true)}
@@ -157,31 +229,12 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
             key={belt.id}
             belt={belt}
             hidden={i !== index}
-            className={`${SLIDE_CLASS} ${styles.beltSlide} ${i === index ? styles.beltSlideActive : ''}`}
+            className={`${SLIDE_CLASS} ${styles.beltSlide} ${i === index ? styles.beltSlideActive : i === prev ? styles.beltSlidePrev : ''}`}
           />
         ))}
       </div>
 
-      <div className={styles.beltControls}>
-        <button
-          type='button'
-          className={styles.beltControl}
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? '띠지 다시 넘기기' : '띠지 넘기기 멈추기'}
-        >
-          <span aria-hidden='true'>{paused ? '▶' : '❚❚'}</span>
-        </button>
-        {belts.map((belt, i) => (
-          <button
-            key={belt.id}
-            type='button'
-            className={`${styles.beltDot} ${i === index ? styles.beltDotActive : ''}`}
-            onClick={() => setIndex(i)}
-            aria-label={`띠지 ${i + 1}/${count} 보기`}
-            aria-current={i === index ? 'true' : undefined}
-          />
-        ))}
-      </div>
+      {slot && createPortal(controls, slot)}
     </div>
   );
 };

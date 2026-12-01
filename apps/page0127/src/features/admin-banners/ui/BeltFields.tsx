@@ -18,6 +18,9 @@ type BeltTextKey = 'eyebrow' | 'line1' | 'line2' | 'sub';
  * 띠지에 보이는 네 줄 — 위에서 아래 순서 그대로.
  * 번호(①~④)는 위의 띠지 지도와 아래 입력 칸을 잇는 표시라 둘이 같은 배열을 쓴다.
  */
+/** 아랫줄(알약 버튼) 권장 글자 수 — 폰 표지 폭에서 한 줄에 들어가는 정도 */
+const SUB_SOFT_MAX = 20;
+
 const BELT_LINES: {
   key: BeltTextKey;
   mark: string;
@@ -48,7 +51,7 @@ const BELT_LINES: {
     mark: '④',
     label: '아랫줄',
     placeholder: '명문장 한 줄부터 전문 27장까지',
-    hint: '끝에 → 는 자동으로 붙어요',
+    hint: '버튼 한 줄이라 20자 안쪽 — 길면 …로 잘려요. 끝에 → 는 자동으로 붙어요',
   },
 ];
 
@@ -96,7 +99,19 @@ export const BeltFields = ({
               disabled={disabled}
               className={INPUT_CLASS}
             />
-            {hint && <span className='text-text-subtle'>{hint}</span>}
+            {hint && (
+              <span
+                className={
+                  // 아랫줄은 알약 버튼 한 줄 — 넘치면 홈에서 말줄임이 되니 글자 수를 바로 보여 준다
+                  key === 'sub' && fields.sub.length > SUB_SOFT_MAX
+                    ? 'text-destructive'
+                    : 'text-text-subtle'
+                }
+              >
+                {hint}
+                {key === 'sub' && ` (${fields.sub.length}자)`}
+              </span>
+            )}
           </span>
         </label>
       ))}

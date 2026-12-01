@@ -6,7 +6,7 @@ import { Button } from '@repo/ui';
 import { CarrotBookmark } from '@/features/daily-sentence';
 import { ShareSheetButton } from '@/features/share';
 
-import { BeltCarousel } from './BeltCarousel';
+import { BELT_CONTROLS_SLOT, BeltCarousel } from './BeltCarousel';
 import { CoverArt } from './CoverArt';
 
 import type { HomeMember } from '../model/member';
@@ -163,6 +163,14 @@ export const AboutHero = ({
             <div aria-hidden='true' className={styles.endpaper} />
           </div>
         </div>
+
+        {/* 띠지 넘기기 버튼 자리 — 띠지가 여러 장일 때만. 높이를 서버에서 잡아 둬 CLS 0 */}
+        {belts.length > 1 && (
+          <div
+            {...{ [BELT_CONTROLS_SLOT]: '' }}
+            className={styles.beltControlsSlot}
+          />
+        )}
 
         <div data-cover-cta='' className={styles.cta}>
           <p className={styles.lead}>
