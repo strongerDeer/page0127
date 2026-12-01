@@ -598,75 +598,71 @@ export const SentenceBook = ({
                   </Link>
                 )}
               </div>
-              <section
-                id='rec'
-                className={styles.rec}
-                aria-label='이번 주 내 기록'
-              >
-                <div className={styles.recHead}>
-                  <b>이번 주 내 기록</b>
-                  <span>
-                    {drawnWeek.length}번 뽑았어요
-                    {average !== null && ` · 평균 ${average}점`}
-                  </span>
-                </div>
-                <ol className={styles.week}>
-                  {week.map((d) => (
-                    <li
-                      key={d.date}
-                      className={styles.day}
-                      data-today={d.isToday ? '' : undefined}
-                      data-future={d.isFuture ? '' : undefined}
-                      aria-label={`${d.label}요일 ${d.day}일${d.tone ? ' 뽑음' : ''}`}
-                    >
-                      <span>{d.label}</span>
-                      <b>{d.day}</b>
-                      <i data-tone={d.tone ?? undefined} />
-                    </li>
-                  ))}
-                </ol>
-                <div className={styles.join}>
-                  {memberId ? (
-                    <>
-                      <p>
-                        <b>펼친 문장은 내 서재 캘린더에 남아요.</b>
-                      </p>
-                      {variant === 'modal' && onClose ? (
-                        <button
-                          type='button'
-                          className={styles.joinBtn}
-                          onClick={onClose}
-                        >
-                          닫기
-                        </button>
-                      ) : libraryHref ? (
-                        <Link
-                          className={styles.joinBtn}
-                          href={libraryHref}
-                          onClick={() => trackCta('sentence_calendar')}
-                        >
-                          내 서재 캘린더 보기 <span aria-hidden>→</span>
-                        </Link>
-                      ) : null}
-                    </>
-                  ) : (
-                    <>
-                      <p>
-                        <b>이 기록은 이 브라우저에만 남아요.</b>
-                        <br />
-                        가입하면 뽑은 문장이 캘린더에 평생 모여요.
-                      </p>
+              {memberId && (
+                <section
+                  id='rec'
+                  className={styles.rec}
+                  aria-label='이번 주 내 기록'
+                >
+                  <div className={styles.recHead}>
+                    <b>이번 주 내 기록</b>
+                    <span>
+                      {drawnWeek.length}번 뽑았어요
+                      {average !== null && ` · 평균 ${average}점`}
+                    </span>
+                  </div>
+                  <ol className={styles.week}>
+                    {week.map((d) => (
+                      <li
+                        key={d.date}
+                        className={styles.day}
+                        data-today={d.isToday ? '' : undefined}
+                        data-future={d.isFuture ? '' : undefined}
+                        aria-label={`${d.label}요일 ${d.day}일${d.tone ? ' 뽑음' : ''}`}
+                      >
+                        <span>{d.label}</span>
+                        <b>{d.day}</b>
+                        <i data-tone={d.tone ?? undefined} />
+                      </li>
+                    ))}
+                  </ol>
+                  <div className={styles.join}>
+                    <p>
+                      <b>펼친 문장은 내 서재 캘린더에 남아요.</b>
+                    </p>
+                    {variant === 'modal' && onClose ? (
+                      <button
+                        type='button'
+                        className={styles.joinBtn}
+                        onClick={onClose}
+                      >
+                        닫기
+                      </button>
+                    ) : libraryHref ? (
                       <Link
                         className={styles.joinBtn}
-                        href='/login?next=/sentence'
-                        onClick={() => trackCta('sentence_join')}
+                        href={libraryHref}
+                        onClick={() => trackCta('sentence_calendar')}
                       >
-                        가입하고 문장 모으기 <span aria-hidden>→</span>
+                        내 서재 캘린더 보기 <span aria-hidden>→</span>
                       </Link>
-                    </>
-                  )}
+                    ) : null}
+                  </div>
+                </section>
+              )}
+              {/* 비회원 — 기록 상자 대신 가입 버튼과 이유 한 줄만(HJ 12/01 "버튼 + 아래 한 줄") */}
+              {!memberId && (
+                <div className={styles.guestJoin}>
+                  <Link
+                    className={styles.joinBtn}
+                    href='/login?next=/sentence'
+                    onClick={() => trackCta('sentence_join')}
+                  >
+                    가입하고 문장 모으기 <span aria-hidden>→</span>
+                  </Link>
+                  <p>가입하면 뽑은 문장이 캘린더에 모여요</p>
                 </div>
-              </section>
+              )}
             </div>
             {timer && (
               <div className={styles.foot}>

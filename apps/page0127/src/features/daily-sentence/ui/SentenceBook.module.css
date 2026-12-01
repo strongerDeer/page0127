@@ -1015,6 +1015,19 @@
   border-top: 1px dashed var(--line);
 }
 
+.guestJoin {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.guestJoin p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+
 .join p {
   margin: 0;
   font-size: 12.5px;
@@ -1330,17 +1343,17 @@
 }
 
 /*
- * 책 뒤 리스 — .book 첫 자식(DOM 순서상 맨 뒤에 그려진다). 크기는 책 높이보다 조금 크게(= 책 폭의 152%) —
- * 더 키우면 아래 안내 글(.below)을 잎이 덮는다.
+ * 책 뒤 리스 — .book 첫 자식(DOM 순서상 맨 뒤에 그려진다). 책 양옆으로 링이 보이게 책 폭의 186%,
+ * 아래 안내 글(.below)과 덜 겹치게 조금 위로 올리고, 안내 글은 리스 위(z-index)로 둔다.
  * 좁은 화면에선 칸 폭을 넘지 않게. 책이 펼쳐지면 사라진다.
  */
 .wreath {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(152%, calc(100cqw - 8px));
+  width: min(186%, calc(100cqw - 8px));
   aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -54%);
   pointer-events: none;
   transition: opacity 0.4s ease;
 }
