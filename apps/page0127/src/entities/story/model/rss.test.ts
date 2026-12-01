@@ -14,6 +14,7 @@ const story = (over: Partial<StorySummary> = {}): StorySummary => ({
   description: '창경궁 대온실을 따라 걷는 이야기',
   rating: 5,
   mapImage: null,
+  mapCards: [],
   coverImage: null,
   shareImage: null,
   coverPosition: '50% 50%',

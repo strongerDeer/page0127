@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import {
   formatStoryShortDate,
+  mapThumb,
   storyKindLabel,
   storyPath,
 } from '@/entities/story';
@@ -68,6 +69,7 @@ export const StoryListItem = ({
   headingLevel?: 'h2' | 'h3';
 }) => {
   const Heading = headingLevel;
+  const thumb = mapThumb(story);
   const meta = [story.author, formatStoryShortDate(story.publishedAt)]
     .filter(Boolean)
     .join(' · ');
@@ -104,12 +106,12 @@ export const StoryListItem = ({
             style={{ objectPosition: story.coverPosition }}
           />
         </div>
-      ) : story.mapImage ? (
+      ) : thumb ? (
         <div className={SIDE}>
           <Image
-            src={story.mapImage.src}
-            width={story.mapImage.width}
-            height={story.mapImage.height}
+            src={thumb.src}
+            width={thumb.width}
+            height={thumb.height}
             alt=''
             unoptimized
             className='size-full object-cover object-top'

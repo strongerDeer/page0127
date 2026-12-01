@@ -13,6 +13,7 @@ import {
   formatStoryDate,
   hasMapMarker,
   isBookReview,
+  mapThumb,
   StoryMarkdown,
   storyPath,
   storyShareImagePath,
@@ -114,15 +115,17 @@ export default async function StoryPage({ params }: PageProps) {
   // "독후감" h2 를 달지 — 책 글이라도 독후감으로 고르지 않았으면 달지 않는다
   const isReview = isBookReview(story);
   const hasCharacters = story.characters.length > 0;
+  // 전체 그림이 없어도 카드만 있으면 관계도가 있는 글이다(2026-12-01 혼모노)
+  const hasMap = mapThumb(story) !== null;
   // 목차는 칸이 둘 이상일 때만 뜻이 있다 — 본문만 있는 독서 이야기는 그리지 않는다
   const toc = [
     ['#review', isReview ? '독후감' : '본문'],
-    ...(mapImage ? [['#character-map', '인물관계도']] : []),
+    ...(hasMap ? [['#character-map', '인물관계도']] : []),
     ...(hasCharacters ? [['#characters', '등장인물']] : []),
   ];
   const mapTitle = story.bookTitle || story.title;
   // 본문에 [[인물관계도]] 줄이 있으면 그 자리에, 없으면 예전처럼 맨 끝에 (HJ 2026-11-30 A안)
-  const mapInBody = Boolean(mapImage) && hasMapMarker(story.body);
+  const mapInBody = hasMap && hasMapMarker(story.body);
   /**
    * 관계도 그림 + 등장인물 목록. 둘은 짝이라 같이 움직인다(HJ 2026-11-30: 목록도 그림 아래로).
    * 맨 끝에 둘 때는 페이지의 큰 갈래라 h2.
@@ -131,13 +134,17 @@ export default async function StoryPage({ params }: PageProps) {
    */
   const renderMapSection = (Heading: 'h2' | 'h3') => (
     <>
-      {mapImage && (
+      {hasMap && (
         <section
           id='character-map'
           className='flex scroll-mt-20 flex-col gap-4'
         >
           <Heading className='heading-2'>{mapTitle} 인물관계도</Heading>
-          <CharacterMap full={mapImage} cards={story.mapCards} />
+          <CharacterMap
+            full={mapImage}
+            cards={story.mapCards}
+            title={mapTitle}
+          />
         </section>
       )}
       {hasCharacters && (
@@ -172,8 +179,8 @@ export default async function StoryPage({ params }: PageProps) {
     </>
   );
 
-  // 대표 이미지가 글을 가장 잘 나타낸다 — 없으면 관계도
-  const articleImage = coverImage ?? mapImage;
+  // 대표 이미지가 글을 가장 잘 나타낸다 — 없으면 관계도(전체 그림, 없으면 첫 카드)
+  const articleImage = coverImage ?? mapThumb(story);
   const jsonLd = buildStoryArticleJsonLd({
     title: story.title,
     description: story.description,

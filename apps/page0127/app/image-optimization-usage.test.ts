@@ -42,6 +42,8 @@ const EXEMPT_FILES: string[] = [
   'src/widgets/story/ui/CharacterMap.tsx',
   // 인물관계도 크게 보기 창 안쪽 — CharacterMap 과 같은 그림을 unoptimized 로 그린다
   'src/widgets/story/ui/CharacterMapViewer.tsx',
+  // 관계도 카드 슬라이드 — 같은 story-images 버킷 카드 그림을 unoptimized 로 그린다
+  'src/widgets/story/ui/MapCardSlider.tsx',
   // /blog 목록 썸네일 — 같은 인물관계도 그림을 unoptimized 로 작게 그린다
   'src/widgets/story/ui/StoryListItem.tsx',
 ];

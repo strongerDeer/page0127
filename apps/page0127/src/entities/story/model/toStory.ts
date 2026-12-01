@@ -38,8 +38,8 @@ export type StoryRow = {
 };
 
 export const STORY_SUMMARY_COLUMNS =
-  'id, slug, book_id, book_title, book_author, title, description, rating, map_image, lead_stat, cover_image, cover_position, is_review, published_at, updated_at';
-export const STORY_COLUMNS = `${STORY_SUMMARY_COLUMNS}, body, map_cards, characters`;
+  'id, slug, book_id, book_title, book_author, title, description, rating, map_image, map_cards, lead_stat, cover_image, cover_position, is_review, published_at, updated_at';
+export const STORY_COLUMNS = `${STORY_SUMMARY_COLUMNS}, body, characters`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -109,6 +109,7 @@ export const toStorySummary = (row: StoryRow): StorySummary => ({
   description: row.description ?? '',
   rating: row.rating ?? 0,
   mapImage: toStoryImage(row.map_image),
+  mapCards: toStoryImages(row.map_cards),
   coverImage: toStoryImage(row.cover_image),
   // 대표 이미지가 있을 때만 공유 그림도 읽는다(cover_image.share)
   shareImage: isRecord(row.cover_image)
@@ -124,6 +125,5 @@ export const toStorySummary = (row: StoryRow): StorySummary => ({
 export const toStory = (row: StoryRow): Story => ({
   ...toStorySummary(row),
   body: row.body ?? '',
-  mapCards: toStoryImages(row.map_cards),
   characters: toCharacterGroups(row.characters),
 });
