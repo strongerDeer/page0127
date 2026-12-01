@@ -14,6 +14,7 @@ import {
 import {
   TypingBookIntro,
   TypingHero,
+  TypingOtherWorks,
   TypingProgressCard,
   TypingRankingCard,
   TypingRankStrip,
@@ -211,6 +212,8 @@ const TypingChristmasCarolPage = async ({
         </div>
 
         <TypingBookIntro book={CHRISTMAS_CAROL_BOOK} />
+
+        <TypingOtherWorks current='christmas-carol' />
       </main>
     </StandaloneShell>
   );

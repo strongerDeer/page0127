@@ -8,6 +8,7 @@ import { getTypingWork } from '@/entities/typing/content/works';
 import {
   TypingBookIntro,
   TypingHero,
+  TypingOtherWorks,
   TypingProgressCard,
   TypingRankingCard,
   TypingRankStrip,
@@ -149,6 +150,8 @@ const TypingLittlePrincePage = async () => {
         </div>
 
         <TypingBookIntro book={LITTLE_PRINCE_BOOK} />
+
+        <TypingOtherWorks current='little-prince' />
       </main>
     </StandaloneShell>
   );

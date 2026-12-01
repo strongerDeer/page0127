@@ -138,6 +138,12 @@ export const getTocGroups = ({
       label: '온라인 필사(어린 왕자)',
       icon: 'typing',
     },
+    {
+      href: '/typing/christmas-carol',
+      // 작품마다 한 줄 — 필사 페이지 아래 '다른 작품' 카드(features/typing TypingOtherWorks)와 같이 늘린다(2026-12-01 HJ A안)
+      label: '온라인 필사(크리스마스 캐럴)',
+      icon: 'typing',
+    },
   ],
   // 서비스 소개·공지·문의는 "잘 안 보여도 되는 곳"(2026-11-26 HJ) — 작은 글씨로 맨 아래
   sub: [
