@@ -30,7 +30,9 @@ type MapCardSliderProps = {
  *
  * 카드 그림(img)과 alt 는 서버 HTML 에 모두 들어간다 — embla 는 브라우저에서 위치만 옮기므로
  * 이미지 검색·JS 꺼진 화면에도 그림은 그대로 있다.
- * 카드 그림 안에 이미 "04 / 09"가 찍혀 있어 눈에 보이는 번호 글자는 두지 않고, 스크린 리더용으로만 읽힌다.
+ * 번호 "1 / 4"는 눈으로 보는 글자와 스크린 리더가 읽는 문장을 나눴다(HJ 2026-12-01: 번호 없는 대온실 카드도 위치가 보이게).
+ *  - 보이는 "1 / 4"는 aria-hidden — "슬래시"로 읽히지 않게, 그리고 아래 aria-live 와 두 번 읽히지 않게
+ *  - aria-live 문장 "4장 중 1번째 카드"는 넘길 때마다 한 번 읽는다
  */
 export const MapCardSlider = ({
   cards,
@@ -165,6 +167,13 @@ export const MapCardSlider = ({
               />
             </button>
           ))}
+          {/* 보이는 번호 — 읽기는 위 aria-live 가 맡는다 */}
+          <span
+            aria-hidden='true'
+            className='ml-1.5 text-xs text-text-subtle tabular-nums'
+          >
+            {selected + 1} / {total}
+          </span>
         </div>
         <div className='flex shrink-0 items-center gap-2'>
           {onOpenFull && (
