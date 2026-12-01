@@ -46,6 +46,13 @@ fi
 
 cd "$ROOT"
 echo "▶ 지금 브랜치: $(git rev-parse --abbrev-ref HEAD) ($(git rev-parse --short HEAD))"
+# 브랜치를 바꾸면 package-lock.json 이 달라져 새 라이브러리가 node_modules 에 없을 수 있다
+# (2026-12-01 첫 실행: react-zoom-pan-pinch·embla-carousel-react·@anthropic-ai/sdk 를 못 찾아 빌드 실패).
+# lock 과 설치 기록(node_modules/.package-lock.json)이 다르면 먼저 설치한다.
+if ! cmp -s package-lock.json node_modules/.package-lock.json 2>/dev/null; then
+  echo "▶ 라이브러리 목록이 바뀌었다 — npm install 먼저 (1~2분)"
+  npm install --no-audit --no-fund
+fi
 echo "▶ 운영과 같은 빌드 만드는 중… (3~5분)"
 npm run build -w page0127
 
