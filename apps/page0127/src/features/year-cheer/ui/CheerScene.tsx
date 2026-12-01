@@ -107,6 +107,7 @@ export const CheerScene = ({
   /** 열린 카드를 다시 상자로 — 같은 문장, 저장도 그대로. 리본 풀기 장면을 다시 보고 싶을 때(HJ 2026-12-01) */
   const handleRewrap = () => {
     setPhase('closed');
+    trackEvent('year_cheer_rewrap', { owner: isOwner });
     // 상자 버튼이 다시 눌릴 수 있게 된 다음 프레임에 포커스를 옮긴다
     requestAnimationFrame(() => boxRef.current?.focus());
   };
