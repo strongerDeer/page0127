@@ -1,87 +1,41 @@
 /**
- * 크리스마스 리스 그림 (HJ 2026-12-01 E2 시안 → 참고 그림 두 장을 보고 "더 풍성하게")
+ * 크리스마스 리스 그림 (HJ 2026-12-01 E2 시안)
  *
- * 굵은 초록 링(가장자리는 동글동글) 위에 전구 줄·흰 구슬 줄·오너먼트·별·빨간 열매. 매듭(리본)은 없다(HJ "리본은 빼도 돼").
- * 평면 단색 — 그라데이션·3D 는 page0127. 그림 문법이 아니다(당근도 평면).
+ * 길쭉한 잎 6겹 + 빨간 열매 + 작은 구슬·별 조금. 전구 줄·흰 구슬 줄은 뺐다(HJ "정신없어 보인다", "잎은 이전이 더 좋다").
+ * 매듭(리본)은 없다(HJ "리본은 빼도 돼"). 평면 단색 — 그라데이션·3D 는 page0127. 그림 문법이 아니다(당근도 평면).
  *
  * 오늘의 문장 화면(인라인 SVG)과 공유 이미지(satori, data URI)가 같은 그림을 쓰도록 SVG 조각 문자열을 여기 한 곳에서 만든다.
- * 그림 파일이 아니라 계산이라 새 이미지 요청이 없다(LCP 영향 X). 난수를 쓰지 않아 서버·브라우저가 같은 글자를 만든다.
+ * 그림 파일이 아니라 계산이라 새 이미지 요청이 없다(LCP 영향 X).
+ * 난수는 고정 씨앗이라 서버·브라우저가 늘 같은 글자를 만든다(하이드레이션 불일치 X).
  */
 export const WREATH_VIEWBOX = 240;
 
 const C = WREATH_VIEWBOX / 2;
-const R = 88;
-
-const GREEN = '#2b6a43';
-const WIRE = '#1d4a2f';
-const RED = '#d64554';
-const RED_DARK = '#c23a49';
-const RED_LIGHT = '#e0606d';
-const GOLD = '#f5c445';
-const BULBS = [GOLD, '#4aa3e0', '#9bd36a', '#f08a3c', RED_LIGHT] as const;
-
-const round = (n: number) => Math.round(n * 10) / 10;
+const R = 92;
 const TAU = Math.PI * 2;
 
-/** 각도·반지름 → 좌표 */
-const at = (angle: number, radius: number) =>
-  [
-    round(C + Math.cos(angle) * radius),
-    round(C + Math.sin(angle) * radius),
-  ] as const;
+const LEAF_GREENS = ['#2f8f4e', '#277a42', '#38a05a', '#226b3a'] as const;
+const RED = '#d64554';
+const GOLD = '#f5c445';
+const BLUE = '#4aa3e0';
 
-/** 굵은 링 + 바깥·안쪽 가장자리의 동그란 잎 뭉치 */
-const band = () => {
-  let out = `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${GREEN}" stroke-width="38"/>`;
-  for (let i = 0; i < 40; i += 1) {
-    const [x, y] = at((i / 40) * TAU, R + 18);
-    out += `<circle cx="${x}" cy="${y}" r="7" fill="${GREEN}"/>`;
-  }
-  for (let i = 0; i < 28; i += 1) {
-    const [x, y] = at((i / 28) * TAU + 0.05, R - 18);
-    out += `<circle cx="${x}" cy="${y}" r="6" fill="${GREEN}"/>`;
-  }
-  return out;
+/** 공유 이미지에서 당근을 세울 자리 — 맨 위(12시) 잎을 이 각도만큼 비운다 */
+const TOP = -Math.PI / 2;
+const TOP_GAP = 0.45;
+
+const round = (n: number) => Math.round(n * 10) / 10;
+
+const seeded = (seed: number) => {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
 };
 
-/** 전구 줄 — 링을 따라 물결치는 전선 + 색 전구 30개 */
-const lights = () => {
-  const wave = (angle: number) => R + Math.sin(angle * 9) * 9;
-  const points = Array.from({ length: 121 }, (_, i) => {
-    const a = (i / 120) * TAU;
-    return at(a, wave(a)).join(',');
-  }).join(' ');
-  let out = `<polyline points="${points}" fill="none" stroke="${WIRE}" stroke-width="1.2"/>`;
-  for (let i = 0; i < 30; i += 1) {
-    const a = (i / 30) * TAU + 0.08;
-    const [x, y] = at(a, wave(a));
-    const rotate = round((a * 180) / Math.PI);
-    out +=
-      `<g transform="rotate(${rotate} ${x} ${y})">` +
-      `<rect x="${round(x - 1.6)}" y="${round(y - 5.5)}" width="3.2" height="2.6" fill="${WIRE}"/>` +
-      `<ellipse cx="${x}" cy="${round(y - 0.5)}" rx="3.4" ry="4.4" fill="${BULBS[i % BULBS.length]}"/>` +
-      `</g>`;
-  }
-  return out;
-};
-
-/** 흰 구슬 줄 — 링 네 군데에 늘어진 호 */
-const beads = () => {
-  let out = '';
-  const arcs: [number, number][] = [
-    [0.2, 0.9],
-    [1.9, 2.6],
-    [3.4, 4.1],
-    [5.0, 5.7],
-  ];
-  for (const [from, to] of arcs) {
-    for (let a = from; a <= to; a += 0.07) {
-      const sag = Math.sin(((a - from) / (to - from)) * Math.PI) * 12;
-      const [x, y] = at(a, R + 15 - sag);
-      out += `<circle cx="${x}" cy="${y}" r="1.5" fill="#fff"/>`;
-    }
-  }
-  return out;
+const nearTop = (a: number) => {
+  const d = (((a - TOP) % TAU) + TAU) % TAU;
+  return Math.min(d, TAU - d) < TOP_GAP;
 };
 
 const starPoints = (x: number, y: number, r: number) =>
@@ -91,48 +45,84 @@ const starPoints = (x: number, y: number, r: number) =>
     return `${round(x + Math.cos(a) * rr)},${round(y + Math.sin(a) * rr)}`;
   }).join(' ');
 
-const ORNAMENTS = {
-  ball: (x: number, y: number) =>
-    `<rect x="${round(x - 2.5)}" y="${round(y - 11)}" width="5" height="3.5" rx="1" fill="#e9e3d6"/>` +
-    `<circle cx="${x}" cy="${y}" r="8" fill="${RED}"/>` +
-    `<rect x="${round(x - 8)}" y="${round(y - 1.6)}" width="16" height="3.2" fill="${GOLD}"/>`,
-  star: (x: number, y: number) =>
-    `<polygon points="${starPoints(x, y, 6.5)}" fill="${GOLD}"/>`,
-  starLine: (x: number, y: number) =>
-    `<polygon points="${starPoints(x, y, 6)}" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>`,
-  berries: (x: number, y: number) =>
-    `<circle cx="${round(x - 3.5)}" cy="${round(y + 1)}" r="4.2" fill="${RED}"/>` +
-    `<circle cx="${round(x + 3.5)}" cy="${round(y + 1.5)}" r="4" fill="${RED_DARK}"/>` +
-    `<circle cx="${x}" cy="${round(y - 3.5)}" r="3.8" fill="${RED_LIGHT}"/>`,
-} as const;
-
-const ORNAMENT_ORDER: (keyof typeof ORNAMENTS)[] = [
-  'ball',
-  'starLine',
-  'berries',
-  'star',
-  'starLine',
-  'ball',
-  'berries',
-  'starLine',
-];
-
-/** 장식 16개 — 링 안쪽·바깥쪽을 번갈아 */
-const ornaments = () => {
+/** 리스 조각 — topGap 이면 12시 자리를 비운다(공유 이미지의 당근 자리) */
+const build = (topGap: boolean) => {
+  const skip = (a: number) => topGap && nearTop(a);
+  const rnd = seeded(7);
   let out = '';
-  for (let i = 0; i < 16; i += 1) {
-    const a = (i / 16) * TAU - Math.PI / 2 + 0.2;
-    const [x, y] = at(a, R + (i % 2 ? -9 : 8));
-    out += ORNAMENTS[ORNAMENT_ORDER[i % ORNAMENT_ORDER.length]](x, y);
+
+  // 잎 6겹 × 50장 — 겹마다 반지름·기울기를 조금씩 달리해 덤불처럼
+  for (let layer = 0; layer < 6; layer += 1) {
+    for (let i = 0; i < 50; i += 1) {
+      const a = (i / 50) * TAU + layer * 0.06 + rnd() * 0.05;
+      const r = R + (layer - 2.5) * 6 + (rnd() - 0.5) * 5;
+      const rotate =
+        (a * 180) / Math.PI + 90 + (layer - 2.5) * 18 + (rnd() - 0.5) * 24;
+      if (skip(a)) continue;
+      const x = round(C + Math.cos(a) * r);
+      const y = round(C + Math.sin(a) * r);
+      out += `<ellipse cx="${x}" cy="${y}" rx="12.5" ry="5.4" transform="rotate(${round(rotate)} ${x} ${y})" fill="${LEAF_GREENS[(i + layer) % LEAF_GREENS.length]}"/>`;
+    }
+  }
+
+  // 열매 세 알씩 12군데 — 링 바깥·안쪽으로 번갈아
+  for (let k = 0; k < 12; k += 1) {
+    const a = (k / 12) * TAU + 0.3;
+    if (skip(a)) continue;
+    const off = k % 2 ? 7 : -5;
+    const x = C + Math.cos(a) * (R + off);
+    const y = C + Math.sin(a) * (R + off);
+    out +=
+      `<circle cx="${round(x - 4)}" cy="${round(y)}" r="5" fill="${RED}"/>` +
+      `<circle cx="${round(x + 4)}" cy="${round(y + 2)}" r="4.5" fill="#c23a49"/>` +
+      `<circle cx="${round(x)}" cy="${round(y - 4.5)}" r="4" fill="#e0606d"/>`;
+  }
+
+  // 열매 사이사이 작은 구슬(금·파랑)과 별
+  for (let k = 0; k < 12; k += 1) {
+    const a = (k / 12) * TAU + 0.3 + TAU / 24;
+    if (skip(a)) continue;
+    const r = R + (k % 2 ? -3 : 4);
+    const x = round(C + Math.cos(a) * r);
+    const y = round(C + Math.sin(a) * r);
+    out +=
+      k % 2
+        ? `<polygon points="${starPoints(x, y, 6)}" fill="${GOLD}"/>`
+        : `<rect x="${round(x - 2)}" y="${round(y - 9)}" width="4" height="3" rx="1" fill="#e9e3d6"/>` +
+          `<circle cx="${x}" cy="${y}" r="6.5" fill="${k % 4 ? BLUE : GOLD}"/>`;
   }
   return out;
 };
 
-/** <svg viewBox="0 0 240 240"> 안에 들어갈 조각 — 고정 그림(사용자 입력 없음) */
-export const WREATH_MARKUP = band() + lights() + beads() + ornaments();
+/** 리스 꼭대기에 매듭처럼 세우는 당근(CarrotSvg 와 같은 모양·홈 세 줄, 60×98 → 약 48×78) */
+const TOP_CARROT =
+  `<g transform="translate(96 -2) scale(0.8)">` +
+  `<rect x="11" y="11" width="18" height="29" rx="9" transform="rotate(-12 20 38)" fill="#2f8f4e"/>` +
+  `<rect x="31" y="11" width="18" height="29" rx="9" transform="rotate(12 40 38)" fill="#2f8f4e"/>` +
+  `<rect x="21" y="5" width="18" height="35" rx="9" fill="#38a05a"/>` +
+  `<path d="M30 30 C49 30 57 38 57 51 C57 68 46 82 38 89 C34 92.5 26 92.5 22 89 C14 82 3 68 3 51 C3 38 11 30 30 30 Z" fill="#f2862b"/>` +
+  `<path d="M14 41 C16 37.5 19 35.5 23 35" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".4"/>` +
+  // 홈 — 진한 선 + 바로 아래 밝은 선(CarrotSvg GROOVES 와 같은 자리)
+  (
+    [
+      [30, 45, 45],
+      [14, 28, 63],
+      [27, 38, 79],
+    ] as const
+  )
+    .map(
+      ([x1, x2, y]) =>
+        `<path d="M${x1} ${y} Q${(x1 + x2) / 2} ${y - 2} ${x2} ${y}" stroke="#d2600d" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".75"/>` +
+        `<path d="M${x1 + 0.5} ${y + 1.6} Q${(x1 + x2) / 2} ${y - 0.4} ${x2 - 0.5} ${y + 1.6}" stroke="#ffb06a" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".7"/>`
+    )
+    .join('') +
+  `</g>`;
 
-/** satori(공유 이미지)용 — <img src> 에 바로 넣는 SVG data URI */
+/** <svg viewBox="0 0 240 240"> 안에 들어갈 조각 — 화면용(책 뒤라 꼭대기 당근 없음). 고정 그림(사용자 입력 없음) */
+export const WREATH_MARKUP = build(false);
+
+/** satori(공유 이미지)용 — 12시에 당근을 세운 리스, <img src> 에 바로 넣는 SVG data URI */
 export const wreathDataUri = () =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WREATH_VIEWBOX} ${WREATH_VIEWBOX}">${WREATH_MARKUP}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WREATH_VIEWBOX} ${WREATH_VIEWBOX}">${build(true)}${TOP_CARROT}</svg>`
   )}`;

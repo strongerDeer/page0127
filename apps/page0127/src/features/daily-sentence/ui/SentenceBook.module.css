@@ -1343,17 +1343,17 @@
 }
 
 /*
- * 책 뒤 리스 — .book 첫 자식(DOM 순서상 맨 뒤에 그려진다). 책 양옆으로 링이 보이게 책 폭의 186%,
- * 아래 안내 글(.below)과 덜 겹치게 조금 위로 올리고, 안내 글은 리스 위(z-index)로 둔다.
+ * 책 뒤 리스 — .book 첫 자식(DOM 순서상 맨 뒤에 그려진다). 책 양옆으로 링이 조금 보이는 크기(책 폭의 150%).
+ * 링 윗부분이 책 위 가장자리 아래에 숨게 해서, 책 위로 고개를 내민 당근 뒤에는 파란 하늘만 보이게 한다(HJ 12/1).
  * 좁은 화면에선 칸 폭을 넘지 않게. 책이 펼쳐지면 사라진다.
  */
 .wreath {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(186%, calc(100cqw - 8px));
+  width: min(150%, calc(100cqw - 8px));
   aspect-ratio: 1;
-  transform: translate(-50%, -54%);
+  transform: translate(-50%, -50%);
   pointer-events: none;
   transition: opacity 0.4s ease;
 }
