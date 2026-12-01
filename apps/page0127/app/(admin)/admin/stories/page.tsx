@@ -207,7 +207,7 @@ const StorySignals = ({
       )}
       {search?.topQuery && (
         <span
-          className='max-w-48 truncate text-text-subtle'
+          className='min-w-0 max-w-full truncate text-text-subtle'
           title={search.topQuery}
         >
           “{search.topQuery}”
