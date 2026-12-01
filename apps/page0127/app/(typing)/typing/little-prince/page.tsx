@@ -34,7 +34,7 @@ import paperStyles from './page.module.css';
 const PATH = '/typing/little-prince';
 const LOGIN_HREF = `/login?next=${encodeURIComponent(PATH)}`;
 
-const TITLE = '『어린 왕자』 온라인 필사 · 긴 글 타자 연습';
+const TITLE = '『어린 왕자』 온라인 필사 · 한글 타자 연습';
 const DESCRIPTION =
   '『어린 왕자』를 한 쪽씩 따라 치는 온라인 필사이자 한글 긴 글 타자 연습이에요. 타수·정확도를 재고, 명문장만 짧게 쓰거나, 처음부터 이어 쓰거나, 장을 골라 쓸 수 있어요. 로그인하면 진행도와 랭킹이 남아요.';
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
