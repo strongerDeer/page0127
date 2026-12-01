@@ -17,7 +17,7 @@
 #   - DB 는 apps/page0127/.env.local 의 값(보통 로컬 Supabase)을 쓴다. 운영 데이터와 다르다.
 #   - --phone 은 Supabase 주소를 맥 IP 로 바꿔 빌드한다. 로컬 Supabase 가 그 IP 로 안 열리면
 #     폰에서 데이터가 비어 보일 수 있다. 로그인은 콜백 주소(127.0.0.1)가 달라 폰에서 안 될 수 있다
-#     → 로그인 화면은 맥 크롬 개발자도구의 폰 크기로 본다.
+#     → 로그인 뒤 화면은 「테스트 계정으로 로그인」(로컬 전용) 버튼으로 본다.
 #   - 폰에서는 http 라 공유 시트·사진첩 저장(navigator.share)은 확인할 수 없다(https 전용).
 #     그런 PR 은 커밋 메시지에 [preview] 를 넣어 Vercel 미리보기 링크로 본다.
 set -euo pipefail
@@ -42,6 +42,15 @@ if [[ $PHONE -eq 1 ]]; then
     export NEXT_PUBLIC_SUPABASE_URL="${NEXT_PUBLIC_SUPABASE_URL/localhost/$IP}"
     echo "• Supabase 주소를 폰에서 닿는 $NEXT_PUBLIC_SUPABASE_URL 로 바꿔 빌드한다"
   fi
+fi
+
+# 로컬 전용 테스트 로그인 스위치 — 이 스크립트로 띄울 때만 켠다(.env 파일에는 두지 않는다).
+# 폰은 소셜 로그인 콜백(127.0.0.1)에 닿지 못해서, 로그인 화면에 「테스트 계정으로 로그인」 버튼을 띄운다.
+# 로그인할 계정은 apps/page0127/.env.local 의 LOCAL_TEST_LOGIN_EMAIL (로컬 DB에 있는 내 계정 이메일).
+# 클라우드 DB·Vercel 에서는 코드가 스스로 꺼진다 → src/shared/lib/auth/localTestLogin.ts
+export LOCAL_TEST_LOGIN=1
+if ! grep -qE '^LOCAL_TEST_LOGIN_EMAIL=.+' "$APP/.env.local" 2>/dev/null; then
+  echo "• 테스트 로그인을 쓰려면 apps/page0127/.env.local 에 LOCAL_TEST_LOGIN_EMAIL=내이메일 한 줄을 넣는다"
 fi
 
 cd "$ROOT"

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect as navigate } from 'next/navigation';
 
 import {
+  Button,
   Card,
   CardContent,
   CardDescription,
@@ -12,6 +13,7 @@ import {
 
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { detectInAppBrowser } from '@/shared/lib/auth/inAppBrowser';
+import { getLocalTestLoginEmail } from '@/shared/lib/auth/localTestLogin';
 import { toPostLoginPath } from '@/shared/lib/auth/onboardingRedirect';
 import { isDemoLoginEnabled } from '@/shared/lib/demo/demoAccount';
 
@@ -36,7 +38,12 @@ export const metadata: Metadata = {
 };
 
 type LoginPageProps = {
-  searchParams: Promise<{ redirect?: string; shelf?: string; demo?: string }>;
+  searchParams: Promise<{
+    redirect?: string;
+    shelf?: string;
+    demo?: string;
+    testLogin?: string;
+  }>;
 };
 
 /**
@@ -47,7 +54,7 @@ type LoginPageProps = {
  * 페이지가 이미 서버에서 파라미터를 받을 수 있으므로 그럴 이유가 없다.
  */
 const LoginPage = async ({ searchParams }: LoginPageProps) => {
-  const { redirect, shelf, demo } = await searchParams;
+  const { redirect, shelf, demo, testLogin } = await searchParams;
   const transfer = await restoreLoginShelf(shelf);
   const user = await getCurrentUser();
   if (user) {
@@ -68,6 +75,7 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
   // 앱 안 브라우저 판정은 서버에서 한다 — 클라이언트에서 하면 안내가 늦게 튀어나와
   // 그 사이에 구글 버튼을 누를 수 있다(그리고 화면이 한 번 밀린다)
   const inAppBrowser = detectInAppBrowser((await headers()).get('user-agent'));
+  const testLoginEmail = getLocalTestLoginEmail();
 
   return (
     // 로그인 화면은 AppShell(헤더·main) 밖이라 landmark 를 직접 둔다 (landmark-one-main)
@@ -99,6 +107,34 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
             <div className='mt-6 border-t border-line pt-6'>
               <DemoLoginButton failed={demo === 'failed'} />
             </div>
+          )}
+          {/*
+            로컬 전용 테스트 로그인 — 맥 미리보기(scripts/preview-prod.sh)에서만 보인다.
+            폰은 소셜 로그인 콜백(127.0.0.1)에 닿지 못해서, 로그인 뒤 화면을 보려면 이게 필요하다.
+            켜지는 조건은 shared/lib/auth/localTestLogin.ts (Vercel·클라우드 DB 에서는 늘 꺼짐)
+          */}
+          {testLoginEmail && (
+            <form
+              action='/api/auth/local-test'
+              method='post'
+              className='mt-6 space-y-2 border-t border-dashed border-line pt-6'
+            >
+              <Button type='submit' variant='outline' className='h-12 w-full'>
+                테스트 계정으로 로그인 (로컬 전용)
+              </Button>
+              <p className='text-center text-xs break-all text-text-subtle'>
+                {testLoginEmail}
+              </p>
+              {testLogin === 'failed' && (
+                <p
+                  role='alert'
+                  className='text-center text-xs text-destructive'
+                >
+                  로그인하지 못했어요. 로컬 DB에 이 이메일 계정이 있는지 확인해
+                  주세요.
+                </p>
+              )}
+            </form>
           )}
           {/* 약관 링크는 실제 페이지로 연결한다 (기존 href='#' 죽은 링크) */}
           <p className='mt-4 text-center text-sm text-balance break-keep text-text-subtle'>
