@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ShareButton } from '@/features/share';
 
@@ -18,12 +18,6 @@ import s from './TypingHero.module.css';
  * 움직임 줄이기 설정이면 처음부터 다 친 상태로 보인다.
  */
 
-/** 제목을 덩어리로 나눠 둔다 — 넓은 화면은 한 줄, 좁은 화면은 덩어리마다 한 줄씩 가운데 정렬 */
-const TITLE_PARTS = ['『어린 왕자』', '온라인 필사'];
-const TITLE = TITLE_PARTS.join(' ');
-const PART_STARTS = TITLE_PARTS.map((_, i) =>
-  TITLE_PARTS.slice(0, i).reduce((n, part) => n + part.length + 1, 0)
-);
 const GOAL = 300;
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -39,19 +33,19 @@ const stagesOf = (ch: string): string[] => {
 };
 
 /** 제목 전체를 치는 프레임 — 프레임마다 화면에 보일 문자열 */
-const FRAMES: string[] = (() => {
+const framesOf = (title: string): string[] => {
   const frames: string[] = [];
   let done = '';
-  for (const ch of TITLE) {
+  for (const ch of title) {
     for (const stage of stagesOf(ch)) frames.push(done + stage);
     done += ch;
   }
   return frames;
-})();
+};
 
 /** 참여 방법 — 이벤트 랜딩처럼 세 단계로 */
-const STEPS = [
-  { title: '방식 고르기', text: '명문장 · 전문 · 장 고르기' },
+const stepsOf = (unit: string) => [
+  { title: '방식 고르기', text: `명문장 · 전문 · ${unit} 고르기` },
   { title: '파란 줄 따라 치기', text: '바로 아래 줄에 똑같이' },
   { title: '랭킹에 이름 올리기', text: '비회원도 닉네임으로' },
 ];
@@ -97,7 +91,34 @@ const useAnimatedHero = () => {
 };
 const START_DELAY_MS = 450;
 
-export const TypingHero = ({ targetId }: { targetId: string }) => {
+export const TypingHero = ({
+  targetId,
+  titleParts,
+  sharePath,
+  desc,
+  unit,
+}: {
+  targetId: string;
+  /** 제목 덩어리 — 넓은 화면은 한 줄, 좁은 화면은 덩어리마다 한 줄씩 가운데 정렬. ['『어린 왕자』', '온라인 필사'] */
+  titleParts: readonly string[];
+  /** "친구에게 알리기" 링크 */
+  sharePath: string;
+  /** 시작 버튼 위 한 줄 */
+  desc: string;
+  /** 장 고르기 / 장면 고르기 */
+  unit: string;
+}) => {
+  const { TITLE, PART_STARTS, FRAMES } = useMemo(() => {
+    const title = titleParts.join(' ');
+    return {
+      TITLE: title,
+      PART_STARTS: titleParts.map((_, i) =>
+        titleParts.slice(0, i).reduce((n, part) => n + part.length + 1, 0)
+      ),
+      FRAMES: framesOf(title),
+    };
+  }, [titleParts]);
+  const STEPS = stepsOf(unit);
   // -1 = 아직 시작 전(원문 줄만 보임)
   const [frame, setFrame] = useState(-1);
   const last = FRAMES.length - 1;
@@ -118,7 +139,7 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
       if (i < last) timer = window.setTimeout(tick, STEP_MS + pause);
     }, START_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [last]);
+  }, [last, FRAMES]);
 
   const typed = frame < 0 ? '' : FRAMES[frame];
   const strokes = Math.round(GOAL * ((frame + 1) / FRAMES.length));
@@ -152,11 +173,11 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
       <h1 className={s.title}>
         <span className='sr-only'>{TITLE}</span>
         <span className={s.lines} aria-hidden>
-          {TITLE_PARTS.map((part, i) => {
+          {titleParts.map((part, i) => {
             const start = PART_STARTS[i];
             const caretHere =
               typed.length >= start &&
-              (i === TITLE_PARTS.length - 1 ||
+              (i === titleParts.length - 1 ||
                 typed.length < PART_STARTS[i + 1]);
             return (
               <span key={part} className={s.part}>
@@ -184,13 +205,13 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
       </div>
 
       <div className={s.after}>
-        <p className={s.desc}>그때 그 타자 연습처럼, 이번엔 필사로.</p>
+        <p className={s.desc}>{desc}</p>
         {/* 시작 버튼 옆에 페이지 링크 공유 — 받은 사람은 이 표지부터 본다(HJ 2026-11-30).
             사이트 규칙대로 주 동작(시작)이 오른쪽 */}
         <div className={s.ctaRow}>
           <ShareButton
-            path='/typing/little-prince'
-            title='『어린 왕자』 온라인 필사'
+            path={sharePath}
+            title={TITLE}
             location='typing_page'
             label='친구에게 알리기'
             className={s.share}

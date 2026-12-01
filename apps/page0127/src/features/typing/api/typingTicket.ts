@@ -64,6 +64,13 @@ export const currentTyper = async (
   return { owner: guestId, user: null };
 };
 
+/**
+ * 토큰에 넣는 쪽 이름 — 작품마다 '1-0' 같은 쪽 열쇠가 겹치므로 작품 id 를 앞에 붙인다(2026-12-01 여러 작품).
+ * (어린 왕자 1장 1쪽 토큰으로 캐럴 장면 1 · 1쪽 기록을 남기지 못하게)
+ */
+export const ticketKey = (workId: string, pageKey: string) =>
+  `${workId}/${pageKey}`;
+
 export const issueStartToken = (pageKey: string, owner: string) =>
   createGuestToken({ k: pageKey, g: owner, t: Date.now() }, tokenSecret());
 

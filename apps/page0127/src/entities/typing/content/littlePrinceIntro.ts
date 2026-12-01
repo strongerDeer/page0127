@@ -1,3 +1,5 @@
+import type { TypingBookInfo } from '../model/types';
+
 /**
  * 『어린 왕자』 필사 페이지의 책 소개 · 자주 묻는 질문
  *
@@ -43,3 +45,12 @@ export const LITTLE_PRINCE_FAQ: { question: string; answer: string }[] = [
       '네. 1장부터 27장까지 전문을 열어 두었어요. 처음부터 이어 써도 되고, 장을 골라 써도 돼요.',
   },
 ];
+
+export const LITTLE_PRINCE_BOOK: TypingBookInfo = {
+  title: '어린 왕자',
+  intro: LITTLE_PRINCE_INTRO,
+  facts: LITTLE_PRINCE_FACTS,
+  faq: LITTLE_PRINCE_FAQ,
+  storeUrl: LITTLE_PRINCE_STORE_URL,
+  isbn: LITTLE_PRINCE_ISBN,
+};

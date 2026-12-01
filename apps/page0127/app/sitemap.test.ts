@@ -45,6 +45,7 @@ describe('sitemap', () => {
       '/about',
       '/sentence',
       '/typing/little-prince',
+      '/typing/christmas-carol',
       '/updates',
       '/contact',
       '/privacy',

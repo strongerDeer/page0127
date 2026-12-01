@@ -1,4 +1,9 @@
 // entities/typing public API — 온라인 필사(타자로 따라 쓰기)
+// 작품 본문 목록(content/works)은 서버 전용이라 여기서 내보내지 않는다 — '@/entities/typing/content/works' 로 직접 import
+export {
+  CHRISTMAS_CAROL_BOOK,
+  CHRISTMAS_CAROL_FAQ,
+} from './content/christmasCarolIntro';
 export {
   LITTLE_PRINCE_CHAPTERS,
   LITTLE_PRINCE_FAMOUS,
@@ -6,21 +11,18 @@ export {
   LITTLE_PRINCE_WORK,
 } from './content/littlePrince';
 export {
+  LITTLE_PRINCE_BOOK,
   LITTLE_PRINCE_FACTS,
   LITTLE_PRINCE_FAQ,
   LITTLE_PRINCE_INTRO,
   LITTLE_PRINCE_ISBN,
   LITTLE_PRINCE_STORE_URL,
 } from './content/littlePrinceIntro';
-export type { TypingProgress, TypingSheet } from './model/pages';
+export type { TypingProgress } from './model/pages';
 export {
   chapterPagesOf,
   computeProgress,
-  estimateTotalChars,
-  FAMOUS_SHEETS,
   firstUnwrittenIndex,
-  FULL_SHEETS,
-  OPEN_CHAPTERS,
   splitLines,
   splitLinesToFit,
 } from './model/pages';
@@ -32,7 +34,16 @@ export {
 } from './model/strokes';
 export type {
   TypingBoard,
+  TypingBookInfo,
   TypingPictureKey,
   TypingRankRow,
   TypingRecord,
 } from './model/types';
+export type {
+  TypingChapterInfo,
+  TypingLang,
+  TypingSheet,
+  TypingWork,
+  TypingWorkId,
+} from './model/work';
+export { isTypingWorkId, TYPING_WORK_IDS } from './model/work';

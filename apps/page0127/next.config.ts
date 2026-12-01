@@ -94,6 +94,9 @@ const nextConfig: NextConfig = {
     '/**/*': ['./public/brand/*.png'],
     // 온라인 필사 공유 그림(타자 치는 아이) — 이 카드만 읽는다
     '/typing/little-prince/opengraph-image*': ['./public/og/typing-hero.png'],
+    '/typing/christmas-carol/opengraph-image*': ['./public/og/typing-hero.png'],
+    // 필사 결과 공유 그림(기쁜 아이) — 그리는 코드가 features/typing/server 로 옮겨져 확실히 싣는다
+    '/typing/*/story-image': ['./public/og/typing-kid-happy.png'],
     // 배지 책장 공유 그림(배지 책 표지 세 권) — 이 카드만 읽는다
     '/[username]/badges/opengraph-image*': ['./public/og/badge-*.jpg'],
   },

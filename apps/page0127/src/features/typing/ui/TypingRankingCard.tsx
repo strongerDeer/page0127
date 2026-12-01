@@ -8,17 +8,10 @@ import { SegmentedControl, SegmentedControlItem, Switch } from '@repo/ui';
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 
-import { FAMOUS_SHEETS, FULL_SHEETS } from '@/entities/typing';
-
 import { setTypingRankOptInAction } from '../api/typingActions';
 import { rankLines } from '../model/rankRows';
 
 import type { TypingBoard, TypingRankRow } from '@/entities/typing';
-
-/** 쪽 열쇠 → "2장 10쪽" / "명문장 · 21장 여우의 비밀" — 타수 탭에서 어느 쪽을 쳤는지 보여 준다 */
-const SHEET_TITLES = new Map(
-  [...FULL_SHEETS, ...FAMOUS_SHEETS].map((sheet) => [sheet.key, sheet.title])
-);
 
 const BOARDS: {
   key: TypingBoard;
@@ -47,11 +40,14 @@ const BOARDS: {
  * 타수 탭에는 비회원(닉네임만)도 섞이고 "비회원" 표시가 붙는다. 그 타수를 낸 쪽도 함께 보인다(HJ 2026-11-26).
  */
 export const TypingRankingCard = ({
+  sheetTitles,
   memberId,
   rankOptIn,
   rankings,
   loginHref,
 }: {
+  /** 쪽 열쇠 → "2장 10쪽" / "명문장 · 21장 여우의 비밀" — 타수 탭에서 어느 쪽을 쳤는지 보여 준다(작품마다 다르다) */
+  sheetTitles: Record<string, string>;
   memberId: string | null;
   rankOptIn: boolean;
   rankings: Record<TypingBoard, TypingRankRow[]>;
@@ -146,9 +142,9 @@ export const TypingRankingCard = ({
                       </span>
                     )}
                   </span>
-                  {line.row.pageKey && SHEET_TITLES.has(line.row.pageKey) && (
+                  {line.row.pageKey && sheetTitles[line.row.pageKey] && (
                     <span className='truncate text-xs font-normal text-text-subtle'>
-                      {SHEET_TITLES.get(line.row.pageKey)}
+                      {sheetTitles[line.row.pageKey]}
                     </span>
                   )}
                 </span>
