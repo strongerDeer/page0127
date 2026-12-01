@@ -15,6 +15,12 @@ import { AUTO_DRAW_KEY, AUTO_DRAW_TTL_MS } from '../model/useDailySentenceDraw';
 import { SentenceBook } from './SentenceBook';
 
 import type { TodaySentenceState } from '../api/getTodaySentenceState';
+import type { SentenceTheme } from '@/entities/daily-sentence';
+
+type SentenceModalProps = TodaySentenceState & {
+  /** 특별한 날 테마 — 서버가 날짜로 정해 넘긴다 */
+  theme?: SentenceTheme | null;
+};
 
 /**
  * 서재 배너에서 연 오늘의 문장 — 모달 (Intercepting Route `@modal/(.)sentence` 가 그린다)
@@ -37,14 +43,14 @@ const readAutoDraw = () => {
   }
 };
 
-export const SentenceModal = (props: TodaySentenceState) => {
+export const SentenceModal = (props: SentenceModalProps) => {
   const pathname = usePathname();
   // 칸은 닫힌 뒤에도 남아 있을 수 있어서, 표시는 창이 새로 뜰 때마다(아래 컴포넌트가 붙을 때) 읽는다
   if (pathname !== '/sentence') return null;
   return <SentenceDialog {...props} />;
 };
 
-const SentenceDialog = (props: TodaySentenceState) => {
+const SentenceDialog = (props: SentenceModalProps) => {
   const router = useRouter();
   const close = () => router.back();
   const [autoStart] = useState(readAutoDraw);

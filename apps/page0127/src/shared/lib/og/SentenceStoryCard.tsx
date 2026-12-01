@@ -1,3 +1,4 @@
+import { wreathDataUri } from '../christmasWreath';
 import { toQuoteLines } from './QuoteStoryCard';
 import {
   STORY_GUTTER,
@@ -26,6 +27,41 @@ const toneColor = (score: number) =>
   score >= 90 ? '#2d78db' : score >= 80 ? '#14b8a6' : '#7a5cf0';
 
 const SOURCE_MAX_WIDTH = 30;
+
+/**
+ * 크리스마스(12/24·25) 판 — 화면과 같은 파란 무대(연말 응원 카드 색) + 눈 + 크림 종이 + 아래 빨강·흰 띠 (HJ 12/01).
+ * 글 읽는 부분은 종이 위에 그대로 두고, 종이 위 가운데에 리스(잎·열매만)를 걸친다.
+ */
+const CHRISTMAS = {
+  stageTop: '#1e69cb',
+  stageBottom: '#0b4fae',
+  paper: '#fffdf8',
+  red: '#d64554',
+} as const;
+
+/** 눈 — 점 몇 개를 SVG 한 장으로(satori 는 CSS 무늬 반복을 못 해서 그림으로 깐다) */
+const SNOW_SRC = (() => {
+  let s = 11;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // 머리글(≈150px)·주소 줄(≈1720px) 자리는 비운다 — 글자 위에 눈이 앉으면 읽기 어렵다
+  const isTextBand = (y: number) =>
+    (y > 110 && y < 230) || (y > 1680 && y < 1790);
+  const dots = Array.from({ length: 90 }, () => {
+    const r = 2 + rnd() * 4;
+    const o = 0.55 + rnd() * 0.45;
+    const x = Math.round(rnd() * 1080);
+    const y = Math.round(rnd() * 1920);
+    return isTextBand(y)
+      ? ''
+      : `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="#fff" fill-opacity="${o.toFixed(2)}"/>`;
+  }).join('');
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${dots}</svg>`)}`;
+})();
+
+const WREATH_SIZE = 190;
+/** 종이 좌우 — 본문 폭(904px)은 그대로 두고 종이를 그 바깥 48px 까지 */
+const PAPER_PAD_X = 48;
+const STRIPE_CELL = 40;
 
 /** 원형 게이지 — 화면의 ScoreArc 를 2.5배로(56px → 140px). 12시에서 시계 방향으로 찬다 */
 const RING = { size: 140, radius: 60, stroke: 12 } as const;
@@ -98,6 +134,8 @@ export type SentenceStoryCardProps = {
   score: number;
   /** 점수에 맞춘 한 줄 (commentFor) */
   comment: string;
+  /** 특별한 날 테마 — entities/daily-sentence 의 resolveSentenceTheme 이 정한다 */
+  theme?: 'christmas' | null;
 };
 
 /**
@@ -115,7 +153,9 @@ export const SentenceStoryCard = ({
   source,
   score,
   comment,
+  theme = null,
 }: SentenceStoryCardProps) => {
+  const christmas = theme === 'christmas';
   // 문장 안 줄바꿈은 결과 화면에서도 한 문단으로 읽힌다 → 공백으로 잇고 이미지 폭에 맞춰 다시 나눈다
   const quote = toQuoteLines(text.replace(/\s*\n\s*/g, ' '));
 
@@ -128,10 +168,22 @@ export const SentenceStoryCard = ({
         flexDirection: 'column',
         position: 'relative',
         padding: `${STORY_HEADER_TOP}px ${STORY_GUTTER}px ${STORY_SAFE_Y}px`,
-        background: SENTENCE_COLORS.page,
+        background: christmas
+          ? `linear-gradient(180deg, ${CHRISTMAS.stageTop} 0%, ${CHRISTMAS.stageBottom} 100%)`
+          : SENTENCE_COLORS.page,
         color: SENTENCE_COLORS.ink,
       }}
     >
+      {christmas && (
+        // eslint-disable-next-line @next/next/no-img-element -- satori 전용(브라우저로 나가지 않는다)
+        <img
+          src={SNOW_SRC}
+          alt=''
+          width={1080}
+          height={1920}
+          style={{ position: 'absolute', top: 0, left: 0 }}
+        />
+      )}
       {/* 머리글 — 화면의 .runhead: 왼쪽 파랑, 오른쪽 옅게 */}
       <div
         style={{
@@ -141,11 +193,19 @@ export const SentenceStoryCard = ({
           fontWeight: 500,
         }}
       >
-        <div style={{ display: 'flex', color: SENTENCE_COLORS.blue }}>
-          page0127. 오늘의 문장
+        <div
+          style={{
+            display: 'flex',
+            color: christmas ? '#ffffff' : SENTENCE_COLORS.blue,
+          }}
+        >
+          {christmas ? 'page0127. 크리스마스 문장' : 'page0127. 오늘의 문장'}
         </div>
         <div
-          style={{ display: 'flex', color: SENTENCE_COLORS.sub }}
+          style={{
+            display: 'flex',
+            color: christmas ? 'rgba(255, 255, 255, 0.8)' : SENTENCE_COLORS.sub,
+          }}
         >{`${dateLabel} · 오늘의 독서운`}</div>
       </div>
 
@@ -162,97 +222,161 @@ export const SentenceStoryCard = ({
           textAlign: 'center',
         }}
       >
-        {/* "— 오늘의 한 줄 —" — 화면의 .chap 처럼 양옆에 같은 길이의 선, 가운데 축(HJ 11/27) */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: 30,
-            fontWeight: 500,
-            color: SENTENCE_COLORS.sub,
-          }}
-        >
-          <ChapLine />
-          <div style={{ display: 'flex', margin: '0 22px' }}>오늘의 한 줄</div>
-          <ChapLine />
-        </div>
-
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            marginTop: 44,
-            fontSize: quote.size,
-            fontWeight: 800,
-            lineHeight: 1.5,
-            letterSpacing: -1,
+            position: 'relative',
+            ...(christmas
+              ? {
+                  margin: `0 -${PAPER_PAD_X}px`,
+                  padding: `${WREATH_SIZE / 2 + 24}px ${PAPER_PAD_X}px 56px`,
+                  borderRadius: 40,
+                  background: CHRISTMAS.paper,
+                }
+              : {}),
           }}
         >
-          {quote.lines.map((line, i) => (
-            <div key={i} style={{ display: 'flex' }}>
-              {line}
+          {christmas && (
+            // eslint-disable-next-line @next/next/no-img-element -- satori 전용
+            <img
+              src={wreathDataUri()}
+              alt=''
+              width={WREATH_SIZE}
+              height={WREATH_SIZE}
+              style={{
+                position: 'absolute',
+                top: -WREATH_SIZE / 2,
+                left: '50%',
+                marginLeft: -WREATH_SIZE / 2,
+              }}
+            />
+          )}
+          {/* "— 오늘의 한 줄 —" — 화면의 .chap 처럼 양옆에 같은 길이의 선, 가운데 축(HJ 11/27) */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              fontSize: 30,
+              fontWeight: 500,
+              color: SENTENCE_COLORS.sub,
+            }}
+          >
+            <ChapLine />
+            <div style={{ display: 'flex', margin: '0 22px' }}>
+              {christmas ? '크리스마스의 한 줄' : '오늘의 한 줄'}
             </div>
-          ))}
-        </div>
+            <ChapLine />
+          </div>
 
-        <div
-          style={{
-            display: 'flex',
-            marginTop: 40,
-            fontSize: 30,
-            fontWeight: 500,
-            color: SENTENCE_COLORS.sub,
-          }}
-        >
-          {`— ${truncate(source, SOURCE_MAX_WIDTH)}`}
-        </div>
-
-        {/* 독서운 — 화면의 .fortune: 흰 알약 안에 원형 게이지 + 두 줄 */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            marginTop: 64,
-            padding: '22px 52px 22px 22px',
-            borderRadius: 999,
-            background: SENTENCE_COLORS.chip,
-            border: `2px solid ${SENTENCE_COLORS.line}`,
-          }}
-        >
-          <ScoreRing score={score} />
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
-              marginLeft: 32,
+              alignItems: 'center',
+              marginTop: 44,
+              fontSize: quote.size,
+              fontWeight: 800,
+              lineHeight: 1.5,
+              letterSpacing: -1,
             }}
           >
+            {quote.lines.map((line, i) => (
+              <div key={i} style={{ display: 'flex' }}>
+                {line}
+              </div>
+            ))}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              marginTop: 40,
+              fontSize: 30,
+              fontWeight: 500,
+              color: SENTENCE_COLORS.sub,
+            }}
+          >
+            {`— ${truncate(source, SOURCE_MAX_WIDTH)}`}
+          </div>
+
+          {/* 독서운 — 화면의 .fortune: 흰 알약 안에 원형 게이지 + 두 줄 */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              marginTop: 64,
+              padding: '22px 52px 22px 22px',
+              borderRadius: 999,
+              background: SENTENCE_COLORS.chip,
+              border: `2px solid ${SENTENCE_COLORS.line}`,
+            }}
+          >
+            <ScoreRing score={score} />
             <div
               style={{
                 display: 'flex',
-                fontSize: 27,
-                fontWeight: 500,
-                color: SENTENCE_COLORS.sub,
+                flexDirection: 'column',
+                marginLeft: 32,
               }}
             >
-              오늘의 독서운
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                marginTop: 6,
-                fontSize: 34,
-                fontWeight: 700,
-              }}
-            >
-              {comment}
+              <div
+                style={{
+                  display: 'flex',
+                  fontSize: 27,
+                  fontWeight: 500,
+                  color: SENTENCE_COLORS.sub,
+                }}
+              >
+                오늘의 독서운
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  marginTop: 6,
+                  fontSize: 34,
+                  fontWeight: 700,
+                }}
+              >
+                {comment}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <StoryFooter address='page0127.com/sentence' cta='에서 나도 뽑기' />
+      <StoryFooter
+        tone={christmas ? 'light' : 'dark'}
+        address='page0127.com/sentence'
+        cta='에서 나도 뽑기'
+      />
+
+      {/* 맨 아래 빨강·흰 띠 — 화면(.desk::before)과 같다 */}
+      {christmas && (
+        <div
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 24,
+          }}
+        >
+          {Array.from({ length: Math.ceil(1080 / STRIPE_CELL) }, (_, i) => (
+            <div
+              key={i}
+              style={{
+                display: 'flex',
+                width: STRIPE_CELL,
+                height: 24,
+                background: i % 2 ? '#ffffff' : CHRISTMAS.red,
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

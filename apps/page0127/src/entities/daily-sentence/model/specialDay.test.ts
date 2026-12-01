@@ -1,0 +1,50 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  isSentenceTheme,
+  resolveSentenceTheme,
+  sentenceThemeFor,
+} from './specialDay';
+
+describe('sentenceThemeFor', () => {
+  it('12월 24·25일은 크리스마스', () => {
+    expect(sentenceThemeFor('2026-12-24')).toBe('christmas');
+    expect(sentenceThemeFor('2026-12-25')).toBe('christmas');
+    expect(sentenceThemeFor('2027-12-25')).toBe('christmas');
+  });
+
+  it('앞뒤 날은 평소 화면', () => {
+    expect(sentenceThemeFor('2026-12-23')).toBeNull();
+    expect(sentenceThemeFor('2026-12-26')).toBeNull();
+    expect(sentenceThemeFor('2026-12-01')).toBeNull();
+  });
+});
+
+describe('isSentenceTheme', () => {
+  it('표에 있는 이름만 통과', () => {
+    expect(isSentenceTheme('christmas')).toBe(true);
+    expect(isSentenceTheme('halloween')).toBe(false);
+    expect(isSentenceTheme(undefined)).toBe(false);
+  });
+});
+
+describe('resolveSentenceTheme', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('날짜가 크리스마스면 미리 보기 값과 상관없이 크리스마스', () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    expect(resolveSentenceTheme('2026-12-25')).toBe('christmas');
+  });
+
+  it('로컬·스테이징에서는 ?theme=christmas 로 미리 본다', () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    expect(resolveSentenceTheme('2026-12-01', 'christmas')).toBe('christmas');
+    expect(resolveSentenceTheme('2026-12-01', ['christmas'])).toBe('christmas');
+    expect(resolveSentenceTheme('2026-12-01', 'nope')).toBeNull();
+  });
+
+  it('운영에서는 미리 보기 값을 무시한다', () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    expect(resolveSentenceTheme('2026-12-01', 'christmas')).toBeNull();
+  });
+});

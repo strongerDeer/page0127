@@ -20,12 +20,17 @@ import {
   trackEvent,
 } from '@/shared/lib/analytics/trackEvent';
 
-import { dailyScore, formatSentenceSource } from '@/entities/daily-sentence';
+import {
+  dailyScore,
+  formatSentenceSource,
+  type SentenceTheme,
+} from '@/entities/daily-sentence';
 
 import { ShareSheetButton } from '@/features/share';
 
 import { useDailySentenceDraw } from '../model/useDailySentenceDraw';
 import { CarrotSvg } from './CarrotSvg';
+import { ChristmasWreath } from './ChristmasWreath';
 
 import type { TodaySentenceState } from '../api/getTodaySentenceState';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
@@ -56,7 +61,25 @@ type SentenceBookProps = TodaySentenceState & {
    * 오늘 이미 뽑았으면 그냥 결과를 보여 준다.
    */
   autoStart?: boolean;
+  /**
+   * 특별한 날 테마 — 서버(page.tsx)가 한국 시간 날짜로 정해 넘긴다(entities/daily-sentence specialDay).
+   * 연출·로직은 같고 색(CSS 변수)·장식·문구만 바뀐다.
+   */
+  theme?: SentenceTheme | null;
 };
+
+/** 테마별 문구 — 평소 문구를 그날만 바꾼다 */
+const THEME_COPY = {
+  christmas: {
+    beltLabel: '크리스마스 문장',
+    beltLine: '선물 같은 문장 한 줄이 나와요',
+    runhead: 'page0127. 크리스마스 문장',
+    chap: '크리스마스의 한 줄',
+  },
+} as const satisfies Record<
+  SentenceTheme,
+  { beltLabel: string; beltLine: string; runhead: string; chap: string }
+>;
 
 /** 모달이 떠오르는 동안(약 0.2초)은 기다렸다가 당근을 뽑는다 */
 const AUTO_START_MS = 350;
@@ -129,7 +152,9 @@ export const SentenceBook = ({
   variant,
   onClose,
   autoStart = false,
+  theme = null,
 }: SentenceBookProps) => {
+  const themeCopy = theme ? THEME_COPY[theme] : null;
   const place = variant === 'modal' ? 'modal' : 'landing';
   const { result, score, seed, todayKey, guestDays, fetchDraw, commit } =
     useDailySentenceDraw({
@@ -339,16 +364,31 @@ export const SentenceBook = ({
   const ringLength = 2 * Math.PI * 24;
 
   return (
-    <div className={styles.root} data-variant={variant}>
+    <div
+      className={styles.root}
+      data-variant={variant}
+      data-theme={theme ?? undefined}
+    >
       <div
         ref={deskRef}
         className={styles.desk}
         data-phase={shown}
         data-auto={autoStart ? '' : undefined}
       >
+        {/* 눈 — CSS 그라데이션 점(이미지 아님 → LCP 후보가 아니다). transform 으로만 내린다 */}
+        {theme === 'christmas' && (
+          <div className={styles.snow} aria-hidden>
+            <i />
+            <i />
+          </div>
+        )}
         {shown !== 'result' && (
           <section className={styles.coverScene} aria-label='오늘의 문장 표지'>
             <div className={styles.book}>
+              {/* 책 뒤 리스(HJ E2) — 책이 펼쳐지면 사라진다 */}
+              {theme === 'christmas' && (
+                <ChristmasWreath className={styles.wreath} />
+              )}
               <div className={styles.edges} aria-hidden />
               <div className={styles.inner} aria-hidden>
                 <div className={styles.innerHead}>
@@ -410,12 +450,13 @@ export const SentenceBook = ({
                   />
                   <div className={styles.belt}>
                     <small>
-                      오늘의 독서운 · {memberId ? '하루 한 번' : '로그인 없이'}
+                      {themeCopy?.beltLabel ?? '오늘의 독서운'} ·{' '}
+                      {memberId ? '하루 한 번' : '로그인 없이'}
                     </small>
                     <b>
                       “<em>당근</em>을 뽑으면,
                       <br />
-                      오늘 나에게 온 문장이 나와요”
+                      {themeCopy?.beltLine ?? '오늘 나에게 온 문장이 나와요'}”
                     </b>
                     <span>매일 다른 책 속 한 줄과 오늘의 점수</span>
                   </div>
@@ -450,11 +491,13 @@ export const SentenceBook = ({
             aria-live='polite'
           >
             <div className={styles.runhead}>
-              <span>page0127. 오늘의 문장</span>
+              <span>{themeCopy?.runhead ?? 'page0127. 오늘의 문장'}</span>
               <span>{dateLabel} · 오늘의 독서운</span>
             </div>
             <div className={styles.body}>
-              <div className={styles.chap}>오늘의 한 줄</div>
+              <div className={styles.chap}>
+                {themeCopy?.chap ?? '오늘의 한 줄'}
+              </div>
               <p
                 id='sentence-quote'
                 key={swipeKey}
@@ -527,7 +570,7 @@ export const SentenceBook = ({
                   <ShareSheetButton
                     location='sentence'
                     path='/sentence'
-                    imagePath={`/sentence/story-image?id=${result.sentence.sentence_id}&score=${score.total}&d=${todayKey}`}
+                    imagePath={`/sentence/story-image?id=${result.sentence.sentence_id}&score=${score.total}&d=${todayKey}${theme ? `&theme=${theme}` : ''}`}
                     fileName={`page0127-sentence-${todayKey}.png`}
                     title='오늘의 문장'
                     sheetTitle='오늘의 문장 공유하기'

@@ -1,4 +1,7 @@
+import { toKstDateKey } from '@/shared/lib/date';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
+
+import { resolveSentenceTheme } from '@/entities/daily-sentence';
 
 import { SentenceBook } from '@/features/daily-sentence';
 import { getTodaySentenceState } from '@/features/daily-sentence/api/getTodaySentenceState';
@@ -32,18 +35,32 @@ export const metadata: Metadata = {
   }),
 };
 
-const SentencePage = async () => {
-  const state = await getTodaySentenceState();
+type SentencePageProps = {
+  /** theme — 특별한 날 테마 미리 보기(로컬·스테이징만, resolveSentenceTheme) */
+  searchParams: Promise<{ theme?: string | string[] }>;
+};
+
+const SentencePage = async ({ searchParams }: SentencePageProps) => {
+  const [state, { theme: preview }] = await Promise.all([
+    getTodaySentenceState(),
+    searchParams,
+  ]);
+  // 특별한 날(크리스마스 …)이면 그날만 다른 옷 — 서버가 한국 시간으로 정해 첫 HTML 에 싣는다
+  const theme = resolveSentenceTheme(toKstDateKey(new Date()), preview);
 
   return (
     <StandaloneShell
       title='오늘의 문장'
       loginHref='/login?next=/sentence'
-      bodyClassName='bg-[#d6e3f6] dark:bg-[#0d1526]'
+      bodyClassName={
+        theme === 'christmas'
+          ? 'bg-[#0b4fae]'
+          : 'bg-[#d6e3f6] dark:bg-[#0d1526]'
+      }
     >
       <main>
         <h1 className='sr-only'>오늘의 문장 뽑기</h1>
-        <SentenceBook {...state} variant='page' />
+        <SentenceBook {...state} variant='page' theme={theme} />
       </main>
     </StandaloneShell>
   );
