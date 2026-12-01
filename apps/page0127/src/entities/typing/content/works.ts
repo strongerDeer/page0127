@@ -57,7 +57,7 @@ const WORKS: Partial<Record<TypingWorkId, TypingWork>> = {
     art: {
       hero: {
         still: '/typing/carol/hero-1080.webp',
-        animated: null,
+        animated: '/typing/carol/hero-typing.webp',
         alt: '촛불 아래 타자기를 치는 스크루지',
       },
       faces: '/typing/carol/face-',
