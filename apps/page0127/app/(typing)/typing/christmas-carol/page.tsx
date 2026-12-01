@@ -99,13 +99,13 @@ const LANG_LABELS: Record<
   { label: string; desc: string; short: string }
 > = {
   en: {
-    label: 'English 영어 원문',
-    desc: '1843년 원문 그대로 · 영타',
+    label: 'English 영어',
+    desc: '1843년 원문 그대로',
     short: 'EN',
   },
   ko: {
-    label: '한글 번역',
-    desc: 'page0127.이 옮긴 우리말 · 한타',
+    label: '한글',
+    desc: 'page0127. 번역',
     short: '한글',
   },
 };
