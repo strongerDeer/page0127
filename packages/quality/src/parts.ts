@@ -1,7 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-import type { BuildResult } from './build.ts';
+import type { BuildResult } from "./build.ts";
 import type {
   FieldMetrics,
   FormFactor,
@@ -10,7 +10,7 @@ import type {
   QualityRecord,
   RuntimeMetrics,
   SeoMetrics,
-} from './types.ts';
+} from "./types.ts";
 
 // ── 병렬 측정의 "중간 결과" ────────────────────────────────────────────────
 // CI는 측정을 러너 여러 대에 나눠 동시에 돌린다(quality.yml).
@@ -35,7 +35,7 @@ export type BuildPart = {
 
 export const lighthousePartFile = (formFactor: FormFactor): string =>
   `lighthouse-${formFactor}.json`;
-export const BUILD_PART_FILE = 'build.json';
+export const BUILD_PART_FILE = "build.json";
 
 export const writePart = (dir: string, file: string, data: unknown): void => {
   mkdirSync(dir, { recursive: true });
@@ -44,7 +44,7 @@ export const writePart = (dir: string, file: string, data: unknown): void => {
 
 export const readPart = <T>(dir: string, file: string): T | undefined => {
   try {
-    return JSON.parse(readFileSync(join(dir, file), 'utf8')) as T;
+    return JSON.parse(readFileSync(join(dir, file), "utf8")) as T;
   } catch {
     // 파일 없음 = 그 측정이 돌지 않았다(예: 데스크톱 job 을 끈 경우). 판단은 호출부가 한다.
     return undefined;
@@ -56,7 +56,7 @@ type AssembleInput = {
   desktop: LighthousePart | undefined;
   build: BuildPart | undefined;
   field: FieldMetrics | undefined;
-  app: { name: string; env: QualityRecord['env']; targetUrl: string };
+  app: { name: string; env: QualityRecord["env"]; targetUrl: string };
   timestamp: string;
 };
 
@@ -71,11 +71,13 @@ export const assembleRecord = (input: AssembleInput): QualityRecord => {
   const { mobile, desktop, build, field, app, timestamp } = input;
   if (!mobile || mobile.pages.length === 0) {
     throw new Error(
-      '모바일 Lighthouse 조각이 없어 기준 시계열을 만들 수 없습니다.'
+      "모바일 Lighthouse 조각이 없어 기준 시계열을 만들 수 없습니다.",
     );
   }
   if (!build) {
-    throw new Error('빌드 조각(build.json)이 없어 번들·코드건강을 기록할 수 없습니다.');
+    throw new Error(
+      "빌드 조각(build.json)이 없어 번들·코드건강을 기록할 수 없습니다.",
+    );
   }
   return {
     timestamp,

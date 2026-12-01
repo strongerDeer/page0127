@@ -4,9 +4,9 @@
 // 어드민 품질 화면(회귀 배너)이 같이 쓴다 — 자연어 분석이 실패해도 화면에서
 // "환경이 바뀌었다"는 걸 볼 수 있게.
 
-import type { QualityRecord } from './types.ts';
+import type { QualityRecord } from "./types.ts";
 
-const chromeMajor = (v: string): string => v.split('.')[0];
+const chromeMajor = (v: string): string => v.split(".")[0];
 
 /**
  * 러너 CPU 성능지수(benchmarkIndex)가 직전과 이만큼 넘게 다르면 "다른 성능의 컴퓨터"로 본다.
@@ -21,7 +21,7 @@ export const CPU_CHANGE_RATIO = 0.15;
 // 한쪽이라도 0·없음이면 비교하지 않는다(모름 ≠ 바뀜).
 export const detectCpuChange = (
   prev: QualityRecord,
-  current: QualityRecord
+  current: QualityRecord,
 ): string | null => {
   const a = prev.environment?.benchmarkIndex ?? 0;
   const b = current.environment?.benchmarkIndex ?? 0;
@@ -29,7 +29,7 @@ export const detectCpuChange = (
   const ratio = (b - a) / a;
   if (Math.abs(ratio) < CPU_CHANGE_RATIO) return null;
   const pct = Math.round(ratio * 100);
-  return `러너 성능지수 ${a}→${b}(${pct > 0 ? '+' : ''}${pct}%)`;
+  return `러너 성능지수 ${a}→${b}(${pct > 0 ? "+" : ""}${pct}%)`;
 };
 
 // 판정은 Chrome 메이저·Lighthouse 버전·러너 성능지수(15% 넘는 차이)로 한다. 러너 이미지는 매주 바뀌어서
@@ -37,7 +37,7 @@ export const detectCpuChange = (
 // 한쪽이라도 기록이 없거나 'unknown' 이면 비교하지 않는다(모름 ≠ 바뀜).
 export const detectEnvironmentChanges = (
   prev: QualityRecord,
-  current: QualityRecord
+  current: QualityRecord,
 ): string[] => {
   const a = prev.environment;
   const b = current.environment;
@@ -45,15 +45,15 @@ export const detectEnvironmentChanges = (
 
   const changes: string[] = [];
   if (
-    a.chromeVersion !== 'unknown' &&
-    b.chromeVersion !== 'unknown' &&
+    a.chromeVersion !== "unknown" &&
+    b.chromeVersion !== "unknown" &&
     chromeMajor(a.chromeVersion) !== chromeMajor(b.chromeVersion)
   ) {
     changes.push(`Chrome ${a.chromeVersion}→${b.chromeVersion}`);
   }
   if (
-    a.lighthouseVersion !== 'unknown' &&
-    b.lighthouseVersion !== 'unknown' &&
+    a.lighthouseVersion !== "unknown" &&
+    b.lighthouseVersion !== "unknown" &&
     a.lighthouseVersion !== b.lighthouseVersion
   ) {
     changes.push(`Lighthouse ${a.lighthouseVersion}→${b.lighthouseVersion}`);

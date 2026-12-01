@@ -1,7 +1,7 @@
-import * as chromeLauncher from 'chrome-launcher';
-import lighthouse from 'lighthouse';
-import { userAgents } from 'lighthouse/core/config/constants.js';
-import desktopConfig from 'lighthouse/core/config/desktop-config.js';
+import * as chromeLauncher from "chrome-launcher";
+import lighthouse from "lighthouse";
+import { userAgents } from "lighthouse/core/config/constants.js";
+import desktopConfig from "lighthouse/core/config/desktop-config.js";
 
 import type {
   CoreWebVitals,
@@ -10,7 +10,7 @@ import type {
   LostAudit,
   MeasureEnvironment,
   WeightMetrics,
-} from './types';
+} from "./types";
 
 export type LighthouseResult = {
   lighthouse: LighthouseScores;
@@ -22,9 +22,9 @@ export type LighthouseResult = {
 
 // 감사 원인을 모으는 카테고리. 성능은 지표(cwv)로 따로 보므로 뺀다.
 const LOST_AUDIT_CATEGORIES = [
-  ['best-practices', 'bestPractices'],
-  ['accessibility', 'accessibility'],
-  ['seo', 'seo'],
+  ["best-practices", "bestPractices"],
+  ["accessibility", "accessibility"],
+  ["seo", "seo"],
 ] as const;
 
 /**
@@ -37,10 +37,11 @@ const LOST_AUDIT_CATEGORIES = [
  * 구글봇·네이버·카카오는 목록에 있어 head 로 받는다 — 검색엔진이 받는 HTML 과 같은 것을
  * 재려고 이름을 붙인다.
  */
-export const LIGHTHOUSE_UA_TOKEN = 'Chrome-Lighthouse';
+export const LIGHTHOUSE_UA_TOKEN = "Chrome-Lighthouse";
 
 export const lighthouseUserAgent = (formFactor: FormFactor): string => {
-  const base = formFactor === 'desktop' ? userAgents.desktop : userAgents.mobile;
+  const base =
+    formFactor === "desktop" ? userAgents.desktop : userAgents.mobile;
   return base.includes(LIGHTHOUSE_UA_TOKEN)
     ? base
     : `${base} ${LIGHTHOUSE_UA_TOKEN}`;
@@ -67,7 +68,7 @@ type LhrForLostAudits = {
 };
 
 const str = (v: unknown): string | undefined =>
-  typeof v === 'string' && v.trim() ? v.trim() : undefined;
+  typeof v === "string" && v.trim() ? v.trim() : undefined;
 
 /**
  * 감사 항목(details.items) 한 줄을 사람이 읽을 문장으로 줄인다.
@@ -87,7 +88,7 @@ export const summarizeAuditItem = (item: LhrAuditItem): string => {
     str(node?.snippet),
     str(sub?.items?.[0]?.url),
   ].filter((v, i, a): v is string => !!v && a.indexOf(v) === i);
-  const text = parts.length ? parts.join(' · ') : JSON.stringify(item);
+  const text = parts.length ? parts.join(" · ") : JSON.stringify(item);
   return text.slice(0, MAX_ITEM_CHARS);
 };
 
@@ -143,12 +144,12 @@ export const extractEnvironment = (
     lighthouseVersion?: string;
     environment?: { hostUserAgent?: string; benchmarkIndex?: number };
   },
-  runnerImage: string | undefined
+  runnerImage: string | undefined,
 ): MeasureEnvironment => ({
   chromeVersion:
-    lhr.environment?.hostUserAgent?.match(/Chrome\/([\d.]+)/)?.[1] ?? 'unknown',
-  lighthouseVersion: lhr.lighthouseVersion ?? 'unknown',
-  runnerImage: runnerImage ?? 'local',
+    lhr.environment?.hostUserAgent?.match(/Chrome\/([\d.]+)/)?.[1] ?? "unknown",
+  lighthouseVersion: lhr.lighthouseVersion ?? "unknown",
+  runnerImage: runnerImage ?? "local",
   benchmarkIndex: Math.round(lhr.environment?.benchmarkIndex ?? 0),
 });
 
@@ -163,11 +164,11 @@ export const extractEnvironment = (
  */
 export const assertMeasurable = (
   lhr: { runtimeError?: { code: string; message: string } },
-  url: string
+  url: string,
 ): void => {
   if (lhr.runtimeError) {
     throw new Error(
-      `Lighthouse 측정 불가(${lhr.runtimeError.code}): ${url} — ${lhr.runtimeError.message}`
+      `Lighthouse 측정 불가(${lhr.runtimeError.code}): ${url} — ${lhr.runtimeError.message}`,
     );
   }
 };
@@ -191,7 +192,7 @@ const kb = (bytes: number | null | undefined): number =>
 
 // Lighthouse `resource-summary` audit 에서 리소스 유형별 transferSize 추출.
 const extractWeight = (audits: Record<string, unknown>): WeightMetrics => {
-  const summary = audits['resource-summary'] as
+  const summary = audits["resource-summary"] as
     | {
         details?: {
           items?: { resourceType?: string; transferSize?: number }[];
@@ -202,9 +203,9 @@ const extractWeight = (audits: Record<string, unknown>): WeightMetrics => {
   const byType = (type: string): number =>
     kb(items.find((i) => i.resourceType === type)?.transferSize);
   return {
-    totalKb: byType('total'),
-    imageKb: byType('image'),
-    scriptKb: byType('script'),
+    totalKb: byType("total"),
+    imageKb: byType("image"),
+    scriptKb: byType("script"),
   };
 };
 
@@ -213,24 +214,24 @@ const extractWeight = (audits: Record<string, unknown>): WeightMetrics => {
 // 'desktop'은 lighthouse 번들 desktop-config(빠른4G·CPU 스로틀 없음·1350x940).
 export const measureLighthouse = async (
   url: string,
-  formFactor: FormFactor = 'mobile'
+  formFactor: FormFactor = "mobile",
 ): Promise<LighthouseResult> => {
-  const chrome = await chromeLauncher.launch({ chromeFlags: ['--headless'] });
+  const chrome = await chromeLauncher.launch({ chromeFlags: ["--headless"] });
   try {
     const runnerResult = await lighthouse(
       url,
       {
         port: chrome.port,
-        output: 'json',
+        output: "json",
         emulatedUserAgent: lighthouseUserAgent(formFactor),
         onlyCategories: [
-          'performance',
-          'accessibility',
-          'best-practices',
-          'seo',
+          "performance",
+          "accessibility",
+          "best-practices",
+          "seo",
         ],
       },
-      formFactor === 'desktop' ? desktopConfig : undefined
+      formFactor === "desktop" ? desktopConfig : undefined,
     );
     if (!runnerResult) throw new Error(`Lighthouse 결과 없음: ${url}`);
     assertMeasurable(runnerResult.lhr, url);
@@ -242,23 +243,23 @@ export const measureLighthouse = async (
       lighthouse: {
         performance: score(categories.performance?.score),
         accessibility: score(categories.accessibility?.score),
-        bestPractices: score(categories['best-practices']?.score),
+        bestPractices: score(categories["best-practices"]?.score),
         seo: score(categories.seo?.score),
       },
       cwv: {
-        lcp: numeric('largest-contentful-paint'),
+        lcp: numeric("largest-contentful-paint"),
         cls: Number(
-          (audits['cumulative-layout-shift']?.numericValue ?? 0).toFixed(3)
+          (audits["cumulative-layout-shift"]?.numericValue ?? 0).toFixed(3),
         ),
-        tbt: numeric('total-blocking-time'),
-        fcp: numeric('first-contentful-paint'),
-        si: numeric('speed-index'),
+        tbt: numeric("total-blocking-time"),
+        fcp: numeric("first-contentful-paint"),
+        si: numeric("speed-index"),
       },
       weight: extractWeight(audits as Record<string, unknown>),
       lostAudits: extractLostAudits(runnerResult.lhr as LhrForLostAudits),
       environment: extractEnvironment(
         runnerResult.lhr,
-        process.env.ImageVersion
+        process.env.ImageVersion,
       ),
     };
   } finally {
@@ -278,7 +279,7 @@ export type MedianLighthouseResult = LighthouseResult & {
 export const measureLighthouseMedian = async (
   url: string,
   runs: number,
-  formFactor: FormFactor = 'mobile'
+  formFactor: FormFactor = "mobile",
 ): Promise<MedianLighthouseResult> => {
   const n = Math.max(1, Math.floor(runs));
   const results: LighthouseResult[] = [];
@@ -327,8 +328,8 @@ export type RealVitals = { lcp: number; fcp: number };
 export const extractRealVitals = (lhr: {
   audits: Record<string, { numericValue?: number } | undefined>;
 }): RealVitals => ({
-  lcp: Math.round(lhr.audits['largest-contentful-paint']?.numericValue ?? 0),
-  fcp: Math.round(lhr.audits['first-contentful-paint']?.numericValue ?? 0),
+  lcp: Math.round(lhr.audits["largest-contentful-paint"]?.numericValue ?? 0),
+  fcp: Math.round(lhr.audits["first-contentful-paint"]?.numericValue ?? 0),
 });
 
 /**
@@ -344,14 +345,14 @@ export const extractRealVitals = (lhr: {
  * 대신 실제로 느리게 로드하므로 오래 걸리고, 표본 간 흔들림도 조금 더 크다.
  */
 export const measureRealVitals = async (url: string): Promise<RealVitals> => {
-  const chrome = await chromeLauncher.launch({ chromeFlags: ['--headless'] });
+  const chrome = await chromeLauncher.launch({ chromeFlags: ["--headless"] });
   try {
     const runnerResult = await lighthouse(url, {
       port: chrome.port,
-      output: 'json',
-      emulatedUserAgent: lighthouseUserAgent('mobile'),
-      onlyCategories: ['performance'],
-      throttlingMethod: 'devtools',
+      output: "json",
+      emulatedUserAgent: lighthouseUserAgent("mobile"),
+      onlyCategories: ["performance"],
+      throttlingMethod: "devtools",
     });
     if (!runnerResult) throw new Error(`Lighthouse 결과 없음: ${url}`);
     assertMeasurable(runnerResult.lhr, url);
@@ -364,7 +365,7 @@ export const measureRealVitals = async (url: string): Promise<RealVitals> => {
 // N회 실제 스로틀 측정의 중앙값.
 export const measureRealVitalsMedian = async (
   url: string,
-  runs: number
+  runs: number,
 ): Promise<RealVitals> => {
   const results: RealVitals[] = [];
   for (let i = 0; i < Math.max(1, Math.floor(runs)); i += 1) {

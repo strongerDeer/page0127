@@ -1,7 +1,7 @@
 // 측정 폼팩터. Lighthouse 기본값은 mobile(느린4G·CPU 4x 스로틀)이라
 // 2026-07-09 이전 레코드는 전부 mobile 측정이며 formFactor 필드가 없다.
 // 필드가 없으면 'mobile'로 해석한다(하위호환).
-export type FormFactor = 'mobile' | 'desktop';
+export type FormFactor = "mobile" | "desktop";
 
 export type LighthouseScores = {
   performance: number;
@@ -50,7 +50,7 @@ export type PageMetrics = {
 // 가중치가 있는데 만점이 아닌 Lighthouse 감사 하나. 표본(N회) 중 한 번이라도 깎이면 남긴다.
 export type LostAudit = {
   id: string; // Lighthouse 감사 id (예: 'third-party-cookies')
-  category: 'bestPractices' | 'accessibility' | 'seo';
+  category: "bestPractices" | "accessibility" | "seo";
   weight: number; // 카테고리 안 가중치 — 클수록 점수를 많이 깎는다
   title: string;
   items: string[]; // 대표 원인(최대 3개, 각 200자) — 어떤 URL·문구 때문인지
@@ -79,7 +79,7 @@ export type FieldCwv = {
 export type FieldMetrics = {
   // 'origin' = URL 단위 트래픽이 CrUX 임계 미만이라 사이트 전체 집계를 쓴 것.
   // shop 홈은 현재 origin 집계다 → 페이지별 필드 지표는 존재하지 않는다.
-  scope: 'url' | 'origin';
+  scope: "url" | "origin";
   target: string;
   periodStart: string; // YYYY-MM-DD
   periodEnd: string;
@@ -118,7 +118,7 @@ export type FieldHistoryPoint = {
 };
 
 export type FieldHistorySeries = {
-  scope: 'url' | 'origin';
+  scope: "url" | "origin";
   target: string;
   points: FieldHistoryPoint[]; // periodEnd 오름차순
 };
@@ -186,7 +186,7 @@ export type MeasureEnvironment = {
 export type QualityRecord = {
   timestamp: string; // ISO
   app: string;
-  env: 'production' | 'local';
+  env: "production" | "local";
   targetUrl: string;
   gitRef: string;
   // 2026-10 부터 기록 — 그 이전 레코드엔 없다(undefined = "모름", "같음" 아님).
@@ -217,7 +217,7 @@ export type QualityRecord = {
 // analyze.ts 의 Regression 과 같은 모양. 저장 스키마가 분석 모듈에 의존하지 않도록
 // types.ts 에 독립 정의한다(analyze 가 이 타입에 맞춘다).
 export type RegressionRecord = {
-  metric: 'performance' | 'bundle' | 'lcp' | 'cls' | 'tbt' | 'weight';
+  metric: "performance" | "bundle" | "lcp" | "cls" | "tbt" | "weight";
   page?: string;
   formFactor?: FormFactor;
   prev: number;

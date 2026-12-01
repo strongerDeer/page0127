@@ -1,14 +1,14 @@
-import { DESKTOP_REGRESSION, REGRESSION } from './config.ts';
+import { DESKTOP_REGRESSION, REGRESSION } from "./config.ts";
 import type {
   FormFactor,
   PageMetrics,
   QualityRecord,
   RegressionRecord,
-} from './types.ts';
-import { detectCpuChange, detectEnvironmentChanges } from './environment.ts';
+} from "./types.ts";
+import { detectCpuChange, detectEnvironmentChanges } from "./environment.ts";
 
 // 'unmeasured' = 직전 또는 이번 값이 0(측정 실패)이라 비교할 수 없음.
-export type TrendLabel = 'improving' | 'degrading' | 'flat' | 'unmeasured';
+export type TrendLabel = "improving" | "degrading" | "flat" | "unmeasured";
 
 // 저장 스키마(RegressionRecord)와 동일. formFactor 없으면 'mobile'(번들 등 폼팩터 무관 지표).
 export type Regression = RegressionRecord;
@@ -38,7 +38,7 @@ export { detectEnvironmentChanges };
 // 폼팩터별 회귀 임계. 데스크탑은 CPU 스로틀이 없어 표본이 훨씬 안정적이므로
 // LCP/TBT 최소 회귀폭을 좁게 잡는다(모바일 임계를 쓰면 실제 악화를 놓친다).
 const thresholdsFor = (formFactor: FormFactor) =>
-  formFactor === 'desktop'
+  formFactor === "desktop"
     ? { ...REGRESSION, ...DESKTOP_REGRESSION }
     : REGRESSION;
 
@@ -49,7 +49,7 @@ const pagesIn = (r: QualityRecord, names?: Set<string>): PageMetrics[] =>
 
 export const commonPageNames = (
   a: QualityRecord,
-  b: QualityRecord
+  b: QualityRecord,
 ): Set<string> => {
   const inB = new Set(b.pages.map((p) => p.name));
   return new Set(a.pages.map((p) => p.name).filter((n) => inB.has(n)));
@@ -73,16 +73,16 @@ const avgTotalKb = (r: QualityRecord, names?: Set<string>): number => {
 const labelTrend = (
   prev: number,
   curr: number,
-  betterWhenHigher: boolean
+  betterWhenHigher: boolean,
 ): TrendLabel => {
   // 세 추세(성능 평균·번들·평균 전송량) 모두 0 은 "측정 실패"의 표시다 — 실제 0 일 수 없다.
   // 이걸 걸러내지 않으면 0→724KB 가 '악화'로 잡힌다(2026-10-01, 빌드 경로 버그로
   // 번들이 0 으로 기록돼 오다 고쳐진 첫 측정에서 리포트가 "JS 가 늘었다"고 오판했다).
-  if (prev <= 0 || curr <= 0) return 'unmeasured';
+  if (prev <= 0 || curr <= 0) return "unmeasured";
   const delta = curr - prev;
-  if (Math.abs(delta) < 0.5) return 'flat';
+  if (Math.abs(delta) < 0.5) return "flat";
   const improved = betterWhenHigher ? delta > 0 : delta < 0;
-  return improved ? 'improving' : 'degrading';
+  return improved ? "improving" : "degrading";
 };
 
 // 같은 폼팩터끼리만 비교한다. 모바일 LCP와 데스크탑 LCP를 맞대면
@@ -90,10 +90,10 @@ const labelTrend = (
 const detectPageRegressions = (
   prevPages: PageMetrics[],
   currPages: PageMetrics[],
-  formFactor: FormFactor
+  formFactor: FormFactor,
 ): Regression[] => {
   const t = thresholdsFor(formFactor);
-  const tag = formFactor === 'desktop' ? '[desktop] ' : '';
+  const tag = formFactor === "desktop" ? "[desktop] " : "";
   const regressions: Regression[] = [];
 
   for (const page of currPages) {
@@ -104,7 +104,7 @@ const detectPageRegressions = (
         t.performanceDrop
     ) {
       regressions.push({
-        metric: 'performance',
+        metric: "performance",
         page: page.name,
         formFactor,
         prev: prevPage.lighthouse.performance,
@@ -122,7 +122,7 @@ const detectPageRegressions = (
       const delta = page.realLcp - prevPage.realLcp;
       if (delta > t.realLcpMinRegressionMs) {
         regressions.push({
-          metric: 'lcp',
+          metric: "lcp",
           page: page.name,
           formFactor,
           prev: prevPage.realLcp,
@@ -135,7 +135,7 @@ const detectPageRegressions = (
       const lcpDelta = page.cwv.lcp - prevPage.cwv.lcp;
       if (lcpDelta > noiseBand) {
         regressions.push({
-          metric: 'lcp',
+          metric: "lcp",
           page: page.name,
           formFactor,
           prev: prevPage.cwv.lcp,
@@ -154,18 +154,18 @@ const detectPageRegressions = (
         const imgDelta =
           (page.weight.imageKb ?? 0) - (prevPage.weight.imageKb ?? 0);
         regressions.push({
-          metric: 'weight',
+          metric: "weight",
           page: page.name,
           formFactor,
           prev: prevPage.weight.totalKb,
           curr: page.weight.totalKb,
-          detail: `${tag}${page.name} 전송 바이트 ${prevPage.weight.totalKb}→${page.weight.totalKb}KB (+${Math.round(ratio * 100)}%, 이미지 ${imgDelta >= 0 ? '+' : ''}${imgDelta}KB)`,
+          detail: `${tag}${page.name} 전송 바이트 ${prevPage.weight.totalKb}→${page.weight.totalKb}KB (+${Math.round(ratio * 100)}%, 이미지 ${imgDelta >= 0 ? "+" : ""}${imgDelta}KB)`,
         });
       }
     }
     if (page.cwv.cls > t.clsMax) {
       regressions.push({
-        metric: 'cls',
+        metric: "cls",
         page: page.name,
         formFactor,
         prev: prevPage?.cwv.cls ?? 0,
@@ -180,12 +180,12 @@ const detectPageRegressions = (
     if (prevPage) {
       const tbtNoiseBand = Math.max(
         page.tbtSpreadMs ?? 0,
-        t.tbtMinRegressionMs
+        t.tbtMinRegressionMs,
       );
       const tbtDelta = page.cwv.tbt - prevPage.cwv.tbt;
       if (page.cwv.tbt > t.tbtMaxMs && tbtDelta > tbtNoiseBand) {
         regressions.push({
-          metric: 'tbt',
+          metric: "tbt",
           page: page.name,
           formFactor,
           prev: prevPage.cwv.tbt,
@@ -200,7 +200,7 @@ const detectPageRegressions = (
 
 export const analyze = (history: QualityRecord[]): Analysis => {
   if (history.length === 0) {
-    throw new Error('analyze: 빈 history는 분석할 수 없습니다');
+    throw new Error("analyze: 빈 history는 분석할 수 없습니다");
   }
   const current = history[history.length - 1];
   if (history.length < 2) {
@@ -208,7 +208,7 @@ export const analyze = (history: QualityRecord[]): Analysis => {
       isBaseline: true,
       current,
       sameDeployment: false,
-      trend: { performance: 'flat', bundle: 'flat', weight: 'flat' },
+      trend: { performance: "flat", bundle: "flat", weight: "flat" },
       regressions: [],
       suppressedRegressions: [],
       cpuChange: null,
@@ -218,7 +218,7 @@ export const analyze = (history: QualityRecord[]): Analysis => {
 
   const prev = history[history.length - 2];
   const regressions: Regression[] = [
-    ...detectPageRegressions(prev.pages, current.pages, 'mobile'),
+    ...detectPageRegressions(prev.pages, current.pages, "mobile"),
   ];
 
   // 데스크탑은 2026-07-09부터 수집 → 직전 레코드에 없으면 비교 대상이 없다.
@@ -228,8 +228,8 @@ export const analyze = (history: QualityRecord[]): Analysis => {
       ...detectPageRegressions(
         prev.desktopPages,
         current.desktopPages,
-        'desktop'
-      )
+        "desktop",
+      ),
     );
   }
 
@@ -239,7 +239,7 @@ export const analyze = (history: QualityRecord[]): Analysis => {
       prev.bundle.totalFirstLoadKb;
     if (ratio >= REGRESSION.bundleIncreaseRatio) {
       regressions.push({
-        metric: 'bundle',
+        metric: "bundle",
         prev: prev.bundle.totalFirstLoadKb,
         curr: current.bundle.totalFirstLoadKb,
         detail: `번들 ${prev.bundle.totalFirstLoadKb}KB→${current.bundle.totalFirstLoadKb}KB (+${Math.round(ratio * 100)}%)`,
@@ -252,7 +252,7 @@ export const analyze = (history: QualityRecord[]): Analysis => {
   // 코드 회귀가 아니다. 회귀로 단정하지 않고 관찰용(suppressedRegressions)으로만 남긴다.
   // ('unknown'은 git ref 해석 실패 sentinel이라 동일 판정에서 제외 → 회귀 감지 유지.)
   const sameDeployment =
-    current.gitRef === prev.gitRef && current.gitRef !== 'unknown';
+    current.gitRef === prev.gitRef && current.gitRef !== "unknown";
   const common = commonPageNames(prev, current);
 
   // 러너 CPU 가 크게 다르면 모바일 TBT 는 코드와 무관하게 같이 움직인다(CPU 4x 스로틀 위에
@@ -261,8 +261,8 @@ export const analyze = (history: QualityRecord[]): Analysis => {
   const cpuChange = detectCpuChange(prev, current);
   const isCpuNoise = (r: Regression): boolean =>
     cpuChange !== null &&
-    r.metric === 'tbt' &&
-    (r.formFactor ?? 'mobile') === 'mobile';
+    r.metric === "tbt" &&
+    (r.formFactor ?? "mobile") === "mobile";
 
   return {
     isBaseline: false,
@@ -272,17 +272,17 @@ export const analyze = (history: QualityRecord[]): Analysis => {
       performance: labelTrend(
         avgPerformance(prev, common),
         avgPerformance(current, common),
-        true
+        true,
       ),
       bundle: labelTrend(
         prev.bundle.totalFirstLoadKb,
         current.bundle.totalFirstLoadKb,
-        false
+        false,
       ),
       weight: labelTrend(
         avgTotalKb(prev, common),
         avgTotalKb(current, common),
-        false
+        false,
       ),
     },
     regressions: sameDeployment

@@ -45,10 +45,14 @@ export async function getFeatureUsage(range: DateRange): Promise<FeatureUsage> {
       if (notAdmin) q = q.not('user_id', 'in', notAdmin);
       return q.order('draw_date').order('user_id').range(from, to);
     }, 'sentence_draws'),
-    fetchAll<{ user_id: string; first_completed_at: string }>((from, to) => {
+    fetchAll<{
+      user_id: string;
+      first_completed_at: string;
+      work: string;
+    }>((from, to) => {
       let q = supabase
         .from('typing_records')
-        .select('user_id, first_completed_at')
+        .select('user_id, first_completed_at, work')
         .gte('first_completed_at', gte)
         .lt('first_completed_at', lt);
       if (notAdmin) q = q.not('user_id', 'in', notAdmin);
@@ -58,11 +62,11 @@ export async function getFeatureUsage(range: DateRange): Promise<FeatureUsage> {
         .order('page_key')
         .range(from, to);
     }, 'typing_records'),
-    fetchAll<{ guest_id: string }>(
+    fetchAll<{ guest_id: string; work: string }>(
       (from, to) =>
         supabase
           .from('typing_guest_scores')
-          .select('guest_id')
+          .select('guest_id, work')
           .gte('created_at', gte)
           .lt('created_at', lt)
           .order('created_at')
@@ -94,6 +98,7 @@ export async function getFeatureUsage(range: DateRange): Promise<FeatureUsage> {
             pages.map((p) => ({
               user_id: p.user_id,
               dateKey: toKstDateKey(new Date(p.first_completed_at)),
+              work: p.work,
             })),
             guests,
             optIn,

@@ -1,14 +1,14 @@
-import type { Analysis } from './analyze.ts';
-import { PAGE_LABELS } from './pages.ts';
+import type { Analysis } from "./analyze.ts";
+import { PAGE_LABELS } from "./pages.ts";
 
 // 측정 결과를 사람이 읽을 해석으로 바꾼다 — Claude API(Messages)를 직접 부른다.
 //
 // 예전엔 `claude -p` CLI 를 실행했는데, 측정은 GitHub Actions 에서 돌고 거기엔
 // CLI 가 없다. 그래서 9주 내내 "생략"만 저장됐고, catch 가 원인을 삼켜서 아무도
 // 몰랐다. 이제 생략할 때는 **왜 생략했는지**(키 없음/HTTP 상태/시간 초과)를 남긴다.
-const ENDPOINT = 'https://api.anthropic.com/v1/messages';
-const API_VERSION = '2023-06-01';
-const MODEL = 'claude-sonnet-5-5';
+const ENDPOINT = "https://api.anthropic.com/v1/messages";
+const API_VERSION = "2023-06-01";
+const MODEL = "claude-sonnet-5-5";
 // 2000 이었을 때 리포트가 920자에서 문장 중간에 끊겼다(2026-10-01). 한국어는
 // 글자당 토큰이 많아 여유를 크게 둔다. 주 1회 호출이라 비용 차이는 미미하다.
 const MAX_TOKENS = 8000;
@@ -39,7 +39,7 @@ const buildPrompt = (a: Analysis): string =>
 페이지 이름(중요): 본문에서 페이지를 가리킬 때는 \`name\` 키(home·library 등)를 쓰지 말고 아래 이름을 그대로 써라 — 어드민 표가 같은 이름을 쓴다. 특히 library는 "서재"가 아니라 "전체 도서"이고, 내 서재는 profile이다. 표에 없는 키는 키를 그대로 쓴다.
 ${Object.entries(PAGE_LABELS)
   .map(([key, label]) => `- ${key} → ${label}`)
-  .join('\n')}
+  .join("\n")}
 
 측정 해석 주의(중요): \`lcp\`·\`si\`는 느린4G 랩 측정이라 표본마다 크게 출렁인다(각 페이지 \`lcpSpreadMs\`가 그 흔들림 폭이고, \`cwv\`는 \`samples\`회 중앙값이다). 따라서 LCP/SI 한 주 변동은 회귀로 단정하지 말고, \`regressions\`에 실제로 잡힌 항목만 회귀로 다뤄라. 추세·개선/악화 판단은 노이즈가 적은 \`weight\`(전송 바이트, 특히 \`imageKb\`)·\`bundle\`·\`cls\`를 1순위로 삼아라.
 
@@ -66,20 +66,20 @@ ${JSON.stringify(a, null, 2)}`;
  * 모양이 예상과 다르면 null — 호출부가 "생략"으로 처리한다(측정은 계속).
  */
 export const extractText = (body: unknown): string | null => {
-  if (typeof body !== 'object' || body === null) return null;
+  if (typeof body !== "object" || body === null) return null;
   const content = (body as { content?: unknown }).content;
   if (!Array.isArray(content)) return null;
 
   const text = content
     .filter(
-      (b): b is { type: 'text'; text: string } =>
-        typeof b === 'object' &&
+      (b): b is { type: "text"; text: string } =>
+        typeof b === "object" &&
         b !== null &&
-        (b as { type?: unknown }).type === 'text' &&
-        typeof (b as { text?: unknown }).text === 'string'
+        (b as { type?: unknown }).type === "text" &&
+        typeof (b as { text?: unknown }).text === "string",
     )
     .map((b) => b.text)
-    .join('')
+    .join("")
     .trim();
 
   return text.length > 0 ? text : null;
@@ -91,9 +91,9 @@ export const extractText = (body: unknown): string | null => {
  * 끊긴 글을 그대로 저장하면 읽는 사람은 잘린 줄 모른다 — 표시를 붙이는 데 쓴다.
  */
 export const isTruncated = (body: unknown): boolean =>
-  typeof body === 'object' &&
+  typeof body === "object" &&
   body !== null &&
-  (body as { stop_reason?: unknown }).stop_reason === 'max_tokens';
+  (body as { stop_reason?: unknown }).stop_reason === "max_tokens";
 
 const skipped = (reason: string): string => {
   console.warn(`[quality] 자연어 분석 생략: ${reason}`);
@@ -102,32 +102,32 @@ const skipped = (reason: string): string => {
 
 export const buildNarrative = async (a: Analysis): Promise<string> => {
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return skipped('ANTHROPIC_API_KEY 없음');
+  if (!apiKey) return skipped("ANTHROPIC_API_KEY 없음");
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
     const res = await fetch(ENDPOINT, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'x-api-key': apiKey,
-        'anthropic-version': API_VERSION,
-        'content-type': 'application/json',
+        "x-api-key": apiKey,
+        "anthropic-version": API_VERSION,
+        "content-type": "application/json",
       },
       body: JSON.stringify({
         model: MODEL,
         max_tokens: MAX_TOKENS,
-        messages: [{ role: 'user', content: buildPrompt(a) }],
+        messages: [{ role: "user", content: buildPrompt(a) }],
       }),
       signal: controller.signal,
     });
 
     if (!res.ok) {
       // 응답 본문에 원인(키 오류·크레딧 부족 등)이 담겨 온다 — 로그로만 남긴다
-      const detail = await res.text().catch(() => '');
+      const detail = await res.text().catch(() => "");
       console.warn(
-        `[quality] Claude API ${res.status}: ${detail.slice(0, 300)}`
+        `[quality] Claude API ${res.status}: ${detail.slice(0, 300)}`,
       );
       return skipped(`Claude API HTTP ${res.status}`);
     }
@@ -136,13 +136,13 @@ export const buildNarrative = async (a: Analysis): Promise<string> => {
     // 종료 이유·토큰 수를 남겨 둔다 — 잘렸을 때 원인을 로그만 보고 알 수 있게
     const meta = body as { stop_reason?: unknown; usage?: unknown };
     console.error(
-      `[quality] Claude API 응답: stop_reason=${String(meta.stop_reason)} usage=${JSON.stringify(meta.usage)}`
+      `[quality] Claude API 응답: stop_reason=${String(meta.stop_reason)} usage=${JSON.stringify(meta.usage)}`,
     );
 
     const text = extractText(body);
-    if (!text) return skipped('Claude API 응답에 본문 없음');
+    if (!text) return skipped("Claude API 응답에 본문 없음");
     if (isTruncated(body)) {
-      console.warn('[quality] 자연어 분석이 길이 상한에 걸려 잘림');
+      console.warn("[quality] 자연어 분석이 길이 상한에 걸려 잘림");
       return `${text}\n\n_(길이 제한으로 잘림 — MAX_TOKENS ${MAX_TOKENS})_`;
     }
     return text;

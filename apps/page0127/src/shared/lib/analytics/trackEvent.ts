@@ -72,8 +72,10 @@ export type AnalyticsEvent =
   /** 오늘의 문장 결과에서 문장을 복사했다(복사가 막힌 브라우저는 세지 않는다). member, place */
   | 'daily_sentence_copy'
   /**
-   * 어린 왕자 온라인 필사 — 시작 창에서 방식을 골라 들어갔다.
-   * mode: 'full'(전문 이어 쓰기) | 'chapter'(장 고르기) | 'famous'(명문장), member: 회원인지
+   * 온라인 필사 — 시작 창에서 방식을 골라 들어갔다.
+   * mode: 'full'(전문 이어 쓰기) | 'chapter'(장 고르기) | 'famous'(명문장), member: 회원인지.
+   * 필사 이벤트는 모두 work 를 함께 보낸다: 'little-prince' | 'christmas-carol-en' | 'christmas-carol-ko'
+   * (2026-12-01 — GA 맞춤 측정기준 'work'(작품)로 작품별로 나눠 본다)
    */
   | 'typing_start'
   /**

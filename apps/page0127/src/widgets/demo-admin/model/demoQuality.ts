@@ -21,6 +21,12 @@ const PAGES: { name: string; path: string; perf: number; lcp: number }[] = [
   { name: 'profile', path: '/demo_reader', perf: 81, lcp: 2800 },
   { name: 'sentence', path: '/sentence', perf: 90, lcp: 2100 },
   { name: 'typing', path: '/typing/little-prince', perf: 86, lcp: 2400 },
+  {
+    name: 'typing-carol',
+    path: '/typing/christmas-carol',
+    perf: 88,
+    lcp: 2300,
+  },
 ];
 
 /** 가장 최근 측정에서 나빠진 항목 수 — 대시보드 "오늘 볼 것"과 맞춘다 */
