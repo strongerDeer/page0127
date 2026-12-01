@@ -19,12 +19,8 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import {
   accuracyOf,
   chapterPagesOf,
-  FAMOUS_SHEETS,
   firstUnwrittenIndex,
-  FULL_SHEETS,
   judgeTyping,
-  LITTLE_PRINCE_TOTAL_CHAPTERS,
-  OPEN_CHAPTERS,
   splitLines,
   splitLinesToFit,
   strokesPerMinute,
@@ -48,11 +44,12 @@ import {
   validateGuestNickname,
 } from '../model/guestNickname';
 import { placeFor } from '../model/rankRows';
+import { PixelCandle } from './PixelCandle';
 import { PixelPicture } from './PixelPicture';
 import { RetroListDialog, RetroListPanel } from './RetroListDialog';
 
 import type { RankPlace } from '../model/rankRows';
-import type { TypingRankRow, TypingSheet } from '@/entities/typing';
+import type { TypingRankRow, TypingSheet, TypingWork } from '@/entities/typing';
 
 import s from './TypingRoom.module.css';
 
@@ -69,25 +66,26 @@ type RankAction =
 /** 비회원 닉네임을 다음에도 채워 두는 곳(이 브라우저에만) */
 const NICKNAME_STORAGE_KEY = 'p0127:typing-guest-nickname';
 
-/** 필사 페이지 — 결과 공유의 링크 */
-const TYPING_PATH = '/typing/little-prince';
-
 /** 결과 공유 그림 주소 — 원문 글자는 싣지 않고 쪽 열쇠만(서버가 원고에서 읽는다) */
 const typingStoryImagePath = (
+  work: TypingWork,
   key: string,
   r: { cpm: number; accuracy: number; durationMs: number },
   /** 이번 기록이 랭킹에 올라 있다 — 서버가 랭킹표를 읽어 1~3위면 순위를 넣는다 */
   joined: boolean
 ) => {
-  const params = new URLSearchParams({
+  // 작품 쿼리(lang=en)를 앞에 — 같은 주소에서 언어별 원고를 고른다
+  const params = new URLSearchParams(work.query);
+  for (const [name, value] of Object.entries({
     k: key,
     cpm: String(r.cpm),
     acc: String(r.accuracy),
     t: String(Math.max(1, Math.round(r.durationMs / 1000))),
-  });
+  }))
+    params.set(name, value);
   // 주소가 바뀌어야 이름을 올리기 전에 받아 둔(순위 없는) 그림을 다시 받는다
   if (joined) params.set('j', '1');
-  return `${TYPING_PATH}/story-image?${params.toString()}`;
+  return `${work.storyImagePath}?${params.toString()}`;
 };
 
 /** 공유 그림을 그리는 동안의 문구 */
@@ -117,18 +115,21 @@ const VISIBLE_PAIRS = 4;
 /** 분당 600타를 상태 줄 막대의 끝으로 본다 */
 const CPM_BAR_MAX = 600;
 
-const MODES: { key: Mode; label: string }[] = [
+const modesOf = (work: TypingWork): { key: Mode; label: string }[] => [
   { key: 'famous', label: '명문장만' },
   { key: 'full', label: '전문 이어 쓰기' },
-  { key: 'chapter', label: '장 고르기' },
+  { key: 'chapter', label: `${work.unit} 고르기` },
 ];
 
 /** 시작 화면 설명 — 옛 타자 프로그램이 처음에 메뉴부터 띄우던 것처럼(HJ 2026-11-26) */
-const MODE_DESCRIPTIONS: Record<Mode, string> = {
-  famous: `명문장 ${FAMOUS_SHEETS.length}개를 짧게 한 대목씩`,
-  full: '1장부터 차례로, 쓰던 곳에서 이어서',
-  chapter: `${LITTLE_PRINCE_TOTAL_CHAPTERS}장 가운데 쓰고 싶은 장을 골라서`,
-};
+const modeDescriptionsOf = (work: TypingWork): Record<Mode, string> => ({
+  famous: `명문장 ${work.famousSheets.length}개를 짧게 한 대목씩`,
+  full: `${work.chapters[0]?.short ?? '처음'}부터 차례로, 쓰던 곳에서 이어서`,
+  chapter:
+    work.unit === '장'
+      ? `${work.chapters.length}장 가운데 쓰고 싶은 장을 골라서`
+      : `장면 ${work.chapters.length}개 가운데 쓰고 싶은 장면을 골라서`,
+});
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const clock = (ms: number) => {
@@ -145,11 +146,14 @@ const perLineFor = (width: number) =>
   width < 360 ? 13 : width < 460 ? 17 : width < 620 ? 22 : 28;
 
 export const TypingRoom = ({
+  work,
   memberId,
   rankOptIn,
   initialDoneKeys,
   speedRanking,
 }: {
+  /** 필사할 작품 — 페이지(서버)가 골라 쪽 목록째 내려 준다. 작품이 바뀌면 key 로 새로 그린다 */
+  work: TypingWork;
   memberId: string | null;
   /** 회원의 순위 참여 여부 — 결과 창에서 "랭킹에 반영되는지"를 바로 알려 준다 */
   rankOptIn: boolean;
@@ -158,6 +162,13 @@ export const TypingRoom = ({
   speedRanking: TypingRankRow[];
 }) => {
   const router = useRouter();
+  const FULL_SHEETS = work.fullSheets;
+  const FAMOUS_SHEETS = work.famousSheets;
+  const MODES = modesOf(work);
+  const MODE_DESCRIPTIONS = modeDescriptionsOf(work);
+  /** "2장" / "장면 2" */
+  const shortOf = (no: number | null) =>
+    no === null ? '' : (work.chapters[no - 1]?.short ?? `${no}`);
   // 처음엔 방식 고르는 시작 화면. 하나를 고르면 바로 친다(HJ 2026-11-26)
   const [started, setStarted] = useState(false);
   const windowRef = useRef<HTMLDivElement>(null);
@@ -200,7 +211,7 @@ export const TypingRoom = ({
   const [doneKeys, setDoneKeys] = useState(() => new Set(initialDoneKeys));
   const [mode, setMode] = useState<Mode>('famous'); // 기본은 짧은 명문장(HJ 2026-11-25);
   const [fullIndex, setFullIndex] = useState(() =>
-    firstUnwrittenIndex(new Set(initialDoneKeys))
+    firstUnwrittenIndex(work, new Set(initialDoneKeys))
   );
   const [famousIndex, setFamousIndex] = useState(0);
 
@@ -378,6 +389,7 @@ export const TypingRoom = ({
       }
       const res = await submitGuestTypingAction({
         token,
+        workId: work.id,
         pageKey: ticket.key,
         nickname: check.nickname,
         typed: result.typed,
@@ -394,7 +406,7 @@ export const TypingRoom = ({
         // 저장 못 해도 다음에 다시 적으면 된다
       }
       setRankAction({ status: 'done' });
-      trackEvent('typing_rank_join', { member: false });
+      trackEvent('typing_rank_join', { work: work.id, member: false });
       router.refresh();
     });
   };
@@ -410,7 +422,7 @@ export const TypingRoom = ({
       }
       setOptIn(true);
       setRankAction({ status: 'done' });
-      trackEvent('typing_rank_join', { member: true });
+      trackEvent('typing_rank_join', { work: work.id, member: true });
       router.refresh();
     });
   };
@@ -447,6 +459,7 @@ export const TypingRoom = ({
     // GA — 친 문장·닉네임은 보내지 않는다(숫자와 방식만)
     const member = Boolean(memberId);
     trackEvent('typing_page_complete', {
+      work: work.id,
       mode,
       chapter: sheet.chapter ?? undefined,
       cpm: finalCpm,
@@ -461,6 +474,7 @@ export const TypingRoom = ({
       );
       if (chapterSheets.at(-1)?.key === sheet.key)
         trackEvent('typing_chapter_complete', {
+          work: work.id,
           chapter: sheet.chapter,
           member,
         });
@@ -474,6 +488,7 @@ export const TypingRoom = ({
     const key = sheet.key;
     startSaving(async () => {
       const saved = await recordTypingPageAction({
+        workId: work.id,
         pageKey: key,
         token: await finished,
         typed: finalValue,
@@ -485,9 +500,17 @@ export const TypingRoom = ({
         // 회원은 이번 쪽으로 그 장의 모든 쪽이 채워진 순간을 장 완료로 센다(다시 쓴 장은 세지 않는다)
         const chapter = sheet.chapter;
         if (chapter !== null && !doneKeys.has(key)) {
-          const after = chapterPagesOf(chapter, new Set(doneKeys).add(key));
+          const after = chapterPagesOf(
+            work,
+            chapter,
+            new Set(doneKeys).add(key)
+          );
           if (after.done === after.total)
-            trackEvent('typing_chapter_complete', { chapter, member: true });
+            trackEvent('typing_chapter_complete', {
+              work: work.id,
+              chapter,
+              member: true,
+            });
         }
         setDoneKeys((prev) => new Set(prev).add(key));
         setResult((r) => (r ? { ...r, save: 'saved' } : r));
@@ -511,7 +534,7 @@ export const TypingRoom = ({
       const key = sheet.key;
       tokenRef.current = {
         key,
-        token: startTypingAction(key)
+        token: startTypingAction(work.id, key)
           .then((r) => (r.ok ? r.token : null))
           .catch(() => null),
       };
@@ -586,13 +609,17 @@ export const TypingRoom = ({
     if (mode === 'famous')
       return goTo('famous', (famousIndex + 1) % FAMOUS_SHEETS.length);
     if (mode === 'full')
-      return goTo('full', firstUnwrittenIndex(doneKeys, fullIndex + 1));
+      return goTo('full', firstUnwrittenIndex(work, doneKeys, fullIndex + 1));
     return goTo('chapter', (fullIndex + 1) % FULL_SHEETS.length);
   };
 
   /** 시작 창에서 방식을 골라 들어갔다 — 시작 창에서 고를 때마다(탭 전환·다음 쪽은 세지 않는다) */
   const trackStart = (startMode: Mode) =>
-    trackEvent('typing_start', { mode: startMode, member: Boolean(memberId) });
+    trackEvent('typing_start', {
+      work: work.id,
+      mode: startMode,
+      member: Boolean(memberId),
+    });
 
   /** 장을 고르면 그 장에서 아직 안 쓴 첫 쪽으로(다 썼으면 첫 쪽) */
   const pickChapter = (no: number) => {
@@ -608,24 +635,20 @@ export const TypingRoom = ({
   // 진행도는 회원만 남으므로 비회원에게는 보이지 않는다(늘 0쪽이라 헷갈린다)
   const sheetChapter =
     memberId && mode === 'full' && sheet.chapter !== null
-      ? chapterPagesOf(sheet.chapter, doneKeys)
+      ? chapterPagesOf(work, sheet.chapter, doneKeys)
       : null;
 
   /** 목록 창에 넣을 장·명문장 줄 */
-  const chapterItems = Array.from(
-    { length: LITTLE_PRINCE_TOTAL_CHAPTERS },
-    (_, i) => i + 1
-  ).map((no) => {
-    const open = OPEN_CHAPTERS.includes(no);
+  const chapterItems = work.chapters.map(({ no, label, open }) => {
     return {
       key: String(no),
-      label: `${no}장`,
+      label,
       disabled: !open,
       // 장마다 다 쓴 쪽 수(HJ 2026-11-26) — 다 쓴 장은 ✓
       note: !open
         ? '준비 중'
         : memberId
-          ? chapterNote(chapterPagesOf(no, doneKeys))
+          ? chapterNote(chapterPagesOf(work, no, doneKeys))
           : undefined,
     };
   });
@@ -640,7 +663,9 @@ export const TypingRoom = ({
     : result
       ? '끝까지 썼어요!'
       : startedAt === null
-        ? '종이를 누르고 타이핑을 시작하면 시간이 재기 시작해요. Enter 없이 띄어쓰기만 맞추면 돼요.'
+        ? work.lang === 'en'
+          ? '영문 입력(한/영 키)으로 바꾸고 타이핑을 시작하면 시간이 재기 시작해요. 대문자·문장부호까지 똑같이 쳐요.'
+          : '종이를 누르고 타이핑을 시작하면 시간이 재기 시작해요. Enter 없이 띄어쓰기만 맞추면 돼요.'
         : '틀린 글자는 빨간 칸으로 보여요. 지우고 다시 쳐도 돼요.';
 
   return (
@@ -648,6 +673,8 @@ export const TypingRoom = ({
       id='typing-room'
       ref={windowRef}
       className={s.window}
+      data-theme={work.theme ?? undefined}
+      data-lang={work.lang}
       data-started={started}
     >
       <div className={s.titlebar}>
@@ -657,7 +684,7 @@ export const TypingRoom = ({
           <rect x='4' y='8' width='8' height='1' fill='#7a5a35' />
           <rect x='4' y='11' width='5' height='1' fill='#7a5a35' />
         </svg>
-        <span className={s.title}>page0127. 온라인 필사 — 어린 왕자</span>
+        <span className={s.title}>page0127. 온라인 필사 — {work.title}</span>
         <span className={`${s.tbBtn} ${s.raised}`} aria-hidden>
           _
         </span>
@@ -679,7 +706,7 @@ export const TypingRoom = ({
                 onClick={() =>
                   goTo(
                     m.key,
-                    m.key === 'famous' ? 0 : firstUnwrittenIndex(doneKeys)
+                    m.key === 'famous' ? 0 : firstUnwrittenIndex(work, doneKeys)
                   )
                 }
               >
@@ -700,7 +727,7 @@ export const TypingRoom = ({
             {/* 장·명문장은 긴 칩 줄 대신 목록 창 단추 하나(HJ 2026-11-26 A안) */}
             {mode === 'chapter' && (
               <RetroListDialog
-                title='장 고르기'
+                title={`${work.unit} 고르기`}
                 value={(sheet.chapter ?? 1) - 1}
                 onPick={(i) => pickChapter(i + 1)}
                 items={chapterItems}
@@ -738,7 +765,7 @@ export const TypingRoom = ({
                       label: m.label,
                       desc:
                         m.key === 'full' && doneKeys.size > 0
-                          ? `${FULL_SHEETS[firstUnwrittenIndex(doneKeys)].title}부터 이어서`
+                          ? `${FULL_SHEETS[firstUnwrittenIndex(work, doneKeys)].title}부터 이어서`
                           : MODE_DESCRIPTIONS[m.key],
                     }))}
                     onConfirm={(i) => {
@@ -746,7 +773,7 @@ export const TypingRoom = ({
                       setStartModeIndex(i);
                       if (key === 'full') {
                         trackStart('full');
-                        goTo('full', firstUnwrittenIndex(doneKeys));
+                        goTo('full', firstUnwrittenIndex(work, doneKeys));
                       } else setStartStep(key);
                     }}
                   />
@@ -772,13 +799,13 @@ export const TypingRoom = ({
                   <RetroListPanel
                     key='chapter'
                     className={s.startPanel}
-                    title='장 고르기'
+                    title={`${work.unit} 고르기`}
                     confirmLabel='시작'
                     cancelLabel='이전'
                     autoFocus
                     initial={
-                      (FULL_SHEETS[firstUnwrittenIndex(doneKeys)].chapter ??
-                        1) - 1
+                      (FULL_SHEETS[firstUnwrittenIndex(work, doneKeys)]
+                        .chapter ?? 1) - 1
                     }
                     items={chapterItems}
                     onCancel={() => setStartStep('mode')}
@@ -799,7 +826,7 @@ export const TypingRoom = ({
                   onClick={() => inputRef.current?.focus()}
                 >
                   <div className={s.head}>
-                    어린 왕자
+                    {work.title}
                     <b>{sheet.title}</b>
                   </div>
                   <div className={s.lines} aria-hidden>
@@ -857,6 +884,7 @@ export const TypingRoom = ({
                     className={s.input}
                     value={value}
                     aria-label={`${sheet.title}. 다음 문장을 똑같이 입력하세요: ${sheet.text}`}
+                    lang={work.lang}
                     autoComplete='off'
                     autoCorrect='off'
                     autoCapitalize='off'
@@ -887,25 +915,29 @@ export const TypingRoom = ({
           <div className={s.side}>
             <div className={s.badge}>목표 300타</div>
             <div className={`${s.art} ${s.raised}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- 150px 도트 그림, 픽셀 그대로 키워야 해서 최적화를 거치지 않는다 */}
-              <img
-                src={`/typing/kid-${face}.webp`}
-                alt=''
-                width={150}
-                height={150}
-              />
+              {work.art?.faces ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 150px 도트 그림, 픽셀 그대로 키워야 해서 최적화를 거치지 않는다
+                <img
+                  src={`${work.art.faces}${face}.webp`}
+                  alt=''
+                  width={150}
+                  height={150}
+                />
+              ) : (
+                <PixelCandle className={s.candle} />
+              )}
             </div>
             <div className={`${s.clock} ${s.raised}`}>
               <div className={s.clockLabel}>긴 글 필사</div>
               <div className={s.lcd} aria-label={`걸린 시간 ${clock(elapsed)}`}>
                 {clock(elapsed)}
               </div>
-              <div className={s.work}>어린 왕자</div>
+              <div className={s.work}>{work.title}</div>
               <div className={s.counter}>{sheet.counter}</div>
               {sheetChapter && (
                 <div className={s.chapterDone}>
                   {sheetChapter.done === sheetChapter.total ? '✓ ' : ''}
-                  {sheet.chapter}장 다 쓴 쪽 {sheetChapter.done}/
+                  {shortOf(sheet.chapter)} 다 쓴 쪽 {sheetChapter.done}/
                   {sheetChapter.total}
                 </div>
               )}
@@ -988,7 +1020,7 @@ export const TypingRoom = ({
                     {sheetChapter &&
                       sheetChapter.done === sheetChapter.total && (
                         <span className={s.chapterClear}>
-                          {sheet.chapter}장을 다 썼어요! 🎉
+                          {shortOf(sheet.chapter)} 다 썼어요! 🎉
                         </span>
                       )}
                   </strong>
@@ -999,13 +1031,17 @@ export const TypingRoom = ({
                   <span>필사시간</span>: {minutesSeconds(result.durationMs)}
                 </div>
                 <div className={s.reportFace}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 도트 그림 */}
-                  <img
-                    src='/typing/kid-happy.webp'
-                    alt=''
-                    width={150}
-                    height={150}
-                  />
+                  {work.art?.faces ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- 도트 그림
+                    <img
+                      src={`${work.art.faces}happy.webp`}
+                      alt=''
+                      width={150}
+                      height={150}
+                    />
+                  ) : (
+                    <PixelCandle className={s.candle} />
+                  )}
                 </div>
               </div>
               <div className={s.saveNote} role='status'>
@@ -1069,8 +1105,9 @@ export const TypingRoom = ({
                 {result.cpm >= 1 && result.cpm <= MAX_CPM && (
                   <ShareSheetButton
                     location='typing_result'
-                    path={TYPING_PATH}
+                    path={work.sharePath}
                     imagePath={typingStoryImagePath(
+                      work,
                       sheet.key,
                       result,
                       !result.assisted &&
@@ -1078,8 +1115,8 @@ export const TypingRoom = ({
                           (result.save === 'guest' &&
                             rankAction.status === 'done'))
                     )}
-                    fileName={`page0127-typing-${sheet.key.replace(':', '-')}.png`}
-                    title='『어린 왕자』 온라인 필사'
+                    fileName={`page0127-typing-${work.id === 'little-prince' ? '' : `${work.id}-`}${sheet.key.replace(':', '-')}.png`}
+                    title={`『${work.title}』 온라인 필사`}
                     sheetTitle='필사 결과 공유하기'
                     loadingMessages={TYPING_LOADING}
                     description='이미지는 스토리에, 링크는 친구가 같이 필사해 보기 좋아요.'

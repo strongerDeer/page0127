@@ -2,20 +2,24 @@ import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 
 import { computeProgress } from '@/entities/typing';
 
+import type { TypingWork } from '@/entities/typing';
+
 /**
  * 내 필사 진행도 — 전체 몇 %, 27장 중 몇 장(로그인한 계정만 기록, HJ 2026-11-25).
  * 전체 %는 번역 전 장의 분량을 원문 길이로 어림해서 낸다(장이 추가될수록 정확해진다).
  */
 export const TypingProgressCard = ({
+  work,
   doneKeys,
   memberId,
   loginHref,
 }: {
+  work: TypingWork;
   doneKeys: string[];
   memberId: string | null;
   loginHref: string;
 }) => {
-  const progress = computeProgress(new Set(doneKeys));
+  const progress = computeProgress(work, new Set(doneKeys));
 
   return (
     <section className='flex flex-col gap-4 rounded-2xl border border-line-soft bg-card p-5 sm:p-6'>
@@ -29,8 +33,10 @@ export const TypingProgressCard = ({
               <span className='text-xl'>%</span>
             </span>
             <span className='pb-1 text-sm text-text-subtle'>
-              27장 중 {progress.doneChapters}장 완료 · 지금까지{' '}
-              {progress.doneChars.toLocaleString()}자를 따라 썼어요
+              {work.unit === '장'
+                ? `${work.chapters.length}장 중 ${progress.doneChapters}장 완료`
+                : `장면 ${work.chapters.length}개 중 ${progress.doneChapters}개 완료`}{' '}
+              · 지금까지 {progress.doneChars.toLocaleString()}자를 따라 썼어요
             </span>
           </div>
           <div
@@ -39,7 +45,7 @@ export const TypingProgressCard = ({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress.percent}
-            aria-label='『어린 왕자』 전체 필사'
+            aria-label={`『${work.title}』 전체 필사`}
           >
             <div
               className='h-full rounded-full bg-primary'
@@ -63,14 +69,17 @@ export const TypingProgressCard = ({
         </div>
       )}
 
-      <ol className='grid grid-cols-9 gap-1.5' aria-label='장별 진행'>
+      <ol
+        className={`grid gap-1.5 ${work.chapters.length > 9 ? 'grid-cols-9' : 'grid-cols-4'}`}
+        aria-label={`${work.unit}별 진행`}
+      >
         {progress.chapters.map((state, i) => (
           <li
             key={i}
             title={
               progress.chapterPages[i].total
-                ? `${i + 1}장 ${progress.chapterPages[i].done}/${progress.chapterPages[i].total}쪽`
-                : `${i + 1}장`
+                ? `${work.chapters[i].label} ${progress.chapterPages[i].done}/${progress.chapterPages[i].total}쪽`
+                : work.chapters[i].label
             }
             className={`rounded-md py-1 text-center text-xs tabular-nums ${
               state === 'full'
@@ -90,7 +99,7 @@ export const TypingProgressCard = ({
               </span>
             )}
             <span className='sr-only'>
-              장{' '}
+              {work.unit}{' '}
               {state === 'full'
                 ? '다 씀'
                 : state === 'half'
@@ -103,7 +112,7 @@ export const TypingProgressCard = ({
         ))}
       </ol>
       <p className='text-xs text-text-subtle'>
-        진한 칸은 다 쓴 장, 연한 칸은 쓰는 중인 장이에요.
+        진한 칸은 다 쓴 {work.unit}, 연한 칸은 쓰는 중인 {work.unit}이에요.
         {memberId && ' 숫자는 다 쓴 쪽 / 전체 쪽이에요.'}
       </p>
     </section>

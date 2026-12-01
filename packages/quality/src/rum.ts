@@ -91,8 +91,8 @@ const CHILD_ROUTES: Record<string, Set<string>> = {
   books: new Set(["add", "all", "info"]),
   dashboard: new Set(["taste-analysis"]),
   library: new Set(["manage"]),
-  // 작품 이름(little-prince)은 몇 개 안 되고 사람마다 다르지 않아 그대로 둔다
-  typing: new Set(["little-prince"]),
+  // 작품 이름(little-prince·christmas-carol)은 몇 개 안 되고 사람마다 다르지 않아 그대로 둔다
+  typing: new Set(["little-prince", "christmas-carol"]),
 };
 
 /** 부모 세그먼트 → 그 아래 동적 세그먼트에 붙일 이름. 없으면 '[id]'. */

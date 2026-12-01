@@ -92,6 +92,13 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
       priority: 0.6,
     },
     {
+      // 『크리스마스 캐럴』 1장 온라인 필사 — 영어 원문(한국어 번역은 같은 주소 ?lang=ko 로 열 예정)
+      url: `${siteUrl}/typing/christmas-carol`,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    },
+    {
       url: `${siteUrl}/updates`,
       lastModified,
       changeFrequency: 'monthly',

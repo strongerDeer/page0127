@@ -70,7 +70,25 @@ export type TypingUsage = {
   guestWriters: number;
   /** 지금 순위 참여를 켠 회원(기간과 무관한 누적) */
   rankOptIn: number;
+  /** 작품별(어린 왕자·크리스마스 캐럴, 2026-12-01) — 기간 안에 기록이 있는 작품만 */
+  byWork: TypingWorkUsage[];
 };
+
+export type TypingWorkUsage = {
+  work: string;
+  label: string;
+  newPages: number;
+  writers: number;
+  guestScores: number;
+};
+
+/** DB work 값 → 어드민에 보일 이름. 모르는 값은 그대로 */
+const WORK_LABELS: Record<string, string> = {
+  'little-prince': '어린 왕자',
+  'christmas-carol-en': '크리스마스 캐럴 · 영어',
+  'christmas-carol-ko': '크리스마스 캐럴 · 한글',
+};
+const WORK_ORDER = Object.keys(WORK_LABELS);
 
 const distinct = <T>(items: T[]) => new Set(items).size;
 
@@ -86,12 +104,36 @@ export const summarizeSentence = (
   ),
 });
 
+const summarizeByWork = (
+  pages: { user_id: string; work?: string }[],
+  guests: { guest_id: string; work?: string }[]
+): TypingWorkUsage[] => {
+  const works = new Set(
+    [...pages, ...guests].map((r) => r.work).filter((w): w is string => !!w)
+  );
+  const rank = (w: string) =>
+    WORK_ORDER.includes(w) ? WORK_ORDER.indexOf(w) : WORK_ORDER.length;
+  return [...works]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((work) => {
+      const mine = pages.filter((p) => p.work === work);
+      return {
+        work,
+        label: WORK_LABELS[work] ?? work,
+        newPages: mine.length,
+        writers: distinct(mine.map((p) => p.user_id)),
+        guestScores: guests.filter((g) => g.work === work).length,
+      };
+    });
+};
+
 export const summarizeTyping = (
-  pages: { user_id: string; dateKey: string }[],
-  guests: { guest_id: string }[],
+  pages: { user_id: string; dateKey: string; work?: string }[],
+  guests: { guest_id: string; work?: string }[],
   rankOptIn: number,
   range: DateRange
 ): TypingUsage => ({
+  byWork: summarizeByWork(pages, guests),
   newPages: pages.length,
   writers: distinct(pages.map((p) => p.user_id)),
   daily: bucketByDay(

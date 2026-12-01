@@ -27,6 +27,9 @@ describe('normalizeRoute', () => {
     expect(normalizeRoute('/typing/little-prince')).toBe(
       '/typing/little-prince'
     );
+    expect(normalizeRoute('/typing/christmas-carol')).toBe(
+      '/typing/christmas-carol'
+    );
     expect(normalizeRoute('/blog/korea-reading-stats-2025')).toBe(
       '/blog/[slug]'
     );

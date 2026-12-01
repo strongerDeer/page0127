@@ -14,7 +14,8 @@ export const PAGE_LABELS: Readonly<Record<string, string>> = {
   detail: '내 서재 책 상세',
   bookinfo: '공개 책 정보',
   sentence: '오늘의 문장',
-  typing: '온라인 필사',
+  typing: '어린 왕자 필사',
+  'typing-carol': '크리스마스 캐럴 필사',
 };
 
 /** 키의 한글 이름. 표에 없는 키(예전 기록의 about 등)는 키를 그대로 돌려준다. */

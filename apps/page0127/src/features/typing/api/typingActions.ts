@@ -8,15 +8,11 @@ import {
   isDemoUser,
 } from '@/shared/lib/demo/demoAccount';
 
-import {
-  FAMOUS_SHEETS,
-  FULL_SHEETS,
-  LITTLE_PRINCE_WORK,
-} from '@/entities/typing';
+import { findTypingSheet } from '@/entities/typing/content/works';
 
 import { deviceFromHeaders } from '../lib/device';
 import { checkTypingRecord } from '../lib/recordCheck';
-import { currentTyper, readWindowMs } from './typingTicket';
+import { currentTyper, readWindowMs, ticketKey } from './typingTicket';
 
 /**
  * 온라인 필사 기록 (Server Actions)
@@ -30,14 +26,12 @@ import { currentTyper, readWindowMs } from './typingTicket';
  */
 export type TypingActionResult = { ok: true } | { ok: false; message: string };
 
-const SHEETS = new Map(
-  [...FULL_SHEETS, ...FAMOUS_SHEETS].map((sheet) => [sheet.key, sheet])
-);
-
 const toInt = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : NaN;
 
 export const recordTypingPageAction = async (input: {
+  /** 작품 id — 'little-prince' | 'christmas-carol-en' … (본문에 있는 작품만 받는다) */
+  workId: string;
   pageKey: string;
   /** 끝 토큰(startTypingAction → finishTypingAction). 없으면 진행도만 남고 타수는 0 */
   token: string | null;
@@ -48,9 +42,9 @@ export const recordTypingPageAction = async (input: {
   /** 자동 입력 흔적이 있었는가 */
   assisted: boolean;
 }): Promise<TypingActionResult> => {
-  const sheet = SHEETS.get(String(input.pageKey));
+  const found = findTypingSheet(input.workId, input.pageKey);
   const durationMs = toInt(input.durationMs);
-  if (!sheet || !(durationMs >= 1000 && durationMs <= 3_600_000))
+  if (!found || !(durationMs >= 1000 && durationMs <= 3_600_000))
     return { ok: false, message: '기록을 저장하지 못했어요.' };
 
   const typer = await currentTyper(false);
@@ -59,17 +53,23 @@ export const recordTypingPageAction = async (input: {
     return { ok: false, message: '로그인하면 기록이 남아요.' };
   if (isDemoUser(user)) return { ok: false, message: DEMO_READ_ONLY_MESSAGE };
 
+  const { work, sheet } = found;
   // 타수·정확도는 서버가 다시 정한다(HJ 2026-11-26 B안) — 시간 기록이 없거나 자동 입력이면 타수 0(진행도만)
   const check = checkTypingRecord({
     text: sheet.text,
     typed: input.typed,
     clientCpm: input.cpm,
-    serverWindowMs: readWindowMs(input.token, typer.owner, sheet.key),
+    serverWindowMs: readWindowMs(
+      input.token,
+      typer.owner,
+      ticketKey(work.id, sheet.key)
+    ),
     assisted: input.assisted === true,
   });
   if (!check.ok) return { ok: false, message: '기록을 저장하지 못했어요.' };
   if (check.clipped || !check.rankable)
     console.warn('필사 기록 타수 조정:', {
+      work: work.id,
       page: sheet.key,
       clipped: check.clipped,
       assisted: input.assisted === true,
@@ -79,7 +79,7 @@ export const recordTypingPageAction = async (input: {
   const supabase = await createClient();
   const h = await headers();
   const { error } = await supabase.rpc('record_typing_page', {
-    p_work: LITTLE_PRINCE_WORK,
+    p_work: work.id,
     p_page_key: sheet.key,
     p_chars: sheet.text.length,
     p_cpm: check.cpm,
