@@ -130,7 +130,8 @@ export const badgeUnit = (id: BadgeId) =>
         ? '개'
         : '권';
 
-const BRICK_PAGES = 500;
+/** 벽돌책 완독 기준 — 이 쪽수 이상 (2026-12-01 HJ: 500 초과 → 600 이상. 민음사 『페스트』 508쪽이 받던 문제) */
+const BRICK_PAGES = 600;
 const THIN_PAGES = 150;
 const AUTHOR_FAN_COUNT = 3;
 const CRITIC_COUNT = 10;
@@ -428,9 +429,9 @@ export const computeBadges = ({
         id: 'brick',
         kind: 'story',
         name: '벽돌책 완독',
-        description: `${BRICK_PAGES}쪽 넘는 책 완독`,
+        description: `${BRICK_PAGES}쪽 이상 책 완독`,
       },
-      first((book) => (book.page_count ?? 0) > BRICK_PAGES)
+      first((book) => (book.page_count ?? 0) >= BRICK_PAGES)
     ),
     badge(
       {
