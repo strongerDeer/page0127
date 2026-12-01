@@ -38,6 +38,11 @@ type GaInsightsViewProps = {
   comparableSummary: ReportTable | null;
   /** 운영 기록 — 일별 차트에 세로선으로 찍는다 */
   events?: AdminEvent[];
+  /**
+   * '어디서 오나?'에 함께 둘 가입자 출처 칸(DB). 방문(GA)과 가입(DB)은 출처가 달라
+   * 데이터는 페이지가 따로 받아 Suspense 로 흘려 넣는다 — 이 컴포넌트는 자리만 준다
+   */
+  signupSlot?: ReactNode;
 };
 
 /** 증감 표기 — 비율 지표는 %p(포인트), 개수는 % */
@@ -81,6 +86,7 @@ export const GaInsightsView = ({
   previousSummary,
   comparableSummary,
   events = [],
+  signupSlot,
 }: GaInsightsViewProps) => {
   // 추이·증감 해석은 "사람 추정(한국)" 선으로 한다 — 전체 선은 봇이 하루 수십 명씩 끼어 출렁인다
   const allDaily = fillDaily(reports.daily, range);
@@ -105,7 +111,7 @@ export const GaInsightsView = ({
 
   const tiles = [
     {
-      label: '사람 추정 사용자',
+      label: '사람 방문자(GA)',
       value: formatMetric(humanUsers, 'int'),
       hint: '한국에서 온 방문 · 해외·데이터센터 봇 제외',
     },
@@ -121,7 +127,7 @@ export const GaInsightsView = ({
     {
       label: '페이지뷰',
       value: formatMetric(human[2] ?? 0, 'int'),
-      hint: `사람 추정 기준 · 전체 ${formatMetric(summary[2] ?? 0, 'int')}`,
+      hint: `사람 방문자 기준 · 전체 ${formatMetric(summary[2] ?? 0, 'int')}`,
     },
     {
       label: '검색으로',
@@ -187,22 +193,26 @@ export const GaInsightsView = ({
         />
       </Section>
 
-      <Section title='어디서 오나?'>
-        <DonutShare
-          title='들어온 길 (채널)'
-          caption='세션 기준. GA 가 방문마다 어떤 길로 왔는지 자동으로 분류한 것 — 이름에 마우스를 올리면 풀이가 보여요'
-          items={reports.channel.rows.map((r) => ({
-            key: r.raw[0],
-            label: r.labels[0],
-            hint: CHANNELS[r.raw[0]]?.desc,
-            value: r.values[0],
-          }))}
-          centerLabel='세션'
-        />
-        <ReportTableCard
-          def={defOf('sourceMedium')}
-          table={reports.sourceMedium}
-        />
+      {/* 방문(GA 채널)과 가입(DB 첫 방문 출처)을 한 질문 아래 — 예전엔 두 섹션이 떨어져 있었다 */}
+      <Section title='어디서 오나?' cols={1}>
+        {signupSlot}
+        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+          <DonutShare
+            title='들어온 길 (채널)'
+            caption='세션 기준. GA 가 방문마다 어떤 길로 왔는지 자동으로 분류한 것 — 이름에 마우스를 올리면 풀이가 보여요'
+            items={reports.channel.rows.map((r) => ({
+              key: r.raw[0],
+              label: r.labels[0],
+              hint: CHANNELS[r.raw[0]]?.desc,
+              value: r.values[0],
+            }))}
+            centerLabel='세션'
+          />
+          <ReportTableCard
+            def={defOf('sourceMedium')}
+            table={reports.sourceMedium}
+          />
+        </div>
       </Section>
 
       <Section title='공유가 사람을 데려오나?' cols={1}>
@@ -218,76 +228,93 @@ export const GaInsightsView = ({
         />
       </Section>
 
-      <Section title='홈 화면 앱으로 쓰나?' cols={1}>
-        <AppUsageTiles table={reports.appUsage} />
-      </Section>
+      {/*
+        매일 보는 질문(사람이 늘었나·어디서 오나·공유)만 펼쳐 두고, 가끔 보는 것은 '더 보기'로 접는다(HJ 12/1 종합판).
+        <details> 는 JS 없이 열리고 닫혀 서버 컴포넌트 그대로 쓸 수 있다
+      */}
+      <details className='group rounded-lg border border-line'>
+        <summary className='cursor-pointer select-none p-3 text-sm font-medium'>
+          더 보기 — 홈 화면 앱 · 접속 위치 · 많이 본 페이지·이탈률 · 기기·요일 ·
+          세부 표
+        </summary>
+        <div className='space-y-6 border-t border-line p-3'>
+          <Section title='홈 화면 앱으로 쓰나?' cols={1}>
+            <AppUsageTiles table={reports.appUsage} />
+          </Section>
 
-      <Section title='어디서 접속하나?'>
-        <ShareBars
-          title='국가'
-          caption='IP 주소로 추정한 위치'
-          items={toBars(reports.country)}
-        />
-        <ShareBars
-          title='도시'
-          caption='데이터센터 표시는 사람이 아니라 서버(봇·측정 도구)일 가능성이 큰 곳'
-          items={reports.city.rows.map((r) => ({
-            key: r.raw.join('|'),
-            label: r.labels.join(' · '),
-            value: r.values[0],
-            badge: isDatacenterCity(r.raw[0]) ? '데이터센터 추정' : undefined,
-          }))}
-        />
-      </Section>
+          <Section title='어디서 접속하나?'>
+            <ShareBars
+              title='국가'
+              caption='IP 주소로 추정한 위치'
+              items={toBars(reports.country)}
+            />
+            <ShareBars
+              title='도시'
+              caption='데이터센터 표시는 사람이 아니라 서버(봇·측정 도구)일 가능성이 큰 곳'
+              items={reports.city.rows.map((r) => ({
+                key: r.raw.join('|'),
+                label: r.labels.join(' · '),
+                value: r.values[0],
+                badge: isDatacenterCity(r.raw[0])
+                  ? '데이터센터 추정'
+                  : undefined,
+              }))}
+            />
+          </Section>
 
-      <Section title='어디서 머물고, 어디서 떠나나?'>
-        <ShareBars
-          title='많이 본 페이지'
-          caption='페이지뷰 기준'
-          items={toBars(reports.pages)}
-        />
-        <ShareBars
-          title='첫 페이지별 이탈률'
-          caption='그 페이지로 들어와 아무것도 안 하고 떠난 비율. 막대가 길수록 손볼 곳'
-          items={reports.landingBounce.rows.map((r) => ({
-            key: r.raw[0],
-            label: r.labels[0],
-            value: r.values[1],
-            display: `${formatMetric(r.values[1], 'percent')} · ${r.values[0]}세션`,
-            // 4세션 중 4명이 떠나도 100% 다 — 해석 규칙과 같은 10세션 기준으로 경고한다
-            badge: r.values[0] < 10 ? '표본 적음' : undefined,
-          }))}
-        />
-      </Section>
+          <Section title='어디서 머물고, 어디서 떠나나?'>
+            <ShareBars
+              title='많이 본 페이지'
+              caption='페이지뷰 기준'
+              items={toBars(reports.pages)}
+            />
+            <ShareBars
+              title='첫 페이지별 이탈률'
+              caption='그 페이지로 들어와 아무것도 안 하고 떠난 비율. 막대가 길수록 손볼 곳'
+              items={reports.landingBounce.rows.map((r) => ({
+                key: r.raw[0],
+                label: r.labels[0],
+                value: r.values[1],
+                display: `${formatMetric(r.values[1], 'percent')} · ${r.values[0]}세션`,
+                // 4세션 중 4명이 떠나도 100% 다 — 해석 규칙과 같은 10세션 기준으로 경고한다
+                badge: r.values[0] < 10 ? '표본 적음' : undefined,
+              }))}
+            />
+          </Section>
 
-      <Section title='어떤 환경에서 보나?'>
-        <DonutShare
-          title='기기'
-          items={toBars(reports.device)}
-          centerLabel='세션'
-        />
-        <ShareBars
-          title='요일'
-          caption='사람 추정 기준 하루 평균. 기간에 요일마다 든 날 수가 달라 합계 대신 평균으로 견줍니다(오늘은 집계 중이라 뺌)'
-          items={weekdays.map((w) => ({
-            key: String(w.day),
-            label: w.label,
-            value: w.avg,
-            display: `평균 ${w.avg.toFixed(1)}명 · ${w.count}일`,
-          }))}
-          emptyText='끝난 날이 없어 아직 요일 평균을 낼 수 없어요'
-          highlightMax
-        />
-      </Section>
+          <Section title='어떤 환경에서 보나?'>
+            <DonutShare
+              title='기기'
+              items={toBars(reports.device)}
+              centerLabel='세션'
+            />
+            <ShareBars
+              title='요일'
+              caption='사람 추정 기준 하루 평균. 기간에 요일마다 든 날 수가 달라 합계 대신 평균으로 견줍니다(오늘은 집계 중이라 뺌)'
+              items={weekdays.map((w) => ({
+                key: String(w.day),
+                label: w.label,
+                value: w.avg,
+                display: `평균 ${w.avg.toFixed(1)}명 · ${w.count}일`,
+              }))}
+              emptyText='끝난 날이 없어 아직 요일 평균을 낼 수 없어요'
+              highlightMax
+            />
+          </Section>
 
-      {/* 세부 표 — 접어 두면 열어 보지 않게 돼서 다른 질문들처럼 늘 펼쳐 둔다 (2026-10-31) */}
-      <Section title='세부 표 — 브라우저 · OS · 해상도 · 성별 · 연령'>
-        {(['browser', 'os', 'resolution', 'gender', 'age'] as const).map(
-          (key) => (
-            <ReportTableCard key={key} def={defOf(key)} table={reports[key]} />
-          )
-        )}
-      </Section>
+          <Section title='세부 표 — 브라우저 · OS · 해상도 · 성별 · 연령'>
+            {(['browser', 'os', 'resolution', 'gender', 'age'] as const).map(
+              (key) => (
+                <ReportTableCard
+                  key={key}
+                  def={defOf(key)}
+                  table={reports[key]}
+                />
+              )
+            )}
+          </Section>
+        </div>
+      </details>
     </>
   );
 };

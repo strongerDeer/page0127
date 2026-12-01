@@ -9,6 +9,7 @@ import {
   kstToday,
   parseDateRange,
   type RangeSearchParams,
+  shortDate,
   toRangeQuery,
 } from '@/shared/lib/admin/dateRange';
 
@@ -19,14 +20,13 @@ import {
   budgetBasisCents,
   computeBudgetUsage,
 } from '@/features/admin-costs/lib/cost';
-import {
-  getAdminEvents,
-  getRecentAdminEvents,
-} from '@/features/admin-events/api/getAdminEvents';
-import { AdminEventsPanel } from '@/features/admin-events/ui/AdminEventsPanel';
+import { getAdminEvents } from '@/features/admin-events/api/getAdminEvents';
 import { getFeatureUsage } from '@/features/admin-overview/api/getFeatureUsage';
 import { getFunnel } from '@/features/admin-overview/api/getFunnel';
-import { getOverview } from '@/features/admin-overview/api/getOverview';
+import {
+  type AdminOverview,
+  getOverview,
+} from '@/features/admin-overview/api/getOverview';
 import { getRetention } from '@/features/admin-overview/api/getRetention';
 import { getTrends } from '@/features/admin-overview/api/getTrends';
 import { buildAttention } from '@/features/admin-overview/lib/attention';
@@ -44,8 +44,10 @@ import { RetentionPanel } from '@/features/admin-overview/ui/RetentionPanel';
 import { TrendBars } from '@/features/admin-overview/ui/TrendBars';
 import { getLatestRegressionCount } from '@/features/admin-quality/api/getLatestRegressionCount';
 
+import { glanceRanges } from '@/widgets/admin/model/weekGlance';
 import { PartialDayNotice } from '@/widgets/admin/ui/PartialDayNotice';
 import { PeriodPicker } from '@/widgets/admin/ui/PeriodPicker';
+import { WeekGlance } from '@/widgets/admin/ui/WeekGlance';
 
 // 지표는 매번 새로 읽는다. 어드민은 방금 일어난 일을 보러 오는 화면이라
 // 캐시된 숫자를 보여주면 "왜 안 늘지"로 시간을 쓴다.
@@ -55,64 +57,67 @@ export const dynamic = 'force-dynamic';
  * 여러 feature(신고·품질·AI 비용)를 한 화면에 모으는 일은 page(app 계층)가 한다.
  * FSD 에서 feature 끼리는 서로 import 하지 않는다 — 조합은 위 계층의 몫이다.
  */
-const OverviewSection = async () => {
-  const [overview, regressions, cost, actualCost] = await Promise.all([
-    getOverview(),
-    getLatestRegressionCount(),
-    // AI 비용 조회가 실패해도 홈 전체가 죽지 않게 null 로 물러난다
+/**
+ * AI 예산 사용률(%) — '오늘 볼 것'과 '이번 주 한눈에'가 같은 값을 쓴다.
+ * 예산 경고는 AI 비용 화면과 같은 기준 — 실제 청구(로컬·테스트 포함)와 앱 기록 중 큰 쪽.
+ * 실패하면 null(홈 전체가 죽지 않게).
+ */
+const loadAiBudgetPercent = async (): Promise<number | null> => {
+  const [cost, actualCost] = await Promise.all([
     getCostSummary().catch((e: unknown) => {
       console.error('[admin] 홈 AI 비용 조회 실패:', e);
       return null;
     }),
-    // 예산 경고는 AI 비용 화면과 같은 기준 — 실제 청구(로컬·테스트 포함)와 앱 기록 중 큰 쪽
     getAiCosts(),
   ]);
-
-  const attention = buildAttention({
-    pendingReports: overview.pendingReports,
-    qualityRegressions: regressions,
-    aiBudgetPercent: cost
-      ? computeBudgetUsage(
-          budgetBasisCents(
-            cost.monthTotalCents,
-            actualCost.ok ? actualCost.costs.totalCents : null
-          ),
-          { usdToKrw: USD_TO_KRW, budgetKrw: MONTHLY_BUDGET_KRW }
-        ).percent
-      : null,
-  });
-
-  return (
-    <div className='space-y-8'>
-      <AttentionList items={attention} />
-      <OverviewCards overview={overview} />
-    </div>
-  );
+  if (!cost) return null;
+  return computeBudgetUsage(
+    budgetBasisCents(
+      cost.monthTotalCents,
+      actualCost.ok ? actualCost.costs.totalCents : null
+    ),
+    { usdToKrw: USD_TO_KRW, budgetKrw: MONTHLY_BUDGET_KRW }
+  ).percent;
 };
 
-type RangeProps = { range: DateRange };
+type SharedProps = {
+  overview: Promise<AdminOverview>;
+  aiBudgetPercent: Promise<number | null>;
+};
 
-const NotesSection = async ({
-  range,
-  today,
-}: RangeProps & { today: string }) => {
-  const [events, recent] = await Promise.all([
-    getAdminEvents(range),
-    getRecentAdminEvents(),
+const AttentionSection = async ({ overview, aiBudgetPercent }: SharedProps) => {
+  const [o, regressions, aiPercent] = await Promise.all([
+    overview,
+    getLatestRegressionCount(),
+    aiBudgetPercent,
   ]);
   return (
-    <AdminEventsPanel
-      events={events}
-      recent={recent}
-      from={range.from}
-      to={range.to}
-      today={today}
+    <AttentionList
+      items={buildAttention({
+        pendingReports: o.pendingReports,
+        qualityRegressions: regressions,
+        aiBudgetPercent: aiPercent,
+      })}
     />
   );
 };
 
+const OverviewSection = async ({ overview }: Pick<SharedProps, 'overview'>) => (
+  <OverviewCards overview={await overview} />
+);
+
+type RangeProps = { range: DateRange };
+
 const TrendSection = async ({ range }: RangeProps) => {
-  const trends = await getTrends(range);
+  // 운영 기록은 세로선으로만 — 입력·목록은 유입분석에 한 곳만 둔다(같은 칸이 두 화면에 있으면 헷갈린다)
+  const [trends, notes] = await Promise.all([
+    getTrends(range),
+    getAdminEvents(range),
+  ]);
+  const markers = (notes ?? []).map((e) => ({
+    label: shortDate(e.date),
+    title: e.title,
+  }));
   if (!trends) {
     // null = 조회 실패. "그 기간 동안 0건"으로 보이면 안 된다
     return (
@@ -134,7 +139,7 @@ const TrendSection = async ({ range }: RangeProps) => {
     return ` · 앞 기간 ${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)}%`;
   };
   return (
-    <section>
+    <section id='trend' className='scroll-mt-4'>
       <h2 className='mb-3 text-sm font-medium'>
         추이{' '}
         <span className='font-normal text-text-subtle'>
@@ -149,18 +154,21 @@ const TrendSection = async ({ range }: RangeProps) => {
       <div className='grid gap-3 lg:grid-cols-3'>
         <TrendBars
           title='DAU (로그인 회원)'
+          markers={markers}
           unit='명'
           points={trends.visitors}
           summary={`하루 평균 ${avgVisitors.toFixed(1)}명${vs('visitors')} · 운영자 제외`}
         />
         <TrendBars
           title='가입'
+          markers={markers}
           unit='명'
           points={trends.signups}
           summary={`합계 ${sumPoints(trends.signups)}명${vs('signups')} · 운영자 제외`}
         />
         <TrendBars
           title='책 등록'
+          markers={markers}
           unit='권'
           points={trends.books}
           summary={`합계 ${sumPoints(trends.books)}권${vs('books')} · 운영자 제외`}
@@ -221,7 +229,11 @@ const FunnelSection = async ({ range }: RangeProps) => {
       </p>
     );
   }
-  return <FunnelPanel funnel={funnel} periodLabel={range.label} />;
+  return (
+    <div id='funnel' className='scroll-mt-4'>
+      <FunnelPanel funnel={funnel} periodLabel={range.label} />
+    </div>
+  );
 };
 
 type SkeletonProps = { height: string };
@@ -248,14 +260,38 @@ export default async function AdminHomePage({
   // 기간을 바꾸면 이전 기간 숫자가 남아 있지 않게 스켈레톤부터 다시 보인다
   const rangeKey = toRangeQuery(range);
 
+  // 같은 조회를 두 칸이 쓰면 Promise 를 한 번 만들어 나눠 준다(요청 안 중복 호출 방지)
+  const overview = getOverview();
+  const aiBudgetPercent = loadAiBudgetPercent();
+  // 처리 안 된 거부가 로그를 어지럽히지 않게 — 실제 처리는 각 칸의 ErrorBoundary 가 한다
+  overview.catch(() => {});
+  aiBudgetPercent.catch(() => {});
+
   // 구역마다 따로 실패한다 — 추이 조회가 죽어도 "오늘 볼 것"은 보여야 한다.
-  // 다른 화면으로의 이동은 왼쪽 메뉴가 맡아서, 홈에 바로가기 카드를 따로 두지 않는다.
-  // 위 "어제·누적"은 매일 아침 보는 고정 숫자라 기간 선택과 무관하고, 기간은 아래 구역만 바꾼다.
+  // 위쪽(오늘 볼 것 → 이번 주 한눈에 → 어제·누적)은 매일 아침 보는 고정 숫자라 기간 선택과 무관하고,
+  // 기간은 아래 구역만 바꾼다. 순서는 "괜찮은가? → 무엇이 달라졌나 → 왜" 로 내려간다.
   return (
     <div className='space-y-8'>
       <ErrorBoundary fallback={<FailNotice />}>
+        <Suspense fallback={<Skeleton height='h-16' />}>
+          <AttentionSection
+            overview={overview}
+            aiBudgetPercent={aiBudgetPercent}
+          />
+        </Suspense>
+      </ErrorBoundary>
+
+      {/* 칸마다 Suspense·ErrorBoundary 를 따로 둔다 — 안쪽에서 처리 */}
+      <WeekGlance
+        ranges={glanceRanges(now)}
+        now={now}
+        overview={overview}
+        aiBudgetPercent={aiBudgetPercent}
+      />
+
+      <ErrorBoundary fallback={<FailNotice />}>
         <Suspense fallback={<Skeleton height='h-48' />}>
-          <OverviewSection />
+          <OverviewSection overview={overview} />
         </Suspense>
       </ErrorBoundary>
 
@@ -263,17 +299,15 @@ export default async function AdminHomePage({
         <PeriodPicker basePath='/admin' range={range} maxDate={kstToday(now)} />
 
         <ErrorBoundary fallback={<FailNotice />}>
-          <Suspense
-            key={`notes-${rangeKey}`}
-            fallback={<Skeleton height='h-24' />}
-          >
-            <NotesSection range={range} today={kstToday(now)} />
+          <Suspense key={rangeKey} fallback={<Skeleton height='h-40' />}>
+            <TrendSection range={range} />
           </Suspense>
         </ErrorBoundary>
 
+        {/* 가입 퍼널은 추이 바로 아래 — "가입이 늘었나" 다음 질문이 "가입한 사람이 책을 넣었나" */}
         <ErrorBoundary fallback={<FailNotice />}>
           <Suspense key={rangeKey} fallback={<Skeleton height='h-40' />}>
-            <TrendSection range={range} />
+            <FunnelSection range={range} />
           </Suspense>
         </ErrorBoundary>
 
@@ -286,12 +320,6 @@ export default async function AdminHomePage({
         <ErrorBoundary fallback={<FailNotice />}>
           <Suspense key={rangeKey} fallback={<Skeleton height='h-56' />}>
             <RetentionSection range={range} />
-          </Suspense>
-        </ErrorBoundary>
-
-        <ErrorBoundary fallback={<FailNotice />}>
-          <Suspense key={rangeKey} fallback={<Skeleton height='h-40' />}>
-            <FunnelSection range={range} />
           </Suspense>
         </ErrorBoundary>
       </div>

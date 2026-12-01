@@ -24,6 +24,7 @@ const DEMO_MIGRATION = '20261121000100';
 const ALLOWED: Record<string, string> = {
   stories: '책 이야기 글 — 어드민(service_role)만 쓴다',
   admin_seen_marks: '어드민 확인 표시 — 어드민만 쓴다',
+  admin_metric_snapshots: '외부 지표 하루 스냅샷 — 크론(service_role)만 쓴다',
   signup_attributions:
     '가입 경로 — 가입 때 서버가 쓴다(체험 계정은 가입하지 않는다)',
   typing_guest_scores:

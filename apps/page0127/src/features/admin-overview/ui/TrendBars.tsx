@@ -4,6 +4,7 @@ import {
   Bar,
   BarChart,
   Cell,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -22,6 +23,8 @@ type TrendBarsProps = {
   points: TrendPoint[];
   /** 제목 옆 요약 (예: '30일 합계 12명') */
   summary: string;
+  /** 운영 기록(인스타 공유·기능 출시) 세로선 — label 은 축 표기 'MM/DD' 와 같아야 한다 */
+  markers?: { label: string; title: string }[];
 };
 
 /**
@@ -30,7 +33,13 @@ type TrendBarsProps = {
  * 세 지표를 한 차트에 겹치지 않고 따로 그린다: 방문자(수십)와 가입(0~2)은 크기가 달라
  * 한 축에 두면 작은 쪽이 바닥에 붙는다.
  */
-export const TrendBars = ({ title, unit, points, summary }: TrendBarsProps) => {
+export const TrendBars = ({
+  title,
+  unit,
+  points,
+  summary,
+  markers = [],
+}: TrendBarsProps) => {
   const max = Math.max(0, ...points.map((p) => p.count));
   return (
     <div className='rounded-lg border border-line p-4'>
@@ -75,6 +84,21 @@ export const TrendBars = ({ title, unit, points, summary }: TrendBarsProps) => {
               />
             ))}
           </Bar>
+          {/* 입력은 유입분석에서만 — 대시보드는 "그날 뭐가 있었나" 선만 본다 */}
+          {markers.map((m) => (
+            <ReferenceLine
+              key={`${m.label}-${m.title}`}
+              x={m.label}
+              stroke={chartInk.axis}
+              strokeDasharray='2 2'
+              label={{
+                value: m.title.length > 8 ? `${m.title.slice(0, 8)}…` : m.title,
+                position: 'insideTopLeft',
+                fill: chartInk.axis,
+                fontSize: 9,
+              }}
+            />
+          ))}
         </BarChart>
       </ResponsiveContainer>
     </div>
