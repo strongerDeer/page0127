@@ -18,6 +18,20 @@ export const TYPING_WORK_IDS = [
 ] as const;
 export type TypingWorkId = (typeof TYPING_WORK_IDS)[number];
 export type TypingLang = 'ko' | 'en';
+export type TypingTheme = 'dickens';
+export type TypingFace = 'base' | 'focus' | 'happy' | 'sad';
+
+/**
+ * 작품 그림 — public/ 아래 주소.
+ * 표지는 정지 그림을 먼저 그리고 load 뒤 움직이는 그림으로 바꾼다(LCP, 2026-11-30 — TypingHero).
+ */
+export type TypingArt = {
+  hero: { still: string; animated: string | null; alt: string };
+  /** 표정 그림 주소 앞부분 — `${faces}${face}.webp` (150×150 도트) */
+  faces: string;
+  /** 결과 공유 그림(satori)용 기쁜 얼굴 PNG — public/ 기준 경로 */
+  storyFace: string;
+};
 
 export const isTypingWorkId = (value: unknown): value is TypingWorkId =>
   typeof value === 'string' &&
@@ -41,6 +55,10 @@ export type TypingWorkSource = {
   totalChapters: number;
   chapters: TypingChapter[];
   famous: TypingPassage[];
+  /** 화면 테마 — 'dickens' 는 디킨스의 런던 밤(짙은 초록·금색 눈·버건디, HJ 2026-12-01 C안). 없으면 기본 */
+  theme?: TypingTheme;
+  /** 그림 — 작품마다 표지·캐릭터가 다르다. 없으면 그림 없이 그린다(새 그림이 오기 전) */
+  art?: TypingArt;
   /**
    * 원문 장별 길이 — 번역이 덜 된 작품만. 안 한 장의 분량을 어림해 전체 진행도(%)를 낸다.
    * 다 들어간 작품은 비워 두면 실제 글자 수로 센다.
@@ -94,6 +112,9 @@ export type TypingWork = {
   famousSheets: TypingSheet[];
   /** 전체 분량(글자 수) — 번역이 덜 된 작품은 어림 */
   totalChars: number;
+  /** 화면 테마(없으면 기본) — 필사 창·표지에 data-theme 로 붙는다 */
+  theme: TypingTheme | null;
+  art: TypingArt | null;
 };
 
 export const pageKey = (chapter: number, index: number) =>
@@ -186,6 +207,8 @@ export const buildTypingWork = (source: TypingWorkSource): TypingWork => {
     fullSheets,
     famousSheets,
     totalChars: estimateTotalChars(source, fullSheets),
+    theme: source.theme ?? null,
+    art: source.art ?? null,
   };
 };
 

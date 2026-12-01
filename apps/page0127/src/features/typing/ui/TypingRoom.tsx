@@ -44,6 +44,7 @@ import {
   validateGuestNickname,
 } from '../model/guestNickname';
 import { placeFor } from '../model/rankRows';
+import { PixelCandle } from './PixelCandle';
 import { PixelPicture } from './PixelPicture';
 import { RetroListDialog, RetroListPanel } from './RetroListDialog';
 
@@ -672,6 +673,8 @@ export const TypingRoom = ({
       id='typing-room'
       ref={windowRef}
       className={s.window}
+      data-theme={work.theme ?? undefined}
+      data-lang={work.lang}
       data-started={started}
     >
       <div className={s.titlebar}>
@@ -912,13 +915,17 @@ export const TypingRoom = ({
           <div className={s.side}>
             <div className={s.badge}>목표 300타</div>
             <div className={`${s.art} ${s.raised}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- 150px 도트 그림, 픽셀 그대로 키워야 해서 최적화를 거치지 않는다 */}
-              <img
-                src={`/typing/kid-${face}.webp`}
-                alt=''
-                width={150}
-                height={150}
-              />
+              {work.art ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 150px 도트 그림, 픽셀 그대로 키워야 해서 최적화를 거치지 않는다
+                <img
+                  src={`${work.art.faces}${face}.webp`}
+                  alt=''
+                  width={150}
+                  height={150}
+                />
+              ) : (
+                <PixelCandle className={s.candle} />
+              )}
             </div>
             <div className={`${s.clock} ${s.raised}`}>
               <div className={s.clockLabel}>긴 글 필사</div>
@@ -1024,13 +1031,17 @@ export const TypingRoom = ({
                   <span>필사시간</span>: {minutesSeconds(result.durationMs)}
                 </div>
                 <div className={s.reportFace}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 도트 그림 */}
-                  <img
-                    src='/typing/kid-happy.webp'
-                    alt=''
-                    width={150}
-                    height={150}
-                  />
+                  {work.art ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- 도트 그림
+                    <img
+                      src={`${work.art.faces}happy.webp`}
+                      alt=''
+                      width={150}
+                      height={150}
+                    />
+                  ) : (
+                    <PixelCandle className={s.candle} />
+                  )}
                 </div>
               </div>
               <div className={s.saveNote} role='status'>

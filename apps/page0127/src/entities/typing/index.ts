@@ -40,9 +40,12 @@ export type {
   TypingRecord,
 } from './model/types';
 export type {
+  TypingArt,
   TypingChapterInfo,
+  TypingFace,
   TypingLang,
   TypingSheet,
+  TypingTheme,
   TypingWork,
   TypingWorkId,
 } from './model/work';

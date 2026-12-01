@@ -113,6 +113,8 @@ const TypingLittlePrincePage = async () => {
           sharePath={work.sharePath}
           desc='그때 그 타자 연습처럼, 이번엔 필사로.'
           unit={work.unit}
+          theme={work.theme}
+          art={work.art?.hero}
         />
 
         {/* 치기 전에 1~3위를 먼저 보여 준다(HJ 2026-11-26 A안). 표지 단추는 띠부터 보이게 여기로 내린다 */}

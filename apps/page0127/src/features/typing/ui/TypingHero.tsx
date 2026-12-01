@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { ShareButton } from '@/features/share';
 
+import type { TypingArt, TypingTheme } from '@/entities/typing';
+
 import s from './TypingHero.module.css';
 
 /**
@@ -57,24 +59,22 @@ const STEP_MS = 85;
  * 움직이는 webp 는 파일을 끝까지 받아야 그려져서, 이 그림이 LCP 가 되면 느린 폰에서 4초대로 밀렸다.
  * 같은 크기 그림으로 src 만 바꾸면 "더 큰 새 후보"가 아니라 LCP 는 정지 그림 시점에 머문다.
  */
-const HERO_STILL = '/typing/hero-typing-still.webp';
-const HERO_ANIMATED = '/typing/hero-typing.webp';
-
 /** 페이지 load 가 끝난 뒤 움직이는 그림을 받아, 다 받았을 때만 바꾼다(반쯤 받은 그림으로 깜빡이지 않게) */
-const useAnimatedHero = () => {
-  const [src, setSrc] = useState(HERO_STILL);
+const useAnimatedHero = (still: string, animated: string | null) => {
+  const [src, setSrc] = useState(still);
 
   useEffect(() => {
+    if (!animated) return;
     // 움직임 줄이기 설정이면 정지 그림 그대로
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let cancelled = false;
     const swap = () => {
       const img = new Image();
-      img.src = HERO_ANIMATED;
+      img.src = animated;
       img
         .decode()
         .then(() => {
-          if (!cancelled) setSrc(HERO_ANIMATED);
+          if (!cancelled) setSrc(animated);
         })
         // 못 받으면 정지 그림으로 둔다
         .catch(() => {});
@@ -85,7 +85,7 @@ const useAnimatedHero = () => {
       cancelled = true;
       window.removeEventListener('load', swap);
     };
-  }, []);
+  }, [animated]);
 
   return src;
 };
@@ -97,6 +97,8 @@ export const TypingHero = ({
   sharePath,
   desc,
   unit,
+  theme,
+  art,
 }: {
   targetId: string;
   /** 제목 덩어리 — 넓은 화면은 한 줄, 좁은 화면은 덩어리마다 한 줄씩 가운데 정렬. ['『어린 왕자』', '온라인 필사'] */
@@ -107,6 +109,10 @@ export const TypingHero = ({
   desc: string;
   /** 장 고르기 / 장면 고르기 */
   unit: string;
+  /** 'dickens' — 크리스마스 캐럴(런던 밤, HJ 2026-12-01 C안). 없으면 기본 표지 */
+  theme?: TypingTheme | null;
+  /** 표지 그림 — 없으면 그림 없이 제목부터 */
+  art?: TypingArt['hero'] | null;
 }) => {
   const { TITLE, PART_STARTS, FRAMES } = useMemo(() => {
     const title = titleParts.join(' ');
@@ -123,7 +129,7 @@ export const TypingHero = ({
   const [frame, setFrame] = useState(-1);
   const last = FRAMES.length - 1;
   const done = frame >= last;
-  const heroSrc = useAnimatedHero();
+  const heroSrc = useAnimatedHero(art?.still ?? '', art?.animated ?? null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -151,18 +157,24 @@ export const TypingHero = ({
   };
 
   return (
-    <section className={s.hero} data-done={done || undefined}>
+    <section
+      className={s.hero}
+      data-done={done || undefined}
+      data-theme={theme ?? undefined}
+    >
       {/* 주인공 — HJ가 그린 타자 치는 아이(2026-11-26), 배경을 투명하게 한 webp. 정지 → 움직이는 그림(useAnimatedHero) */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- 움직이는 webp 는 next/image 최적화 대상이 아님 */}
-      <img
-        src={heroSrc}
-        width={720}
-        height={227}
-        alt='책상에서 타자기를 치는 아이'
-        className={s.visual}
-        fetchPriority='high'
-        decoding='async'
-      />
+      {art && (
+        // eslint-disable-next-line @next/next/no-img-element -- 움직이는 webp 는 next/image 최적화 대상이 아님
+        <img
+          src={heroSrc}
+          width={720}
+          height={227}
+          alt={art.alt}
+          className={s.visual}
+          fetchPriority='high'
+          decoding='async'
+        />
+      )}
 
       <p className={s.badge}>
         <span className={s.badgeDot} aria-hidden />

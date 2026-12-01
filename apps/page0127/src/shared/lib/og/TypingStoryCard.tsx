@@ -93,8 +93,8 @@ export type TypingStoryCardProps = {
   accuracy: number;
   /** 필사 시간(초) */
   seconds: number;
-  /** 도트 아이(기쁨) PNG data URI — satori 는 webp 를 못 읽는다 */
-  kidSrc: string;
+  /** 도트 아이(기쁨) PNG data URI — satori 는 webp 를 못 읽는다. 없으면(그림 전 작품) 숫자 칸만 */
+  kidSrc: string | null;
   /** 타수 랭킹 1~3위면 그 순위 — 서버가 랭킹표로 확인한 값만(route 참고). 없으면 순위 줄을 안 그린다 */
   rank?: number | null;
   /** 오른쪽 위 책 이름(『』 없이) — 기본 '어린 왕자' */
@@ -272,18 +272,20 @@ export const TypingStoryCard = ({
                   value={formatTypingDuration(seconds)}
                 />
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다 */}
-              <img
-                src={kidSrc}
-                alt=''
-                width={240}
-                height={240}
-                style={{
-                  marginLeft: 32,
-                  borderRadius: 16,
-                  border: `3px solid ${TYPING_COLORS.dk}`,
-                }}
-              />
+              {kidSrc && (
+                // eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다
+                <img
+                  src={kidSrc}
+                  alt=''
+                  width={240}
+                  height={240}
+                  style={{
+                    marginLeft: 32,
+                    borderRadius: 16,
+                    border: `3px solid ${TYPING_COLORS.dk}`,
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>

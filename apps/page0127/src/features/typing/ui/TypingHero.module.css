@@ -323,3 +323,71 @@
     animation: none;
   }
 }
+
+/* ── 크리스마스 캐럴: 디킨스의 런던 밤(HJ 2026-12-01 C안) ──
+   짙은 초록 밤하늘 + 금색 눈 + 버건디 버튼. 그림 파일 없이 CSS 만(LCP·전송량 영향 없음).
+   눈은 배경 무늬라 LCP 후보가 아니다. 움직임 줄이기면 멈춘다. */
+.hero[data-theme="dickens"] {
+  --src: #e2b75a;
+  color: #f4e6c4;
+}
+.hero[data-theme="dickens"]::before {
+  background:
+    radial-gradient(circle, rgb(255 240 200 / 0.85) 1.4px, transparent 2px) 0
+      0 / 120px 120px,
+    radial-gradient(circle, rgb(255 240 200 / 0.45) 1px, transparent 1.6px) 50px
+      60px / 70px 70px,
+    #15291f;
+  animation: snowFall 18s linear infinite;
+}
+.hero[data-theme="dickens"] .title {
+  color: #f1d48a;
+}
+.hero[data-theme="dickens"] .source {
+  opacity: 0.22;
+}
+.hero[data-theme="dickens"] .badge {
+  border-color: #e2b75a;
+  background: transparent;
+  color: #f4e6c4;
+}
+.hero[data-theme="dickens"] .desc {
+  color: #f4e6c4;
+}
+.hero[data-theme="dickens"] .cta {
+  background: #8e2b33;
+}
+.hero[data-theme="dickens"] .stepNo {
+  background: #8e2b33;
+}
+.hero[data-theme="dickens"] .steps li {
+  color: var(--text-strong);
+}
+.hero[data-theme="dickens"] .share,
+.hero[data-theme="dickens"] .share * {
+  color: var(--text-strong);
+}
+/* 그림이 없을 때(스크루지 그림 전) 제목이 너무 위로 붙지 않게 */
+.hero[data-theme="dickens"]:not(:has(.visual)) {
+  padding-top: 48px;
+}
+
+@keyframes snowFall {
+  from {
+    background-position:
+      0 0,
+      50px 60px,
+      0 0;
+  }
+  to {
+    background-position:
+      0 360px,
+      50px 270px,
+      0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero[data-theme="dickens"]::before {
+    animation: none;
+  }
+}

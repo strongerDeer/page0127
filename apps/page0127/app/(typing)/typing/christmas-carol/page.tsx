@@ -134,6 +134,8 @@ const TypingChristmasCarolPage = async ({
           sharePath={work.sharePath}
           desc='스크루지의 크리스마스이브를, 영어 원문으로.'
           unit={work.unit}
+          theme={work.theme}
+          art={work.art?.hero}
         />
 
         <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>

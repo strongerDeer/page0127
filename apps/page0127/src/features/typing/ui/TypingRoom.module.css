@@ -698,3 +698,54 @@
     display: none;
   }
 }
+
+/* ── 크리스마스 캐럴: 디킨스의 런던 밤(HJ 2026-12-01 C안) ──
+   낡은 종이색 창 + 버건디 제목줄 + 짙은 초록 탭·버튼, 원문은 세피아 갈색. 영문은 세리프로 1843년 책 느낌 */
+.window[data-theme="dickens"] {
+  --win: #e6dcc5;
+  --face: #efe6d2;
+  --lo: #a8977a;
+  --dk: #5a4a32;
+  --src: #6b2f1f;
+  --navy: #15291f;
+  --bar: #e2b75a;
+  --paper: #fbf6ea;
+}
+.window[data-theme="dickens"] .titlebar {
+  background: #8e2b33;
+}
+.window[data-theme="dickens"] .btnMain {
+  box-shadow:
+    inset 1px 1px 0 #3f6b55,
+    inset -1px -1px 0 #000,
+    inset -2px -2px 0 #0a1710;
+}
+.window[data-lang="en"] .lines {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* 캐릭터 그림 자리의 도트 촛불(그림이 오기 전) — 불꽃만 살짝 흔들린다 */
+.candle {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.window[data-theme="dickens"] .art,
+.window[data-theme="dickens"] .reportFace {
+  background: #15291f;
+}
+.candle [data-flame] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flame 1.2s steps(2) infinite;
+}
+@keyframes flame {
+  50% {
+    transform: scaleY(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .candle [data-flame] {
+    animation: none;
+  }
+}

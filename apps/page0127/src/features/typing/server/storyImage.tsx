@@ -60,10 +60,11 @@ const readShareRank = async (
 const toInt = (raw: string | null): number | null =>
   raw !== null && /^\d{1,5}$/.test(raw) ? Number(raw) : null;
 
-const readKid = () =>
-  `data:image/png;base64,${readFileSync(
-    join(process.cwd(), 'public/og/typing-kid-happy.png')
-  ).toString('base64')}`;
+/** 작품의 기쁜 얼굴 PNG(public/ 기준 경로) → data URI. 그림이 아직 없는 작품은 null */
+const readFace = (file: string | undefined) =>
+  file
+    ? `data:image/png;base64,${readFileSync(join(process.cwd(), file)).toString('base64')}`
+    : null;
 
 export const typingStoryImageResponse = async (
   request: Request,
@@ -101,7 +102,7 @@ export const typingStoryImageResponse = async (
       cpm={cpm}
       accuracy={accuracy}
       seconds={seconds}
-      kidSrc={readKid()}
+      kidSrc={readFace(work.art?.storyFace)}
       bookTitle={work.title}
       address={`page0127.com${work.path}`}
     />,

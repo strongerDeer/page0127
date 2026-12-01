@@ -32,6 +32,15 @@ const WORKS: Partial<Record<TypingWorkId, TypingWork>> = {
     title: '어린 왕자',
     path: '/typing/little-prince',
     unit: '장',
+    art: {
+      hero: {
+        still: '/typing/hero-typing-still.webp',
+        animated: '/typing/hero-typing.webp',
+        alt: '책상에서 타자기를 치는 아이',
+      },
+      faces: '/typing/kid-',
+      storyFace: 'public/og/typing-kid-happy.png',
+    },
     totalChapters: LITTLE_PRINCE_TOTAL_CHAPTERS,
     chapters: LITTLE_PRINCE_CHAPTERS,
     famous: LITTLE_PRINCE_FAMOUS,
@@ -43,6 +52,8 @@ const WORKS: Partial<Record<TypingWorkId, TypingWork>> = {
     title: '크리스마스 캐럴',
     path: CHRISTMAS_CAROL_PATH,
     query: 'lang=en',
+    theme: 'dickens',
+    // 그림: 스크루지 표지·표정 4종은 HJ가 그리는 중(gpt-prompts-scrooge.md) — 오기 전엔 그림 없이 촛불만
     unit: '장면',
     chapterNames: CHRISTMAS_CAROL_SCENE_NAMES,
     totalChapters: CHRISTMAS_CAROL_SCENE_NAMES.length,
