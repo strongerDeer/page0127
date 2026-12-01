@@ -31,6 +31,7 @@ import { ShareSheetButton } from '@/features/share';
 import { useDailySentenceDraw } from '../model/useDailySentenceDraw';
 import { CarrotSvg } from './CarrotSvg';
 import { ChristmasWreath } from './ChristmasWreath';
+import { NewYearSun } from './NewYearSun';
 
 import type { TodaySentenceState } from '../api/getTodaySentenceState';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
@@ -75,6 +76,12 @@ const THEME_COPY = {
     beltLine: '선물 같은 문장 한 줄이 나와요',
     runhead: 'page0127. 크리스마스 문장',
     chap: '크리스마스의 한 줄',
+  },
+  newyear: {
+    beltLabel: 'Happy New Year',
+    beltLine: '새해 첫 장을 여는 문장이 나와요',
+    runhead: 'page0127. 새해 첫 문장',
+    chap: '새해 첫 한 줄',
   },
 } as const satisfies Record<
   SentenceTheme,
@@ -375,8 +382,8 @@ export const SentenceBook = ({
         data-phase={shown}
         data-auto={autoStart ? '' : undefined}
       >
-        {/* 눈 — CSS 그라데이션 점(이미지 아님 → LCP 후보가 아니다). transform 으로만 내린다 */}
-        {theme === 'christmas' && (
+        {/* 눈(크리스마스)·색종이(새해) — CSS 그라데이션 점(이미지 아님 → LCP 후보가 아니다). transform 으로만 내린다 */}
+        {theme && (
           <div className={styles.snow} aria-hidden>
             <i />
             <i />
@@ -389,6 +396,8 @@ export const SentenceBook = ({
               {theme === 'christmas' && (
                 <ChristmasWreath className={styles.wreath} />
               )}
+              {/* 책 뒤 해돋이(새해 첫 문장 A안) — 리스와 같은 자리 */}
+              {theme === 'newyear' && <NewYearSun className={styles.sun} />}
               <div className={styles.edges} aria-hidden />
               <div className={styles.inner} aria-hidden>
                 <div className={styles.innerHead}>

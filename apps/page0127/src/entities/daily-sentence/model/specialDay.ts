@@ -9,7 +9,7 @@
  * - 브라우저 useEffect 에서 정하면 평소 화면이 먼저 보였다가 바뀌고(깜빡임),
  *   하이드레이션 뒤 큰 배경이 바뀌어 LCP 가 다시 밀린다(11/30 종이결 회귀와 같은 원인).
  */
-export type SentenceTheme = 'christmas';
+export type SentenceTheme = 'christmas' | 'newyear';
 
 type SpecialDay = {
   theme: SentenceTheme;
@@ -19,6 +19,8 @@ type SpecialDay = {
 
 const SPECIAL_DAYS: readonly SpecialDay[] = [
   { theme: 'christmas', days: ['12-24', '12-25'] },
+  // 양력 1월 1일 — 띠(동물)는 음력 설부터라 여기엔 넣지 않는다(설날은 날짜가 해마다 달라 따로)
+  { theme: 'newyear', days: ['01-01'] },
 ];
 
 const THEMES: readonly SentenceTheme[] = SPECIAL_DAYS.map((d) => d.theme);

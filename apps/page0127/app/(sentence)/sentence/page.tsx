@@ -1,7 +1,10 @@
 import { toKstDateKey } from '@/shared/lib/date';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
-import { resolveSentenceTheme } from '@/entities/daily-sentence';
+import {
+  resolveSentenceTheme,
+  type SentenceTheme,
+} from '@/entities/daily-sentence';
 
 import { SentenceBook } from '@/features/daily-sentence';
 import { getTodaySentenceState } from '@/features/daily-sentence/api/getTodaySentenceState';
@@ -40,6 +43,12 @@ type SentencePageProps = {
   searchParams: Promise<{ theme?: string | string[] }>;
 };
 
+/** 테마 날 책상 아래 바탕 — 무대(.desk) 맨 아래 색과 잇는다(Tailwind 는 클래스 이름을 통째로 적어야 한다) */
+const THEME_BODY: Record<SentenceTheme, string> = {
+  christmas: 'bg-[#0b4fae]',
+  newyear: 'bg-[#f0a07a]',
+};
+
 const SentencePage = async ({ searchParams }: SentencePageProps) => {
   const [state, { theme: preview }] = await Promise.all([
     getTodaySentenceState(),
@@ -53,9 +62,7 @@ const SentencePage = async ({ searchParams }: SentencePageProps) => {
       title='오늘의 문장'
       loginHref='/login?next=/sentence'
       bodyClassName={
-        theme === 'christmas'
-          ? 'bg-[#0b4fae]'
-          : 'bg-[#d6e3f6] dark:bg-[#0d1526]'
+        theme ? THEME_BODY[theme] : 'bg-[#d6e3f6] dark:bg-[#0d1526]'
       }
     >
       <main>
