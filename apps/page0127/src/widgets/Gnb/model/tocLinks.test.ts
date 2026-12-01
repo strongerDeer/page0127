@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getTocGroups, isTocLinkActive } from './tocLinks';
+import { flattenTocEntries, getTocGroups, isTocLinkActive } from './tocLinks';
 
 const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
 
@@ -12,12 +12,21 @@ describe('getTocGroups', () => {
 
     expect(account).toEqual([]);
     expect(hrefs(main)).toEqual(['/books/all', '/blog']);
-    expect(hrefs(daily)).toEqual([
+    expect(hrefs(flattenTocEntries(daily))).toEqual([
       '/sentence',
       '/typing/little-prince',
       '/typing/christmas-carol',
     ]);
     expect(hrefs(sub)).toEqual(['/about', '/updates', '/contact']);
+  });
+
+  it('온라인 필사는 1뎁스 이름 아래 작품을 2뎁스로 묶는다', () => {
+    const { daily } = getTocGroups({ isLoggedIn: false });
+    const typing = daily.find((e) => e.label === '온라인 필사');
+    expect(typing && 'children' in typing).toBe(true);
+    expect(
+      typing && 'children' in typing ? typing.children.map((c) => c.label) : []
+    ).toEqual(['어린 왕자', '크리스마스 캐럴']);
   });
 
   it('로그인: 맨 위에 내 서재에 딸린 곳(PC 프로필 메뉴와 같은 목록)과 설정', () => {
@@ -45,7 +54,12 @@ describe('getTocGroups', () => {
       isLoggedIn: true,
       username: 'hj',
     });
-    const all = hrefs([...account, ...main, ...daily, ...sub]);
+    const all = hrefs([
+      ...account,
+      ...main,
+      ...flattenTocEntries(daily),
+      ...sub,
+    ]);
 
     for (const href of ['/hj', '/feed', '/books/all', '/blog']) {
       expect(all).not.toContain(href);

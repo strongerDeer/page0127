@@ -45,6 +45,25 @@ export type TocLink = {
   pcOnly?: boolean;
 };
 
+/**
+ * 눌러서 가는 곳이 아니라 아래 줄을 묶는 이름 — "온라인 필사" 아래 작품들(2026-12-01 HJ).
+ * 작품마다 페이지가 따로라 묶음 자체엔 주소가 없다. 아래 줄은 내 서재 2뎁스처럼 들여 그린다.
+ */
+export type TocLinkGroup = {
+  label: string;
+  icon?: TocIcon;
+  children: TocLink[];
+};
+
+export type TocEntry = TocLink | TocLinkGroup;
+
+export const isTocLinkGroup = (entry: TocEntry): entry is TocLinkGroup =>
+  'children' in entry;
+
+/** 묶음을 풀어 실제 링크만 — 테스트·중복 검사용 */
+export const flattenTocEntries = (entries: TocEntry[]): TocLink[] =>
+  entries.flatMap((e) => (isTocLinkGroup(e) ? e.children : [e]));
+
 export type TocGroups = {
   /**
    * 로그인했을 때만 — 내 서재에 딸린 곳(폰 목차 맨 위만. PC 는 어느 페이지든 머리글 프로필 메뉴가 같은 일을 한다).
@@ -61,7 +80,7 @@ export type TocGroups = {
    * 누구에게나 — 하루 한 번 하는 놀이(오늘의 문장·온라인 필사).
    * 폰 로그인 목차에선 내 서재(이름 줄)와 같은 1뎁스로 바로 아래 둔다(2026-11-30 HJ B안).
    */
-  daily: TocLink[];
+  daily: TocEntry[];
   /** 작게 — 자주 안 가지만 찾을 수 있어야 하는 곳 */
   sub: TocLink[];
 };
@@ -133,16 +152,15 @@ export const getTocGroups = ({
       fullPageLoad: true,
     },
     {
-      href: '/typing/little-prince',
       // "온라인 필사"가 앞에 와야 오늘의 문장 뽑기와 같은 높이의 놀이로 읽힌다(2026-11-30 HJ)
-      label: '온라인 필사(어린 왕자)',
+      // 작품이 둘이 되어 1뎁스 '온라인 필사' 아래 작품을 2뎁스로 묶는다(2026-12-01 HJ).
+      // 작품이 늘면 여기와 필사 페이지 아래 '다른 작품' 카드(features/typing TypingOtherWorks)에 한 줄씩
+      label: '온라인 필사',
       icon: 'typing',
-    },
-    {
-      href: '/typing/christmas-carol',
-      // 작품마다 한 줄 — 필사 페이지 아래 '다른 작품' 카드(features/typing TypingOtherWorks)와 같이 늘린다(2026-12-01 HJ A안)
-      label: '온라인 필사(크리스마스 캐럴)',
-      icon: 'typing',
+      children: [
+        { href: '/typing/little-prince', label: '어린 왕자' },
+        { href: '/typing/christmas-carol', label: '크리스마스 캐럴' },
+      ],
     },
   ],
   // 서비스 소개·공지·문의는 "잘 안 보여도 되는 곳"(2026-11-26 HJ) — 작은 글씨로 맨 아래
