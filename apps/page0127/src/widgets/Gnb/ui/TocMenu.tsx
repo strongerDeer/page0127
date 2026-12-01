@@ -115,6 +115,14 @@ const LINK_SIZE_CLASS: Record<LinkSize, string> = {
   sub: 'h-10 text-sm text-text-subtle hover:text-text-strong',
 };
 
+/**
+ * 지금 페이지 점의 가로 자리 — 2뎁스(nested)는 묶음의 세로선 한가운데에 얹는다(2026-12-01 HJ).
+ * 세로선(border-l 1px)과 링크 사이에 pl-1(4px)이 있어서, 선 중심은 링크 왼쪽 끝에서 -4.5px.
+ * 점(6px)의 중심을 거기 두려면 -4.5 - 3 = -7.5px.
+ */
+const activeDotPosition = (size: LinkSize) =>
+  size === 'nested' ? '-left-[7.5px]' : 'left-0';
+
 const LinkIcon = ({
   link,
   size,
@@ -245,7 +253,10 @@ export const TocMenu = ({
             {active && (
               <span
                 aria-hidden='true'
-                className='absolute left-0 size-1.5 rounded-full bg-mint'
+                className={cn(
+                  'absolute size-1.5 rounded-full bg-mint',
+                  activeDotPosition(size)
+                )}
               />
             )}
             <LinkIcon link={link} size={size} />
@@ -268,7 +279,10 @@ export const TocMenu = ({
             {active && (
               <span
                 aria-hidden='true'
-                className='absolute left-0 size-1.5 rounded-full bg-mint'
+                className={cn(
+                  'absolute size-1.5 rounded-full bg-mint',
+                  activeDotPosition(size)
+                )}
               />
             )}
             <LinkIcon link={link} size={size} />
