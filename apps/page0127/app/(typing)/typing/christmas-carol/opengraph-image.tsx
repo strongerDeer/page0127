@@ -21,17 +21,17 @@ export const alt = '『크리스마스 캐럴』 온라인 필사 | page0127.';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
-/** 원본 1080×338 을 0.8배로 — 무대 폭 안에 책상 전체가 들어온다 */
+/** 원본 1080×337 을 0.8배로 — 무대 폭 안에 책상 전체가 들어온다 */
 const SCALE = 0.8;
-const HERO = { width: 1080 * SCALE, height: 338 * SCALE } as const;
+const HERO = { width: 1080 * SCALE, height: 337 * SCALE } as const;
 
 /**
- * 무대 배경 — 표지 그림 바탕(#192b20)과 같은 초록이라 그림 가장자리가 무대에 녹아든다.
+ * 무대 배경 — 표지 그림 바탕(#172b1e)과 같은 초록이라 그림 가장자리가 무대에 녹아든다.
  * 위쪽에 촛불 같은 금빛을 옅게 번지게 한다(satori: 빛은 같은 색 알파 0 으로 끝낸다 — StageCard 참조).
  */
 const DICKENS_STAGE = [
   'radial-gradient(50% 42% at 50% 0%, rgba(226, 183, 90, 0.2) 0%, rgba(226, 183, 90, 0) 100%)',
-  'linear-gradient(#192b20, #192b20)',
+  'linear-gradient(#172b1e, #172b1e)',
 ].join(', ');
 
 const readHero = () =>
