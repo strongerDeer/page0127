@@ -67,7 +67,7 @@ describe('기념일 표지 — 어드민 배너로 홈 표지를 갈아입힌다
     expect(html).not.toContain('>0127</span>');
   });
 
-  it('띠지 여러 개: 모두 그리되 처음 장만 보이고 나머지는 inert, 넘기기 버튼이 생긴다', () => {
+  it('띠지 여러 개: 모두 그리되 처음 장만 보이고 나머지는 inert, 책 아래에 넘기기 버튼 자리', () => {
     const second = { ...base, id: 's2', href: '/typing/little-prince' };
     const html = renderToStaticMarkup(
       <AboutHero belts={[base, second]} beltStart={1} />
@@ -77,8 +77,9 @@ describe('기념일 표지 — 어드민 배너로 홈 표지를 갈아입힌다
     // 서버가 고른 1번(두 번째)이 보이는 장 — 첫 번째가 inert
     expect(html).toMatch(/href="\/events\/xmas"[^>]*inert/);
     expect(html).not.toMatch(/href="\/typing\/little-prince"[^>]*inert/);
-    expect(html).toContain('띠지 넘기기 멈추기');
-    expect(html).toContain('띠지 2/2 보기');
+    // 넘기기 버튼은 책 아래 자리에 마운트 뒤 포털로 들어간다 — 서버 HTML 엔 높이를 잡은 빈 자리만 있다
+    expect(html).toContain('data-belt-controls=""');
+    expect(html).not.toContain('띠지 넘기기 멈추기');
   });
 
   it('큰 숫자를 바꾸면 그 숫자, 그림이 있으면 곱하기 섞기(음각으로 비침)', () => {
