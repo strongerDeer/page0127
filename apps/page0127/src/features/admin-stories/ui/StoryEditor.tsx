@@ -529,7 +529,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
           나와요. 없으면 글 맨 끝에 나와요.
         </p>
         <p className={HINT}>
-          결말 접기: <code>{SPOILER_OPEN}</code> 줄과{' '}
+          스포주의 접기: <code>{SPOILER_OPEN}</code> 줄과{' '}
           <code>{SPOILER_CLOSE}</code> 줄 사이 글은 처음엔 접혀 있고, 눌러야
           보여요. 닫는 줄이 없으면 글 끝까지 접혀요.
         </p>

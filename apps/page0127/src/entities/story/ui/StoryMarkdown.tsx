@@ -303,11 +303,9 @@ const SpoilerFold = ({ children }: { children: ReactNode }) => (
   <details className='group mt-8 rounded-2xl border border-line bg-card first:mt-0'>
     <summary className='flex cursor-pointer list-none items-center gap-3 rounded-2xl px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden'>
       <span className='flex min-w-0 flex-1 flex-col gap-0.5 break-keep'>
-        <span className='font-semibold text-text-strong'>
-          ⚠️ 여기부터 결말 이야기예요
-        </span>
+        <span className='font-semibold text-text-strong'>⚠️ 스포주의!</span>
         <span className='text-sm text-text-subtle'>
-          아직 안 읽었다면 책을 먼저 펼쳐 보세요.
+          결말 이야기가 있어요. 아직 안 읽었다면 책을 먼저 펼쳐 보세요.
         </span>
       </span>
       <span className='flex shrink-0 items-center gap-1 text-sm text-text-subtle'>

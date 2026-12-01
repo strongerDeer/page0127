@@ -153,9 +153,9 @@ describe('StoryMarkdown 인물관계도 자리', () => {
 });
 
 describe('StoryMarkdown 결말 접기', () => {
-  it('[[결말]]~[[/결말]] 사이를 접힌 <details> 로 감싸고, 앞뒤는 그대로 그린다', () => {
+  it('[[스포주의]]~[[/스포주의]] 사이를 접힌 <details> 로 감싸고, 앞뒤는 그대로 그린다', () => {
     const html = render(
-      '앞 문단\n\n[[결말]]\n\n폴의 선택\n\n[[/결말]]\n\n뒤 문단'
+      '앞 문단\n\n[[스포주의]]\n\n폴의 선택\n\n[[/스포주의]]\n\n뒤 문단'
     );
     expect(html).toContain('<details');
     expect(html).not.toContain('<details open');
@@ -163,8 +163,8 @@ describe('StoryMarkdown 결말 접기', () => {
     expect(html).toMatch(/<details[\s\S]*폴의 선택[\s\S]*<\/details>/);
     expect(html).not.toMatch(/<details[\s\S]*앞 문단[\s\S]*<\/details>/);
     expect(html).not.toMatch(/<details[\s\S]*뒤 문단[\s\S]*<\/details>/);
-    expect(html).not.toContain('[[결말]]');
-    expect(html).not.toContain('[[/결말]]');
+    expect(html).not.toContain('[[스포주의]]');
+    expect(html).not.toContain('[[/스포주의]]');
   });
 
   it('표시가 없으면 접기 상자를 만들지 않는다', () => {
