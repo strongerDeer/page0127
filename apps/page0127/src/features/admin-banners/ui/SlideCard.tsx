@@ -106,8 +106,26 @@ export const SlideCard = ({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  /**
+   * 저장 안 한 입력이 있는가 — 있으면 '노출' 체크를 잠근다(2026-12-01 HJ 2안).
+   *
+   * '노출'은 누르는 즉시 서버에 저장되고 목록을 새로 받는다. 꺼진 배너가 켜지면
+   * "지난·꺼진" 목록에서 "게시 중" 목록으로 옮겨 가는데, React 는 부모가 바뀐
+   * 컴포넌트를 새로 마운트하므로 이 카드의 useState(입력 중인 값)가 버려진다.
+   * 그래서 입력이 남아 있는 동안엔 노출을 못 바꾸게 하고, 먼저 저장하게 한다.
+   *
+   * 폼 값과 slide 를 비교하지 않고 플래그로 둔 이유: 저장 때 서버가 값을 다듬어
+   * (공백 trim·잘못된 색 → null) 저장 후에도 "다르다"로 남아 잠금이 안 풀릴 수 있다.
+   */
+  const [dirty, setDirty] = useState(false);
+
+  const edit = (update: (f: SlideFields) => SlideFields) => {
+    setFields(update);
+    setDirty(true);
+  };
+
   const set = <K extends keyof SlideFields>(k: K, v: SlideFields[K]) =>
-    setFields((f) => ({ ...f, [k]: v }));
+    edit((f) => ({ ...f, [k]: v }));
 
   /**
    * 서버 액션을 실행하고 결과를 토스트로 알린다(2026-11-27 HJ "저장 피드백 필요").
@@ -174,10 +192,20 @@ export const SlideCard = ({
                     : '노출을 껐어요'
                 )
               }
-              disabled={isPending}
+              // 저장 안 한 입력이 있으면 잠근다 — 누르면 목록이 바뀌며 입력이 날아간다(dirty 주석)
+              disabled={isPending || dirty}
+              aria-describedby={dirty ? `unsaved-${slide.id}` : undefined}
             />
             노출
           </label>
+          {dirty && (
+            <span
+              id={`unsaved-${slide.id}`}
+              className='text-xs text-destructive'
+            >
+              저장 안 한 내용이 있어요. 먼저 저장해야 노출을 바꿀 수 있어요
+            </span>
+          )}
         </div>
       </div>
 
@@ -394,9 +422,7 @@ export const SlideCard = ({
           <CoverPreview
             fields={fields}
             disabled={isPending}
-            onMoveArt={(x, y) =>
-              setFields((f) => ({ ...f, art_x: x, art_y: y }))
-            }
+            onMoveArt={(x, y) => edit((f) => ({ ...f, art_x: x, art_y: y }))}
           />
           {fields.cover_style === 'custom' && fields.art_url && (
             <span className='text-[11px] text-text-subtle'>
@@ -411,7 +437,11 @@ export const SlideCard = ({
           type='button'
           onClick={() =>
             run(
-              () => updateSlide(slide.id, fields),
+              async () => {
+                await updateSlide(slide.id, fields);
+                // 저장이 끝나야 잠금을 푼다 — 실패하면 입력이 남아 있으니 그대로 잠근다
+                setDirty(false);
+              },
               slide.is_active
                 ? '저장했어요. 홈에 바로 반영돼요'
                 : '저장했어요. 노출을 켜면 홈에 나와요'
