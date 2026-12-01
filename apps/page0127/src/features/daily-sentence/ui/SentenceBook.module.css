@@ -1380,8 +1380,12 @@
   background: var(--page);
 }
 
-/* 해돋이 — 책 뒤 아래에서 제자리까지 천천히 올라온다(transform·opacity 만, 움직임 줄이기면 아래 규칙이 끈다) */
-.root[data-theme="newyear"] .sun {
+/*
+ * 해돋이 — 책 뒤 아래에서 제자리까지 천천히 올라온다(transform·opacity 만, 움직임 줄이기면 아래 규칙이 끈다).
+ * 덮인 책일 때만 건다 — 애니메이션 값(fill both)은 일반 규칙보다 우선이라, 계속 걸려 있으면
+ * 책을 펼쳐도 위의 "펼치면 opacity 0" 이 이기지 못하고 해가 남는다.
+ */
+.root[data-theme="newyear"] .desk[data-phase="closed"] .sun {
   animation: sunrise 2.8s cubic-bezier(0.22, 0.8, 0.3, 1) 0.2s both;
 }
 
