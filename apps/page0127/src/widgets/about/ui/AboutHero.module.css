@@ -535,12 +535,24 @@
   transform: translateX(-100%);
 }
 
-/* 책 아래 버튼 자리 — 서버가 미리 높이를 잡아 둔다(나중에 버튼이 들어와도 아래가 밀리지 않게) */
+/*
+ * 책 아래 버튼 자리 — 책 상자(.book) 안에서 바로 밑으로 내린다(absolute).
+ * 흐름 속 한 줄로 두면 창이 낮을 때 화면 밖으로 밀렸다(2026-12-01 HJ "버튼이 안 보여").
+ * 책 그림자(.book::before) 위에 얹히도록 쪽 단면보다 나중에 그린다.
+ */
 .beltControlsSlot {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
   height: 24px;
-  margin-top: calc(clamp(20px, 3.5svh, 36px) * -0.4);
   display: flex;
   justify-content: center;
+}
+
+/* 버튼 줄만큼 책 아래를 비워 둔다 — 아래 문장·버튼과 겹치지 않게(낮은 창에서 겹쳤다) */
+.bookWithControls {
+  margin-bottom: 26px;
 }
 
 /* ❚❚ 버튼과 점 — 책 밖, 표지 바로 아래(띠지 그림·문구를 가리지 않게, 2026-12-01 HJ) */

@@ -48,7 +48,7 @@ const homeSummary = (belts: HeroSlideRow[]): string =>
     ? '기본 띠지 문구'
     : belts.length === 1
       ? slideTitle(belts[0])
-      : `${belts.map(slideTitle).join(' · ')} (7초마다 돌아가며)`;
+      : `${belts.map(slideTitle).join(' · ')} (5초마다 돌아가며)`;
 
 export const BannerManager = ({
   initial,
@@ -146,7 +146,7 @@ export const BannerManager = ({
           <dd>{homeSummary(home.member)}</dd>
         </dl>
         <p className='mt-2 text-xs text-text-subtle'>
-          게시 중인 띠지가 모두 <b>7초마다 돌아가며</b> 나와요(첫 장은 방문마다
+          게시 중인 띠지가 모두 <b>5초마다 돌아가며</b> 나와요(첫 장은 방문마다
           무작위). 도는 순서는 아래 목록에서 끌어서 바꿔요. 표지는 위
           &lsquo;표지&rsquo;에서 따로 바꿔요.
         </p>

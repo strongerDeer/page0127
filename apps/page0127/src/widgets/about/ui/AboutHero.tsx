@@ -24,7 +24,7 @@ type AboutHeroProps = {
   member?: HomeMember | null;
   /**
    * 어드민 배너 띠지(직접 띠지만) — 있으면 띠지 문구를 갈아 끼운다(제목=큰 문장, 설명=아랫줄, 띠지 전체가 링크).
-   * 여러 개면 7초마다 넘긴다(BeltCarousel, 2026-12-01 HJ). 없으면 기본 띠지 문구.
+   * 여러 개면 5초마다 넘긴다(BeltCarousel, 2026-12-01 HJ). 없으면 기본 띠지 문구.
    * 예전엔 표지 위에 배너 칸이 따로 있어 표지를 화면 아래로 밀었다(2026-11-17).
    */
   belts?: HeroSlide[];
@@ -70,7 +70,10 @@ export const AboutHero = ({
   return (
     <section aria-labelledby='about-title' className={styles.desk}>
       <div className={styles.stage}>
-        <div data-cover-book='' className={styles.book}>
+        <div
+          data-cover-book=''
+          className={`${styles.book} ${belts.length > 1 ? styles.bookWithControls : ''}`}
+        >
           {/* 책 몸통: 종이 단면(오른쪽·아래)과 표지 안쪽의 첫 쪽 */}
           <div aria-hidden='true' className={styles.pagesBottom} />
           <div aria-hidden='true' className={styles.pagesEdge} />
@@ -162,15 +165,16 @@ export const AboutHero = ({
             {/* 표지 안쪽(면지) — 펼치면 보인다 */}
             <div aria-hidden='true' className={styles.endpaper} />
           </div>
-        </div>
 
-        {/* 띠지 넘기기 버튼 자리 — 띠지가 여러 장일 때만. 높이를 서버에서 잡아 둬 CLS 0 */}
-        {belts.length > 1 && (
-          <div
-            {...{ [BELT_CONTROLS_SLOT]: '' }}
-            className={styles.beltControlsSlot}
-          />
-        )}
+          {/* 띠지 넘기기 버튼 자리 — 띠지가 여러 장일 때만. 책 상자 바로 밑에 붙여(absolute) 흐름 자리를 차지하지 않는다:
+            창이 낮아도 책 끝 바로 아래에 보이고, 아래 버튼을 밀지 않아 CLS 0 */}
+          {belts.length > 1 && (
+            <div
+              {...{ [BELT_CONTROLS_SLOT]: '' }}
+              className={styles.beltControlsSlot}
+            />
+          )}
+        </div>
 
         <div data-cover-cta='' className={styles.cta}>
           <p className={styles.lead}>

@@ -10,8 +10,8 @@ import type { CSSProperties } from 'react';
 
 import styles from './AboutHero.module.css';
 
-/** 띠지가 넘어가는 간격 — 문구 세 줄을 읽고 버튼까지 볼 시간(2026-12-01 HJ ③ 7초) */
-export const BELT_INTERVAL_MS = 7000;
+/** 띠지가 넘어가는 간격 — 처음 7초였다가 "엄청 느리다"로 5초(2026-12-01 HJ) */
+export const BELT_INTERVAL_MS = 5000;
 
 type BeltCarouselProps = {
   /** 게시 중인 배너 띠지(직접 띠지만). 1개면 넘기기 없이 그대로 */
@@ -82,7 +82,7 @@ const BeltSlide = ({
 const SLIDE_CLASS = `${styles.belt} ${styles.beltLink} ${styles.beltCustom}`;
 
 /**
- * 홈 표지 띠지 — 게시 중인 배너가 여러 개면 7초마다 넘긴다(2026-12-01 HJ ③ 랜덤 시작 + 7초 롤링).
+ * 홈 표지 띠지 — 게시 중인 배너가 여러 개면 5초마다 넘긴다(2026-12-01 HJ ③ 랜덤 시작 + 롤링, 7초→5초).
  *
  * 왜 이렇게 만들었나
  * - 서버 컴포넌트(AboutHero) 안의 "움직이는 띠지"만 클라이언트 섬으로 뺐다. 표지·제목은 그대로 서버 HTML.
@@ -143,7 +143,7 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
   const autoplay =
     count > 1 && !paused && !holding && !reducedMotion && !pageHidden;
 
-  // setInterval 대신 장마다 setTimeout — 점을 눌러 장을 바꾸면 index 가 바뀌어 7초가 처음부터 다시 센다
+  // setInterval 대신 장마다 setTimeout — 점을 눌러 장을 바꾸면 index 가 바뀌어 5초가 처음부터 다시 센다
   useEffect(() => {
     if (!autoplay) return;
     const timer = window.setTimeout(
