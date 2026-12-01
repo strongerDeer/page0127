@@ -29,7 +29,9 @@ export const getMyBooks = async (
       .select('*')
       .eq('user_id', userId)
       .eq('status', 'completed')
-      .order('completed_date', { ascending: false });
+      // Postgres 는 DESC 면 NULL 을 맨 앞에 둔다 → 날짜 모르는 책은 뒤로(NULLS LAST).
+      // 화면 순서는 DashboardBookList 가 compareCompleted 로 다시 세운다
+      .order('completed_date', { ascending: false, nullsFirst: false });
 
     // 연도 필터 적용
     if (year !== null) {

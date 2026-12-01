@@ -36,6 +36,8 @@ import {
 import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 
+import { compareCompleted } from '@/entities/book';
+
 import { CATEGORY_SORT, orderByCategory } from '../model/orderByCategory';
 import { BookFeedGrid } from './BookFeedGrid';
 import { BookGridItem } from './BookGridItem';
@@ -171,11 +173,7 @@ export const DashboardBookList = ({
   // (React Compiler가 자동 메모이제이션하므로 수동 useMemo는 쓰지 않는다)
   const rankMap = new Map<string, number>();
   [...books]
-    .sort((a, b) => {
-      const dateA = new Date(a.completed_date ?? a.created_at).getTime();
-      const dateB = new Date(b.completed_date ?? b.created_at).getTime();
-      return dateA - dateB;
-    })
+    .sort((a, b) => compareCompleted(a, b, 'asc'))
     .forEach((book, index) => rankMap.set(book.id, index + 1));
 
   // React Compiler 자동 메모이제이션 → 손으로 쓰던 useMemo·deps 배열 제거 (Day 65)
@@ -219,20 +217,20 @@ export const DashboardBookList = ({
       const [field, order] = sortOption.split('-');
 
       // 분야순 — 분야 안에서는 최신순. 분야끼리 묶는 건 아래 orderByCategory 가 한다
-      if (field === 'created_at' || field === 'category') {
-        // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
-        // completed_date가 없는 예외 케이스만 created_at으로 대체한다.
-        const dateA = new Date(a.completed_date ?? a.created_at).getTime();
-        const dateB = new Date(b.completed_date ?? b.created_at).getTime();
-        return order === 'desc' || field === 'category'
-          ? dateB - dateA
-          : dateA - dateB;
+      // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
+      // 날짜·연도 모두 없는 책은 어느 방향이든 맨 뒤(compareCompleted — NULLS LAST)
+      if (field === 'created_at') {
+        return compareCompleted(a, b, order === 'asc' ? 'asc' : 'desc');
       }
+      if (field === 'category') return compareCompleted(a, b, 'desc');
 
       if (field === 'rating') {
         const ratingA = a.rating ?? 0;
         const ratingB = b.rating ?? 0;
-        return order === 'desc' ? ratingB - ratingA : ratingA - ratingB;
+        const byRating =
+          order === 'desc' ? ratingB - ratingA : ratingA - ratingB;
+        // 별점이 같으면 최신순 — DB 순서(날짜 없는 책 먼저)에 기대지 않는다
+        return byRating !== 0 ? byRating : compareCompleted(a, b, 'desc');
       }
 
       if (field === 'title') {

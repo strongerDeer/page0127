@@ -89,6 +89,7 @@ export { dedupeReadings } from './model/dedupeReadings';
 // 완독 시점 정밀도 (날짜 / 연도만 / 모름)
 export type { CompletedPrecision } from './model/completedWhen';
 export {
+  compareCompleted,
   formatCompletedWhen,
   getCompletedPrecision,
   getCompletedYear,
