@@ -90,6 +90,8 @@ const pageJsonLd = {
 const faqJsonLd = buildFaqPageJsonLd(CHRISTMAS_CAROL_FAQ);
 
 const TITLE_PARTS = ['『크리스마스 캐럴』', '온라인 필사'] as const;
+// 제목 위 작은 원서 제목(HJ 12/1) — 영어 원문 필사라는 게 한눈에 보이게
+const OVERLINE = 'A Christmas Carol · Charles Dickens, 1843';
 const LANG_LABELS: Record<TypingLang, string> = {
   en: 'English 영어 원문',
   ko: '한글 번역',
@@ -131,6 +133,7 @@ const TypingChristmasCarolPage = async ({
         <TypingHero
           targetId='typing-start'
           titleParts={TITLE_PARTS}
+          overline={OVERLINE}
           sharePath={work.sharePath}
           desc='스크루지의 크리스마스이브를, 영어 원문으로.'
           unit={work.unit}

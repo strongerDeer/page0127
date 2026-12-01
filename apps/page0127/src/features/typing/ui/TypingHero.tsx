@@ -94,6 +94,7 @@ const START_DELAY_MS = 450;
 export const TypingHero = ({
   targetId,
   titleParts,
+  overline,
   sharePath,
   desc,
   unit,
@@ -103,6 +104,11 @@ export const TypingHero = ({
   targetId: string;
   /** 제목 덩어리 — 넓은 화면은 한 줄, 좁은 화면은 덩어리마다 한 줄씩 가운데 정렬. ['『어린 왕자』', '온라인 필사'] */
   titleParts: readonly string[];
+  /**
+   * 제목 위 작은 한 줄 — 원서 제목·지은이(크리스마스 캐럴 'A Christmas Carol · Charles Dickens, 1843', HJ 12/1).
+   * h1 안에 들어가 검색엔진은 원서 제목까지 제목으로 읽는다. 큰 제목은 한글 그대로(한글 검색 노출).
+   */
+  overline?: string;
   /** "친구에게 알리기" 링크 */
   sharePath: string;
   /** 시작 버튼 위 한 줄 */
@@ -183,6 +189,7 @@ export const TypingHero = ({
       </p>
 
       <h1 className={s.title}>
+        {overline && <span className={s.overline}>{overline}</span>}
         <span className='sr-only'>{TITLE}</span>
         <span className={s.lines} aria-hidden>
           {titleParts.map((part, i) => {
