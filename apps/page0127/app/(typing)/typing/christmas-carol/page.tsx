@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 import { buildFaqPageJsonLd } from '@/shared/lib/seo/structuredData';
@@ -14,6 +12,7 @@ import {
 import {
   TypingBookIntro,
   TypingHero,
+  type TypingLangOption,
   TypingOtherWorks,
   TypingProgressCard,
   TypingRankingCard,
@@ -35,7 +34,7 @@ import paperStyles from './page.module.css';
  * 어린 왕자 필사와 같은 화면(TypingRoom)에 작품만 바꿔 넣는다. 1장 「말리의 유령」을 장면 4개로 나눴다.
  * 영어 원문(영타)과 한국어 번역(한타)을 이 한 주소에서 고른다(?lang=en | ko, HJ A안).
  * 한타·영타는 타수 기준이 달라 진행도·랭킹을 언어별로 따로 낸다(작품 id christmas-carol-en / -ko).
- * 한국어 번역은 page0127.이 직접 옮겼다(12/1) — 기본은 한글, 아직 없는 언어 단추는 "준비 중"으로 보인다.
+ * 언어는 필사 창 시작 팝업 첫 단계에서 고른다(기본 영어, HJ 12/1 A안). 주소에 lang 이 있으면 방식 고르기부터 연다.
  */
 const PATH = CHRISTMAS_CAROL_PATH;
 
@@ -94,9 +93,21 @@ const faqJsonLd = buildFaqPageJsonLd(CHRISTMAS_CAROL_FAQ);
 const TITLE_PARTS = ['『크리스마스 캐럴』', '온라인 필사'] as const;
 // 제목 위 작은 원서 제목(HJ 12/1) — 영어 원문 필사라는 게 한눈에 보이게
 const OVERLINE = 'A Christmas Carol · Charles Dickens, 1843';
-const LANG_LABELS: Record<TypingLang, string> = {
-  en: 'English 영어 원문',
-  ko: '한글 번역',
+const LANG_ORDER: TypingLang[] = ['en', 'ko'];
+const LANG_LABELS: Record<
+  TypingLang,
+  { label: string; desc: string; short: string }
+> = {
+  en: {
+    label: 'English 영어',
+    desc: '1843년 원문 그대로',
+    short: 'EN',
+  },
+  ko: {
+    label: '한글',
+    desc: 'page0127. 번역',
+    short: '한글',
+  },
 };
 
 const TypingChristmasCarolPage = async ({
@@ -106,13 +117,18 @@ const TypingChristmasCarolPage = async ({
 }) => {
   const langs = christmasCarolLangs();
   const asked = (await searchParams).lang;
-  // 고를 수 있는 언어만 받는다. 기본은 한국어가 열리면 한글, 그 전엔 영어
-  const lang: TypingLang =
-    asked === 'en' || asked === 'ko'
-      ? langs.includes(asked)
-        ? asked
-        : langs[0]
+  // 고를 수 있는 언어만 받는다. 기본은 영어 원문(HJ 2026-12-01)
+  const langChosen =
+    (asked === 'en' || asked === 'ko') && langs.includes(asked);
+  const lang: TypingLang = langChosen
+    ? (asked as TypingLang)
+    : langs.includes('en')
+      ? 'en'
       : langs[0];
+  // 언어는 필사 창 시작 팝업의 첫 단계에서 고른다(HJ 12/1 A안 — 페이지 위 단추 줄 대신)
+  const langOptions: TypingLangOption[] = LANG_ORDER.filter((l) =>
+    langs.includes(l)
+  ).map((l) => ({ lang: l, ...LANG_LABELS[l], href: `${PATH}?lang=${l}` }));
   const work = getTypingWork(`christmas-carol-${lang}`)!;
   const loginHref = `/login?next=${encodeURIComponent(work.sharePath)}`;
 
@@ -148,45 +164,6 @@ const TypingChristmasCarolPage = async ({
         />
 
         <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
-          {/* 언어 고르기 — 주소(?lang=)로 바꾼다. 진행도·랭킹이 언어마다 달라 서버가 다시 그린다 */}
-          <nav
-            aria-label='필사 언어'
-            className='flex flex-wrap items-center gap-2 text-sm'
-          >
-            {(['ko', 'en'] as const).map((l) => {
-              const open = langs.includes(l);
-              const current = l === lang;
-              const base =
-                'inline-flex items-center gap-1 rounded-full border px-4 py-1.5 font-bold';
-              if (!open)
-                return (
-                  <span
-                    key={l}
-                    aria-disabled='true'
-                    className={`${base} border-line-soft text-text-subtle/70`}
-                  >
-                    {LANG_LABELS[l]}
-                    <small className='font-normal'>준비 중</small>
-                  </span>
-                );
-              return (
-                <Link
-                  key={l}
-                  href={`${PATH}?lang=${l}`}
-                  scroll={false}
-                  replace
-                  aria-current={current ? 'page' : undefined}
-                  className={`${base} ${
-                    current
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-line-soft bg-card text-text-body hover:bg-accent'
-                  }`}
-                >
-                  {LANG_LABELS[l]}
-                </Link>
-              );
-            })}
-          </nav>
           <TypingRankStrip rows={state.rankings.speed} />
           <TypingRoom
             // 언어를 바꾸면 쪽 목록이 통째로 바뀐다 — 치던 상태를 새로 시작한다
@@ -196,6 +173,8 @@ const TypingChristmasCarolPage = async ({
             rankOptIn={state.rankOptIn}
             initialDoneKeys={doneKeys}
             speedRanking={state.rankings.speed}
+            langOptions={langOptions}
+            langChosen={langChosen}
           />
         </div>
 

@@ -54,6 +54,19 @@ import type { TypingRankRow, TypingSheet, TypingWork } from '@/entities/typing';
 import s from './TypingRoom.module.css';
 
 type Mode = 'full' | 'chapter' | 'famous';
+
+/** 시작 팝업 '언어 고르기' 한 줄 — 페이지가 만들어 내려 준다 */
+export type TypingLangOption = {
+  lang: TypingWork['lang'];
+  /** 목록 줄 이름 — 'English 영어 원문' */
+  label: string;
+  /** 줄 아래 설명 — '영타 · 1843년 원문 그대로' */
+  desc: string;
+  /** 쓰는 중 탭에 쓸 짧은 이름 — 'EN' */
+  short: string;
+  /** 이 언어 주소 — '/typing/christmas-carol?lang=ko' */
+  href: string;
+};
 type Face = 'base' | 'focus' | 'happy' | 'sad';
 
 /** 비회원 랭킹 올리기 / 회원 순위 참여 켜기 — 결과 창 안에서 하는 일 */
@@ -151,6 +164,8 @@ export const TypingRoom = ({
   rankOptIn,
   initialDoneKeys,
   speedRanking,
+  langOptions,
+  langChosen = false,
 }: {
   /** 필사할 작품 — 페이지(서버)가 골라 쪽 목록째 내려 준다. 작품이 바뀌면 key 로 새로 그린다 */
   work: TypingWork;
@@ -160,6 +175,13 @@ export const TypingRoom = ({
   initialDoneKeys: string[];
   /** 타수 랭킹(상위 100) — 결과 창에서 "지금 기록이면 몇 위"를 바로 계산한다 */
   speedRanking: TypingRankRow[];
+  /**
+   * 한 작품을 여러 언어로 쓸 때(크리스마스 캐럴) — 시작 팝업 첫 단계 '언어 고르기'(HJ 2026-12-01 A안).
+   * 언어마다 쪽 목록·진행도·랭킹이 달라 고르면 주소(href)를 바꿔 서버가 다시 그린다.
+   */
+  langOptions?: TypingLangOption[];
+  /** 주소에 언어가 이미 있으면(언어를 고르고 왔거나 언어 붙은 공유 링크) 방식 고르기부터 연다 */
+  langChosen?: boolean;
 }) => {
   const router = useRouter();
   const FULL_SHEETS = work.fullSheets;
@@ -193,9 +215,15 @@ export const TypingRoom = ({
   // 이번 쪽에서 자동 입력 흔적이 있었는가(HJ 2026-11-26 B안)
   const assistedRef = useRef(false);
   // 시작 팝업 단계 — 방식 → 명문장·장 목록
-  const [startStep, setStartStep] = useState<'mode' | 'famous' | 'chapter'>(
-    'mode'
-  );
+  const hasLangStep = (langOptions?.length ?? 0) > 1;
+  const [startStep, setStartStep] = useState<
+    'lang' | 'mode' | 'famous' | 'chapter'
+  >(hasLangStep && !langChosen ? 'lang' : 'mode');
+  /** 언어 고르기 — 지금 언어면 다음 단계로, 다른 언어면 그 언어 주소로(서버가 새 작품으로 다시 그림) */
+  const pickLang = (option: TypingLangOption) => {
+    if (option.lang === work.lang) setStartStep('mode');
+    else router.replace(option.href, { scroll: false });
+  };
   const [startModeIndex, setStartModeIndex] = useState(0);
 
   useEffect(() => {
@@ -713,6 +741,25 @@ export const TypingRoom = ({
                 {m.label}
               </button>
             ))}
+            {/* 쓰는 중에도 언어를 바꿀 수 있게 — 오른쪽 끝 작은 탭(바꾸면 그 언어로 새로 시작) */}
+            {hasLangStep && (
+              <span className={s.langTabs} role='group' aria-label='언어'>
+                {langOptions!.map((o) => (
+                  <button
+                    key={o.lang}
+                    type='button'
+                    className={s.tab}
+                    aria-pressed={o.lang === work.lang}
+                    onClick={() => {
+                      if (o.lang !== work.lang)
+                        router.replace(o.href, { scroll: false });
+                    }}
+                  >
+                    {o.short}
+                  </button>
+                ))}
+              </span>
+            )}
           </div>
         )}
 
@@ -750,11 +797,34 @@ export const TypingRoom = ({
               {/* 시작 화면 — 옛 타자 프로그램처럼 목록 창이 떠 있는 상태에서 방식을 고른다(HJ 2026-11-26) */}
               <div className={`${s.paper} ${s.menuPaper}`}>
                 {/* 방식 → (명문장·장이면) 같은 팝업에서 대목·장까지 고르고 바로 시작(HJ 2026-11-26 A안) */}
+                {startStep === 'lang' && langOptions && (
+                  <RetroListPanel
+                    key='lang'
+                    className={s.startPanel}
+                    title='언어 고르기'
+                    confirmLabel='다음'
+                    initial={Math.max(
+                      0,
+                      langOptions.findIndex((o) => o.lang === work.lang)
+                    )}
+                    items={langOptions.map((o) => ({
+                      key: o.lang,
+                      label: o.label,
+                      desc: o.desc,
+                    }))}
+                    onConfirm={(i) => pickLang(langOptions[i])}
+                  />
+                )}
                 {startStep === 'mode' && (
                   <RetroListPanel
                     key='mode'
                     className={s.startPanel}
                     title='필사 방식 고르기'
+                    // 언어 단계가 있으면 "이전"으로 언어 고르기에 돌아간다
+                    {...(hasLangStep && {
+                      cancelLabel: '이전',
+                      onCancel: () => setStartStep('lang'),
+                    })}
                     // 전문은 다음 단계 없이 바로 시작이라 단추 이름도 "시작"
                     confirmLabelFor={(i) =>
                       MODES[i].key === 'full' ? '시작' : '다음'
