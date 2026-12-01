@@ -97,6 +97,11 @@
   gap: 4px;
   padding-bottom: 8px;
 }
+.langTabs {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
 .tab {
   cursor: pointer;
   border: 0;
