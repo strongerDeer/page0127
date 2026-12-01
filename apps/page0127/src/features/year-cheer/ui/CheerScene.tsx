@@ -70,6 +70,7 @@ export const CheerScene = ({
     isOwner && initialSentence ? 'open' : 'closed'
   );
   const cardRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLButtonElement>(null);
 
   const cheerPath = `/${username}/cheer`;
   // 친구가 볼 카드가 아직 없다 — 주인이 상자를 열기 전
@@ -78,11 +79,14 @@ export const CheerScene = ({
   const handleOpen = async () => {
     if (phase !== 'closed') return;
     setPhase('untying');
-    trackEvent('year_cheer_open', { owner: isOwner });
+    // 주인이 '다시 포장하기' 뒤 다시 푸는 건 처음 열기가 아니므로 세지 않는다
+    const isReplay = isOwner && sentence !== null;
+    if (!isReplay) trackEvent('year_cheer_open', { owner: isOwner });
 
     const untie = new Promise((resolve) => setTimeout(resolve, UNTIE_MS));
 
-    if (!isOwner) {
+    // 친구, 또는 이미 문장을 받은 주인의 다시 보기 — 서버에 다시 묻지 않고 장면만 보여 준다
+    if (!isOwner || isReplay) {
       await untie;
       setPhase('open');
       cardRef.current?.focus();
@@ -98,6 +102,13 @@ export const CheerScene = ({
     setSentence(result.sentence);
     setPhase('open');
     cardRef.current?.focus();
+  };
+
+  /** 열린 카드를 다시 상자로 — 같은 문장, 저장도 그대로. 리본 풀기 장면을 다시 보고 싶을 때(HJ 2026-12-01) */
+  const handleRewrap = () => {
+    setPhase('closed');
+    // 상자 버튼이 다시 눌릴 수 있게 된 다음 프레임에 포커스를 옮긴다
+    requestAnimationFrame(() => boxRef.current?.focus());
   };
 
   const title = isOwner ? (
@@ -165,6 +176,7 @@ export const CheerScene = ({
           <div className={styles.flip}>
             {/* 앞: 선물 상자 — 열린 뒤에는 보조기기에서 숨긴다 */}
             <button
+              ref={boxRef}
               type='button'
               onClick={handleOpen}
               disabled={phase !== 'closed'}
@@ -261,6 +273,16 @@ export const CheerScene = ({
             className='h-12 w-full rounded-[14px] border-0 bg-white text-base font-bold text-[#14294e] hover:bg-white/90'
           />
         </div>
+      )}
+
+      {phase === 'open' && sentence && (
+        <button
+          type='button'
+          onClick={handleRewrap}
+          className='-mt-1 self-center rounded-lg px-3 py-2 text-[13px] font-semibold text-white/85 underline-offset-4 hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-white'
+        >
+          다시 포장하기
+        </button>
       )}
 
       {(phase === 'open' || waitingForOwner) && !isOwner && (
