@@ -26,24 +26,38 @@ export const slideStatus = (slide: StatusFields, now: Date): SlideStatus => {
 };
 
 /**
- * 지금 홈 띠지에 실제로 나오는 배너 — 비회원·회원 각각.
+ * 지금 홈에 실제로 나오는 배너 — 비회원·회원 각각(2026-12-01 HJ "띠지·표지 분리").
  *
- * 홈은 보는 사람에게 맞는 게시 중 배너 중 **맨 앞 하나만** 띠지에 쓴다
- * (app/(public)/page.tsx 의 `banner?.slides[0]`). 그래서 순서가 곧 "무엇이 보이나"다.
- * 없으면 null — 홈은 기본 띠지 문구를 보여 준다.
+ * 홈(app/(public)/page.tsx → pickHomeBanner)과 같은 규칙이다.
+ * - belts: '직접 띠지'인 게시 중 배너 **전부** — 홈 띠지가 7초마다 돌아가며 보여 준다(순서 = 목록 순서)
+ * - cover: '표지 갈아입히기'인 게시 중 배너 중 **맨 앞 하나** — 기간 동안 표지가 그대로
+ * belts 가 비면 홈은 기본 띠지 문구, cover 가 null 이면 기본 파란 표지.
  */
+export type HomePick<T> = { belts: T[]; cover: T | null };
+
 export const homeSlides = <
-  T extends StatusFields & Pick<HeroSlideRow, 'id' | 'audience'>,
+  T extends StatusFields &
+    Pick<HeroSlideRow, 'id' | 'audience' | 'belt_style' | 'cover_style'>,
 >(
   slides: T[],
   now: Date
-): { guest: T | null; member: T | null } => {
+): { guest: HomePick<T>; member: HomePick<T> } => {
   const live = slides.filter((s) => slideStatus(s, now) === 'live');
-  return {
-    guest: live.find((s) => isForViewer(s.audience, false)) ?? null,
-    member: live.find((s) => isForViewer(s.audience, true)) ?? null,
+  const pick = (isMember: boolean): HomePick<T> => {
+    const mine = live.filter((s) => isForViewer(s.audience, isMember));
+    return {
+      belts: mine.filter((s) => s.belt_style !== 'default'),
+      cover: mine.find((s) => s.cover_style === 'custom') ?? null,
+    };
   };
+  return { guest: pick(false), member: pick(true) };
 };
+
+/** 이 배너가 그 홈에 나오는가(띠지 롤링 중 하나이거나 표지) */
+export const isOnHome = <T extends { id: string }>(
+  pick: HomePick<T>,
+  id: string
+): boolean => pick.cover?.id === id || pick.belts.some((b) => b.id === id);
 
 /** 목록·요약에서 배너를 부르는 이름 — 띠지 큰 문장, 없으면 통계 이름 */
 export const slideTitle = (

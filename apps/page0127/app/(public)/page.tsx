@@ -16,6 +16,10 @@ import {
   buildWebSiteJsonLd,
 } from '@/shared/lib/seo/structuredData';
 
+import {
+  pickBeltStart,
+  pickHomeBanner,
+} from '@/entities/banner/lib/pickHomeBanner';
 import { getProfile } from '@/entities/profile/api/getProfile';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
@@ -144,6 +148,10 @@ const Home = async () => {
     getHeroBanner(Boolean(user)),
   ]);
 
+  // 띠지는 여러 개를 롤링, 표지는 하나 — 따로 고른다(2026-12-01 HJ). 첫 띠지는 방문마다 무작위
+  const { belts, cover } = pickHomeBanner(banner?.slides ?? []);
+  const beltStart = pickBeltStart(belts.length);
+
   const chapters = buildChapters({ preview: preview?.variant ?? null });
   const covers = { books };
 
@@ -212,7 +220,9 @@ const Home = async () => {
             member={member}
             startHref={`#${chapterAnchor('pick')}`}
             guideHref={`#${chapterAnchor('sentence')}`}
-            belt={banner?.slides[0] ?? null}
+            belts={belts}
+            beltStart={beltStart}
+            cover={cover}
           />
         </CoverPage>
 

@@ -1,0 +1,187 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+import { BeltLink } from './BeltLink';
+
+import type { HeroSlide } from '@/entities/banner/types';
+import type { CSSProperties } from 'react';
+
+import styles from './AboutHero.module.css';
+
+/** 띠지가 넘어가는 간격 — 문구 세 줄을 읽고 버튼까지 볼 시간(2026-12-01 HJ ③ 7초) */
+export const BELT_INTERVAL_MS = 7000;
+
+type BeltCarouselProps = {
+  /** 게시 중인 배너 띠지(직접 띠지만). 1개면 넘기기 없이 그대로 */
+  belts: HeroSlide[];
+  /**
+   * 처음 보일 띠지 — **서버가** 방문마다 무작위로 고른다(lib/pickHomeBanner).
+   * 여기서 Math.random() 을 부르면 서버 HTML 과 첫 렌더가 달라 하이드레이션 불일치가 난다.
+   */
+  start?: number;
+};
+
+/** 띠지 한 장 — 배너 문구·색·배경 그림. 띠지 전체가 링크(BeltLink) */
+const BeltSlide = ({
+  belt,
+  className,
+  hidden = false,
+}: {
+  belt: HeroSlide;
+  className: string;
+  /** 지금 안 보이는 장 — 스크린리더·탭 이동에서 뺀다 */
+  hidden?: boolean;
+}) => (
+  <BeltLink
+    slideId={belt.id}
+    href={belt.href}
+    cta={belt.cta}
+    className={className}
+    hidden={hidden}
+    style={
+      {
+        '--belt': belt.bg,
+        '--belt-ink': belt.fg,
+      } as CSSProperties
+    }
+  >
+    {belt.beltArt && (
+      // 띠지 배경 그림 — 높이 꽉 차게·오른쪽 붙임, 왼쪽 끝은 띠지 색으로 흐린다.
+      // 장식이라 alt 는 비운다(문구가 링크 이름). 업로드 때 항상 600px WEBP 로 줄여(SlideCard skipBelowBytes: 0) 변환 없이 쓴다
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={belt.beltArt}
+        alt=''
+        decoding='async'
+        className={styles.beltArt}
+      />
+    )}
+    <span className={styles.beltEyebrow}>{belt.eyebrow}</span>
+    <span className={styles.beltHeadSans}>
+      {belt.lines[0]}
+      <br />
+      {belt.lines[1]}
+    </span>
+    <span className={styles.beltFoot}>
+      {belt.sub} <span aria-hidden='true'>→</span>
+    </span>
+    <i aria-hidden='true' className={styles.bookmark} />
+  </BeltLink>
+);
+
+const SLIDE_CLASS = `${styles.belt} ${styles.beltLink} ${styles.beltCustom}`;
+
+/**
+ * 홈 표지 띠지 — 게시 중인 배너가 여러 개면 7초마다 넘긴다(2026-12-01 HJ ③ 랜덤 시작 + 7초 롤링).
+ *
+ * 왜 이렇게 만들었나
+ * - 서버 컴포넌트(AboutHero) 안의 "움직이는 띠지"만 클라이언트 섬으로 뺐다. 표지·제목은 그대로 서버 HTML.
+ * - 모든 장을 처음부터 같은 자리에 겹쳐 그리고 opacity 만 바꾼다 → 띠지 크기가 안 변해 CLS 0,
+ *   첫 장은 서버 HTML 그대로라 LCP 에도 영향이 없다.
+ * - 시작 장은 서버가 고른다 — 홈을 몇 초 만에 떠나는 사람이 늘 1번만 보지 않게(노출 고르게).
+ * - 접근성(WCAG 2.2.2 "5초 넘게 자동으로 움직이면 멈출 수 있어야"): ❚❚ 버튼, 마우스를 올리거나
+ *   키보드로 들어오면 멈춤, 탭이 안 보이면 멈춤. 동작 줄이기(prefers-reduced-motion)면 자동으로 넘기지 않고
+ *   점으로만 넘긴다.
+ */
+export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
+  const count = belts.length;
+  const [index, setIndex] = useState(() =>
+    count > 0 ? Math.min(Math.max(start, 0), count - 1) : 0
+  );
+  /** ❚❚ 버튼으로 멈춘 상태 — 사람이 고른 것이라 마우스를 떼도 그대로 */
+  const [paused, setPaused] = useState(false);
+  /** 마우스가 올라와 있거나 키보드 초점이 안에 있을 때 잠깐 멈춤 */
+  const [holding, setHolding] = useState(false);
+  /** 동작 줄이기 — 서버에선 모르므로 첫 렌더는 false, 마운트 후 맞춘다 */
+  const [reducedMotion, setReducedMotion] = useState(false);
+  /** 탭이 안 보이면 넘기지 않는다(돌아왔을 때 몇 장 지나 있지 않게) */
+  const [pageHidden, setPageHidden] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => setReducedMotion(media.matches);
+    const syncVisibility = () => setPageHidden(document.hidden);
+    syncMotion();
+    syncVisibility();
+    media.addEventListener('change', syncMotion);
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      media.removeEventListener('change', syncMotion);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, []);
+
+  const autoplay =
+    count > 1 && !paused && !holding && !reducedMotion && !pageHidden;
+
+  // setInterval 대신 장마다 setTimeout — 점을 눌러 장을 바꾸면 index 가 바뀌어 7초가 처음부터 다시 센다
+  useEffect(() => {
+    if (!autoplay) return;
+    const timer = window.setTimeout(
+      () => setIndex((i) => (i + 1) % count),
+      BELT_INTERVAL_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [autoplay, index, count]);
+
+  if (count === 0) return null;
+  if (count === 1) return <BeltSlide belt={belts[0]} className={SLIDE_CLASS} />;
+
+  return (
+    <div
+      role='region'
+      aria-roledescription='carousel'
+      aria-label='소식 띠지'
+      className={styles.beltStack}
+      // 넘기기 버튼 알약이 지금 장의 띠지 색을 따라가게
+      style={
+        {
+          '--belt': belts[index].bg,
+          '--belt-ink': belts[index].fg,
+        } as CSSProperties
+      }
+      onMouseEnter={() => setHolding(true)}
+      onMouseLeave={() => setHolding(false)}
+      onFocus={() => setHolding(true)}
+      onBlur={(e) => {
+        // 안쪽 요소끼리 초점이 옮겨 가는 건 "떠남"이 아니다
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setHolding(false);
+      }}
+    >
+      {/* 자동으로 넘어갈 땐 읽어 주지 않고(off), 멈췄을 때만 바뀐 장을 알린다(WAI 캐러셀 패턴) */}
+      <div aria-live={autoplay ? 'off' : 'polite'}>
+        {belts.map((belt, i) => (
+          <BeltSlide
+            key={belt.id}
+            belt={belt}
+            hidden={i !== index}
+            className={`${SLIDE_CLASS} ${styles.beltSlide} ${i === index ? styles.beltSlideActive : ''}`}
+          />
+        ))}
+      </div>
+
+      <div className={styles.beltControls}>
+        <button
+          type='button'
+          className={styles.beltControl}
+          onClick={() => setPaused((p) => !p)}
+          aria-label={paused ? '띠지 다시 넘기기' : '띠지 넘기기 멈추기'}
+        >
+          <span aria-hidden='true'>{paused ? '▶' : '❚❚'}</span>
+        </button>
+        {belts.map((belt, i) => (
+          <button
+            key={belt.id}
+            type='button'
+            className={`${styles.beltDot} ${i === index ? styles.beltDotActive : ''}`}
+            onClick={() => setIndex(i)}
+            aria-label={`띠지 ${i + 1}/${count} 보기`}
+            aria-current={i === index ? 'true' : undefined}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};

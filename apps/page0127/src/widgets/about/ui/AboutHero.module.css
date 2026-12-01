@@ -465,6 +465,89 @@
   color: var(--belt);
 }
 
+/*
+ * 롤링 띠지(BeltCarousel, 2026-12-01 HJ ③) — 장들을 같은 자리에 겹쳐 두고 opacity 만 바꾼다.
+ * 띠지 상자 크기는 그대로라 레이아웃이 움직이지 않는다(CLS 0).
+ */
+.beltStack {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 31%;
+}
+
+.beltSlide {
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.beltSlideActive {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ❚❚ 버튼과 점 — 띠지 오른쪽 아래. 그림 위에서도 보이게 띠지 색 알약을 깐다 */
+.beltControls {
+  position: absolute;
+  right: 3%;
+  bottom: 9%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--bw) * 0.01);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--belt) 82%, transparent);
+  color: var(--belt-ink);
+}
+
+/* 누르는 자리는 24px 이상(WCAG 2.5.8), 보이는 점은 작게 */
+.beltControl,
+.beltDot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.beltControl {
+  font-size: 9px;
+  letter-spacing: -0.1em;
+}
+
+.beltDot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0.6;
+}
+
+.beltDotActive::before {
+  background: currentColor;
+  opacity: 1;
+}
+
+.beltControl:focus-visible,
+.beltDot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beltSlide {
+    transition: none;
+  }
+}
+
 /* 배너를 단 띠지 — 링크다(누를 수 있다는 신호는 아랫줄 버튼이 맡는다) */
 .beltLink {
   text-decoration: none;
