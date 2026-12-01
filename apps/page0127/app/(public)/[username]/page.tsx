@@ -163,7 +163,9 @@ const getBooks = async (
       // 화면이 안 쓰는 칸은 빼서 받는다 — Book 의 일부지만 서재 화면에선 Book 으로 다룬다
       .select(LIBRARY_BOOK_COLUMNS)
       .eq('user_id', userId)
-      .order('completed_date', { ascending: false })
+      // Postgres 는 DESC 면 NULL 을 맨 앞에 둔다 → 날짜 모르는 책은 뒤로(NULLS LAST).
+      // 화면 순서는 DashboardBookList 가 compareCompleted 로 다시 세운다
+      .order('completed_date', { ascending: false, nullsFirst: false })
       .order('id', { ascending: true })
       .range(from, from + BOOKS_PAGE_SIZE - 1);
 
