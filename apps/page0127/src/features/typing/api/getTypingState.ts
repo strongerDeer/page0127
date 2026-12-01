@@ -4,7 +4,6 @@ import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
-import { LITTLE_PRINCE_WORK } from '@/entities/typing';
 
 import { GUEST_COOKIE, isGuestId } from '../lib/guestCookie';
 
@@ -12,6 +11,7 @@ import type {
   TypingBoard,
   TypingRankRow,
   TypingRecord,
+  TypingWorkId,
 } from '@/entities/typing';
 
 import 'server-only';
@@ -37,11 +37,12 @@ type RankRpcRow = {
 
 const fetchRanking = async (
   supabase: Awaited<ReturnType<typeof createClient>>,
+  workId: TypingWorkId,
   board: TypingBoard,
   guestId: string | null
 ): Promise<TypingRankRow[]> => {
   const { data, error } = await supabase.rpc('get_typing_ranking', {
-    p_work: LITTLE_PRINCE_WORK,
+    p_work: workId,
     p_board: board,
     p_limit: 100,
     // 비회원이면 쿠키 id — 자기 줄에 "(나)"가 붙는다
@@ -63,21 +64,24 @@ const fetchRanking = async (
 };
 
 /**
- * /typing/little-prince 가 처음 그릴 때 필요한 것.
+ * 필사 페이지(/typing/little-prince · /typing/christmas-carol)가 처음 그릴 때 필요한 것 — 작품마다 따로.
+ * 순위 참여 스위치(profiles.typing_rank_opt_in)는 계정 하나에 하나라 작품끼리 같이 쓴다.
  *
  * 비회원은 진행도 기록이 없다(로그인한 계정만 — HJ 2026-11-25). 랭킹은 누구나 보고,
  * 비회원도 닉네임으로 타수 랭킹에만 오를 수 있다(HJ 2026-11-26) — 쿠키 id 로 내 줄을 찾는다.
  * 내 기록은 쪽마다 한 줄이라 전부 읽어도 가볍다(전문 27장 ≈ 150줄 + 명문장).
  */
-export const getTypingState = async (): Promise<TypingState> => {
+export const getTypingState = async (
+  workId: TypingWorkId
+): Promise<TypingState> => {
   const supabase = await createClient();
   const user = await getCurrentUser();
   const cookieGuestId = (await cookies()).get(GUEST_COOKIE)?.value;
   const guestId = !user && isGuestId(cookieGuestId) ? cookieGuestId : null;
 
   const rankingsPromise = Promise.all([
-    fetchRanking(supabase, 'steady', guestId),
-    fetchRanking(supabase, 'speed', guestId),
+    fetchRanking(supabase, workId, 'steady', guestId),
+    fetchRanking(supabase, workId, 'speed', guestId),
   ]);
 
   if (!user) {
@@ -98,7 +102,7 @@ export const getTypingState = async (): Promise<TypingState> => {
         .from('typing_records')
         .select('page_key, cpm, accuracy, best_cpm, completed_at')
         .eq('user_id', user.id)
-        .eq('work', LITTLE_PRINCE_WORK),
+        .eq('work', workId),
       supabase
         .from('profiles')
         .select('typing_rank_opt_in')

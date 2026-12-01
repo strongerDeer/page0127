@@ -39,6 +39,8 @@ export const APP = {
     // 회귀 경보는 둘째 주부터 난다(analyze.ts 가 두 기록에 다 있는 페이지끼리만 비교).
     { name: "sentence", path: "/sentence" },
     { name: "typing", path: "/typing/little-prince" },
+    // 크리스마스 캐럴 필사(2026-12-01) — 움직이는 표지·영어 세리프가 따로라 어린 왕자와 따로 잰다
+    { name: "typing-carol", path: "/typing/christmas-carol" },
   ] satisfies PageAnchor[],
 };
 

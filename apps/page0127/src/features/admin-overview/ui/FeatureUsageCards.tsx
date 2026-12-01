@@ -207,7 +207,7 @@ export const FeatureUsageCards = ({
         </div>
       </Card>
 
-      <Card title='어린 왕자 온라인 필사' href='/typing/little-prince'>
+      <Card title='온라인 필사' href='/typing/little-prince'>
         {usage.typing ? (
           <>
             <div className='grid grid-cols-3 gap-3'>
@@ -229,6 +229,25 @@ export const FeatureUsageCards = ({
               color={adminInk.violet}
               unit='쪽'
             />
+            {usage.typing.byWork.length > 0 && (
+              <div>
+                <SubLabel>작품별 (DB)</SubLabel>
+                <ul className='mt-1 flex flex-col gap-1 text-sm'>
+                  {usage.typing.byWork.map((w) => (
+                    <li
+                      key={w.work}
+                      className='flex items-baseline justify-between gap-3'
+                    >
+                      <span className='text-text-body'>{w.label}</span>
+                      <span className='tabular-nums text-text-strong'>
+                        회원 {n(w.newPages)}쪽 · {n(w.writers)}명 · 비회원{' '}
+                        {n(w.guestScores)}건
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </>
         ) : (
           <Failed />

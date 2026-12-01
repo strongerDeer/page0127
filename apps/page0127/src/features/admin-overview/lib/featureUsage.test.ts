@@ -53,6 +53,36 @@ describe('featureUsage', () => {
       rankOptIn: 4,
     });
     expect(t.daily.map((p) => p.count)).toEqual([1, 1]);
+    expect(t.byWork).toEqual([]);
+  });
+
+  it('필사: 작품별로 나눠 센다 — 어린 왕자 먼저, 기록 없는 작품은 빠진다', () => {
+    const t = summarizeTyping(
+      [
+        { user_id: 'a', dateKey: '2026-11-25', work: 'christmas-carol-en' },
+        { user_id: 'a', dateKey: '2026-11-26', work: 'little-prince' },
+        { user_id: 'b', dateKey: '2026-11-26', work: 'little-prince' },
+      ],
+      [{ guest_id: 'g1', work: 'christmas-carol-en' }],
+      0,
+      range
+    );
+    expect(t.byWork).toEqual([
+      {
+        work: 'little-prince',
+        label: '어린 왕자',
+        newPages: 2,
+        writers: 2,
+        guestScores: 0,
+      },
+      {
+        work: 'christmas-carol-en',
+        label: '크리스마스 캐럴 · 영어',
+        newPages: 1,
+        writers: 1,
+        guestScores: 1,
+      },
+    ]);
   });
 
   it('공유 단계는 location 으로 따로 센다 — 이름 목록엔 share_click 을 넣지 않는다', () => {

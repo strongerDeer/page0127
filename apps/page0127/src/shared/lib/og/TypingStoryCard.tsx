@@ -93,14 +93,18 @@ export type TypingStoryCardProps = {
   accuracy: number;
   /** 필사 시간(초) */
   seconds: number;
-  /** 도트 아이(기쁨) PNG data URI — satori 는 webp 를 못 읽는다 */
-  kidSrc: string;
+  /** 도트 아이(기쁨) PNG data URI — satori 는 webp 를 못 읽는다. 없으면(그림 전 작품) 숫자 칸만 */
+  kidSrc: string | null;
   /** 타수 랭킹 1~3위면 그 순위 — 서버가 랭킹표로 확인한 값만(route 참고). 없으면 순위 줄을 안 그린다 */
   rank?: number | null;
+  /** 오른쪽 위 책 이름(『』 없이) — 기본 '어린 왕자' */
+  bookTitle?: string;
+  /** 아래 주소 — 기본 'page0127.com/typing/little-prince' */
+  address?: string;
 };
 
 /**
- * 어린 왕자 온라인 필사 결과 스토리 이미지 (1080×1920) — 결과 창의 공유 버튼(HJ 2026-11-30 A안).
+ * 온라인 필사(어린 왕자·크리스마스 캐럴) 결과 스토리 이미지 (1080×1920) — 결과 창의 공유 버튼(HJ 2026-11-30 A안).
  *
  * 결과 창(TypingRoom "필사 결과")을 그대로 옮긴다: 갈색 제목줄 창 안에
  * "○장 ○쪽 끝까지 썼어요" → 크림 종이에 그 쪽 원문 앞부분(파란 글씨) → LCD 숫자 세 칸 + 기쁜 아이.
@@ -115,6 +119,8 @@ export const TypingStoryCard = ({
   seconds,
   kidSrc,
   rank = null,
+  bookTitle = '어린 왕자',
+  address = 'page0127.com/typing/little-prince',
 }: TypingStoryCardProps) => {
   const excerpt = toExcerptLines(text);
 
@@ -144,7 +150,7 @@ export const TypingStoryCard = ({
           page0127. 온라인 필사
         </div>
         <div style={{ display: 'flex', color: TYPING_COLORS.soft }}>
-          『어린 왕자』
+          『{bookTitle}』
         </div>
       </div>
 
@@ -266,27 +272,26 @@ export const TypingStoryCard = ({
                   value={formatTypingDuration(seconds)}
                 />
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다 */}
-              <img
-                src={kidSrc}
-                alt=''
-                width={240}
-                height={240}
-                style={{
-                  marginLeft: 32,
-                  borderRadius: 16,
-                  border: `3px solid ${TYPING_COLORS.dk}`,
-                }}
-              />
+              {kidSrc && (
+                // eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다
+                <img
+                  src={kidSrc}
+                  alt=''
+                  width={240}
+                  height={240}
+                  style={{
+                    marginLeft: 32,
+                    borderRadius: 16,
+                    border: `3px solid ${TYPING_COLORS.dk}`,
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      <StoryFooter
-        address='page0127.com/typing/little-prince'
-        cta='에서 나도 필사하기'
-      />
+      <StoryFooter address={address} cta='에서 나도 필사하기' />
     </div>
   );
 };

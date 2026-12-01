@@ -4,11 +4,10 @@ import {
   LITTLE_PRINCE_CHAPTERS,
   LITTLE_PRINCE_FAMOUS,
 } from '../content/littlePrince';
+import { getTypingWork } from '../content/works';
 import {
   computeProgress,
-  FAMOUS_SHEETS,
   firstUnwrittenIndex,
-  FULL_SHEETS,
   splitLines,
   splitLinesToFit,
 } from './pages';
@@ -18,6 +17,11 @@ import {
   strokesOf,
   strokesPerMinute,
 } from './strokes';
+
+const LP = getTypingWork('little-prince')!;
+const FULL_SHEETS = LP.fullSheets;
+const FAMOUS_SHEETS = LP.famousSheets;
+const CAROL = getTypingWork('christmas-carol-en')!;
 
 describe('strokesOf — 한글 자판 타수', () => {
   it('받침 없는 글자는 2타, 받침 있으면 3타', () => {
@@ -78,15 +82,44 @@ describe('본문 데이터', () => {
   });
 });
 
+describe('크리스마스 캐럴(영어) 본문', () => {
+  const sheets = [...CAROL.fullSheets, ...CAROL.famousSheets];
+  it('쪽 열쇠는 DB CHECK 모양, 겹치지 않고, 2000자 안', () => {
+    const shape = /^([0-9]{1,2}-[0-9]{1,3}|f:[a-z0-9-]{1,40})$/;
+    sheets.forEach((s) => {
+      expect(s.key).toMatch(shape);
+      expect(s.text.length).toBeGreaterThan(0);
+      expect(s.text.length).toBeLessThanOrEqual(2000);
+    });
+    expect(new Set(sheets.map((s) => s.key)).size).toBe(sheets.length);
+  });
+  it('장면 4개가 모두 열려 있고 이름이 붙는다', () => {
+    expect(CAROL.chapters.map((c) => c.open)).toEqual([true, true, true, true]);
+    expect(CAROL.chapters[1].label).toBe('장면 2 · 기부를 청하는 신사들');
+    expect(CAROL.fullSheets[0].title).toBe('장면 1 · 1쪽');
+  });
+  it('영어 키보드로 칠 수 있는 글자만(ASCII)', () => {
+    sheets.forEach((s) => expect(s.text).toMatch(/^[\x20-\x7E]+$/));
+  });
+  it('다 들어간 작품이라 전부 쓰면 100%', () => {
+    const p = computeProgress(
+      CAROL,
+      new Set(CAROL.fullSheets.map((s) => s.key))
+    );
+    expect(p.percent).toBe(100);
+    expect(p.doneChapters).toBe(4);
+  });
+});
+
 describe('진행도', () => {
   it('아무것도 안 썼으면 0%, 27장 모두 열려 있음', () => {
-    const p = computeProgress(new Set());
+    const p = computeProgress(LP, new Set());
     expect(p.percent).toBe(0);
     expect(p.chapters).toHaveLength(27);
     expect(p.chapters.every((c) => c === 'none')).toBe(true);
   });
   it('전부 쓰면 100%', () => {
-    const p = computeProgress(new Set(FULL_SHEETS.map((s) => s.key)));
+    const p = computeProgress(LP, new Set(FULL_SHEETS.map((s) => s.key)));
     expect(p.percent).toBe(100);
   });
   it('1장을 다 쓰면 1장이 full, 2장 한 쪽만 쓰면 half', () => {
@@ -94,7 +127,7 @@ describe('진행도', () => {
       FULL_SHEETS.filter((s) => s.chapter === 1).map((s) => s.key)
     );
     keys.add('2-0');
-    const p = computeProgress(keys);
+    const p = computeProgress(LP, keys);
     expect(p.chapters[0]).toBe('full');
     expect(p.chapters[1]).toBe('half');
     expect(p.doneChapters).toBe(1);
@@ -105,9 +138,9 @@ describe('진행도', () => {
     expect(p.percent).toBeGreaterThan(0);
   });
   it('이어 쓰기는 안 쓴 첫 쪽으로, 다 썼으면 처음으로', () => {
-    expect(firstUnwrittenIndex(new Set(['1-0']))).toBe(1);
+    expect(firstUnwrittenIndex(LP, new Set(['1-0']))).toBe(1);
     const all = new Set(FULL_SHEETS.map((s) => s.key));
-    expect(firstUnwrittenIndex(all)).toBe(0);
+    expect(firstUnwrittenIndex(LP, all)).toBe(0);
   });
 });
 
@@ -144,10 +177,9 @@ describe('본문 — 키보드로 칠 수 있는 글자만', () => {
   // 한글 완성형 + 키보드에 있는 ASCII(공백·영문·숫자·" ' . , ? ! ( ) - 등)만 허용한다.
   // 「」 “” … — 같은 문자는 자판으로 칠 수 없어 필사가 막힌다.
   const TYPABLE = /^[가-힣\x20-\x7E]*$/;
-  const texts = [
-    ...FULL_SHEETS.map((s) => s.text),
-    ...FAMOUS_SHEETS.map((s) => s.text),
-  ];
+  const texts = [LP, CAROL].flatMap((w) =>
+    [...w.fullSheets, ...w.famousSheets].map((s) => s.text)
+  );
 
   it.each(texts.map((t) => [t.slice(0, 20), t]))('%s…', (_, text) => {
     const bad = [...text].filter((ch) => !TYPABLE.test(ch));

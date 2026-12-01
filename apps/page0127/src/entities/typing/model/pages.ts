@@ -1,105 +1,9 @@
-import {
-  LITTLE_PRINCE_CHAPTERS,
-  LITTLE_PRINCE_FAMOUS,
-  LITTLE_PRINCE_SOURCE_LENGTHS,
-} from '../content/littlePrince';
-
-import type { TypingPage, TypingPassage, TypingPictureKey } from './types';
-
-/** 필사 화면 한 장 — 전문의 한 쪽이거나 명문장 한 대목 */
-export type TypingSheet = {
-  /** typing_records.page_key 와 같다: '장-쪽'(0부터) 또는 'f:아이디' */
-  key: string;
-  kind: 'page' | 'famous';
-  text: string;
-  picture?: TypingPictureKey;
-  /** 머리줄 "2장 3쪽" */
-  title: string;
-  /** 시계 칸 "3쪽 / 2장 총 13쪽" */
-  counter: string;
-  chapter: number | null;
-};
-
-export const pageKey = (chapter: number, index: number) =>
-  `${chapter}-${index}`;
-export const famousKey = (id: string) => `f:${id}`;
-
-/** 번역이 끝난 전문 쪽 전부(1장 1쪽부터 차례로) */
-/**
- * 쪽 묶기 — 원고는 약 240자씩 끊어 두었지만, 화면 줄이 넓어서(글자 폭으로 줄바꿈) 한 쪽이 두 줄이면 끝났다
- * (HJ 11/25 "장수가 너무 짧은거 아냐?"). 그래서 이어지는 쪽을 SHEET_TARGET 자 안에서 합친다.
- * 그림이 붙은 쪽은 그림이 쪽 끝에 와야 하므로 그 쪽에서 묶음을 닫는다.
- */
-const SHEET_TARGET = 520;
-
-const mergePages = (pages: TypingPage[]): TypingPage[] => {
-  const out: TypingPage[] = [];
-  let buf: TypingPage | null = null;
-  for (const page of pages) {
-    if (buf && buf.text.length + 1 + page.text.length <= SHEET_TARGET) {
-      buf = { text: `${buf.text} ${page.text}`, picture: page.picture };
-    } else {
-      if (buf) out.push(buf);
-      buf = { ...page };
-    }
-    if (buf.picture) {
-      out.push(buf);
-      buf = null;
-    }
-  }
-  if (buf) out.push(buf);
-  return out;
-};
-
-export const FULL_SHEETS: TypingSheet[] = LITTLE_PRINCE_CHAPTERS.flatMap(
-  (chapter) => {
-    const pages = mergePages(chapter.pages);
-    return pages.map((page, index) => ({
-      key: pageKey(chapter.no, index),
-      kind: 'page' as const,
-      text: page.text,
-      picture: page.picture,
-      title: `${chapter.no}장 ${index + 1}쪽`,
-      counter: `${index + 1}쪽 / ${chapter.no}장 총 ${pages.length}쪽`,
-      chapter: chapter.no,
-    }));
-  }
-);
-
-export const famousSheet = (
-  passage: TypingPassage,
-  index: number
-): TypingSheet => ({
-  key: famousKey(passage.id),
-  kind: 'famous',
-  text: passage.text,
-  title: `명문장 · ${passage.chapter} ${passage.label}`,
-  counter: `${index + 1}쪽 / 총 ${LITTLE_PRINCE_FAMOUS.length}쪽`,
-  chapter: null,
-});
-
-export const FAMOUS_SHEETS = LITTLE_PRINCE_FAMOUS.map(famousSheet);
-
-export const OPEN_CHAPTERS = LITTLE_PRINCE_CHAPTERS.map((c) => c.no);
+import type { TypingWork } from './work';
 
 /**
- * 전체 분량 어림(글자 수).
- * 번역한 장은 실제 글자 수, 아직 안 한 장은 "번역한 장의 한국어/프랑스어 비율 × 원문 길이"로 어림한다.
- * 장이 추가될수록 저절로 정확해진다.
+ * 필사 진행도·쪽 고르기 — 작품(TypingWork)을 받아 계산한다(2026-12-01 여러 작품).
+ * 쪽 목록·이름표 만들기는 ./work.ts(buildTypingWork), 작품 목록은 content/works.ts.
  */
-export const estimateTotalChars = (): number => {
-  const translated = FULL_SHEETS.reduce((sum, s) => sum + s.text.length, 0);
-  const done = LITTLE_PRINCE_CHAPTERS.length;
-  const sourceDone = LITTLE_PRINCE_SOURCE_LENGTHS.slice(0, done).reduce(
-    (a, b) => a + b,
-    0
-  );
-  const sourceRest = LITTLE_PRINCE_SOURCE_LENGTHS.slice(done).reduce(
-    (a, b) => a + b,
-    0
-  );
-  return Math.round(translated + (sourceRest * translated) / sourceDone);
-};
 
 export type TypingProgress = {
   /** 전체 필사 % (어림) */
@@ -112,12 +16,15 @@ export type TypingProgress = {
   doneChapters: number;
 };
 
+type WorkSheets = Pick<TypingWork, 'fullSheets'>;
+
 /** 한 장의 다 쓴 쪽 / 전체 쪽 */
 export const chapterPagesOf = (
+  work: WorkSheets,
   chapterNo: number,
   doneKeys: ReadonlySet<string>
 ): { done: number; total: number } => {
-  const sheets = FULL_SHEETS.filter((s) => s.chapter === chapterNo);
+  const sheets = work.fullSheets.filter((s) => s.chapter === chapterNo);
   return {
     done: sheets.filter((s) => doneKeys.has(s.key)).length,
     total: sheets.length,
@@ -126,15 +33,15 @@ export const chapterPagesOf = (
 
 /** 다 쓴 쪽 열쇠들로 진행도를 낸다 */
 export const computeProgress = (
+  work: Pick<TypingWork, 'fullSheets' | 'chapters' | 'totalChars'>,
   doneKeys: ReadonlySet<string>
 ): TypingProgress => {
-  const doneChars = FULL_SHEETS.filter((s) => doneKeys.has(s.key)).reduce(
-    (sum, s) => sum + s.text.length,
-    0
-  );
-  // 묶은 뒤의 쪽(FULL_SHEETS) 기준으로 센다
-  const chapterPages = LITTLE_PRINCE_SOURCE_LENGTHS.map((_, i) =>
-    chapterPagesOf(i + 1, doneKeys)
+  const doneChars = work.fullSheets
+    .filter((s) => doneKeys.has(s.key))
+    .reduce((sum, s) => sum + s.text.length, 0);
+  // 묶은 뒤의 쪽(fullSheets) 기준으로 센다
+  const chapterPages = work.chapters.map((c) =>
+    chapterPagesOf(work, c.no, doneKeys)
   );
   const chapters = chapterPages.map(({ done, total }) => {
     if (total === 0) return 'locked' as const;
@@ -144,7 +51,7 @@ export const computeProgress = (
   return {
     percent: Math.min(
       100,
-      Math.floor((doneChars / estimateTotalChars()) * 100)
+      Math.floor((doneChars / Math.max(1, work.totalChars)) * 100)
     ),
     doneChars,
     chapters,
@@ -155,14 +62,14 @@ export const computeProgress = (
 
 /** 전문 이어 쓰기 — 아직 안 쓴 첫 쪽(다 썼으면 처음) */
 export const firstUnwrittenIndex = (
+  work: WorkSheets,
   doneKeys: ReadonlySet<string>,
   from = 0
 ): number => {
-  const i = FULL_SHEETS.findIndex(
-    (s, idx) => idx >= from && !doneKeys.has(s.key)
-  );
+  const sheets = work.fullSheets;
+  const i = sheets.findIndex((s, idx) => idx >= from && !doneKeys.has(s.key));
   if (i >= 0) return i;
-  const fromStart = FULL_SHEETS.findIndex((s) => !doneKeys.has(s.key));
+  const fromStart = sheets.findIndex((s) => !doneKeys.has(s.key));
   return fromStart >= 0 ? fromStart : 0;
 };
 

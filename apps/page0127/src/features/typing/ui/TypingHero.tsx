@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { ShareButton } from '@/features/share';
+
+import type { TypingArt, TypingTheme } from '@/entities/typing';
 
 import s from './TypingHero.module.css';
 
@@ -18,12 +20,6 @@ import s from './TypingHero.module.css';
  * 움직임 줄이기 설정이면 처음부터 다 친 상태로 보인다.
  */
 
-/** 제목을 덩어리로 나눠 둔다 — 넓은 화면은 한 줄, 좁은 화면은 덩어리마다 한 줄씩 가운데 정렬 */
-const TITLE_PARTS = ['『어린 왕자』', '온라인 필사'];
-const TITLE = TITLE_PARTS.join(' ');
-const PART_STARTS = TITLE_PARTS.map((_, i) =>
-  TITLE_PARTS.slice(0, i).reduce((n, part) => n + part.length + 1, 0)
-);
 const GOAL = 300;
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -39,19 +35,19 @@ const stagesOf = (ch: string): string[] => {
 };
 
 /** 제목 전체를 치는 프레임 — 프레임마다 화면에 보일 문자열 */
-const FRAMES: string[] = (() => {
+const framesOf = (title: string): string[] => {
   const frames: string[] = [];
   let done = '';
-  for (const ch of TITLE) {
+  for (const ch of title) {
     for (const stage of stagesOf(ch)) frames.push(done + stage);
     done += ch;
   }
   return frames;
-})();
+};
 
 /** 참여 방법 — 이벤트 랜딩처럼 세 단계로 */
-const STEPS = [
-  { title: '방식 고르기', text: '명문장 · 전문 · 장 고르기' },
+const stepsOf = (unit: string) => [
+  { title: '방식 고르기', text: `명문장 · 전문 · ${unit} 고르기` },
   { title: '파란 줄 따라 치기', text: '바로 아래 줄에 똑같이' },
   { title: '랭킹에 이름 올리기', text: '비회원도 닉네임으로' },
 ];
@@ -63,24 +59,22 @@ const STEP_MS = 85;
  * 움직이는 webp 는 파일을 끝까지 받아야 그려져서, 이 그림이 LCP 가 되면 느린 폰에서 4초대로 밀렸다.
  * 같은 크기 그림으로 src 만 바꾸면 "더 큰 새 후보"가 아니라 LCP 는 정지 그림 시점에 머문다.
  */
-const HERO_STILL = '/typing/hero-typing-still.webp';
-const HERO_ANIMATED = '/typing/hero-typing.webp';
-
 /** 페이지 load 가 끝난 뒤 움직이는 그림을 받아, 다 받았을 때만 바꾼다(반쯤 받은 그림으로 깜빡이지 않게) */
-const useAnimatedHero = () => {
-  const [src, setSrc] = useState(HERO_STILL);
+const useAnimatedHero = (still: string, animated: string | null) => {
+  const [src, setSrc] = useState(still);
 
   useEffect(() => {
+    if (!animated) return;
     // 움직임 줄이기 설정이면 정지 그림 그대로
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let cancelled = false;
     const swap = () => {
       const img = new Image();
-      img.src = HERO_ANIMATED;
+      img.src = animated;
       img
         .decode()
         .then(() => {
-          if (!cancelled) setSrc(HERO_ANIMATED);
+          if (!cancelled) setSrc(animated);
         })
         // 못 받으면 정지 그림으로 둔다
         .catch(() => {});
@@ -91,18 +85,57 @@ const useAnimatedHero = () => {
       cancelled = true;
       window.removeEventListener('load', swap);
     };
-  }, []);
+  }, [animated]);
 
   return src;
 };
 const START_DELAY_MS = 450;
 
-export const TypingHero = ({ targetId }: { targetId: string }) => {
+export const TypingHero = ({
+  targetId,
+  titleParts,
+  overline,
+  sharePath,
+  desc,
+  unit,
+  theme,
+  art,
+}: {
+  targetId: string;
+  /** 제목 덩어리 — 넓은 화면은 한 줄, 좁은 화면은 덩어리마다 한 줄씩 가운데 정렬. ['『어린 왕자』', '온라인 필사'] */
+  titleParts: readonly string[];
+  /**
+   * 제목 위 작은 한 줄 — 원서 제목·지은이(크리스마스 캐럴 'A Christmas Carol · Charles Dickens, 1843', HJ 12/1).
+   * h1 안에 들어가 검색엔진은 원서 제목까지 제목으로 읽는다. 큰 제목은 한글 그대로(한글 검색 노출).
+   */
+  overline?: string;
+  /** "친구에게 알리기" 링크 */
+  sharePath: string;
+  /** 시작 버튼 위 한 줄 */
+  desc: string;
+  /** 장 고르기 / 장면 고르기 */
+  unit: string;
+  /** 'dickens' — 크리스마스 캐럴(런던 밤, HJ 2026-12-01 C안). 없으면 기본 표지 */
+  theme?: TypingTheme | null;
+  /** 표지 그림 — 없으면 그림 없이 제목부터 */
+  art?: TypingArt['hero'] | null;
+}) => {
+  const { TITLE, PART_STARTS, FRAMES } = useMemo(() => {
+    const title = titleParts.join(' ');
+    return {
+      TITLE: title,
+      PART_STARTS: titleParts.map((_, i) =>
+        titleParts.slice(0, i).reduce((n, part) => n + part.length + 1, 0)
+      ),
+      FRAMES: framesOf(title),
+    };
+  }, [titleParts]);
+  const STEPS = stepsOf(unit);
   // -1 = 아직 시작 전(원문 줄만 보임)
   const [frame, setFrame] = useState(-1);
   const last = FRAMES.length - 1;
   const done = frame >= last;
-  const heroSrc = useAnimatedHero();
+  const heroSrc = useAnimatedHero(art?.still ?? '', art?.animated ?? null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -118,7 +151,7 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
       if (i < last) timer = window.setTimeout(tick, STEP_MS + pause);
     }, START_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [last]);
+  }, [last, FRAMES]);
 
   const typed = frame < 0 ? '' : FRAMES[frame];
   const strokes = Math.round(GOAL * ((frame + 1) / FRAMES.length));
@@ -130,18 +163,24 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
   };
 
   return (
-    <section className={s.hero} data-done={done || undefined}>
+    <section
+      className={s.hero}
+      data-done={done || undefined}
+      data-theme={theme ?? undefined}
+    >
       {/* 주인공 — HJ가 그린 타자 치는 아이(2026-11-26), 배경을 투명하게 한 webp. 정지 → 움직이는 그림(useAnimatedHero) */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- 움직이는 webp 는 next/image 최적화 대상이 아님 */}
-      <img
-        src={heroSrc}
-        width={720}
-        height={227}
-        alt='책상에서 타자기를 치는 아이'
-        className={s.visual}
-        fetchPriority='high'
-        decoding='async'
-      />
+      {art && (
+        // eslint-disable-next-line @next/next/no-img-element -- 움직이는 webp 는 next/image 최적화 대상이 아님
+        <img
+          src={heroSrc}
+          width={720}
+          height={227}
+          alt={art.alt}
+          className={s.visual}
+          fetchPriority='high'
+          decoding='async'
+        />
+      )}
 
       <p className={s.badge}>
         <span className={s.badgeDot} aria-hidden />
@@ -150,13 +189,14 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
       </p>
 
       <h1 className={s.title}>
+        {overline && <span className={s.overline}>{overline}</span>}
         <span className='sr-only'>{TITLE}</span>
         <span className={s.lines} aria-hidden>
-          {TITLE_PARTS.map((part, i) => {
+          {titleParts.map((part, i) => {
             const start = PART_STARTS[i];
             const caretHere =
               typed.length >= start &&
-              (i === TITLE_PARTS.length - 1 ||
+              (i === titleParts.length - 1 ||
                 typed.length < PART_STARTS[i + 1]);
             return (
               <span key={part} className={s.part}>
@@ -184,13 +224,13 @@ export const TypingHero = ({ targetId }: { targetId: string }) => {
       </div>
 
       <div className={s.after}>
-        <p className={s.desc}>그때 그 타자 연습처럼, 이번엔 필사로.</p>
+        <p className={s.desc}>{desc}</p>
         {/* 시작 버튼 옆에 페이지 링크 공유 — 받은 사람은 이 표지부터 본다(HJ 2026-11-30).
             사이트 규칙대로 주 동작(시작)이 오른쪽 */}
         <div className={s.ctaRow}>
           <ShareButton
-            path='/typing/little-prince'
-            title='『어린 왕자』 온라인 필사'
+            path={sharePath}
+            title={TITLE}
             location='typing_page'
             label='친구에게 알리기'
             className={s.share}

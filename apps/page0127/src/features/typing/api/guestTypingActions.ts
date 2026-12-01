@@ -10,11 +10,7 @@ import {
   isDemoUser,
 } from '@/shared/lib/demo/demoAccount';
 
-import {
-  FAMOUS_SHEETS,
-  FULL_SHEETS,
-  LITTLE_PRINCE_WORK,
-} from '@/entities/typing';
+import { findTypingSheet } from '@/entities/typing/content/works';
 
 import { deviceFromHeaders } from '../lib/device';
 import { checkTypingRecord } from '../lib/recordCheck';
@@ -25,6 +21,7 @@ import {
   issueStartToken,
   readWindowMs,
   secretFor,
+  ticketKey,
 } from './typingTicket';
 
 import type { TypingActionResult } from './typingActions';
@@ -44,10 +41,6 @@ import type { TypingActionResult } from './typingActions';
  * 대신 "실제로 그만큼 시간을 들여 원문과 같게 쳐야" 하고, 도배는 IP 제한에 걸린다.
  */
 
-const SHEETS = new Map(
-  [...FULL_SHEETS, ...FAMOUS_SHEETS].map((sheet) => [sheet.key, sheet])
-);
-
 /** 같은 IP 에서 분당 제출 횟수 */
 const SUBMIT_PER_MINUTE = 5;
 const FAIL = '랭킹에 올리지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -59,13 +52,20 @@ export type TypingTokenResult =
   { ok: true; token: string } | { ok: false; message: string };
 
 export const startTypingAction = async (
+  workId: string,
   pageKey: string
 ): Promise<TypingTokenResult> => {
-  const sheet = SHEETS.get(String(pageKey));
-  if (!sheet) return { ok: false, message: FAIL };
+  const found = findTypingSheet(workId, pageKey);
+  if (!found) return { ok: false, message: FAIL };
   const typer = await currentTyper(true);
   if (!typer) return { ok: false, message: FAIL };
-  return { ok: true, token: issueStartToken(sheet.key, typer.owner) };
+  return {
+    ok: true,
+    token: issueStartToken(
+      ticketKey(found.work.id, found.sheet.key),
+      typer.owner
+    ),
+  };
 };
 
 /** 마지막 글자를 친 순간 — 시작 토큰에 끝 시각을 더해 다시 서명한다(결과 창에서 머문 시간은 세지 않게) */
@@ -81,6 +81,7 @@ export const finishTypingAction = async (
 
 export const submitGuestTypingAction = async (input: {
   token: string;
+  workId: string;
   pageKey: string;
   nickname: string;
   /** 친 글 전체 — 서버가 원문과 맞춰 정확도를 다시 센다 */
@@ -97,10 +98,17 @@ export const submitGuestTypingAction = async (input: {
       ? { ok: false, message: DEMO_READ_ONLY_MESSAGE }
       : { ok: false, message: '로그인한 계정은 기록이 자동으로 남아요.' };
 
-  const sheet = SHEETS.get(String(input.pageKey));
+  const found = findTypingSheet(input.workId, input.pageKey);
+  const sheet = found?.sheet;
   const windowMs =
-    typer && sheet ? readWindowMs(input.token, typer.owner, sheet.key) : null;
-  if (!typer || !sheet || windowMs === null)
+    typer && found
+      ? readWindowMs(
+          input.token,
+          typer.owner,
+          ticketKey(found.work.id, found.sheet.key)
+        )
+      : null;
+  if (!typer || !found || !sheet || windowMs === null)
     return { ok: false, message: '처음부터 다시 쳐 주세요.' };
   const guestId = typer.owner;
 
@@ -114,6 +122,7 @@ export const submitGuestTypingAction = async (input: {
   if (!check.ok || !check.rankable) {
     // 정상 사용자가 걸리면 원인을 찾을 수 있게 남긴다
     console.warn('비회원 필사 기록 거절:', {
+      work: found.work.id,
       page: sheet.key,
       windowMs,
       assisted: input.assisted === true,
@@ -164,7 +173,7 @@ export const submitGuestTypingAction = async (input: {
     p_guest_id: guestId,
     p_ip_hash: ipHash,
     p_nickname: name.nickname,
-    p_work: LITTLE_PRINCE_WORK,
+    p_work: found.work.id,
     p_page_key: sheet.key,
     p_chars: sheet.text.length,
     p_cpm: cpm,

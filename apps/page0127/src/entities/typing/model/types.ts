@@ -58,3 +58,16 @@ export type TypingRankRow = {
   /** 그 최고 타수를 폰으로 냈는가 — 순위표에 "모바일" 표시(나누지 않고 표시만, HJ 2026-11-26) */
   isMobile: boolean;
 };
+
+/** 필사 페이지 아래 책 소개 카드 — 화면과 FAQ 구조화 데이터가 같은 값을 쓴다 */
+export type TypingBookInfo = {
+  /** 『』 없이 — '어린 왕자' */
+  title: string;
+  intro: string;
+  facts: { label: string; value: string }[];
+  faq: { question: string; answer: string }[];
+  /** 서점 링크 — 비어 있으면 버튼을 숨긴다 */
+  storeUrl: string | null;
+  /** "내 서재에 담기" 판본 ISBN — 비어 있으면 버튼을 숨긴다 */
+  isbn: string | null;
+};
