@@ -7,8 +7,8 @@
  *   PC 는 "나에 관한 것은 머리글 동그라미"로 통일 — 단독 페이지(/sentence·/typing)도 PC 목차엔 넣지 않는다(2026-11-29 HJ)
  * - 목차: 하루 한 번(오늘의 문장·온라인 필사)과 잘 안 가는 곳(소개·공지·문의). PC 에도 ☰ 가 있다.
  *
- * 메뉴 칸에 이미 있는 곳은 목차에 다시 넣지 않는다(같은 메뉴 두 벌 X).
- * 단 비로그인 폰은 하단 탭이 없어서 전체 도서·책 이야기를 목차에 둔다(main).
+ * 메뉴 네 칸(main)은 PC ☰ 엔 늘 넣는다 — 머리글 글자 메뉴와 겹쳐도 ☰ 가 어느 페이지든 같은 목록이게(2026-12-01 HJ B안).
+ * 폰은 하단 탭이 같은 일을 해서, 탭이 없는 곳(비로그인·단독 페이지)에서만 보인다.
  */
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
 
@@ -71,9 +71,9 @@ export type TocGroups = {
    */
   account: TocLink[];
   /**
-   * 메뉴 칸이 없는 곳에서 둘러볼 곳으로 가는 길
-   * - 보통 화면: 비로그인 폰만(하단 탭이 없어서) 전체 도서·책 이야기
-   * - 단독 페이지(standalone): PC·폰 모두 메뉴 네 칸(비로그인은 전체 도서·책 이야기)
+   * 메뉴 네 칸(비로그인은 전체 도서·책 이야기) — 늘 들어 있다.
+   * - PC: 어느 페이지든 ☰ 맨 위(2026-12-01 HJ B안: ☰ 내용이 페이지마다 바뀌어 헷갈렸다)
+   * - 폰: 하단 탭이 없는 곳(비로그인·단독 페이지)에서만 보인다 — TocMenu 의 mainVisibility
    */
   main: TocLink[];
   /**
@@ -89,15 +89,9 @@ type GetTocGroupsParams = {
   isLoggedIn: boolean;
   /** 로그인한 사람의 아이디 — 문장 서랍(/{username}/quotes) 같은 주소에 쓴다 */
   username?: string | null;
-  /**
-   * 상단 메뉴·하단 탭이 없는 단독 페이지(/sentence·/typing — StandaloneShell)인가.
-   * 이 목차는 "메뉴 칸이 바깥에 있다"는 전제로 네 칸을 빼 두는데, 단독 페이지엔 그 바깥이 없다
-   * → 목차가 유일한 길이라 네 칸을 넣는다(2026-11-27 HJ A안).
-   */
-  standalone?: boolean;
 };
 
-/** 메뉴 네 칸(navItems 와 같은 순서) — 단독 페이지 목차 맨 위에 쓴다 */
+/** 메뉴 네 칸(navItems 와 같은 순서) — 목차 맨 위(PC 는 늘, 폰은 하단 탭이 없는 곳) */
 const getMenuLinks = (
   isLoggedIn: boolean,
   username: string | null
@@ -128,7 +122,6 @@ const getMenuLinks = (
 export const getTocGroups = ({
   isLoggedIn,
   username = null,
-  standalone = false,
 }: GetTocGroupsParams): TocGroups => ({
   // 내 서재는 폰 하단 탭 첫 칸이라 빼고, 나머지는 PC 프로필 메뉴와 같은 목록
   account: isLoggedIn
@@ -139,11 +132,9 @@ export const getTocGroups = ({
         { href: '/settings', label: '설정', icon: 'settings' },
       ]
     : [],
-  main: standalone
-    ? getMenuLinks(isLoggedIn, username)
-    : isLoggedIn
-      ? []
-      : getMenuLinks(false, username),
+  // PC ☰ 는 어느 페이지든 같은 목록(2026-12-01 HJ B안) — 머리글 글자 메뉴와 겹쳐도 네 칸을 늘 넣는다.
+  // 폰에 보일지는 TocMenu 가 정한다(로그인 폰 보통 화면은 하단 탭이 같은 일을 해서 숨김).
+  main: getMenuLinks(isLoggedIn, username),
   daily: [
     {
       href: '/sentence',

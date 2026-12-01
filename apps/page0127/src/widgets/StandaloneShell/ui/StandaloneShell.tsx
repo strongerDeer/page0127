@@ -85,7 +85,7 @@ export const StandaloneShell = async ({
             </div>
           )}
           {/* 사이트 다른 화면과 같은 목차(PC·폰 모두) */}
-          {/* standalone: 여긴 상단 메뉴·하단 탭이 없어 목차에 메뉴 네 칸까지 넣는다 */}
+          {/* standalone: 폰엔 하단 탭이 없어 목차에 메뉴 네 칸까지 보인다(PC 는 어느 페이지든 보임) */}
           <TocMenu
             standalone
             loginHref={loginHref}

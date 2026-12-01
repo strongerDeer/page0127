@@ -88,7 +88,7 @@ type TocMenuProps = {
   user: TocUser | null;
   /**
    * 상단 메뉴·하단 탭이 없는 단독 페이지(StandaloneShell)에서 true.
-   * 목차가 유일한 길이라 메뉴 네 칸을 PC 에서도 보여 준다(2026-11-27 HJ A안).
+   * 하단 탭이 없어 폰에서도 메뉴 네 칸을 보여 준다(2026-11-27 HJ A안. PC 는 2026-12-01 부터 어디서나 보임).
    * 내 공간·로그아웃은 PC 에선 머리글 프로필 동그라미가 맡는다(2026-11-29 HJ, 보통 페이지와 같게).
    */
   standalone?: boolean;
@@ -188,11 +188,11 @@ export const TocMenu = ({
   const { account, main, daily, sub } = getTocGroups({
     isLoggedIn,
     username,
-    standalone,
   });
-  // 메뉴 네 칸 묶음: 보통 화면의 PC 는 상단 메뉴가 같은 일을 해서 숨긴다. 단독 페이지엔 상단 메뉴가 없다.
+  // 메뉴 네 칸 묶음: PC 는 어느 페이지든 보인다 — ☰ 내용이 페이지마다 바뀌지 않게(2026-12-01 HJ B안).
+  // 폰은 로그인한 보통 화면에서만 숨긴다 — 하단 탭이 같은 네 칸이다(단독 페이지·비로그인엔 탭이 없다).
   // (프로필 묶음·로그아웃은 어느 페이지든 PC 에서 숨긴다 — 머리글 동그라미가 같은 일을 한다)
-  const mainPcHidden = standalone ? '' : 'md:hidden';
+  const mainVisibility = isLoggedIn && !standalone ? 'hidden md:block' : '';
 
   const profileRow = user ? (
     <>
@@ -391,7 +391,7 @@ export const TocMenu = ({
               </ul>
             )}
             {/*
-              메뉴 칸으로 가는 길 — 보통은 비로그인 폰만(PC 는 상단 메뉴에 같은 칸), 단독 페이지는 PC·폰 모두.
+              메뉴 네 칸 — PC 는 늘(머리글과 겹쳐도 ☰ 를 어디서나 같게), 폰은 하단 탭이 없는 곳만.
               로그인: 폰은 하루 한 번 아래 선 긋고, PC 는 프로필 묶음이 숨어 있어 맨 위로 올린다(md:-order-1).
             */}
             {main.length > 0 && (
@@ -400,7 +400,7 @@ export const TocMenu = ({
                   user
                     ? 'border-t border-line pt-4 md:-order-1 md:border-b md:border-t-0 md:pb-4 md:pt-0'
                     : 'border-b border-line pb-4',
-                  mainPcHidden
+                  mainVisibility
                 )}
               >
                 {main.map((link) => renderLink(link, 'main'))}
