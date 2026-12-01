@@ -456,6 +456,17 @@
   padding-top: 48px;
 }
 
+/* 머리글 바로 아래부터 밤하늘이 시작되게 — 기본 ::before 는 위로 40px 만 번지는데(옅은 그라데이션이라 끝이 안 보임),
+   페이지 위 여백이 PC 48px(sm:pt-12)이라 짙은 초록 위로 종이색 띠 8px 가 보였다(HJ 12/1). 여백과 똑같이 맞춘다. */
+.hero[data-theme="dickens"]::before {
+  top: -32px;
+}
+@media (min-width: 640px) {
+  .hero[data-theme="dickens"]::before {
+    top: -48px;
+  }
+}
+
 @keyframes snowFall {
   /* 겹마다 [옆, 아래] 이동 = 칸 크기 × 정수 — 끝 무늬가 처음과 같아 이음매 없이 돈다 */
   from {
