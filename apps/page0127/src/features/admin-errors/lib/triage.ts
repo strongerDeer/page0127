@@ -60,6 +60,8 @@ const CRON_PATHS = [
   '/api/cron/snapshot-rankings',
   '/api/notifications/cleanup',
   '/api/cron/cleanup-rate-limits',
+  // Clarity 는 최근 1~3일만 준다 — 며칠 실패하면 그 날 숫자는 다시 못 받는다
+  '/api/cron/collect-metrics',
 ];
 
 /**

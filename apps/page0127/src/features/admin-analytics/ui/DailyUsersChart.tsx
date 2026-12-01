@@ -45,7 +45,7 @@ export const DailyUsersChart = ({
             className='inline-block h-0.5 w-3'
             style={{ background: adminInk.primary }}
           />
-          사람 추정
+          사람 방문자(GA)
         </span>
         <span className='flex items-center gap-1 text-xs text-text-subtle'>
           <span
@@ -97,7 +97,7 @@ export const DailyUsersChart = ({
           contentStyle={chartTooltipStyle}
           formatter={(value, name) => [
             `${Number(value).toLocaleString('ko-KR')}명`,
-            name === 'all' ? 'GA 전체' : '사람 추정',
+            name === 'all' ? 'GA 전체' : '사람 방문자',
           ]}
         />
         {markers.map((m) => (

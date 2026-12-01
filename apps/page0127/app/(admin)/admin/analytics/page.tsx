@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { type ReactNode, Suspense } from 'react';
 
 import { Skeleton } from '@repo/ui';
 
@@ -13,8 +13,11 @@ import { getGaEvents } from '@/features/admin-analytics/api/getGaEvents';
 import { getGaEventTimeline } from '@/features/admin-analytics/api/getGaEventTimeline';
 import { getGaRealtime } from '@/features/admin-analytics/api/getGaRealtime';
 import { getGaReports } from '@/features/admin-analytics/api/getGaReports';
+import { getClarityDays } from '@/features/admin-analytics/api/getMetricSnapshots';
 import { getSearchQueries } from '@/features/admin-analytics/api/getSearchQueries';
+import { getSearchTrend } from '@/features/admin-analytics/api/getSearchTrend';
 import { getSignupChannels } from '@/features/admin-analytics/api/getSignupChannels';
+import { ClarityPanel } from '@/features/admin-analytics/ui/ClarityPanel';
 import { EventFunnelPanel } from '@/features/admin-analytics/ui/EventFunnelPanel';
 import { EventTimelinePanel } from '@/features/admin-analytics/ui/EventTimelinePanel';
 import {
@@ -24,6 +27,7 @@ import {
 import { HeroAbPanel } from '@/features/admin-analytics/ui/HeroAbPanel';
 import { RealtimePanel } from '@/features/admin-analytics/ui/RealtimePanel';
 import { SearchQueryTable } from '@/features/admin-analytics/ui/SearchQueryTable';
+import { SearchTrendChart } from '@/features/admin-analytics/ui/SearchTrendChart';
 import { SetupNotice } from '@/features/admin-analytics/ui/SetupNotice';
 import { SignupChannelPanel } from '@/features/admin-analytics/ui/SignupChannelPanel';
 import {
@@ -63,6 +67,9 @@ export default async function AdminAnalyticsPage({
     getGaEventTimeline(range, now)
   );
   const searchPromise = getSearchQueries(range);
+  const searchTrendPromise = getSearchTrend(range);
+  // Clarity 는 화면에서 부르지 않는다 — 크론이 쌓은 하루치(DB)만 읽는다(하루 10번 한도)
+  const clarityPromise = getClarityDays(range);
   // 운영 기록(인스타 공유 등) — DB 라 GA 한도와 무관, 나란히
   const notesPromise = getAdminEvents(range);
   // 실제 가입자의 첫 방문 출처 — DB 라 GA 한도와 무관, 나란히
@@ -111,16 +118,6 @@ export default async function AdminAnalyticsPage({
         />
       </Suspense>
 
-      {/* "누가 어디서 왔나" 중 '누가' — 방문(GA)이 아니라 실제 가입한 사람 */}
-      <Section title='가입한 사람은 어디서 왔나?' cols={1}>
-        <Suspense
-          key={`signup-${range.from}-${range.to}`}
-          fallback={<Skeleton className='h-32' />}
-        >
-          <SignupChannelBlock promise={signupChannelsPromise} />
-        </Suspense>
-      </Section>
-
       {/* key: 기간을 바꾸면 이전 기간 숫자 대신 다시 스켈레톤을 보여 준다 */}
       <Suspense
         key={`ga-${range.from}-${range.to}`}
@@ -130,6 +127,15 @@ export default async function AdminAnalyticsPage({
           promise={gaPromise}
           notesPromise={notesPromise}
           range={range}
+          signupSlot={
+            // 가입자 출처는 DB 라 GA 보다 먼저 올 수 있다 — 따로 흘려 넣는다
+            <Suspense
+              key={`signup-${range.from}-${range.to}`}
+              fallback={<Skeleton className='h-32' />}
+            >
+              <SignupChannelBlock promise={signupChannelsPromise} />
+            </Suspense>
+          }
         />
       </Suspense>
 
@@ -151,14 +157,33 @@ export default async function AdminAnalyticsPage({
         </Suspense>
       </Section>
 
-      <Section title='무엇을 검색해서 오나?' cols={1}>
-        <Suspense
-          key={`sc-${range.from}-${range.to}`}
-          fallback={<BlockSkeleton />}
-        >
-          <SearchBlock promise={searchPromise} />
-        </Suspense>
-      </Section>
+      <div id='search' className='scroll-mt-4'>
+        <Section title='구글 검색에서 보이나?' cols={1}>
+          <Suspense
+            key={`st-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-48' />}
+          >
+            <SearchTrendBlock promise={searchTrendPromise} />
+          </Suspense>
+          <Suspense
+            key={`sc-${range.from}-${range.to}`}
+            fallback={<BlockSkeleton />}
+          >
+            <SearchBlock promise={searchPromise} />
+          </Suspense>
+        </Section>
+      </div>
+
+      <div id='clarity' className='scroll-mt-4'>
+        <Section title='화면에서 헤매나? (Clarity)' cols={1}>
+          <Suspense
+            key={`cl-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-40' />}
+          >
+            <ClarityBlock promise={clarityPromise} />
+          </Suspense>
+        </Section>
+      </div>
     </section>
   );
 }
@@ -211,10 +236,12 @@ const GaReportsBlock = async ({
   promise,
   notesPromise,
   range,
+  signupSlot,
 }: {
   promise: ReturnType<typeof getGaReports>;
   notesPromise: ReturnType<typeof getAdminEvents>;
   range: DateRange;
+  signupSlot: ReactNode;
 }) => {
   const [ga, notes] = await Promise.all([promise, notesPromise]);
   return ga.status === 'ok' ? (
@@ -224,6 +251,7 @@ const GaReportsBlock = async ({
       previousSummary={ga.previousSummary}
       comparableSummary={ga.comparableSummary}
       events={notes ?? []}
+      signupSlot={signupSlot}
     />
   ) : (
     <SetupNotice
@@ -253,7 +281,15 @@ const GaEventsBlock = async ({
         ctaLocations={events.ctaLocations}
         dbSignups={events.dbSignups}
       />
-      <HeroAbPanel range={range} rows={events.heroAb} />
+      {/* 히어로 A/B 는 HERO_AB 가 꺼진 뒤로 새 데이터가 없다 — 지난 결과만 접어 둔다 */}
+      <details className='rounded-lg border border-line'>
+        <summary className='cursor-pointer select-none p-3 text-sm font-medium'>
+          홈 히어로 A/B (지난 실험)
+        </summary>
+        <div className='border-t border-line p-3'>
+          <HeroAbPanel range={range} rows={events.heroAb} />
+        </div>
+      </details>
     </div>
   ) : (
     <SetupNotice
@@ -297,3 +333,26 @@ const SearchBlock = async ({
     />
   );
 };
+
+const SearchTrendBlock = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getSearchTrend>;
+}) => {
+  const r = await promise;
+  return r.status === 'ok' ? (
+    <SearchTrendChart all={r.all} blog={r.blog} lastDate={r.lastDate} />
+  ) : (
+    <SetupNotice
+      source='Search Console'
+      missing={r.status === 'unconfigured' ? r.missing : undefined}
+      error={r.status === 'error' ? r.message : undefined}
+    />
+  );
+};
+
+const ClarityBlock = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getClarityDays>;
+}) => <ClarityPanel days={await promise} />;
