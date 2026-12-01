@@ -712,7 +712,7 @@
   --paper: #fbf6ea;
 }
 .window[data-theme="dickens"] .titlebar {
-  background: #8e2b33;
+  background: #7b2226;
 }
 .window[data-theme="dickens"] .btnMain {
   box-shadow:
@@ -732,7 +732,7 @@
 }
 .window[data-theme="dickens"] .art,
 .window[data-theme="dickens"] .reportFace {
-  background: #192b20;
+  background: #172b1e;
 }
 .candle [data-flame] {
   transform-box: fill-box;

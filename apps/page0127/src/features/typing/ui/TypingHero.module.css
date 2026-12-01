@@ -337,11 +337,11 @@
       0 / 120px 120px,
     radial-gradient(circle, rgb(255 240 200 / 0.45) 1px, transparent 1.6px) 50px
       60px / 70px 70px,
-    #192b20;
+    #172b1e;
   animation: snowFall 18s linear infinite;
 }
 .hero[data-theme="dickens"] .title {
-  color: #f1d48a;
+  color: #f2c46d;
 }
 .hero[data-theme="dickens"] .source {
   opacity: 0.22;
@@ -355,10 +355,10 @@
   color: #f4e6c4;
 }
 .hero[data-theme="dickens"] .cta {
-  background: #8e2b33;
+  background: #7b2226;
 }
 .hero[data-theme="dickens"] .stepNo {
-  background: #8e2b33;
+  background: #7b2226;
 }
 .hero[data-theme="dickens"] .steps li {
   color: var(--text-strong);
@@ -367,7 +367,7 @@
 .hero[data-theme="dickens"] .share * {
   color: var(--text-strong);
 }
-/* 스크루지 표지(HJ 12/1)는 배경까지 그린 그림 — 바탕색을 그림과 같게(#192b20) 두고 좌우 끝만 흐려 이음매를 감춘다 */
+/* 스크루지 표지(HJ 12/1)는 배경까지 그린 그림 — 바탕색을 그림과 같게(#172b1e) 두고 좌우 끝만 흐려 이음매를 감춘다 */
 .hero[data-theme="dickens"] .visual {
   image-rendering: auto;
   mask-image: linear-gradient(
