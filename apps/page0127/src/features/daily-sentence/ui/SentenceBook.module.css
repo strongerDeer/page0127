@@ -1365,38 +1365,35 @@
 }
 
 /*
- * 새해 첫 문장(1/1) — 해돋이 (HJ 12/01 A안 + "해피 뉴 이어 느낌").
- * 남색 새벽 하늘이 아래로 갈수록 복숭아빛, 책 뒤로 금빛 해(.sun), 눈 대신 금·분홍·하늘 색종이가 내린다.
+ * 새해 첫 문장(1/1) — 한지 미색 (HJ 12/01 N3, "촌스럽다" 뒤 색을 덜어 냄).
+ * 미색 한 톤 + 종이결 조금 진하게 + 책 뒤 가로줄 해(.sun)가 천천히 떠오른다. 눈·색종이·아래 띠는 없다.
  */
 .root[data-theme="newyear"] .desk {
-  background: linear-gradient(
-    180deg,
-    #14275e 0%,
-    #2d4f9e 55%,
-    #8a76a8 82%,
-    #f0a07a 100%
-  );
+  background: #f6efe3;
 }
 
 .root[data-theme="newyear"] .desk::after {
-  opacity: 0.06;
-}
-
-/* 맨 아래 금·흰 띠 */
-.root[data-theme="newyear"] .desk::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 10px;
-  z-index: 3;
-  pointer-events: none;
-  background: repeating-linear-gradient(90deg, #f5c445 0 16px, #fff 16px 32px);
+  opacity: 0.25;
 }
 
 .root[data-theme="newyear"] .desk[data-phase="result"] {
   background: var(--page);
+}
+
+/* 해돋이 — 책 뒤 아래에서 제자리까지 천천히 올라온다(transform·opacity 만, 움직임 줄이기면 아래 규칙이 끈다) */
+.root[data-theme="newyear"] .sun {
+  animation: sunrise 2.8s cubic-bezier(0.22, 0.8, 0.3, 1) 0.2s both;
+}
+
+@keyframes sunrise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -22%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
 }
 
 .root[data-theme="newyear"] .below {
@@ -1404,46 +1401,16 @@
   z-index: 2;
 }
 
-/* 아래쪽은 복숭아빛이라 흰 글자에 옅은 남색 그림자를 깔아 읽히게 */
-.root[data-theme="newyear"] .below p,
+.root[data-theme="newyear"] .below p {
+  color: #3d4a63;
+}
+
 .root[data-theme="newyear"] .tip {
-  color: #fff;
-  text-shadow: 0 1px 3px rgb(20 39 94 / 0.45);
-}
-
-.root[data-theme="newyear"] .bubble {
-  background: #fffdf8;
-  color: #14294e;
-}
-
-.root[data-theme="newyear"] .bubble::after {
-  border-left-color: #fffdf8;
+  color: #7a6f5e;
 }
 
 .root[data-theme="newyear"] .belt small {
-  color: #e0603a;
-}
-
-.root[data-theme="newyear"] .carrotBtn {
-  box-shadow: 0 8px 18px -8px rgb(20 39 94 / 0.6);
-}
-
-/* 색종이 — 눈과 같은 두 겹·같은 움직임, 점 색과 크기만 바꾼다 */
-.root[data-theme="newyear"] .snow i {
-  background-image:
-    radial-gradient(3px 3px at 23px 31px, #f5c445 60%, transparent 61%),
-    radial-gradient(2.4px 2.4px at 97px 113px, #ff8fa3 60%, transparent 61%),
-    radial-gradient(3px 3px at 151px 57px, #8fd3ff 60%, transparent 61%),
-    radial-gradient(2.4px 2.4px at 211px 167px, #fff 60%, transparent 61%),
-    radial-gradient(2.8px 2.8px at 67px 197px, #f5c445 60%, transparent 61%),
-    radial-gradient(2px 2px at 181px 11px, #ff8fa3 60%, transparent 61%);
-}
-
-.root[data-theme="newyear"] .snow i + i {
-  background-image:
-    radial-gradient(2.4px 2.4px at 41px 83px, #8fd3ff 60%, transparent 61%),
-    radial-gradient(2.6px 2.6px at 131px 19px, #f5c445 60%, transparent 61%),
-    radial-gradient(2px 2px at 103px 143px, #fff 60%, transparent 61%);
+  color: #c98a12;
 }
 
 @media (prefers-reduced-motion: reduce) {

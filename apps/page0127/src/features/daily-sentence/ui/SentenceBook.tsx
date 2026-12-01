@@ -382,8 +382,8 @@ export const SentenceBook = ({
         data-phase={shown}
         data-auto={autoStart ? '' : undefined}
       >
-        {/* 눈(크리스마스)·색종이(새해) — CSS 그라데이션 점(이미지 아님 → LCP 후보가 아니다). transform 으로만 내린다 */}
-        {theme && (
+        {/* 눈 — CSS 그라데이션 점(이미지 아님 → LCP 후보가 아니다). transform 으로만 내린다 */}
+        {theme === 'christmas' && (
           <div className={styles.snow} aria-hidden>
             <i />
             <i />
@@ -396,7 +396,7 @@ export const SentenceBook = ({
               {theme === 'christmas' && (
                 <ChristmasWreath className={styles.wreath} />
               )}
-              {/* 책 뒤 해돋이(새해 첫 문장 A안) — 리스와 같은 자리 */}
+              {/* 책 뒤 해돋이(새해 첫 문장 N3) — 리스와 같은 자리 */}
               {theme === 'newyear' && <NewYearSun className={styles.sun} />}
               <div className={styles.edges} aria-hidden />
               <div className={styles.inner} aria-hidden>

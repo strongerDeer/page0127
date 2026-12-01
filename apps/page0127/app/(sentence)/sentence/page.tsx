@@ -46,7 +46,7 @@ type SentencePageProps = {
 /** 테마 날 책상 아래 바탕 — 무대(.desk) 맨 아래 색과 잇는다(Tailwind 는 클래스 이름을 통째로 적어야 한다) */
 const THEME_BODY: Record<SentenceTheme, string> = {
   christmas: 'bg-[#0b4fae]',
-  newyear: 'bg-[#f0a07a]',
+  newyear: 'bg-[#f6efe3]',
 };
 
 const SentencePage = async ({ searchParams }: SentencePageProps) => {

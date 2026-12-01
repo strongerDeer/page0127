@@ -3,7 +3,12 @@ import {
   WREATH_VIEWBOX,
   wreathDataUri,
 } from '../christmasWreath';
-import { sunRiseDataUri } from '../newYearSun';
+import {
+  NEW_YEAR_PAPER,
+  SUN_CROP_HEIGHT,
+  SUN_VIEWBOX,
+  sunDataUri,
+} from '../newYearSun';
 import { toQuoteLines } from './QuoteStoryCard';
 import {
   STORY_GUTTER,
@@ -66,20 +71,19 @@ const dotsSrc = (seed: number, colors: readonly string[], minR: number) => {
 };
 
 const SNOW_SRC = dotsSrc(11, ['#fff'], 2);
-const CONFETTI_SRC = dotsSrc(5, ['#f5c445', '#ff8fa3', '#8fd3ff', '#fff'], 3);
 
 /**
- * 새해 첫 문장(1/1) 판 — 화면과 같은 해돋이 하늘(남색 → 복숭아빛) + 색종이 + 크림 종이 + 아래 금·흰 띠 (HJ 12/01 A안).
- * 종이 위 가장자리에서 금빛 해가 반쯤 떠오른다.
+ * 새해 첫 문장(1/1) 판 — 화면과 같은 한지 미색 + 흰 종이(옅은 테두리) + 종이 위 가로줄 해 (HJ 12/01 N3, 아래 선 없음).
  */
 const NEW_YEAR = {
-  stage:
-    'linear-gradient(180deg, #14275e 0%, #2d4f9e 55%, #8a76a8 82%, #f0a07a 100%)',
-  gold: '#f5c445',
+  stage: NEW_YEAR_PAPER,
+  paper: '#fffdf8',
+  paperLine: '#eadfc9',
 } as const;
 
-/** 종이 위로 떠오르는 해 — 지름(px), 그림은 위 절반만 */
+/** 종이 위에 얹는 해 — 폭(px), 높이는 가로줄 아래에서 자른 만큼 */
 const SUN_SIZE = 300;
+const SUN_HEIGHT = (SUN_SIZE * SUN_CROP_HEIGHT) / SUN_VIEWBOX;
 
 const WREATH_SIZE = 250;
 /** 꼭대기 당근이 링 위로 나온 만큼(px) — 리스 그림은 이만큼 위로 길다 */
@@ -204,10 +208,10 @@ export const SentenceStoryCard = ({
         color: SENTENCE_COLORS.ink,
       }}
     >
-      {staged && (
+      {christmas && (
         // eslint-disable-next-line @next/next/no-img-element -- satori 전용(브라우저로 나가지 않는다)
         <img
-          src={christmas ? SNOW_SRC : CONFETTI_SRC}
+          src={SNOW_SRC}
           alt=''
           width={1080}
           height={1920}
@@ -226,7 +230,7 @@ export const SentenceStoryCard = ({
         <div
           style={{
             display: 'flex',
-            color: staged ? '#ffffff' : SENTENCE_COLORS.blue,
+            color: christmas ? '#ffffff' : SENTENCE_COLORS.blue,
           }}
         >
           {christmas
@@ -238,7 +242,7 @@ export const SentenceStoryCard = ({
         <div
           style={{
             display: 'flex',
-            color: staged ? 'rgba(255, 255, 255, 0.8)' : SENTENCE_COLORS.sub,
+            color: christmas ? 'rgba(255, 255, 255, 0.8)' : SENTENCE_COLORS.sub,
           }}
         >{`${dateLabel} · 오늘의 독서운`}</div>
       </div>
@@ -267,7 +271,11 @@ export const SentenceStoryCard = ({
                   margin: `0 -${PAPER_PAD_X}px`,
                   padding: `${christmas ? WREATH_SIZE / 2 + 24 : 72}px ${PAPER_PAD_X}px 56px`,
                   borderRadius: 40,
-                  background: CHRISTMAS.paper,
+                  background: christmas ? CHRISTMAS.paper : NEW_YEAR.paper,
+                  // 미색 바탕 위 흰 종이는 경계가 흐려서 옅은 테두리를 두른다
+                  ...(newYear
+                    ? { border: `2px solid ${NEW_YEAR.paperLine}` }
+                    : {}),
                 }
               : {}),
           }}
@@ -290,13 +298,13 @@ export const SentenceStoryCard = ({
           {newYear && (
             // eslint-disable-next-line @next/next/no-img-element -- satori 전용
             <img
-              src={sunRiseDataUri()}
+              src={sunDataUri()}
               alt=''
               width={SUN_SIZE}
-              height={SUN_SIZE / 2}
+              height={SUN_HEIGHT}
               style={{
                 position: 'absolute',
-                top: -SUN_SIZE / 2,
+                top: -SUN_HEIGHT - 12,
                 left: '50%',
                 marginLeft: -SUN_SIZE / 2,
               }}
@@ -400,13 +408,13 @@ export const SentenceStoryCard = ({
       </div>
 
       <StoryFooter
-        tone={staged ? 'light' : 'dark'}
+        tone={christmas ? 'light' : 'dark'}
         address='page0127.com/sentence'
         cta='에서 나도 뽑기'
       />
 
-      {/* 맨 아래 빨강·흰 띠(크리스마스)·금·흰 띠(새해) — 화면(.desk::before)과 같다 */}
-      {staged && (
+      {/* 맨 아래 빨강·흰 띠 — 화면(.desk::before)과 같다(새해 판은 띠 없음) */}
+      {christmas && (
         <div
           style={{
             display: 'flex',
@@ -424,8 +432,7 @@ export const SentenceStoryCard = ({
                 display: 'flex',
                 width: STRIPE_CELL,
                 height: 24,
-                background:
-                  i % 2 ? '#ffffff' : christmas ? CHRISTMAS.red : NEW_YEAR.gold,
+                background: i % 2 ? '#ffffff' : CHRISTMAS.red,
               }}
             />
           ))}
