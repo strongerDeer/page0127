@@ -78,6 +78,7 @@ node scripts/precheck-shots.mjs http://localhost:3002 / /books/all /sentence /ty
 | 고정·떠 있는 버튼, 언어·토글 단추 | 폰에서 다른 요소를 가리지 않는지 | #646→#651 |
 | 아이폰 공유·저장 (`navigator.share`) | https 필요 → 커밋 메시지 `[preview]` 로 Vercel 링크 | #610·#612 |
 | 사이트맵·메타·OG | `/sitemap.xml` 200, OG 그림 실제로 열리는지 | #630 |
+| 서버 컴포넌트가 `'use client'` 파일의 **상수·함수**를 import | 문자열이 아니라 클라이언트 참조가 온다 → 공유 값은 `'use client'` 없는 파일로. 유닛 테스트·Storybook 은 경계가 없어 못 잡으니 운영 빌드 HTML 로 확인 | #661 띠지 버튼 안 보임 |
 
 ## PR 본문에 남기는 표
 
