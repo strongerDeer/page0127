@@ -81,6 +81,8 @@ const COVER_ART: Record<CoverId, CoverArt> = {
   'wide-view': companion(1, '#b5d9e9', '#17365b'),
   'one-sitting': story(0, '#f87920', '#172981'),
   brick: story(1, '#f1ead8', '#312b21'),
+  // TODO(HJ): 전용 표지 아트가 나오면 교체 — 지금은 벽돌책 완독 그림을 함께 쓴다
+  'brick-collection': story(1, '#f1ead8', '#312b21'),
   'author-fan': story(2, '#594332', '#f4e9d6'),
   finally: story(3, '#f6f2e9', '#b14736'),
   reread: story(4, '#284957', '#fff1cf'),
