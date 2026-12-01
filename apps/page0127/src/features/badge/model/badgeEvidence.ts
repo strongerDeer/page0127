@@ -8,7 +8,6 @@ import {
   CATEGORY_BADGES,
   normalizeAuthor,
 } from './badges';
-import { brickWorkOf } from './brickCollection';
 import { isClassicBook } from './isClassicBook';
 
 import type { Badge, BadgeInput } from './badges';
@@ -60,15 +59,6 @@ export const getBadgeEvidence = (
   } else if (badge.id === 'classics') {
     matching = distinctBooks(completed.filter(isClassicBook));
     title = '집계된 고전';
-  } else if (badge.id === 'brick-collection') {
-    const works = new Set<string>();
-    matching = completed.filter((book) => {
-      const work = brickWorkOf(book);
-      if (!work || works.has(work)) return false;
-      works.add(work);
-      return true;
-    });
-    title = '채운 벽돌책';
   } else if (category) {
     matching = distinctBooks(
       completed.filter(

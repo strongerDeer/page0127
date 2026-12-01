@@ -1,6 +1,5 @@
 import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 
-import { BRICK_COLLECTION_SIZE, brickWorkOf } from './brickCollection';
 import { isClassicBook } from './isClassicBook';
 
 import type { Book } from '@/entities/book';
@@ -23,7 +22,6 @@ export type BadgeKind = 'growth' | 'category' | 'story' | 'hidden';
 
 export type BadgeId =
   | 'classics'
-  | 'brick-collection'
   | 'compatibility'
   | 'regular'
   | 'fiction'
@@ -101,12 +99,6 @@ export const SHELF_LEVELS = [
 export const WIDE_VIEW_LEVELS = [2, 3, 5, 7, 8] as const;
 export const CATEGORY_LEVELS = [3, 10, 30, 50, 100] as const;
 export const CLASSIC_LEVELS = [1, 5, 10, 25, 50] as const;
-export const BRICK_COLLECTION_LEVELS = [
-  1,
-  3,
-  5,
-  BRICK_COLLECTION_SIZE,
-] as const;
 export const VISIT_LEVELS = [7, 30, 100] as const;
 
 export const CATEGORY_BADGES = [
@@ -124,7 +116,6 @@ export const badgeLevels = (id: BadgeId): readonly number[] => {
   if (id === 'shelf') return SHELF_LEVELS;
   if (id === 'wide-view') return WIDE_VIEW_LEVELS;
   if (id === 'classics') return CLASSIC_LEVELS;
-  if (id === 'brick-collection') return BRICK_COLLECTION_LEVELS;
   if (id === 'regular') return VISIT_LEVELS;
   if (CATEGORY_BADGES.some((item) => item.id === id)) return CATEGORY_LEVELS;
   return [];
@@ -282,20 +273,6 @@ export const computeBadges = ({
     CLASSIC_LEVELS,
     (target) => nthDistinct(classics, target)
   );
-  // 벽돌책 컬렉션 — 판본·권이 달라도 작품 하나는 한 칸이다
-  const brickWorkHits: Book[] = [];
-  const brickWorks = new Set<string>();
-  for (const book of completed) {
-    const work = brickWorkOf(book);
-    if (!work || brickWorks.has(work)) continue;
-    brickWorks.add(work);
-    brickWorkHits.push(book);
-  }
-  const brickCollection = levelOf(
-    brickWorkHits.length,
-    BRICK_COLLECTION_LEVELS,
-    (target) => hitOf(brickWorkHits[target - 1])
-  );
   const visits = activity?.visitMilestones ?? [];
   const visitCount =
     activity?.visitCount ?? Math.max(0, ...visits.map((item) => item.target));
@@ -383,20 +360,6 @@ export const computeBadges = ({
         level: classicLevel.level,
         progress: classicLevel.progress,
         stages: classicLevel.stages,
-      }
-    ),
-    badge(
-      {
-        id: 'brick-collection',
-        kind: 'growth',
-        name: '벽돌책 컬렉션',
-        description: `직접 고른 벽돌책 ${BRICK_COLLECTION_SIZE}권 중 ${BRICK_COLLECTION_LEVELS.join('·')}권 완독`,
-      },
-      brickCollection.hit,
-      {
-        level: brickCollection.level,
-        progress: brickCollection.progress,
-        stages: brickCollection.stages,
       }
     ),
     badge(
