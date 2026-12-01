@@ -39,7 +39,7 @@ import paperStyles from './page.module.css';
  */
 const PATH = CHRISTMAS_CAROL_PATH;
 
-const TITLE = '『크리스마스 캐럴』 온라인 필사 · 영어 원문 타자 연습';
+const TITLE = '『크리스마스 캐럴』 온라인 필사 · 영어 타자 연습';
 const DESCRIPTION =
   '찰스 디킨스 『크리스마스 캐럴』 1장 「말리의 유령」을 영어 원문 그대로 한 쪽씩 따라 치는 온라인 필사예요. 타수·정확도를 재고, 명문장만 짧게 쓰거나 장면을 골라 쓸 수 있어요. 로그인하면 진행도와 랭킹이 남아요.';
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
