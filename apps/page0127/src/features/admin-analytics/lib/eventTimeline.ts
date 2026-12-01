@@ -66,6 +66,7 @@ export const EVENT_GROUPS: {
     label: '연말 응원 카드',
     events: [
       { name: 'year_cheer_open', label: '선물 열기' },
+      { name: 'year_cheer_rewrap', label: '다시 포장하기' },
       { name: 'year_cheer_signup_click', label: '친구 가입 클릭' },
     ],
   },

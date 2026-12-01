@@ -88,6 +88,8 @@ export type AnalyticsEvent =
   | 'typing_rank_join'
   /** 연말 응원 카드(/아이디/cheer)에서 선물 리본을 풀었다. owner: 주인인지(false 면 링크를 받은 친구) */
   | 'year_cheer_open'
+  /** 열린 응원 카드에서 "다시 포장하기"를 눌렀다 — 리본 풀기를 다시 보려고. owner: 주인인지. 다시 풀 때는 year_cheer_open 을 세지 않는다 */
+  | 'year_cheer_rewrap'
   /** 친구가 받은 응원 카드에서 "나도 서재 만들기"를 눌렀다(비회원) */
   | 'year_cheer_signup_click'
   /**
