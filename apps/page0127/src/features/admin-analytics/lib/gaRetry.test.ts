@@ -30,6 +30,22 @@ describe('fetchWithGaRetry', () => {
     expect(doFetch).toHaveBeenCalledTimes(3);
   });
 
+  it('구글 502(일시 장애)도 재시도한다', async () => {
+    const doFetch = vi
+      .fn()
+      .mockResolvedValueOnce(res(502))
+      .mockResolvedValueOnce(res(200));
+    const r = await fetchWithGaRetry(doFetch, { sleep: noSleep });
+    expect(r.status).toBe(200);
+    expect(doFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('기본 재시도는 3번(첫 시도 포함 4번)', async () => {
+    const doFetch = vi.fn().mockResolvedValue(res(429));
+    await fetchWithGaRetry(doFetch, { sleep: noSleep });
+    expect(doFetch).toHaveBeenCalledTimes(4);
+  });
+
   it('403 같은 다른 실패는 재시도하지 않는다', async () => {
     const doFetch = vi.fn().mockResolvedValue(res(403));
     const r = await fetchWithGaRetry(doFetch, { sleep: noSleep });

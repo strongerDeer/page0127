@@ -8,8 +8,11 @@
  * 그래서 화면에 오류를 띄우기 전에 짧게 몇 번 재시도한다.
  */
 
-/** 재시도할 상태 코드 — 429(한도), 503(GA 일시 장애) */
-const RETRYABLE_STATUS = new Set([429, 503]);
+/**
+ * 재시도할 상태 코드 — 429(한도), 500·502·503(GA 일시 장애).
+ * 502 는 구글이 "30초 뒤 다시"라는 HTML 을 돌려준다(2026-12-01 운영에서 429 와 함께 확인)
+ */
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503]);
 
 export type RetryOptions = {
   /** 첫 시도 뒤 추가로 시도할 횟수 */
@@ -29,7 +32,7 @@ const defaultSleep = (ms: number) =>
  */
 export async function fetchWithGaRetry(
   doFetch: () => Promise<Response>,
-  { retries = 2, baseDelayMs = 800, sleep = defaultSleep }: RetryOptions = {}
+  { retries = 3, baseDelayMs = 800, sleep = defaultSleep }: RetryOptions = {}
 ): Promise<Response> {
   let res = await doFetch();
   for (let attempt = 0; attempt < retries; attempt++) {
