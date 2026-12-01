@@ -19,9 +19,9 @@ const RED = '#d64554';
 const GOLD = '#f5c445';
 const BLUE = '#4aa3e0';
 
-/** 공유 이미지에서 당근을 세울 자리 — 맨 위(12시) 잎을 이 각도만큼 비운다 */
+/** 공유 이미지에서 당근을 세울 자리 — 맨 위(12시) 이 각도 안의 열매·장식은 당근에 가려서 뺀다 */
 const TOP = -Math.PI / 2;
-const TOP_GAP = 0.42;
+const TOP_GAP = 0.3;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
@@ -45,20 +45,19 @@ const starPoints = (x: number, y: number, r: number) =>
     return `${round(x + Math.cos(a) * rr)},${round(y + Math.sin(a) * rr)}`;
   }).join(' ');
 
-/** 리스 조각 — topGap 이면 12시 자리를 비운다(공유 이미지의 당근 자리) */
+/** 리스 조각 — topGap 이면 12시 자리의 열매·장식을 뺀다(공유 이미지의 당근 자리). 잎은 링이 끊기지 않게 그대로 둔다 */
 const build = (topGap: boolean) => {
   const skip = (a: number) => topGap && nearTop(a);
   const rnd = seeded(7);
   let out = '';
 
-  // 잎 6겹 × 50장 — 겹마다 반지름·기울기를 조금씩 달리해 덤불처럼
+  // 잎 6겹 × 50장 — 겹마다 반지름·기울기를 조금씩 달리해 덤불처럼(흔들림은 작게, 바깥 선이 고르게)
   for (let layer = 0; layer < 6; layer += 1) {
     for (let i = 0; i < 50; i += 1) {
       const a = (i / 50) * TAU + layer * 0.06 + rnd() * 0.05;
-      const r = R + (layer - 2.5) * 6 + (rnd() - 0.5) * 5;
+      const r = R + (layer - 2.5) * 6 + (rnd() - 0.5) * 2.5;
       const rotate =
-        (a * 180) / Math.PI + 90 + (layer - 2.5) * 18 + (rnd() - 0.5) * 24;
-      if (skip(a)) continue;
+        (a * 180) / Math.PI + 90 + (layer - 2.5) * 18 + (rnd() - 0.5) * 12;
       const x = round(C + Math.cos(a) * r);
       const y = round(C + Math.sin(a) * r);
       out += `<ellipse cx="${x}" cy="${y}" rx="12.5" ry="5.4" transform="rotate(${round(rotate)} ${x} ${y})" fill="${LEAF_GREENS[(i + layer) % LEAF_GREENS.length]}"/>`;
