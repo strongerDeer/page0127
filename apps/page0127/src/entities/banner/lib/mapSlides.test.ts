@@ -5,9 +5,10 @@ import {
   DEFAULT_COVER_FG,
   rowToHeroSlide,
   slidesOrFallback,
+  themeToCover,
 } from './mapSlides';
 
-import type { HeroSlide, HeroSlideRow } from '../types';
+import type { CoverThemeRow, HeroSlide, HeroSlideRow } from '../types';
 
 const row: HeroSlideRow = {
   id: 'uuid-1',
@@ -26,16 +27,26 @@ const row: HeroSlideRow = {
   ends_at: null,
   click_count: 0,
   belt_style: 'custom',
-  cover_style: 'default',
-  cover_bg: null,
-  cover_fg: null,
-  cover_title: null,
+  belt_art_url: null,
+};
+
+const theme: CoverThemeRow = {
+  id: 't1',
+  name: '크리스마스',
+  bg: '#7a1f2b',
+  fg: '#fff8ec',
+  title: null,
+  big_number: null,
   show_number: true,
   art_url: null,
   art_x: 50,
   art_y: 70,
   art_w: 40,
-  belt_art_url: null,
+  is_active: true,
+  starts_at: null,
+  ends_at: null,
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
 };
 
 describe('rowToHeroSlide', () => {
@@ -51,43 +62,46 @@ describe('rowToHeroSlide', () => {
       fg: '#fff',
       beltStyle: 'custom',
       beltArt: null,
-      cover: { style: 'default' },
     });
   });
+});
 
-  it('cover_style=custom 이면 색·제목·그림을 담고, 빈 제목은 null', () => {
-    const slide = rowToHeroSlide({
-      ...row,
-      belt_style: 'default',
-      cover_style: 'custom',
-      cover_bg: '#b3261e',
-      cover_fg: '#fff8ec',
-      cover_title: '  ',
-      show_number: false,
-      art_url: 'https://x/a.webp',
-      art_x: 30,
-      art_y: 60,
-      art_w: 45,
-    });
-    expect(slide.beltStyle).toBe('default');
-    expect(slide.cover).toEqual({
+describe('themeToCover', () => {
+  it('행이 없으면 기본 표지', () => {
+    expect(themeToCover(null)).toEqual({ style: 'default' });
+  });
+
+  it('색·제목·숫자·그림을 담고, 빈 제목·숫자는 null', () => {
+    expect(
+      themeToCover({
+        ...theme,
+        title: '  ',
+        big_number: ' 1225 ',
+        show_number: true,
+        art_url: 'https://x/a.webp',
+        art_x: 70,
+        art_y: 40,
+        art_w: 100,
+      })
+    ).toEqual({
       style: 'custom',
-      bg: '#b3261e',
+      bg: '#7a1f2b',
       fg: '#fff8ec',
       title: null,
-      showNumber: false,
-      art: { url: 'https://x/a.webp', x: 30, y: 60, w: 45 },
+      showNumber: true,
+      number: '1225',
+      art: { url: 'https://x/a.webp', x: 70, y: 40, w: 100 },
     });
   });
 
-  it('custom 인데 색이 비면 기본 표지 색, 그림 없으면 art=null', () => {
-    const slide = rowToHeroSlide({ ...row, cover_style: 'custom' });
-    expect(slide.cover).toEqual({
+  it('색이 비면 기본 표지 색, 그림 없으면 art=null, 숫자 비면 null(0127)', () => {
+    expect(themeToCover({ ...theme, bg: '', fg: '', big_number: '' })).toEqual({
       style: 'custom',
       bg: DEFAULT_COVER_BG,
       fg: DEFAULT_COVER_FG,
       title: null,
       showNumber: true,
+      number: null,
       art: null,
     });
   });
@@ -106,7 +120,6 @@ describe('slidesOrFallback', () => {
       fg: '#2',
       beltStyle: 'custom',
       beltArt: null,
-      cover: { style: 'default' },
     },
   ];
   it('행이 있으면 매핑 결과', () => {

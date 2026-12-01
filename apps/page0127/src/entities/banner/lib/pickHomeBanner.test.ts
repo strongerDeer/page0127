@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pickBeltStart, pickHomeBanner } from './pickHomeBanner';
+import { pickBeltStart, pickHomeBelts } from './pickHomeBanner';
 
 import type { HeroSlide } from '../types';
 
@@ -15,31 +15,17 @@ const slide = (over: Partial<HeroSlide>): HeroSlide => ({
   fg: '#000',
   beltStyle: 'custom',
   beltArt: null,
-  cover: { style: 'default' },
   ...over,
 });
 
-const xmasCover = {
-  style: 'custom',
-  bg: '#7a1f2b',
-  fg: '#fff8ec',
-  title: null,
-  showNumber: true,
-  art: null,
-} as const;
-
-describe('pickHomeBanner — 띠지와 표지를 따로 고른다', () => {
-  it('직접 띠지는 전부 롤링, 표지는 갈아입힌 것 중 첫째', () => {
-    const prince = slide({ id: 'prince' });
-    const xmas = slide({ id: 'xmas', beltStyle: 'default', cover: xmasCover });
-    const carol = slide({ id: 'carol' });
-    const { belts, cover } = pickHomeBanner([prince, xmas, carol]);
+describe('pickHomeBelts — 직접 띠지만 롤링', () => {
+  it('기본 띠지를 고른 옛 줄은 빼고, 순서는 그대로', () => {
+    const belts = pickHomeBelts([
+      slide({ id: 'prince' }),
+      slide({ id: 'old', beltStyle: 'default' }),
+      slide({ id: 'carol' }),
+    ]);
     expect(belts.map((b) => b.id)).toEqual(['prince', 'carol']);
-    expect(cover).toEqual(xmasCover);
-  });
-
-  it('표지를 바꾼 배너가 없으면 표지는 null(기본 표지)', () => {
-    expect(pickHomeBanner([slide({})]).cover).toBeNull();
   });
 });
 

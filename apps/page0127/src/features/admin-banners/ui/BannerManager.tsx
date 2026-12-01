@@ -22,9 +22,7 @@ import {
   reorderSlides,
 } from '@/features/admin-banners/api/slideActions';
 import {
-  type HomePick,
   homeSlides,
-  isOnHome,
   slideStatus,
   slideTitle,
 } from '@/features/admin-banners/lib/slideStatus';
@@ -44,16 +42,13 @@ import type { SlideEvent } from '@/features/admin-banners/lib/slideEvents';
  * 3) 지난·꺼진 배너 — 접어 둔 히스토리. 복제해서 다시 쓸 수 있다
  * 줄을 누르면 그 아래에 편집 칸(SlideCard)이 열린다. 한 번에 하나만.
  */
-/** "지금 홈" 한 줄 — 돌아가는 띠지 이름들과 표지 */
-const homeSummary = (pick: HomePick<HeroSlideRow>): string => {
-  const belts =
-    pick.belts.length === 0
-      ? '기본 띠지 문구'
-      : pick.belts.length === 1
-        ? slideTitle(pick.belts[0])
-        : `${pick.belts.map(slideTitle).join(' · ')} (돌아가며)`;
-  return pick.cover ? `${belts} / 표지: ${slideTitle(pick.cover)}` : belts;
-};
+/** "지금 홈" 한 줄 — 돌아가는 띠지 이름들 */
+const homeSummary = (belts: HeroSlideRow[]): string =>
+  belts.length === 0
+    ? '기본 띠지 문구'
+    : belts.length === 1
+      ? slideTitle(belts[0])
+      : `${belts.map(slideTitle).join(' · ')} (7초마다 돌아가며)`;
 
 export const BannerManager = ({
   initial,
@@ -131,8 +126,8 @@ export const BannerManager = ({
     slide: s,
     status: slideStatus(s, now),
     onHome: {
-      guest: isOnHome(home.guest, s.id),
-      member: isOnHome(home.member, s.id),
+      guest: home.guest.some((b) => b.id === s.id),
+      member: home.member.some((b) => b.id === s.id),
     },
     open: openId === s.id,
     events: events.filter((e) => e.slide_id === s.id),
@@ -151,9 +146,9 @@ export const BannerManager = ({
           <dd>{homeSummary(home.member)}</dd>
         </dl>
         <p className='mt-2 text-xs text-text-subtle'>
-          직접 띠지는 게시 중인 것이 <b>7초마다 돌아가며</b> 나와요(첫 장은
-          방문마다 무작위). 표지를 갈아입힌 배너는 <b>맨 위 하나</b>만 표지에
-          나와요. 순서는 아래 목록에서 끌어서 바꿔요.
+          게시 중인 띠지가 모두 <b>7초마다 돌아가며</b> 나와요(첫 장은 방문마다
+          무작위). 도는 순서는 아래 목록에서 끌어서 바꿔요. 표지는 위
+          &lsquo;표지&rsquo;에서 따로 바꿔요.
         </p>
       </section>
 

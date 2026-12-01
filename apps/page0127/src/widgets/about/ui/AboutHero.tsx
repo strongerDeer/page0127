@@ -86,8 +86,16 @@ export const AboutHero = ({
             <div className={styles.front} style={frontStyle}>
               {cover?.art && <CoverArt art={cover.art} />}
               {(!cover || cover.showNumber) && (
-                <span aria-hidden='true' className={styles.bigNum}>
-                  0127<i>.</i>
+                // 큰 음각 숫자 — 기념일 표지는 1225 처럼 바꿀 수 있다(2026-12-01 HJ).
+                // 그림이 깔린 표지에선 곱하기 섞기(.bigNumOverArt)로 그림이 숫자 모양대로 비쳐 보인다
+                <span
+                  aria-hidden='true'
+                  className={`${styles.bigNum} ${cover?.art ? styles.bigNumOverArt : ''}`}
+                >
+                  <span className={styles.bigNumDigits}>
+                    {cover?.number ?? '0127'}
+                  </span>
+                  <i>.</i>
                 </span>
               )}
               <div className={styles.titleRow}>

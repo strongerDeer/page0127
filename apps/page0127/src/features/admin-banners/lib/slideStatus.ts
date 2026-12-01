@@ -26,38 +26,46 @@ export const slideStatus = (slide: StatusFields, now: Date): SlideStatus => {
 };
 
 /**
- * 지금 홈에 실제로 나오는 배너 — 비회원·회원 각각(2026-12-01 HJ "띠지·표지 분리").
+ * 지금 홈 띠지에 돌아가며 나오는 배너 — 비회원·회원 각각(2026-12-01 HJ ③ 롤링).
  *
- * 홈(app/(public)/page.tsx → pickHomeBanner)과 같은 규칙이다.
- * - belts: '직접 띠지'인 게시 중 배너 **전부** — 홈 띠지가 7초마다 돌아가며 보여 준다(순서 = 목록 순서)
- * - cover: '표지 갈아입히기'인 게시 중 배너 중 **맨 앞 하나** — 기간 동안 표지가 그대로
- * belts 가 비면 홈은 기본 띠지 문구, cover 가 null 이면 기본 파란 표지.
+ * 홈(app/(public)/page.tsx → pickHomeBelts)과 같은 규칙: 보는 사람에게 맞는 게시 중
+ * '직접 띠지' 배너 **전부**, 목록 순서대로. 비면 홈은 기본 띠지 문구.
+ * 표지는 따로다(homeCover, cover_themes).
  */
-export type HomePick<T> = { belts: T[]; cover: T | null };
-
 export const homeSlides = <
-  T extends StatusFields &
-    Pick<HeroSlideRow, 'id' | 'audience' | 'belt_style' | 'cover_style'>,
+  T extends StatusFields & Pick<HeroSlideRow, 'id' | 'audience' | 'belt_style'>,
 >(
   slides: T[],
   now: Date
-): { guest: HomePick<T>; member: HomePick<T> } => {
-  const live = slides.filter((s) => slideStatus(s, now) === 'live');
-  const pick = (isMember: boolean): HomePick<T> => {
-    const mine = live.filter((s) => isForViewer(s.audience, isMember));
-    return {
-      belts: mine.filter((s) => s.belt_style !== 'default'),
-      cover: mine.find((s) => s.cover_style === 'custom') ?? null,
-    };
+): { guest: T[]; member: T[] } => {
+  const live = slides.filter(
+    (s) => slideStatus(s, now) === 'live' && s.belt_style !== 'default'
+  );
+  return {
+    guest: live.filter((s) => isForViewer(s.audience, false)),
+    member: live.filter((s) => isForViewer(s.audience, true)),
   };
-  return { guest: pick(false), member: pick(true) };
 };
 
-/** 이 배너가 그 홈에 나오는가(띠지 롤링 중 하나이거나 표지) */
-export const isOnHome = <T extends { id: string }>(
-  pick: HomePick<T>,
-  id: string
-): boolean => pick.cover?.id === id || pick.belts.some((b) => b.id === id);
+/**
+ * 지금 홈 표지 — 게시 중인 표지 가운데 시작이 가장 늦은 것(getActiveCoverTheme 와 같은 순서).
+ * 늘 켜 둔 표지 위에 크리스마스처럼 좁은 기념일이 덮인다. 없으면 null(기본 표지).
+ */
+export const homeCover = <T extends StatusFields & { updated_at: string }>(
+  covers: T[],
+  now: Date
+): T | null => {
+  const startOf = (c: T) =>
+    c.starts_at ? new Date(c.starts_at).getTime() : -Infinity;
+  const live = covers
+    .filter((c) => slideStatus(c, now) === 'live')
+    .sort(
+      (a, b) =>
+        startOf(b) - startOf(a) ||
+        new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+    );
+  return live[0] ?? null;
+};
 
 /** 목록·요약에서 배너를 부르는 이름 — 띠지 큰 문장, 없으면 통계 이름 */
 export const slideTitle = (

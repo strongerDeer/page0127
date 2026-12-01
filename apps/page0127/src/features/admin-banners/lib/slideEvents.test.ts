@@ -9,7 +9,7 @@ const before = {
   sub: '',
   starts_at: '2026-12-01T00:00:00+00:00',
   belt_art_url: null,
-  show_number: true,
+  eyebrow: '온라인 필사',
 } as unknown as HeroSlideRow;
 
 describe('diffSlide', () => {
@@ -17,7 +17,7 @@ describe('diffSlide', () => {
     const changes = diffSlide(before, {
       line1: '『어린 왕자』,',
       sub: '',
-      show_number: true,
+      eyebrow: '온라인 필사',
     });
     expect(changes).toEqual({
       line1: { from: '『어린 왕자』를', to: '『어린 왕자』,' },

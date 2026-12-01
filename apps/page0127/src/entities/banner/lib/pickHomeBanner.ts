@@ -1,20 +1,14 @@
-import type { HeroCover, HeroSlide } from '../types';
+import type { HeroSlide } from '../types';
 
 /**
- * 홈 표지에 쓸 것을 게시 중인 슬라이드에서 나눠 고른다(2026-12-01 HJ "배너랑 표지 분리").
+ * 홈 띠지에 돌릴 배너 — '직접 띠지'를 고른 게시 중 슬라이드 전부(BeltCarousel).
  *
- * - 띠지: '직접 띠지'를 고른 슬라이드 **전부** → 롤링(BeltCarousel)
- * - 표지: '표지 갈아입히기'를 고른 슬라이드 중 순서상 첫째 하나 → 기간 동안 고정
- *
- * 예전엔 slides[0] 하나가 띠지와 표지를 함께 정해서, 크리스마스 표지를 띄우려면
- * 어린 왕자 띠지 배너의 노출을 꺼야 했다. 이제 둘이 따로 고른다.
+ * 표지는 여기서 고르지 않는다 — 표지 테마 테이블(cover_themes)에서 따로 하나 읽는다
+ * (2026-12-01 HJ "배너랑 표지 분리"). 예전엔 slides[0] 하나가 띠지와 표지를 함께 정해서,
+ * 크리스마스 표지를 띄우려면 어린 왕자 띠지 배너의 노출을 꺼야 했다.
  */
-export const pickHomeBanner = (
-  slides: HeroSlide[]
-): { belts: HeroSlide[]; cover: HeroCover | null } => ({
-  belts: slides.filter((s) => s.beltStyle === 'custom'),
-  cover: slides.find((s) => s.cover.style === 'custom')?.cover ?? null,
-});
+export const pickHomeBelts = (slides: HeroSlide[]): HeroSlide[] =>
+  slides.filter((s) => s.beltStyle === 'custom');
 
 /**
  * 롤링 띠지의 첫 장 — 방문마다 무작위(2026-12-01 HJ ③).

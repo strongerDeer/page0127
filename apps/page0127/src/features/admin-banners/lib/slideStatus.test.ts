@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { homeSlides, isOnHome, slideStatus } from './slideStatus';
+import { homeCover, homeSlides, slideStatus } from './slideStatus';
 
 const now = new Date('2026-11-27T09:00:00Z');
 const slide = (
@@ -11,7 +11,6 @@ const slide = (
     ends_at: string | null;
     audience: 'all' | 'guest' | 'member';
     belt_style: 'default' | 'custom';
-    cover_style: 'default' | 'custom';
   }> = {}
 ) => ({
   id,
@@ -19,8 +18,7 @@ const slide = (
   starts_at: null,
   ends_at: null,
   audience: 'all' as const,
-  belt_style: 'custom' as const,
-  cover_style: 'default' as const,
+  belt_style: 'custom' as 'default' | 'custom',
   ...over,
 });
 
@@ -53,39 +51,45 @@ describe('slideStatus', () => {
 });
 
 describe('homeSlides', () => {
-  it('비회원·회원 각각 맞는 게시 중 직접 띠지 전부(롤링)', () => {
+  it('비회원·회원 각각 맞는 게시 중 직접 띠지 전부(롤링), 기본 띠지 옛 줄은 빠진다', () => {
     const rows = [
       slide('off', { is_active: false }),
       slide('member', { audience: 'member' }),
       slide('all'),
+      slide('old', { belt_style: 'default' }),
       slide('all2'),
     ];
     const home = homeSlides(rows, now);
-    expect(home.guest.belts.map((s) => s.id)).toEqual(['all', 'all2']);
-    expect(home.member.belts.map((s) => s.id)).toEqual([
-      'member',
-      'all',
-      'all2',
-    ]);
+    expect(home.guest.map((s) => s.id)).toEqual(['all', 'all2']);
+    expect(home.member.map((s) => s.id)).toEqual(['member', 'all', 'all2']);
   });
-  it('표지는 갈아입힌 배너 중 맨 앞 하나, 기본 띠지 배너는 롤링에서 빠진다', () => {
-    const rows = [
-      slide('prince'),
-      slide('xmas', { belt_style: 'default', cover_style: 'custom' }),
-      slide('xmas2', { cover_style: 'custom' }),
-    ];
-    const home = homeSlides(rows, now);
-    expect(home.guest.cover?.id).toBe('xmas');
-    expect(home.guest.belts.map((s) => s.id)).toEqual(['prince', 'xmas2']);
-    expect(isOnHome(home.guest, 'xmas')).toBe(true);
-    expect(isOnHome(home.guest, 'nope')).toBe(false);
-  });
-  it('게시 중이 없으면 띠지·표지 모두 비어 있다(기본 띠지·기본 표지)', () => {
+  it('게시 중이 없으면 둘 다 빈 목록(기본 띠지)', () => {
     const home = homeSlides(
       [slide('later', { starts_at: '2026-12-01T00:00:00Z' })],
       now
     );
-    expect(home.guest).toEqual({ belts: [], cover: null });
-    expect(home.member).toEqual({ belts: [], cover: null });
+    expect(home).toEqual({ guest: [], member: [] });
+  });
+});
+
+describe('homeCover', () => {
+  const cover = (id: string, over: Partial<ReturnType<typeof slide>> = {}) => ({
+    ...slide(id, over),
+    updated_at: '2026-11-01T00:00:00Z',
+  });
+  it('게시 중 가운데 시작이 가장 늦은 것(좁은 기념일이 덮는다)', () => {
+    const picked = homeCover(
+      [
+        cover('always'),
+        cover('xmas', { starts_at: '2026-11-27T00:00:00Z' }),
+        cover('later', { starts_at: '2026-12-20T00:00:00Z' }),
+        cover('off', { is_active: false }),
+      ],
+      now
+    );
+    expect(picked?.id).toBe('xmas');
+  });
+  it('게시 중이 없으면 null(기본 표지)', () => {
+    expect(homeCover([cover('off', { is_active: false })], now)).toBeNull();
   });
 });
