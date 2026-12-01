@@ -13,6 +13,7 @@ import {
   toDailyEventsRequest,
   toHourlyEventsRequest,
 } from '../lib/eventTimeline';
+import { cacheGaResult } from '../lib/gaCache';
 import { fetchWithGaRetry } from '../lib/gaRetry';
 
 import type { GaRow } from '../lib/ga4Reports';
@@ -61,19 +62,16 @@ const runReport = async (
  * 이벤트 현황 — 이벤트 × 날짜, 이벤트 × 시간(오늘·어제).
  * 두 요청만 보낸다(동시 요청 한도). 페이지는 이벤트 깔때기가 끝난 뒤에 이걸 부른다.
  */
-export async function getGaEventTimeline(
+async function loadGaEventTimeline(
   range: DateRange,
-  now: Date = new Date()
+  today: string
 ): Promise<GaEventTimelineResult> {
-  await assertAdmin();
-
   const propertyId = process.env.GA4_PROPERTY_ID;
   const missing = missingGoogleConfig(propertyId ? [] : ['GA4_PROPERTY_ID']);
   if (!propertyId || missing.length > 0)
     return { status: 'unconfigured', missing };
 
   const days = heatDays(range);
-  const today = kstToday(now);
   try {
     const token = await getCachedGoogleAccessToken([GA_SCOPE]);
     const [dailyRows, hourlyRows] = await Promise.all([
@@ -92,4 +90,18 @@ export async function getGaEventTimeline(
     console.error('[admin] GA4 이벤트 현황 조회 실패:', message);
     return { status: 'error', message };
   }
+}
+
+// 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts.
+// now 대신 오늘 날짜(KST)를 넘긴다 — 시각을 넘기면 키가 매번 달라져 캐시가 안 맞는다
+const cached = cacheGaResult(loadGaEventTimeline, 'ga-event-timeline');
+
+/** 이벤트 현황 — 관리자만. 실제 조회는 loadGaEventTimeline */
+export async function getGaEventTimeline(
+  range: DateRange,
+  now: Date = new Date()
+): Promise<GaEventTimelineResult> {
+  // 관리자 확인은 캐시 밖에서 — 캐시 안에서는 쿠키를 못 읽는다
+  await assertAdmin();
+  return cached(range, kstToday(now));
 }

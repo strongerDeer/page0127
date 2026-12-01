@@ -5,6 +5,7 @@ import {
 } from '@/shared/lib/google/serviceAccount';
 
 import { type GaRow, HUMAN_FILTER } from '../lib/ga4Reports';
+import { cacheGaResult } from '../lib/gaCache';
 import { fetchWithGaRetry } from '../lib/gaRetry';
 
 import type { DateRange } from '@/shared/lib/admin/dateRange';
@@ -21,11 +22,10 @@ export type GaUsersCompare =
  * dateRanges 를 2개 주면 GA 가 행마다 dateRange 차원(date_range_0/1)을 붙여 돌려준다.
  * 유입분석과 같은 기준(HUMAN_FILTER = 한국 접속)이라 두 화면 숫자가 맞는다.
  */
-export async function getGaHumanUsersCompare(
+async function loadGaHumanUsersCompare(
   current: DateRange,
   previous: DateRange
 ): Promise<GaUsersCompare> {
-  await assertAdmin();
   const propertyId = process.env.GA4_PROPERTY_ID;
   const missing = missingGoogleConfig(propertyId ? [] : ['GA4_PROPERTY_ID']);
   if (!propertyId || missing.length > 0)
@@ -68,4 +68,17 @@ export async function getGaHumanUsersCompare(
     console.error('[admin] GA 사람 방문자 비교 실패:', message);
     return { status: 'error', message };
   }
+}
+
+// 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
+const cached = cacheGaResult(loadGaHumanUsersCompare, 'ga-human-users-compare');
+
+/** 이번 주 한눈에 '사람 방문자(GA)' — 관리자만. 실제 조회는 loadGaHumanUsersCompare */
+export async function getGaHumanUsersCompare(
+  current: DateRange,
+  previous: DateRange
+): Promise<GaUsersCompare> {
+  // 관리자 확인은 캐시 밖에서 — 캐시 안에서는 쿠키를 못 읽는다
+  await assertAdmin();
+  return cached(current, previous);
 }
