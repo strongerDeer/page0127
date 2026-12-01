@@ -8,6 +8,7 @@ import { ArrowLeft, Star } from 'lucide-react';
 
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { decodeHtmlEntities } from '@/shared/lib/htmlEntities';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildBookJsonLd } from '@/shared/lib/seo/structuredData';
 
@@ -143,8 +144,9 @@ export async function generateMetadata({
     },
     // 루트 레이아웃의 twitter 제목(홈 문구)이 물려 오지 않게 이 책의 제목을 적는다
     twitter: { card: 'summary_large_image', title, description },
-    // noindex, follow: 검색 결과엔 안 올리되 안의 링크(서재·다른 책)는 따라가게 둔다
-    ...(indexable ? {} : { robots: { index: false, follow: true } }),
+    // noindex, follow: 검색 결과엔 안 올리되 안의 링크(서재·다른 책)는 따라가게 둔다.
+    // 색인 여부와 상관없이 표지(우리 소유 아님)는 이미지 검색에 올리지 않는다(noimageindex).
+    robots: coverPageRobots({ index: indexable }),
   };
 }
 

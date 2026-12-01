@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 
@@ -36,5 +37,5 @@ const BookEditPage = async ({ params }: PageProps) => {
 export default BookEditPage;
 
 export const metadata: Metadata = {
-  robots: { index: false, follow: true },
+  robots: coverPageRobots({ index: false }),
 };

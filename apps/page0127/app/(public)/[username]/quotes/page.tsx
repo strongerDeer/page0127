@@ -6,6 +6,7 @@ import { ChevronLeft, Lock } from 'lucide-react';
 
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 
 import { getDailySentences } from '@/entities/daily-sentence';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
@@ -26,7 +27,7 @@ type PageProps = {
 // 나만 보는 페이지 — 검색에 걸릴 이유가 없다
 export const metadata: Metadata = {
   title: '문장 서랍 | page0127.',
-  robots: { index: false, follow: false },
+  robots: coverPageRobots({ index: false, follow: false }),
 };
 
 /**

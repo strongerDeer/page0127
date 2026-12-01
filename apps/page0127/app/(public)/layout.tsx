@@ -1,7 +1,16 @@
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 
 import { AppShellLayout, getShellUser } from '@/widgets/AppShell';
 import { getNewsStamps } from '@/widgets/news-notice/server';
+
+import type { Metadata } from 'next';
+
+// 홈·전체 도서·서재는 책 표지가 주인공이다 — 표지(우리 소유 아님)가 이미지 검색에 뜨지 않게 한다.
+// 하위 페이지가 robots 를 따로 주면 이 값이 덮어써지므로 그쪽도 coverPageRobots 로 만든다.
+export const metadata: Metadata = {
+  robots: coverPageRobots(),
+};
 
 /**
  * 공개 페이지 레이아웃 (모두 접근 가능)
