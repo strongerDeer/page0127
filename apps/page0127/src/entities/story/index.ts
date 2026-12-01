@@ -11,6 +11,7 @@ export {
   storyPath,
   storyShareImagePath,
 } from './model/paths';
+export { SPOILER_CLOSE, SPOILER_OPEN } from './model/spoilerBlock';
 export {
   DEFAULT_COVER_POSITION,
   toCharacterGroups,
