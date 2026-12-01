@@ -21,7 +21,7 @@ const BLUE = '#4aa3e0';
 
 /** 공유 이미지에서 당근을 세울 자리 — 맨 위(12시) 잎을 이 각도만큼 비운다 */
 const TOP = -Math.PI / 2;
-const TOP_GAP = 0.45;
+const TOP_GAP = 0.42;
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
@@ -94,9 +94,9 @@ const build = (topGap: boolean) => {
   return out;
 };
 
-/** 리스 꼭대기에 매듭처럼 세우는 당근(CarrotSvg 와 같은 모양·홈 세 줄, 60×98 → 약 48×78) */
+/** 리스 꼭대기에 매듭처럼 세우는 당근(CarrotSvg 와 같은 모양·홈 세 줄, 60×98 → 약 69×113, 링 위로 머리를 내민다) */
 const TOP_CARROT =
-  `<g transform="translate(96 -2) scale(0.8)">` +
+  `<g transform="translate(85.5 -51.8) scale(1.15)">` +
   `<rect x="11" y="11" width="18" height="29" rx="9" transform="rotate(-12 20 38)" fill="#2f8f4e"/>` +
   `<rect x="31" y="11" width="18" height="29" rx="9" transform="rotate(12 40 38)" fill="#2f8f4e"/>` +
   `<rect x="21" y="5" width="18" height="35" rx="9" fill="#38a05a"/>` +
@@ -121,8 +121,11 @@ const TOP_CARROT =
 /** <svg viewBox="0 0 240 240"> 안에 들어갈 조각 — 화면용(책 뒤라 꼭대기 당근 없음). 고정 그림(사용자 입력 없음) */
 export const WREATH_MARKUP = build(false);
 
+/** 공유 이미지 리스는 꼭대기 당근 잎이 링 위로 나오게 viewBox 를 위로 이만큼 늘린다(240 기준 단위) */
+export const WREATH_TOP_EXTRA = 48;
+
 /** satori(공유 이미지)용 — 12시에 당근을 세운 리스, <img src> 에 바로 넣는 SVG data URI */
 export const wreathDataUri = () =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WREATH_VIEWBOX} ${WREATH_VIEWBOX}">${build(true)}${TOP_CARROT}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -${WREATH_TOP_EXTRA} ${WREATH_VIEWBOX} ${WREATH_VIEWBOX + WREATH_TOP_EXTRA}">${build(true)}${TOP_CARROT}</svg>`
   )}`;

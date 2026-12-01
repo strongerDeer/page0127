@@ -1,4 +1,8 @@
-import { wreathDataUri } from '../christmasWreath';
+import {
+  WREATH_TOP_EXTRA,
+  WREATH_VIEWBOX,
+  wreathDataUri,
+} from '../christmasWreath';
 import { toQuoteLines } from './QuoteStoryCard';
 import {
   STORY_GUTTER,
@@ -59,6 +63,8 @@ const SNOW_SRC = (() => {
 })();
 
 const WREATH_SIZE = 250;
+/** 꼭대기 당근이 링 위로 나온 만큼(px) — 리스 그림은 이만큼 위로 길다 */
+const WREATH_TOP_PX = (WREATH_SIZE * WREATH_TOP_EXTRA) / WREATH_VIEWBOX;
 /** 종이 좌우 — 본문 폭(904px)은 그대로 두고 종이를 그 바깥 48px 까지 */
 const PAPER_PAD_X = 48;
 const STRIPE_CELL = 40;
@@ -244,10 +250,10 @@ export const SentenceStoryCard = ({
               src={wreathDataUri()}
               alt=''
               width={WREATH_SIZE}
-              height={WREATH_SIZE}
+              height={WREATH_SIZE + WREATH_TOP_PX}
               style={{
                 position: 'absolute',
-                top: -WREATH_SIZE / 2,
+                top: -WREATH_SIZE / 2 - WREATH_TOP_PX,
                 left: '50%',
                 marginLeft: -WREATH_SIZE / 2,
               }}
