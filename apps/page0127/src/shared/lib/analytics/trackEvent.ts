@@ -232,6 +232,7 @@ export const CTA_LOCATIONS = [
   'blog_my_record', // 책 이야기 속 내 기록
   'recap_more', // 주간 회상 카드 더 보기
   'rating_nudge', // 별점 남기기 카드
+  'year_cheer_entry', // 서재 위 연말 선물 입구 카드
 ] as const;
 
 export type CtaLocation = (typeof CTA_LOCATIONS)[number];

@@ -1,6 +1,6 @@
-import Link from 'next/link';
-
 import { ChevronRight } from 'lucide-react';
+
+import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 
 import { CHEER_YEAR } from '@/entities/year-cheer';
 
@@ -21,7 +21,8 @@ type CheerEntryCardProps = {
  * 아직 안 열었으면 리본 매듭이 세 번 흔들리고 멈춘다 — 누를 수 있다는 신호(CheerEntryCard.module.css).
  */
 export const CheerEntryCard = ({ username, opened }: CheerEntryCardProps) => (
-  <Link
+  <CtaLink
+    location='year_cheer_entry'
     href={`/${username}/cheer`}
     className='group flex items-center gap-3 rounded-2xl border border-line bg-primary/5 px-5 py-4 transition-colors hover:bg-primary/10'
   >
@@ -53,5 +54,5 @@ export const CheerEntryCard = ({ username, opened }: CheerEntryCardProps) => (
       aria-hidden='true'
       className='size-4 flex-none text-text-subtle transition-transform group-hover:translate-x-0.5'
     />
-  </Link>
+  </CtaLink>
 );

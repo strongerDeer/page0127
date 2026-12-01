@@ -65,6 +65,11 @@ export const EVENT_GROUPS: {
     key: 'year-cheer',
     label: '연말 응원 카드',
     events: [
+      {
+        name: 'cta_click',
+        label: '서재 입구 카드 클릭',
+        locations: ['year_cheer_entry'],
+      },
       { name: 'year_cheer_open', label: '선물 열기' },
       { name: 'year_cheer_rewrap', label: '다시 포장하기' },
       { name: 'year_cheer_signup_click', label: '친구 가입 클릭' },
