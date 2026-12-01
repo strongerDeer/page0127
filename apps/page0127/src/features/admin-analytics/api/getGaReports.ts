@@ -24,8 +24,10 @@ const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
 
 // batchRunReports 는 한 번에 최대 5개 보고서까지 받는다
 const BATCH_SIZE = 5;
-// batch 를 한꺼번에 다 보내지 않고 2개씩만 동시에 보낸다 — GA "동시 요청" 한도(429) 대비
-const BATCH_CONCURRENCY = 2;
+// batch 는 한 번에 하나씩 보낸다 — GA "동시 요청" 한도(속성당 약 10개) 대비.
+// batch 하나가 보고서 5개라 2개씩 보내면 이 화면 혼자 한도를 거의 다 썼고, 대시보드의 GA 칸·
+// 새로고침과 조금만 겹쳐도 429 가 났다(2026-12-01 운영). 1~2초 늦어지는 대신 여유를 남긴다
+const BATCH_CONCURRENCY = 1;
 
 export type GaResult =
   | {
