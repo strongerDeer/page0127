@@ -1347,7 +1347,8 @@
  * 링 윗부분이 책 위 가장자리 아래에 숨게 해서, 책 위로 고개를 내민 당근 뒤에는 파란 하늘만 보이게 한다(HJ 12/1).
  * 좁은 화면에선 칸 폭을 넘지 않게. 책이 펼쳐지면 사라진다.
  */
-.wreath {
+.wreath,
+.sun {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -1358,8 +1359,62 @@
   transition: opacity 0.4s ease;
 }
 
-.desk:not([data-phase="closed"]) .wreath {
+.desk:not([data-phase="closed"]) .wreath,
+.desk:not([data-phase="closed"]) .sun {
   opacity: 0;
+}
+
+/*
+ * 새해 첫 문장(1/1) — 한지 미색 (HJ 12/01 N3, "촌스럽다" 뒤 색을 덜어 냄).
+ * 미색 한 톤 + 종이결 조금 진하게 + 책 뒤 가로줄 해(.sun)가 천천히 떠오른다. 눈·색종이·아래 띠는 없다.
+ */
+.root[data-theme="newyear"] .desk {
+  background: #f6efe3;
+}
+
+.root[data-theme="newyear"] .desk::after {
+  opacity: 0.25;
+}
+
+.root[data-theme="newyear"] .desk[data-phase="result"] {
+  background: var(--page);
+}
+
+/*
+ * 해돋이 — 책 뒤 아래에서 제자리까지 천천히 올라온다(transform·opacity 만, 움직임 줄이기면 아래 규칙이 끈다).
+ * 덮인 책일 때만 건다 — 애니메이션 값(fill both)은 일반 규칙보다 우선이라, 계속 걸려 있으면
+ * 책을 펼쳐도 위의 "펼치면 opacity 0" 이 이기지 못하고 해가 남는다.
+ */
+.root[data-theme="newyear"] .desk[data-phase="closed"] .sun {
+  animation: sunrise 2.8s cubic-bezier(0.22, 0.8, 0.3, 1) 0.2s both;
+}
+
+@keyframes sunrise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -22%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.root[data-theme="newyear"] .below {
+  position: relative;
+  z-index: 2;
+}
+
+.root[data-theme="newyear"] .below p {
+  color: #3d4a63;
+}
+
+.root[data-theme="newyear"] .tip {
+  color: #7a6f5e;
+}
+
+.root[data-theme="newyear"] .belt small {
+  color: #c98a12;
 }
 
 @media (prefers-reduced-motion: reduce) {

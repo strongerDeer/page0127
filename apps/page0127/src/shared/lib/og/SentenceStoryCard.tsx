@@ -3,6 +3,12 @@ import {
   WREATH_VIEWBOX,
   wreathDataUri,
 } from '../christmasWreath';
+import {
+  NEW_YEAR_PAPER,
+  SUN_CROP_HEIGHT,
+  SUN_VIEWBOX,
+  sunDataUri,
+} from '../newYearSun';
 import { toQuoteLines } from './QuoteStoryCard';
 import {
   STORY_GUTTER,
@@ -43,24 +49,41 @@ const CHRISTMAS = {
   red: '#d64554',
 } as const;
 
-/** 눈 — 점 몇 개를 SVG 한 장으로(satori 는 CSS 무늬 반복을 못 해서 그림으로 깐다) */
-const SNOW_SRC = (() => {
-  let s = 11;
+/**
+ * 눈(크리스마스)·색종이(새해) — 점 몇 개를 SVG 한 장으로(satori 는 CSS 무늬 반복을 못 해서 그림으로 깐다).
+ * 머리글(≈150px)·주소 줄(≈1720px) 자리는 비운다 — 글자 위에 점이 앉으면 읽기 어렵다.
+ */
+const dotsSrc = (seed: number, colors: readonly string[], minR: number) => {
+  let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  // 머리글(≈150px)·주소 줄(≈1720px) 자리는 비운다 — 글자 위에 눈이 앉으면 읽기 어렵다
   const isTextBand = (y: number) =>
     (y > 110 && y < 230) || (y > 1680 && y < 1790);
-  const dots = Array.from({ length: 90 }, () => {
-    const r = 2 + rnd() * 4;
+  const dots = Array.from({ length: 90 }, (_, i) => {
+    const r = minR + rnd() * 4;
     const o = 0.55 + rnd() * 0.45;
     const x = Math.round(rnd() * 1080);
     const y = Math.round(rnd() * 1920);
     return isTextBand(y)
       ? ''
-      : `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="#fff" fill-opacity="${o.toFixed(2)}"/>`;
+      : `<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="${colors[i % colors.length]}" fill-opacity="${o.toFixed(2)}"/>`;
   }).join('');
   return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${dots}</svg>`)}`;
-})();
+};
+
+const SNOW_SRC = dotsSrc(11, ['#fff'], 2);
+
+/**
+ * 새해 첫 문장(1/1) 판 — 화면과 같은 한지 미색 + 흰 종이(옅은 테두리) + 종이 위 가로줄 해 (HJ 12/01 N3, 아래 선 없음).
+ */
+const NEW_YEAR = {
+  stage: NEW_YEAR_PAPER,
+  paper: '#fffdf8',
+  paperLine: '#eadfc9',
+} as const;
+
+/** 종이 위에 얹는 해 — 폭(px), 높이는 가로줄 아래에서 자른 만큼 */
+const SUN_SIZE = 300;
+const SUN_HEIGHT = (SUN_SIZE * SUN_CROP_HEIGHT) / SUN_VIEWBOX;
 
 const WREATH_SIZE = 250;
 /** 꼭대기 당근이 링 위로 나온 만큼(px) — 리스 그림은 이만큼 위로 길다 */
@@ -141,7 +164,7 @@ export type SentenceStoryCardProps = {
   /** 점수에 맞춘 한 줄 (commentFor) */
   comment: string;
   /** 특별한 날 테마 — entities/daily-sentence 의 resolveSentenceTheme 이 정한다 */
-  theme?: 'christmas' | null;
+  theme?: 'christmas' | 'newyear' | null;
 };
 
 /**
@@ -162,6 +185,9 @@ export const SentenceStoryCard = ({
   theme = null,
 }: SentenceStoryCardProps) => {
   const christmas = theme === 'christmas';
+  const newYear = theme === 'newyear';
+  /** 무대가 있는 날(크리스마스·새해) — 종이 카드·흰 머리글·아래 띠를 같이 쓴다 */
+  const staged = christmas || newYear;
   // 문장 안 줄바꿈은 결과 화면에서도 한 문단으로 읽힌다 → 공백으로 잇고 이미지 폭에 맞춰 다시 나눈다
   const quote = toQuoteLines(text.replace(/\s*\n\s*/g, ' '));
 
@@ -176,7 +202,9 @@ export const SentenceStoryCard = ({
         padding: `${STORY_HEADER_TOP}px ${STORY_GUTTER}px ${STORY_SAFE_Y}px`,
         background: christmas
           ? `linear-gradient(180deg, ${CHRISTMAS.stageTop} 0%, ${CHRISTMAS.stageBottom} 100%)`
-          : SENTENCE_COLORS.page,
+          : newYear
+            ? NEW_YEAR.stage
+            : SENTENCE_COLORS.page,
         color: SENTENCE_COLORS.ink,
       }}
     >
@@ -205,7 +233,11 @@ export const SentenceStoryCard = ({
             color: christmas ? '#ffffff' : SENTENCE_COLORS.blue,
           }}
         >
-          {christmas ? 'page0127. 크리스마스 문장' : 'page0127. 오늘의 문장'}
+          {christmas
+            ? 'page0127. 크리스마스 문장'
+            : newYear
+              ? 'page0127. 새해 첫 문장'
+              : 'page0127. 오늘의 문장'}
         </div>
         <div
           style={{
@@ -234,12 +266,16 @@ export const SentenceStoryCard = ({
             flexDirection: 'column',
             alignItems: 'center',
             position: 'relative',
-            ...(christmas
+            ...(staged
               ? {
                   margin: `0 -${PAPER_PAD_X}px`,
-                  padding: `${WREATH_SIZE / 2 + 24}px ${PAPER_PAD_X}px 56px`,
+                  padding: `${christmas ? WREATH_SIZE / 2 + 24 : 72}px ${PAPER_PAD_X}px 56px`,
                   borderRadius: 40,
-                  background: CHRISTMAS.paper,
+                  background: christmas ? CHRISTMAS.paper : NEW_YEAR.paper,
+                  // 미색 바탕 위 흰 종이는 경계가 흐려서 옅은 테두리를 두른다
+                  ...(newYear
+                    ? { border: `2px solid ${NEW_YEAR.paperLine}` }
+                    : {}),
                 }
               : {}),
           }}
@@ -259,6 +295,21 @@ export const SentenceStoryCard = ({
               }}
             />
           )}
+          {newYear && (
+            // eslint-disable-next-line @next/next/no-img-element -- satori 전용
+            <img
+              src={sunDataUri()}
+              alt=''
+              width={SUN_SIZE}
+              height={SUN_HEIGHT}
+              style={{
+                position: 'absolute',
+                top: -SUN_HEIGHT - 12,
+                left: '50%',
+                marginLeft: -SUN_SIZE / 2,
+              }}
+            />
+          )}
           {/* "— 오늘의 한 줄 —" — 화면의 .chap 처럼 양옆에 같은 길이의 선, 가운데 축(HJ 11/27) */}
           <div
             style={{
@@ -271,7 +322,11 @@ export const SentenceStoryCard = ({
           >
             <ChapLine />
             <div style={{ display: 'flex', margin: '0 22px' }}>
-              {christmas ? '크리스마스의 한 줄' : '오늘의 한 줄'}
+              {christmas
+                ? '크리스마스의 한 줄'
+                : newYear
+                  ? '새해 첫 한 줄'
+                  : '오늘의 한 줄'}
             </div>
             <ChapLine />
           </div>
@@ -358,7 +413,7 @@ export const SentenceStoryCard = ({
         cta='에서 나도 뽑기'
       />
 
-      {/* 맨 아래 빨강·흰 띠 — 화면(.desk::before)과 같다 */}
+      {/* 맨 아래 빨강·흰 띠 — 화면(.desk::before)과 같다(새해 판은 띠 없음) */}
       {christmas && (
         <div
           style={{

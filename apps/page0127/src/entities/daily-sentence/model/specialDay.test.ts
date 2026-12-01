@@ -13,6 +13,12 @@ describe('sentenceThemeFor', () => {
     expect(sentenceThemeFor('2027-12-25')).toBe('christmas');
   });
 
+  it('1월 1일은 새해 첫 문장', () => {
+    expect(sentenceThemeFor('2027-01-01')).toBe('newyear');
+    expect(sentenceThemeFor('2027-01-02')).toBeNull();
+    expect(sentenceThemeFor('2026-12-31')).toBeNull();
+  });
+
   it('앞뒤 날은 평소 화면', () => {
     expect(sentenceThemeFor('2026-12-23')).toBeNull();
     expect(sentenceThemeFor('2026-12-26')).toBeNull();
@@ -23,6 +29,7 @@ describe('sentenceThemeFor', () => {
 describe('isSentenceTheme', () => {
   it('표에 있는 이름만 통과', () => {
     expect(isSentenceTheme('christmas')).toBe(true);
+    expect(isSentenceTheme('newyear')).toBe(true);
     expect(isSentenceTheme('halloween')).toBe(false);
     expect(isSentenceTheme(undefined)).toBe(false);
   });
