@@ -112,6 +112,11 @@ export const metadata: Metadata = {
   // 적은 모든 페이지에 물려져서, /updates·/privacy 같은 페이지까지 "원본은 홈"이라고
   // 말하게 된다(구글 서치 콘솔 "적절한 표준 태그가 포함된 대체 페이지"로 빠졌다).
   // 홈은 (public)/page.tsx 가, 나머지 공개 페이지는 각자 자기 주소를 적는다.
+  // 검색 결과 옆 썸네일을 큰 크기까지 써도 된다고 알린다(HJ 2026-12-02, 대온실 글 썸네일).
+  // 안 적으면 구글은 기본 크기로만 판단해 블로그 관계도·지도 같은 우리 그림의 썸네일을 망설일 수 있다.
+  // ⚠️ metadata 는 얕게 병합된다 — 페이지·레이아웃이 robots 를 따로 주면 이 값은 사라진다.
+  // 그 자리(표지 페이지 noimageindex, noindex 페이지)는 어차피 썸네일이 안 뜨는 곳이라 그대로 둔다.
+  robots: { 'max-image-preview': 'large' },
   // iOS 홈 화면 앱 — 이 값이 있어야 사파리가 "웹 앱"으로 띄운다(웹푸시는 그 안에서만 된다).
   // 홈 화면 아이콘 아래 이름도 이 title 을 쓴다. (manifest.ts 의 display: 'standalone' 과 짝)
   appleWebApp: {
