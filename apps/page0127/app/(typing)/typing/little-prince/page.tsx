@@ -112,6 +112,7 @@ const TypingLittlePrincePage = async () => {
           targetId='typing-start'
           titleParts={TITLE_PARTS}
           sharePath={work.sharePath}
+          summary={LITTLE_PRINCE_BOOK.summary}
           desc='그때 그 타자 연습처럼, 이번엔 필사로.'
           unit={work.unit}
           theme={work.theme}

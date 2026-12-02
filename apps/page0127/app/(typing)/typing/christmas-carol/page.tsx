@@ -153,6 +153,7 @@ const TypingChristmasCarolPage = async ({
           titleParts={TITLE_PARTS}
           overline={OVERLINE}
           sharePath={work.sharePath}
+          summary={CHRISTMAS_CAROL_BOOK.summary}
           desc={
             lang === 'ko'
               ? '스크루지의 크리스마스이브를, 한글 번역으로.'

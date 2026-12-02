@@ -217,6 +217,16 @@
   word-break: keep-all;
   text-wrap: balance;
 }
+/* 한 줄 정의 — 감성 문구(desc) 아래 작은 사실 문장 */
+.summary {
+  max-width: 34rem;
+  margin: 6px auto 0;
+  color: var(--text-subtle);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+  text-wrap: balance;
+}
 .ctaRow {
   display: flex;
   flex-wrap: wrap;
@@ -266,6 +276,9 @@
 @media (max-width: 640px) {
   .desc {
     font-size: 14px;
+  }
+  .summary {
+    font-size: 13px;
   }
   .hero {
     min-height: calc(100svh - 96px);
@@ -426,6 +439,9 @@
 }
 .hero[data-theme="dickens"] .desc {
   color: #f4e6c4;
+}
+.hero[data-theme="dickens"] .summary {
+  color: rgb(244 230 196 / 0.75);
 }
 .hero[data-theme="dickens"] .cta {
   background: #7b2226;

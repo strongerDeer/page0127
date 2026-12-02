@@ -63,6 +63,8 @@ export type TypingRankRow = {
 export type TypingBookInfo = {
   /** 『』 없이 — '어린 왕자' */
   title: string;
+  /** 표지에 보이는 한 줄 정의 — "무엇을 하는 무료 페이지인지" (AI·검색이 첫 문단으로 읽는다) */
+  summary: string;
   intro: string;
   facts: { label: string; value: string }[];
   faq: { question: string; answer: string }[];

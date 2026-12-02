@@ -3,6 +3,7 @@
 export {
   CHRISTMAS_CAROL_BOOK,
   CHRISTMAS_CAROL_FAQ,
+  CHRISTMAS_CAROL_SUMMARY,
 } from './content/christmasCarolIntro';
 export {
   LITTLE_PRINCE_CHAPTERS,
@@ -17,6 +18,7 @@ export {
   LITTLE_PRINCE_INTRO,
   LITTLE_PRINCE_ISBN,
   LITTLE_PRINCE_STORE_URL,
+  LITTLE_PRINCE_SUMMARY,
 } from './content/littlePrinceIntro';
 export type { TypingProgress } from './model/pages';
 export {
