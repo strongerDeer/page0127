@@ -97,6 +97,7 @@ export const TypingHero = ({
   overline,
   sharePath,
   desc,
+  summary,
   unit,
   theme,
   art,
@@ -113,6 +114,11 @@ export const TypingHero = ({
   sharePath: string;
   /** 시작 버튼 위 한 줄 */
   desc: string;
+  /**
+   * desc 아래 작은 한 줄 정의 — "무엇을 하는 무료 페이지인지"(2026-12-02 B안).
+   * desc 는 감성 문구라, AI·검색이 첫 문단으로 읽을 사실 문장을 따로 둔다.
+   */
+  summary?: string;
   /** 장 고르기 / 장면 고르기 */
   unit: string;
   /** 'dickens' — 크리스마스 캐럴(런던 밤, HJ 2026-12-01 C안). 없으면 기본 표지 */
@@ -225,6 +231,7 @@ export const TypingHero = ({
 
       <div className={s.after}>
         <p className={s.desc}>{desc}</p>
+        {summary && <p className={s.summary}>{summary}</p>}
         {/* 시작 버튼 옆에 페이지 링크 공유 — 받은 사람은 이 표지부터 본다(HJ 2026-11-30).
             사이트 규칙대로 주 동작(시작)이 오른쪽 */}
         <div className={s.ctaRow}>

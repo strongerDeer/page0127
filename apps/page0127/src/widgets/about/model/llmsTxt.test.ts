@@ -22,4 +22,10 @@ describe('buildLlmsTxt', () => {
     expect(text).toContain('(https://page0127.com/about)');
     expect(text).toContain('(https://page0127.com/books/all)');
   });
+
+  it('온라인 필사 두 페이지와 타자 연습 질문을 담는다', () => {
+    expect(text).toContain('(https://page0127.com/typing/little-prince)');
+    expect(text).toContain('(https://page0127.com/typing/christmas-carol)');
+    expect(text).toContain('### 책 문장으로 타자 연습을 할 수 있나요?');
+  });
 });
