@@ -518,9 +518,14 @@
   visibility: hidden;
 }
 
+/*
+ * visible 이 아니라 inherit — 홈 책은 다 넘긴 표지 쪽을 visibility: hidden 으로 숨기는데,
+ * 자식이 visible 을 직접 쓰면 부모의 hidden 을 뚫고 혼자 보인다(visibility 는 상속값이라 자식이 덮어쓸 수 있다).
+ * 쪽 앵커(/#book-ch-pick, 서재 '나는?' 버튼)로 2장에 바로 들어오면 띠지만 떠 있었다(2026-12-03 HJ).
+ */
 .beltStack .beltSlideActive {
   transform: none;
-  visibility: visible;
+  visibility: inherit;
   pointer-events: auto;
 }
 
