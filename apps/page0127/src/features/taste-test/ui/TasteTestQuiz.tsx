@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { cn, CoverImage } from '@repo/ui';
@@ -15,6 +16,10 @@ import { saveTasteTestResultAction } from '../api/saveTasteTestResultAction';
 import { encodeAnswers } from '../lib/answerParam';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
+
+/** 문항 그림 — 순서대로 q01~q12 */
+const questionImage = (step: number) =>
+  `/images/taste-test/q${String(step + 1).padStart(2, '0')}.webp`;
 
 const KIND_LABEL = {
   book: '책으로 답하기',
@@ -86,7 +91,22 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
           />
         ))}
       </div>
-      <p className='mt-4 text-xs font-semibold text-primary'>
+      {/* 문항 그림(HJ 12/3, public/images/taste-test/q01~q12 256px WebP) — 다음 문항 그림은 미리 받아 둔다 */}
+      <Image
+        key={step}
+        src={questionImage(step)}
+        alt=''
+        aria-hidden
+        width={112}
+        height={112}
+        unoptimized
+        priority={step === 0}
+        className='mx-auto mt-4 size-20 object-contain sm:size-28'
+      />
+      {step < total - 1 && (
+        <link rel='prefetch' as='image' href={questionImage(step + 1)} />
+      )}
+      <p className='mt-3 text-xs font-semibold text-primary'>
         <span className='sr-only'>질문 </span>
         {step + 1} / {total} · {KIND_LABEL[question.kind]}
       </p>

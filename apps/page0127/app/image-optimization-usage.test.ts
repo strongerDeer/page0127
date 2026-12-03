@@ -54,6 +54,8 @@ const EXEMPT_FILES: string[] = [
   'app/(taste-test)/taste-test/page.tsx',
   'src/features/taste-test/ui/TasteResultView.tsx',
   'src/features/taste-test/ui/MyTasteTestHistory.tsx',
+  // 테스트 문항 그림 — public/images/taste-test 의 256px 로컬 WebP 만
+  'src/features/taste-test/ui/TasteTestQuiz.tsx',
 ];
 
 const collectFiles = (dir: string): string[] => {
