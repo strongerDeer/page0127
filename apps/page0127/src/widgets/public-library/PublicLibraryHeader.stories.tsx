@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { PublicLibraryHeader } from './PublicLibraryHeader';
 
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 
 /**
  * 공개 서재 상단 띠 — 명함(왼쪽) + 배너(오른쪽).
