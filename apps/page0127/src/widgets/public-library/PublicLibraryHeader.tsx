@@ -324,7 +324,7 @@ export const PublicLibraryHeader = ({
         <div
           className={`page-width grid items-center gap-8 py-8 md:py-10 ${
             featureBanner
-              ? 'lg:grid-cols-[minmax(0,1fr)_540px] lg:gap-16 lg:py-14'
+              ? 'lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16 lg:py-10'
               : ''
           }`}
         >
