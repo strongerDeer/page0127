@@ -9,7 +9,7 @@ import { ArrowRight, RotateCcw } from 'lucide-react';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { TASTE_TEST_HOME_PATH } from '@/shared/lib/experiment/heroVariant';
 
-import { TASTE_TAGS } from '@/entities/taste-test';
+import { TASTE_BOOKS, TASTE_TAGS } from '@/entities/taste-test';
 
 import { ShareButton } from '@/features/share';
 
@@ -72,17 +72,23 @@ export const ResultTagNotes = ({
       {personal.books.length > 0 && (
         <section className='mt-8'>
           <ChapterTitle>테스트에서 끌린 책</ChapterTitle>
-          <ul className='mt-4 flex flex-wrap gap-x-6 gap-y-5 sm:gap-x-10'>
+          {/* 세 권(책 문항 수)을 같은 폭 3칸에 가운데 맞춘다(HJ 12/3 "가운데 정렬·정리") */}
+          <ul className='mx-auto mt-4 grid max-w-md grid-cols-3 gap-4 sm:gap-8'>
             {personal.books.map((b) => {
               const cover = covers[b.title];
+              // 표지가 없으면 테스트 문항과 같은 계열 색 카드에 제목
+              const color = TASTE_BOOKS.find((t) => t.title === b.title)?.color;
               const plain = (
-                <span className='flex aspect-2/3 w-full items-start rounded-md bg-sunken p-2 text-xs font-semibold break-keep text-text-body'>
+                <span
+                  className='flex aspect-2/3 w-full items-start rounded-md bg-sunken p-2 text-left text-xs leading-snug font-bold break-keep text-white sm:text-sm'
+                  style={color ? { backgroundColor: color } : undefined}
+                >
                   {b.title}
                 </span>
               );
               return (
-                <li key={b.title} className='w-[72px] sm:w-24'>
-                  <span className='block rounded-md shadow-md ring-1 ring-text-strong/10'>
+                <li key={b.title} className='flex flex-col items-center'>
+                  <span className='block w-full max-w-[104px] rounded-md shadow-md ring-1 ring-text-strong/10'>
                     {cover?.src ? (
                       <CoverImage
                         src={cover.src}
@@ -97,8 +103,11 @@ export const ResultTagNotes = ({
                       plain
                     )}
                   </span>
-                  <p className='mt-2 line-clamp-2 text-xs font-semibold break-keep text-text-strong sm:text-sm'>
+                  <p className='mt-2 line-clamp-2 text-center text-xs font-semibold break-keep text-text-strong sm:text-sm'>
                     {b.title}
+                  </p>
+                  <p className='mt-0.5 truncate text-center text-[11px] text-text-subtle sm:text-xs'>
+                    {b.author}
                   </p>
                 </li>
               );
