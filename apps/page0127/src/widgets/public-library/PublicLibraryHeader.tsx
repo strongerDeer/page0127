@@ -377,7 +377,7 @@ export const PublicLibraryHeader = ({
                   {/* 말풍선 꼬리 — 사진 쪽을 가리킨다 */}
                   <span
                     aria-hidden
-                    className='absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card'
+                    className={`absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card ${styles.tail}`}
                   />
                   <span className='relative flex gap-1.5'>
                     {/* 주인이 건네는 한 마디 — 따옴표 아이콘(2026-12-03 HJ) */}
@@ -420,7 +420,7 @@ export const PublicLibraryHeader = ({
                     {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
                     <Sparkles
                       aria-hidden
-                      className='size-6 shrink-0 md:size-7'
+                      className={`size-6 shrink-0 md:size-7 ${styles.spark}`}
                     />
                     <span className={styles.mark}>{identity.name}</span>
                     <ChevronRight
@@ -439,7 +439,7 @@ export const PublicLibraryHeader = ({
                     {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
                     <Sparkles
                       aria-hidden
-                      className='size-6 shrink-0 md:size-7'
+                      className={`size-6 shrink-0 md:size-7 ${styles.spark}`}
                     />
                     <span className={styles.mark}>{identity.name}</span>
                   </p>
@@ -448,7 +448,7 @@ export const PublicLibraryHeader = ({
               <h1
                 className={
                   identity
-                    ? 'mt-1 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
+                    ? 'mt-0.5 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
                     : 'heading-1 [overflow-wrap:anywhere]'
                 }
               >
@@ -459,15 +459,18 @@ export const PublicLibraryHeader = ({
                   </span>
                 )}
               </h1>
-              <div className='mt-3 flex flex-wrap items-center gap-x-4 gap-y-2'>
+              <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (
                   <span className='inline-flex items-center gap-1.5 text-sm text-text-body'>
                     <BookOpen aria-hidden className='size-4 text-primary' />
-                    <span className='font-medium text-text-strong'>
-                      {readerCard.totalBooks}
+                    {/* 숫자와 '권'은 한 덩어리 — gap 안에 따로 두면 '42 권'으로 벌어진다 */}
+                    <span>
+                      <span className='font-medium text-text-strong'>
+                        {readerCard.totalBooks}
+                      </span>
+                      권 완독
                     </span>
-                    권 완독
                   </span>
                 )}
                 {/* 숫자는 누구나, 명단(모달)은 본인만 — 남의 서재에선 숫자만 글자로 보인다.
