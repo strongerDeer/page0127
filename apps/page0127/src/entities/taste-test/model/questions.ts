@@ -60,8 +60,8 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
         types: ['how-world'],
       },
       {
-        title: '죽고 싶지만 떡볶이는 먹고 싶어',
-        author: '백세희',
+        title: '자존감 수업',
+        author: '윤홍균',
         color: '#7a5cf0',
         types: ['mind-map'],
       },
