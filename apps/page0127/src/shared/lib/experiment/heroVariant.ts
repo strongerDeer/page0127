@@ -47,9 +47,21 @@ export const LIBRARY_TASTE_ENTRY = 'library_taste';
 /** 서재 '나는?' 버튼이 보내는 주소 — 쪽 앵커(#book-ch-pick)로 바로 3권 고르기 쪽이 열린다 */
 export const LIBRARY_TASTE_HOME_PATH = `/?${HOME_ENTRY_PARAM}=${LIBRARY_TASTE_ENTRY}#book-ch-pick`;
 
+/**
+ * 독서 성향 테스트 결과의 "내 책장 만들기" — 테스트로 맛본 사람을 진짜 책 3권 고르기로 잇는다(2026-12-03).
+ * 서재 '나는?' 버튼은 이제 테스트(/taste-test)로 가고, 홈 3권 고르기는 테스트 결과 다음 단계가 됐다.
+ */
+export const TASTE_TEST_ENTRY = 'taste_test';
+export const TASTE_TEST_HOME_PATH = `/?${HOME_ENTRY_PARAM}=${TASTE_TEST_ENTRY}#book-ch-pick`;
+
+const FORCED_PICK_ENTRIES: readonly string[] = [
+  LIBRARY_TASTE_ENTRY,
+  TASTE_TEST_ENTRY,
+];
+
 /** 그룹 실험과 상관없이 A 화면을 보여 줄 입구인가 */
-export const isForcedPickEntry = (entry: unknown): boolean =>
-  entry === LIBRARY_TASTE_ENTRY;
+export const isForcedPickEntry = (entry: unknown): entry is string =>
+  typeof entry === 'string' && FORCED_PICK_ENTRIES.includes(entry);
 
 /**
  * 홈이 그릴 맛보기 그룹 — 정해진 입구로 왔으면 A, 아니면 resolveHeroVariant 그대로.

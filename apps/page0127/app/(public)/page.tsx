@@ -9,7 +9,6 @@ import {
   HERO_VARIANT_COOKIE,
   isForcedPickEntry,
   isHeroAbOn,
-  LIBRARY_TASTE_ENTRY,
   resolveHomePreviewVariant,
 } from '@/shared/lib/experiment/heroVariant';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
@@ -118,14 +117,14 @@ const loadShelfPreview = async (
 };
 
 type HomeProps = {
-  /** ?from=library_taste — 남의 서재 '나는?' 버튼으로 왔다(이때는 그룹과 상관없이 3권 고르기) */
+  /** ?from=library_taste(남의 서재 '나는?') | taste_test(성향 테스트 결과) — 이때는 그룹과 상관없이 3권 고르기 */
   searchParams: Promise<{ from?: string | string[] }>;
 };
 
 const Home = async ({ searchParams }: HomeProps) => {
   const { from } = await searchParams;
   // 들어온 문 — 정해진 입구만 남긴다(그 밖의 from 값은 무시)
-  const entry = isForcedPickEntry(from) ? LIBRARY_TASTE_ENTRY : null;
+  const entry = isForcedPickEntry(from) ? from : null;
   const user = await getCurrentUser();
   const profile = user ? await getProfile(user.id) : null;
 

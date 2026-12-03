@@ -7,6 +7,7 @@ import {
 } from '@/entities/book/model/bookIndexing';
 import { absoluteImageUrl, storyPath } from '@/entities/story';
 import { getPublishedStories } from '@/entities/story/server';
+import { TASTE_TEST_SLUGS } from '@/entities/taste-test';
 
 import type { MetadataRoute } from 'next';
 
@@ -105,6 +106,20 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
       changeFrequency: 'weekly',
       priority: 0.6,
     },
+    {
+      // 독서 성향 테스트 — 12문항, 비회원도 바로(2026-12-03)
+      url: `${siteUrl}/taste-test`,
+      lastModified,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    // 테스트 결과 16타입 — 누가 열어도 같은 글(꼬리표만 주소 ?a= 로 브라우저가 그린다)
+    ...TASTE_TEST_SLUGS.map((slug) => ({
+      url: `${siteUrl}/taste-test/${slug}`,
+      lastModified,
+      changeFrequency: 'monthly' as const,
+      priority: 0.4,
+    })),
     {
       url: `${siteUrl}/updates`,
       lastModified,

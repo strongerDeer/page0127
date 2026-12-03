@@ -9,7 +9,7 @@ import { findLibraryPath } from './helpers';
  * 서재 아이디는 DB 마다 달라(로컬·개발·운영) 사이트맵에서 하나를 고른다(helpers.ts).
  */
 
-test('비로그인 방문자는 케미 대신 "나는?" 배너로 홈 맛보기에 간다', async ({
+test('비로그인 방문자는 케미 대신 "나는?" 배너로 독서 성향 테스트에 간다', async ({
   page,
 }) => {
   const path = await findLibraryPath(page);
@@ -22,8 +22,8 @@ test('비로그인 방문자는 케미 대신 "나는?" 배너로 홈 맛보기�
   const meBanner = page.getByRole('region', { name: '1분 맛보기' });
   await expect(meBanner).toHaveCount(1);
   await expect(
-    meBanner.getByRole('link', { name: /책 3권 고르기/ })
-  ).toHaveAttribute('href', '/?from=library_taste#book-ch-pick');
+    meBanner.getByRole('link', { name: /테스트 하기/ })
+  ).toHaveAttribute('href', '/taste-test?from=library_taste');
 
   // 케미 안내 화면 자체는 공유 링크로 바로 들어오는 사람을 위해 그대로 —
   // 로그인 화면을 한 번 더 거치지 않고, 안내 화면에서 바로 소셜 로그인(2026-12-03)

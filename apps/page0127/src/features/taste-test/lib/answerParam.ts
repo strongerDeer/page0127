@@ -1,0 +1,42 @@
+import {
+  scoreTasteTest,
+  TASTE_QUESTIONS,
+  type TasteAnswers,
+  type TasteScore,
+} from '@/entities/taste-test';
+
+/**
+ * 답을 결과 주소에 싣는 모양 — 문항마다 고른 보기 번호 한 자리(예: ?a=012301230101).
+ *
+ * 왜 주소에 싣나: 결과를 DB 에 남기지 않기로 했다(2026-12-03 HJ A안). 결과 화면은 서버가
+ * 타입 글을 그리고(검색·공유 미리보기용), 꼬리표·고른 책 같은 "내 것"만 브라우저가 이 값으로 다시 계산한다.
+ * 공유 버튼은 이 값을 빼고 /taste-test/{타입} 만 보낸다 — 받은 사람에게 내 답이 보이지 않게.
+ */
+export const encodeAnswers = (answers: TasteAnswers): string =>
+  answers.map((a) => a ?? 0).join('');
+
+/** 주소 값 → 답. 문항 수·보기 범위를 벗어나면 null(손으로 고친 주소) */
+export const decodeAnswers = (value: string | null): number[] | null => {
+  if (!value || value.length !== TASTE_QUESTIONS.length) return null;
+  const answers = [...value].map(Number);
+  const valid = answers.every(
+    (a, i) =>
+      Number.isInteger(a) && a >= 0 && a < TASTE_QUESTIONS[i].options.length
+  );
+  return valid ? answers : null;
+};
+
+/** 주소의 답이 이 결과 타입과 맞을 때만 내 결과로 본다 — 다른 타입 주소에 답만 붙여 온 경우는 버린다 */
+export const readPersonalResult = (
+  value: string | null,
+  slug: string
+): TasteScore | null => {
+  const answers = decodeAnswers(value);
+  if (!answers) return null;
+  const score = scoreTasteTest(answers);
+  return score?.slug === slug ? score : null;
+};
+
+/** ?from= 들어온 문 — 짧은 영문 소문자·밑줄만 GA 에 싣는다 */
+export const sanitizeEntry = (value: string | null | undefined): string =>
+  value && /^[a-z_]{1,40}$/.test(value) ? value : 'direct';

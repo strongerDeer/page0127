@@ -36,7 +36,7 @@ import {
 } from '@/shared/api/postAnalysisStream';
 import { USAGE_LIMIT_EXCEEDED_MESSAGE } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
-import { LIBRARY_TASTE_HOME_PATH } from '@/shared/lib/experiment/heroVariant';
+import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
@@ -68,6 +68,9 @@ import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { RatingNudge } from '@/features/rating-nudge';
 
 import styles from './PublicLibraryHeader.module.css';
+
+/** 서재 '나는?' 버튼 → 독서 성향 테스트. from 은 GA taste_test_start 의 location 이 된다 */
+const LIBRARY_TASTE_TEST_PATH = `/taste-test?from=${LIBRARY_TASTE_ENTRY}`;
 
 type Profile = {
   id: string;
@@ -279,8 +282,9 @@ export const PublicLibraryHeader = ({
   ) : !currentUserId ? (
     /*
       비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
-      주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 홈 맛보기(3권 고르기 → 첫인상)로 보낸다.
-      고른 책은 가입 뒤 PendingShelfClaimer 가 서재에 담으니 "가입했는데 첫 책이 없음"도 함께 풀린다.
+      주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 독서 성향 테스트(/taste-test, 12문항)로 보낸다.
+      처음엔 홈 맛보기(책 3권 → 첫인상)였는데, 책을 몰라도 1분에 같은 16타입 이름을 받는 테스트가
+      문턱이 낮다(HJ 12/3). 테스트 결과의 "내 책장 만들기"가 다시 홈 3권 고르기로 잇는다.
       예전엔 이름 아래 작은 버튼 + 오른쪽 케미 배너로 할 일이 둘이라 위쪽이 어수선했다 → 한 장으로.
       케미는 어차피 로그인부터 해야 해서 첫 방문자에겐 문턱이 높다.
     */
@@ -290,11 +294,11 @@ export const PublicLibraryHeader = ({
       image={PERSONALITY_TEASER_IMAGE}
       // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
       title='나는 어떤 사람일까?'
-      description='책 3권을 꽂으면 첫인상이 나와요'
+      description='12문항, 1분이면 내 독서 성향이 나와요'
       actions={
         <Button asChild>
           <IntentPrefetchLink
-            href={LIBRARY_TASTE_HOME_PATH}
+            href={LIBRARY_TASTE_TEST_PATH}
             onClick={() =>
               trackEvent('cta_click', {
                 location: 'library_taste',
@@ -302,7 +306,7 @@ export const PublicLibraryHeader = ({
               })
             }
           >
-            책 3권 고르기
+            테스트 하기
             <ArrowRight aria-hidden className='h-4 w-4' />
           </IntentPrefetchLink>
         </Button>

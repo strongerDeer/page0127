@@ -9,7 +9,7 @@ import {
  * 원본(1254px 투명 PNG)은 320px webp 로 줄여 public 에 둔다(장당 약 16KB).
  * 이미 줄인 파일이라 next/image 최적화(Vercel 변환 비용)는 쓰지 않는다.
  */
-const TYPE_IMAGE: Record<string, string> = {
+export const PERSONALITY_SLUGS = {
   '인물 곁에 오래 머무는 사람': 'character',
   '다음 장이 궁금한 사람': 'next-page',
   '마음의 지도를 그리는 사람': 'mind-map',
@@ -26,7 +26,13 @@ const TYPE_IMAGE: Record<string, string> = {
   '생각의 틀을 다시 짜는 사람': 'new-frame',
   '쉼표를 찾는 사람': 'pause',
   '다정함을 모으는 사람': 'kindness',
-};
+} as const satisfies Record<string, string>;
+
+/** 세부 타입의 영문 주소 이름 — 그림 파일·취향 테스트 결과 주소(/taste-test/{slug})가 같이 쓴다 */
+export type PersonalitySlug =
+  (typeof PERSONALITY_SLUGS)[keyof typeof PERSONALITY_SLUGS];
+
+const TYPE_IMAGE: Record<string, string> = PERSONALITY_SLUGS;
 
 /**
  * 계열 대표 그림 — 책 3권 첫인상은 세부 타입이 아니라 계열(8개 중 하나) 이름을 준다.
@@ -35,7 +41,8 @@ const TYPE_IMAGE: Record<string, string> = {
 const familyImageType = (family: string): string | undefined =>
   READING_PERSONALITY_TYPES.find((t) => t.family === family)?.name;
 
-const toSrc = (slug: string) => `/images/taste-types/type-${slug}.webp`;
+export const toPersonalityImageSrc = (slug: string) =>
+  `/images/taste-types/type-${slug}.webp`;
 
 /** 성향 이름(세부 타입 또는 계열) → 그림 주소. 모르는 이름이면 null */
 export const getPersonalityImage = (name: string): string | null => {
@@ -44,11 +51,11 @@ export const getPersonalityImage = (name: string): string | null => {
     (PERSONALITY_FAMILIES.some((f) => f.name === name)
       ? TYPE_IMAGE[familyImageType(name) ?? '']
       : undefined);
-  return slug ? toSrc(slug) : null;
+  return slug ? toPersonalityImageSrc(slug) : null;
 };
 
 /**
  * 아직 성향이 없는 손님에게 보여 줄 한 장 — 물음표가 있는 '세상의 작동 원리를 묻는 사람' 그림이
  * "나는 어떤 사람일까?" 질문과 맞는다. 여러 장 겹치면 어수선했다(2026-12-03 HJ: 한 장씩만).
  */
-export const PERSONALITY_TEASER_IMAGE = toSrc('how-world');
+export const PERSONALITY_TEASER_IMAGE = toPersonalityImageSrc('how-world');

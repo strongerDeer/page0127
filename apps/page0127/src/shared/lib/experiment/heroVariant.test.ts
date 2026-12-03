@@ -11,6 +11,7 @@ import {
   resolveHeroVariant,
   resolveHomePreviewVariant,
   shouldAssignHeroVariant,
+  TASTE_TEST_HOME_PATH,
 } from './heroVariant';
 
 describe('isHeroAbOn', () => {
@@ -116,6 +117,7 @@ describe('shouldAssignHeroVariant', () => {
 describe("서재 '나는?' 입구(from=library_taste)", () => {
   it('정해진 입구 값만 인정한다', () => {
     expect(isForcedPickEntry('library_taste')).toBe(true);
+    expect(isForcedPickEntry('taste_test')).toBe(true);
     expect(isForcedPickEntry('library_bottom')).toBe(false);
     expect(isForcedPickEntry(['library_taste'])).toBe(false);
     expect(isForcedPickEntry(undefined)).toBe(false);
@@ -152,6 +154,7 @@ describe("서재 '나는?' 입구(from=library_taste)", () => {
 
   it('버튼 주소는 입구 값과 3권 고르기 쪽 앵커를 함께 담는다', () => {
     expect(LIBRARY_TASTE_HOME_PATH).toBe('/?from=library_taste#book-ch-pick');
+    expect(TASTE_TEST_HOME_PATH).toBe('/?from=taste_test#book-ch-pick');
   });
 });
 
