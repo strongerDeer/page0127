@@ -53,6 +53,20 @@ const sentryIngestOrigin = (() => {
 const nextConfig: NextConfig = {
   // React Compiler 자동 메모이제이션 (Next.js 16부터 stable)
   reactCompiler: true,
+  // 브라우저 묶음에서만 Sentry 성능 추적(tracing) 코드를 뺀다(2026-12-03, HJ 결정 A).
+  //   늦게 받는 Sentry 청크를 켜는 작업이 폰 TBT 를 약 100ms 늘렸고, 그중 큰 몫이 추적 코드였다.
+  //   실제 방문자 속도는 직접 만든 RUM(WebVitalsReporter)이 100% 재고 있어 Sentry 5% 표본과 겹친다.
+  //   withSentryConfig 의 bundleSizeOptimizations.excludeTracing 은 서버 빌드에도 걸려
+  //   서버 추적까지 사라지므로 쓰지 않고, 클라이언트 빌드에만 같은 플래그를 직접 정의한다.
+  //   오류 수집은 이 플래그와 무관하다.
+  webpack: (config, { isServer, webpack }) => {
+    if (!isServer) {
+      config.plugins.push(
+        new webpack.DefinePlugin({ __SENTRY_TRACING__: false })
+      );
+    }
+    return config;
+  },
   // 프로덕션 빌드에서 console.* 호출을 제거한다. F12를 연 사용자에게 개발용
   // 디버그 로그(console.log/info/debug)가 보이지 않게 한다.
   // console.error는 남겨 실제 에러가 Sentry로 수집되도록 유지한다.

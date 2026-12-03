@@ -5,6 +5,10 @@ import { useEffect, useState } from 'react';
 import { Button } from '@repo/ui';
 import { Loader2 } from 'lucide-react';
 
+import {
+  type CtaLocation,
+  trackEvent,
+} from '@/shared/lib/analytics/trackEvent';
 import { detectInAppBrowser } from '@/shared/lib/auth/inAppBrowser';
 
 import { useOAuthLogin } from '@/features/auth/api/useOAuthLogin';
@@ -24,6 +28,11 @@ type OAuthLoginButtonsProps = {
    * 넘기지 않으면(소개 페이지 등 정적 화면) 마운트 뒤 브라우저에서 판정한다.
    */
   inAppBrowser?: InAppBrowser;
+  /**
+   * 로그인 화면 밖(예: 케미 안내)에 버튼을 놓을 때, 어느 자리에서 눌렀는지 cta_click 으로 센다.
+   * 로그인 화면에서는 넘기지 않는다(login_start 만 쌓인다).
+   */
+  ctaLocation?: CtaLocation;
 };
 
 /**
@@ -38,6 +47,7 @@ type OAuthLoginButtonsProps = {
 export const OAuthLoginButtons = ({
   next,
   inAppBrowser: serverInAppBrowser,
+  ctaLocation,
 }: OAuthLoginButtonsProps) => {
   const { login, pendingProvider, isLoading, error } = useOAuthLogin();
   const [clientInAppBrowser, setClientInAppBrowser] =
@@ -71,7 +81,11 @@ export const OAuthLoginButtons = ({
             className={`w-full ${className}`}
             // 다른 버튼이 진행 중이면 전부 잠근다. 두 창을 동시에 여는 것을 막는다.
             disabled={isLoading}
-            onClick={() => login(provider, next)}
+            onClick={() => {
+              if (ctaLocation)
+                trackEvent('cta_click', { location: ctaLocation, label });
+              login(provider, next);
+            }}
           >
             {isPending ? (
               <Loader2 aria-hidden className='size-5 animate-spin' />

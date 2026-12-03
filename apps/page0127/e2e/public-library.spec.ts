@@ -25,14 +25,12 @@ test('비로그인 방문자는 케미 대신 "나는?" 배너로 홈 맛보기�
     meBanner.getByRole('link', { name: /책 3권 고르기/ })
   ).toHaveAttribute('href', '/?from=library_taste#book-ch-pick');
 
-  // 케미 안내 화면 자체는 공유 링크로 바로 들어오는 사람을 위해 그대로 — 로그인 목적지를 유지한다
+  // 케미 안내 화면 자체는 공유 링크로 바로 들어오는 사람을 위해 그대로 —
+  // 로그인 화면을 한 번 더 거치지 않고, 안내 화면에서 바로 소셜 로그인(2026-12-03)
   await page.goto(`${path}/compatibility`);
-  const login = page.getByRole('link', { name: '로그인하고 케미 보기' });
-  if (await login.count()) {
-    await expect(login).toHaveAttribute(
-      'href',
-      `/login?redirect=${encodeURIComponent(`${path}/compatibility`)}`
-    );
+  if (await page.getByRole('heading', { name: /나의 독서 케미/ }).count()) {
+    await expect(page.getByRole('button', { name: /구글/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /카카오/ })).toBeVisible();
   }
   await page.goto(path!);
 
