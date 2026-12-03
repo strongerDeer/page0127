@@ -46,6 +46,21 @@ export const lighthouseUserAgent = (formFactor: FormFactor): string => {
     : `${base} ${LIGHTHOUSE_UA_TOKEN}`;
 };
 
+/**
+ * 점수 계산에서 빼는 감사 — Clarity 쿠키 감점(2026-12-03 HJ 결정 A).
+ *
+ * 왜: 2026-11-23 결정으로 측정 방문에도 Clarity 를 그대로 붙인다(실사용자와 같은 성능 조건,
+ * MicrosoftClarity.tsx). 그러면 Clarity 가 심는 마이크로소프트 쿠키(MUID·SM·CLID)가
+ * 서드파티 쿠키로 잡혀, 모든 페이지 권장사항이 같은 이유로 77점이 된다(가중치 5+1).
+ * 알고 고른 비용이 매주 같은 감점으로 찍히면 진짜 회귀를 가린다. 그래서 Clarity 는 붙인 채
+ * 이 두 감사만 계산에서 뺀다 → 성능 조건은 그대로, 권장사항은 코드 문제만 반영한다.
+ *
+ * 대가: 구글 PageSpeed Insights 같은 외부 Lighthouse 는 여전히 77점으로 본다(같은 사이트, 다른 점수).
+ * inspector-issues 는 쿠키 말고 다른 DevTools 경고도 담는 감사라, 그런 경고는 이제 여기서 안 보인다
+ * (콘솔 에러는 errors-in-console 이 따로 잡는다).
+ */
+export const SKIPPED_AUDITS = ['third-party-cookies', 'inspector-issues'];
+
 const MAX_ITEMS = 3;
 const MAX_ITEM_CHARS = 200;
 
@@ -223,6 +238,7 @@ export const measureLighthouse = async (
         port: chrome.port,
         output: 'json',
         emulatedUserAgent: lighthouseUserAgent(formFactor),
+        skipAudits: SKIPPED_AUDITS,
         onlyCategories: [
           'performance',
           'accessibility',
