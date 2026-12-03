@@ -18,6 +18,7 @@ import {
 import {
   HERO_VARIANT_COOKIE,
   HERO_VARIANT_MAX_AGE_SEC,
+  HOME_ENTRY_PARAM,
   isHeroAbOn,
   pickHeroVariant,
   shouldAssignHeroVariant,
@@ -44,6 +45,7 @@ export async function proxy(request: NextRequest) {
   const assignedVariant = shouldAssignHeroVariant({
     abOn,
     pathname: request.nextUrl.pathname,
+    entry: request.nextUrl.searchParams.get(HOME_ENTRY_PARAM),
     cookieNames: request.cookies.getAll().map((c) => c.name),
     current: currentVariant,
   })

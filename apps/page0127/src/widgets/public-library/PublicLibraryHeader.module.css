@@ -1,0 +1,37 @@
+/*
+ * 공개 서재 상단 띠 — 연한 하늘색(accent).
+ * 2026-12-03: 브랜드 블루 그라데이션을 써 봤지만, 배너를 띠와 한 몸(A안)으로 바꾸고 나니
+ * 원래 연한 하늘색이 더 낫다(HJ) → 되돌렸다. 밑줄·반짝임 민트만 남긴다.
+ */
+.band {
+  background: var(--accent);
+}
+
+/*
+ * 성향 이름 밑줄 — 민트 형광펜(2026-12-03 HJ). 큰 면 민트는 피하고 얇은 줄로만 쓴다.
+ * 글자 아래쪽(72~94%)만 연하게 칠해서 글자를 덮지 않는다 — 가운데부터 칠했을 땐 드래그 선택처럼 보였다.
+ * 줄이 바뀌어도 줄마다 밑줄이 이어지게 box-decoration-break: clone.
+ */
+.mark {
+  background-image: linear-gradient(
+    transparent 72%,
+    color-mix(in srgb, var(--mint) 55%, transparent) 72% 94%,
+    transparent 94%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/*
+ * 성향 이름 앞 반짝임 — 밑줄과 같은 민트 계열(2026-12-03 HJ).
+ * 연한 하늘색 위에선 #6ee7b7 이 너무 옅어 한 단계 진한 민트로 그린다.
+ */
+.spark {
+  color: #14b88a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .spark {
+    color: var(--mint);
+  }
+}

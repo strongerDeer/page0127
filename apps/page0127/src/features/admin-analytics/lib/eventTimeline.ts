@@ -62,6 +62,24 @@ export const EVENT_GROUPS: {
     ],
   },
   {
+    key: 'taste-test',
+    label: '독서 성향 테스트',
+    events: [
+      {
+        name: 'cta_click',
+        label: "서재 '나는?' 버튼",
+        locations: ['library_taste'],
+      },
+      { name: 'taste_test_start', label: '테스트 시작' },
+      { name: 'taste_test_complete', label: '결과 받음' },
+      {
+        name: 'cta_click',
+        label: '결과 → 내 책장 만들기',
+        locations: ['taste_test_join'],
+      },
+    ],
+  },
+  {
     key: 'year-cheer',
     label: '연말 응원 카드',
     events: [

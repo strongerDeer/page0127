@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TASTE_TEST_SLUGS } from '@/entities/taste-test';
+
 import sitemap from './sitemap';
 
 const { createClient, getPublishedStories } = vi.hoisted(() => ({
@@ -47,6 +49,8 @@ describe('sitemap', () => {
       '/sentence',
       '/typing/little-prince',
       '/typing/christmas-carol',
+      '/taste-test',
+      ...TASTE_TEST_SLUGS.map((slug) => `/taste-test/${slug}`),
       '/updates',
       '/contact',
       '/privacy',

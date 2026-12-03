@@ -79,3 +79,81 @@ export const toFirstImpression = (
   const [top] = [...counts.entries()].find(([, count]) => count === max)!;
   return findType(top);
 };
+
+/**
+ * 첫인상 카드의 짧은 풀이 — 이름 한 줄만 있으면 "이게 끝?"으로 읽혔다(2026-12-03 HJ A안).
+ * 첫인상이 나올 수 있는 5계열만 쓴다. topics 는 잠긴 리포트 칸에 흐리게 깔리는 자리 표시 —
+ * 실제 AI 리포트의 "좋아하는 주제" 칸과 같은 모양이라, 열면 비슷한 것이 나온다.
+ */
+export const FIRST_IMPRESSION_COPY: Record<
+  TypeName,
+  { blurb: string; topics: [string, string, string] }
+> = {
+  '이야기에 사는 사람': {
+    blurb:
+      '책을 덮고도 인물이 한동안 따라다니는 사람이에요. 줄거리보다 그 사람이 왜 그랬는지가 더 오래 남아요.',
+    topics: ['인물', '관계', '성장'],
+  },
+  '마음의 결을 읽는 사람': {
+    blurb:
+      '남의 하루에서 내 마음을 발견하는 사람이에요. 큰 사건보다 작은 문장 하나에 오래 머물러요.',
+    topics: ['일상', '마음', '위로'],
+  },
+  '세상을 넓히는 사람': {
+    blurb:
+      '모르던 세계를 알게 될 때 가장 즐거운 사람이에요. 한 권을 읽고 나면 궁금한 게 두 개 더 생겨요.',
+    topics: ['역사', '과학', '사회'],
+  },
+  '내일의 나를 준비하는 사람': {
+    blurb:
+      '읽은 것을 내일 써먹을 때 보람을 느끼는 사람이에요. 밑줄 친 문장이 할 일 목록으로 바뀌어요.',
+    topics: ['습관', '일', '돈'],
+  },
+  '쉬지 않고 페이지를 넘기는 사람': {
+    blurb:
+      '분야를 가리지 않고 손이 가는 사람이에요. 소설 다음에 과학책을 집어도 어색하지 않아요.',
+    topics: ['호기심', '새 분야', '다양성'],
+  },
+};
+
+/** 계열 이름으로 풀이 찾기 — 카탈로그의 다른 계열(첫인상으로는 안 나옴)이면 null */
+export const toFirstImpressionCopy = (familyName: string) =>
+  (
+    FIRST_IMPRESSION_COPY as Record<
+      string,
+      (typeof FIRST_IMPRESSION_COPY)[TypeName]
+    >
+  )[familyName] ?? null;
+
+/** 카드에 짧게 쓰는 분류 이름 — '소설/시/희곡'은 길어서 '소설'로 */
+const SHORT_CATEGORY: Record<Exclude<MainCategory, '기타'>, string> = {
+  '소설/시/희곡': '소설',
+  에세이: '에세이',
+  인문학: '인문학',
+  '사회/역사': '사회·역사',
+  '과학/IT': '과학·IT',
+  '예술/생활': '예술·생활',
+  자기계발: '자기계발',
+  '경제/경영': '경제·경영',
+};
+
+/**
+ * "이렇게 봤어요" 근거 — 고른 책의 분류별 권수. 첫인상을 정한 바로 그 숫자라 거짓말이 없다.
+ * 많은 순, 같으면 먼저 고른 순. '기타'는 첫인상 계산에서 빠지므로 여기서도 뺀다.
+ *
+ * @example toImpressionBasis(['국내도서-소설/시/희곡', '국내도서-에세이', '국내도서-소설/시/희곡'])
+ *          // ['소설 2권', '에세이 1권']
+ */
+export const toImpressionBasis = (categories: (string | null)[]): string[] => {
+  const counts = new Map<string, number>();
+  for (const category of categories) {
+    const main = mapToMainCategory(category);
+    if (main === '기타') continue;
+    const label = SHORT_CATEGORY[main];
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  // sort 는 안정 정렬 — 같은 권수면 Map 에 들어온 순서(먼저 고른 순)가 유지된다
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, count]) => `${label} ${count}권`);
+};

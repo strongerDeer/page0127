@@ -16,16 +16,9 @@ describe('toShelfPreviewMessage', () => {
     );
   });
 
-  it('3~4권은 취향 노트까지 남은 권수를 말한다', () => {
-    expect(toShelfPreviewMessage(3)).toBe(
-      '2권만 더 모이면 취향 노트를 받아 볼 수 있어요.'
-    );
-    expect(toShelfPreviewMessage(4)).toBe(
-      '1권만 더 모이면 취향 노트를 받아 볼 수 있어요.'
-    );
-  });
-
-  it('5권 이상은 아무 말도 하지 않는다 — 저장 버튼이 다음 할 일이다', () => {
+  it('3권부터는 아무 말도 하지 않는다 — 5권 안내는 첫인상 카드가 한 번만 한다', () => {
+    expect(toShelfPreviewMessage(3)).toBeNull();
+    expect(toShelfPreviewMessage(4)).toBeNull();
     expect(toShelfPreviewMessage(5)).toBeNull();
     expect(toShelfPreviewMessage(20)).toBeNull();
   });

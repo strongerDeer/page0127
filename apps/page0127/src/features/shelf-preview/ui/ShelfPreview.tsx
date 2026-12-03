@@ -55,6 +55,8 @@ const useShelfPreview = () => {
 
 type ShelfPreviewProviderProps = {
   picks: ShelfPick[];
+  /** 들어온 문(예: 'library_taste' = 남의 서재 '나는?' 버튼) — 고르기·저장 이벤트에 붙인다 */
+  entry?: string | null;
   children: React.ReactNode;
 };
 
@@ -72,6 +74,7 @@ type ShelfPreviewProviderProps = {
  */
 export const ShelfPreviewProvider = ({
   picks,
+  entry,
   children,
 }: ShelfPreviewProviderProps) => {
   const router = useRouter();
@@ -104,7 +107,11 @@ export const ShelfPreviewProvider = ({
       const next = toggleSelection(selected, pick, MAX_PENDING_BOOKS);
       // 해제는 세지 않는다 — "고르는 행동"이 일어났는지만 본다
       if (next.length > selected.length) {
-        trackEvent('shelf_preview_pick', { source, count: next.length });
+        trackEvent('shelf_preview_pick', {
+          source,
+          count: next.length,
+          ...(entry ? { location: entry } : {}),
+        });
       }
       setSelected(next);
     },
@@ -117,9 +124,11 @@ export const ShelfPreviewProvider = ({
       trackEvent('shelf_preview_save', {
         count: selected.length,
         source: 'shelf',
+        ...(entry ? { location: entry } : {}),
       });
       const pending = { books: selected.map((p) => p.book), goal: null };
-      writePendingShelf(pending);
+      // 들어온 문도 함께 보관 — 가입 뒤 담기 이벤트(shelf_preview_claim)에 붙는다
+      writePendingShelf({ ...pending, entry });
       router.push(toPendingLoginPath(pending));
     },
   };
@@ -131,6 +140,10 @@ export const ShelfPreviewProvider = ({
 export const ShelfPickCount = ({ shelfHref }: { shelfHref: string }) => {
   const { selected } = useShelfPreview();
   const n = selected.length;
+  // 분류가 없는 책('기타')만 골랐으면 첫인상이 안 나온다 — 그때는 "나왔어요"라고 약속하지 않는다
+  const hasImpression =
+    n >= IMPRESSION_AT &&
+    toFirstImpression(selected.map((p) => p.book.category)) !== null;
   return (
     <div aria-live='polite' className='flex flex-col items-start gap-3'>
       <p className='text-sm text-text-subtle md:text-base'>
@@ -142,13 +155,36 @@ export const ShelfPickCount = ({ shelfHref }: { shelfHref: string }) => {
           기억나는 걸로 딱 세 권만 →
         </PenNote>
       )}
-      {n > 0 && (
-        <Button asChild variant='secondary' className='gap-1.5 rounded-full'>
-          <a href={shelfHref}>
-            내 책장 보기
-            <ArrowRight aria-hidden='true' className='size-4' />
-          </a>
-        </Button>
+      {/*
+        다 골랐으면 "다 됐다"와 "누르면 첫인상"을 분명히 한다(2026-12-03 HJ A).
+        1권을 골라도 3권을 골라도 같은 회색 작은 버튼이라, 다음 쪽에 첫인상이 있는 줄 몰랐다.
+        저절로 넘기지는 않는다 — 고른 책을 바꾸려던 사람이 갑자기 넘어가면 당황한다.
+      */}
+      {hasImpression ? (
+        <>
+          <p className='font-bold text-text-strong md:text-lg'>
+            첫인상이 나왔어요 ✨
+          </p>
+          <Button
+            asChild
+            size='lg'
+            className='h-12 gap-2 px-6 text-base font-bold shadow-lg shadow-primary/30'
+          >
+            <a href={shelfHref}>
+              내 첫인상 보기
+              <ArrowRight aria-hidden='true' className='size-5' />
+            </a>
+          </Button>
+        </>
+      ) : (
+        n > 0 && (
+          <Button asChild variant='secondary' className='gap-1.5 rounded-full'>
+            <a href={shelfHref}>
+              내 책장 보기
+              <ArrowRight aria-hidden='true' className='size-4' />
+            </a>
+          </Button>
+        )
       )}
     </div>
   );
@@ -314,7 +350,13 @@ export const ShelfPanel = () => {
                 {message}
               </p>
             )}
-            {impression && <FirstImpressionCard type={impression} />}
+            {impression && (
+              <FirstImpressionCard
+                type={impression}
+                audience='guest'
+                categories={selected.map((p) => p.book.category)}
+              />
+            )}
             {isFull && (
               <p className='mt-1 text-xs text-text-subtle'>
                 한 번에 {MAX_PENDING_BOOKS}권까지 꽂을 수 있어요.

@@ -16,7 +16,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@repo/ui';
-import { ArrowRight, ChevronRight, Loader2, UserPlus } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronRight,
+  LibraryBig,
+  Loader2,
+  Pencil,
+  Quote,
+  Sparkles,
+  UserPlus,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import { toastApiError } from '@/shared/api/demoReadOnly';
@@ -26,6 +36,7 @@ import {
 } from '@/shared/api/postAnalysisStream';
 import { USAGE_LIMIT_EXCEEDED_MESSAGE } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
@@ -34,6 +45,10 @@ import {
   TASTE_ANALYSIS_MIN_BOOKS,
   TASTE_REANALYZE_MIN_NEW_BOOKS,
 } from '@/entities/taste-analysis/model/analysisGate';
+import {
+  getPersonalityImage,
+  PERSONALITY_TEASER_IMAGE,
+} from '@/entities/taste-analysis/model/personalityImages';
 
 import { FollowButton, FollowListModal, FollowStats } from '@/features/follow';
 import { coachTarget } from '@/features/onboarding';
@@ -51,6 +66,11 @@ import { type ReaderCard, toIdentityLabel } from './model/readerCard';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { RatingNudge } from '@/features/rating-nudge';
+
+import styles from './PublicLibraryHeader.module.css';
+
+/** 서재 '나는?' 버튼 → 독서 성향 테스트. from 은 GA taste_test_start 의 location 이 된다 */
+const LIBRARY_TASTE_TEST_PATH = `/taste-test?from=${LIBRARY_TASTE_ENTRY}`;
 
 type Profile = {
   id: string;
@@ -211,12 +231,17 @@ export const PublicLibraryHeader = ({
   // 주인이 보는 AI 성향 이름은 상세(근거·추천)로 가는 입구다 — 예전 카드의 "자세히 ›" 자리
   const latestAnalysisId = analysisHistory[0]?.id;
   const { identity } = readerCard;
+  // 배너 그림 — 이 서재 주인의 성향 그림(첫인상이면 계열 대표), 없으면 물음표 그림
+  const identityImage =
+    (identity && getPersonalityImage(identity.name)) ??
+    PERSONALITY_TEASER_IMAGE;
 
-  // 상단 배너 — 주인은 AI 취향 분석, 방문자는 독서 케미(양쪽 책이 모자라면 배너 없음).
+  // 상단 배너 — 주인은 AI 취향 분석, 비로그인 방문자는 "나는?", 로그인한 방문자는 독서 케미(양쪽 책이 모자라면 배너 없음).
   // 아래에 따로 있던 비로그인용 "독서 케미는?" 카드와 버튼 줄의 '독서 케미' 버튼을 이 한 장으로 모았다.
   const featureBanner = isOwnProfile ? (
     <LibraryFeatureBanner
       kind='taste'
+      image={identityImage}
       title={
         <>
           내 책장이 말해 주는
@@ -254,9 +279,43 @@ export const PublicLibraryHeader = ({
         </>
       }
     />
+  ) : !currentUserId ? (
+    /*
+      비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
+      주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 독서 성향 테스트(/taste-test, 12문항)로 보낸다.
+      처음엔 홈 맛보기(책 3권 → 첫인상)였는데, 책을 몰라도 1분에 같은 16타입 이름을 받는 테스트가
+      문턱이 낮다(HJ 12/3). 테스트 결과의 "내 책장 만들기"가 다시 홈 3권 고르기로 잇는다.
+      예전엔 이름 아래 작은 버튼 + 오른쪽 케미 배너로 할 일이 둘이라 위쪽이 어수선했다 → 한 장으로.
+      케미는 어차피 로그인부터 해야 해서 첫 방문자에겐 문턱이 높다.
+    */
+    <LibraryFeatureBanner
+      kind='me'
+      // 손님은 아직 자기 성향이 없다 — 물음표 그림 한 장
+      image={PERSONALITY_TEASER_IMAGE}
+      // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
+      title='나는 어떤 사람일까?'
+      description='12문항, 1분이면 내 독서 성향이 나와요'
+      actions={
+        <Button asChild>
+          <IntentPrefetchLink
+            href={LIBRARY_TASTE_TEST_PATH}
+            onClick={() =>
+              trackEvent('cta_click', {
+                location: 'library_taste',
+                label: '나는 어떤 사람일까',
+              })
+            }
+          >
+            테스트 하기
+            <ArrowRight aria-hidden className='h-4 w-4' />
+          </IntentPrefetchLink>
+        </Button>
+      }
+    />
   ) : compatibilityBookCount >= COMPATIBILITY_MIN_BOOKS ? (
     <LibraryFeatureBanner
       kind='chemistry'
+      image={identityImage}
       title={
         <>
           나와 이 서재,
@@ -267,7 +326,6 @@ export const PublicLibraryHeader = ({
       description='겹치는 책과 취향을 AI가 찾아 줘요'
       actions={
         <Button asChild>
-          {/* 비로그인이면 케미 페이지가 로그인으로 보냈다가 돌아온다 */}
           <IntentPrefetchLink
             href={`/${username}/compatibility`}
             onClick={() =>
@@ -289,12 +347,12 @@ export const PublicLibraryHeader = ({
     <>
       {/* 스카이 틴트 띠 — 공개 서재의 '전시장 입구'. 화면 끝까지 꽉 채운다(둥근 카드로 띄우지 않는다).
           왼쪽은 누구인지, 오른쪽은 어떤 독자인지 */}
-      <header className='bg-accent'>
+      <header className={styles.band}>
         {/* 넓은 화면: 왼쪽 명함 · 오른쪽 배너. 좁은 화면: 명함 아래 배너 */}
         <div
           className={`page-width grid items-center gap-8 py-8 md:py-10 ${
             featureBanner
-              ? 'lg:grid-cols-[minmax(0,1fr)_540px] lg:gap-16 lg:py-14'
+              ? 'lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16 lg:py-10'
               : ''
           }`}
         >
@@ -318,7 +376,7 @@ export const PublicLibraryHeader = ({
                 </div>
               ) : (
                 // 띠 배경이 bg-accent 라 같은 색이면 원이 사라진다 → 말풍선·버튼처럼 흰 카드 + 옅은 테두리로 띄운다
-                <div className='flex size-20 shrink-0 items-center justify-center rounded-full border border-line-soft bg-card text-2xl font-bold text-accent-foreground'>
+                <div className='flex size-20 shrink-0 items-center justify-center rounded-full border border-line-soft bg-card text-2xl font-bold text-primary'>
                   {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -329,7 +387,14 @@ export const PublicLibraryHeader = ({
                     aria-hidden
                     className='absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card'
                   />
-                  <span className='relative'>{profile.bio}</span>
+                  <span className='relative flex gap-1.5'>
+                    {/* 주인이 건네는 한 마디 — 따옴표 아이콘(2026-12-03 HJ) */}
+                    <Quote
+                      aria-hidden
+                      className='mt-0.5 size-3.5 shrink-0 text-primary'
+                    />
+                    <span>{profile.bio}</span>
+                  </span>
                 </p>
               )}
             </div>
@@ -341,64 +406,88 @@ export const PublicLibraryHeader = ({
               이름은 자르지 않고 줄을 바꾼다 — truncate 였을 때 모바일에서 'stronger_khj…' 만 남고
               '님의 서재' 까지 잘렸다. 밑줄 섞인 아이디는 단어 경계가 없어 anywhere 로 꺾는다.
             */}
+              {/*
+                2026-12-03 HJ B안: 군더더기를 빼고 아이콘으로 읽기 쉽게.
+                - "AI 독서 성향 ›" 라벨 줄을 뺐다 — 주인은 성향 이름 자체가 결과로 가는 링크(›)가 된다.
+                  첫인상/AI 구분은 title·스크린리더 글로만 남긴다.
+                - @아이디는 닉네임과 다를 때만(같으면 같은 글자가 두 번 보였다).
+                - 숫자 줄: 책 아이콘 + 전체 완독 권수, 사람 아이콘 + 팔로워·팔로잉.
+              */}
               {identity ? (
-                <>
-                  {isOwnProfile &&
-                  identity.source === 'analysis' &&
-                  latestAnalysisId ? (
-                    <IntentPrefetchLink
-                      href={`/dashboard/taste-analysis/${latestAnalysisId}`}
-                      className='mb-1 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline'
-                    >
-                      <span
+                isOwnProfile &&
+                identity.source === 'analysis' &&
+                latestAnalysisId ? (
+                  <IntentPrefetchLink
+                    href={`/dashboard/taste-analysis/${latestAnalysisId}`}
+                    title={toIdentityLabel(identity)}
+                    className='heading-1 group flex w-fit items-start gap-1.5 break-keep text-balance hover:text-primary'
+                  >
+                    <span className='sr-only'>
+                      {toIdentityLabel(identity)}:{' '}
+                    </span>
+                    {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
+                    <Sparkles
+                      aria-hidden
+                      className={`mt-[0.15em] size-6 shrink-0 md:size-7 ${styles.spark}`}
+                    />
+                    {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
+                    <span className='min-w-0'>
+                      <span className={styles.mark}>{identity.name}</span>
+                      {/* › 는 마지막 글자 바로 뒤 — 따로 두면 두 줄일 때 오른쪽 끝으로 밀려났다(HJ) */}
+                      <ChevronRight
                         aria-hidden
-                        className='size-2 rounded-full'
-                        style={{ backgroundColor: identity.color }}
+                        className='ml-0.5 inline-block size-6 align-[-0.15em] text-primary transition-transform group-hover:translate-x-0.5'
                       />
-                      {toIdentityLabel(identity)}
-                      <ChevronRight aria-hidden className='size-4' />
-                    </IntentPrefetchLink>
-                  ) : (
-                    <p className='mb-1 flex items-center gap-1.5 text-sm font-medium text-primary'>
-                      <span
-                        aria-hidden
-                        className='size-2 rounded-full'
-                        style={{ backgroundColor: identity.color }}
-                      />
-                      {toIdentityLabel(identity)}
-                    </p>
-                  )}
-                  <p className='heading-1 break-keep text-balance'>
-                    {identity.name}
+                    </span>
+                  </IntentPrefetchLink>
+                ) : (
+                  <p
+                    className='heading-1 flex w-fit items-start gap-1.5 break-keep text-balance'
+                    title={toIdentityLabel(identity)}
+                  >
+                    <span className='sr-only'>
+                      {toIdentityLabel(identity)}:{' '}
+                    </span>
+                    {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
+                    <Sparkles
+                      aria-hidden
+                      className={`mt-[0.15em] size-6 shrink-0 md:size-7 ${styles.spark}`}
+                    />
+                    {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
+                    <span className='min-w-0'>
+                      <span className={styles.mark}>{identity.name}</span>
+                    </span>
                   </p>
-                  <div className='mt-1 flex flex-wrap items-baseline gap-x-2'>
-                    <h1 className='text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'>
-                      {displayName}님의 서재
-                    </h1>
-                    {readerCard.stat && (
-                      <p className='text-sm text-text-body'>
-                        {readerCard.stat}
-                      </p>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className='mb-1 text-sm font-medium text-primary'>
-                    공개 서재
-                  </p>
-                  <h1 className='heading-1 [overflow-wrap:anywhere]'>
-                    {displayName}님의 서재
-                  </h1>
-                  {readerCard.stat && (
-                    <p className='mt-1 text-sm text-text-body'>
-                      {readerCard.stat}
-                    </p>
-                  )}
-                </>
-              )}
-              <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-2'>
-                <span className='text-sm text-text-body'>@{username}</span>
+                )
+              ) : null}
+              <h1
+                className={
+                  identity
+                    ? 'mt-0.5 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
+                    : 'heading-1 [overflow-wrap:anywhere]'
+                }
+              >
+                {displayName}님의 서재
+                {profile.nickname && profile.nickname !== username && (
+                  <span className='ml-2 text-sm font-normal text-text-body'>
+                    @{username}
+                  </span>
+                )}
+              </h1>
+              <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
+                {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
+                {(readerCard.totalBooks ?? 0) > 0 && (
+                  <span className='inline-flex items-center gap-1.5 text-sm text-text-body'>
+                    <BookOpen aria-hidden className='size-4 text-primary' />
+                    {/* 숫자와 '권'은 한 덩어리 — gap 안에 따로 두면 '42 권'으로 벌어진다 */}
+                    <span>
+                      <span className='font-medium text-text-strong'>
+                        {readerCard.totalBooks}
+                      </span>
+                      권 완독
+                    </span>
+                  </span>
+                )}
                 {/* 숫자는 누구나, 명단(모달)은 본인만 — 남의 서재에선 숫자만 글자로 보인다.
                     API(403)·DB(follows RLS)도 같은 규칙이다 (2026-11-23) */}
                 <FollowStats
@@ -439,6 +528,7 @@ export const PublicLibraryHeader = ({
                 {isOwnProfile && (
                   <Button asChild variant='outline' className='shadow-none'>
                     <IntentPrefetchLink href='/settings'>
+                      <Pencil aria-hidden className='h-4 w-4' />
                       프로필 편집
                     </IntentPrefetchLink>
                   </Button>
@@ -447,6 +537,7 @@ export const PublicLibraryHeader = ({
                 {isOwnProfile && (
                   <Button asChild variant='outline'>
                     <IntentPrefetchLink href='/library/manage'>
+                      <LibraryBig aria-hidden className='h-4 w-4' />
                       서재 관리
                     </IntentPrefetchLink>
                   </Button>

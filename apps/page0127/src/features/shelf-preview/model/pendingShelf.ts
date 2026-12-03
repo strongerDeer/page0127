@@ -26,7 +26,18 @@ export type PendingShelf = {
    * 버전을 올리지 않고 선택 필드로 더했다 — 올리면 배포 순간 남아 있던 보관분이 전부 깨진다.
    */
   lifeBookIsbn?: string;
+  /**
+   * 맛보기에 들어온 문(예: 'library_taste' = 남의 서재 '나는?' 버튼). 가입 뒤 담기 이벤트에 붙여
+   * "이 길로 온 사람이 첫 책까지 갔나"를 센다(2026-12-03). lifeBookIsbn 처럼 선택 필드라 버전은 그대로.
+   */
+  entry?: string;
 };
+
+/** 들어온 문은 짧은 영문 소문자·밑줄만 — 저장소는 사용자가 고칠 수 있으니 이상한 값은 떨군다 */
+const pickEntry = (value: unknown): { entry?: string } =>
+  typeof value === 'string' && /^[a-z_]{1,40}$/.test(value)
+    ? { entry: value }
+    : {};
 
 /** 인생책 표시는 그 책이 보관분 안에 있을 때만 남긴다 — 없는 책을 가리키면 버린다 */
 const pickLifeBookIsbn = (
@@ -115,6 +126,7 @@ export const parsePendingShelf = (
     goal: raw.goal,
     // 이상한 값이어도 보관분 전체를 버리지 않는다 — 인생책 표시만 떨군다
     ...pickLifeBookIsbn(raw.lifeBookIsbn, raw.books),
+    ...pickEntry(raw.entry),
   };
 };
 
@@ -150,6 +162,7 @@ export type PendingShelfInput = {
   books: PendingBook[];
   goal: PendingGoal | null;
   lifeBookIsbn?: string;
+  entry?: string | null;
 };
 
 export const writePendingShelf = (
@@ -163,6 +176,7 @@ export const writePendingShelf = (
     books,
     goal: input.goal,
     ...pickLifeBookIsbn(input.lifeBookIsbn, books),
+    ...pickEntry(input.entry),
   };
   try {
     localStorage.setItem(PENDING_SHELF_KEY, JSON.stringify(value));

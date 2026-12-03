@@ -88,6 +88,13 @@ export type AnalyticsEvent =
   | 'typing_chapter_complete'
   /** 타수 랭킹에 이름을 올렸다 — 비회원 닉네임 등록 또는 회원 순위 참여 켜기. member */
   | 'typing_rank_join'
+  /**
+   * 독서 성향 테스트(/taste-test) 첫 문항에 답했다 — 화면만 열고 떠난 사람과 가른다(2026-12-03).
+   * location: 들어온 문(?from=, 예: 'library_taste' = 남의 서재 '나는?'), 없으면 'direct'
+   */
+  | 'taste_test_start'
+  /** 12문항을 다 풀고 결과를 받았다. type: 결과 타입 slug, location: taste_test_start 와 같다 */
+  | 'taste_test_complete'
   /** 연말 응원 카드(/아이디/cheer)에서 선물 리본을 풀었다. owner: 주인인지(false 면 링크를 받은 친구) */
   | 'year_cheer_open'
   /** 열린 응원 카드에서 "다시 포장하기"를 눌렀다 — 리본 풀기를 다시 보려고. owner: 주인인지. 다시 풀 때는 year_cheer_open 을 세지 않는다 */
@@ -229,6 +236,8 @@ export const CTA_LOCATIONS = [
   'hero_banner', // 예전 홈 배너 캐러셀(지금은 안 씀, 지난 기록용)
   // 기능 안 버튼
   'library_chemi', // 남의 서재 케미 버튼
+  'library_taste', // 남의 서재 성향 이름 아래 "나는 어떤 사람일까?" → 독서 성향 테스트(12/3 전엔 홈 맛보기 3권)
+  'taste_test_join', // 성향 테스트 결과 "내 책장 만들기" → 홈 3권 고르기
   'sentence_book', // 오늘의 문장 결과 → 책
   'sentence_calendar', // 오늘의 문장 결과 → 내 서재 달력
   'blog_my_record', // 책 이야기 속 내 기록
@@ -256,6 +265,7 @@ export const SHARE_LOCATIONS = [
   'year_cheer', // 연말 응원 카드
   'typing_result', // 필사 결과 창
   'typing_page', // 필사 시작 화면(페이지 링크)
+  'taste_test', // 독서 성향 테스트 결과
 ] as const;
 
 export type ShareLocation = (typeof SHARE_LOCATIONS)[number];
