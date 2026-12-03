@@ -1,0 +1,93 @@
+import { useState } from 'react';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import { PublicLibraryHeader } from './PublicLibraryHeader';
+
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
+
+/**
+ * 공개 서재 상단 띠 — 명함(왼쪽) + 배너(오른쪽).
+ * 보는 사람에 따라 배너가 바뀐다: 주인=AI 취향 분석 / 비로그인 방문자="나는?".
+ * 팔로우 숫자는 followSnapshot 으로 넘겨 요청 없이 그린다.
+ */
+const Provider = ({ children }: { children: React.ReactNode }) => {
+  const [cache] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  );
+  return <QueryClientProvider client={cache}>{children}</QueryClientProvider>;
+};
+
+const history = [
+  {
+    id: 'a1',
+    personality_type: '일의 기술을 모으는 사람',
+    created_at: '2026-11-29T00:00:00Z',
+    analyzed_books_count: 12,
+    liked_topics: null,
+  },
+] as unknown as PublicTasteHistoryItem[];
+
+const meta = {
+  title: 'Widgets/PublicLibrary/서재 상단 띠',
+  component: PublicLibraryHeader,
+  parameters: { nextjs: { appDirectory: true }, layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <Provider>
+        <div className='-m-6'>
+          <Story />
+        </div>
+      </Provider>
+    ),
+  ],
+  args: {
+    profile: {
+      id: 'u1',
+      nickname: 'stronger_khj',
+      bio: '삶의 해상도를 높이기 위해 책을 읽습니다',
+      photo_url: null,
+    },
+    username: 'stronger_khj',
+    isOwnProfile: true,
+    compatibilityBookCount: 0,
+    currentUserId: 'u1',
+    analyzableBookCount: 12,
+    newBooksSinceLastAnalysis: 1,
+    analysisHistory: history,
+    tasteAnalysisRemaining: 3,
+    ratingNudge: null,
+    readerCard: {
+      identity: {
+        source: 'analysis',
+        name: '일의 기술을 모으는 사람',
+        color: '#2d78db',
+      },
+      stat: '올해 19권 완독',
+      totalBooks: 42,
+    },
+    followSnapshot: {
+      stats: { followers_count: 5, following_count: 4 },
+      isFollowing: false,
+    },
+    hasShareableBooks: true,
+  },
+} satisfies Meta<typeof PublicLibraryHeader>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Owner: Story = { name: '주인(나)' };
+
+/** 로그인 안 한 방문자 — 오른쪽은 "나는?" 배너 */
+export const Guest: Story = {
+  name: '비로그인 방문자',
+  args: {
+    isOwnProfile: false,
+    currentUserId: undefined,
+    analysisHistory: [],
+    analyzableBookCount: 0,
+    tasteAnalysisRemaining: 0,
+  },
+};

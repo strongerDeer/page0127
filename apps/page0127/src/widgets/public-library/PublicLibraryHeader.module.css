@@ -10,7 +10,8 @@
 
 @media (prefers-color-scheme: light) {
   .band {
-    background: linear-gradient(135deg, #2d78db 0%, #1e69cb 45%, #0455bf 100%);
+    /* 시작을 #2d78db 로 두면 흰 작은 글자 대비가 4.36 이라 AA(4.5) 미달 → 브랜드 #1e69cb 부터 */
+    background: linear-gradient(135deg, #1e69cb 0%, #0455bf 100%);
   }
 
   /*
@@ -21,10 +22,10 @@
   .profile {
     --foreground: #fff;
     --text-strong: #fff;
-    --text-body: #d7e6ff;
+    --text-body: #e6efff; /* #1e69cb 위 4.61 */
     --primary: #fff;
     --primary-foreground: #1e69cb;
-    --background: rgb(255 255 255 / 0.12);
+    --background: rgb(255 255 255 / 0.08);
     --border: rgb(255 255 255 / 0.35);
     --input: rgb(255 255 255 / 0.35);
     --accent: rgb(255 255 255 / 0.22);
