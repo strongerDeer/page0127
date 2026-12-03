@@ -48,6 +48,8 @@ const EXEMPT_FILES: string[] = [
   'src/widgets/story/ui/StoryListItem.tsx',
   // 필사 페이지 아래 '다른 작품' 카드 — public/typing 의 150px 로컬 WebP 얼굴만 unoptimized 로 그린다
   'src/features/typing/ui/TypingOtherWorks.tsx',
+  // 서재 상단 배너의 성향 그림 — public/images/taste-types 의 320px 로컬 WebP 만 unoptimized 로 그린다
+  'src/widgets/public-library/LibraryFeatureBanner.tsx',
 ];
 
 const collectFiles = (dir: string): string[] => {
