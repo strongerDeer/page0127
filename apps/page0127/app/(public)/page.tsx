@@ -150,8 +150,8 @@ const Home = async ({ searchParams }: HomeProps) => {
     isHeroAbOn(process.env.HERO_AB),
     entry
   );
-  // 맛보기 이벤트에 들어온 문을 붙인다 — B 쿠키가 남은 사람이 A 를 봐도 GA 에서 따로 골라낼 수 있게
-  const entryParams = entry ? { entry } : undefined;
+  // 맛보기 이벤트에 들어온 문을 location 으로 붙인다(GA 에 이미 등록된 맞춤 측정기준) — B 쿠키가 남은 사람이 A 를 봐도 GA 에서 따로 골라낼 수 있게
+  const entryParams = entry ? { location: entry } : undefined;
 
   // 캐시한 조회는 모두 첫 화면(셸) 전에 읽는다 — Suspense 안에서 읽으면 캐시 배경 갱신이
   // waitUntil 에 실리지 않아 [db-timeout] 으로 끊긴다(ShelfPreviewData 주석).

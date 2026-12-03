@@ -110,7 +110,7 @@ export const ShelfPreviewProvider = ({
         trackEvent('shelf_preview_pick', {
           source,
           count: next.length,
-          ...(entry ? { entry } : {}),
+          ...(entry ? { location: entry } : {}),
         });
       }
       setSelected(next);
@@ -124,7 +124,7 @@ export const ShelfPreviewProvider = ({
       trackEvent('shelf_preview_save', {
         count: selected.length,
         source: 'shelf',
-        ...(entry ? { entry } : {}),
+        ...(entry ? { location: entry } : {}),
       });
       const pending = { books: selected.map((p) => p.book), goal: null };
       // 들어온 문도 함께 보관 — 가입 뒤 담기 이벤트(shelf_preview_claim)에 붙는다
@@ -140,6 +140,10 @@ export const ShelfPreviewProvider = ({
 export const ShelfPickCount = ({ shelfHref }: { shelfHref: string }) => {
   const { selected } = useShelfPreview();
   const n = selected.length;
+  // 분류가 없는 책('기타')만 골랐으면 첫인상이 안 나온다 — 그때는 "나왔어요"라고 약속하지 않는다
+  const hasImpression =
+    n >= IMPRESSION_AT &&
+    toFirstImpression(selected.map((p) => p.book.category)) !== null;
   return (
     <div aria-live='polite' className='flex flex-col items-start gap-3'>
       <p className='text-sm text-text-subtle md:text-base'>
@@ -156,7 +160,7 @@ export const ShelfPickCount = ({ shelfHref }: { shelfHref: string }) => {
         1권을 골라도 3권을 골라도 같은 회색 작은 버튼이라, 다음 쪽에 첫인상이 있는 줄 몰랐다.
         저절로 넘기지는 않는다 — 고른 책을 바꾸려던 사람이 갑자기 넘어가면 당황한다.
       */}
-      {n >= IMPRESSION_AT ? (
+      {hasImpression ? (
         <>
           <p className='font-bold text-text-strong md:text-lg'>
             첫인상이 나왔어요 ✨

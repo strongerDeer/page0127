@@ -78,8 +78,9 @@ export const PendingShelfClaimer = () => {
         goal_set: goalSet,
         life_book: Boolean(pending.lifeBookIsbn),
         asked,
-        // 어디서 온 맛보기인지(예: library_taste) — 없으면 홈에서 바로 온 것
-        ...(pending.entry ? { entry: pending.entry } : {}),
+        // 어디서 온 맛보기인지(예: library_taste) — 없으면 홈에서 바로 온 것.
+        // GA 에 이미 등록된 맞춤 측정기준 location 을 쓴다(파라미터 이름 규칙, trackEvent.ts)
+        ...(pending.entry ? { location: pending.entry } : {}),
       });
 
       const message = toClaimToast(added, goalSet);

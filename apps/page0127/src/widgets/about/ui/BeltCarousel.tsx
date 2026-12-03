@@ -163,6 +163,14 @@ export const BeltCarousel = ({ belts, start = 0 }: BeltCarouselProps) => {
     const incoming = slides?.[index] as HTMLElement | undefined;
     const outgoing = slides?.[from] as HTMLElement | undefined;
     if (!incoming || !outgoing || !incoming.animate) return;
+    // 표지가 숨어 있으면(홈 책에서 표지를 넘겨 다른 쪽을 보는 중) 움직이지 않는다.
+    // 나가는 장의 keyframe 이 visibility: visible 이라, 그대로 두면 숨은 표지를 뚫고
+    // 5초마다 띠지가 지나가는 게 보였다(2026-12-03 HJ). 장 바꾸기(index)는 그대로 — 다시 보이면 새 장이 서 있다.
+    if (
+      slidesRef.current &&
+      getComputedStyle(slidesRef.current).visibility === 'hidden'
+    )
+      return;
     const timing = {
       duration: SLIDE_MS,
       easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
