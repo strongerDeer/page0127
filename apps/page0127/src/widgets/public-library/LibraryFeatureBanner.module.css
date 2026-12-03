@@ -7,6 +7,9 @@
  */
 
 .card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   /* 2026-12-03 HJ A안: 흰 종이 카드 → 띠와 한 몸. 폰은 위 가는 선, PC 는 왼쪽 가는 선으로만 나눈다 */
   padding-top: 20px;
   border-top: 1px solid rgb(20 41 78 / 0.12);
@@ -23,7 +26,24 @@
 
 /* 글자 묶음 — 모바일에선 제목만 그림 옆, 설명·버튼은 아래 한 줄 전체 */
 .text {
-  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 성향 그림 — 글자 오른쪽. 그림마다 여백이 달라 contain 으로 칸 안에 맞춘다 */
+.art {
+  flex: none;
+  width: clamp(88px, 24vw, 120px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px rgb(20 41 78 / 0.16));
+}
+
+@media (min-width: 1024px) {
+  .art {
+    width: 128px;
+  }
 }
 
 .chip {

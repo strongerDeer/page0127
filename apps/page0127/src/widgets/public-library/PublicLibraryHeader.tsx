@@ -45,6 +45,10 @@ import {
   TASTE_ANALYSIS_MIN_BOOKS,
   TASTE_REANALYZE_MIN_NEW_BOOKS,
 } from '@/entities/taste-analysis/model/analysisGate';
+import {
+  getPersonalityImage,
+  PERSONALITY_TEASER_IMAGE,
+} from '@/entities/taste-analysis/model/personalityImages';
 
 import { FollowButton, FollowListModal, FollowStats } from '@/features/follow';
 import { coachTarget } from '@/features/onboarding';
@@ -224,12 +228,17 @@ export const PublicLibraryHeader = ({
   // 주인이 보는 AI 성향 이름은 상세(근거·추천)로 가는 입구다 — 예전 카드의 "자세히 ›" 자리
   const latestAnalysisId = analysisHistory[0]?.id;
   const { identity } = readerCard;
+  // 배너 그림 — 이 서재 주인의 성향 그림(첫인상이면 계열 대표), 없으면 물음표 그림
+  const identityImage =
+    (identity && getPersonalityImage(identity.name)) ??
+    PERSONALITY_TEASER_IMAGE;
 
   // 상단 배너 — 주인은 AI 취향 분석, 비로그인 방문자는 "나는?", 로그인한 방문자는 독서 케미(양쪽 책이 모자라면 배너 없음).
   // 아래에 따로 있던 비로그인용 "독서 케미는?" 카드와 버튼 줄의 '독서 케미' 버튼을 이 한 장으로 모았다.
   const featureBanner = isOwnProfile ? (
     <LibraryFeatureBanner
       kind='taste'
+      image={identityImage}
       title={
         <>
           내 책장이 말해 주는
@@ -277,6 +286,8 @@ export const PublicLibraryHeader = ({
     */
     <LibraryFeatureBanner
       kind='me'
+      // 손님은 아직 자기 성향이 없다 — 물음표 그림 한 장
+      image={PERSONALITY_TEASER_IMAGE}
       // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
       title='나는 어떤 사람일까?'
       description='책 3권을 꽂으면 첫인상이 나와요'
@@ -300,6 +311,7 @@ export const PublicLibraryHeader = ({
   ) : compatibilityBookCount >= COMPATIBILITY_MIN_BOOKS ? (
     <LibraryFeatureBanner
       kind='chemistry'
+      image={identityImage}
       title={
         <>
           나와 이 서재,
@@ -414,7 +426,10 @@ export const PublicLibraryHeader = ({
                       aria-hidden
                       className={`size-6 shrink-0 md:size-7 ${styles.spark}`}
                     />
-                    <span className={styles.mark}>{identity.name}</span>
+                    {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
+                    <span className='min-w-0'>
+                      <span className={styles.mark}>{identity.name}</span>
+                    </span>
                     <ChevronRight
                       aria-hidden
                       className='size-6 shrink-0 text-primary transition-transform group-hover:translate-x-0.5'
@@ -433,7 +448,10 @@ export const PublicLibraryHeader = ({
                       aria-hidden
                       className={`size-6 shrink-0 md:size-7 ${styles.spark}`}
                     />
-                    <span className={styles.mark}>{identity.name}</span>
+                    {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
+                    <span className='min-w-0'>
+                      <span className={styles.mark}>{identity.name}</span>
+                    </span>
                   </p>
                 )
               ) : null}

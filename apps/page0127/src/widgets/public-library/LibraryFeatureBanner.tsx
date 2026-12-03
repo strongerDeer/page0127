@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 import { Sparkles } from 'lucide-react';
 
 import styles from './LibraryFeatureBanner.module.css';
@@ -20,6 +22,8 @@ type LibraryFeatureBannerProps = {
   title: React.ReactNode;
   description: React.ReactNode;
   actions: React.ReactNode;
+  /** 오른쪽 성향 그림(장식) — 주인은 내 성향, 손님은 물음표 그림(2026-12-03 HJ B안) */
+  image?: string | null;
 };
 
 const LABEL = {
@@ -34,6 +38,7 @@ export const LibraryFeatureBanner = ({
   title,
   description,
   actions,
+  image,
 }: LibraryFeatureBannerProps) => (
   <section
     aria-label={LABEL[kind]}
@@ -51,5 +56,17 @@ export const LibraryFeatureBanner = ({
       <p className={styles.sub}>{description}</p>
       <div className={styles.actions}>{actions}</div>
     </div>
+    {image && (
+      // 이미 320px webp 로 줄인 파일 — next/image 변환(비용)은 끄고 크기만 맞춘다. 장식이라 alt 비움
+      <Image
+        src={image}
+        alt=''
+        aria-hidden
+        width={160}
+        height={160}
+        unoptimized
+        className={styles.art}
+      />
+    )}
   </section>
 );
