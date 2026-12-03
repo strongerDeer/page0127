@@ -23,6 +23,8 @@ import {
   LibraryBig,
   Loader2,
   Pencil,
+  Quote,
+  Sparkles,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -60,6 +62,8 @@ import { type ReaderCard, toIdentityLabel } from './model/readerCard';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { RatingNudge } from '@/features/rating-nudge';
+
+import styles from './PublicLibraryHeader.module.css';
 
 type Profile = {
   id: string;
@@ -327,20 +331,24 @@ export const PublicLibraryHeader = ({
     <>
       {/* 스카이 틴트 띠 — 공개 서재의 '전시장 입구'. 화면 끝까지 꽉 채운다(둥근 카드로 띄우지 않는다).
           왼쪽은 누구인지, 오른쪽은 어떤 독자인지 */}
-      <header className='bg-accent'>
+      <header className={styles.band}>
         {/* 넓은 화면: 왼쪽 명함 · 오른쪽 배너. 좁은 화면: 명함 아래 배너 */}
         <div
           className={`page-width grid items-center gap-8 py-8 md:py-10 ${
             featureBanner
-              ? 'lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16 lg:py-10'
+              ? 'lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16 lg:py-10'
               : ''
           }`}
         >
           {/* 사진 위, 정보 아래. 한줄 소개는 사진 옆 말풍선으로 — 주인이 직접 건네는 말처럼 읽힌다 */}
-          <div className='flex min-w-0 flex-col items-start gap-4'>
+          <div
+            className={`flex min-w-0 flex-col items-start gap-4 ${styles.profile}`}
+          >
             <div className='flex w-full items-center gap-4'>
               {profile.photo_url ? (
-                <div className='relative size-20 shrink-0 overflow-hidden rounded-full bg-muted'>
+                <div
+                  className={`relative size-20 shrink-0 overflow-hidden rounded-full bg-muted ${styles.avatar}`}
+                >
                   <Image
                     src={profile.photo_url}
                     alt={`${displayName} 프로필`}
@@ -356,18 +364,29 @@ export const PublicLibraryHeader = ({
                 </div>
               ) : (
                 // 띠 배경이 bg-accent 라 같은 색이면 원이 사라진다 → 말풍선·버튼처럼 흰 카드 + 옅은 테두리로 띄운다
-                <div className='flex size-20 shrink-0 items-center justify-center rounded-full border border-line-soft bg-card text-2xl font-bold text-accent-foreground'>
+                <div
+                  className={`flex size-20 shrink-0 items-center justify-center rounded-full border border-line-soft bg-card text-2xl font-bold text-[#1e69cb] ${styles.avatar}`}
+                >
                   {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
               {profile.bio && (
-                <p className='relative max-w-md break-keep rounded-2xl border border-line-soft bg-card px-4 py-3 text-sm leading-relaxed text-text-body'>
+                <p
+                  className={`relative max-w-md break-keep rounded-2xl border border-line-soft bg-card px-4 py-3 text-sm leading-relaxed text-text-body ${styles.bubble}`}
+                >
                   {/* 말풍선 꼬리 — 사진 쪽을 가리킨다 */}
                   <span
                     aria-hidden
                     className='absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card'
                   />
-                  <span className='relative'>{profile.bio}</span>
+                  <span className='relative flex gap-1.5'>
+                    {/* 주인이 건네는 한 마디 — 따옴표 아이콘(2026-12-03 HJ) */}
+                    <Quote
+                      aria-hidden
+                      className={`mt-0.5 size-3.5 shrink-0 text-primary ${styles.quote}`}
+                    />
+                    <span>{profile.bio}</span>
+                  </span>
                 </p>
               )}
             </div>
@@ -393,12 +412,17 @@ export const PublicLibraryHeader = ({
                   <IntentPrefetchLink
                     href={`/dashboard/taste-analysis/${latestAnalysisId}`}
                     title={toIdentityLabel(identity)}
-                    className='heading-1 group inline-flex items-center gap-1 break-keep text-balance hover:text-primary'
+                    className='heading-1 group inline-flex items-center gap-1.5 break-keep text-balance hover:text-primary'
                   >
                     <span className='sr-only'>
                       {toIdentityLabel(identity)}:{' '}
                     </span>
-                    {identity.name}
+                    {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
+                    <Sparkles
+                      aria-hidden
+                      className='size-6 shrink-0 md:size-7'
+                    />
+                    <span className={styles.mark}>{identity.name}</span>
                     <ChevronRight
                       aria-hidden
                       className='size-6 shrink-0 text-primary transition-transform group-hover:translate-x-0.5'
@@ -406,13 +430,18 @@ export const PublicLibraryHeader = ({
                   </IntentPrefetchLink>
                 ) : (
                   <p
-                    className='heading-1 break-keep text-balance'
+                    className='heading-1 inline-flex items-center gap-1.5 break-keep text-balance'
                     title={toIdentityLabel(identity)}
                   >
                     <span className='sr-only'>
                       {toIdentityLabel(identity)}:{' '}
                     </span>
-                    {identity.name}
+                    {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
+                    <Sparkles
+                      aria-hidden
+                      className='size-6 shrink-0 md:size-7'
+                    />
+                    <span className={styles.mark}>{identity.name}</span>
                   </p>
                 )
               ) : null}

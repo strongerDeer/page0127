@@ -14,8 +14,9 @@
   column-gap: 12px;
   align-items: start;
   overflow: hidden;
-  border-radius: 24px;
-  padding: 24px;
+  /* 2026-12-03 HJ: 폰에서도 크다 → 여백·글자·그림 모두 한 단계 더 작게 */
+  border-radius: 18px;
+  padding: 18px;
   color: var(--navy-900);
   /* 종이 — 아주 살짝 따뜻한 흰색 + 미세한 결(SVG 노이즈 한 장, 180px 반복) + 오른쪽 위 옅은 파랑 빛 */
   background-color: #fffdf8;
@@ -30,10 +31,11 @@
 
 @media (min-width: 640px) {
   .card {
-    column-gap: 32px;
+    column-gap: 24px;
     align-items: center;
-    /* 2026-12-03 HJ: 배너가 너무 커서 책장이 밀린다 → 한 단계 작게(40→28px) */
-    padding: 28px 32px;
+    /* 2026-12-03 HJ: 배너가 너무 커서 책장이 밀린다 → 두 단계 작게(40→22px) */
+    border-radius: 20px;
+    padding: 22px 26px;
   }
 }
 
@@ -63,9 +65,9 @@
 }
 
 .title {
-  margin-top: 14px;
+  margin-top: 10px;
   /* 폰에서도 두 줄 그대로 — 글자와 그림 칸이 화면 폭에 맞춰 함께 줄어든다(320px: 15px·72px) */
-  font-size: clamp(0.9375rem, 4.6vw, 1.25rem);
+  font-size: clamp(0.9375rem, 4.2vw, 1.0625rem);
   white-space: nowrap;
   line-height: 1.36;
   font-weight: 800;
@@ -75,15 +77,15 @@
 
 @media (min-width: 640px) {
   .title {
-    font-size: 1.3125rem;
+    font-size: 1.125rem;
     white-space: normal;
   }
 }
 
 .sub {
   grid-column: 1 / -1;
-  margin-top: 12px;
-  font-size: 0.875rem;
+  margin-top: 8px;
+  font-size: 0.8125rem;
   line-height: 1.55;
   color: #55627f;
   word-break: keep-all;
@@ -93,16 +95,18 @@
   grid-column: 1 / -1;
   display: flex;
   gap: 8px;
-  margin-top: 20px;
+  margin-top: 14px;
 }
 
 .actions > * {
   flex: 1;
+  height: 2.25rem;
+  font-size: 0.875rem;
 }
 
 @media (min-width: 640px) {
   .actions {
-    margin-top: 18px;
+    margin-top: 14px;
   }
 
   .actions > * {
@@ -116,8 +120,8 @@
   grid-row: 1;
   display: grid;
   place-items: center;
-  width: clamp(72px, 24vw, 108px);
-  height: clamp(72px, 24vw, 108px);
+  width: clamp(60px, 18vw, 76px);
+  height: clamp(60px, 18vw, 76px);
   border-radius: 50%;
   background: radial-gradient(closest-side, #e7eeff, #f2f5ff 70%, transparent);
 }
@@ -131,8 +135,8 @@
 @media (min-width: 640px) {
   .art {
     grid-row: 1;
-    width: 120px;
-    height: 120px;
+    width: 96px;
+    height: 96px;
   }
 }
 

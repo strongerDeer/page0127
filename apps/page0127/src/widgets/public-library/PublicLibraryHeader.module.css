@@ -1,0 +1,70 @@
+/*
+ * 공개 서재 상단 띠 — 브랜드 블루 그라데이션(2026-12-03 HJ A안).
+ * 하늘색 틴트였을 때 명함이 흐리게 보였다 → 진한 파랑 위 흰 글자로 "누구의 서재인지"를 세운다.
+ * 오른쪽 배너(LibraryFeatureBanner)는 흰 종이 그대로 — 파란 바탕 위에서 더 떠 보인다.
+ * 다크 모드는 예전처럼 남색 accent 띠(파랑 면을 밤에 켜면 너무 밝다).
+ */
+.band {
+  background: var(--accent);
+}
+
+@media (prefers-color-scheme: light) {
+  .band {
+    background: linear-gradient(135deg, #2d78db 0%, #1e69cb 45%, #0455bf 100%);
+  }
+
+  /*
+   * 명함 칸 안에서만 토큰을 흰 글자용으로 바꾼다 — 자식(FollowStats·Button 등)을 하나하나 고치지 않고
+   * 같은 컴포넌트가 파란 바탕에 맞게 그려진다. 배너 칸은 건드리지 않는다(종이 위 파란 버튼 유지).
+   * primary 를 흰색으로 뒤집으면 팔로우 버튼이 "흰 바탕 + 파란 글자"가 된다.
+   */
+  .profile {
+    --foreground: #fff;
+    --text-strong: #fff;
+    --text-body: #d7e6ff;
+    --primary: #fff;
+    --primary-foreground: #1e69cb;
+    --background: rgb(255 255 255 / 0.12);
+    --border: rgb(255 255 255 / 0.35);
+    --input: rgb(255 255 255 / 0.35);
+    --accent: rgb(255 255 255 / 0.22);
+    --accent-foreground: #fff;
+    color: #fff;
+  }
+
+  /* 말풍선은 흰 종이라 원래 남색 글자로 되돌린다 */
+  .bubble {
+    color: var(--navy-700);
+  }
+
+  .bubble .quote {
+    color: #1e69cb;
+  }
+
+  /* 사진 둘레 옅은 흰 테 — 파란 바탕에서 사진이 묻히지 않게 */
+  .avatar {
+    box-shadow: 0 0 0 3px rgb(255 255 255 / 0.35);
+  }
+}
+
+/*
+ * 성향 이름 형광펜 밑줄(2026-12-03 HJ) — 글자 아래 40% 만 칠한다.
+ * 줄이 바뀌어도 줄마다 밑줄이 이어지게 box-decoration-break: clone.
+ */
+.mark {
+  background-image: linear-gradient(
+    transparent 62%,
+    rgb(91 140 255 / 0.35) 62%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@media (prefers-color-scheme: light) {
+  .mark {
+    background-image: linear-gradient(
+      transparent 62%,
+      rgb(255 255 255 / 0.28) 62%
+    );
+  }
+}
