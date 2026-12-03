@@ -11,19 +11,21 @@ const typesOf = (question: TasteQuestion, index: number) =>
 /**
  * 타입별로 문항에 몇 번 나오는지(보기 하나에 두 타입이면 반씩).
  * 동점일 때 덜 나오는 타입을 고르려고 쓴다 — 많이 나오는 타입은 점수를 모을 기회도 많아서다.
+ * 4지선다 기준으로 환산한다 — 책 문항은 보기 8개(타입마다 2권)라 그대로 세면 책 타입이 두 배로 잡힌다.
  */
 export const typeAvailability = (
   questions: readonly TasteQuestion[] = TASTE_QUESTIONS
 ): Map<PersonalitySlug, number> => {
   const avail = new Map<PersonalitySlug, number>();
-  questions.forEach((q) =>
+  questions.forEach((q) => {
+    const weight = 4 / q.options.length;
     q.options.forEach((_, i) => {
       const types = typesOf(q, i);
       types.forEach((t) =>
-        avail.set(t, (avail.get(t) ?? 0) + 1 / types.length)
+        avail.set(t, (avail.get(t) ?? 0) + weight / types.length)
       );
-    })
-  );
+    });
+  });
   return avail;
 };
 

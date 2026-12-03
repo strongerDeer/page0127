@@ -32,7 +32,7 @@ type TasteTestQuizProps = {
  * 독서 성향 테스트 12문항 — 한 화면에 한 문항, 고르면 바로 다음으로.
  *
  * - 답은 이 컴포넌트 state 에만 있다(DB·저장소 없음). 다 풀면 결과 주소(?a=)로 넘긴다
- * - 책 문항은 실제 표지(홈 3권 고르기와 같은 표지), 고른 책은 아래 "작은 책장"에 색 막대로 꽂혀 진행감을 준다
+ * - 책 문항은 실제 표지 8권(성향마다 2권). 고른 책은 읽은 책이 아니라서 책장처럼 꽂아 보여 주지 않는다(HJ 12/3)
  * - "이전 질문"은 답을 지우지 않고 그 문항으로만 돌아간다 — 다시 고르면 덮어쓴다
  */
 export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
@@ -63,13 +63,6 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
     trackEvent('taste_test_complete', { type: score.slug, location: entry });
     router.push(`/taste-test/${score.slug}?a=${encodeAnswers(next)}`);
   };
-
-  // 지금 문항 앞까지 고른 책만 꽂는다 — 뒤로 갔을 때 앞으로의 답이 책장에 남아 있으면 헷갈린다
-  const shelf = TASTE_QUESTIONS.slice(0, step).flatMap((q, i) => {
-    const a = answers[i];
-    if (q.kind !== 'book' || a == null) return [];
-    return [{ key: i, color: q.options[a].color }];
-  });
 
   return (
     <section
@@ -106,7 +99,7 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
       )}
 
       {question.kind === 'book' ? (
-        <div className='mt-5 grid grid-cols-4 gap-2.5 sm:gap-4'>
+        <div className='mt-5 grid grid-cols-4 gap-x-2.5 gap-y-4 sm:gap-x-4 sm:gap-y-6'>
           {question.options.map((o, i) => {
             const on = answers[step] === i;
             const cover = covers[o.title];
@@ -180,28 +173,11 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
         </div>
       )}
 
-      {/* 작은 책장 — 책 문항에서 고른 책이 색 막대로 꽂힌다 */}
-      <div
-        aria-label={`고른 책 ${shelf.length}권`}
-        className='mt-6 flex h-14 items-end gap-1 border-b-4 border-line px-1'
-      >
-        {shelf.map((b, i) => (
-          <span
-            key={b.key}
-            className='w-3 rounded-t-sm'
-            style={{ backgroundColor: b.color, height: 30 + ((i * 7) % 18) }}
-          />
-        ))}
-        <small className='mb-1 ml-2 text-xs text-text-subtle'>
-          {shelf.length ? `고른 책 ${shelf.length}권` : '고른 책이 여기 꽂혀요'}
-        </small>
-      </div>
-
       {step > 0 && (
         <button
           type='button'
           onClick={() => setStep(step - 1)}
-          className='mt-4 inline-flex items-center gap-1 text-sm text-text-subtle hover:text-text-strong'
+          className='mt-6 inline-flex items-center gap-1 text-sm text-text-subtle hover:text-text-strong'
         >
           <ArrowLeft aria-hidden className='size-4' />
           이전 질문

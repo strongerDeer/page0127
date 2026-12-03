@@ -29,7 +29,7 @@ const loadCovers = async (): Promise<Record<string, TasteCover>> => {
     .from('global_books')
     .select('title, author, cover_image, provider_item_id')
     .or(filter)
-    .limit(300);
+    .limit(1000);
   if (error) throw new Error(error.message);
 
   const rows = (data as CoverRow[] | null) ?? [];

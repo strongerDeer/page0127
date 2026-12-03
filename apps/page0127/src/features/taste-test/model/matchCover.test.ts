@@ -31,7 +31,15 @@ describe('matchCoverRow', () => {
     ).toBeNull();
   });
 
-  it('테스트 책 12권은 제목이 서로 다르다', () => {
-    expect(new Set(TASTE_BOOKS.map((b) => b.title)).size).toBe(12);
+  it('문장부호는 무시한다(총 균 쇠 = 총, 균, 쇠)', () => {
+    expect(
+      matchCoverRow({ title: '총 균 쇠', author: '재레드 다이아몬드' }, [
+        row('총, 균, 쇠', '재레드 다이아몬드'),
+      ])
+    ).not.toBeNull();
+  });
+
+  it('테스트 책 24권은 제목이 서로 다르다', () => {
+    expect(new Set(TASTE_BOOKS.map((b) => b.title)).size).toBe(24);
   });
 });

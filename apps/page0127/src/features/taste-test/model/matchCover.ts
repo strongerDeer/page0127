@@ -8,7 +8,9 @@ export type CoverRow = {
   provider_item_id: string | null;
 };
 
-const squash = (value: string) => value.replace(/\s+/g, '').toLowerCase();
+/** 띄어쓰기·문장부호 무시 — "총 균 쇠" = "총, 균, 쇠", "어서 오세요, 휴남동…" */
+const squash = (value: string) =>
+  value.replace(/[\s\p{P}]+/gu, '').toLowerCase();
 
 /**
  * 테스트 책 하나에 맞는 global_books 줄 고르기.

@@ -42,7 +42,8 @@ export const ResultTags = ({ slug }: { slug: string }) => {
   );
 };
 
-/** 꼬리표 풀이 + 고른 책 — 내가 푼 결과일 때만 */
+/** 꼬리표 풀이 + 끌린 책 — 내가 푼 결과일 때만.
+ * 테스트에서 고른 책은 읽은 책이 아니라 끌린 책이라 '책장' 말을 쓰지 않고, 어디에도 담지 않는다(HJ 12/3) */
 export const ResultTagNotes = ({
   slug,
   covers,
@@ -70,8 +71,8 @@ export const ResultTagNotes = ({
       )}
       {personal.books.length > 0 && (
         <section className='mt-8'>
-          <ChapterTitle>내가 고른 책 {personal.books.length}권</ChapterTitle>
-          <ul className='mt-3 flex flex-wrap gap-3 sm:gap-4'>
+          <ChapterTitle>테스트에서 끌린 책</ChapterTitle>
+          <ul className='mt-4 flex flex-wrap gap-x-6 gap-y-5 sm:gap-x-10'>
             {personal.books.map((b) => {
               const cover = covers[b.title];
               const plain = (

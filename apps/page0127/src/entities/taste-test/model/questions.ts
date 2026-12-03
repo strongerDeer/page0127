@@ -5,11 +5,14 @@ import type { PersonalitySlug } from '@/entities/taste-analysis/model/personalit
  *
  * 16타입이 고르게 나오게 맞춘 규칙(tasteTest.test.ts 가 지킨다):
  * - 성향 문항 9개 중 8개는 보기 4개가 서로 다른 타입 하나씩 → 16타입이 꼭 두 번씩 나온다
+ *   (책 문항은 8권이지만 같은 4타입이 2권씩이라 '보기 4개'와 같다 — typeAvailability 가 4지선다로 환산)
  * - 서점 코너 문항만 보기 하나에 두 타입(반 점씩) → 여기 나오는 8타입은 2.5번, 나머지는 2번
  * - 동점이면 덜 나오는 타입이 이긴다(score.ts) → 2.5번 타입이 결과를 독차지하지 않는다
  * 예전 시안은 '인물'이 4.5번, '작가'·'분야'가 1번이라 결과가 몇 타입에 몰렸다.
  *
  * 책 보기는 실제 표지로 그린다(HJ 12/3 "실제 책 표지로", "대중적이고 유명한 책으로 — 책은 등록할게").
+ * 책 문항은 8권(성향마다 2권, HJ 12/3 "4권 중에 아는 책이 없을 수 있으니 8권") — 아는 책이 하나쯤 있게.
+ * 아랫줄은 순서를 섞어 같은 성향 책이 위아래 같은 칸에 오지 않게 했다.
  * 표지는 운영 global_books 에서 제목으로 찾는다(getTasteTestCovers). 아직 아무도 담지 않은 책은
  * 표지가 없어 색 카드로 그리고, HJ 가 한 번 담으면 다음 캐시 갱신(1시간) 때부터 표지가 나온다.
  */
@@ -68,6 +71,30 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
         color: '#2d78db',
         types: ['new-frame'],
       },
+      {
+        title: '미움받을 용기',
+        author: '기시미 이치로',
+        color: '#7a5cf0',
+        types: ['mind-map'],
+      },
+      {
+        title: '역행자',
+        author: '자청',
+        color: '#2d78db',
+        types: ['new-frame'],
+      },
+      {
+        title: '불편한 편의점',
+        author: '김호연',
+        color: '#1e69cb',
+        types: ['next-page'],
+      },
+      {
+        title: '총 균 쇠',
+        author: '재레드 다이아몬드',
+        color: '#0455bf',
+        types: ['how-world'],
+      },
     ],
   },
   {
@@ -111,6 +138,30 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
         color: '#14b8a6',
         types: ['kindness'],
       },
+      {
+        title: '어서 오세요, 휴남동 서점입니다',
+        author: '황보름',
+        color: '#14b8a6',
+        types: ['kindness'],
+      },
+      {
+        title: '소년이 온다',
+        author: '한강',
+        color: '#74b0ff',
+        types: ['history'],
+      },
+      {
+        title: '82년생 김지영',
+        author: '조남주',
+        color: '#7a5cf0',
+        types: ['others-day'],
+      },
+      {
+        title: '노르웨이의 숲',
+        author: '무라카미 하루키',
+        color: '#5b6b8c',
+        types: ['style'],
+      },
     ],
   },
   {
@@ -150,6 +201,30 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
         author: '세이노',
         color: '#2d78db',
         types: ['work-skills'],
+      },
+      {
+        title: '이기적 유전자',
+        author: '리처드 도킨스',
+        color: '#0455bf',
+        types: ['how-world'],
+      },
+      {
+        title: '돈의 심리학',
+        author: '모건 하우절',
+        color: '#2d78db',
+        types: ['work-skills'],
+      },
+      {
+        title: '데미안',
+        author: '헤르만 헤세',
+        color: '#1e69cb',
+        types: ['character'],
+      },
+      {
+        title: '모순',
+        author: '양귀자',
+        color: '#5b6b8c',
+        types: ['underline'],
       },
     ],
   },
