@@ -302,3 +302,21 @@ describe('PublicBookShelf — 모두 보기(paginate)', () => {
     expect(html).not.toContain('모두 보기');
   });
 });
+
+describe('PublicBookShelf — 100권씩 더 보기(HJ 2026-12-03)', () => {
+  // 이미지 책등 300권(가상화 기준 300권 이하): 넓은 화면(1100) 한 단 36권 → 첫 쪽 108권
+  const books = Array.from({ length: 300 }, (_, i) =>
+    createTestBook({ id: `q${i}`, title: `책 ${i}`, rating: 3 })
+  );
+
+  it('남은 책이 100권보다 많으면 "다음 N권 보기"로 100권 이하만 예고한다', () => {
+    const html = renderToStaticMarkup(
+      <PublicBookShelf books={books} paginate />
+    );
+    const next = html.match(/다음 (\d+)권 보기/);
+    expect(next).not.toBeNull();
+    expect(Number(next?.[1])).toBeLessThanOrEqual(100);
+    expect(Number(next?.[1])).toBeGreaterThan(0);
+    expect(html).toContain('300권 중');
+  });
+});

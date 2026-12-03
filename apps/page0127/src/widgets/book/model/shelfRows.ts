@@ -104,7 +104,8 @@ export const packShelfRows = (
 };
 
 /**
- * 처음에 보여 주는 단 수 — 폭에 따라 다르다(HJ 2026-11-30, A안). 그 뒤는 "모두 보기"로 한 번에 펼친다.
+ * 처음에 보여 주는 단 수 — 폭에 따라 다르다(HJ 2026-11-30, A안).
+ * 그 뒤는 "더 보기"를 누를 때마다 최대 SHELF_BATCH_ITEMS 권씩 펼친다(HJ 2026-12-03).
  *
  * 왜 권수가 아니라 단인가: 40권처럼 권수로 자르면 마지막 단에 책 2권만 덩그러니 남는다.
  * 단으로 자르면 보이는 책장은 늘 꽉 찬 단으로 끝난다.
@@ -136,4 +137,48 @@ export const countVisibleShelfItems = (
   const rows = packShelfRows(widths, containerWidth, size);
   const visibleRows = rows.slice(0, shelfPageRows(containerWidth) * pages);
   return visibleRows.reduce((sum, row) => sum + row.length, 0);
+};
+
+/**
+ * "더 보기" 한 번에 더 펼치는 최대 권수(HJ 2026-12-03).
+ *
+ * 왜 100인가: 몇 년 치 기록을 한 번에 넣은 서재도 있다. 예전처럼 나머지를 한 번에 펼치면
+ * 300권 서재는 버튼 한 번에 250권 남짓을 그린다(DOM·hydration·이미지가 한꺼번에 는다).
+ * 300권이 넘으면 가상화가 맡으므로, 이 값은 그 아래 구간에서 한 번에 그리는 양의 상한이다.
+ */
+export const SHELF_BATCH_ITEMS = 100;
+
+/**
+ * 첫 쪽(shelfPageRows 단) + "더 보기"를 `batches` 번 눌렀을 때 보이는 항목 수.
+ *
+ * 한 번 누를 때마다 다음 단들을 통째로 더한다 — 더한 권수가 `batchSize` 를 넘지 않는 데까지.
+ * 단 경계에서 자르므로 펼친 책장도 늘 꽉 찬 단으로 끝난다(그래서 정확히 100이 아니라 100 이하).
+ * 한 단이 batchSize 보다 크면(그럴 일은 거의 없지만) 그 한 단은 그대로 더한다 — 멈추지 않게.
+ */
+export const countShelfItemsAfterBatches = (
+  widths: number[],
+  containerWidth: number,
+  batches: number,
+  size: Size = 'normal',
+  batchSize: number = SHELF_BATCH_ITEMS
+): number => {
+  const rows = packShelfRows(widths, containerWidth, size);
+  let rowIndex = Math.min(shelfPageRows(containerWidth), rows.length);
+  let count = rows
+    .slice(0, rowIndex)
+    .reduce((sum, row) => sum + row.length, 0);
+
+  for (let batch = 0; batch < batches && rowIndex < rows.length; batch += 1) {
+    let added = 0;
+    // 첫 단은 무조건 넣고, 그다음부터는 batchSize 를 넘지 않을 때만 넣는다
+    while (
+      rowIndex < rows.length &&
+      (added === 0 || added + rows[rowIndex].length <= batchSize)
+    ) {
+      added += rows[rowIndex].length;
+      rowIndex += 1;
+    }
+    count += added;
+  }
+  return count;
 };
