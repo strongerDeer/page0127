@@ -121,8 +121,8 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
         types: ['history'],
       },
       {
-        title: '언어의 온도',
-        author: '이기주',
+        title: '바깥은 여름',
+        author: '김애란',
         color: '#5b6b8c',
         types: ['style'],
       },

@@ -66,7 +66,7 @@ describe('scoreTasteTest', () => {
     expect(r?.tags).toEqual(['generous', 'light', 'new']);
     expect(r?.books.map((b) => b.title)).toEqual([
       '사피엔스',
-      '언어의 온도',
+      '바깥은 여름',
       '코스모스',
     ]);
   });
