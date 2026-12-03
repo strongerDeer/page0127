@@ -97,13 +97,13 @@ export const VisitorWithMaskedBooks: Story = {
 
 const MANY_COLORS = ['#e8d3b0', '#cfe3f2', '#f2d0d0', '#d6ecd2', '#e4dcf3'];
 
-/** 책이 많은 서재 — 앞의 몇 단(PC 3단·폰 4단)만 그리고 "모두 보기"로 한 번에 펼친다 */
+/** 책이 많은 서재 — 앞의 몇 단(PC 3단·폰 4단)만 그리고 "더 보기"로 최대 100권씩 펼친다 */
 export const ManyBooksPaginated: Story = {
   args: {
     username: 'someone',
     plateLabel: undefined,
     paginate: true,
-    books: Array.from({ length: 120 }, (_, i) =>
+    books: Array.from({ length: 250 }, (_, i) =>
       createTestBook({
         id: `many-${i}`,
         title: `책 ${i + 1}`,
