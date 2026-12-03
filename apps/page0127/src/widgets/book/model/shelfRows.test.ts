@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  countShelfItemsAfterBatches,
   countVisibleShelfItems,
   estimateShelfItemWidth,
   packShelfRows,
@@ -93,5 +94,30 @@ describe('countVisibleShelfItems', () => {
     expect(countVisibleShelfItems(widths, 358, 1)).toBe(12);
     expect(shelfPageRows(358)).toBe(SHELF_PAGE_ROWS.narrow);
     expect(shelfPageRows(1100)).toBe(SHELF_PAGE_ROWS.wide);
+  });
+});
+
+describe('countShelfItemsAfterBatches — 더 보기 정확히 100권씩(HJ 2026-12-03)', () => {
+  // 100px 책, 폭 1000 → 단마다 9권. 첫 쪽 3단 = 27권
+  const widths = Array.from({ length: 300 }, () => 100);
+
+  it('누르기 전에는 첫 쪽(3단)만', () => {
+    expect(countShelfItemsAfterBatches(widths, 1000, 0)).toBe(27);
+  });
+
+  it('한 번 누를 때마다 정확히 100권씩 더한다', () => {
+    expect(countShelfItemsAfterBatches(widths, 1000, 1)).toBe(127);
+    expect(countShelfItemsAfterBatches(widths, 1000, 2)).toBe(227);
+  });
+
+  it('남은 게 150권 이하면 한 번에 다 펼친다', () => {
+    // 300권: 27 → 127 → (남은 173) 227 → (남은 73) 300
+    expect(countShelfItemsAfterBatches(widths, 1000, 3)).toBe(300);
+    expect(countShelfItemsAfterBatches(widths, 1000, 10)).toBe(300);
+    // 228권: 27 → 127 → (남은 101) 228 — "1권"만 남기지 않는다
+    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 1)).toBe(127);
+    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 2)).toBe(228);
+    // 177권: 27 → (남은 150) 177
+    expect(countShelfItemsAfterBatches(widths.slice(0, 177), 1000, 1)).toBe(177);
   });
 });
