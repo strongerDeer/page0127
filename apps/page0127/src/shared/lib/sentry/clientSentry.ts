@@ -24,7 +24,6 @@ const IDLE_TIMEOUT_MS = 3000;
 const MAX_QUEUED_ERRORS = 20;
 
 let sentryPromise: Promise<SentryModule> | null = null;
-let loadedSentry: SentryModule | null = null;
 const earlyErrors: unknown[] = [];
 
 const initSentry = (Sentry: SentryModule) => {
@@ -39,9 +38,9 @@ const initSentry = (Sentry: SentryModule) => {
       httpBodies: [],
     },
 
-    // 사용자 체감 성능 흐름은 소량만 표본 수집한다. 오류 이벤트는 이 비율과
-    // 무관하게 전송된다.
-    tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.05 : 1,
+    // 브라우저 성능 추적은 하지 않는다(2026-12-03). tracesSampleRate 를 두지 않으면 추적이 꺼지고,
+    // next.config 의 __SENTRY_TRACING__=false 로 추적 코드도 묶음에서 빠진다.
+    // 실제 방문자 속도는 RUM(WebVitalsReporter)이 잰다. 서버 추적(sentry.server.config)은 그대로다.
 
     // 세션(Release Health) 보내기를 끈다. 켜 두면 페이지를 열 때마다 세션 봉투 1개를
     // (그때는) /monitoring 터널로 보냈는데, 터널은 우리 서버 함수라 페이지뷰마다 호출이 1번 늘었다
@@ -60,7 +59,6 @@ const initSentry = (Sentry: SentryModule) => {
 export const loadSentry = (): Promise<SentryModule> => {
   sentryPromise ??= import('./sentryBrowser').then((Sentry) => {
     initSentry(Sentry);
-    loadedSentry = Sentry;
     stopEarlyErrorQueue();
     // init 전에 모아 둔 오류를 보낸다. 직접 잡은 오류가 아니라 처리 안 된 오류였다고 표시한다
     // (Sentry 기본 전역 처리기가 잡았을 때와 같은 "unhandled" 로 보이게).
@@ -130,14 +128,4 @@ export const scheduleSentryInit = () => {
 
   if (document.readyState === 'complete') start();
   else window.addEventListener('load', start, { once: true });
-};
-
-/**
- * 페이지 이동 추적 훅 — Next 가 instrumentation-client 의 onRouterTransitionStart 로 부른다.
- * Sentry 가 켜지기 전 이동은 건너뛴다(성능 추적은 5% 표본이라 영향이 작다).
- */
-export const onRouterTransitionStart = (
-  ...args: Parameters<SentryModule['captureRouterTransitionStart']>
-) => {
-  loadedSentry?.captureRouterTransitionStart(...args);
 };

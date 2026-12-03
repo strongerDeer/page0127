@@ -5,11 +5,7 @@
 // 폰에서 "버튼이 안 눌리는 시간(TBT)"이 되기 때문에, 화면이 뜬 뒤 한가할 때 따로 받는다.
 // 설정·이유·init 전 오류 대기열 → src/shared/lib/sentry/clientSentry.ts
 
-import {
-  onRouterTransitionStart,
-  scheduleSentryInit,
-} from '@/shared/lib/sentry/clientSentry';
+// 브라우저 성능 추적은 끄고(2026-12-03) 오류만 모으므로 onRouterTransitionStart 는 내보내지 않는다.
+import { scheduleSentryInit } from '@/shared/lib/sentry/clientSentry';
 
 scheduleSentryInit();
-
-export { onRouterTransitionStart };
