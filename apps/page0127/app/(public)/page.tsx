@@ -7,8 +7,10 @@ import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { toPostLoginPath } from '@/shared/lib/auth/onboardingRedirect';
 import {
   HERO_VARIANT_COOKIE,
+  isForcedPickEntry,
   isHeroAbOn,
-  resolveHeroVariant,
+  LIBRARY_TASTE_ENTRY,
+  resolveHomePreviewVariant,
 } from '@/shared/lib/experiment/heroVariant';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import {
@@ -115,7 +117,15 @@ const loadShelfPreview = async (
   return { variant, picks: await getShelfPicks() };
 };
 
-const Home = async () => {
+type HomeProps = {
+  /** ?from=library_taste — 남의 서재 '나는?' 버튼으로 왔다(이때는 그룹과 상관없이 3권 고르기) */
+  searchParams: Promise<{ from?: string | string[] }>;
+};
+
+const Home = async ({ searchParams }: HomeProps) => {
+  const { from } = await searchParams;
+  // 들어온 문 — 정해진 입구만 남긴다(그 밖의 from 값은 무시)
+  const entry = isForcedPickEntry(from) ? LIBRARY_TASTE_ENTRY : null;
   const user = await getCurrentUser();
   const profile = user ? await getProfile(user.id) : null;
 
@@ -134,10 +144,14 @@ const Home = async () => {
     ? { username: profile.username, displayName: toDisplayName(profile) }
     : null;
 
-  const heroVariant = resolveHeroVariant(
+  // 서재 '나는?' 버튼은 "책 3권"을 약속하니, 그 길로 온 사람은 B 그룹이어도 A(3권 고르기)를 본다
+  const heroVariant = resolveHomePreviewVariant(
     (await cookies()).get(HERO_VARIANT_COOKIE)?.value,
-    isHeroAbOn(process.env.HERO_AB)
+    isHeroAbOn(process.env.HERO_AB),
+    entry
   );
+  // 맛보기 이벤트에 들어온 문을 붙인다 — B 쿠키가 남은 사람이 A 를 봐도 GA 에서 따로 골라낼 수 있게
+  const entryParams = entry ? { entry } : undefined;
 
   // 캐시한 조회는 모두 첫 화면(셸) 전에 읽는다 — Suspense 안에서 읽으면 캐시 배경 갱신이
   // waitUntil 에 실리지 않아 [db-timeout] 으로 끊긴다(ShelfPreviewData 주석).
@@ -161,7 +175,7 @@ const Home = async () => {
   // 이미 서재가 있는 사람에겐 체험할 이유가 없어 숨긴다(preview 가 null → 쪽도 빠진다)
   const previewPages =
     preview?.variant === 'a' ? (
-      <ShelfPreviewProvider picks={preview.picks}>
+      <ShelfPreviewProvider picks={preview.picks} entry={entry}>
         <Chapter
           id='pick'
           chapters={chapters}
@@ -172,7 +186,7 @@ const Home = async () => {
           aside={<ShelfPickCount shelfHref={`#${chapterAnchor('shelf')}`} />}
         >
           {/* 맛보기 깔때기의 분모 — 맛보기를 본 사람 수. 그룹은 GA 사용자 속성으로 붙는다 */}
-          <TrackOnMount event='shelf_preview_view' />
+          <TrackOnMount event='shelf_preview_view' params={entryParams} />
           <ShelfPickGrid />
         </Chapter>
         <Chapter

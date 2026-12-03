@@ -26,6 +26,7 @@ import {
 } from '@/shared/api/postAnalysisStream';
 import { USAGE_LIMIT_EXCEEDED_MESSAGE } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { LIBRARY_TASTE_HOME_PATH } from '@/shared/lib/experiment/heroVariant';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
@@ -381,6 +382,34 @@ export const PublicLibraryHeader = ({
                       </p>
                     )}
                   </div>
+                  {/*
+                    "나는?" 입구 — 주인의 성향 이름을 본 방문자가 자기 이름을 받으러 가는 길(2026-12-03 HJ 1안).
+                    홈 맛보기(3권 고르기 → 첫인상)로 보낸다. 고른 책은 가입 뒤 PendingShelfClaimer 가
+                    서재에 담으니 "가입했는데 첫 책이 없음"도 함께 풀린다.
+                    로그인한 사람에겐 숨긴다 — 홈 맛보기가 회원에겐 안 나와서 갈 곳이 없고, 이미 자기 서재가 있다.
+                  */}
+                  {!isOwnProfile && !currentUserId && (
+                    <IntentPrefetchLink
+                      href={LIBRARY_TASTE_HOME_PATH}
+                      onClick={() =>
+                        trackEvent('cta_click', {
+                          location: 'library_taste',
+                          label: '나는 어떤 사람일까',
+                        })
+                      }
+                      className='mt-3 flex w-full max-w-sm items-center justify-between gap-3 rounded-xl border-[1.5px] border-primary bg-card px-4 py-2.5 text-primary transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+                    >
+                      <span className='min-w-0'>
+                        <span className='block text-sm font-bold'>
+                          나는 어떤 사람일까?
+                        </span>
+                        <span className='block text-xs text-text-subtle'>
+                          책 3권으로 보기 · 1분
+                        </span>
+                      </span>
+                      <ArrowRight aria-hidden className='size-4 shrink-0' />
+                    </IntentPrefetchLink>
+                  )}
                 </>
               ) : (
                 <>

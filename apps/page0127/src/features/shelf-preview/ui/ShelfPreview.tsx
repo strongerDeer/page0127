@@ -55,6 +55,8 @@ const useShelfPreview = () => {
 
 type ShelfPreviewProviderProps = {
   picks: ShelfPick[];
+  /** 들어온 문(예: 'library_taste' = 남의 서재 '나는?' 버튼) — 고르기·저장 이벤트에 붙인다 */
+  entry?: string | null;
   children: React.ReactNode;
 };
 
@@ -72,6 +74,7 @@ type ShelfPreviewProviderProps = {
  */
 export const ShelfPreviewProvider = ({
   picks,
+  entry,
   children,
 }: ShelfPreviewProviderProps) => {
   const router = useRouter();
@@ -104,7 +107,11 @@ export const ShelfPreviewProvider = ({
       const next = toggleSelection(selected, pick, MAX_PENDING_BOOKS);
       // 해제는 세지 않는다 — "고르는 행동"이 일어났는지만 본다
       if (next.length > selected.length) {
-        trackEvent('shelf_preview_pick', { source, count: next.length });
+        trackEvent('shelf_preview_pick', {
+          source,
+          count: next.length,
+          ...(entry ? { entry } : {}),
+        });
       }
       setSelected(next);
     },
@@ -117,6 +124,7 @@ export const ShelfPreviewProvider = ({
       trackEvent('shelf_preview_save', {
         count: selected.length,
         source: 'shelf',
+        ...(entry ? { entry } : {}),
       });
       const pending = { books: selected.map((p) => p.book), goal: null };
       writePendingShelf(pending);
@@ -314,7 +322,9 @@ export const ShelfPanel = () => {
                 {message}
               </p>
             )}
-            {impression && <FirstImpressionCard type={impression} />}
+            {impression && (
+              <FirstImpressionCard type={impression} audience='guest' />
+            )}
             {isFull && (
               <p className='mt-1 text-xs text-text-subtle'>
                 한 번에 {MAX_PENDING_BOOKS}권까지 꽂을 수 있어요.

@@ -229,6 +229,7 @@ export const CTA_LOCATIONS = [
   'hero_banner', // 예전 홈 배너 캐러셀(지금은 안 씀, 지난 기록용)
   // 기능 안 버튼
   'library_chemi', // 남의 서재 케미 버튼
+  'library_taste', // 남의 서재 성향 이름 아래 "나는 어떤 사람일까?" → 홈 맛보기(3권)
   'sentence_book', // 오늘의 문장 결과 → 책
   'sentence_calendar', // 오늘의 문장 결과 → 내 서재 달력
   'blog_my_record', // 책 이야기 속 내 기록

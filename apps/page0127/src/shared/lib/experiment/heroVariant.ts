@@ -37,6 +37,31 @@ export const resolveHeroVariant = (
 ): HeroVariant => (abOn ? (parseHeroVariant(cookieValue) ?? 'a') : 'a');
 
 /**
+ * 홈 맛보기로 곧장 들어오는 길 — 남의 서재 "나는 어떤 사람일까? 책 3권으로 보기"(2026-12-03 HJ 1안).
+ * 그 버튼은 "책 3권"을 약속하니, 이 길로 온 사람은 그룹과 상관없이 A(3권 고르기 → 첫인상)를 본다.
+ * 그룹 배정도 하지 않는다 — 실험은 "홈에 처음 온 사람"이 대상이라, 다른 문으로 온 사람을 섞지 않는다.
+ */
+export const HOME_ENTRY_PARAM = 'from';
+export const LIBRARY_TASTE_ENTRY = 'library_taste';
+
+/** 서재 '나는?' 버튼이 보내는 주소 — 쪽 앵커(#book-ch-pick)로 바로 3권 고르기 쪽이 열린다 */
+export const LIBRARY_TASTE_HOME_PATH = `/?${HOME_ENTRY_PARAM}=${LIBRARY_TASTE_ENTRY}#book-ch-pick`;
+
+/** 그룹 실험과 상관없이 A 화면을 보여 줄 입구인가 */
+export const isForcedPickEntry = (entry: unknown): boolean =>
+  entry === LIBRARY_TASTE_ENTRY;
+
+/**
+ * 홈이 그릴 맛보기 그룹 — 정해진 입구로 왔으면 A, 아니면 resolveHeroVariant 그대로.
+ */
+export const resolveHomePreviewVariant = (
+  cookieValue: string | undefined,
+  abOn: boolean,
+  entry: unknown
+): HeroVariant =>
+  isForcedPickEntry(entry) ? 'a' : resolveHeroVariant(cookieValue, abOn);
+
+/**
  * 이 브라우저에서 로그인한 적이 있는가 — Supabase 인증 쿠키(`sb-<ref>-auth-token`, 길면
  * `.0`·`.1` 로 나뉜다)가 있는지로 본다.
  *
@@ -50,6 +75,8 @@ export const hasAuthCookie = (cookieNames: string[]): boolean =>
 type AssignInput = {
   abOn: boolean;
   pathname: string;
+  /** 주소의 ?from= 값 — 정해진 입구(서재 '나는?')로 온 사람은 배정하지 않는다 */
+  entry?: string | null;
   cookieNames: string[];
   current: string | undefined;
 };
@@ -62,11 +89,13 @@ type AssignInput = {
 export const shouldAssignHeroVariant = ({
   abOn,
   pathname,
+  entry,
   cookieNames,
   current,
 }: AssignInput): boolean =>
   abOn &&
   pathname === '/' &&
+  !isForcedPickEntry(entry) &&
   parseHeroVariant(current) === null &&
   !hasAuthCookie(cookieNames);
 

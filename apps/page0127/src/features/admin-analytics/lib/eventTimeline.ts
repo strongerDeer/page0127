@@ -117,6 +117,11 @@ export const EVENT_GROUPS: {
       },
       {
         name: 'cta_click',
+        label: "서재 '나는?' 버튼",
+        locations: ['library_taste'],
+      },
+      {
+        name: 'cta_click',
         label: '오늘의 문장 결과 버튼',
         locations: ['sentence_book', 'sentence_calendar'],
       },

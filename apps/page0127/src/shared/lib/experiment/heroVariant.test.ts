@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   hasAuthCookie,
+  isForcedPickEntry,
   isHeroAbOn,
+  LIBRARY_TASTE_HOME_PATH,
   parseHeroVariant,
   pickHeroVariant,
   readHeroVariantFromCookieString,
   resolveHeroVariant,
+  resolveHomePreviewVariant,
   shouldAssignHeroVariant,
 } from './heroVariant';
 
@@ -107,6 +110,48 @@ describe('shouldAssignHeroVariant', () => {
         cookieNames: ['sb-abcd-auth-token'],
       })
     ).toBe(false);
+  });
+});
+
+describe("서재 '나는?' 입구(from=library_taste)", () => {
+  it('정해진 입구 값만 인정한다', () => {
+    expect(isForcedPickEntry('library_taste')).toBe(true);
+    expect(isForcedPickEntry('library_bottom')).toBe(false);
+    expect(isForcedPickEntry(['library_taste'])).toBe(false);
+    expect(isForcedPickEntry(undefined)).toBe(false);
+  });
+
+  it('B 그룹이어도 이 입구로 오면 A(3권 고르기)를 그린다', () => {
+    expect(resolveHomePreviewVariant('b', true, 'library_taste')).toBe('a');
+    expect(resolveHomePreviewVariant('b', true, null)).toBe('b');
+    expect(resolveHomePreviewVariant(undefined, false, 'library_taste')).toBe(
+      'a'
+    );
+  });
+
+  it('이 입구로 온 사람은 실험 그룹에 넣지 않는다', () => {
+    expect(
+      shouldAssignHeroVariant({
+        abOn: true,
+        pathname: '/',
+        entry: 'library_taste',
+        cookieNames: [],
+        current: undefined,
+      })
+    ).toBe(false);
+    expect(
+      shouldAssignHeroVariant({
+        abOn: true,
+        pathname: '/',
+        entry: 'other',
+        cookieNames: [],
+        current: undefined,
+      })
+    ).toBe(true);
+  });
+
+  it('버튼 주소는 입구 값과 3권 고르기 쪽 앵커를 함께 담는다', () => {
+    expect(LIBRARY_TASTE_HOME_PATH).toBe('/?from=library_taste#book-ch-pick');
   });
 });
 
