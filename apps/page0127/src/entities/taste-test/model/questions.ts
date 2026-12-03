@@ -59,9 +59,9 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
         types: ['how-world'],
       },
       {
-        isbn: '8901280485',
-        title: '생각 중독',
-        author: '닉 트렌턴',
+        isbn: '9788936812621',
+        title: '죽음의 수용소에서',
+        author: '빅터 프랭클',
         color: '#7a5cf0',
         types: ['mind-map'],
       },
