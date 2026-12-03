@@ -78,8 +78,8 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
         types: ['mind-map'],
       },
       {
-        title: '역행자',
-        author: '자청',
+        title: '팩트풀니스',
+        author: '한스 로슬링',
         color: '#2d78db',
         types: ['new-frame'],
       },
