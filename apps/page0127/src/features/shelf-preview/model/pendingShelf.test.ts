@@ -193,3 +193,37 @@ describe('lifeBookIsbn (히어로 B 의 인생책)', () => {
     expect('lifeBookIsbn' in saved).toBe(false);
   });
 });
+
+describe('entry (맛보기에 들어온 문)', () => {
+  const base = { v: 1, savedAt: NOW, books: [book('1')], goal: null };
+
+  it('짧은 영문 소문자·밑줄 값은 그대로 읽는다', () => {
+    expect(
+      parsePendingShelf({ ...base, entry: 'library_taste' }, NOW)?.entry
+    ).toBe('library_taste');
+  });
+
+  it('이상한 값이면 들어온 문만 버리고 보관분은 살린다', () => {
+    const odd = parsePendingShelf({ ...base, entry: '<script>' }, NOW);
+    expect(odd?.books).toHaveLength(1);
+    expect(odd && 'entry' in odd).toBe(false);
+  });
+
+  it('쓸 때 함께 보관하고, null 이면 남기지 않는다', () => {
+    const storage = memoryStorage();
+    vi.stubGlobal('localStorage', storage);
+
+    writePendingShelf(
+      { books: [book('1')], goal: null, entry: 'library_taste' },
+      NOW
+    );
+    expect(JSON.parse(storage.getItem(PENDING_SHELF_KEY) ?? '{}').entry).toBe(
+      'library_taste'
+    );
+
+    writePendingShelf({ books: [book('1')], goal: null, entry: null }, NOW);
+    expect(
+      'entry' in JSON.parse(storage.getItem(PENDING_SHELF_KEY) ?? '{}')
+    ).toBe(false);
+  });
+});

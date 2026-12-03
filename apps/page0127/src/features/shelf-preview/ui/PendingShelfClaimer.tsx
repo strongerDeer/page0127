@@ -78,6 +78,8 @@ export const PendingShelfClaimer = () => {
         goal_set: goalSet,
         life_book: Boolean(pending.lifeBookIsbn),
         asked,
+        // 어디서 온 맛보기인지(예: library_taste) — 없으면 홈에서 바로 온 것
+        ...(pending.entry ? { entry: pending.entry } : {}),
       });
 
       const message = toClaimToast(added, goalSet);

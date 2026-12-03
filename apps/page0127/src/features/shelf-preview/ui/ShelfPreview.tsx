@@ -127,7 +127,8 @@ export const ShelfPreviewProvider = ({
         ...(entry ? { entry } : {}),
       });
       const pending = { books: selected.map((p) => p.book), goal: null };
-      writePendingShelf(pending);
+      // 들어온 문도 함께 보관 — 가입 뒤 담기 이벤트(shelf_preview_claim)에 붙는다
+      writePendingShelf({ ...pending, entry });
       router.push(toPendingLoginPath(pending));
     },
   };
