@@ -416,7 +416,7 @@ export const PublicLibraryHeader = ({
                   <IntentPrefetchLink
                     href={`/dashboard/taste-analysis/${latestAnalysisId}`}
                     title={toIdentityLabel(identity)}
-                    className='heading-1 group inline-flex items-center gap-1.5 break-keep text-balance hover:text-primary'
+                    className='heading-1 group flex w-fit items-start gap-1.5 break-keep text-balance hover:text-primary'
                   >
                     <span className='sr-only'>
                       {toIdentityLabel(identity)}:{' '}
@@ -424,20 +424,21 @@ export const PublicLibraryHeader = ({
                     {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
                     <Sparkles
                       aria-hidden
-                      className={`size-6 shrink-0 md:size-7 ${styles.spark}`}
+                      className={`mt-[0.15em] size-6 shrink-0 md:size-7 ${styles.spark}`}
                     />
                     {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
                     <span className='min-w-0'>
                       <span className={styles.mark}>{identity.name}</span>
+                      {/* › 는 마지막 글자 바로 뒤 — 따로 두면 두 줄일 때 오른쪽 끝으로 밀려났다(HJ) */}
+                      <ChevronRight
+                        aria-hidden
+                        className='ml-0.5 inline-block size-6 align-[-0.15em] text-primary transition-transform group-hover:translate-x-0.5'
+                      />
                     </span>
-                    <ChevronRight
-                      aria-hidden
-                      className='size-6 shrink-0 text-primary transition-transform group-hover:translate-x-0.5'
-                    />
                   </IntentPrefetchLink>
                 ) : (
                   <p
-                    className='heading-1 inline-flex items-center gap-1.5 break-keep text-balance'
+                    className='heading-1 flex w-fit items-start gap-1.5 break-keep text-balance'
                     title={toIdentityLabel(identity)}
                   >
                     <span className='sr-only'>
@@ -446,7 +447,7 @@ export const PublicLibraryHeader = ({
                     {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
                     <Sparkles
                       aria-hidden
-                      className={`size-6 shrink-0 md:size-7 ${styles.spark}`}
+                      className={`mt-[0.15em] size-6 shrink-0 md:size-7 ${styles.spark}`}
                     />
                     {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
                     <span className='min-w-0'>

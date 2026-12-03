@@ -36,7 +36,7 @@ const meta = {
   decorators: [
     (Story) => (
       <Provider>
-        <div className='-m-6'>
+        <div>
           <Story />
         </div>
       </Provider>
