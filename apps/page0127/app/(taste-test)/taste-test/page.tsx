@@ -4,8 +4,15 @@ import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
 
-import { sanitizeEntry, TasteTestQuiz } from '@/features/taste-test';
-import { getTasteTestCovers } from '@/features/taste-test/server';
+import {
+  MyTasteTestHistory,
+  sanitizeEntry,
+  TasteTestQuiz,
+} from '@/features/taste-test';
+import {
+  getMyTasteTestResults,
+  getTasteTestCovers,
+} from '@/features/taste-test/server';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
@@ -45,7 +52,11 @@ type TasteTestPageProps = {
 const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
   const { from } = await searchParams;
   const entry = sanitizeEntry(typeof from === 'string' ? from : null);
-  const covers = await getTasteTestCovers();
+  // 로그인 사용자면 지난 결과(최신 5개) — 비로그인은 빈 목록이라 아무것도 안 그린다
+  const [covers, history] = await Promise.all([
+    getTasteTestCovers(),
+    getMyTasteTestResults(),
+  ]);
 
   return (
     <StandaloneShell
@@ -65,13 +76,15 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
               끌리는 책과 읽는 습관을 고르면 16가지 독서 성향 중 하나가 나와요.
             </p>
             <ul className='mt-3 flex flex-wrap gap-1.5 text-xs font-semibold text-text-body'>
-              {['로그인 없이', '정답 없음', '16가지 성향 + 꼬리표 3개'].map(
-                (chip) => (
-                  <li key={chip} className='rounded-full bg-card px-2.5 py-1'>
-                    {chip}
-                  </li>
-                )
-              )}
+              {[
+                '로그인 없이',
+                '로그인하면 기록 저장',
+                '16가지 성향 + 꼬리표 3개',
+              ].map((chip) => (
+                <li key={chip} className='rounded-full bg-card px-2.5 py-1'>
+                  {chip}
+                </li>
+              ))}
             </ul>
           </div>
           <Image
@@ -85,6 +98,7 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
             className='size-20 shrink-0 object-contain sm:size-24'
           />
         </header>
+        <MyTasteTestHistory records={history} />
         <TasteTestQuiz entry={entry} covers={covers} />
       </main>
     </StandaloneShell>
