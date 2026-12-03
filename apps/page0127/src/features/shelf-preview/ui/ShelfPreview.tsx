@@ -150,13 +150,36 @@ export const ShelfPickCount = ({ shelfHref }: { shelfHref: string }) => {
           기억나는 걸로 딱 세 권만 →
         </PenNote>
       )}
-      {n > 0 && (
-        <Button asChild variant='secondary' className='gap-1.5 rounded-full'>
-          <a href={shelfHref}>
-            내 책장 보기
-            <ArrowRight aria-hidden='true' className='size-4' />
-          </a>
-        </Button>
+      {/*
+        다 골랐으면 "다 됐다"와 "누르면 첫인상"을 분명히 한다(2026-12-03 HJ A).
+        1권을 골라도 3권을 골라도 같은 회색 작은 버튼이라, 다음 쪽에 첫인상이 있는 줄 몰랐다.
+        저절로 넘기지는 않는다 — 고른 책을 바꾸려던 사람이 갑자기 넘어가면 당황한다.
+      */}
+      {n >= IMPRESSION_AT ? (
+        <>
+          <p className='font-bold text-text-strong md:text-lg'>
+            첫인상이 나왔어요 ✨
+          </p>
+          <Button
+            asChild
+            size='lg'
+            className='h-12 gap-2 px-6 text-base font-bold shadow-lg shadow-primary/30'
+          >
+            <a href={shelfHref}>
+              내 첫인상 보기
+              <ArrowRight aria-hidden='true' className='size-5' />
+            </a>
+          </Button>
+        </>
+      ) : (
+        n > 0 && (
+          <Button asChild variant='secondary' className='gap-1.5 rounded-full'>
+            <a href={shelfHref}>
+              내 책장 보기
+              <ArrowRight aria-hidden='true' className='size-4' />
+            </a>
+          </Button>
+        )
       )}
     </div>
   );
