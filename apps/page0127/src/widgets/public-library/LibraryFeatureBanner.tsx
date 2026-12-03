@@ -28,7 +28,7 @@ const LABEL = {
   me: '1분 맛보기',
 } as const;
 
-const BADGE = { chemistry: '?%', taste: 'AI', me: '나는?' } as const;
+const BADGE = { chemistry: '?%', taste: 'AI' } as const;
 
 export const LibraryFeatureBanner = ({
   kind,
@@ -53,7 +53,11 @@ export const LibraryFeatureBanner = ({
       <div className={styles.actions}>{actions}</div>
     </div>
     <div aria-hidden className={styles.art}>
-      <BooksArt badge={BADGE[kind]} three={kind !== 'chemistry'} />
+      {kind === 'me' ? (
+        <EmptyShelfArt />
+      ) : (
+        <BooksArt badge={BADGE[kind]} three={kind === 'taste'} />
+      )}
     </div>
   </section>
 );
@@ -62,6 +66,50 @@ export const LibraryFeatureBanner = ({
  * 기울어진 책 두 권(분석은 뒤에 한 권 더) + 가운데 흰 배지.
  * 주황은 그림 안 작은 면적에만 — 서비스 큰 면에는 쓰지 않는다.
  */
+/**
+ * "나는?" 배너 그림 — 빈 책장 세 칸(2026-12-03 HJ A안).
+ * 케미·분석의 기울어진 책 그림과 한눈에 달라야 했다(같은 틀이라 같은 기능처럼 보였다).
+ * 누르면 가는 홈 맛보기의 책장 판과 같은 그림이라 "여기 내 책 3권을 꽂는구나"가 미리 보인다.
+ * 판·글꼴·칩·버튼은 케미 배너와 똑같이 두고 그림만 바꾼다 — 서재 배너끼리 따로 놀지 않게(HJ).
+ */
+const EmptyShelfArt = () => (
+  <svg viewBox='0 0 160 130'>
+    {[
+      { x: 26, h: 84 },
+      { x: 66, h: 74 },
+      { x: 106, h: 92 },
+    ].map(({ x, h }) => (
+      <g key={x}>
+        <rect
+          x={x}
+          y={110 - h}
+          width='30'
+          height={h}
+          rx='4'
+          fill='#fff'
+          fillOpacity='.7'
+          stroke='#1e69cb'
+          strokeOpacity='.55'
+          strokeWidth='2'
+          strokeDasharray='5 4'
+        />
+        <text
+          x={x + 15}
+          y={110 - h / 2 + 7}
+          textAnchor='middle'
+          fontSize='20'
+          fontWeight='800'
+          fill='#1e69cb'
+        >
+          ?
+        </text>
+      </g>
+    ))}
+    {/* 선반 */}
+    <rect x='10' y='110' width='140' height='8' rx='2' fill='#c9d8f0' />
+  </svg>
+);
+
 const BooksArt = ({ badge, three }: { badge: string; three: boolean }) => {
   // 한 화면에 그림이 둘 이상 있어도 그라데이션 id 가 겹치지 않게
   const id = useId().replace(/:/g, '');
@@ -173,7 +221,7 @@ const BooksArt = ({ badge, three }: { badge: string; three: boolean }) => {
         <text
           y='7'
           textAnchor='middle'
-          fontSize={badge.length > 2 ? 15 : 19}
+          fontSize='19'
           fontWeight='800'
           fill='#1f4fc4'
         >
