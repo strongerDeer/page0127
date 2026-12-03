@@ -105,7 +105,7 @@ export const packShelfRows = (
 
 /**
  * 처음에 보여 주는 단 수 — 폭에 따라 다르다(HJ 2026-11-30, A안).
- * 그 뒤는 "더 보기"를 누를 때마다 최대 SHELF_BATCH_ITEMS 권씩 펼친다(HJ 2026-12-03).
+ * 그 뒤는 "더 보기"를 누를 때마다 정확히 SHELF_BATCH_ITEMS 권씩 펼친다(HJ 2026-12-03).
  *
  * 왜 권수가 아니라 단인가: 40권처럼 권수로 자르면 마지막 단에 책 2권만 덩그러니 남는다.
  * 단으로 자르면 보이는 책장은 늘 꽉 찬 단으로 끝난다.
@@ -148,37 +148,32 @@ export const countVisibleShelfItems = (
  */
 export const SHELF_BATCH_ITEMS = 100;
 
+/** 남은 권수가 이 이하면 마지막 묶음으로 한 번에 펼친다(HJ 2026-12-03, 100~150권) */
+export const SHELF_LAST_BATCH_MAX = 150;
+
 /**
  * 첫 쪽(shelfPageRows 단) + "더 보기"를 `batches` 번 눌렀을 때 보이는 항목 수.
  *
- * 한 번 누를 때마다 다음 단들을 통째로 더한다 — 더한 권수가 `batchSize` 를 넘지 않는 데까지.
- * 단 경계에서 자르므로 펼친 책장도 늘 꽉 찬 단으로 끝난다(그래서 정확히 100이 아니라 100 이하).
- * 한 단이 batchSize 보다 크면(그럴 일은 거의 없지만) 그 한 단은 그대로 더한다 — 멈추지 않게.
+ * 첫 쪽만 단 경계로 자르고(첫 화면이 꽉 찬 단으로 끝나게), 그 뒤는 누를 때마다 정확히 batchSize 권씩 더한다
+ * (HJ 2026-12-03 — 단 경계로 자르면 "다음 96권", "다음 93권"처럼 숫자가 들쭉날쭉해 예측하기 어렵다).
+ * 그래서 펼친 뒤 버튼 바로 위 단은 반쯤 빌 수 있다 — 다음 묶음을 펼치면 다시 채워진다.
+ *
+ * 남은 게 SHELF_LAST_BATCH_MAX 권 이하면 한 번에 다 펼친다(HJ 2026-12-03) —
+ * 239권이 38 → 138 → 238 → "1권"처럼 꼬리만 남아 한 번 더 누르게 하지 않으려고.
  */
 export const countShelfItemsAfterBatches = (
   widths: number[],
   containerWidth: number,
   batches: number,
   size: Size = 'normal',
-  batchSize: number = SHELF_BATCH_ITEMS
+  batchSize: number = SHELF_BATCH_ITEMS,
+  lastBatchMax: number = SHELF_LAST_BATCH_MAX
 ): number => {
-  const rows = packShelfRows(widths, containerWidth, size);
-  let rowIndex = Math.min(shelfPageRows(containerWidth), rows.length);
-  let count = rows
-    .slice(0, rowIndex)
-    .reduce((sum, row) => sum + row.length, 0);
-
-  for (let batch = 0; batch < batches && rowIndex < rows.length; batch += 1) {
-    let added = 0;
-    // 첫 단은 무조건 넣고, 그다음부터는 batchSize 를 넘지 않을 때만 넣는다
-    while (
-      rowIndex < rows.length &&
-      (added === 0 || added + rows[rowIndex].length <= batchSize)
-    ) {
-      added += rows[rowIndex].length;
-      rowIndex += 1;
-    }
-    count += added;
+  const total = widths.length;
+  let count = countVisibleShelfItems(widths, containerWidth, 1, size);
+  for (let batch = 0; batch < batches && count < total; batch += 1) {
+    const remaining = total - count;
+    count += remaining <= lastBatchMax ? remaining : batchSize;
   }
   return count;
 };

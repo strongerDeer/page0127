@@ -97,7 +97,7 @@ describe('countVisibleShelfItems', () => {
   });
 });
 
-describe('countShelfItemsAfterBatches — 더 보기 100권씩(HJ 2026-12-03)', () => {
+describe('countShelfItemsAfterBatches — 더 보기 정확히 100권씩(HJ 2026-12-03)', () => {
   // 100px 책, 폭 1000 → 단마다 9권. 첫 쪽 3단 = 27권
   const widths = Array.from({ length: 300 }, () => 100);
 
@@ -105,19 +105,19 @@ describe('countShelfItemsAfterBatches — 더 보기 100권씩(HJ 2026-12-03)', 
     expect(countShelfItemsAfterBatches(widths, 1000, 0)).toBe(27);
   });
 
-  it('한 번 누를 때마다 100권을 넘지 않는 데까지 단을 통째로 더한다', () => {
-    // 9권 × 11단 = 99권 (12단이면 108권이라 넘는다)
-    expect(countShelfItemsAfterBatches(widths, 1000, 1)).toBe(27 + 99);
-    expect(countShelfItemsAfterBatches(widths, 1000, 2)).toBe(27 + 99 * 2);
+  it('한 번 누를 때마다 정확히 100권씩 더한다', () => {
+    expect(countShelfItemsAfterBatches(widths, 1000, 1)).toBe(127);
+    expect(countShelfItemsAfterBatches(widths, 1000, 2)).toBe(227);
   });
 
-  it('남은 게 적으면 끝까지, 더 눌러도 전체를 넘지 않는다', () => {
+  it('남은 게 150권 이하면 한 번에 다 펼친다', () => {
+    // 300권: 27 → 127 → (남은 173) 227 → (남은 73) 300
     expect(countShelfItemsAfterBatches(widths, 1000, 3)).toBe(300);
     expect(countShelfItemsAfterBatches(widths, 1000, 10)).toBe(300);
-  });
-
-  it('한 단이 묶음보다 커도 멈추지 않고 그 단을 더한다', () => {
-    // batchSize 5 인데 한 단이 9권
-    expect(countShelfItemsAfterBatches(widths, 1000, 1, 'normal', 5)).toBe(36);
+    // 228권: 27 → 127 → (남은 101) 228 — "1권"만 남기지 않는다
+    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 1)).toBe(127);
+    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 2)).toBe(228);
+    // 177권: 27 → (남은 150) 177
+    expect(countShelfItemsAfterBatches(widths.slice(0, 177), 1000, 1)).toBe(177);
   });
 });
