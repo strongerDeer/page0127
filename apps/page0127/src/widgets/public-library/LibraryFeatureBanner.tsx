@@ -5,7 +5,8 @@ import { Sparkles } from 'lucide-react';
 import styles from './LibraryFeatureBanner.module.css';
 
 /**
- * 서재 상단 배너 — 방문자에겐 독서 케미, 주인에겐 AI 취향 분석.
+ * 서재 상단 배너 — 주인에겐 AI 취향 분석, 로그인한 방문자에겐 독서 케미,
+ * 비로그인 방문자에겐 "나는?"(책 3권으로 내 첫인상 보기, 2026-12-03 HJ).
  *
  * 예전엔 두 기능이 버튼 줄의 작은 버튼(케미는 테두리 버튼)이라 눈에 띄지 않았고,
  * 비로그인 방문자에겐 아래에 "독서 케미는?" 카드가 한 번 더 나왔다.
@@ -14,7 +15,7 @@ import styles from './LibraryFeatureBanner.module.css';
  * 무엇을 누를지는 부모가 정한다(actions) — 케미는 링크, 분석은 확인 창을 여는 버튼이라 동작이 다르다.
  */
 type LibraryFeatureBannerProps = {
-  kind: 'chemistry' | 'taste';
+  kind: 'chemistry' | 'taste' | 'me';
   title: React.ReactNode;
   description: React.ReactNode;
   actions: React.ReactNode;
@@ -23,7 +24,11 @@ type LibraryFeatureBannerProps = {
 const LABEL = {
   chemistry: '독서 케미',
   taste: 'AI 취향 분석',
+  // 비로그인 방문자용 "나는?" 입구 — 홈 2장 머리말("1분 맛보기")과 같은 이름
+  me: '1분 맛보기',
 } as const;
+
+const BADGE = { chemistry: '?%', taste: 'AI', me: '나는?' } as const;
 
 export const LibraryFeatureBanner = ({
   kind,
@@ -48,10 +53,7 @@ export const LibraryFeatureBanner = ({
       <div className={styles.actions}>{actions}</div>
     </div>
     <div aria-hidden className={styles.art}>
-      <BooksArt
-        badge={kind === 'chemistry' ? '?%' : 'AI'}
-        three={kind === 'taste'}
-      />
+      <BooksArt badge={BADGE[kind]} three={kind !== 'chemistry'} />
     </div>
   </section>
 );
@@ -171,7 +173,7 @@ const BooksArt = ({ badge, three }: { badge: string; three: boolean }) => {
         <text
           y='7'
           textAnchor='middle'
-          fontSize='19'
+          fontSize={badge.length > 2 ? 15 : 19}
           fontWeight='800'
           fill='#1f4fc4'
         >

@@ -213,7 +213,7 @@ export const PublicLibraryHeader = ({
   const latestAnalysisId = analysisHistory[0]?.id;
   const { identity } = readerCard;
 
-  // 상단 배너 — 주인은 AI 취향 분석, 방문자는 독서 케미(양쪽 책이 모자라면 배너 없음).
+  // 상단 배너 — 주인은 AI 취향 분석, 비로그인 방문자는 "나는?", 로그인한 방문자는 독서 케미(양쪽 책이 모자라면 배너 없음).
   // 아래에 따로 있던 비로그인용 "독서 케미는?" 카드와 버튼 줄의 '독서 케미' 버튼을 이 한 장으로 모았다.
   const featureBanner = isOwnProfile ? (
     <LibraryFeatureBanner
@@ -255,6 +255,49 @@ export const PublicLibraryHeader = ({
         </>
       }
     />
+  ) : !currentUserId ? (
+    /*
+      비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
+      주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 홈 맛보기(3권 고르기 → 첫인상)로 보낸다.
+      고른 책은 가입 뒤 PendingShelfClaimer 가 서재에 담으니 "가입했는데 첫 책이 없음"도 함께 풀린다.
+      예전엔 이름 아래 작은 버튼 + 오른쪽 케미 배너로 할 일이 둘이라 위쪽이 어수선했다 → 한 장으로.
+      케미는 어차피 로그인부터 해야 해서 첫 방문자에겐 문턱이 높다.
+    */
+    <LibraryFeatureBanner
+      kind='me'
+      title={
+        identity ? (
+          <>
+            {displayName}님은 ‘{identity.name}’.
+            <br />
+            나는 어떤 사람일까?
+          </>
+        ) : (
+          <>
+            나는 어떤
+            <br />
+            사람일까?
+          </>
+        )
+      }
+      description='기억나는 책 3권만 고르면 내 첫인상이 나와요 · 1분'
+      actions={
+        <Button asChild>
+          <IntentPrefetchLink
+            href={LIBRARY_TASTE_HOME_PATH}
+            onClick={() =>
+              trackEvent('cta_click', {
+                location: 'library_taste',
+                label: '나는 어떤 사람일까',
+              })
+            }
+          >
+            책 3권 고르기
+            <ArrowRight aria-hidden className='h-4 w-4' />
+          </IntentPrefetchLink>
+        </Button>
+      }
+    />
   ) : compatibilityBookCount >= COMPATIBILITY_MIN_BOOKS ? (
     <LibraryFeatureBanner
       kind='chemistry'
@@ -268,7 +311,6 @@ export const PublicLibraryHeader = ({
       description='겹치는 책과 취향을 AI가 찾아 줘요'
       actions={
         <Button asChild>
-          {/* 비로그인이면 케미 페이지가 로그인으로 보냈다가 돌아온다 */}
           <IntentPrefetchLink
             href={`/${username}/compatibility`}
             onClick={() =>
@@ -382,34 +424,6 @@ export const PublicLibraryHeader = ({
                       </p>
                     )}
                   </div>
-                  {/*
-                    "나는?" 입구 — 주인의 성향 이름을 본 방문자가 자기 이름을 받으러 가는 길(2026-12-03 HJ 1안).
-                    홈 맛보기(3권 고르기 → 첫인상)로 보낸다. 고른 책은 가입 뒤 PendingShelfClaimer 가
-                    서재에 담으니 "가입했는데 첫 책이 없음"도 함께 풀린다.
-                    로그인한 사람에겐 숨긴다 — 홈 맛보기가 회원에겐 안 나와서 갈 곳이 없고, 이미 자기 서재가 있다.
-                  */}
-                  {!isOwnProfile && !currentUserId && (
-                    <IntentPrefetchLink
-                      href={LIBRARY_TASTE_HOME_PATH}
-                      onClick={() =>
-                        trackEvent('cta_click', {
-                          location: 'library_taste',
-                          label: '나는 어떤 사람일까',
-                        })
-                      }
-                      className='mt-3 flex w-full max-w-sm items-center justify-between gap-3 rounded-xl border-[1.5px] border-primary bg-card px-4 py-2.5 text-primary transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-                    >
-                      <span className='min-w-0'>
-                        <span className='block text-sm font-bold'>
-                          나는 어떤 사람일까?
-                        </span>
-                        <span className='block text-xs text-text-subtle'>
-                          책 3권으로 보기 · 1분
-                        </span>
-                      </span>
-                      <ArrowRight aria-hidden className='size-4 shrink-0' />
-                    </IntentPrefetchLink>
-                  )}
                 </>
               ) : (
                 <>

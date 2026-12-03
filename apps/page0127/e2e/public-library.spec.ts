@@ -9,42 +9,32 @@ import { findLibraryPath } from './helpers';
  * 서재 아이디는 DB 마다 달라(로컬·개발·운영) 사이트맵에서 하나를 고른다(helpers.ts).
  */
 
-test('비로그인 케미 안내는 조건을 채운 서재에서만 보이고 로그인 목적지를 유지한다', async ({
+test('비로그인 방문자는 케미 대신 "나는?" 배너로 홈 맛보기에 간다', async ({
   page,
 }) => {
   const path = await findLibraryPath(page);
   test.skip(!path, '이 DB 에는 공개 서재가 없다');
   await page.goto(path!);
 
-  // 서재 본문이 준비된 뒤, 케미가 열리는 서재에서만 안내를 확인한다.
   await page.getByRole('region', { name: '나도 내 책장 만들기' }).waitFor();
-  // 케미는 상단 배너 한 장(2026-11-24) — 아래 카드·버튼 줄의 '독서 케미' 버튼은 배너로 모였다
-  const chemiBanner = page.getByRole('region', { name: '독서 케미' });
-  if (await chemiBanner.count()) {
-    await expect(chemiBanner).toHaveCount(1);
-    const chemi = chemiBanner.getByRole('link', { name: /케미 보기/ });
-    await expect(chemi).toHaveAttribute('href', `${path}/compatibility`);
-    await chemi.click();
-    // 비로그인은 로그인 화면으로 바로 가지 않고 케미 안내 화면이 먼저 선다(2026-11-27) —
-    // 링크 미리보기 봇도 비로그인이라, 바로 보내면 미리보기가 로그인 화면(홈 문구)이 됐다
-    await expect(page).toHaveURL(new RegExp(`${path}/compatibility$`));
-    await expect(
-      page.getByRole('heading', { name: /나의 독서 케미/ })
-    ).toBeVisible();
-    const login = page.getByRole('link', { name: '로그인하고 케미 보기' });
+  // 2026-12-03 HJ: 비로그인에겐 오른쪽 배너가 "나는?" 한 장 — 케미 배너는 로그인한 사람에게만
+  await expect(page.getByRole('region', { name: '독서 케미' })).toHaveCount(0);
+  const meBanner = page.getByRole('region', { name: '1분 맛보기' });
+  await expect(meBanner).toHaveCount(1);
+  await expect(
+    meBanner.getByRole('link', { name: /책 3권 고르기/ })
+  ).toHaveAttribute('href', '/?from=library_taste#book-ch-pick');
+
+  // 케미 안내 화면 자체는 공유 링크로 바로 들어오는 사람을 위해 그대로 — 로그인 목적지를 유지한다
+  await page.goto(`${path}/compatibility`);
+  const login = page.getByRole('link', { name: '로그인하고 케미 보기' });
+  if (await login.count()) {
     await expect(login).toHaveAttribute(
       'href',
       `/login?redirect=${encodeURIComponent(`${path}/compatibility`)}`
     );
-    await login.click();
-    await expect(page).toHaveURL(
-      new RegExp(
-        `/login\\?redirect=${encodeURIComponent(`${path}/compatibility`)}`
-      )
-    );
-    // 안내 화면 → 로그인 두 번 이동했으니 서재로 바로 돌아간다
-    await page.goto(path!);
   }
+  await page.goto(path!);
 
   // 페이지 끝 배너
   const banner = page.getByRole('region', { name: '나도 내 책장 만들기' });
