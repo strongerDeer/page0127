@@ -16,6 +16,8 @@ export type ReaderCard = {
   identity: ReaderIdentity | null;
   /** 숫자 한 줄. 내세울 만하지 않으면 null */
   stat: string | null;
+  /** 공개 완독 책 전체 권수 — 서재 상단 숫자 줄(2026-12-03 HJ: 올해보다 전체가 낫다). OG 는 stat 그대로 */
+  totalBooks?: number;
 };
 
 type ReaderCardInput = {
@@ -61,7 +63,7 @@ export const toReaderCard = ({
         ? `${totalBooks}권이 꽂힌 서재`
         : null;
 
-  return { identity, stat };
+  return { identity, stat, totalBooks };
 };
 
 /** 성향 이름 위 작은 라벨 — 어디서 나온 이름인지 밝힌다 */

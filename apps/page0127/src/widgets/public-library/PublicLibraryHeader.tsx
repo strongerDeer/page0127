@@ -16,7 +16,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@repo/ui';
-import { ArrowRight, ChevronRight, Loader2, UserPlus } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronRight,
+  LibraryBig,
+  Loader2,
+  Pencil,
+  UserPlus,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import { toastApiError } from '@/shared/api/demoReadOnly';
@@ -371,64 +379,68 @@ export const PublicLibraryHeader = ({
               이름은 자르지 않고 줄을 바꾼다 — truncate 였을 때 모바일에서 'stronger_khj…' 만 남고
               '님의 서재' 까지 잘렸다. 밑줄 섞인 아이디는 단어 경계가 없어 anywhere 로 꺾는다.
             */}
+              {/*
+                2026-12-03 HJ B안: 군더더기를 빼고 아이콘으로 읽기 쉽게.
+                - "AI 독서 성향 ›" 라벨 줄을 뺐다 — 주인은 성향 이름 자체가 결과로 가는 링크(›)가 된다.
+                  첫인상/AI 구분은 title·스크린리더 글로만 남긴다.
+                - @아이디는 닉네임과 다를 때만(같으면 같은 글자가 두 번 보였다).
+                - 숫자 줄: 책 아이콘 + 전체 완독 권수, 사람 아이콘 + 팔로워·팔로잉.
+              */}
               {identity ? (
-                <>
-                  {isOwnProfile &&
-                  identity.source === 'analysis' &&
-                  latestAnalysisId ? (
-                    <IntentPrefetchLink
-                      href={`/dashboard/taste-analysis/${latestAnalysisId}`}
-                      className='mb-1 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline'
-                    >
-                      <span
-                        aria-hidden
-                        className='size-2 rounded-full'
-                        style={{ backgroundColor: identity.color }}
-                      />
-                      {toIdentityLabel(identity)}
-                      <ChevronRight aria-hidden className='size-4' />
-                    </IntentPrefetchLink>
-                  ) : (
-                    <p className='mb-1 flex items-center gap-1.5 text-sm font-medium text-primary'>
-                      <span
-                        aria-hidden
-                        className='size-2 rounded-full'
-                        style={{ backgroundColor: identity.color }}
-                      />
-                      {toIdentityLabel(identity)}
-                    </p>
-                  )}
-                  <p className='heading-1 break-keep text-balance'>
+                isOwnProfile &&
+                identity.source === 'analysis' &&
+                latestAnalysisId ? (
+                  <IntentPrefetchLink
+                    href={`/dashboard/taste-analysis/${latestAnalysisId}`}
+                    title={toIdentityLabel(identity)}
+                    className='heading-1 group inline-flex items-center gap-1 break-keep text-balance hover:text-primary'
+                  >
+                    <span className='sr-only'>
+                      {toIdentityLabel(identity)}:{' '}
+                    </span>
+                    {identity.name}
+                    <ChevronRight
+                      aria-hidden
+                      className='size-6 shrink-0 text-primary transition-transform group-hover:translate-x-0.5'
+                    />
+                  </IntentPrefetchLink>
+                ) : (
+                  <p
+                    className='heading-1 break-keep text-balance'
+                    title={toIdentityLabel(identity)}
+                  >
+                    <span className='sr-only'>
+                      {toIdentityLabel(identity)}:{' '}
+                    </span>
                     {identity.name}
                   </p>
-                  <div className='mt-1 flex flex-wrap items-baseline gap-x-2'>
-                    <h1 className='text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'>
-                      {displayName}님의 서재
-                    </h1>
-                    {readerCard.stat && (
-                      <p className='text-sm text-text-body'>
-                        {readerCard.stat}
-                      </p>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className='mb-1 text-sm font-medium text-primary'>
-                    공개 서재
-                  </p>
-                  <h1 className='heading-1 [overflow-wrap:anywhere]'>
-                    {displayName}님의 서재
-                  </h1>
-                  {readerCard.stat && (
-                    <p className='mt-1 text-sm text-text-body'>
-                      {readerCard.stat}
-                    </p>
-                  )}
-                </>
-              )}
-              <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-2'>
-                <span className='text-sm text-text-body'>@{username}</span>
+                )
+              ) : null}
+              <h1
+                className={
+                  identity
+                    ? 'mt-1 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
+                    : 'heading-1 [overflow-wrap:anywhere]'
+                }
+              >
+                {displayName}님의 서재
+                {profile.nickname && profile.nickname !== username && (
+                  <span className='ml-2 text-sm font-normal text-text-body'>
+                    @{username}
+                  </span>
+                )}
+              </h1>
+              <div className='mt-3 flex flex-wrap items-center gap-x-4 gap-y-2'>
+                {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
+                {(readerCard.totalBooks ?? 0) > 0 && (
+                  <span className='inline-flex items-center gap-1.5 text-sm text-text-body'>
+                    <BookOpen aria-hidden className='size-4 text-primary' />
+                    <span className='font-medium text-text-strong'>
+                      {readerCard.totalBooks}
+                    </span>
+                    권 완독
+                  </span>
+                )}
                 {/* 숫자는 누구나, 명단(모달)은 본인만 — 남의 서재에선 숫자만 글자로 보인다.
                     API(403)·DB(follows RLS)도 같은 규칙이다 (2026-11-23) */}
                 <FollowStats
@@ -469,6 +481,7 @@ export const PublicLibraryHeader = ({
                 {isOwnProfile && (
                   <Button asChild variant='outline' className='shadow-none'>
                     <IntentPrefetchLink href='/settings'>
+                      <Pencil aria-hidden className='h-4 w-4' />
                       프로필 편집
                     </IntentPrefetchLink>
                   </Button>
@@ -477,6 +490,7 @@ export const PublicLibraryHeader = ({
                 {isOwnProfile && (
                   <Button asChild variant='outline'>
                     <IntentPrefetchLink href='/library/manage'>
+                      <LibraryBig aria-hidden className='h-4 w-4' />
                       서재 관리
                     </IntentPrefetchLink>
                   </Button>
