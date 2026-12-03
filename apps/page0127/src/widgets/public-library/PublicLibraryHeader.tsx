@@ -341,14 +341,10 @@ export const PublicLibraryHeader = ({
           }`}
         >
           {/* 사진 위, 정보 아래. 한줄 소개는 사진 옆 말풍선으로 — 주인이 직접 건네는 말처럼 읽힌다 */}
-          <div
-            className={`flex min-w-0 flex-col items-start gap-4 ${styles.profile}`}
-          >
+          <div className='flex min-w-0 flex-col items-start gap-4'>
             <div className='flex w-full items-center gap-4'>
               {profile.photo_url ? (
-                <div
-                  className={`relative size-20 shrink-0 overflow-hidden rounded-full bg-muted ${styles.avatar}`}
-                >
+                <div className='relative size-20 shrink-0 overflow-hidden rounded-full bg-muted'>
                   <Image
                     src={profile.photo_url}
                     alt={`${displayName} 프로필`}
@@ -364,26 +360,22 @@ export const PublicLibraryHeader = ({
                 </div>
               ) : (
                 // 띠 배경이 bg-accent 라 같은 색이면 원이 사라진다 → 말풍선·버튼처럼 흰 카드 + 옅은 테두리로 띄운다
-                <div
-                  className={`flex size-20 shrink-0 items-center justify-center rounded-full border border-line-soft bg-card text-2xl font-bold text-[#1e69cb] ${styles.avatar}`}
-                >
+                <div className='flex size-20 shrink-0 items-center justify-center rounded-full border border-line-soft bg-card text-2xl font-bold text-primary'>
                   {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
               {profile.bio && (
-                <p
-                  className={`relative max-w-md break-keep rounded-2xl border border-line-soft bg-card px-4 py-3 text-sm leading-relaxed text-text-body ${styles.bubble}`}
-                >
+                <p className='relative max-w-md break-keep rounded-2xl border border-line-soft bg-card px-4 py-3 text-sm leading-relaxed text-text-body'>
                   {/* 말풍선 꼬리 — 사진 쪽을 가리킨다 */}
                   <span
                     aria-hidden
-                    className={`absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card ${styles.tail}`}
+                    className='absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card'
                   />
                   <span className='relative flex gap-1.5'>
                     {/* 주인이 건네는 한 마디 — 따옴표 아이콘(2026-12-03 HJ) */}
                     <Quote
                       aria-hidden
-                      className={`mt-0.5 size-3.5 shrink-0 text-primary ${styles.quote}`}
+                      className='mt-0.5 size-3.5 shrink-0 text-primary'
                     />
                     <span>{profile.bio}</span>
                   </span>
