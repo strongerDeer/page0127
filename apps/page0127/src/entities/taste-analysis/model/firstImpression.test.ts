@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { PERSONALITY_FAMILIES } from '@/entities/taste-analysis/model/personalityTypes';
 
-import { toFirstImpression } from './firstImpression';
+import {
+  FIRST_IMPRESSION_COPY,
+  toFirstImpression,
+  toFirstImpressionCopy,
+  toImpressionBasis,
+} from './firstImpression';
 
 const NOVEL = '국내도서-소설/시/희곡';
 const ESSAY = '국내도서-에세이';
@@ -56,5 +61,36 @@ describe('toFirstImpression', () => {
     const result = toFirstImpression([NOVEL, NOVEL, NOVEL]);
     expect(result && names.includes(result.name)).toBe(true);
     expect(result?.color).toMatch(/^#/);
+  });
+});
+
+describe('toImpressionBasis', () => {
+  it('분류별 권수를 많은 순으로, 같으면 먼저 고른 순으로', () => {
+    expect(
+      toImpressionBasis([
+        '국내도서-에세이',
+        '국내도서-소설/시/희곡',
+        '국내도서-소설/시/희곡',
+        '국내도서-인문학',
+      ])
+    ).toEqual(['소설 2권', '에세이 1권', '인문학 1권']);
+  });
+
+  it("분류 없는 책('기타')은 근거에서 뺀다", () => {
+    expect(toImpressionBasis([null, '국내도서-에세이', 'unknown'])).toEqual([
+      '에세이 1권',
+    ]);
+  });
+});
+
+describe('toFirstImpressionCopy', () => {
+  it('첫인상으로 나올 수 있는 계열은 모두 풀이가 있다', () => {
+    for (const name of Object.keys(FIRST_IMPRESSION_COPY)) {
+      expect(toFirstImpressionCopy(name)?.blurb.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('첫인상으로 안 나오는 계열은 null', () => {
+    expect(toFirstImpressionCopy('위로를 수집하는 사람')).toBeNull();
   });
 });

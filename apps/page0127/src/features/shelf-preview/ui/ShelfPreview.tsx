@@ -351,7 +351,11 @@ export const ShelfPanel = () => {
               </p>
             )}
             {impression && (
-              <FirstImpressionCard type={impression} audience='guest' />
+              <FirstImpressionCard
+                type={impression}
+                audience='guest'
+                categories={selected.map((p) => p.book.category)}
+              />
             )}
             {isFull && (
               <p className='mt-1 text-xs text-text-subtle'>

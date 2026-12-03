@@ -188,12 +188,20 @@ export const FirstBooksPicker = ({ picks, target }: FirstBooksPickerProps) => {
           {remaining > 0 && selected.length > 0 && (
             <p className='text-sm font-bold text-text-strong'>{hint}</p>
           )}
-          {impression && <FirstImpressionCard type={impression} />}
+          {impression && (
+            <FirstImpressionCard
+              type={impression}
+              categories={selected.map((p) => p.book.category)}
+            />
+          )}
         </div>
       </div>
       {impression && (
         <div className='sm:hidden'>
-          <FirstImpressionCard type={impression} />
+          <FirstImpressionCard
+            type={impression}
+            categories={selected.map((p) => p.book.category)}
+          />
         </div>
       )}
 
