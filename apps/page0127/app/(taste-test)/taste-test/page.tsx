@@ -5,6 +5,7 @@ import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
 
 import { sanitizeEntry, TasteTestQuiz } from '@/features/taste-test';
+import { getTasteTestCovers } from '@/features/taste-test/server';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
@@ -44,6 +45,7 @@ type TasteTestPageProps = {
 const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
   const { from } = await searchParams;
   const entry = sanitizeEntry(typeof from === 'string' ? from : null);
+  const covers = await getTasteTestCovers();
 
   return (
     <StandaloneShell
@@ -73,7 +75,7 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
             className='size-20 shrink-0 object-contain sm:size-24'
           />
         </header>
-        <TasteTestQuiz entry={entry} />
+        <TasteTestQuiz entry={entry} covers={covers} />
       </main>
     </StandaloneShell>
   );

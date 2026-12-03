@@ -40,8 +40,8 @@ const answerHash = (answers: TasteAnswers): number => {
 export type TasteScore = {
   slug: PersonalitySlug;
   tags: TagKey[];
-  /** 책 문항에서 고른 책 제목(서점 코너처럼 저자 없는 보기는 뺀다) */
-  books: string[];
+  /** 책 문항에서 고른 책 */
+  books: { isbn: string; title: string }[];
 };
 
 /**
@@ -57,7 +57,7 @@ export const scoreTasteTest = (
 ): TasteScore | null => {
   const score = new Map<PersonalitySlug, number>();
   const tags: TagKey[] = [];
-  const books: string[] = [];
+  const books: TasteScore['books'] = [];
 
   questions.forEach((q, qi) => {
     const pick = answers[qi];
@@ -69,7 +69,7 @@ export const scoreTasteTest = (
     }
     if (q.kind === 'book') {
       const option = q.options[pick];
-      if (option?.author) books.push(option.title);
+      if (option) books.push({ isbn: option.isbn, title: option.title });
     }
     const types = typesOf(q, pick);
     types.forEach((t) => score.set(t, (score.get(t) ?? 0) + 1 / types.length));

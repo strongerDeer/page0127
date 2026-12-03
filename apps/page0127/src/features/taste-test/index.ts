@@ -1,4 +1,4 @@
+export type { TasteCover } from './api/getTasteTestCovers';
 export { sanitizeEntry } from './lib/answerParam';
-export { ResultChecks } from './ui/ResultChecks';
-export { ResultActions, ResultTagNotes, ResultTags } from './ui/ResultPersonal';
+export { TasteResultView } from './ui/TasteResultView';
 export { TasteTestQuiz } from './ui/TasteTestQuiz';

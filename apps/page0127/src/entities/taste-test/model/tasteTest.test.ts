@@ -3,7 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { TASTE_QUESTIONS } from './questions';
-import { TASTE_TEST_RESULTS, TASTE_TEST_SLUGS } from './results';
+import {
+  TASTE_TEST_RESULTS,
+  TASTE_TEST_SLUGS,
+  toDescPieces,
+  toPlainDesc,
+} from './results';
 import { scoreTasteTest, typeAvailability } from './score';
 
 /** 같은 수열을 내는 작은 난수(LCG) — 모의 실행이 CI 에서 매번 같게 */
@@ -56,10 +61,14 @@ describe('scoreTasteTest', () => {
     expect(r?.slug).toBe('next-page');
   });
 
-  it('꼬리표와 고른 책 제목을 모은다(서점 코너는 책이 아니라 뺀다)', () => {
+  it('꼬리표와 고른 책을 모은다', () => {
     const r = scoreTasteTest(TASTE_QUESTIONS.map(() => 1));
     expect(r?.tags).toEqual(['generous', 'light', 'new']);
-    expect(r?.books).toEqual(['사피엔스', '언어의 온도', '코스모스']);
+    expect(r?.books.map((b) => b.title)).toEqual([
+      '시대예보: 핵개인의 시대',
+      '이방인',
+      '피로사회',
+    ]);
   });
 
   it('같은 답이면 늘 같은 결과', () => {
@@ -82,6 +91,18 @@ describe('scoreTasteTest', () => {
     count.forEach((n) => {
       expect(n / runs).toBeGreaterThan(0.04);
       expect(n / runs).toBeLessThan(0.09);
+    });
+  });
+});
+
+describe('결과 본문 표시', () => {
+  it('타입마다 형광펜 하나·굵게 둘이 있고, 짝이 맞는다', () => {
+    TASTE_TEST_RESULTS.forEach((r) => {
+      const pieces = toDescPieces(r.desc);
+      expect(pieces.filter((p) => p.kind === 'mark')).toHaveLength(1);
+      expect(pieces.filter((p) => p.kind === 'bold')).toHaveLength(2);
+      expect(pieces.map((p) => p.text).join('')).toBe(toPlainDesc(r.desc));
+      expect(toPlainDesc(r.desc)).not.toMatch(/\*|==/);
     });
   });
 });

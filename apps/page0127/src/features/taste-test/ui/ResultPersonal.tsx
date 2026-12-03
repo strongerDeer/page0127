@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-import { Button } from '@repo/ui';
+import { Button, CoverImage } from '@repo/ui';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
@@ -14,6 +14,9 @@ import { TASTE_TAGS } from '@/entities/taste-test';
 import { ShareButton } from '@/features/share';
 
 import { readPersonalResult } from '../lib/answerParam';
+import { ChapterTitle } from './ChapterTitle';
+
+import type { TasteCover } from '../api/getTasteTestCovers';
 
 /** 주소의 ?a= 로 "내가 방금 푼 결과"인지 — 공유 링크로 온 사람은 null */
 const usePersonal = (slug: string) => {
@@ -40,14 +43,21 @@ export const ResultTags = ({ slug }: { slug: string }) => {
 };
 
 /** 꼬리표 풀이 + 고른 책 — 내가 푼 결과일 때만 */
-export const ResultTagNotes = ({ slug }: { slug: string }) => {
+export const ResultTagNotes = ({
+  slug,
+  covers,
+}: {
+  slug: string;
+  /** 고른 책 표지(ISBN → 주소). 없는 책은 제목 카드 */
+  covers: Record<string, TasteCover>;
+}) => {
   const personal = usePersonal(slug);
   if (!personal) return null;
   return (
     <>
       {personal.tags.length > 0 && (
         <section className='mt-8'>
-          <h2 className='text-base font-bold text-text-strong'>꼬리표 풀이</h2>
+          <ChapterTitle>꼬리표 풀이</ChapterTitle>
           <ul className='mt-3 grid gap-2.5'>
             {personal.tags.map((t) => (
               <li key={t} className='break-keep text-[0.95rem] text-text-body'>
@@ -60,18 +70,38 @@ export const ResultTagNotes = ({ slug }: { slug: string }) => {
       )}
       {personal.books.length > 0 && (
         <section className='mt-8'>
-          <h2 className='text-base font-bold text-text-strong'>
-            내가 고른 책 {personal.books.length}권
-          </h2>
-          <ul className='mt-3 flex flex-wrap gap-1.5'>
-            {personal.books.map((b) => (
-              <li
-                key={b}
-                className='rounded-lg border border-line bg-card px-2.5 py-1 text-sm text-text-body'
-              >
-                {b}
-              </li>
-            ))}
+          <ChapterTitle>내가 고른 책 {personal.books.length}권</ChapterTitle>
+          <ul className='mt-3 grid grid-cols-3 gap-3 sm:gap-4'>
+            {personal.books.map((b) => {
+              const cover = covers[b.isbn];
+              const plain = (
+                <span className='flex aspect-2/3 w-full items-start rounded-md bg-sunken p-2 text-xs font-semibold break-keep text-text-body'>
+                  {b.title}
+                </span>
+              );
+              return (
+                <li key={b.isbn}>
+                  <span className='block rounded-md shadow-md ring-1 ring-text-strong/10'>
+                    {cover?.src ? (
+                      <CoverImage
+                        src={cover.src}
+                        fallbackSrc={cover.fallbackSrc}
+                        alt=''
+                        width={120}
+                        height={180}
+                        fallback={plain}
+                        className='aspect-2/3 h-auto w-full rounded-md object-cover'
+                      />
+                    ) : (
+                      plain
+                    )}
+                  </span>
+                  <p className='mt-2 line-clamp-2 text-xs font-semibold break-keep text-text-strong sm:text-sm'>
+                    {b.title}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

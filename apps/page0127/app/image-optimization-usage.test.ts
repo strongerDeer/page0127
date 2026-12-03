@@ -52,7 +52,7 @@ const EXEMPT_FILES: string[] = [
   'src/widgets/public-library/LibraryFeatureBanner.tsx',
   // 독서 성향 테스트 첫 화면·결과 — 같은 320px 로컬 WebP 성향 그림만 unoptimized 로 그린다
   'app/(taste-test)/taste-test/page.tsx',
-  'app/(taste-test)/taste-test/[type]/page.tsx',
+  'src/features/taste-test/ui/TasteResultView.tsx',
 ];
 
 const collectFiles = (dir: string): string[] => {

@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { cn } from '@repo/ui';
+import { cn, CoverImage } from '@repo/ui';
 import { ArrowLeft } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
@@ -13,6 +13,8 @@ import { scoreTasteTest, TASTE_QUESTIONS } from '@/entities/taste-test';
 
 import { encodeAnswers } from '../lib/answerParam';
 
+import type { TasteCover } from '../api/getTasteTestCovers';
+
 const KIND_LABEL = {
   book: '책으로 답하기',
   text: '나라면?',
@@ -20,6 +22,8 @@ const KIND_LABEL = {
 } as const;
 
 type TasteTestQuizProps = {
+  /** 책 문항 표지(ISBN → 주소). 없는 책은 색 카드 */
+  covers: Record<string, TasteCover>;
   /** 들어온 문(?from=, sanitizeEntry 를 거친 값) — GA location */
   entry: string;
 };
@@ -28,10 +32,10 @@ type TasteTestQuizProps = {
  * 독서 성향 테스트 12문항 — 한 화면에 한 문항, 고르면 바로 다음으로.
  *
  * - 답은 이 컴포넌트 state 에만 있다(DB·저장소 없음). 다 풀면 결과 주소(?a=)로 넘긴다
- * - 책 문항에서 고른 책은 아래 "작은 책장"에 색 막대로 꽂혀 진행감을 준다
+ * - 책 문항은 실제 표지(홈 3권 고르기와 같은 표지), 고른 책은 아래 "작은 책장"에 색 막대로 꽂혀 진행감을 준다
  * - "이전 질문"은 답을 지우지 않고 그 문항으로만 돌아간다 — 다시 고르면 덮어쓴다
  */
-export const TasteTestQuiz = ({ entry }: TasteTestQuizProps) => {
+export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
@@ -96,27 +100,58 @@ export const TasteTestQuiz = ({ entry }: TasteTestQuizProps) => {
       </h2>
 
       {question.kind === 'book' ? (
-        <div className='mt-5 grid grid-cols-2 gap-3'>
-          {question.options.map((o, i) => (
-            <button
-              key={o.title}
-              type='button'
-              onClick={() => pick(i)}
-              aria-pressed={answers[step] === i}
-              className={cn(
-                'flex h-32 flex-col sm:h-40 justify-between rounded-lg p-3 text-left text-white shadow-[inset_6px_0_0_rgba(0,0,0,0.12)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-                answers[step] === i && 'ring-4 ring-primary/40'
-              )}
-              style={{ backgroundColor: o.color }}
-            >
-              <span className='break-keep text-[0.95rem] font-bold leading-snug'>
+        <div className='mt-5 grid grid-cols-4 gap-2.5 sm:gap-4'>
+          {question.options.map((o, i) => {
+            const on = answers[step] === i;
+            const cover = covers[o.isbn];
+            // 표지를 못 불러오면 계열 색 카드에 제목을 쓴다
+            const colorCard = (
+              <span
+                className='flex aspect-2/3 w-full items-start rounded-md p-1.5 text-left text-[11px] leading-snug font-bold break-keep text-white sm:p-2.5 sm:text-sm'
+                style={{ backgroundColor: o.color }}
+              >
                 {o.title}
               </span>
-              {o.author && (
-                <span className='text-xs text-white/80'>{o.author}</span>
-              )}
-            </button>
-          ))}
+            );
+            return (
+              <button
+                key={o.isbn}
+                type='button'
+                onClick={() => pick(i)}
+                aria-pressed={on}
+                className='group flex flex-col items-stretch text-left focus-visible:outline-none'
+              >
+                <span
+                  className={cn(
+                    'block rounded-md transition motion-reduce:transition-none group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-primary',
+                    on
+                      ? '-translate-y-1 shadow-lg ring-3 ring-primary'
+                      : 'shadow-md ring-1 ring-text-strong/10 group-hover:-translate-y-1'
+                  )}
+                >
+                  {cover?.src ? (
+                    <CoverImage
+                      src={cover.src}
+                      fallbackSrc={cover.fallbackSrc}
+                      alt=''
+                      width={120}
+                      height={180}
+                      fallback={colorCard}
+                      className='aspect-2/3 h-auto w-full rounded-md object-cover'
+                    />
+                  ) : (
+                    colorCard
+                  )}
+                </span>
+                <span className='mt-2 line-clamp-2 text-xs leading-snug font-semibold break-keep text-text-strong sm:text-sm'>
+                  {o.title}
+                </span>
+                <span className='mt-0.5 truncate text-[11px] text-text-subtle sm:text-xs'>
+                  {o.author}
+                </span>
+              </button>
+            );
+          })}
         </div>
       ) : (
         <div className='mt-5 grid gap-2.5'>
