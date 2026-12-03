@@ -9,15 +9,15 @@ import type { PersonalitySlug } from '@/entities/taste-analysis/model/personalit
  * - 동점이면 덜 나오는 타입이 이긴다(score.ts) → 2.5번 타입이 결과를 독차지하지 않는다
  * 예전 시안은 '인물'이 4.5번, '작가'·'분야'가 1번이라 결과가 몇 타입에 몰렸다.
  *
- * 책 보기는 실제 표지로 그린다(HJ 12/3 "실제 책 표지로"). 책은 홈 3권 고르기 24권(config/picks.ts) 안에서만
- * 고른다 — 운영 global_books 에 있고 표지 가장자리까지 걸러 둔 책이라 표지가 빠지지 않는다.
- * 표지를 못 불러오면(조회 실패) 색 카드로 대신한다.
+ * 책 보기는 실제 표지로 그린다(HJ 12/3 "실제 책 표지로", "대중적이고 유명한 책으로 — 책은 등록할게").
+ * 표지는 운영 global_books 에서 제목으로 찾는다(getTasteTestCovers). 아직 아무도 담지 않은 책은
+ * 표지가 없어 색 카드로 그리고, HJ 가 한 번 담으면 다음 캐시 갱신(1시간) 때부터 표지가 나온다.
  */
 
 export type BookOption = {
-  /** global_books 조회 키 — 표지·저장 정보를 여기서 가져온다(홈 3권 고르기 24권 중에서 골랐다) */
-  isbn: string;
+  /** 표지 찾기 키 — global_books 에서 제목(띄어쓰기 무시)으로 찾는다. 판본마다 ISBN 이 달라 제목으로 잡는다 */
   title: string;
+  /** 표지 찾기 보조 — 저자 이름에 이 글이 들어간 줄만(같은 제목 다른 책 거르기) */
   author: string;
   /** 표지를 못 불러왔을 때 그리는 색 카드 바탕 — 성향 계열 색에서만 고른다 */
   color: string;
@@ -45,30 +45,26 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
     q: '새벽 2시, 손에 들려 있을 책은?',
     options: [
       {
-        isbn: '8956608555',
-        title: '구의 증명',
-        author: '최진영',
+        title: '나미야 잡화점의 기적',
+        author: '히가시노 게이고',
         color: '#1e69cb',
         types: ['next-page'],
       },
       {
-        isbn: 'K942935205',
-        title: '시대예보: 핵개인의 시대',
-        author: '송길영',
+        title: '사피엔스',
+        author: '유발 하라리',
         color: '#0455bf',
         types: ['how-world'],
       },
       {
-        isbn: '9788936812621',
-        title: '죽음의 수용소에서',
-        author: '빅터 프랭클',
+        title: '죽고 싶지만 떡볶이는 먹고 싶어',
+        author: '백세희',
         color: '#7a5cf0',
         types: ['mind-map'],
       },
       {
-        isbn: 'K342935366',
-        title: '퓨처 셀프',
-        author: '벤저민 하디',
+        title: '아주 작은 습관의 힘',
+        author: '제임스 클리어',
         color: '#2d78db',
         types: ['new-frame'],
       },
@@ -92,30 +88,26 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
     q: '여행 가방에 딱 한 권만 넣는다면?',
     options: [
       {
-        isbn: '8954682154',
-        title: '작별하지 않는다',
-        author: '한강',
+        title: '파친코',
+        author: '이민진',
         color: '#74b0ff',
         types: ['history'],
       },
       {
-        isbn: '8931005148',
-        title: '이방인',
-        author: '알베르 카뮈',
+        title: '언어의 온도',
+        author: '이기주',
         color: '#5b6b8c',
         types: ['style'],
       },
       {
-        isbn: '9791160946918',
-        title: '어린이라는 세계',
-        author: '김소영',
+        title: '보통의 존재',
+        author: '이석원',
         color: '#7a5cf0',
         types: ['others-day'],
       },
       {
-        isbn: '9788936439651',
-        title: '대온실 수리 보고서',
-        author: '김금희',
+        title: '달러구트 꿈 백화점',
+        author: '이미예',
         color: '#14b8a6',
         types: ['kindness'],
       },
@@ -136,30 +128,26 @@ export const TASTE_QUESTIONS: readonly TasteQuestion[] = [
     q: '선물로 받으면 제일 기쁜 책은?',
     options: [
       {
-        isbn: '9788998441012',
-        title: '모순',
-        author: '양귀자',
+        title: '아몬드',
+        author: '손원평',
         color: '#1e69cb',
         types: ['character'],
       },
       {
-        isbn: '9788932022888',
-        title: '피로사회',
-        author: '한병철',
+        title: '코스모스',
+        author: '칼 세이건',
         color: '#0455bf',
         types: ['how-world'],
       },
       {
-        isbn: 'K322038064',
-        title: '단 한 번의 삶',
-        author: '김영하',
+        title: '어린 왕자',
+        author: '생텍쥐페리',
         color: '#5b6b8c',
         types: ['underline'],
       },
       {
-        isbn: 'K752934734',
-        title: '일의 감각',
-        author: '조수용',
+        title: '세이노의 가르침',
+        author: '세이노',
         color: '#2d78db',
         types: ['work-skills'],
       },
@@ -262,9 +250,9 @@ export const TASTE_TAGS: Record<TagKey, { label: string; desc: string }> = {
   },
 };
 
-/** 책 문항에 나오는 책 ISBN 전부 — 표지 조회용 */
-export const TASTE_BOOK_ISBNS: readonly string[] = TASTE_QUESTIONS.flatMap(
-  (q) => (q.kind === 'book' ? q.options.map((o) => o.isbn) : [])
+/** 책 문항에 나오는 책 전부 — 표지 조회용 */
+export const TASTE_BOOKS: readonly BookOption[] = TASTE_QUESTIONS.flatMap(
+  (q) => (q.kind === 'book' ? q.options : [])
 );
 
 export const isTagKey = (value: string): value is TagKey =>

@@ -65,9 +65,9 @@ describe('scoreTasteTest', () => {
     const r = scoreTasteTest(TASTE_QUESTIONS.map(() => 1));
     expect(r?.tags).toEqual(['generous', 'light', 'new']);
     expect(r?.books.map((b) => b.title)).toEqual([
-      '시대예보: 핵개인의 시대',
-      '이방인',
-      '피로사회',
+      '사피엔스',
+      '언어의 온도',
+      '코스모스',
     ]);
   });
 

@@ -50,6 +50,7 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
   return (
     <StandaloneShell
       title='독서 성향 테스트'
+      titleHref='/taste-test'
       loginHref='/login?next=/taste-test'
       bodyClassName='bg-accent'
     >
@@ -63,6 +64,15 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
             <p className='mt-2 break-keep text-[0.95rem] text-text-body'>
               끌리는 책과 읽는 습관을 고르면 16가지 독서 성향 중 하나가 나와요.
             </p>
+            <ul className='mt-3 flex flex-wrap gap-1.5 text-xs font-semibold text-text-body'>
+              {['로그인 없이', '정답 없음', '16가지 성향 + 꼬리표 3개'].map(
+                (chip) => (
+                  <li key={chip} className='rounded-full bg-card px-2.5 py-1'>
+                    {chip}
+                  </li>
+                )
+              )}
+            </ul>
           </div>
           <Image
             src={PERSONALITY_TEASER_IMAGE}

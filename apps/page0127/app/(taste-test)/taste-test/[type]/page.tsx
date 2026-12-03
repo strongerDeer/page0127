@@ -58,6 +58,7 @@ const TasteTestResultPage = async ({ params }: Props) => {
   return (
     <StandaloneShell
       title='독서 성향 테스트'
+      titleHref='/taste-test'
       loginHref={`/login?next=/taste-test/${result.slug}`}
       bodyClassName='bg-accent'
     >

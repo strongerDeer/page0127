@@ -48,7 +48,7 @@ export const ResultTagNotes = ({
   covers,
 }: {
   slug: string;
-  /** 고른 책 표지(ISBN → 주소). 없는 책은 제목 카드 */
+  /** 고른 책 표지(책 제목 → 주소). 없는 책은 제목 카드 */
   covers: Record<string, TasteCover>;
 }) => {
   const personal = usePersonal(slug);
@@ -73,14 +73,14 @@ export const ResultTagNotes = ({
           <ChapterTitle>내가 고른 책 {personal.books.length}권</ChapterTitle>
           <ul className='mt-3 flex flex-wrap gap-3 sm:gap-4'>
             {personal.books.map((b) => {
-              const cover = covers[b.isbn];
+              const cover = covers[b.title];
               const plain = (
                 <span className='flex aspect-2/3 w-full items-start rounded-md bg-sunken p-2 text-xs font-semibold break-keep text-text-body'>
                   {b.title}
                 </span>
               );
               return (
-                <li key={b.isbn} className='w-[72px] sm:w-24'>
+                <li key={b.title} className='w-[72px] sm:w-24'>
                   <span className='block rounded-md shadow-md ring-1 ring-text-strong/10'>
                     {cover?.src ? (
                       <CoverImage

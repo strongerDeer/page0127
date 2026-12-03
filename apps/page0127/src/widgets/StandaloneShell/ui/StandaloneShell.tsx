@@ -21,6 +21,11 @@ import { TocMenu } from '@/widgets/Gnb';
 type StandaloneShellProps = {
   /** 머리글 "page0127. | ○○" 의 오른쪽 이름 */
   title: string;
+  /**
+   * 오른쪽 이름을 누르면 갈 곳(예: 성향 테스트 결과에서 '독서 성향 테스트' → 테스트 첫 화면).
+   * 없으면 지금처럼 로고와 한 덩어리로 홈에 간다.
+   */
+  titleHref?: string;
   /** 비로그인일 때 로그인 버튼이 갈 곳(로그인 뒤 이 페이지로 돌아오게 next 를 붙여서) */
   loginHref: string;
   /** 비로그인 로그인 버튼을 파란 버튼으로 강조할지(필사는 진행도 저장 때문에 강조) */
@@ -32,6 +37,7 @@ type StandaloneShellProps = {
 
 export const StandaloneShell = async ({
   title,
+  titleHref,
   loginHref,
   emphasizeLogin = false,
   bodyClassName,
@@ -48,15 +54,32 @@ export const StandaloneShell = async ({
           sticky top-0: 아이폰 Safari(iOS 26)는 상태바 뒤 색을 맨 위에 붙은 머리글에서 가져온다.
           relative 일 땐 회색 페이지 바탕을 집어 와 머리글 위가 번져 보였다(2026-11-30 HJ A안, Gnb 와 같게) */}
       <header className='sticky top-0 z-30 flex h-[59px] shrink-0 items-center justify-between gap-3 border-b border-line-soft bg-card px-4 sm:px-6'>
-        <Link
-          href='/'
-          className='flex min-w-0 items-center gap-2.5 text-text-strong'
-          aria-label='page0127. 홈으로'
-        >
-          <span className='text-lg font-bold text-primary'>page0127.</span>
-          <span aria-hidden className='h-4 w-px bg-line-soft' />
-          <span className='truncate text-base font-bold'>{title}</span>
-        </Link>
+        {titleHref ? (
+          // 로고는 홈, 이름은 이 서비스 첫 화면 — 두 링크로 나눈다
+          <div className='flex min-w-0 items-center gap-2.5 text-text-strong'>
+            <Link
+              href='/'
+              className='text-lg font-bold text-primary'
+              aria-label='page0127. 홈으로'
+            >
+              page0127.
+            </Link>
+            <span aria-hidden className='h-4 w-px bg-line-soft' />
+            <Link href={titleHref} className='truncate text-base font-bold'>
+              {title}
+            </Link>
+          </div>
+        ) : (
+          <Link
+            href='/'
+            className='flex min-w-0 items-center gap-2.5 text-text-strong'
+            aria-label='page0127. 홈으로'
+          >
+            <span className='text-lg font-bold text-primary'>page0127.</span>
+            <span aria-hidden className='h-4 w-px bg-line-soft' />
+            <span className='truncate text-base font-bold'>{title}</span>
+          </Link>
+        )}
         <div className='flex shrink-0 items-center gap-1'>
           <Link
             href={shellUser ? libraryHref : loginHref}

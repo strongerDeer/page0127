@@ -41,7 +41,7 @@ export type TasteScore = {
   slug: PersonalitySlug;
   tags: TagKey[];
   /** 책 문항에서 고른 책 */
-  books: { isbn: string; title: string }[];
+  books: { title: string; author: string }[];
 };
 
 /**
@@ -69,7 +69,7 @@ export const scoreTasteTest = (
     }
     if (q.kind === 'book') {
       const option = q.options[pick];
-      if (option) books.push({ isbn: option.isbn, title: option.title });
+      if (option) books.push({ title: option.title, author: option.author });
     }
     const types = typesOf(q, pick);
     types.forEach((t) => score.set(t, (score.get(t) ?? 0) + 1 / types.length));

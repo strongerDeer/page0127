@@ -22,7 +22,7 @@ const KIND_LABEL = {
 } as const;
 
 type TasteTestQuizProps = {
-  /** 책 문항 표지(ISBN → 주소). 없는 책은 색 카드 */
+  /** 책 문항 표지(책 제목 → 주소). 없는 책은 색 카드 */
   covers: Record<string, TasteCover>;
   /** 들어온 문(?from=, sanitizeEntry 를 거친 값) — GA location */
   entry: string;
@@ -99,11 +99,17 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
         {question.q}
       </h2>
 
+      {question.kind === 'book' && (
+        <p className='mt-1.5 text-sm break-keep text-text-subtle'>
+          읽지 않은 책이어도 괜찮아요. 제목만 보고 끌리는 걸 골라 주세요.
+        </p>
+      )}
+
       {question.kind === 'book' ? (
         <div className='mt-5 grid grid-cols-4 gap-2.5 sm:gap-4'>
           {question.options.map((o, i) => {
             const on = answers[step] === i;
-            const cover = covers[o.isbn];
+            const cover = covers[o.title];
             // 표지를 못 불러오면 계열 색 카드에 제목을 쓴다
             const colorCard = (
               <span
@@ -115,7 +121,7 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
             );
             return (
               <button
-                key={o.isbn}
+                key={o.title}
                 type='button'
                 onClick={() => pick(i)}
                 aria-pressed={on}
