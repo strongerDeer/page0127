@@ -1,9 +1,9 @@
 import Link from 'next/link';
 
-import { Card, CardContent, PageContainer } from '@repo/ui';
+import { Card, CardContent } from '@repo/ui';
 import { BookCopy } from 'lucide-react';
 
-import { CtaLink } from '@/shared/lib/analytics/CtaLink';
+import { OAuthLoginButtons } from '@/features/auth/ui/OAuthLoginButtons';
 
 type CompatibilityGuestProps = {
   /** 케미를 볼 상대(이 서재의 주인) 이름 */
@@ -19,7 +19,11 @@ type CompatibilityGuestProps = {
  * (= 홈 문구·홈 그림)** 가 나갔다. 이 화면을 두면 페이지가 200 으로 서서 미리보기가
  * "OO님과 나의 독서 케미" + 그 사람 책장 그림이 되고, 사람에게도 왜 로그인하는지 먼저 말해 준다.
  *
- * 서버 컴포넌트 — 클라이언트 경계는 GA 를 세는 CtaLink 하나다.
+ * 2026-12-03 (HJ A안): "로그인하고 케미 보기" → /login 한 번 더 거치던 것을 없애고
+ * 구글·카카오 버튼을 이 화면에 바로 둔다. 로그인 뒤에는 next 로 이 주소에 돌아온다.
+ * 카드는 화면 세로 가운데에 둔다(위에 붙고 아래가 휑하던 것).
+ *
+ * 서버 컴포넌트 — 클라이언트 경계는 OAuthLoginButtons 하나다(앱 안 브라우저 판정·GA 포함).
  */
 export const CompatibilityGuest = ({
   targetName,
@@ -28,33 +32,48 @@ export const CompatibilityGuest = ({
   const path = `/${username}/compatibility`;
 
   return (
-    <PageContainer>
-      <Card className='mx-auto max-w-xl'>
-        <CardContent className='py-12 text-center'>
-          <BookCopy className='mx-auto mb-4 h-9 w-9 text-text-subtle' />
-          <h1 className='mb-2 heading-2'>{targetName}님과 나의 독서 케미</h1>
-          <p className='mb-8 text-sm break-keep text-text-body'>
+    // GNB(64px) 를 뺀 높이에서 세로·가로 가운데. PageContainer 의 min-h-screen 을 쓰면
+    // GNB 만큼 아래로 밀려 가운데가 아니게 된다.
+    <div className='page-width flex min-h-[calc(100dvh-4rem)] items-center justify-center py-10'>
+      <Card className='w-full max-w-md shadow-none'>
+        <CardContent className='py-10 text-center'>
+          <BookCopy
+            aria-hidden
+            className='mx-auto mb-4 h-9 w-9 text-text-subtle'
+          />
+          <h1 className='mb-2 heading-2 break-keep'>
+            {targetName}님과 나의 독서 케미
+          </h1>
+          <p className='mb-8 text-sm text-balance break-keep text-text-body'>
             두 사람의 책장을 나란히 놓고, 겹치는 관심사와 서로 다른 결을 찾아
-            드려요. 내 책장과 비교하려면 로그인이 필요해요.
+            드려요. 로그인하면 바로 케미를 볼 수 있어요.
           </p>
 
-          <div className='flex flex-col items-center gap-3'>
-            <CtaLink
-              location='compatibility_guest_login'
-              href={`/login?redirect=${encodeURIComponent(path)}`}
-              className='inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90'
-            >
-              로그인하고 케미 보기
-            </CtaLink>
-            <Link
-              href={`/${username}`}
-              className='text-sm text-text-subtle underline-offset-4 hover:underline'
-            >
-              {targetName}님 책장 먼저 구경하기
+          <OAuthLoginButtons
+            next={path}
+            ctaLocation='compatibility_guest_login'
+          />
+
+          <p className='mt-4 text-xs text-balance break-keep text-text-subtle'>
+            로그인하면{' '}
+            <Link href='/terms' className='underline'>
+              서비스 약관
+            </Link>{' '}
+            및{' '}
+            <Link href='/privacy' className='underline'>
+              개인정보 처리방침
             </Link>
-          </div>
+            에 동의하는 것으로 간주됩니다.
+          </p>
+
+          <Link
+            href={`/${username}`}
+            className='mt-6 inline-block text-sm text-text-subtle underline-offset-4 hover:underline'
+          >
+            {targetName}님 책장 먼저 구경하기
+          </Link>
         </CardContent>
       </Card>
-    </PageContainer>
+    </div>
   );
 };

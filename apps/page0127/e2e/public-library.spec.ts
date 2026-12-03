@@ -31,18 +31,10 @@ test('비로그인 케미 안내는 조건을 채운 서재에서만 보이고 �
     await expect(
       page.getByRole('heading', { name: /나의 독서 케미/ })
     ).toBeVisible();
-    const login = page.getByRole('link', { name: '로그인하고 케미 보기' });
-    await expect(login).toHaveAttribute(
-      'href',
-      `/login?redirect=${encodeURIComponent(`${path}/compatibility`)}`
-    );
-    await login.click();
-    await expect(page).toHaveURL(
-      new RegExp(
-        `/login\\?redirect=${encodeURIComponent(`${path}/compatibility`)}`
-      )
-    );
-    // 안내 화면 → 로그인 두 번 이동했으니 서재로 바로 돌아간다
+    // 로그인 화면을 한 번 더 거치지 않고, 안내 화면에서 바로 소셜 로그인(2026-12-03)
+    await expect(page.getByRole('button', { name: /구글/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /카카오/ })).toBeVisible();
+    // 서재로 돌아가 페이지 끝 배너를 확인한다
     await page.goto(path!);
   }
 
