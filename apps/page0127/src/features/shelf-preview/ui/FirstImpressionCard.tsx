@@ -99,7 +99,8 @@ export const FirstImpressionCard = ({
                 {copy.topics.map((topic) => (
                   <span
                     key={topic}
-                    className='rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary'
+                    // 회색 칸 위에 옅은 파랑을 겹치면 대비가 4.5:1 아래로 떨어진다 → 흰 바탕 칩
+                    className='rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-primary'
                   >
                     #{topic}
                   </span>
