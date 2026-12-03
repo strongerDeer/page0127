@@ -74,39 +74,62 @@ export const LibraryFeatureBanner = ({
  */
 const EmptyShelfArt = () => (
   <svg viewBox='0 0 160 130'>
+    {/* 높이 차이는 작게 — 크게 다르면 막대그래프처럼 읽혔다. 책등 띠 두 줄로 '책'임을 알린다 */}
     {[
       { x: 26, h: 84 },
-      { x: 66, h: 74 },
-      { x: 106, h: 92 },
-    ].map(({ x, h }) => (
-      <g key={x}>
-        <rect
-          x={x}
-          y={110 - h}
-          width='30'
-          height={h}
-          rx='4'
-          fill='#fff'
-          fillOpacity='.7'
-          stroke='#1e69cb'
-          strokeOpacity='.55'
-          strokeWidth='2'
-          strokeDasharray='5 4'
-        />
-        <text
-          x={x + 15}
-          y={110 - h / 2 + 7}
-          textAnchor='middle'
-          fontSize='20'
-          fontWeight='800'
-          fill='#1e69cb'
-        >
-          ?
-        </text>
-      </g>
-    ))}
+      { x: 64, h: 78 },
+      { x: 102, h: 88 },
+    ].map(({ x, h }) => {
+      const top = 110 - h;
+      return (
+        <g key={x}>
+          <rect
+            x={x}
+            y={top}
+            width='30'
+            height={h}
+            rx='4'
+            fill='#fff'
+            fillOpacity='.75'
+            stroke='#1e69cb'
+            strokeOpacity='.5'
+            strokeWidth='2'
+            strokeDasharray='5 4'
+          />
+          {/* 책등 띠 */}
+          <rect
+            x={x + 6}
+            y={top + 12}
+            width='18'
+            height='3'
+            rx='1.5'
+            fill='#1e69cb'
+            fillOpacity='.35'
+          />
+          <rect
+            x={x + 6}
+            y={top + 19}
+            width='18'
+            height='3'
+            rx='1.5'
+            fill='#1e69cb'
+            fillOpacity='.35'
+          />
+          <text
+            x={x + 15}
+            y={top + h / 2 + 16}
+            textAnchor='middle'
+            fontSize='18'
+            fontWeight='800'
+            fill='#1e69cb'
+          >
+            ?
+          </text>
+        </g>
+      );
+    })}
     {/* 선반 */}
-    <rect x='10' y='110' width='140' height='8' rx='2' fill='#c9d8f0' />
+    <rect x='12' y='110' width='136' height='8' rx='2' fill='#c9d8f0' />
   </svg>
 );
 

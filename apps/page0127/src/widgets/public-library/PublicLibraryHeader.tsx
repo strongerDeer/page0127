@@ -267,7 +267,7 @@ export const PublicLibraryHeader = ({
       kind='me'
       // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
       title='나는 어떤 사람일까?'
-      description='기억나는 책 3권을 꽂으면 첫인상이 나와요 · 1분'
+      description='책 3권을 꽂으면 첫인상이 나와요'
       actions={
         <Button asChild>
           <IntentPrefetchLink
