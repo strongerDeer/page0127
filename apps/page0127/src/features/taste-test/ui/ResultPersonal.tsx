@@ -71,7 +71,7 @@ export const ResultTagNotes = ({
       {personal.books.length > 0 && (
         <section className='mt-8'>
           <ChapterTitle>내가 고른 책 {personal.books.length}권</ChapterTitle>
-          <ul className='mt-3 grid grid-cols-3 gap-3 sm:gap-4'>
+          <ul className='mt-3 flex flex-wrap gap-3 sm:gap-4'>
             {personal.books.map((b) => {
               const cover = covers[b.isbn];
               const plain = (
@@ -80,7 +80,7 @@ export const ResultTagNotes = ({
                 </span>
               );
               return (
-                <li key={b.isbn}>
+                <li key={b.isbn} className='w-[72px] sm:w-24'>
                   <span className='block rounded-md shadow-md ring-1 ring-text-strong/10'>
                     {cover?.src ? (
                       <CoverImage
