@@ -56,6 +56,7 @@ export const GlobalBookCommentSection = ({
         refetchInitialOnMount
         placeholder='이 책에 대해 남기기…'
         emptyText='아직 이 책에 남긴 말이 없어요.'
+        guestPrompt='이 책, 같이 이야기해 볼까요?'
       />
     </section>
   );

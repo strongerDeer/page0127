@@ -38,6 +38,8 @@ type CommentThreadProps = {
    * 목록은 켠다 — 그 사이 달린 댓글을 놓치지 않게.
    */
   refetchInitialOnMount?: boolean;
+  /** 비회원 로그인 안내를 한 줄(문장 + 작은 버튼)로 — CommentComposer 참고 */
+  guestPrompt?: string;
 };
 
 /**
@@ -58,6 +60,7 @@ export const CommentThread = ({
   emptyText = '아직 남긴 말이 없어요.',
   autoFocus = false,
   refetchInitialOnMount = false,
+  guestPrompt,
 }: CommentThreadProps) => {
   const { currentUser, isLoading: isUserLoading } = useCurrentUserContext();
   const [showAll, setShowAll] = useState(false);
@@ -146,6 +149,7 @@ export const CommentThread = ({
         onCancelReply={() => setReplyTo(null)}
         placeholder={list.length === 0 ? '첫 댓글을 남겨 보세요' : placeholder}
         inputRef={inputRef}
+        guestPrompt={guestPrompt}
       />
     </div>
   );

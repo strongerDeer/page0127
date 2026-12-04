@@ -434,9 +434,10 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
             initialComments={commentResult?.comments}
           />
 
-          {/* 비로그인 방문자 — 여기서 서비스를 처음 만난다 (브라우저에서 판단).
-              위에 미리보기 카드가 있으면 같은 말을 두 번 하지 않게 뺀다 */}
-          {!showRecordPreview && <BookInfoGuestCta />}
+          {/* 비로그인 방문자 큰 안내 상자 — 한 줄평 칸("나도 한 줄 남기기")이나 미리보기 카드
+              ("이 책 꽂고 시작하기")가 같은 일을 하므로, 둘 다 못 그린 경우(한 줄평 조회 실패)에만.
+              가입 버튼이 세 개씩 겹쳐 산만했다(HJ B안 2026-12-04) */}
+          {reviews === null && <BookInfoGuestCta />}
         </div>
       </div>
     </PageContainer>
