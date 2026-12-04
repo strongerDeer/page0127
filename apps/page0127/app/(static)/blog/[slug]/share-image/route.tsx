@@ -144,18 +144,21 @@ const StatStage = ({ stat }: { stat: StoryLeadStat }) => (
 const TYPING_SOURCE_SIZE = 420;
 const TYPING_WINDOW_SIZE = 374;
 const TYPING_MATTE = (TYPING_SOURCE_SIZE - TYPING_WINDOW_SIZE) / 2;
-const TYPING_WINDOW_OVERHANG = 18;
+const TYPING_WINDOW_TOP = 174;
 
 const TypingStoryStage = ({ image }: { image: LoadedImage }) => (
   <StageCard cta='필사 이야기 읽기'>
-    <StageSlogan lines={['어린 왕자 온라인 필사']} top={52} />
+    <StageSlogan
+      lines={['『어린 왕자』', '온라인 필사를 만든 이유']}
+      top={32}
+    />
     <StageCrop>
       <div
         style={{
           display: 'flex',
           position: 'absolute',
           left: STAGE_CENTER - TYPING_WINDOW_SIZE / 2,
-          top: STAGE_HEIGHT - TYPING_WINDOW_SIZE + TYPING_WINDOW_OVERHANG,
+          top: TYPING_WINDOW_TOP,
           width: TYPING_WINDOW_SIZE,
           height: TYPING_WINDOW_SIZE,
           borderRadius: 9,

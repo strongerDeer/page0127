@@ -1,5 +1,10 @@
 import { renderOg } from '@/shared/lib/og/render';
-import { BrandStage, CoverRow, StageCard } from '@/shared/lib/og/StageCard';
+import {
+  BrandStage,
+  CoverRow,
+  StageCard,
+  StageSlogan,
+} from '@/shared/lib/og/StageCard';
 import { OG_SIZE } from '@/shared/lib/og/theme';
 
 import { COVER_LIMIT } from '@/entities/book/api/getPublicShelfSummary';
@@ -26,16 +31,18 @@ export const size = OG_SIZE;
 export const contentType = 'image/png';
 
 const CTA = '기록된 책 둘러보기';
+const SLOGAN = ['사람들이 읽은 책이', '한곳에 모였어요'] as const;
 
 const Image = async () => {
   const covers = await getRecentGlobalCovers(COVER_LIMIT);
 
   if (covers.length === 0) {
-    return renderOg(<BrandStage cta={CTA} />);
+    return renderOg(<BrandStage cta={CTA} slogan={SLOGAN} />);
   }
 
   return renderOg(
     <StageCard cta={CTA}>
+      <StageSlogan lines={SLOGAN} />
       <CoverRow covers={covers} />
     </StageCard>
   );
