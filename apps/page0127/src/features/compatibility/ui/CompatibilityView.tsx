@@ -28,7 +28,6 @@ import {
   Check,
   Gift,
   Heart,
-  Inbox,
   Loader2,
   MessageCircle,
   Sprout,
@@ -364,19 +363,17 @@ const CompatibilityResult = ({
         </CardContent>
       </Card>
 
-      {/* 2. 서로에게 건네는 책 — 둘에게만 있는 결과라 점수 바로 아래로 올렸다(예전엔 맨 아래) */}
+      {/* 2. 서로에게 건네는 책 — 각자의 책장에서 한 권씩(12/4 HJ). 둘에게만 있는 결과라 점수 바로 아래 */}
       <RecommendationList
-        icon={<Inbox className='h-4.5 w-4.5 text-text-subtle' />}
-        title={`${targetName}님의 책장에서 골라온 책`}
-        description='상대방이 읽은 책 중, 지금 이어 읽기 좋은 책들이에요.'
-        recommendations={recommendationsForMe}
-        label={label}
-      />
-      <RecommendationList
-        icon={<Gift className='h-4.5 w-4.5 text-text-subtle' />}
-        title={`내 책장에서 ${targetName}님에게 건네는 책`}
-        description='내가 읽은 책 중, 상대방이 좋아할 만한 책들이에요.'
-        recommendations={recommendationsForTarget}
+        title='서로에게 건네는 책'
+        description='각자의 책장에서 상대에게 한 권씩 골랐어요.'
+        items={[
+          {
+            from: `${targetName}님의 책장에서`,
+            rec: recommendationsForMe[0],
+          },
+          { from: '내 책장에서', rec: recommendationsForTarget[0] },
+        ]}
         label={label}
       />
 
@@ -485,38 +482,40 @@ const CompatibilityResult = ({
   );
 };
 
-// ─── 추천 도서 목록 ───
+// ─── 서로에게 건네는 책 ───
 
 type RecommendationListProps = {
-  icon: React.ReactNode;
   title: string;
   description: string;
-  recommendations: MutualRecommendation[];
+  /** 방향마다 한 권 — 추천이 없는 방향(rec 없음)은 건너뛴다 */
+  items: { from: string; rec: MutualRecommendation | undefined }[];
   /** 추천 이유에도 user1/user2 라벨이 섞여 있어 같은 치환을 거친다 */
   label: (text: string) => string;
 };
 
 const RecommendationList = ({
-  icon,
   title,
   description,
-  recommendations,
+  items,
   label,
 }: RecommendationListProps) => {
-  if (recommendations.length === 0) return null;
+  const shown = items.filter(
+    (item): item is { from: string; rec: MutualRecommendation } => !!item.rec
+  );
+  if (shown.length === 0) return null;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className='flex items-center gap-2 text-base'>
-          {icon}
+          <Gift className='h-4.5 w-4.5 text-text-subtle' />
           {title}
         </CardTitle>
         <p className='text-sm text-text-subtle'>{description}</p>
       </CardHeader>
       <CardContent>
         <div className='space-y-4'>
-          {recommendations.map((rec) => (
+          {shown.map(({ from, rec }) => (
             <div
               key={rec.id}
               className='flex gap-4 border-t border-line-soft pt-4 first:border-0 first:pt-0'
@@ -533,7 +532,10 @@ const RecommendationList = ({
                 />
               )}
               <div className='flex-1'>
-                <h4 className='font-medium text-text-strong'>{rec.title}</h4>
+                <p className='text-xs font-medium text-primary'>{from}</p>
+                <h4 className='mt-0.5 font-medium text-text-strong'>
+                  {rec.title}
+                </h4>
                 {rec.author && (
                   <p className='text-sm text-text-subtle'>{rec.author}</p>
                 )}

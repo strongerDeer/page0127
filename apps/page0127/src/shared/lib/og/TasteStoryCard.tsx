@@ -62,11 +62,8 @@ const LABEL_LINE = '#d3e2f8';
 /**
  * "이렇게 본 이유" 머리 — 가운데 글자 양옆으로 선(HJ 12/4 1안).
  * 선 끝을 근거 책 줄 폭(EVIDENCE_ROW_WIDTH)에 맞춰 아래 책 묶음의 시작으로 읽힌다.
- * 케미 스토리의 "서로에게 건네는 책"도 같은 머리를 쓴다(12/4 B안) — 글자만 바꿔 넘긴다.
  */
-export const EvidenceLabel = ({
-  label = '이렇게 본 이유',
-}: { label?: string } = {}) => (
+const EvidenceLabel = () => (
   <div
     style={{
       display: 'flex',
@@ -86,7 +83,7 @@ export const EvidenceLabel = ({
         color: OG_COLORS.brand,
       }}
     >
-      {label}
+      이렇게 본 이유
     </div>
     <div
       style={{ display: 'flex', flex: 1, height: 2, background: LABEL_LINE }}

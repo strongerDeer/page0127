@@ -127,7 +127,7 @@ export const GET = async (_request: Request, { params }: Context) => {
     );
     const nameOf = (id: string) => (id === user.id ? myName : targetName);
     const books: CompatibilityStoryBook[] = picked.map((rec, i) => ({
-      direction: `${nameOf(rec.from_user_id)} → ${nameOf(rec.to_user_id)}`,
+      fromName: nameOf(rec.from_user_id),
       // 부제(' - ' 뒤)는 뗀다 — 다른 스토리 이미지와 같은 규칙
       title: rec.title.split(' - ')[0],
       cover: covers[i],
