@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { cn, CoverImage } from '@repo/ui';
@@ -11,9 +12,14 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { scoreTasteTest, TASTE_QUESTIONS } from '@/entities/taste-test';
 
+import { saveTasteTestResultAction } from '../api/saveTasteTestResultAction';
 import { encodeAnswers } from '../lib/answerParam';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
+
+/** 문항 그림 — 순서대로 q01~q12 */
+const questionImage = (step: number) =>
+  `/images/taste-test/q${String(step + 1).padStart(2, '0')}.webp`;
 
 const KIND_LABEL = {
   book: '책으로 답하기',
@@ -31,7 +37,8 @@ type TasteTestQuizProps = {
 /**
  * 독서 성향 테스트 12문항 — 한 화면에 한 문항, 고르면 바로 다음으로.
  *
- * - 답은 이 컴포넌트 state 에만 있다(DB·저장소 없음). 다 풀면 결과 주소(?a=)로 넘긴다
+ * - 답은 이 컴포넌트 state 에 있다가, 다 풀면 결과 주소(?a=)로 넘긴다.
+ *   로그인 사용자면 넘기기 전에 기록 한 줄을 남긴다(HJ 12/3, saveTasteTestResultAction)
  * - 책 문항은 실제 표지 8권(성향마다 2권). 고른 책은 읽은 책이 아니라서 책장처럼 꽂아 보여 주지 않는다(HJ 12/3)
  * - "이전 질문"은 답을 지우지 않고 그 문항으로만 돌아간다 — 다시 고르면 덮어쓴다
  */
@@ -61,7 +68,11 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
     if (!score) return;
     setFinishing(true);
     trackEvent('taste_test_complete', { type: score.slug, location: entry });
-    router.push(`/taste-test/${score.slug}?a=${encodeAnswers(next)}`);
+    const param = encodeAnswers(next);
+    // 로그인 사용자면 기록 한 줄(비로그인은 액션이 조용히 건너뛴다). 저장이 실패해도 결과는 보여 준다
+    void saveTasteTestResultAction(param, entry)
+      .catch(() => undefined)
+      .finally(() => router.push(`/taste-test/${score.slug}?a=${param}`));
   };
 
   return (
@@ -80,7 +91,22 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
           />
         ))}
       </div>
-      <p className='mt-4 text-xs font-semibold text-primary'>
+      {/* 문항 그림(HJ 12/3, public/images/taste-test/q01~q12 256px WebP) — 다음 문항 그림은 미리 받아 둔다 */}
+      <Image
+        key={step}
+        src={questionImage(step)}
+        alt=''
+        aria-hidden
+        width={112}
+        height={112}
+        unoptimized
+        priority={step === 0}
+        className='mx-auto mt-4 size-20 object-contain sm:size-28'
+      />
+      {step < total - 1 && (
+        <link rel='prefetch' as='image' href={questionImage(step + 1)} />
+      )}
+      <p className='mt-3 text-xs font-semibold text-primary'>
         <span className='sr-only'>질문 </span>
         {step + 1} / {total} · {KIND_LABEL[question.kind]}
       </p>

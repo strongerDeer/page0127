@@ -42,6 +42,7 @@ import type { FollowSnapshot } from '@/entities/follow';
 import type { Profile, ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
+import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
 import type { ReactNode } from 'react';
 
@@ -59,6 +60,8 @@ type PublicLibraryContentProps = {
   newBooksSinceLastAnalysis: number | null;
   /** 취향 이력(최신순 ≤10) — 방문자에게도 채워진다 */
   analysisHistory: PublicTasteHistoryItem[];
+  /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
+  publicTasteTest: PublicTasteTestBadge | null;
   tasteAnalysisRemaining: number;
   badgeActivity?: BadgeActivity;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
@@ -101,6 +104,7 @@ export const PublicLibraryContent = ({
   analyzableBookCount,
   newBooksSinceLastAnalysis,
   analysisHistory,
+  publicTasteTest,
   tasteAnalysisRemaining,
   badgeActivity,
   followSnapshot = null,
@@ -267,6 +271,7 @@ export const PublicLibraryContent = ({
         analyzableBookCount={analyzableBookCount}
         newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
         analysisHistory={analysisHistory}
+        publicTasteTest={publicTasteTest}
         tasteAnalysisRemaining={tasteAnalysisRemaining}
         ratingNudge={ratingNudge}
         readerCard={readerCard}

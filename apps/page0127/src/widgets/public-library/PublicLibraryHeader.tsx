@@ -20,6 +20,7 @@ import {
   ArrowRight,
   BookOpen,
   ChevronRight,
+  ClipboardCheck,
   LibraryBig,
   Loader2,
   Pencil,
@@ -65,6 +66,7 @@ import { type ReaderCard, toIdentityLabel } from './model/readerCard';
 
 import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
+import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { RatingNudge } from '@/features/rating-nudge';
 
 import styles from './PublicLibraryHeader.module.css';
@@ -91,6 +93,8 @@ type PublicLibraryHeaderProps = {
   newBooksSinceLastAnalysis: number | null;
   /** 취향 분석 이력 (최신순 최대 10건) — 공개 칸만, 방문자에게도 채워진다 */
   analysisHistory: PublicTasteHistoryItem[];
+  /** 주인이 공개로 둔 성향 테스트 최근 결과 — 숫자 줄의 작은 칩, 없으면 null */
+  publicTasteTest: PublicTasteTestBadge | null;
   /** 이번 달 취향분석 남은 횟수 (0~3) — 방문자는 항상 0 */
   tasteAnalysisRemaining: number;
   /** 별점만 남기면 취향 분석이 열리는 책이 있을 때 — 소유자 전용, 없으면 null */
@@ -112,6 +116,7 @@ export const PublicLibraryHeader = ({
   analyzableBookCount,
   newBooksSinceLastAnalysis,
   analysisHistory,
+  publicTasteTest,
   tasteAnalysisRemaining,
   ratingNudge,
   readerCard,
@@ -279,7 +284,11 @@ export const PublicLibraryHeader = ({
         </>
       }
     />
-  ) : !currentUserId ? (
+  ) : !currentUserId || compatibilityBookCount < COMPATIBILITY_MIN_BOOKS ? (
+    /*
+      로그인 방문자도 케미를 못 하는 경우(책이 모자람)엔 같은 '나는?' 배너 — 예전엔 배너가 아예 없었다.
+      로그인 사용자는 다 풀면 기록이 남는다(HJ 12/3, taste_test_results).
+    */
     /*
       비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
       주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 독서 성향 테스트(/taste-test, 12문항)로 보낸다.
@@ -325,20 +334,36 @@ export const PublicLibraryHeader = ({
       }
       description='겹치는 책과 취향을 AI가 찾아 줘요'
       actions={
-        <Button asChild>
-          <IntentPrefetchLink
-            href={`/${username}/compatibility`}
-            onClick={() =>
-              trackEvent('cta_click', {
-                location: 'library_chemi',
-                label: '독서 케미',
-              })
-            }
-          >
-            케미 보기
-            <ArrowRight aria-hidden className='h-4 w-4' />
-          </IntentPrefetchLink>
-        </Button>
+        <>
+          <Button asChild>
+            <IntentPrefetchLink
+              href={`/${username}/compatibility`}
+              onClick={() =>
+                trackEvent('cta_click', {
+                  location: 'library_chemi',
+                  label: '독서 케미',
+                })
+              }
+            >
+              케미 보기
+              <ArrowRight aria-hidden className='h-4 w-4' />
+            </IntentPrefetchLink>
+          </Button>
+          {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조 */}
+          <Button asChild variant='outline' className='shadow-none'>
+            <IntentPrefetchLink
+              href={LIBRARY_TASTE_TEST_PATH}
+              onClick={() =>
+                trackEvent('cta_click', {
+                  location: 'library_taste',
+                  label: '성향 테스트',
+                })
+              }
+            >
+              성향 테스트
+            </IntentPrefetchLink>
+          </Button>
+        </>
       }
     />
   ) : null;
@@ -500,6 +525,23 @@ export const PublicLibraryHeader = ({
                   }
                   initialStats={followSnapshot?.stats}
                 />
+                {/* 주인이 공개로 둔 성향 테스트 최근 결과(HJ 12/3) — 책으로 본 성향(위 큰 이름)과 헷갈리지 않게
+                    작은 칩으로만, 누르면 그 타입 설명(/taste-test/{타입}) */}
+                {publicTasteTest && (
+                  <IntentPrefetchLink
+                    href={`/taste-test/${publicTasteTest.slug}`}
+                    className='inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-card px-2.5 py-1 text-xs text-text-body hover:border-primary'
+                  >
+                    <ClipboardCheck
+                      aria-hidden
+                      className='size-3.5 text-primary'
+                    />
+                    테스트 결과
+                    <span className='font-semibold text-text-strong'>
+                      {publicTasteTest.name}
+                    </span>
+                  </IntentPrefetchLink>
+                )}
               </div>
 
               <div className='mt-4 flex flex-wrap items-center gap-2'>

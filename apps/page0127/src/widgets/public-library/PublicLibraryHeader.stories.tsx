@@ -56,6 +56,7 @@ const meta = {
     analyzableBookCount: 12,
     newBooksSinceLastAnalysis: 1,
     analysisHistory: history,
+    publicTasteTest: { slug: 'how-world', name: '세상의 작동 원리를 묻는 사람' },
     tasteAnalysisRemaining: 3,
     ratingNudge: null,
     readerCard: {
@@ -86,6 +87,19 @@ export const Guest: Story = {
   args: {
     isOwnProfile: false,
     currentUserId: undefined,
+    analysisHistory: [],
+    analyzableBookCount: 0,
+    tasteAnalysisRemaining: 0,
+  },
+};
+
+/** 로그인한 방문자 — 케미 배너(주) + 성향 테스트(보조), 주인이 공개한 테스트 결과 칩 */
+export const MemberVisitor: Story = {
+  name: '로그인 방문자',
+  args: {
+    isOwnProfile: false,
+    currentUserId: 'u2',
+    compatibilityBookCount: 8,
     analysisHistory: [],
     analyzableBookCount: 0,
     tasteAnalysisRemaining: 0,

@@ -33,6 +33,7 @@ import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
+import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 import { CHEER_YEAR, isCheerSeason } from '@/entities/year-cheer';
 import { getYearCheer } from '@/entities/year-cheer/server';
 
@@ -283,6 +284,7 @@ const LibraryContent = async ({
     sentenceMonthCounts,
     readingGoals,
     yearCheer,
+    publicTasteTest,
   ] = await Promise.all([
     getBooks(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
@@ -305,6 +307,8 @@ const LibraryContent = async ({
     showCheerEntry
       ? getYearCheer(profile.id, CHEER_YEAR)
       : Promise.resolve(null),
+    // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
+    getPublicTasteTestResult(profile.id),
   ]);
   const todaySentence =
     sentenceDraws.find((sentence) => sentence.draw_date === today) ?? null;
@@ -386,6 +390,7 @@ const LibraryContent = async ({
       analyzableBookCount={analyzableBookCount}
       newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
       analysisHistory={tasteHistory}
+      publicTasteTest={publicTasteTest}
       tasteAnalysisRemaining={tasteAnalysisRemaining}
       badgeActivity={badgeActivity}
       followSnapshot={followSnapshot}
