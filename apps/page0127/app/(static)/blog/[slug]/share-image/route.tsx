@@ -1,16 +1,22 @@
-import { loadImage } from '@/shared/lib/og/loadImage';
+import { type LoadedImage, loadImage } from '@/shared/lib/og/loadImage';
 import { renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
   FeatureStage,
+  STAGE_CENTER,
   STAGE_HEIGHT,
   STAGE_TEXT_SOFT,
   StageBookTitle,
   StageCard,
+  StageCrop,
+  StageSlogan,
 } from '@/shared/lib/og/StageCard';
 import { OG_COLORS, OG_SIZE, truncate } from '@/shared/lib/og/theme';
 
-import { absoluteImageUrl } from '@/entities/story';
+import {
+  absoluteImageUrl,
+  LITTLE_PRINCE_TYPING_STORY_SLUG,
+} from '@/entities/story';
 import { formatChartValue } from '@/entities/story/model/chartBlock';
 import { getPublishedStory } from '@/entities/story/server';
 
@@ -135,6 +141,46 @@ const StatStage = ({ stat }: { stat: StoryLeadStat }) => (
   </div>
 );
 
+const TYPING_SOURCE_SIZE = 420;
+const TYPING_WINDOW_SIZE = 374;
+const TYPING_MATTE = (TYPING_SOURCE_SIZE - TYPING_WINDOW_SIZE) / 2;
+const TYPING_WINDOW_OVERHANG = 18;
+
+const TypingStoryStage = ({ image }: { image: LoadedImage }) => (
+  <StageCard cta='필사 이야기 읽기'>
+    <StageSlogan lines={['어린 왕자 온라인 필사']} top={52} />
+    <StageCrop>
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          left: STAGE_CENTER - TYPING_WINDOW_SIZE / 2,
+          top: STAGE_HEIGHT - TYPING_WINDOW_SIZE + TYPING_WINDOW_OVERHANG,
+          width: TYPING_WINDOW_SIZE,
+          height: TYPING_WINDOW_SIZE,
+          borderRadius: 9,
+          overflow: 'hidden',
+        }}
+      >
+        {/* 바깥 종이 여백을 잘라 실제 타자 창만 키운다. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다 */}
+        <img
+          src={image.src}
+          alt=''
+          width={TYPING_SOURCE_SIZE}
+          height={TYPING_SOURCE_SIZE}
+          style={{
+            position: 'absolute',
+            left: -TYPING_MATTE,
+            top: -TYPING_MATTE,
+            objectFit: 'cover',
+          }}
+        />
+      </div>
+    </StageCrop>
+  </StageCard>
+);
+
 export const GET = async (_request: Request, { params }: Context) => {
   const { slug } = await params;
   const story = await getPublishedStory(slug).catch((error: unknown) => {
@@ -146,24 +192,31 @@ export const GET = async (_request: Request, { params }: Context) => {
 
   // 대표 이미지 — 받아서 data URI 로 넘긴다. 못 받거나 WebP 면(satori 가 못 그린다) loadImage 가
   // null 을 주고 아래 자동 그림으로 넘어간다(공유 미리보기가 하얗게 비지 않게, 2026-11-30)
-  const fullBleed = story.shareImage ?? story.coverImage;
-  if (fullBleed) {
-    const cover = await loadImage(absoluteImageUrl(fullBleed.src, siteUrl));
-    if (cover)
-      return renderOg(
-        <div style={{ display: 'flex', width: '100%', height: '100%' }}>
-          {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={cover.src}
-            alt=''
-            width={OG_SIZE.width}
-            height={OG_SIZE.height}
-            style={{ objectFit: 'cover' }}
-          />
-        </div>
-      );
-  }
+  const isTypingStory = slug === LITTLE_PRINCE_TYPING_STORY_SLUG;
+  const artwork = isTypingStory
+    ? (story.coverImage ?? story.shareImage)
+    : (story.shareImage ?? story.coverImage);
+  const cover = artwork
+    ? await loadImage(absoluteImageUrl(artwork.src, siteUrl))
+    : null;
+
+  if (isTypingStory && cover)
+    return renderOg(<TypingStoryStage image={cover} />);
+
+  if (cover)
+    return renderOg(
+      <div style={{ display: 'flex', width: '100%', height: '100%' }}>
+        {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={cover.src}
+          alt=''
+          width={OG_SIZE.width}
+          height={OG_SIZE.height}
+          style={{ objectFit: 'cover' }}
+        />
+      </div>
+    );
 
   if (story.bookId) {
     const book = await getStoryBook(story.bookId);

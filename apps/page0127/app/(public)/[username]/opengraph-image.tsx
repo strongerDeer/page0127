@@ -1,12 +1,18 @@
+import { balancedWrap } from '@/shared/lib/og/balanceLines';
 import { renderOg } from '@/shared/lib/og/render';
-import { BrandStage, CoverRow, StageCard } from '@/shared/lib/og/StageCard';
-import { OG_COLORS, OG_SIZE, truncate } from '@/shared/lib/og/theme';
+import {
+  BrandStage,
+  CoverRow,
+  StageCard,
+  StageSlogan,
+} from '@/shared/lib/og/StageCard';
+import { OG_SIZE } from '@/shared/lib/og/theme';
 
 import { getReaderShareData } from '@/widgets/public-library/api/getReaderShareData';
 
 import type { ReaderCard } from '@/widgets/public-library/model/readerCard';
 
-// 공개 책장의 동적 OG 이미지 — 파란 무대에 최근 표지를 세우고 흰 띠에 한 줄을 둔다.
+// 공개 책장의 동적 OG 이미지 — 파란 무대에 성향 이름과 최근 표지를 세우고 흰 띠에 안내를 둔다.
 //
 // 소개 페이지(/about)의 '공개 서재' 카드와 같은 구도다. 소개 페이지에서 "링크로
 // 공유하면 이렇게 보여요"라고 약속한 모습과 실제 미리보기를 맞췄다(2026-10-06).
@@ -28,51 +34,8 @@ type Props = {
   params: Promise<{ username: string }>;
 };
 
-/**
- * 성향 이름 최대 폭(한글 글자 수 기준). 카탈로그에서 가장 긴 이름이 15자 남짓이고,
- * 띠 폭(1200 − 여백 − 워드마크)에 38px 로 들어가는 한계다. AI 가 카탈로그 밖의 긴 이름을 내도 넘치지 않게 자른다.
- */
-const IDENTITY_MAX_WIDTH = 17;
-
-/**
- * 흰 띠의 독서 명함 두 줄 — 위: 성향 이름(색 막대), 아래: 숫자 한 줄 · 구경하기.
- * 서재 상단 명함과 같은 순서다. 링크를 받은 사람이 누르기 전에 "어떤 독자인지"부터 본다.
- */
-const ReaderBand = ({
-  identity,
-  stat,
-}: {
-  identity: NonNullable<ReaderCard['identity']>;
-  stat: string | null;
-}) => (
-  <div style={{ display: 'flex', flexDirection: 'column' }}>
-    <div style={{ display: 'flex', alignItems: 'center' }}>
-      <div
-        style={{
-          display: 'flex',
-          width: 6,
-          height: 24,
-          marginRight: 10,
-          borderRadius: 4,
-          background: identity.color,
-        }}
-      />
-      {truncate(identity.name, IDENTITY_MAX_WIDTH)}
-    </div>
-    <div
-      style={{
-        display: 'flex',
-        marginTop: 4,
-        marginLeft: 16,
-        fontSize: 18,
-        fontWeight: 500,
-        color: OG_COLORS.inkSoft,
-      }}
-    >
-      {stat ? `${stat} · 책장 구경하기` : '책장 구경하기'}
-    </div>
-  </div>
-);
+const SINGLE_COVER = { width: 192, height: 288 } as const;
+const SHELF_COVER = { width: 174, height: 261 } as const;
 
 const Image = async ({ params }: Props) => {
   const { username } = await params;
@@ -80,7 +43,6 @@ const Image = async ({ params }: Props) => {
   // 조회가 실패해도 카드는 나가야 한다 — 미리보기가 없는 것보다 브랜드 카드라도 나은 편이다.
   // (프로필이 없는 URL 로 크롤러가 들어오는 경우도 여기로 떨어진다)
   let found = false;
-  let totalBooks = 0;
   let covers: string[] = [];
   let card: ReaderCard = { identity: null, stat: null };
 
@@ -90,7 +52,7 @@ const Image = async ({ params }: Props) => {
 
     if (data) {
       found = true;
-      ({ totalBooks, covers, card } = data);
+      ({ covers, card } = data);
     }
   } catch (error) {
     console.error('책장 OG 조회 실패:', error);
@@ -104,18 +66,15 @@ const Image = async ({ params }: Props) => {
     );
   }
 
+  const headline = card.identity?.name ?? '읽은 책이 쌓이는 서재';
+
   return renderOg(
-    // 성향이 있으면 독서 명함 두 줄, 없으면 예전처럼 권수 한 줄 — 이름은 아래 제목이 말한다
-    <StageCard
-      cta={
-        card.identity ? (
-          <ReaderBand identity={card.identity} stat={card.stat} />
-        ) : (
-          `${totalBooks}권이 꽂힌 책장 구경하기`
-        )
-      }
-    >
-      <CoverRow covers={covers} />
+    <StageCard cta='책장 보기'>
+      <StageSlogan lines={balancedWrap(headline, 11, 2)} />
+      <CoverRow
+        covers={covers.slice(0, 3)}
+        coverSize={covers.length === 1 ? SINGLE_COVER : SHELF_COVER}
+      />
     </StageCard>
   );
 };

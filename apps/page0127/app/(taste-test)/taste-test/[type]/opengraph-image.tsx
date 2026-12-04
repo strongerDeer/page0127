@@ -1,12 +1,11 @@
 import { renderOg } from '@/shared/lib/og/render';
 import {
-  OBJECT_TOP,
   STAGE_CENTER,
   StageCard,
   StageCrop,
   StageSlogan,
 } from '@/shared/lib/og/StageCard';
-import { readTasteTypeArt, TYPE_ART_SIZE } from '@/shared/lib/og/tasteTypeArt';
+import { readTasteTypeArt } from '@/shared/lib/og/tasteTypeArt';
 import { OG_SIZE } from '@/shared/lib/og/theme';
 
 import { getTasteTestResult, TASTE_TEST_SLUGS } from '@/entities/taste-test';
@@ -23,24 +22,29 @@ export const generateStaticParams = () =>
 
 type Props = { params: Promise<{ type: string }> };
 
+const ART_SIZE = 285;
+const ART_TOP = 195;
+
 const Image = async ({ params }: Props) => {
   const { type } = await params;
   const result = getTasteTestResult(type) ?? getTasteTestResult('how-world')!;
   return renderOg(
     <StageCard cta='나도 테스트 하기'>
-      <StageSlogan lines={['나의 독서 성향은', result.name]} />
+      <StageSlogan
+        lines={['나의 독서 성향은', result.name]}
+        highlightLastLine
+      />
       <StageCrop>
         {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
-        {}
         <img
           src={readTasteTypeArt(result.slug)}
           alt=''
-          width={TYPE_ART_SIZE}
-          height={TYPE_ART_SIZE}
+          width={ART_SIZE}
+          height={ART_SIZE}
           style={{
             position: 'absolute',
-            left: STAGE_CENTER - TYPE_ART_SIZE / 2,
-            top: OBJECT_TOP,
+            left: STAGE_CENTER - ART_SIZE / 2,
+            top: ART_TOP,
           }}
         />
       </StageCrop>

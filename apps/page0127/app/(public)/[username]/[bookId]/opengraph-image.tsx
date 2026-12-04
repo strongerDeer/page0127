@@ -70,7 +70,10 @@ const Image = async ({ params }: Props) => {
 
   return renderOg(
     <StageCard cta={`${truncate(name, NAME_MAX_WIDTH)}님의 기록 보기`}>
-      <FeatureStage cover={book.cover_image}>
+      <FeatureStage
+        cover={book.cover_image}
+        textTop={hasBadgeRow || review ? undefined : 112}
+      >
         {/* 별점·인생책 — 매기지 않았으면 줄 자체를 그리지 않는다(빈 별 5개는 0점으로 읽힌다) */}
         {hasBadgeRow ? (
           <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -129,6 +132,7 @@ const Image = async ({ params }: Props) => {
           <StageBookTitle
             title={book.title}
             author={book.author}
+            hideAuthorOnWrap
             marginTop={hasBadgeRow ? 14 : 0}
           />
         )}
