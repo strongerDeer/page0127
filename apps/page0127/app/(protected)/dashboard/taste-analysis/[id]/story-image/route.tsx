@@ -1,5 +1,6 @@
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { loadCover } from '@/shared/lib/og/coverFit';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { TasteStoryCard } from '@/shared/lib/og/TasteStoryCard';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
@@ -77,6 +78,11 @@ export const GET = async (_request: Request, { params }: Context) => {
       new Set((publicBooks ?? []).map((row) => row.id as string))
     );
 
+    // 표지는 미리 받아 크기를 읽는다 — 원본 비율로 세우고, 죽은 주소는 표지 없는 모양으로(coverFit.ts)
+    const covers = await Promise.all(
+      shareable.map((item) => loadCover(item.cover_image))
+    );
+
     return renderOg(
       <TasteStoryCard
         photoUrl={profile.photo_url}
@@ -92,11 +98,13 @@ export const GET = async (_request: Request, { params }: Context) => {
           analysis.preference_profile?.headline ??
           firstSentence(analysis.personality_description)
         }
-        evidence={shareable.map((item) => ({
+        // 서재 머리와 같은 "좋아하는 주제" — 책마다 칩을 붙이지 않고 한 번만(2026-12-04)
+        keywords={analysis.preference_profile?.liked?.topics ?? []}
+        evidence={shareable.map((item, i) => ({
           // 부제(' - ' 뒤)는 뗀다 — 책·문장 스토리 이미지와 같은 규칙
           title: item.title.split(' - ')[0],
-          cover: item.cover_image,
-          topics: item.topics,
+          cover: covers[i],
+          reason: item.reason,
         }))}
       />,
       STORY_SIZE,
