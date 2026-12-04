@@ -15,7 +15,78 @@ import { OG_COLORS, truncate } from './theme';
  * 위아래 250px 은 인스타가 덮는 자리라 비워 둔다.
  */
 
-const TEXT_SOFT = 'rgba(255, 255, 255, 0.85)';
+type Palette = {
+  background: Record<string, string>;
+  text: string;
+  soft: string;
+  ringTrack: string;
+  ringFill: string;
+  chipBg: string;
+  chipText: string;
+  avatarBorder: string;
+  footer: 'dark' | 'light';
+  score: string;
+};
+
+const PALETTES = {
+  blue: {
+    background: { backgroundImage: STAGE_BACKGROUND },
+    text: '#ffffff',
+    soft: 'rgba(255, 255, 255, 0.85)',
+    ringTrack: 'rgba(255,255,255,0.22)',
+    ringFill: '#ffffff',
+    chipBg: 'rgba(255, 255, 255, 0.18)',
+    chipText: '#ffffff',
+    avatarBorder: '#ffffff',
+    footer: 'light',
+    score: '#ffffff',
+  },
+  paper: {
+    background: { background: '#f7f3ea' },
+    text: OG_COLORS.ink,
+    soft: OG_COLORS.inkSoft,
+    ringTrack: 'rgba(30,105,203,0.12)',
+    ringFill: OG_COLORS.brand,
+    chipBg: '#ffffff',
+    chipText: OG_COLORS.accentDeep,
+    avatarBorder: '#f7f3ea',
+    footer: 'dark',
+    score: OG_COLORS.brand,
+  },
+  tint: {
+    background: {
+      backgroundImage:
+        'radial-gradient(60% 40% at 15% 5%, rgba(147,192,251,0.55), rgba(147,192,251,0)), radial-gradient(55% 45% at 95% 30%, rgba(110,231,183,0.22), rgba(110,231,183,0)), linear-gradient(180deg, #f2f7fe 0%, #dce9fb 100%)',
+    },
+    text: OG_COLORS.ink,
+    soft: OG_COLORS.inkSoft,
+    ringTrack: 'rgba(30,105,203,0.14)',
+    ringFill: OG_COLORS.brand,
+    chipBg: '#ffffff',
+    chipText: OG_COLORS.accentDeep,
+    avatarBorder: '#ffffff',
+    footer: 'dark',
+    score: OG_COLORS.brand,
+  },
+  split: {
+    background: {
+      backgroundImage:
+        'linear-gradient(180deg, #3a83e2 0%, #1e69cb 1000px, #f2f6fc 1000px, #f2f6fc 100%)',
+    },
+    text: '#ffffff',
+    soft: 'rgba(255, 255, 255, 0.85)',
+    ringTrack: 'rgba(255,255,255,0.22)',
+    ringFill: '#ffffff',
+    chipBg: 'rgba(255, 255, 255, 0.18)',
+    chipText: '#ffffff',
+    avatarBorder: '#ffffff',
+    footer: 'dark',
+    score: '#ffffff',
+  },
+} satisfies Record<string, Palette>;
+
+const P: Palette = PALETTES.tint;
+const TEXT_SOFT = P.soft;
 
 const AVATAR = 84;
 const AVATAR_OVERLAP = 22;
@@ -88,7 +159,7 @@ const PairAvatar = ({
     height: AVATAR,
     marginLeft: offset,
     borderRadius: AVATAR / 2,
-    border: '5px solid #ffffff',
+    border: `5px solid ${P.avatarBorder}`,
   } as const;
 
   return person.photoUrl ? (
@@ -129,9 +200,9 @@ const ringSrc = (score: number) => {
   const mid = RING_SIZE / 2;
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='${RING_SIZE}' height='${RING_SIZE}' viewBox='0 0 ${RING_SIZE} ${RING_SIZE}'>` +
-    `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='rgba(255,255,255,0.22)' stroke-width='${RING_STROKE}'/>` +
+    `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${P.ringTrack}' stroke-width='${RING_STROKE}'/>` +
     (score > 0
-      ? `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='#ffffff' stroke-width='${RING_STROKE}' stroke-linecap='round' stroke-dasharray='${((c * score) / 100).toFixed(1)} ${c.toFixed(1)}' transform='rotate(-90 ${mid} ${mid})'/>`
+      ? `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${P.ringFill}' stroke-width='${RING_STROKE}' stroke-linecap='round' stroke-dasharray='${((c * score) / 100).toFixed(1)} ${c.toFixed(1)}' transform='rotate(-90 ${mid} ${mid})'/>`
       : '') +
     '</svg>';
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -288,8 +359,8 @@ export const CompatibilityStoryCard = ({
         height: '100%',
         display: 'flex',
         position: 'relative',
-        backgroundImage: STAGE_BACKGROUND,
-        color: '#ffffff',
+        ...P.background,
+        color: P.text,
       }}
     >
       {/* 위 — 두 사람 → 점수 링 → 타입 이름 → 한 줄 */}
@@ -365,6 +436,7 @@ export const CompatibilityStoryCard = ({
                 display: 'flex',
                 fontSize: 132,
                 fontWeight: 800,
+                color: P.score,
                 lineHeight: 1,
                 letterSpacing: -5,
               }}
@@ -415,7 +487,8 @@ export const CompatibilityStoryCard = ({
                   margin: '0 6px',
                   padding: '8px 22px',
                   borderRadius: 30,
-                  background: 'rgba(255, 255, 255, 0.18)',
+                  background: P.chipBg,
+                  color: P.chipText,
                   fontSize: 28,
                   fontWeight: 700,
                 }}
@@ -489,7 +562,8 @@ export const CompatibilityStoryCard = ({
                     margin: '6px 8px',
                     padding: '14px 32px',
                     borderRadius: 44,
-                    background: 'rgba(255, 255, 255, 0.18)',
+                    background: P.chipBg,
+                    color: P.chipText,
                     fontSize: 36,
                     fontWeight: 700,
                   }}
@@ -502,7 +576,7 @@ export const CompatibilityStoryCard = ({
         )
       )}
 
-      <StoryFooter tone='light' cta='에서 케미 알아보기' />
+      <StoryFooter tone={P.footer} cta='에서 케미 알아보기' />
     </div>
   );
 };
