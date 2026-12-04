@@ -55,6 +55,41 @@ const EVIDENCE_TEXT_WIDTH = EVIDENCE_ROW_WIDTH - COVER_SLOT - EVIDENCE_TEXT_GAP;
 const TITLE_SIZE = 36;
 const REASON_SIZE = 27;
 
+/** "이렇게 본 이유" 양옆 선 색 — 키워드 칩(#eaf2fe)보다 한 단계 진한 옅은 파랑 */
+const LABEL_LINE = '#d3e2f8';
+
+/**
+ * "이렇게 본 이유" 머리 — 가운데 글자 양옆으로 선(HJ 12/4 1안).
+ * 선 끝을 근거 책 줄 폭(EVIDENCE_ROW_WIDTH)에 맞춰 아래 책 묶음의 시작으로 읽힌다.
+ */
+const EvidenceLabel = () => (
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      width: EVIDENCE_ROW_WIDTH,
+    }}
+  >
+    <div
+      style={{ display: 'flex', flex: 1, height: 2, background: LABEL_LINE }}
+    />
+    <div
+      style={{
+        display: 'flex',
+        margin: '0 28px',
+        fontSize: 30,
+        fontWeight: 700,
+        color: OG_COLORS.brand,
+      }}
+    >
+      이렇게 본 이유
+    </div>
+    <div
+      style={{ display: 'flex', flex: 1, height: 2, background: LABEL_LINE }}
+    />
+  </div>
+);
+
 export type TasteStoryEvidence = {
   title: string;
   cover: string | null;
@@ -299,16 +334,7 @@ export const TasteStoryCard = ({
               marginTop: shownKeywords.length > 0 ? 40 : 0,
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                fontSize: 30,
-                fontWeight: 700,
-                color: OG_COLORS.brand,
-              }}
-            >
-              이렇게 본 이유
-            </div>
+            <EvidenceLabel />
             {evidence.map((item, i) => {
               const titleLines = balancedWrap(
                 item.title,
