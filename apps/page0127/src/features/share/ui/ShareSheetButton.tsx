@@ -46,7 +46,7 @@ type ShareSheetButtonProps = {
   triggerClassName?: string;
   /** true면 글자 버튼을 큰 보조 버튼으로 — 홈 첫 화면처럼 큰 버튼 옆에 나란히 설 때 */
   prominent?: boolean;
-  /** true면 아이콘 버튼을 작은 고스트 버튼으로 — 문장 한 줄 옆의 고치기·지우기 버튼과 나란히 설 때 */
+  /** true면 아이콘 버튼을 작은 고스트 버튼으로 — 문장 한 줄 옆의 수정·삭제 버튼과 나란히 설 때 */
   compact?: boolean;
   /** 시트 설명 — 기본은 이미지·링크 둘 다 있을 때의 문구 */
   description?: string;

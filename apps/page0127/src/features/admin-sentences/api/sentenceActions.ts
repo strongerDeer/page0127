@@ -65,7 +65,7 @@ export async function updateSentence(
     .eq('id', id);
   if (error) {
     console.error('[admin] 문장 수정 실패:', error.message);
-    return fail('문장을 고치지 못했어요. 다시 시도해 주세요.');
+    return fail('문장을 수정하지 못했어요. 다시 시도해 주세요.');
   }
   revalidate();
   return { ok: true };
@@ -109,7 +109,7 @@ export async function deleteSentence(
     .eq('id', id);
   if (error) {
     if (error.code === '23503')
-      return fail('이미 뽑힌 문장은 지울 수 없어요. 비활성으로 내려 주세요.');
+      return fail('이미 뽑힌 문장은 삭제할 수 없어요. 비활성으로 내려 주세요.');
     console.error('[admin] 문장 삭제 실패:', error.message);
     return fail('문장 삭제에 실패했어요. 다시 시도해 주세요.');
   }

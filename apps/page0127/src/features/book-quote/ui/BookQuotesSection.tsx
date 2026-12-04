@@ -124,7 +124,7 @@ export const BookQuotesSection = ({
                       form.set('id', quote.id);
                       return updateQuoteAction(form);
                     }}
-                    successMessage='문장을 고쳤어요.'
+                    successMessage='문장을 수정했어요.'
                   />
                 </li>
               ) : (
@@ -188,13 +188,13 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
         toast.error(result.message);
         return;
       }
-      toast.success('문장을 지웠어요.');
+      toast.success('문장을 삭제했어요.');
       router.refresh();
     });
 
   return (
     <li className='border-l-2 border-line pl-4'>
-      {/* 문장은 왼쪽에 끊김 없이 흐르고, 할 일(공유·고치기·지우기)은 오른쪽 ⋯ 하나로 접는다 */}
+      {/* 문장은 왼쪽에 끊김 없이 흐르고, 할 일(공유·수정·삭제)은 오른쪽 ⋯ 하나로 접는다 */}
       <div className='flex items-start gap-2'>
         <div className='min-w-0 flex-1'>
           <blockquote className='whitespace-pre-wrap break-keep text-foreground'>
@@ -239,14 +239,14 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onEdit}>
                   <Pencil aria-hidden />
-                  고치기
+                  수정
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   variant='destructive'
                   onSelect={() => setConfirming(true)}
                 >
                   <Trash2 aria-hidden />
-                  지우기
+                  삭제
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -257,15 +257,15 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>이 문장을 지울까요?</AlertDialogTitle>
+            <AlertDialogTitle>이 문장을 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              지운 문장은 되돌릴 수 없어요.
+              삭제한 문장은 되돌릴 수 없어요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction variant='destructive' onClick={handleDelete}>
-              지우기
+              삭제
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
