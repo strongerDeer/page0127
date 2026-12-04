@@ -23,7 +23,7 @@ import { DescText } from '@/features/taste-test/ui/DescText';
 import { PairCard } from '@/features/taste-test/ui/PairCard';
 import { ResultChecks } from '@/features/taste-test/ui/ResultChecks';
 
-import { RecommendationTabs } from './RecommendationTabs';
+import { RecommendationGroups } from './RecommendationGroups';
 import { TasteEvidenceList } from './TasteEvidenceList';
 import { TasteHistoryTrail } from './TasteHistoryTrail';
 
@@ -196,11 +196,11 @@ export const TasteAnalysisResult = ({
           </>
         )}
 
-        {/* 5. 다음에 읽을 책 — 탭 하나로(전부 펼치면 화면 절반이 추천이었다) */}
+        {/* 5. 다음에 읽을 책 — 맞춤·확장·챌린지 소제목으로 모두 펼침(HJ 12/4 탭 대신) */}
         {hasRecommendations && (
           <section className='mt-10'>
             <ChapterTitle>다음에 읽을 책</ChapterTitle>
-            <RecommendationTabs {...recommendations} />
+            <RecommendationGroups {...recommendations} />
           </section>
         )}
 

@@ -22,22 +22,27 @@ export const TasteEvidenceStrip = ({
   const books = evidence.slice(0, 3);
   if (books.length === 0) return null;
 
+  // 자리를 적게 — 표지는 작은 썸네일, 책 한 권이 한 줄(HJ 12/4 "너무 자리 차지를 많이 한다")
   return (
-    <section aria-label='이 성향의 근거가 된 책' className='mt-3'>
+    <section aria-label='이 성향의 근거가 된 책' className='mt-3 w-full'>
       <p className='text-xs text-text-body'>이 책들을 읽고 붙은 이름이에요</p>
-      <ul className='mt-2 space-y-2'>
+      <ul className='mt-1.5 space-y-1'>
         {books.map((book) => (
-          <li key={book.book_id} className='flex items-center gap-2.5'>
-            <BookCover
-              {...toCoverSource(book)}
-              title={book.title}
-              decorative
-              size='xs'
-            />
-            <p className='min-w-0 text-sm leading-snug break-keep text-text-body'>
+          <li key={book.book_id} className='flex items-center gap-2'>
+            <span className='relative h-7 w-5 shrink-0 overflow-hidden rounded-[2px]'>
+              <BookCover
+                {...toCoverSource(book)}
+                title={book.title}
+                decorative
+                size='fill'
+                sizes='20px'
+              />
+            </span>
+            <p className='min-w-0 truncate text-sm text-text-body'>
               <span className='font-semibold text-text-strong'>
-                『{book.title}』
-              </span>{' '}
+                {book.title}
+              </span>
+              <span className='text-text-subtle'> · </span>
               {book.reason}
             </p>
           </li>

@@ -425,7 +425,8 @@ export const PublicLibraryHeader = ({
               )}
             </div>
 
-            <div className='min-w-0'>
+            {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다. 근거 책 한 줄(nowrap 말줄임)이 있으면 폰에서 옆으로 넘쳤다 */}
+            <div className='w-full min-w-0'>
               {/*
               독서 명함 — 주인공은 "어떤 독자인가"(성향), 이름과 숫자는 그 아래 한 줄.
               h1 은 이름 그대로 둔다: 성향은 분석할 때마다 바뀌고, 페이지 제목·검색 노출도 이름이다.
