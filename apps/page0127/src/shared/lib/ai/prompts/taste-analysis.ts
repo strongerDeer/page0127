@@ -147,6 +147,12 @@ ${formatBooks(lastingBooks)}
 - "오래 남은 책"은 오래 이어져 온 뿌리 취향을 확인하는 참고로만 써 주세요. 요즘 책과 결이 다르면 요즘 쪽을 따르고, 그 차이를 취향의 변화로 설명해도 좋아요`
       : '';
 
+  // 요즘 vs 예전 — 비교할 "오래 남은 책"이 있을 때만 쓴다. 없으면 null 을 달라고 해서 지어내지 않게
+  const recentShiftGuide =
+    lastingBooks.length > 0
+      ? '"요즘 읽은 책"과 "오래 남은 책"을 견주어, 요즘 새로 늘어난 결이나 예전부터 이어진 뿌리를 해요체 80~150자로 적어 주세요. 두 목록의 결이 거의 같으면 "예전부터 이어진 취향"으로 써도 좋아요. 책 제목은 1권까지만 넣어 주세요'
+      : '비교할 예전 책이 없으니 null 로 돌려주세요';
+
   // 제목만 짧게 — 소개·목차를 붙이면 책이 많은 사람의 프롬프트가 크게 불어난다
   const shelfSection =
     otherShelfBooks.length > 0
@@ -209,6 +215,15 @@ ${lastingSection}${shelfSection}
 아래 목록에서 지금 기록과 가장 가까운 하나를 골라 주세요. 화면이 이 이름으로 그림과 설명을 찾기 때문에, 목록의 이름을 글자 그대로 써야 해요. 각 타입의 판단 기준이 위 데이터로 확인될 때만 그 타입을 고르세요.
 ${personalityTypeList}
 
+## 한 줄 요약 (headline)
+이 사람의 독서를 한 줄로 요약해 주세요. 결과 화면과 **다른 사람도 보는 서재** 맨 위, 성향 이름 바로 아래에 나가요.
+- 25자 안쪽, "~ 사람"이나 명사형으로 끝내 주세요 (예: "책을 내일 바꿀 한 가지로 읽는 사람")
+- 성향 이름을 되풀이하지 말고, 이 책장에서만 나올 구체적인 결을 담아 주세요
+- 책 제목·저자 이름은 넣지 마세요. 분석에는 비공개로 둔 책도 있어서, 다른 사람에게 숨긴 책이 드러나면 안 돼요
+
+## 요즘 달라진 점 (recent_shift)
+${recentShiftGuide}
+
 ## 근거 책 (evidence)
 성향과 좋아하는 주제를 그렇게 판단한 근거가 된 책을 1~5권 골라 주세요. 결과 화면에 "이 책들을 보고 이렇게 읽었어요"로 표지와 함께 나가요.
 - book 에는 위 목록의 책 번호(예: "B3")를 그대로 써 주세요. 화면이 이 번호로 실제 책을 찾아서, 목록에 없는 번호는 버려져요
@@ -234,6 +249,8 @@ ${personalityTypeList}
 
 ## 문체
 - personality_description(300~500자)과 reason 은 부드러운 해요체로 따뜻하게 써 주세요
+- personality_description 은 2~3문단으로, 문단 사이에 빈 줄을 하나 넣어 주세요. 폰 화면에서 한 덩어리 글은 읽히지 않아요
+- personality_description 안에서 이 사람을 한마디로 말하는 구절 하나를 ==형광펜== 으로, 핵심 낱말 두세 개를 **굵게** 감싸 주세요 (예: "책을 ==써먹을 수 있는 무언가로 읽는== 편이에요. **일하는 방식**을 다룬 책에…"). 표시는 짝을 맞추고, 한 문장 안에서 열고 닫아 주세요. 다른 칸(headline·reason)에는 표시를 쓰지 마세요
 - "당신"은 쓰지 말아 주세요. 한국어 화면에서는 번역투로 읽혀요. 주어를 빼거나 "이 책장에는", "~하는 편이네요"처럼 써 주세요
 - 예시 톤: "책장에 사람의 마음을 들여다보는 책이 많네요. 빠르게 많이 읽기보다, 좋았던 한 권을 오래 곱씹는 분입니다."
 - 평가하거나 단정하는 말투(~해야 합니다)보다 발견을 건네는 말투가 좋아요`;
@@ -301,7 +318,15 @@ export function createTasteAnalysisSchema(
       enum: [...personalityTypeNames],
       description: '성향 타입 목록에서 고른 이름',
     },
-    personality_description: text('성향 설명, 해요체 300~500자'),
+    headline: text(
+      '한 줄 요약, 25자 안쪽 — 책 제목·저자 없이(다른 사람도 보는 서재에 나간다)'
+    ),
+    personality_description: text(
+      '성향 설명, 해요체 300~500자, 2~3문단(빈 줄로 나눔), ==형광펜== 1곳·**굵게** 2~3곳'
+    ),
+    recent_shift: nullableText(
+      '요즘 읽은 책과 오래 남은 책을 견준 변화, 해요체 80~150자 — 오래 남은 책이 없으면 null'
+    ),
     preference_profile: strictObject({
       liked: tasteAxes('좋아하는', [5, 3, 3]),
       disliked: tasteAxes('피하는', [3, 2, 2]),
@@ -347,7 +372,9 @@ export function createTasteAnalysisSchema(
 export const TASTE_ANALYSIS_PROGRESS = {
   milestones: [
     ['personality_type', 0.03],
+    ['headline', 0.05],
     ['personality_description', 0.08],
+    ['recent_shift', 0.22],
     ['preference_profile', 0.3],
     ['evidence', 0.42],
     ['recommendations', 0.55],

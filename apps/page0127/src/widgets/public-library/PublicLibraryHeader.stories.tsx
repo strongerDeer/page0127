@@ -26,6 +26,7 @@ const history = [
     created_at: '2026-11-29T00:00:00Z',
     analyzed_books_count: 12,
     liked_topics: ['일하는 방식', '글쓰기', '습관', '돈과 태도'],
+    headline: '책을 내일 바꿀 한 가지로 읽는 사람',
     // 표지는 비워 둔다 — BookCover 가 제목을 조판한다
     evidence: [
       {

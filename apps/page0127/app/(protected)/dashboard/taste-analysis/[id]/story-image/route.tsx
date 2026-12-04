@@ -87,7 +87,11 @@ export const GET = async (_request: Request, { params }: Context) => {
         )}
         personalityType={analysis.personality_type}
         accent={getPersonalityColor(analysis.personality_type)}
-        description={firstSentence(analysis.personality_description)}
+        // 한 줄 요약이 있으면 그걸로 — 책 제목 없이 쓰게 해서 남이 보는 그림에 더 안전하다(2026-12-04~)
+        description={
+          analysis.preference_profile?.headline ??
+          firstSentence(analysis.personality_description)
+        }
         evidence={shareable.map((item) => ({
           // 부제(' - ' 뒤)는 뗀다 — 책·문장 스토리 이미지와 같은 규칙
           title: item.title.split(' - ')[0],

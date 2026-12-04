@@ -11,7 +11,8 @@ export const TASTE_STORY_EVIDENCE_MAX = 3;
  * (줄 수 제한·말줄임은 그리는 쪽 wrapLines 가 맡는다).
  */
 export const firstSentence = (description: string): string => {
-  const text = description.trim();
+  // 2026-12-04 부터 AI 설명에 강조 표시(**굵게**, ==형광펜==)가 있다 — 이미지엔 기호를 빼고 글만
+  const text = description.replace(/\*\*|==/g, '').trim();
   const match = text.match(/^[\s\S]+?[.!?。](?=\s|$)/);
   return (match ? match[0] : text).replace(/\s+/g, ' ').trim();
 };

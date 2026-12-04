@@ -502,7 +502,14 @@ export const PublicLibraryHeader = ({
                   </p>
                 )
               ) : null}
-              {/* 왜 이 이름인지 — 좋아하는 주제 키워드 한 줄(2026-12-04 HJ). AI 분석 이름일 때만(첫인상엔 주제가 없다) */}
+              {/* 왜 이 이름인지 — 한 줄 요약 + 좋아하는 주제 키워드(2026-12-04 HJ). AI 분석 이름일 때만(첫인상엔 둘 다 없다).
+                  요약은 책 제목 없이 쓰게 해서 방문자에게도 보인다(AI 설명 전문은 숨긴 책이 섞일 수 있어 안 보인다) */}
+              {identity?.source === 'analysis' &&
+                analysisHistory[0]?.headline && (
+                  <p className='mt-2 text-[0.95rem] font-medium break-keep text-text-strong'>
+                    “{analysisHistory[0].headline}”
+                  </p>
+                )}
               {identity?.source === 'analysis' && (
                 <TasteEvidenceStrip
                   topics={analysisHistory[0]?.liked_topics ?? []}
