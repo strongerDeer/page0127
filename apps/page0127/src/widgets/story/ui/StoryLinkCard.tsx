@@ -17,13 +17,19 @@ const storyChips = (story: StorySummary): string[] => {
   return chips;
 };
 
-/** 카드 위 그림 — 대표 이미지(어드민에서 고른 위치) → 관계도 윗부분 → 없으면 그림 칸 없음 */
+/**
+ * 카드 그림 — 대표 이미지(어드민에서 고른 위치) → 관계도 윗부분 → 없으면 그림 칸 없음.
+ *
+ * 폰: 카드 위에 띠로(높이 144px). PC(sm 이상): 카드 왼쪽에(폭 256px·lg 320px, 높이는 카드만큼).
+ * 2026-12-04 HJ B안 — 높이만 고정하고 폭은 카드를 따라가게 두었더니 PC(카드 폭 ~900px)에서
+ * 5:1 띠가 돼 object-cover 가 그림 위아래를 크게 잘랐다. 폭을 고정하면 비율이 화면 폭과 무관해진다.
+ */
 const StoryCardImage = ({ story }: { story: StorySummary }) => {
   const image = story.coverImage ?? mapThumb(story);
   if (!image) return null;
 
   return (
-    <div className='h-36 overflow-hidden border-b border-line-soft sm:h-44'>
+    <div className='h-36 shrink-0 overflow-hidden border-b border-line-soft sm:h-auto sm:min-h-48 sm:w-64 sm:border-r sm:border-b-0 lg:w-80'>
       <Image
         src={image.src}
         width={image.width}
@@ -67,10 +73,10 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
   return (
     <Link
       href={storyPath(story.slug)}
-      className='group block overflow-hidden rounded-2xl border border-line tint-cool transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+      className='group block overflow-hidden rounded-2xl border border-line tint-cool transition-shadow hover:shadow-md sm:flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
     >
       <StoryCardImage story={story} />
-      <div className='p-4 sm:p-5'>
+      <div className='p-4 sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:p-5'>
         <p className='text-xs font-semibold text-primary'>
           page0127. 책 이야기
         </p>
@@ -91,7 +97,12 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
         )}
         {/* 읽으러 가는 자리 — 큰 파란 버튼은 아래 미리보기 카드 버튼과 겹쳐 무거웠다(HJ B안 2026-12-04).
             구분선 아래 한 줄 + 원형 화살표. 카드 전체가 링크라 <span> 이다 */}
-        <span className='mt-4 flex items-center justify-between border-t border-line pt-3 text-sm font-semibold text-text-strong'>
+        {/* PC 에선 그림 높이만큼 카드가 길어진다 — 남는 자리를 채워 읽기 줄을 카드 바닥에 붙인다 */}
+        <span
+          aria-hidden='true'
+          className='hidden sm:block sm:min-h-4 sm:flex-1'
+        />
+        <span className='mt-4 flex items-center justify-between border-t border-line pt-3 text-sm font-semibold text-text-strong sm:mt-0'>
           책 이야기 읽기
           <span className='flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none'>
             <ArrowRight aria-hidden='true' className='size-4' />
