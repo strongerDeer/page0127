@@ -81,6 +81,86 @@ describe('parseImportText', () => {
     });
   });
 
+  it('북모리의 두 줄 머리글과 마지막으로 채워진 회차를 읽는다', () => {
+    const text = [
+      'Book information,,,Reading log 1,,,Reading log 2,,,Reading log 3,,',
+      'Title,Authors,Read status,Read period,Star ratings,Comment,Read period,Star ratings,Comment,Read period,Star ratings,Comment',
+      'Novel A,Author,"I\'ve read it all!",1/11/2021 ~ 1/14/2021,4,First,2/1/2024 ~ 2/18/2024,4.5,"Second, review",,0,',
+      'Novel B,Author,Reading,1/14/2026 ~ ,0,,,,,,0,',
+      'Novel C,Author,Gave up,4/20/2025 ~ 4/27/2025,0,,,,,,0,',
+      'Novel D,Author,To read,,0,,,,,,0,',
+      'Novel E,Author,Pause,1/17/2026 ~ ,0,,,,,,0,',
+    ].join('\n');
+
+    const { rows } = parseImportText(text);
+    expect(rows).toHaveLength(5);
+    expect(rows).toMatchObject([
+      {
+        line: 3,
+        title: 'Novel A',
+        status: 'completed',
+        startDate: '2024-02-01',
+        completedDate: '2024-02-18',
+        rating: 5,
+        review: 'Second, review',
+      },
+      {
+        title: 'Novel B',
+        status: 'reading',
+        startDate: '2026-01-14',
+        completedDate: null,
+        rating: null,
+      },
+      { title: 'Novel C', status: 'stopped', startDate: '2025-04-20' },
+      {
+        title: 'Novel D',
+        status: 'want_to_read',
+        startDate: null,
+        completedDate: null,
+        rating: null,
+      },
+      { title: 'Novel E', status: 'stopped', startDate: '2026-01-17' },
+    ]);
+  });
+
+  it('북모리 CSV에서 시작일·완독일이 따로 있는 경우도 읽는다', () => {
+    const { rows } = parseImportText(
+      [
+        'Title,Authors,Read status,Start date,Finished date,Star ratings,Comment',
+        'Novel,Author,Finished,11/10/2026,11/13/2026,0.25,"Line one\nLine two"',
+      ].join('\n')
+    );
+    expect(rows).toMatchObject([
+      {
+        status: 'completed',
+        startDate: '2026-11-10',
+        completedDate: '2026-11-13',
+        rating: 1,
+        review: 'Line one\nLine two',
+      },
+    ]);
+  });
+
+  it('한국어 열 이름과 연도가 앞에 오는 북모리 날짜를 읽는다', () => {
+    const { rows } = parseImportText(
+      [
+        '제목,저자,독서 상태,독서 기간,별점,한줄평',
+        '소설,작가,다 읽었어요!,2026. 11. 3. ~ 2026. 11. 5.,4,서평',
+        '책,작가,읽는 중,2026년 11월 8일 ~,0,',
+      ].join('\n')
+    );
+    expect(rows).toMatchObject([
+      {
+        status: 'completed',
+        startDate: '2026-11-03',
+        completedDate: '2026-11-05',
+        rating: 4,
+        review: '서평',
+      },
+      { status: 'reading', startDate: '2026-11-08', completedDate: null },
+    ]);
+  });
+
   it('머리글이 없으면 한 줄에 제목 하나(+저자)로 본다', () => {
     const { rows } = parseImportText('데미안\t헤르만 헤세\n\n채식주의자\n');
     expect(rows.map((r) => [r.line, r.title, r.author])).toEqual([

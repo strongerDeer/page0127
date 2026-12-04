@@ -224,10 +224,194 @@ export const parseStatus = (cell: string): ImportRow['status'] => {
   return null;
 };
 
+type BookmoryField =
+  'status' | 'period' | 'startDate' | 'date' | 'rating' | 'review';
+type BookmoryLog = Partial<Record<BookmoryField, number>>;
+
+const BOOKMORY_ALIASES: Record<BookmoryField, string[]> = {
+  status: [
+    'readstatus',
+    'readingstatus',
+    'status',
+    '독서상태',
+    '읽기상태',
+    '상태',
+  ],
+  period: ['readperiod', 'readingperiod', '독서기간', '읽은기간', '읽기기간'],
+  startDate: [
+    ...HEADER_ALIASES.startDate,
+    'starteddate',
+    '시작날짜',
+    '읽기시작날짜',
+  ],
+  date: [
+    ...HEADER_ALIASES.date,
+    'enddate',
+    'datefinished',
+    '종료일',
+    '종료날짜',
+  ],
+  rating: ['starratings', 'starrating', ...HEADER_ALIASES.rating],
+  review: [
+    'comment',
+    'comments',
+    '코멘트',
+    '한줄감상',
+    '감상평',
+    ...HEADER_ALIASES.review,
+  ],
+};
+
+const isBookmoryGroup = (key: string) =>
+  /^(bookmory|북모리|bookinformation|책정보|도서정보|readinglog\d+|독서기록\d+|읽기기록\d+)$/.test(
+    key
+  );
+
+/** 변환한 엑셀에는 영역 이름 줄이 있고, CSV에는 열 이름만 있을 수 있다. */
+const findBookmoryLayout = (table: string[][]) => {
+  const groups = table[0].map(normalizeHeader);
+  const grouped = groups.some(isBookmoryGroup);
+  const headerIndex = grouped ? 1 : 0;
+  const header = table[headerIndex];
+
+  if (!header || !findHeader(header)) return null;
+  const keys = header.map((cell) => normalizeHeader(cell).replace(/\d+$/, ''));
+  const fields = keys.map((key) =>
+    (Object.keys(BOOKMORY_ALIASES) as BookmoryField[]).find((field) =>
+      BOOKMORY_ALIASES[field].includes(key)
+    )
+  );
+  const hasSignature =
+    (fields.includes('period') && fields.includes('status')) ||
+    (keys.some((key) =>
+      ['readstatus', 'readingstatus', 'starratings', 'starrating'].includes(key)
+    ) &&
+      fields.includes('status') &&
+      fields.includes('review'));
+
+  if (!hasSignature && !(grouped && fields.includes('status'))) return null;
+
+  const logs: BookmoryLog[] = [];
+  let log: BookmoryLog = {};
+  keys.forEach((_, i) => {
+    const field = fields[i];
+    const startsGroup =
+      grouped &&
+      groups[i] !== groups[i - 1] &&
+      isBookmoryGroup(groups[i] ?? '');
+    if (startsGroup || (field && log[field] !== undefined)) {
+      if (Object.keys(log).length) logs.push(log);
+      log = {};
+    }
+    if (field) log[field] = i;
+  });
+  if (Object.keys(log).length) logs.push(log);
+
+  return {
+    headerIndex,
+    logs,
+    statusIndex: fields.indexOf('status'),
+    wishlistIndex: keys.findIndex((key) =>
+      ['wishlist', '위시리스트', '읽고싶은책'].includes(key)
+    ),
+  };
+};
+
+type BookmoryLayout = NonNullable<ReturnType<typeof findBookmoryLayout>>;
+
+const parseBookmoryStatus = (cell: string): ImportRow['status'] => {
+  const status = normalizeHeader(cell).replace(/[!.'’]/g, '');
+  if (
+    /^(ivereaditall|finished|completed|다읽었어요|다읽었음|완독했어요)$/.test(
+      status
+    )
+  ) {
+    return 'completed';
+  }
+  if (
+    /^(pause|paused|gaveup|abandoned|dnf|일시정지|잠시멈춤|중단|포기|읽기포기|독서중단)$/.test(
+      status
+    )
+  ) {
+    return 'stopped';
+  }
+  if (
+    /^(wishlist|unread|notread|notstarted|미독|읽기전|읽기예정|위시리스트)$/.test(
+      status
+    )
+  ) {
+    return 'want_to_read';
+  }
+  if (/^(독서중|읽기중)$/.test(status)) return 'reading';
+  return parseStatus(cell);
+};
+
+const parseBookmoryDate = (cell: string) => {
+  const usDate = cell.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return parseReadDate(
+    usDate ? `${usDate[3]}-${usDate[1]}-${usDate[2]}` : cell
+  );
+};
+
+const parseBookmoryRating = (cell: string): ImportRow['rating'] => {
+  const rating = Number(cell);
+  // 북모리의 가장 낮은 양수 점수도 미평가(0점)와 구분한다.
+  if (rating > 5) return null;
+  return rating > 0 && rating < 1 ? 1 : parseRating(cell);
+};
+
+const readBookmoryLog = (cells: string[], layout: BookmoryLayout) => {
+  const read = (log: BookmoryLog, field: BookmoryField) => {
+    const index = log[field];
+    return index === undefined ? '' : (cells[index] ?? '');
+  };
+  // 한 책을 한 줄로 담는 가져오기에서는 마지막으로 채워진 회차의 값을 함께 쓴다.
+  const log =
+    layout.logs.findLast((entry) =>
+      Boolean(
+        read(entry, 'status') ||
+        read(entry, 'period') ||
+        read(entry, 'startDate') ||
+        read(entry, 'date') ||
+        read(entry, 'review') ||
+        parseBookmoryRating(read(entry, 'rating')) !== null
+      )
+    ) ?? {};
+  const [periodStart = '', periodEnd = ''] = read(log, 'period').split(
+    /\s*[~～]\s*|\s+[–—-]\s+/,
+    2
+  );
+  const start = parseBookmoryDate(read(log, 'startDate') || periodStart);
+  const finish = parseBookmoryDate(read(log, 'date') || periodEnd);
+  const status = parseBookmoryStatus(
+    read(log, 'status') || cells[layout.statusIndex] || ''
+  );
+  const wishlist = /^(yes|true|예|네|1)$/i.test(
+    cells[layout.wishlistIndex] ?? ''
+  );
+  const inferredStatus =
+    finish.date || finish.year
+      ? 'completed'
+      : start.date
+        ? 'reading'
+        : wishlist
+          ? 'want_to_read'
+          : null;
+
+  return {
+    status: status ?? inferredStatus,
+    startDate: start.date,
+    finish,
+    rating: parseBookmoryRating(read(log, 'rating')),
+    review: read(log, 'review'),
+  };
+};
+
 const toRow = (
   cells: string[],
   header: Partial<Record<Column, number>> | null,
-  line: number
+  line: number,
+  bookmory: BookmoryLayout | null
 ): ImportRow | null => {
   const at = (column: Column) => {
     const index = header?.[column];
@@ -253,19 +437,20 @@ const toRow = (
 
   if (!title && !isbn) return null;
 
-  const { date, year } = parseReadDate(at('date'));
-  const review = at('review');
+  const log = bookmory ? readBookmoryLog(cells, bookmory) : null;
+  const { date, year } = log?.finish ?? parseReadDate(at('date'));
+  const review = log?.review ?? at('review');
 
   return {
     line,
     title,
     author: author || null,
     isbn,
-    status: parseStatus(at('status')),
-    startDate: parseReadDate(at('startDate')).date,
+    status: log ? log.status : parseStatus(at('status')),
+    startDate: log ? log.startDate : parseReadDate(at('startDate')).date,
     completedDate: date,
     completedYear: year,
-    rating: parseRating(at('rating')),
+    rating: log ? log.rating : parseRating(at('rating')),
     review: review ? review.slice(0, REVIEW_MAX_LENGTH) : null,
   };
 };
@@ -276,13 +461,13 @@ export const parseImportText = (input: string): ImportParseResult => {
   const table = splitTable(text, detectDelimiter(text));
   if (table.length === 0) return { rows: [], truncated: 0 };
 
-  const header = findHeader(table[0]);
-  const body = header ? table.slice(1) : table;
-  // 줄 번호는 사람이 보는 번호다 (머리글이 1번째 줄)
-  const firstLine = header ? 2 : 1;
-
-  const rows = body
-    .map((cells, i) => toRow(cells, header, firstLine + i))
+  const bookmory = findBookmoryLayout(table);
+  const headerIndex = bookmory?.headerIndex ?? 0;
+  const header = findHeader(table[headerIndex]);
+  const bodyStart = header ? headerIndex + 1 : 0;
+  const rows = table
+    .slice(bodyStart)
+    .map((cells, i) => toRow(cells, header, bodyStart + i + 1, bookmory))
     .filter((row): row is ImportRow => row !== null);
 
   return {
