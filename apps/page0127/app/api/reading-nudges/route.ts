@@ -65,6 +65,7 @@ export async function POST(request: NextRequest) {
         category: book.category,
         source: book.source,
         provider_item_id: book.providerItemId,
+        page_count: book.page && book.page > 0 ? book.page : null,
       });
       if (error && error.code !== '23505')
         return errorResponse('책 정보를 준비하지 못했어요.');
