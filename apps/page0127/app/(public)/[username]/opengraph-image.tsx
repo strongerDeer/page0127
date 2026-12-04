@@ -1,4 +1,4 @@
-import { balancedWrap } from '@/shared/lib/og/balanceLines';
+import { balancedWrap, balanceLines } from '@/shared/lib/og/balanceLines';
 import { renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
@@ -67,10 +67,14 @@ const Image = async ({ params }: Props) => {
   }
 
   const headline = card.identity?.name ?? '읽은 책이 쌓이는 서재';
+  const wrapped = balancedWrap(headline, 11, 2);
+  const lines = wrapped.length === 1 ? balanceLines(wrapped[0], 0) : wrapped;
 
   return renderOg(
     <StageCard cta='책장 보기'>
-      <StageSlogan lines={balancedWrap(headline, 11, 2)} />
+      <StageSlogan
+        lines={lines.length === 1 ? ['책장이 보여 준 취향', ...lines] : lines}
+      />
       <CoverRow
         covers={covers.slice(0, 3)}
         coverSize={covers.length === 1 ? SINGLE_COVER : SHELF_COVER}

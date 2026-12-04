@@ -21,7 +21,7 @@ const ART_SIZE = 310;
 const Image = () =>
   renderOg(
     <StageCard cta='독서 성향 테스트' footerScale={1.6}>
-      <StageSlogan lines={['나는 어떤 책장일까?']} fontSize={72} />
+      <StageSlogan lines={['책을 고르면', '내 취향이 보여요']} fontSize={56} />
       <StageCrop>
         {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
         <img
@@ -32,7 +32,7 @@ const Image = () =>
           style={{
             position: 'absolute',
             left: STAGE_CENTER - ART_SIZE / 2,
-            top: 167,
+            top: 199,
           }}
         />
       </StageCrop>
