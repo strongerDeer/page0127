@@ -379,14 +379,15 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
             </p>
           </div>
 
+          {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
+              공개 글 목록 캐시 한 벌을 나눠 본다 */}
+          <StoryLinkCard bookId={book.id} />
+
           {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
           <BookInfoRecordPreview book={book} show={showRecordPreview} />
 
           {/* 나의 기록 (로그인 + 서재에 있을 때만 — 브라우저에서) */}
           <BookInfoMyMemo isbn={book.isbn} />
-
-          {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 공개 글 목록 캐시 한 벌을 나눠 본다 */}
-          <StoryLinkCard bookId={book.id} />
 
           {/* 책 소개 — 카드가 아니라 구분선으로 시작하는 본문 섹션 */}
           {book.description && (
