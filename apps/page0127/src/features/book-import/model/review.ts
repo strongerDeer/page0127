@@ -111,6 +111,7 @@ export const toImportPayload = (
       {
         isbn: book.isbn,
         status,
+        is_public: item.row.isPublic,
         start_date: item.row.startDate,
         completed_date: item.row.completedDate,
         completed_year: item.row.completedYear,

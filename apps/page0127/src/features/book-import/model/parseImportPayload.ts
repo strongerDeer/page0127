@@ -43,6 +43,9 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
   if (typeof v.isbn !== 'string' || !/^97[89]\d{10}$/.test(v.isbn)) return null;
   if (!STATUSES.includes(v.status as BookStatus)) return null;
 
+  const isPublic = v.is_public ?? false;
+  if (typeof isPublic !== 'boolean') return null;
+
   const startDate = v.start_date ?? null;
   if (
     startDate !== null &&
@@ -77,6 +80,7 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
   return {
     isbn: v.isbn,
     status: v.status as BookStatus,
+    is_public: isPublic,
     start_date: startDate,
     completed_date: date as string | null,
     completed_year: year as number | null,
