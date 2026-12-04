@@ -12,6 +12,7 @@ import { formatDate } from '@/shared/lib/date';
 import { getTasteTestResult } from '@/entities/taste-test';
 
 import { setTasteTestResultPublicAction } from '../api/setTasteTestResultPublicAction';
+import { rememberOwnResult } from '../lib/ownResult';
 
 import type { MyTasteTestResult } from '../api/getMyTasteTestResults';
 
@@ -39,6 +40,8 @@ const HistoryRow = ({ record }: { record: MyTasteTestResult }) => {
     <li className='flex items-center gap-3 py-2.5'>
       <Link
         href={`/taste-test/${result.slug}?a=${record.answers}`}
+        // 내 기록이니 이 브라우저에도 내 답으로 적는다 — 다른 기기에서 푼 결과도 '내 결과'로 열리게
+        onClick={() => rememberOwnResult(record.answers)}
         className='flex min-w-0 flex-1 items-center gap-3 rounded-lg hover:text-primary'
       >
         <Image

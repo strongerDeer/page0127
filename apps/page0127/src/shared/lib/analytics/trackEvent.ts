@@ -95,6 +95,8 @@ export type AnalyticsEvent =
   | 'taste_test_start'
   /** 12문항을 다 풀고 결과를 받았다. type: 결과 타입 slug, location: taste_test_start 와 같다 */
   | 'taste_test_complete'
+  /** 테스트 결과가 로그인 사용자 기록에 저장됐다(다 푼 직후 또는 가입하고 돌아와서). type·location 은 위와 같다 */
+  | 'taste_test_save'
   /** 연말 응원 카드(/아이디/cheer)에서 선물 리본을 풀었다. owner: 주인인지(false 면 링크를 받은 친구) */
   | 'year_cheer_open'
   /** 열린 응원 카드에서 "다시 포장하기"를 눌렀다 — 리본 풀기를 다시 보려고. owner: 주인인지. 다시 풀 때는 year_cheer_open 을 세지 않는다 */

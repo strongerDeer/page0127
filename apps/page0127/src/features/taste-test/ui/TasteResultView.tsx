@@ -8,7 +8,13 @@ import { ChapterTitle } from './ChapterTitle';
 import { DescText } from './DescText';
 import { PairCard } from './PairCard';
 import { ResultChecks } from './ResultChecks';
-import { ResultActions, ResultTagNotes, ResultTags } from './ResultPersonal';
+import {
+  ResultActions,
+  ResultEyebrow,
+  ResultTagNotes,
+  ResultTags,
+  ResultTopActions,
+} from './ResultPersonal';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
 
@@ -17,6 +23,7 @@ import styles from './TasteBook.module.css';
 type TasteResultViewProps = {
   result: TasteTestResult;
   covers: Record<string, TasteCover>;
+  isLoggedIn?: boolean;
 };
 
 /**
@@ -27,13 +34,23 @@ type TasteResultViewProps = {
  * - 맨 아래 쪽 번호 줄 "page0127. · 독서 성향 테스트"
  * 서버 컴포넌트 — 꼬리표·고른 책·버튼만 주소 ?a= 를 읽는 클라이언트 조각(Suspense)이다.
  */
-export const TasteResultView = ({ result, covers }: TasteResultViewProps) => (
+export const TasteResultView = ({
+  result,
+  covers,
+  isLoggedIn = false,
+}: TasteResultViewProps) => (
   <article
     className={`rounded-3xl border border-line-soft bg-card p-5 pl-6 shadow-sm sm:p-8 sm:pl-10 ${styles.page}`}
   >
-    <p className='text-xs font-semibold tracking-[0.08em] text-primary'>
-      나의 독서 성향
-    </p>
+    <Suspense
+      fallback={
+        <p className='text-xs font-semibold tracking-[0.08em] text-primary'>
+          나의 독서 성향
+        </p>
+      }
+    >
+      <ResultEyebrow slug={result.slug} />
+    </Suspense>
     <Image
       src={result.image}
       alt=''
@@ -57,6 +74,7 @@ export const TasteResultView = ({ result, covers }: TasteResultViewProps) => (
     </h1>
     <Suspense>
       <ResultTags slug={result.slug} />
+      <ResultTopActions slug={result.slug} name={result.name} />
     </Suspense>
 
     <p className='mt-6 text-[1.0625rem] leading-[1.9] break-keep text-text-body'>
@@ -90,7 +108,11 @@ export const TasteResultView = ({ result, covers }: TasteResultViewProps) => (
     </section>
 
     <Suspense>
-      <ResultActions slug={result.slug} name={result.name} />
+      <ResultActions
+        slug={result.slug}
+        name={result.name}
+        isLoggedIn={isLoggedIn}
+      />
     </Suspense>
 
     <p

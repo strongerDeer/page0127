@@ -23,6 +23,7 @@ export type TocIcon =
   | 'stories'
   | 'sentence'
   | 'typing'
+  | 'tasteTest'
   | 'about'
   | 'updates'
   | 'contact';
@@ -153,6 +154,12 @@ export const getTocGroups = ({
         { href: '/typing/christmas-carol', label: '크리스마스 캐럴' },
       ],
     },
+    {
+      // 1분짜리 놀이라 오늘의 문장·필사와 같은 묶음(2026-12-04 HJ A안). from=toc 로 메뉴 유입을 따로 센다
+      href: '/taste-test?from=toc',
+      label: '독서 성향 테스트',
+      icon: 'tasteTest',
+    },
   ],
   // 서비스 소개·공지·문의는 "잘 안 보여도 되는 곳"(2026-11-26 HJ) — 작은 글씨로 맨 아래
   sub: [
@@ -176,5 +183,7 @@ export const isTocLinkActive = (
   if (username && link.href === `/${username}`) {
     return pathname === link.href;
   }
-  return pathname === link.href || pathname.startsWith(`${link.href}/`);
+  // 주소 뒤 ?from= 같은 꼬리는 지금 페이지 판단에서 뺀다(/taste-test?from=toc → /taste-test)
+  const path = link.href.split('?')[0];
+  return pathname === path || pathname.startsWith(`${path}/`);
 };

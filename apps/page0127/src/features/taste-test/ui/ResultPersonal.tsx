@@ -1,5 +1,7 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
+
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
@@ -13,16 +15,65 @@ import { TASTE_BOOKS, TASTE_TAGS } from '@/entities/taste-test';
 import { ShareButton } from '@/features/share';
 
 import { readPersonalResult, toTasteJoinPath } from '../lib/answerParam';
+import { readOwnResults, subscribeOwnResults } from '../lib/ownResult';
 import { ChapterTitle } from './ChapterTitle';
 import { ClaimTasteTestResult } from './ClaimTasteTestResult';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
 
-/** 주소의 ?a= 로 "내가 방금 푼 결과"인지 — 공유 링크로 온 사람은 null */
+/** 주소의 ?a= 로 계산한 결과(꼬리표·끌린 책) — 공유 버튼 링크(?a= 없음)로 온 사람은 null */
 const usePersonal = (slug: string) => {
   const params = useSearchParams();
   return readPersonalResult(params.get('a'), slug);
 };
+
+/**
+ * 이 결과를 누가 보고 있나(2026-12-04 HJ A안)
+ * - none: ?a= 없음(공유 버튼 링크·타입 설명) → 나도 테스트 하기
+ * - own: ?a= 가 있고 이 브라우저에서 푼 답 → 결과 저장·공유·다시 하기
+ * - friend: ?a= 는 있지만 이 브라우저 표시가 없음(주소창을 복사해 보낸 링크) → 꼬리표는 보여 주고 나도 테스트 하기
+ * - pending: 서버 렌더·첫 화면 — localStorage 를 아직 못 읽었다. 버튼 줄을 잠깐 비워 두어 엉뚱한 버튼이 번쩍이지 않게
+ */
+type ResultViewer = 'none' | 'own' | 'friend' | 'pending';
+
+const useResultViewer = (slug: string): ResultViewer => {
+  const param = useSearchParams().get('a');
+  const personal = readPersonalResult(param, slug);
+  // 서버 스냅숏은 null(모름) → 수화 직후 브라우저 값으로 한 번 다시 그린다
+  const isOwn = useSyncExternalStore<boolean | null>(
+    subscribeOwnResults,
+    () => (param ? readOwnResults().includes(param) : false),
+    () => null
+  );
+  if (!personal) return 'none';
+  if (isOwn === null) return 'pending';
+  return isOwn ? 'own' : 'friend';
+};
+
+/** 맨 위 작은 이름표 — 복사해 받은 링크면 '친구의' */
+export const ResultEyebrow = ({ slug }: { slug: string }) => {
+  const viewer = useResultViewer(slug);
+  return (
+    <p className='text-xs font-semibold tracking-[0.08em] text-primary'>
+      {viewer === 'friend' ? '친구의 독서 성향' : '나의 독서 성향'}
+    </p>
+  );
+};
+
+/** 친구가 연 결과의 버튼 — 공유 버튼 링크(share)와 복사 링크(copy)를 GA 에서 나눠 센다 */
+const MeTooButton = ({ entry }: { entry: string }) => (
+  <>
+    <Button asChild size='lg' className='w-full gap-2'>
+      <Link href={`/taste-test?from=${entry}`}>
+        나도 테스트 하기
+        <ArrowRight aria-hidden className='size-4' />
+      </Link>
+    </Button>
+    <p className='text-center text-xs text-text-subtle'>
+      12문항 · 1분이면 끝나요
+    </p>
+  </>
+);
 
 /** 이름 아래 꼬리표 3개 — 내가 푼 결과일 때만 */
 export const ResultTags = ({ slug }: { slug: string }) => {
@@ -119,28 +170,82 @@ export const ResultTagNotes = ({
   );
 };
 
-type ResultActionsProps = { slug: string; name: string };
+/**
+ * 이름·꼬리표 바로 아래 버튼 줄 (2026-12-04 리뷰 → HJ A안).
+ * 폰에서 맨 아래 버튼까지 2,000px 넘게 내려가야 했다 — 첫 화면에서 바로 누를 수 있게 위에도 둔다.
+ * - 내 결과: 결과 공유하기 · 다시 하기
+ * - 친구가 연 결과(?a= 없음, 또는 주소창을 복사해 받은 링크): 나도 테스트 하기
+ * 맨 아래 ResultActions 는 그대로 둔다(끝까지 읽은 사람용).
+ */
+export const ResultTopActions = ({
+  slug,
+  name,
+}: {
+  slug: string;
+  name: string;
+}) => {
+  const viewer = useResultViewer(slug);
+
+  if (viewer === 'pending') return <div aria-hidden className='mt-4 h-10' />;
+  if (viewer !== 'own') {
+    return (
+      <div className='mt-4 grid gap-1.5'>
+        <MeTooButton
+          entry={viewer === 'friend' ? 'taste_copy_top' : 'taste_share_top'}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className='mt-4 flex gap-2'>
+      <ShareButton
+        path={`/taste-test/${slug}`}
+        title={`나는 ‘${name}’래. 너는? | page0127.`}
+        location='taste_test'
+        label='결과 공유하기'
+        className='h-10 flex-1'
+      />
+      <Button
+        asChild
+        variant='outline'
+        className='h-10 shrink-0 gap-1.5 shadow-none'
+      >
+        <Link href='/taste-test'>
+          <RotateCcw aria-hidden className='size-4' />
+          다시 하기
+        </Link>
+      </Button>
+    </div>
+  );
+};
+
+type ResultActionsProps = {
+  slug: string;
+  name: string;
+  /** 로그인했는지 — 서버가 알려 준다. 회원에겐 가입 대신 책 기록으로 보낸다(2026-12-04 리뷰) */
+  isLoggedIn?: boolean;
+};
 
 /**
  * 결과 아래 버튼 — 내가 푼 결과면 "내 책장 만들기"(→ 가입, 돌아와 결과 저장)·공유·다시 하기,
  * 공유 링크로 온 사람이면 "나도 테스트 하기"가 먼저다.
  */
-export const ResultActions = ({ slug, name }: ResultActionsProps) => {
-  const personal = usePersonal(slug);
+export const ResultActions = ({
+  slug,
+  name,
+  isLoggedIn = false,
+}: ResultActionsProps) => {
+  const viewer = useResultViewer(slug);
   const answerParam = useSearchParams().get('a') ?? '';
 
-  if (!personal) {
+  if (viewer === 'pending') return null;
+  if (viewer !== 'own') {
     return (
       <div className='mt-8 grid gap-2.5'>
-        <Button asChild size='lg' className='w-full gap-2'>
-          <Link href='/taste-test?from=taste_share'>
-            나도 테스트 하기
-            <ArrowRight aria-hidden className='size-4' />
-          </Link>
-        </Button>
-        <p className='text-center text-xs text-text-subtle'>
-          12문항 · 1분이면 끝나요
-        </p>
+        <MeTooButton
+          entry={viewer === 'friend' ? 'taste_copy' : 'taste_share'}
+        />
       </div>
     );
   }
@@ -151,21 +256,38 @@ export const ResultActions = ({ slug, name }: ResultActionsProps) => {
       <p className='break-keep text-center text-sm text-text-body'>
         테스트는 맛보기예요. 읽은 책을 꽂으면 내 책장이 진짜 성향을 말해 줘요.
       </p>
+      {/* 버튼 문구는 상태에 맞게(2026-12-04 리뷰): 비회원은 가입하고 결과 저장, 회원은 결과가 이미 저장되니 책 기록으로 */}
       <Button asChild size='lg' className='w-full gap-2'>
-        <Link
-          // 가입 → 온보딩 → 이 결과로 돌아와 기록에 담기(HJ 12/4 B안, 전엔 홈 3권 고르기로 보냈다)
-          href={toTasteJoinPath(slug, answerParam)}
-          onClick={() =>
-            trackEvent('cta_click', {
-              location: 'taste_test_join',
-              label: '내 책장 만들기',
-              type: slug,
-            })
-          }
-        >
-          내 책장 만들고 진짜 성향 보기
-          <ArrowRight aria-hidden className='size-4' />
-        </Link>
+        {isLoggedIn ? (
+          <Link
+            href='/books/add'
+            onClick={() =>
+              trackEvent('cta_click', {
+                location: 'taste_test_join',
+                label: '읽은 책 기록하기',
+                type: slug,
+              })
+            }
+          >
+            내 서재에 읽은 책 기록하기
+            <ArrowRight aria-hidden className='size-4' />
+          </Link>
+        ) : (
+          <Link
+            // 가입 → 온보딩 → 이 결과로 돌아와 기록에 담기(HJ 12/4 B안, 전엔 홈 3권 고르기로 보냈다)
+            href={toTasteJoinPath(slug, answerParam)}
+            onClick={() =>
+              trackEvent('cta_click', {
+                location: 'taste_test_join',
+                label: '결과 저장하고 내 서재 시작하기',
+                type: slug,
+              })
+            }
+          >
+            결과 저장하고 내 서재 시작하기
+            <ArrowRight aria-hidden className='size-4' />
+          </Link>
+        )}
       </Button>
       <ShareButton
         path={`/taste-test/${slug}`}

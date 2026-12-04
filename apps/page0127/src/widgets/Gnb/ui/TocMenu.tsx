@@ -15,6 +15,7 @@ import {
   Info,
   Keyboard,
   LibraryBig,
+  ListChecks,
   LogIn,
   LogOut,
   Mail,
@@ -58,6 +59,7 @@ const TOC_ICONS: Record<TocIcon, LucideIcon> = {
   stories: BookText,
   sentence: Carrot,
   typing: Keyboard,
+  tasteTest: ListChecks,
   about: Info,
   updates: Megaphone,
   contact: Mail,
@@ -137,10 +139,7 @@ const LinkIcon = ({
   );
 };
 
-export const TocMenu = ({
-  user,
-  loginHref = '/login',
-}: TocMenuProps) => {
+export const TocMenu = ({ user, loginHref = '/login' }: TocMenuProps) => {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { logout } = useLogout();

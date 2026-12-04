@@ -100,7 +100,12 @@ export const GoogleAnalytics = () => {
               url.searchParams.set('utm_medium', '${SHARE_MEDIUM}');
               url.searchParams.set(
                 'utm_campaign',
-                '${SHARE_CAMPAIGN_PREFIX}' + (depth >= 2 ? 'book' : 'library')
+                '${SHARE_CAMPAIGN_PREFIX}' +
+                  (url.pathname.indexOf('/taste-test') === 0
+                    ? 'taste_test'
+                    : depth >= 2
+                      ? 'book'
+                      : 'library')
               );
               pageLocation = url.toString();
             }
