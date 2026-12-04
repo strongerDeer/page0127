@@ -46,6 +46,34 @@ export const toRecordBookPath = (book: Pick<GlobalBook, 'isbn' | 'title'>) =>
   `/books/add?${new URLSearchParams({ isbn: book.isbn, title: book.title })}`;
 
 /**
+ * 비로그인 방문자의 "담기" — API를 호출하면 401로 실패한다. 맛보기 책장에 넣고 로그인으로 보낸다.
+ * 가입하면 PendingShelfClaimer 가 이 책을 '읽고 싶어요'로 서재에 옮긴다(새 저장 로직 없음).
+ * 상단 "읽고 싶어요" 버튼과 책 정보 미리보기 카드(BookInfoRecordPreview)가 같이 쓴다.
+ */
+export const useGuestWish = (book: GlobalBook) => {
+  const router = useRouter();
+
+  return () => {
+    const selected: PendingBook = {
+      isbn: book.isbn,
+      provider_item_id: book.provider_item_id,
+      title: book.title,
+      author: book.author,
+      publisher: book.publisher,
+      cover_image: book.cover_image,
+      spine_image: book.spine_image,
+      pub_date: book.pub_date,
+      category: book.category,
+      source: book.source,
+      status: 'want_to_read',
+    };
+    const pending = addPendingBook(readPendingShelf(), selected);
+    writePendingShelf(pending);
+    router.push(toPendingLoginPath(pending, window.location.pathname));
+  };
+};
+
+/**
  * 책 정보 화면의 담기 버튼 두 개.
  *
  * 예전엔 "내 서재에 담기" 하나가 말없이 읽고 싶어요로 담았다. 상단 "도서 추가"와 모양이
@@ -62,6 +90,7 @@ export const AddToLibraryButton = ({
   className,
 }: AddToLibraryButtonProps) => {
   const router = useRouter();
+  const handleGuestWish = useGuestWish(book);
 
   const { mutate, isPending } = useMutation({
     mutationFn: () =>
@@ -101,26 +130,6 @@ export const AddToLibraryButton = ({
       </Button>
     );
   }
-
-  // 비로그인 방문자 — API를 호출하면 401로 실패한다. 맛보기 책장에 넣고 로그인으로 보낸다.
-  const handleGuestWish = () => {
-    const selected: PendingBook = {
-      isbn: book.isbn,
-      provider_item_id: book.provider_item_id,
-      title: book.title,
-      author: book.author,
-      publisher: book.publisher,
-      cover_image: book.cover_image,
-      spine_image: book.spine_image,
-      pub_date: book.pub_date,
-      category: book.category,
-      source: book.source,
-      status: 'want_to_read',
-    };
-    const pending = addPendingBook(readPendingShelf(), selected);
-    writePendingShelf(pending);
-    router.push(toPendingLoginPath(pending, window.location.pathname));
-  };
 
   return (
     <div
