@@ -19,4 +19,10 @@ export {
   type QuoteShelfGroup,
 } from './model/quoteShelf';
 export type { SentenceMonthCounts } from './model/sentenceMonthCounts';
+export {
+  mergeWithPrevious,
+  type PastedQuote,
+  splitPastedQuotes,
+  splitQuoteAt,
+} from './model/splitPastedQuotes';
 export type { BookQuote, RandomQuote } from './model/types';

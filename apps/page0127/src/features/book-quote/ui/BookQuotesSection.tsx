@@ -26,6 +26,7 @@ import {
   Textarea,
 } from '@repo/ui';
 import {
+  ClipboardPaste,
   Lock,
   MoreHorizontal,
   Pencil,
@@ -50,6 +51,7 @@ import {
   deleteQuoteAction,
   updateQuoteAction,
 } from '../api/quoteActions';
+import { QuotePasteForm } from './QuotePasteForm';
 
 import type { BookQuote } from '@/entities/quote';
 
@@ -85,6 +87,8 @@ export const BookQuotesSection = ({
   bookId,
 }: BookQuotesSectionProps) => {
   const [adding, setAdding] = useState(false);
+  // 노션 등에 모아 둔 문장을 한 칸에 붙여넣어 한꺼번에 간직한다(QuotePasteForm)
+  const [pasting, setPasting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
   return (
@@ -106,7 +110,7 @@ export const BookQuotesSection = ({
       </CardHeader>
 
       <CardContent className='space-y-4'>
-        {quotes.length === 0 && !adding && (
+        {quotes.length === 0 && !adding && !pasting && (
           <p className='text-sm text-muted-foreground'>
             마음에 남은 문장을 한 줄씩 적어 두세요.
           </p>
@@ -134,6 +138,7 @@ export const BookQuotesSection = ({
                   imagePath={`/${username}/${bookId}/quote-story/${quote.id}`}
                   onEdit={() => {
                     setAdding(false);
+                    setPasting(false);
                     setEditingId(quote.id);
                   }}
                 />
@@ -151,18 +156,33 @@ export const BookQuotesSection = ({
             }}
             successMessage='문장을 간직했어요.'
           />
+        ) : pasting ? (
+          <QuotePasteForm isbn={isbn} onDone={() => setPasting(false)} />
         ) : (
-          <Button
-            variant='outline'
-            size='sm'
-            onClick={() => {
-              setEditingId(null);
-              setAdding(true);
-            }}
-          >
-            <Plus aria-hidden />
-            문장 추가
-          </Button>
+          <div className='flex flex-wrap gap-2'>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => {
+                setEditingId(null);
+                setAdding(true);
+              }}
+            >
+              <Plus aria-hidden />
+              문장 추가
+            </Button>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => {
+                setEditingId(null);
+                setPasting(true);
+              }}
+            >
+              <ClipboardPaste aria-hidden />
+              한꺼번에 붙여넣기
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>
