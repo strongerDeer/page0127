@@ -1,10 +1,14 @@
 import Image from 'next/image';
 
+import { isPreOptimizedImageSrc } from '@repo/ui';
 import { ArrowUpRight } from 'lucide-react';
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 
 import { Yes24AddonTooltip } from './Yes24AddonTooltip';
+
+const YES24_ICON_SRC =
+  'https://image.yes24.com/sysimage/renew/gnb/favicon_n.ico';
 
 export const Yes24BlogAffiliateNotice = () => (
   <p className='text-sm text-text-subtle'>
@@ -29,11 +33,11 @@ export const Yes24AddonLink = ({
       className='inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm font-medium whitespace-nowrap text-slate-900 transition-colors hover:bg-slate-50'
     >
       <Image
-        src='https://image.yes24.com/sysimage/renew/gnb/favicon_n.ico'
+        src={YES24_ICON_SRC}
         alt=''
         width={20}
         height={20}
-        unoptimized
+        unoptimized={isPreOptimizedImageSrc(YES24_ICON_SRC)}
         className='size-5 shrink-0 rounded-full object-cover'
       />
       예스24에서 구매
