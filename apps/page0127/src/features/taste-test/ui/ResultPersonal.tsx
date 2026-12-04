@@ -5,14 +5,14 @@ import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-import { Button, CoverImage } from '@repo/ui';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { Button, cn, CoverImage } from '@repo/ui';
+import { ArrowRight, RotateCcw, Share2 } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { TASTE_BOOKS, TASTE_TAGS } from '@/entities/taste-test';
 
-import { ShareButton } from '@/features/share';
+import { ShareSheetButton } from '@/features/share';
 
 import { readPersonalResult, toTasteJoinPath } from '../lib/answerParam';
 import { readOwnResults, subscribeOwnResults } from '../lib/ownResult';
@@ -170,6 +170,50 @@ export const ResultTagNotes = ({
   );
 };
 
+const TASTE_TEST_LOADING = {
+  title: '결과 카드를 그리고 있어요',
+  wait: '성향 그림을 붙이는 중…',
+  slow: '꼬리표를 하나씩 다는 중이에요. 조금만 기다려 주세요.',
+};
+
+/**
+ * 결과 공유 — 이미지(스토리 1080×1920)와 링크(HJ 12/4 B안, 전엔 링크만).
+ * 이미지는 내 답(?a=)으로 꼬리표까지 그리고, 링크는 ?a= 를 빼고 /taste-test/{타입} 만 보낸다(받는 사람에게 내 답이 안 보이게).
+ */
+const ShareResultButton = ({
+  slug,
+  name,
+  className,
+}: {
+  slug: string;
+  name: string;
+  className?: string;
+}) => {
+  const answerParam = useSearchParams().get('a') ?? '';
+  return (
+    <ShareSheetButton
+      location='taste_test'
+      path={`/taste-test/${slug}`}
+      imagePath={`/taste-test/${slug}/story-image${answerParam ? `?a=${encodeURIComponent(answerParam)}` : ''}`}
+      fileName={`page0127-taste-test-${slug}.png`}
+      title={`나는 ‘${name}’래. 너는? | page0127.`}
+      sheetTitle='결과 공유하기'
+      loadingMessages={TASTE_TEST_LOADING}
+      description='이미지는 스토리·게시물에, 링크는 친구에게 “너는?” 하고 보내기 좋아요.'
+      renderTrigger={(open) => (
+        <Button
+          variant='outline'
+          className={cn('gap-1.5 shadow-none', className)}
+          onClick={open}
+        >
+          <Share2 aria-hidden className='size-4' />
+          결과 공유하기
+        </Button>
+      )}
+    />
+  );
+};
+
 /**
  * 이름·꼬리표 바로 아래 버튼 줄 (2026-12-04 리뷰 → HJ A안).
  * 폰에서 맨 아래 버튼까지 2,000px 넘게 내려가야 했다 — 첫 화면에서 바로 누를 수 있게 위에도 둔다.
@@ -199,13 +243,7 @@ export const ResultTopActions = ({
 
   return (
     <div className='mt-4 flex gap-2'>
-      <ShareButton
-        path={`/taste-test/${slug}`}
-        title={`나는 ‘${name}’래. 너는? | page0127.`}
-        location='taste_test'
-        label='결과 공유하기'
-        className='h-10 flex-1'
-      />
+      <ShareResultButton slug={slug} name={name} className='h-10 flex-1' />
       <Button
         asChild
         variant='outline'
@@ -289,13 +327,7 @@ export const ResultActions = ({
           </Link>
         )}
       </Button>
-      <ShareButton
-        path={`/taste-test/${slug}`}
-        title={`나는 ‘${name}’래. 너는? | page0127.`}
-        location='taste_test'
-        label='결과 공유하기'
-        className='h-10 w-full'
-      />
+      <ShareResultButton slug={slug} name={name} className='h-10 w-full' />
       <Button asChild variant='ghost' size='lg' className='w-full gap-2'>
         <Link href='/taste-test'>
           <RotateCcw aria-hidden className='size-4' />
