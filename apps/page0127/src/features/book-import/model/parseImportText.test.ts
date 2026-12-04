@@ -23,6 +23,7 @@ describe('parseImportText', () => {
         author: '한스 로슬링',
         isbn: null,
         status: null,
+        isPublic: false,
         startDate: null,
         completedDate: '2024-03-05',
         completedYear: null,
@@ -31,6 +32,31 @@ describe('parseImportText', () => {
       },
     ]);
   });
+
+  it.each([
+    ['공개', '공개', '비공개'],
+    ['공개 범위', '공개', '비공개'],
+    ['is_public', 'TRUE', 'FALSE'],
+    ['visibility', 'Public', 'Private'],
+  ])(
+    '공개 열 %s 에서 명시된 값만 공개로 읽는다',
+    (header, publicValue, privateValue) => {
+      const text = [
+        `제목,${header}`,
+        `소설 A,${publicValue}`,
+        `소설 B,${privateValue}`,
+        '소설 C,',
+        '소설 D,알 수 없음',
+      ].join('\n');
+
+      expect(parseImportText(text).rows.map((row) => row.isPublic)).toEqual([
+        true,
+        false,
+        false,
+        false,
+      ]);
+    }
+  );
 
   it('북적북적의 독서 상태와 시작일을 완독일과 따로 읽는다', () => {
     const text = [

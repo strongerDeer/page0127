@@ -20,6 +20,7 @@ const row = (line: number, patch: Partial<ImportRow> = {}): ImportRow => ({
   author: null,
   isbn: null,
   status: null,
+  isPublic: false,
   startDate: null,
   completedDate: null,
   completedYear: null,
@@ -103,7 +104,7 @@ describe('toImportPayload', () => {
     const items = toReviewItems(
       [
         row(1, { status: 'reading', startDate: '2024-03-01', rating: 4 }),
-        row(2, { completedDate: '2024-03-05' }),
+        row(2, { completedDate: '2024-03-05', isPublic: true }),
         row(3),
       ],
       [
@@ -120,6 +121,7 @@ describe('toImportPayload', () => {
         {
           isbn: 'A',
           status: 'reading',
+          is_public: false,
           start_date: '2024-03-01',
           completed_date: null,
           completed_year: null,
@@ -130,6 +132,7 @@ describe('toImportPayload', () => {
         {
           isbn: 'B',
           status: 'completed',
+          is_public: true,
           start_date: null,
           completed_date: '2024-03-05',
           completed_year: null,

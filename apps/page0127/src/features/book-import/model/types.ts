@@ -14,6 +14,7 @@ export type ImportRow = {
   isbn: string | null;
   /** 중단은 가져오기 확인 화면에서 처리하고, null 은 기본 상태를 쓴다 */
   status: BookStatus | 'stopped' | null;
+  isPublic: boolean;
   startDate: string | null;
   completedDate: string | null;
   completedYear: number | null;
@@ -53,6 +54,7 @@ export type MatchResponse = {
 export type ImportBookPayload = {
   isbn: string;
   status: BookStatus;
+  is_public: boolean;
   start_date: string | null;
   completed_date: string | null;
   completed_year: number | null;

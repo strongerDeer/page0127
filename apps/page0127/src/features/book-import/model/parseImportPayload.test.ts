@@ -5,6 +5,7 @@ import { parseImportPayload } from './parseImportPayload';
 const item = (patch: Record<string, unknown> = {}) => ({
   isbn: '9788936434120',
   status: 'completed',
+  is_public: true,
   start_date: '2024-03-01',
   completed_date: '2024-03-05',
   completed_year: null,
@@ -25,6 +26,15 @@ describe('parseImportPayload', () => {
     ]);
   });
 
+  it.each([false, undefined, null])(
+    '공개 범위가 %s 이면 비공개로 담는다',
+    (value) => {
+      expect(parseImportPayload([item({ is_public: value })], 1)).toEqual([
+        item({ is_public: false }),
+      ]);
+    }
+  );
+
   it('같은 ISBN 이 두 번 오면 앞의 것만 남긴다', () => {
     const result = parseImportPayload([item(), item({ rating: 1 })], 100);
     expect(result).toHaveLength(1);
@@ -36,6 +46,7 @@ describe('parseImportPayload', () => {
     ['상한 초과', [item(), item({ isbn: '9788936434137' })]],
     ['ISBN 아님', [item({ isbn: 'K123' })]],
     ['모르는 상태', [item({ status: 'dropped' })]],
+    ['공개 범위가 불리언이 아님', [item({ is_public: 'true' })]],
     ['날짜 형식', [item({ completed_date: '2024.3.5' })]],
     ['존재하지 않는 시작일', [item({ start_date: '2024-02-30' })]],
     ['별점 범위', [item({ rating: 10 })]],

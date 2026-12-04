@@ -28,7 +28,8 @@ type Column =
   | 'date'
   | 'rating'
   | 'review'
-  | 'status';
+  | 'status'
+  | 'visibility';
 
 /** 공백·밑줄·괄호를 걷고 소문자로 비교한다 ("My Rating" = "myrating", "ISBN13" = "isbn13") */
 const HEADER_ALIASES: Record<Column, string[]> = {
@@ -50,6 +51,7 @@ const HEADER_ALIASES: Record<Column, string[]> = {
   rating: ['별점', '평점', '점수', 'rating', 'myrating', 'stars'],
   review: ['한줄평', '한줄리뷰', '리뷰', '감상', 'review', 'myreview'],
   status: ['상태', '독서상태', 'status', 'shelf', 'exclusiveshelf'],
+  visibility: ['공개', '공개여부', '공개범위', 'visibility', 'ispublic', 'public'],
 };
 
 const normalizeHeader = (cell: string) =>
@@ -447,6 +449,7 @@ const toRow = (
     author: author || null,
     isbn,
     status: log ? log.status : parseStatus(at('status')),
+    isPublic: ['공개', 'public', 'true'].includes(at('visibility').toLowerCase()),
     startDate: log ? log.startDate : parseReadDate(at('startDate')).date,
     completedDate: date,
     completedYear: year,
