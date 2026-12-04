@@ -1,4 +1,5 @@
 import { getDemoOwnerClient } from '@/shared/lib/demo/demoOwnerClient';
+import { loadCoverSource } from '@/shared/lib/og/coverFit';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { StoryCard } from '@/shared/lib/og/StoryCard';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
@@ -51,7 +52,11 @@ export const GET = async (_request: Request, { params }: Context) => {
   const shelf = props.shelf && (await resolveStoryShelf(props.shelf));
 
   return renderOg(
-    <StoryCard {...props} shelf={shelf} />,
+    <StoryCard
+      {...props}
+      shelf={shelf}
+      covers={await Promise.all(props.covers.map(loadCoverSource))}
+    />,
     STORY_SIZE,
     // 체험 본인 세션으로 그린 그림은 CDN 에 올리지 않는다
     demoClient ? PRIVATE_IMAGE_CACHE_CONTROL : undefined

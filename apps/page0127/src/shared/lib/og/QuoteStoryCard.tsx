@@ -1,6 +1,7 @@
+import { toShortAuthor } from './authorLine';
 import { balancedWrap } from './balanceLines';
 import { PlainCover } from './BookStoryCard';
-import { Cover, STAGE_BACKGROUND } from './StageCard';
+import { Cover, type CoverSource, STAGE_BACKGROUND } from './StageCard';
 import {
   PANEL_RADIUS,
   STORY_CONTENT_WIDTH,
@@ -122,7 +123,7 @@ export type QuoteStoryCardProps = {
   page: number | null;
   title: string;
   author: string | null;
-  cover: string | null;
+  cover: CoverSource | null;
 };
 
 /**
@@ -151,7 +152,12 @@ export const QuoteStoryCard = ({
   const coverTop = Math.round(
     panelTop - coverSize.height * (1 - COVER_OVERLAP)
   );
-  const meta = [author, page ? `p. ${page}` : null].filter(Boolean).join(' · ');
+  const meta = [
+    author ? toShortAuthor(author) : null,
+    page ? `p. ${page}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div

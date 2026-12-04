@@ -1,5 +1,6 @@
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
 import { QuoteStoryCard } from '@/shared/lib/og/QuoteStoryCard';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
@@ -68,7 +69,7 @@ export const GET = async (_request: Request, { params }: Context) => {
         // 부제(' - ' 뒤)는 뗀다 — 책 스토리 이미지와 같은 규칙
         title={book.title.split(' - ')[0]}
         author={book.author}
-        cover={book.cover_image}
+        cover={await loadOptionalCoverSource(book.cover_image)}
       />,
       STORY_SIZE,
       PRIVATE_IMAGE_CACHE_CONTROL

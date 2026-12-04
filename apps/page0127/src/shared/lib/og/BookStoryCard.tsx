@@ -1,6 +1,7 @@
+import { toShortAuthor } from './authorLine';
 import { balancedWrap } from './balanceLines';
 import { RatingStars } from './RatingStars';
-import { Cover, STAGE_BACKGROUND } from './StageCard';
+import { Cover, type CoverSource, STAGE_BACKGROUND } from './StageCard';
 import {
   PANEL_RADIUS,
   STORY_CONTENT_WIDTH,
@@ -57,7 +58,7 @@ export type BookStoryCardProps = {
   address: string;
   title: string;
   author: string | null;
-  cover: string | null;
+  cover: CoverSource | null;
   /** 5점 만점 — 매기지 않았으면 null(빈 별 5개는 0점으로 읽힌다) */
   score: number | null;
   isLifeBook: boolean;
@@ -166,7 +167,9 @@ export const BookStoryCard = ({
     ? balancedWrap(review, lineWidth(reviewStyle.size), reviewStyle.lines)
     : [];
 
-  const byline = author ? `${title} · ${author}` : title;
+  // 공저자가 많으면 "김상기 외 6명" — 쉼표로 붙은 긴 줄은 말줄임으로 끝나 읽히지 않았다(authorLine)
+  const shortAuthor = author ? toShortAuthor(author) : null;
+  const byline = shortAuthor ? `${title} · ${shortAuthor}` : title;
 
   return (
     <div
@@ -314,7 +317,7 @@ export const BookStoryCard = ({
                     color: OG_COLORS.inkSoft,
                   }}
                 >
-                  {truncate(author, BYLINE_MAX_WIDTH)}
+                  {truncate(shortAuthor ?? author, BYLINE_MAX_WIDTH)}
                 </div>
               )}
             </div>
