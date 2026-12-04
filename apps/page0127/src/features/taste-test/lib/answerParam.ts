@@ -40,3 +40,17 @@ export const readPersonalResult = (
 /** ?from= 들어온 문 — 짧은 영문 소문자·밑줄만 GA 에 싣는다 */
 export const sanitizeEntry = (value: string | null | undefined): string =>
   value && /^[a-z_]{1,40}$/.test(value) ? value : 'direct';
+
+/** 가입 뒤 돌아와 결과를 기록에 담으라는 표시(?claim=1) — ClaimTasteTestResult 가 읽고 주소에서 지운다 */
+export const CLAIM_PARAM = 'claim';
+
+/**
+ * 결과 화면 "내 책장 만들기" → 로그인(가입) → (새 사용자면 온보딩) → 방금 본 내 결과로 돌아오는 주소 (HJ 12/4 B안).
+ *
+ * 왜 결과로 돌아오나: 비로그인 결과는 DB 에 없다(주소 ?a= 뿐). 가입 직후 같은 결과 화면에서 저장해야
+ * 서재 테스트 칩·지난 결과로 이어진다. 로그인 → 온보딩 → next 로 이어지는 길은 toPostLoginPath 가 이미 지킨다.
+ */
+export const toTasteJoinPath = (slug: string, answerParam: string): string =>
+  `/login?redirect=${encodeURIComponent(
+    `/taste-test/${slug}?a=${answerParam}&${CLAIM_PARAM}=1`
+  )}`;

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /**
  * 독서 성향 테스트(/taste-test) — 12문항을 끝까지 풀면 결과 주소로 가고,
- * 내 결과에는 꼬리표·"내 책장 만들기"가, 공유 링크(?a= 없음)에는 "나도 테스트 하기"가 보인다.
+ * 내 결과에는 꼬리표·"내 책장 만들기"(→ 가입, 돌아와 결과 저장)가, 공유 링크(?a= 없음)에는 "나도 테스트 하기"가 보인다.
  */
 test('12문항을 다 풀면 결과와 꼬리표가 나온다', async ({ page }) => {
   await page.goto('/taste-test');
@@ -24,7 +24,11 @@ test('12문항을 다 풀면 결과와 꼬리표가 나온다', async ({ page })
   );
   await expect(
     page.getByRole('link', { name: /내 책장 만들고 진짜 성향 보기/ })
-  ).toHaveAttribute('href', '/?from=taste_test#book-ch-pick');
+  ).toHaveAttribute(
+    'href',
+    // 가입 → 온보딩 → 이 결과로 돌아와 기록에 담기(?claim=1)
+    /^\/login\?redirect=%2Ftaste-test%2F[a-z-]+%3Fa%3D\d{12}%26claim%3D1$/
+  );
 
   // 공유받은 사람 — 같은 글, 내 꼬리표 없음, 테스트로 가는 버튼
   const shared = new URL(page.url());
