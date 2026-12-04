@@ -55,7 +55,12 @@ export type TasteScore = {
  */
 export const scoreTasteTest = (
   answers: TasteAnswers,
-  questions: readonly TasteQuestion[] = TASTE_QUESTIONS
+  questions: readonly TasteQuestion[] = TASTE_QUESTIONS,
+  /**
+   * 'v1' = 2026-12-04 이전 규칙(동점 고르는 수에 꼬리표 답까지 들어감).
+   * 그때 저장·공유된 ?a= 주소가 지금 규칙으로는 다른 타입이 될 수 있어서, 옛 주소를 "내 결과"로 다시 열 때만 쓴다.
+   */
+  rule: 'v2' | 'v1' = 'v2'
 ): TasteScore | null => {
   const score = new Map<PersonalitySlug, number>();
   const tags: TagKey[] = [];
@@ -88,7 +93,13 @@ export const scoreTasteTest = (
   // 그래도 여럿이면 답 조합으로 하나를 고른다. "먼저 고른 타입"으로 하면 1번 문항 타입이
   // 동점을 다 가져가서(모의 20만 번에 7.1% vs 4.1%) 고르게 나오지 않는다.
   // 같은 답이면 늘 같은 결과가 나오도록 무작위가 아니라 답에서 만든 수를 쓴다.
-  const best = finalists[answerHash(answers) % finalists.length];
+  // v2(2026-12-04 리뷰): 꼬리표 답은 빼고 타입 문항 답으로만 만든다 — 마지막 꼬리표(고전↔신간)만 바꿔도
+  // 대표 성향이 바뀌던 문제. 꼬리표 문항 자리는 고정값(9)으로 채워 같은 길이를 유지한다.
+  const hashInput =
+    rule === 'v1'
+      ? answers
+      : answers.map((a, i) => (questions[i]?.kind === 'tag' ? null : a));
+  const best = finalists[answerHash(hashInput) % finalists.length];
 
   return { slug: best, tags, books };
 };

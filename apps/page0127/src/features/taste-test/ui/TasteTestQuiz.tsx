@@ -12,8 +12,7 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { scoreTasteTest, TASTE_QUESTIONS } from '@/entities/taste-test';
 
-import { saveTasteTestResultAction } from '../api/saveTasteTestResultAction';
-import { encodeAnswers } from '../lib/answerParam';
+import { CLAIM_PARAM, encodeAnswers } from '../lib/answerParam';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
 
@@ -38,7 +37,7 @@ type TasteTestQuizProps = {
  * 독서 성향 테스트 12문항 — 한 화면에 한 문항, 고르면 바로 다음으로.
  *
  * - 답은 이 컴포넌트 state 에 있다가, 다 풀면 결과 주소(?a=)로 넘긴다.
- *   로그인 사용자면 넘기기 전에 기록 한 줄을 남긴다(HJ 12/3, saveTasteTestResultAction)
+ *   로그인 사용자 기록 한 줄은 결과 화면이 뒤에서 남긴다(HJ 12/3, ClaimTasteTestResult)
  * - 책 문항은 실제 표지 8권(성향마다 2권). 고른 책은 읽은 책이 아니라서 책장처럼 꽂아 보여 주지 않는다(HJ 12/3)
  * - "이전 질문"은 답을 지우지 않고 그 문항으로만 돌아간다 — 다시 고르면 덮어쓴다
  */
@@ -69,10 +68,10 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
     setFinishing(true);
     trackEvent('taste_test_complete', { type: score.slug, location: entry });
     const param = encodeAnswers(next);
-    // 로그인 사용자면 기록 한 줄(비로그인은 액션이 조용히 건너뛴다). 저장이 실패해도 결과는 보여 준다
-    void saveTasteTestResultAction(param, entry)
-      .catch(() => undefined)
-      .finally(() => router.push(`/taste-test/${score.slug}?a=${param}`));
+    // 결과부터 보여 준다(2026-12-04 리뷰: 전엔 비회원도 저장 요청이 끝나야 넘어갔다).
+    // 저장은 결과 화면의 ClaimTasteTestResult 가 ?claim= 을 보고 뒤에서 한다 — 로그인 사용자면 기록 한 줄,
+    // 비회원이면 액션이 조용히 건너뛴다. claim 값에 들어온 문(entry)을 실어 기록에 남긴다.
+    router.push(`/taste-test/${score.slug}?a=${param}&${CLAIM_PARAM}=${entry}`);
   };
 
   return (
