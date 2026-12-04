@@ -73,6 +73,13 @@ export type PreferenceProfile = {
   };
   /** 근거 책 — 2026-10-25 이전 분석에는 없다 */
   evidence?: TasteEvidence[];
+  /**
+   * 한 줄 요약 — 성향 이름 아래, 서재(방문자 포함)에도 나간다. 책 제목 없이 쓰게 했다.
+   * 2026-12-04 이전 분석에는 없다
+   */
+  headline?: string | null;
+  /** 요즘 읽은 책 vs 오래 남은 책 — 비교할 예전 책이 없으면 null. 2026-12-04 이전 분석에는 없다 */
+  recent_shift?: string | null;
   /** 책 선정 기준(model/bookSelection) — 2026-11-16 이전 분석에는 없다(= 최근 100권 한 목록) */
   selection?: BookSelectionMeta;
 };
@@ -183,6 +190,8 @@ export type PublicTasteHistoryItem = Omit<
    * 마이그레이션(20261025000000) 전이거나 근거 없는 옛 분석이면 없다.
    */
   evidence?: TasteEvidence[] | null;
+  /** 최신 1건의 한 줄 요약(preference_profile.headline) — 마이그레이션(20261204000000) 전·옛 분석은 없다 */
+  headline?: string | null;
 };
 
 /**

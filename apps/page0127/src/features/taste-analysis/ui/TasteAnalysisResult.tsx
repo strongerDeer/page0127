@@ -126,8 +126,19 @@ export const TasteAnalysisResult = ({
         <h2 className='heading-1 mt-1 break-keep text-text-strong'>
           {personality_type}
         </h2>
+        {/* 한 줄 요약 — AI 가 이 책장에서만 나올 결을 한 줄로(2026-12-04~). 옛 분석은 없어서 빠진다 */}
+        {preference_profile.headline && (
+          <p
+            className={cn(
+              'mt-3 text-lg leading-snug font-semibold break-keep text-text-strong',
+              bookStyles.quote
+            )}
+          >
+            {preference_profile.headline}
+          </p>
+        )}
         {/* "가장 가까운 타입" — 16개 중 하나로 단정하는 게 아니라 지금 기록의 대표라는 뜻(2026-11-29) */}
-        <p className='mt-1 text-sm text-text-subtle'>
+        <p className='mt-2 text-sm text-text-subtle'>
           지금 기록과 가장 가까운 타입이에요
         </p>
 
@@ -148,6 +159,16 @@ export const TasteAnalysisResult = ({
 
         {/* 3. 내 책장의 결 — 좋아하는 것·덜 끌리는 것·패턴 */}
         <ShelfGrain profile={preference_profile} evidence={evidence} />
+
+        {/* 요즘 달라진 점 — 요즘 책과 오래 남은 책을 견준 한 문단. 비교할 예전 책이 없으면 null 이라 빠진다 */}
+        {preference_profile.recent_shift && (
+          <section className='mt-9'>
+            <ChapterTitle>요즘 달라진 점</ChapterTitle>
+            <p className='mt-3 text-[0.98rem] leading-[1.85] break-keep text-text-body'>
+              {preference_profile.recent_shift}
+            </p>
+          </section>
+        )}
 
         {/* 공유 — 이미지는 성향·설명 첫 문장·공개 근거 책 3권(HJ B안, 2026-11-27).
             이 화면은 본인만 열리므로 링크는 내 서재로 보낸다 */}

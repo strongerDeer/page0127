@@ -58,7 +58,11 @@ const ANALYSIS_ERROR_MESSAGE = '취향 분석 중 오류가 발생했어요.';
 /** AI 응답 모양 — createTasteAnalysisSchema 와 같다 */
 type TasteAnalysisResponse = {
   personality_type: string;
+  /** 한 줄 요약 — 2026-12-04 부터 */
+  headline?: string | null;
   personality_description: string;
+  /** 요즘 vs 예전 — 오래 남은 책이 없으면 null */
+  recent_shift?: string | null;
   preference_profile?: {
     liked?: { topics?: string[] };
     [key: string]: unknown;
@@ -255,8 +259,18 @@ export async function POST(request: NextRequest) {
         // "다시 분석" 버튼의 기준점 — 못 세었으면(null) 칸을 비워 둔다(옛 분석과 같은 모양)
         ...(shelfRatedCount !== null && { shelf_rated_count: shelfRatedCount }),
       };
+      // 한 줄 요약·요즘 달라진 점도 preference_profile 안에(JSONB) — 열을 늘리지 않고 옛 분석과 나란히 산다.
+      // 빈 문자열은 null 로 — 화면이 "있으면 그린다" 한 규칙으로 처리하게
+      const headline = aiResponse.headline?.trim() || null;
+      const recentShift = aiResponse.recent_shift?.trim() || null;
       const preferenceProfile = aiResponse.preference_profile
-        ? { ...aiResponse.preference_profile, evidence, selection }
+        ? {
+            ...aiResponse.preference_profile,
+            evidence,
+            selection,
+            headline,
+            recent_shift: recentShift,
+          }
         : aiResponse.preference_profile;
 
       // 5. 분석 결과 저장

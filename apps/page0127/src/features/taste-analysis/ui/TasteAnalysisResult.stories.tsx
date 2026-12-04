@@ -31,7 +31,7 @@ const ANALYSIS: TasteAnalysisWithRecommendations = {
   user_id: 'u1',
   personality_type: '일의 기술을 모으는 사람',
   personality_description:
-    '책장을 보면 일하는 방식과 태도를 다룬 책에 유독 높은 별점을 주셨어요. 『아주 작은 습관의 힘』과 『돈의 심리학』처럼 읽고 나서 바로 해 볼 수 있는 책을 오래 곁에 두시는 편이에요. 실무서만 읽는 건 아니에요. 소설도 꾸준히 읽으시지만, 별점이 높은 건 대부분 삶의 방식을 조금이라도 바꿔 준 책이었어요. 최근 1년은 기획과 글쓰기에 관한 책이 부쩍 늘었는데, 일의 범위가 넓어지면서 생각을 정리하는 도구를 찾고 계신 것 같아요. 한 권을 다 읽고 나면 메모를 남기는 습관도 보여요.',
+    '책장을 보면 **일하는 방식과 태도**를 다룬 책에 유독 높은 별점을 주셨어요. 『아주 작은 습관의 힘』과 『돈의 심리학』처럼 ==읽고 나서 바로 해 볼 수 있는 책==을 오래 곁에 두시는 편이에요.\n\n실무서만 읽는 건 아니에요. 소설도 꾸준히 읽으시지만, 별점이 높은 건 대부분 삶의 방식을 조금이라도 바꿔 준 책이었어요. 최근 1년은 기획과 글쓰기에 관한 책이 부쩍 늘었는데, 일의 범위가 넓어지면서 생각을 정리하는 도구를 찾고 계신 것 같아요. 한 권을 다 읽고 나면 메모를 남기는 습관도 보여요.',
   preference_profile: {
     liked: {
       topics: ['일하는 방식', '글쓰기', '습관', '돈과 태도'],
@@ -44,6 +44,9 @@ const ANALYSIS: TasteAnalysisWithRecommendations = {
       author_type: '현업 실무자',
       publication_period: null,
     },
+    headline: '책을 내일 바꿀 한 가지로 읽는 사람',
+    recent_shift:
+      '예전 인생책은 마음을 다독이는 에세이가 많았는데, 요즘은 기획과 글쓰기처럼 일의 도구가 되는 책이 부쩍 늘었어요. 쉬어 가는 책에서 써먹는 책으로 무게가 옮겨 온 셈이에요.',
     evidence: [
       {
         book_id: 'b1',
@@ -143,9 +146,13 @@ export const LegacyAnalysis: Story = {
     analysis: {
       ...ANALYSIS,
       personality_type: '내일의 나를 준비하는 사람',
+      personality_description:
+        '책장을 보면 일하는 방식과 태도를 다룬 책에 유독 높은 별점을 주셨어요. 『아주 작은 습관의 힘』과 『돈의 심리학』처럼 읽고 나서 바로 해 볼 수 있는 책을 오래 곁에 두시는 편이에요. 실무서만 읽는 건 아니에요. 소설도 꾸준히 읽으시지만, 별점이 높은 건 대부분 삶의 방식을 조금이라도 바꿔 준 책이었어요. 최근 1년은 기획과 글쓰기에 관한 책이 부쩍 늘었어요.',
       preference_profile: {
         ...ANALYSIS.preference_profile,
         evidence: undefined,
+        headline: undefined,
+        recent_shift: undefined,
         disliked: { topics: [], styles: [], structures: [] },
       },
       recommendations: { match: [], expand: [], challenge: [] },

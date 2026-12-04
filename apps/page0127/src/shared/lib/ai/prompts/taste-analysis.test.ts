@@ -231,3 +231,36 @@ describe('createTasteAnalysisPrompt — 판단의 한계 (2026-11-29 점검)', (
     expect(prompt).toContain('높은 점수(4점 이상)를 준 책에서만');
   });
 });
+
+describe('createTasteAnalysisPrompt — 한 줄 요약·강조·요즘 달라진 점 (2026-12-04 HJ B안)', () => {
+  const types = [{ name: '이야기에 사는 사람', criteria: '소설 중심' }];
+
+  it('한 줄 요약은 책 제목·저자 없이 — 다른 사람도 보는 서재에 나간다', () => {
+    const prompt = createTasteAnalysisPrompt([book('B1', '모순', 5)], types, 5);
+    expect(prompt).toContain('## 한 줄 요약 (headline)');
+    expect(prompt).toContain('책 제목·저자 이름은 넣지 마세요');
+  });
+
+  it('설명은 문단을 빈 줄로 나누고, 형광펜·굵게 표시를 짝 맞춰 쓰라고 한다', () => {
+    const prompt = createTasteAnalysisPrompt([book('B1', '모순', 5)], types, 5);
+    expect(prompt).toContain('2~3문단');
+    expect(prompt).toContain('==형광펜==');
+    expect(prompt).toContain('짝을 맞추고');
+  });
+
+  it('오래 남은 책이 있으면 요즘 달라진 점을 쓰고, 없으면 null 을 달라고 한다', () => {
+    const withLasting = createTasteAnalysisPrompt(
+      [book('B1', '요즘 책', 5), book('B2', '예전 인생책', 5, 'lasting')],
+      types,
+      5
+    );
+    const withoutLasting = createTasteAnalysisPrompt(
+      [book('B1', '요즘 책', 5)],
+      types,
+      5
+    );
+    expect(withLasting).toContain('80~150자');
+    expect(withoutLasting).toContain('null 로 돌려주세요');
+    expect(withoutLasting).not.toContain('80~150자');
+  });
+});
