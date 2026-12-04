@@ -26,6 +26,30 @@ const history = [
     created_at: '2026-11-29T00:00:00Z',
     analyzed_books_count: 12,
     liked_topics: null,
+    // 표지는 비워 둔다 — BookCover 가 제목을 조판한다
+    evidence: [
+      {
+        book_id: 'b1',
+        title: '아주 작은 습관의 힘',
+        cover_image: null,
+        reason: '바로 써먹는 작은 변화를 찾는 시선',
+        topics: [],
+      },
+      {
+        book_id: 'b2',
+        title: '돈의 심리학',
+        cover_image: null,
+        reason: '돈을 태도의 문제로 읽는 눈',
+        topics: [],
+      },
+      {
+        book_id: 'b3',
+        title: '유난한 도전',
+        cover_image: null,
+        reason: '팀이 일하는 방식을 현장에서 배우려는 마음',
+        topics: [],
+      },
+    ],
   },
 ] as unknown as PublicTasteHistoryItem[];
 
@@ -56,7 +80,10 @@ const meta = {
     analyzableBookCount: 12,
     newBooksSinceLastAnalysis: 1,
     analysisHistory: history,
-    publicTasteTest: { slug: 'how-world', name: '세상의 작동 원리를 묻는 사람' },
+    publicTasteTest: {
+      slug: 'how-world',
+      name: '세상의 작동 원리를 묻는 사람',
+    },
     tasteAnalysisRemaining: 3,
     ratingNudge: null,
     readerCard: {
@@ -81,13 +108,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Owner: Story = { name: '주인(나)' };
 
-/** 로그인 안 한 방문자 — 오른쪽은 "나는?" 배너 */
+/** 로그인 안 한 방문자 — 오른쪽은 "나는?" 배너, 이름 아래 공개 근거 책 세 권 */
 export const Guest: Story = {
   name: '비로그인 방문자',
   args: {
     isOwnProfile: false,
     currentUserId: undefined,
-    analysisHistory: [],
     analyzableBookCount: 0,
     tasteAnalysisRemaining: 0,
   },

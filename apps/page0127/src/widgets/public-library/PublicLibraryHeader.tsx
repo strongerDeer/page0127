@@ -63,6 +63,7 @@ import {
   toTasteBannerDescription,
 } from './model/featureBanner';
 import { type ReaderCard, toIdentityLabel } from './model/readerCard';
+import { TasteEvidenceStrip } from './TasteEvidenceStrip';
 
 import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
@@ -499,6 +500,12 @@ export const PublicLibraryHeader = ({
                   </span>
                 )}
               </h1>
+              {/* 왜 이 이름인지 — 근거 책 세 권과 한 줄씩(2026-12-04 HJ). AI 분석 이름일 때만(첫인상은 근거 책이 없다) */}
+              {identity?.source === 'analysis' && (
+                <TasteEvidenceStrip
+                  evidence={analysisHistory[0]?.evidence ?? []}
+                />
+              )}
               <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (
