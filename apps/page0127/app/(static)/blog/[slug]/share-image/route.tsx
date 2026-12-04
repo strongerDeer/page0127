@@ -1,3 +1,4 @@
+import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
 import { type LoadedImage, loadImage } from '@/shared/lib/og/loadImage';
 import { renderOg } from '@/shared/lib/og/render';
 import {
@@ -222,7 +223,7 @@ export const GET = async (_request: Request, { params }: Context) => {
     const book = await getStoryBook(story.bookId);
     return renderOg(
       <StageCard cta={CTA_BOOK}>
-        <FeatureStage cover={book?.cover_image ?? null}>
+        <FeatureStage cover={await loadOptionalCoverSource(book?.cover_image)}>
           <StageBookTitle title={story.bookTitle} author={story.author} />
         </FeatureStage>
       </StageCard>

@@ -1,3 +1,4 @@
+import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
 import { RatingStars } from '@/shared/lib/og/RatingStars';
 import { renderOg } from '@/shared/lib/og/render';
 import {
@@ -44,7 +45,7 @@ const Image = async ({ params }: Props) => {
 
   return renderOg(
     <StageCard cta={read ? '읽은 사람들의 기록 보기' : '이 책 첫 기록 남기기'}>
-      <FeatureStage cover={book.cover_image}>
+      <FeatureStage cover={await loadOptionalCoverSource(book.cover_image)}>
         {read ? (
           <div
             style={{

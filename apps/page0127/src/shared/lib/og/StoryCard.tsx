@@ -1,7 +1,13 @@
 import { BrandSymbol } from '@/shared/lib/brand/BrandSymbol';
 
 import { balanceLines } from './balanceLines';
-import { Cover, STAGE_BACKGROUND, STAGE_TEXT_SOFT } from './StageCard';
+import { fitChips } from './fitChips';
+import {
+  Cover,
+  type CoverSource,
+  STAGE_BACKGROUND,
+  STAGE_TEXT_SOFT,
+} from './StageCard';
 import {
   bookWidth,
   SHELF_BOOK_GAP,
@@ -42,7 +48,6 @@ const HEADLINE_LINE_WIDTH =
   Math.floor((CONTENT_WIDTH / HEADLINE_SIZE) * 10) / 10 - 0.3;
 const NAME_MAX_WIDTH = 12;
 const ADDRESS_MAX_WIDTH = 24;
-const TOPIC_MAX_WIDTH = 8;
 
 /** 선반 널 두께와 다음 단까지의 틈 */
 const SHELF_BOARD = 12;
@@ -97,7 +102,7 @@ export type StoryCardProps = {
   topics: string[];
   /** 책장 (최대 2단) — null 이면 covers 를 일렬로 */
   shelf: StoryShelfItem[] | null;
-  covers: string[];
+  covers: CoverSource[];
   /** 권수 대신 표지 아래 한 줄 — 기본은 "최근에 꽂은 책", 읽는 중 표지면 그렇게 말한다 */
   coversLabel?: string;
   /** 크게 보일 권수 하나 */
@@ -372,7 +377,7 @@ const Shelf = ({ items }: { items: StoryShelfItem[] }) => {
 };
 
 /** 책이 적을 때(5권 미만) — 표지를 앞으로 세운 한 줄. 한두 장이면 키운다 */
-const CoverShelf = ({ covers }: { covers: string[] }) => {
+const CoverShelf = ({ covers }: { covers: CoverSource[] }) => {
   const size = FEW_COVER_SIZE[covers.length] ?? ROW_COVER;
   return (
     <div
@@ -381,7 +386,7 @@ const CoverShelf = ({ covers }: { covers: string[] }) => {
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         {covers.map((src, i) => (
           <div
-            key={src}
+            key={i}
             style={{
               display: 'flex',
               marginLeft: i === 0 ? 0 : ROW_COVER_GAP,
@@ -419,6 +424,13 @@ export const StoryCard = ({
   note = null,
 }: StoryCardProps) => {
   const headlineSize = label ? HEADLINE_SIZE : 76;
+  // 칩은 자르지 않고 한 줄에 통째로 들어가는 만큼만(fitChips, 2026-12-04)
+  const shownTopics = fitChips(topics, {
+    maxWidth: CONTENT_WIDTH,
+    fontSize: 30,
+    paddingX: 22,
+    gap: 12,
+  });
   const headlineLines = balanceLines(
     truncate(headline, HEADLINE_MAX_WIDTH),
     label ? HEADLINE_LINE_WIDTH : (CONTENT_WIDTH / headlineSize) * 0.95
@@ -499,9 +511,9 @@ export const StoryCard = ({
           ))}
         </div>
 
-        {topics.length > 0 && (
+        {shownTopics.length > 0 && (
           <div style={{ display: 'flex', marginTop: 24 }}>
-            {topics.map((topic, i) => (
+            {shownTopics.map((topic, i) => (
               <div
                 key={topic}
                 style={{
@@ -514,7 +526,7 @@ export const StoryCard = ({
                   fontWeight: 500,
                 }}
               >
-                {`#${truncate(topic, TOPIC_MAX_WIDTH)}`}
+                {`#${topic}`}
               </div>
             ))}
           </div>

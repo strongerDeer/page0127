@@ -1,3 +1,4 @@
+import { loadCoverSource } from '@/shared/lib/og/coverFit';
 import { renderOg } from '@/shared/lib/og/render';
 import { StoryCard } from '@/shared/lib/og/StoryCard';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
@@ -37,5 +38,12 @@ export const GET = async (_request: Request, { params }: Context) => {
   // 책등을 미리 받아 실제 폭으로 단을 나눈다(story-image 와 같은 이유)
   const shelf = props.shelf && (await resolveStoryShelf(props.shelf));
 
-  return renderOg(<StoryCard {...props} shelf={shelf} />, STORY_SIZE);
+  return renderOg(
+    <StoryCard
+      {...props}
+      shelf={shelf}
+      covers={await Promise.all(props.covers.map(loadCoverSource))}
+    />,
+    STORY_SIZE
+  );
 };

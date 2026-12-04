@@ -1,7 +1,16 @@
 /** 스토리 책장에 세울 한 권 (어떤 책을 어떤 모양으로 세울지는 widgets/public-library/model/storyShelf) */
 export type StoryShelfItem =
-  /** 인생책·5점 — 표지를 앞으로(2:3). 표지가 없으면 제목 판 */
-  | { kind: 'cover'; key: string; title: string; src: string | null }
+  /**
+   * 인생책·5점 — 표지를 앞으로. 표지가 없으면 제목 판.
+   * ratio(폭÷높이)는 표지를 받아 읽은 값 — 있으면 원본 비율 폭으로 서서 잘리지 않는다, 없으면 2:3
+   */
+  | {
+      kind: 'cover';
+      key: string;
+      title: string;
+      src: string | null;
+      ratio?: number | null;
+    }
   /**
    * 책등 이미지. ratio(폭÷높이)는 이미지를 받아 헤더에서 읽은 값 — 받기 전엔 null.
    * fallbackWidth 는 받지 못했을 때 글자 책등으로 바꿀 폭(서재 책장 기준 240px 높이)
@@ -42,7 +51,7 @@ const MAX_TWO_ROW = 176;
 /** 높이 1 일 때의 폭 */
 const unitWidth = (item: StoryShelfItem): number =>
   item.kind === 'cover'
-    ? 2 / 3
+    ? (item.ratio ?? 2 / 3)
     : item.kind === 'spine'
       ? (item.ratio ?? SPINE_RATIO_ESTIMATE)
       : item.width / SHELF_BASE_HEIGHT;

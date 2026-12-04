@@ -1,4 +1,5 @@
 import { balancedWrap, balanceLines } from '@/shared/lib/og/balanceLines';
+import { loadCoverSource } from '@/shared/lib/og/coverFit';
 import { renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
@@ -76,7 +77,8 @@ const Image = async ({ params }: Props) => {
         lines={lines.length === 1 ? ['책장이 보여 준 취향', ...lines] : lines}
       />
       <CoverRow
-        covers={covers.slice(0, 3)}
+        // 표지는 미리 받아 원본 비율로(coverFit)
+        covers={await Promise.all(covers.slice(0, 3).map(loadCoverSource))}
         coverSize={covers.length === 1 ? SINGLE_COVER : SHELF_COVER}
       />
     </StageCard>

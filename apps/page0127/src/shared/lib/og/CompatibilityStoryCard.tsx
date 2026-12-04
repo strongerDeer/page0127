@@ -27,7 +27,6 @@ const HEADLINE_LINE_WIDTH =
 const TAGLINE_SIZE = 36;
 const TAGLINE_LINES = 3;
 const TOPIC_LIMIT = 3;
-const TOPIC_MAX_WIDTH = 8;
 
 export type CompatibilityPerson = {
   name: string;
@@ -262,13 +261,21 @@ export const CompatibilityStoryCard = ({
         </div>
 
         {interests.length > 0 && (
-          <div style={{ display: 'flex', marginTop: 40 }}>
-            {interests.slice(0, TOPIC_LIMIT).map((topic, i) => (
+          // 칩은 자르지 않는다 — 넘치면 다음 줄로(흰 면이라 자리가 있다, 2026-12-04)
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              marginTop: 34,
+            }}
+          >
+            {interests.slice(0, TOPIC_LIMIT).map((topic) => (
               <div
                 key={topic}
                 style={{
                   display: 'flex',
-                  marginLeft: i === 0 ? 0 : 12,
+                  margin: '6px 6px',
                   padding: '10px 26px',
                   borderRadius: 40,
                   // 옅은 브랜드 파랑 면 — 흰 면 위에서 칩으로 읽히는 가장 옅은 파랑(blue/50 근처)
@@ -278,7 +285,7 @@ export const CompatibilityStoryCard = ({
                   fontWeight: 700,
                 }}
               >
-                {`#${truncate(topic, TOPIC_MAX_WIDTH)}`}
+                {`#${topic}`}
               </div>
             ))}
           </div>
