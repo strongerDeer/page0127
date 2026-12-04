@@ -5,7 +5,16 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Button } from '@repo/ui';
+import {
+  BookCover,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@repo/ui';
+import { BookmarkPlus, Check, Target } from 'lucide-react';
 
 import { markLoginStart } from '@/shared/lib/auth/loginStart';
 
@@ -19,7 +28,18 @@ import {
   type TransferResult,
 } from '../model/resolveTransfer';
 
-/** 이미 로그인된 브라우저에서는 책을 보여 주고 확인받는다. 링크 열기만으로 기록을 쓰지 않는다. */
+/** 상태 칩 문구 — 맛보기는 완독, 일반 담기는 읽고 싶어요 */
+const STATUS_LABEL = {
+  completed: '완독',
+  want_to_read: '읽고 싶어요',
+} as const;
+
+/**
+ * 이미 로그인된 브라우저에서는 책을 보여 주고 확인받는다. 링크 열기만으로 기록을 쓰지 않는다.
+ *
+ * 2026-12-04 HJ: 글머리 목록 + 버튼이라 "성의 없어 보인다" → 로그인 화면과 같은 카드에
+ * 표지·상태 칩으로 "무엇이 어디에 꽂히는지"를 보여 준다(동작은 그대로).
+ */
 export const ResumeLogin = ({
   transfer,
   destination,
@@ -53,61 +73,114 @@ export const ResumeLogin = ({
       clearPendingShelf();
   };
   const failed = storageFailed || result.failed > 0 || !pending;
+  const books = pending?.books ?? [];
   return (
-    <main className='mx-auto max-w-md space-y-4 px-4 py-16'>
-      <h1 className='heading-2'>
-        {failed
-          ? '선택한 책을 확인해 주세요'
-          : '선택한 내용을 내 서재에 저장할까요?'}
-      </h1>
-      {failed ? (
-        <>
-          <p role='alert' className='text-sm text-text-subtle'>
-            {storageFailed
-              ? '브라우저의 저장 공간을 허용한 뒤 다시 시도해 주세요.'
-              : '일부 선택을 불러오지 못했어요. 다시 시도하거나 홈에서 책을 확인해 주세요.'}
-          </p>
-          <Button onClick={() => window.location.reload()}>다시 시도</Button>
-          <Link
-            href='/'
-            onClick={handleCancel}
-            className='ml-4 text-sm underline'
+    // 로그인 화면처럼 AppShell 밖 — landmark 를 직접 둔다
+    <main className='flex min-h-screen items-center justify-center px-4 py-10'>
+      <Card className='w-full max-w-md shadow-none'>
+        <CardHeader className='text-center'>
+          <span
+            aria-hidden='true'
+            className='mx-auto flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary'
           >
-            홈으로
-          </Link>
-        </>
-      ) : (
-        pending && (
-          <>
-            <p className='text-sm text-text-subtle'>
-              이미 로그인되어 있어요. 저장할 내용을 확인해 주세요.
-            </p>
-            {pending.books.length > 0 && (
-              <ul className='max-h-72 list-inside list-disc overflow-y-auto text-sm'>
-                {pending.books.map((book) => (
-                  <li key={book.isbn}>
-                    {book.title} ·{' '}
-                    {book.status === 'want_to_read' ? '읽고 싶은 책' : '완독'}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {pending.goal && (
-              <p>
-                {pending.goal.year}년 독서 목표 {pending.goal.target}권
-              </p>
-            )}
-            <Button onClick={handleContinue}>내 서재에 저장하기</Button>
-            <Link
-              href='/'
-              onClick={handleCancel}
-              className='ml-4 text-sm underline'
-            >
-              취소
-            </Link>
-          </>
-        )
-      )}
+            <BookmarkPlus className='size-5' />
+          </span>
+          <CardTitle>
+            <h1 className='heading-2'>
+              {failed
+                ? '선택한 책을 확인해 주세요'
+                : '담아 둔 책을 서재에 꽂을까요?'}
+            </h1>
+          </CardTitle>
+          <CardDescription>
+            {failed
+              ? storageFailed
+                ? '브라우저의 저장 공간을 허용한 뒤 다시 시도해 주세요.'
+                : '일부 선택을 불러오지 못했어요. 다시 시도하거나 홈에서 책을 확인해 주세요.'
+              : '이미 로그인되어 있어요. 아래 내용이 내 서재에 들어가요.'}
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className='space-y-5'>
+          {failed ? (
+            <div role='alert' className='flex flex-col gap-2'>
+              <Button
+                className='h-12 w-full'
+                onClick={() => window.location.reload()}
+              >
+                다시 시도
+              </Button>
+              <Button asChild variant='ghost' className='h-11 w-full'>
+                <Link href='/' onClick={handleCancel}>
+                  홈으로
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            pending && (
+              <>
+                {books.length > 0 && (
+                  <ul className='max-h-80 space-y-2 overflow-y-auto'>
+                    {books.map((book) => (
+                      <li
+                        key={book.isbn}
+                        className='flex items-center gap-3 rounded-xl bg-sunken p-3'
+                      >
+                        <BookCover
+                          src={book.cover_image}
+                          title={book.title}
+                          size='xs'
+                          decorative
+                          className='shrink-0'
+                        />
+                        <div className='min-w-0 flex-1'>
+                          <p className='truncate font-medium text-text-strong'>
+                            {book.title}
+                          </p>
+                          {book.author && (
+                            <p className='truncate text-xs text-text-subtle'>
+                              {book.author}
+                            </p>
+                          )}
+                        </div>
+                        <span className='shrink-0 rounded-full border border-line bg-background px-2.5 py-0.5 text-xs text-text-body'>
+                          {STATUS_LABEL[book.status ?? 'completed']}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {pending.goal && (
+                  <p className='flex items-center gap-2 rounded-xl bg-sunken p-3 text-sm text-text-body'>
+                    <Target
+                      aria-hidden='true'
+                      className='size-4 shrink-0 text-primary'
+                    />
+                    {pending.goal.year}년 독서 목표{' '}
+                    <b className='font-semibold text-text-strong'>
+                      {pending.goal.target}권
+                    </b>
+                  </p>
+                )}
+                <div className='flex flex-col gap-2'>
+                  <Button
+                    className='h-12 w-full gap-1.5'
+                    onClick={handleContinue}
+                  >
+                    <Check aria-hidden='true' className='size-4' />내 서재에
+                    꽂기
+                  </Button>
+                  <Button asChild variant='ghost' className='h-11 w-full'>
+                    <Link href='/' onClick={handleCancel}>
+                      다음에 할게요
+                    </Link>
+                  </Button>
+                </div>
+              </>
+            )
+          )}
+        </CardContent>
+      </Card>
     </main>
   );
 };
