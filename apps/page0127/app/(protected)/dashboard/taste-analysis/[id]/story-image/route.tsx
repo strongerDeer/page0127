@@ -92,11 +92,13 @@ export const GET = async (_request: Request, { params }: Context) => {
           analysis.preference_profile?.headline ??
           firstSentence(analysis.personality_description)
         }
+        // 서재 머리와 같은 "좋아하는 주제" — 책마다 칩을 붙이지 않고 한 번만(2026-12-04)
+        keywords={analysis.preference_profile?.liked?.topics ?? []}
         evidence={shareable.map((item) => ({
           // 부제(' - ' 뒤)는 뗀다 — 책·문장 스토리 이미지와 같은 규칙
           title: item.title.split(' - ')[0],
           cover: item.cover_image,
-          topics: item.topics,
+          reason: item.reason,
         }))}
       />,
       STORY_SIZE,
