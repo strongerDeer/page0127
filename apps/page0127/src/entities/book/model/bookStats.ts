@@ -11,6 +11,8 @@ export type BookStats = {
   completedCount: number;
   avgRating: number;
   ratingCount: number;
+  /** 별점 분포 — [1점, 2점, 3점, 4점, 5점] 사람 수. 평균과 같은 모집단(사람당 최근 별점) */
+  ratingDistribution: [number, number, number, number, number];
 };
 
 /**
@@ -38,9 +40,18 @@ export const summarizeBookStats = (rows: CompletedBookRow[]): BookStats => {
 
   const { average, ratedCount } = summarizeRatings([...ratingByUser.values()]);
 
+  const ratingDistribution: BookStats['ratingDistribution'] = [0, 0, 0, 0, 0];
+  for (const rating of ratingByUser.values()) {
+    const index = Math.round(rating) - 1;
+    if (index >= 0 && index < ratingDistribution.length) {
+      ratingDistribution[index] += 1;
+    }
+  }
+
   return {
     completedCount: readers.size,
     avgRating: average,
     ratingCount: ratedCount,
+    ratingDistribution,
   };
 };

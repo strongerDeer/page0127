@@ -23,6 +23,11 @@ import {
   bookMetaTitle,
   stripSubtitle,
 } from '@/entities/book/model/bookMetaTitle';
+import {
+  pickPublicReviews,
+  type PublicReview,
+  type PublicReviewRow,
+} from '@/entities/book/model/publicReviews';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { getLatestStoryForBook } from '@/entities/story/server';
 
@@ -34,6 +39,7 @@ import {
   BookInfoReaders,
 } from '@/widgets/book/ui/BookInfoPersonal';
 import { BookInfoRecordPreview } from '@/widgets/book/ui/BookInfoRecordPreview';
+import { BookReaderReviews } from '@/widgets/book/ui/BookReaderReviews';
 import { GlobalBookCommentSection } from '@/widgets/book/ui/GlobalBookCommentSection';
 import { StoryLinkCard } from '@/widgets/story';
 
@@ -109,11 +115,12 @@ export async function generateMetadata({
   const title = bookMetaTitle(book);
 
   // 아래 세 조회는 본문(page)도 똑같이 부른다 — cache()·unstable_cache 로 한 번만 돈다
-  const [stats, readerTotal, story, commentCount] = await Promise.all([
+  const [stats, readerTotal, story, commentCount, reviews] = await Promise.all([
     getBookStats(book.isbn),
     getReaderTotal(book.isbn),
     getLatestStoryForBook(book.id),
     getBookComments(book.id).then((result) => result?.count ?? null),
+    getPublicReviews(book.isbn),
   ]);
   const readerCount = readerTotal ?? 0;
 
@@ -124,6 +131,8 @@ export async function generateMetadata({
     readerCount,
     avgRating: stats.avgRating,
     ratingCount: stats.ratingCount,
+    // 조회 실패(null)면 지금까지 문구를 그대로 둔다
+    hasReviews: reviews === null || reviews.length > 0,
   });
 
   // 리더 2명 이상, 또는 "이 책에 남긴 말" 댓글·블로그 책 이야기가 있는 책만 검색 결과에 올린다
@@ -176,25 +185,36 @@ const getBookStats = cache(async (isbn: string) => {
   return stats;
 });
 
+/** 화면에 그리는 한 줄평 최대 수 — 나머지는 숫자로만(페이지가 한없이 길어지지 않게) */
+const MAX_PUBLIC_REVIEWS = 30;
+
 /**
- * 공개 한 줄평 수 — C안 단계 판단용(0개면 B 미리보기 카드, HJ 2026-12-04).
- * 한 줄평은 공개 책이면 이미 /{username}/{bookId} 에서 누구나 본다. 여기선 수만 센다.
- * 실패하면 null — 화면은 미리보기 카드를 띄우지 않는다(있는 한 줄평을 덮지 않게).
+ * 공개 한 줄평 — C안 A "읽은 사람의 한 줄"(HJ 2026-12-04). 서버(ISR)에서 그려 검색엔진도 읽는다.
+ *
+ * 한 줄평은 공개 책이면 이미 /{username}/{bookId} 에서 누구나 본다(RLS: is_public = true).
+ * 여기선 이름·얼굴 없이 글·별점·완독 해만 — 낯선 리더는 얼굴을 보이지 않는다는 규칙 그대로.
+ * 서재 검색 노출을 끈(search_indexable=false) 리더 것도 넣는다(HJ 결정 2026-12-04: 이름이 없으니).
+ *
+ * 0개면 B 미리보기 카드, 1개 이상이면 이 섹션(단계형). 메타 설명 문구도 이걸로 고른다.
+ * 실패하면 null — 화면은 두 섹션 다 띄우지 않는다(있는 한 줄평을 "없다"고 덮지 않게).
  */
-const getPublicReviewCount = async (isbn: string): Promise<number | null> => {
-  const { count, error } = await createAnonClient()
-    .from('books')
-    .select('id', { count: 'exact', head: true })
-    .eq('isbn', isbn)
-    .eq('is_public', true)
-    .not('one_line_review', 'is', null)
-    .neq('one_line_review', '');
-  if (error) {
-    console.warn(`[books/info] 한 줄평 수 조회 실패: ${error.message}`);
-    return null;
+const getPublicReviews = cache(
+  async (isbn: string): Promise<PublicReview[] | null> => {
+    const { data, error } = await createAnonClient()
+      .from('books')
+      .select('user_id, one_line_review, rating, status, completed_date')
+      .eq('isbn', isbn)
+      .eq('is_public', true)
+      .in('status', ['reading', 'completed'])
+      .order('updated_at', { ascending: false })
+      .limit(200);
+    if (error) {
+      console.warn(`[books/info] 한 줄평 조회 실패: ${error.message}`);
+      return null;
+    }
+    return pickPublicReviews((data ?? []) as PublicReviewRow[]);
   }
-  return count ?? 0;
-};
+);
 
 /**
  * "이 책에 남긴 말" 첫 목록 — 서버(ISR)에서 그려 검색엔진도 읽게 한다(HJ 2026-12-04).
@@ -257,14 +277,14 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
   if (!book) notFound();
 
   // 서로 독립 → 병렬
-  const [stats, readerTotal, reviewCount, commentResult] = await Promise.all([
+  const [stats, readerTotal, reviews, commentResult] = await Promise.all([
     getBookStats(book.isbn),
     getReaderTotal(book.isbn),
-    getPublicReviewCount(book.isbn),
+    getPublicReviews(book.isbn),
     getBookComments(book.id),
   ]);
-  // C안 단계: 공개 한 줄평이 아직 없는 책 → B "이 책을 기록하면 이렇게 남아요"(비로그인만)
-  const showRecordPreview = reviewCount === 0;
+  // C안 단계: 공개 한 줄평이 있으면 A "읽은 사람의 한 줄", 아직 없으면 B 미리보기 카드(비로그인만)
+  const showRecordPreview = reviews?.length === 0;
 
   // 어떤 책(ISBN)에 관한 페이지인지 검색엔진·AI 에 타입으로 알린다 — 설명은 structuredData.ts
   const bookJsonLd = buildBookJsonLd({
@@ -385,6 +405,16 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
 
           {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
           <BookInfoRecordPreview book={book} show={showRecordPreview} />
+
+          {reviews && reviews.length > 0 && (
+            <BookReaderReviews
+              book={book}
+              reviews={reviews.slice(0, MAX_PUBLIC_REVIEWS)}
+              totalCount={reviews.length}
+              ratingDistribution={stats.ratingDistribution}
+              ratingCount={stats.ratingCount}
+            />
+          )}
 
           {/* 나의 기록 (로그인 + 서재에 있을 때만 — 브라우저에서) */}
           <BookInfoMyMemo isbn={book.isbn} />

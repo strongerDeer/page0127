@@ -59,6 +59,8 @@ type BookDescriptionInput = {
   /** 평균 별점 (0 이면 평가 없음 — summarizeRatings 기준) */
   avgRating: number;
   ratingCount: number;
+  /** 화면에 공개 한 줄평이 있나 — 없으면 "남긴 문장을 만나 보고"를 빼고 기록 쪽으로 안내한다. 기본 true */
+  hasReviews?: boolean;
 };
 
 /**
@@ -74,6 +76,7 @@ export const buildBookMetaDescription = ({
   readerCount,
   avgRating,
   ratingCount,
+  hasReviews = true,
 }: BookDescriptionInput): string => {
   const head = author ? `${title} - ${author}` : title;
 
@@ -82,5 +85,9 @@ export const buildBookMetaDescription = ({
   }
 
   const rating = ratingCount > 0 ? `, 평균 ★${avgRating.toFixed(1)}` : '';
+  // 화면에 남의 한 줄평이 없는 책은 "남긴 문장을 만나 보고"를 약속하지 않는다(2026-12-04)
+  if (!hasReviews) {
+    return `${head} | 리더 ${readerCount}명이 읽은 책${rating}. page0127. 독서 기록장에 이 책을 꽂고 별점과 한 줄평, 책 속의 한 줄을 남겨 보세요.`;
+  }
   return `${head} | 리더 ${readerCount}명이 읽은 책${rating}. page0127.에서 이 책을 읽은 사람들의 별점과 기록, 남긴 문장을 만나 보고 내 책장에도 꽂아 보세요.`;
 };

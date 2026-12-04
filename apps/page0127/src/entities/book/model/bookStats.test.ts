@@ -20,7 +20,12 @@ describe('summarizeBookStats', () => {
       { user_id: 'b', rating: 3 },
       { user_id: 'a', rating: 1 },
     ]);
-    expect(stats).toEqual({ completedCount: 2, avgRating: 4, ratingCount: 2 });
+    expect(stats).toEqual({
+      completedCount: 2,
+      avgRating: 4,
+      ratingCount: 2,
+      ratingDistribution: [0, 0, 1, 0, 1],
+    });
   });
 
   it('최근 회독에 별점이 없으면(null·0) 앞선 회독의 별점을 쓴다', () => {
@@ -29,7 +34,12 @@ describe('summarizeBookStats', () => {
       { user_id: 'a', rating: null },
       { user_id: 'a', rating: 3 },
     ]);
-    expect(stats).toEqual({ completedCount: 1, avgRating: 3, ratingCount: 1 });
+    expect(stats).toEqual({
+      completedCount: 1,
+      avgRating: 3,
+      ratingCount: 1,
+      ratingDistribution: [0, 0, 1, 0, 0],
+    });
   });
 
   it('별점이 하나도 없으면 완독 수만 센다', () => {
@@ -37,7 +47,12 @@ describe('summarizeBookStats', () => {
       { user_id: 'a', rating: null },
       { user_id: 'b', rating: 0 },
     ]);
-    expect(stats).toEqual({ completedCount: 2, avgRating: 0, ratingCount: 0 });
+    expect(stats).toEqual({
+      completedCount: 2,
+      avgRating: 0,
+      ratingCount: 0,
+      ratingDistribution: [0, 0, 0, 0, 0],
+    });
   });
 
   it('빈 목록', () => {
@@ -45,6 +60,7 @@ describe('summarizeBookStats', () => {
       completedCount: 0,
       avgRating: 0,
       ratingCount: 0,
+      ratingDistribution: [0, 0, 0, 0, 0],
     });
   });
 });
