@@ -378,6 +378,7 @@ const SHARE_SOURCES: Record<string, string> = {
 const SHARE_CAMPAIGNS: Record<string, string> = {
   share_library: '서재 공유',
   share_book: '책 공유',
+  share_taste_test: '성향 테스트 공유',
 };
 
 const NEW_VS_RETURNING: Record<string, string> = {

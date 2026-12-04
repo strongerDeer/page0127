@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -15,6 +15,49 @@ import { scoreTasteTest, TASTE_QUESTIONS } from '@/entities/taste-test';
 import { CLAIM_PARAM, encodeAnswers } from '../lib/answerParam';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
+
+/**
+ * 푸는 중인 답을 같은 탭에 잠깐 둔다(2026-12-04 리뷰: 3번에서 새로고침하면 1번으로 돌아갔다).
+ * sessionStorage — 탭을 닫으면 사라져서, 다음에 새로 시작할 때 옛 답이 끼어들지 않는다.
+ */
+const PROGRESS_KEY = 'page0127:taste-test-progress';
+
+type Progress = { step: number; answers: (number | null)[] };
+
+/** 저장된 진행 → 문항 수·보기 범위가 맞을 때만(문항이 바뀐 뒤의 옛 값은 버린다) */
+const readProgress = (): Progress | null => {
+  try {
+    const raw = window.sessionStorage.getItem(PROGRESS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as Partial<Progress>;
+    if (
+      !Array.isArray(p.answers) ||
+      p.answers.length !== TASTE_QUESTIONS.length ||
+      typeof p.step !== 'number' ||
+      p.step < 0 ||
+      p.step >= TASTE_QUESTIONS.length
+    )
+      return null;
+    const valid = p.answers.every(
+      (a, i) =>
+        a === null ||
+        (Number.isInteger(a) && a >= 0 && a < TASTE_QUESTIONS[i].options.length)
+    );
+    return valid ? { step: p.step, answers: p.answers } : null;
+  } catch {
+    return null; // 사생활 보호 모드 등 — 처음부터
+  }
+};
+
+const writeProgress = (progress: Progress | null) => {
+  try {
+    if (progress)
+      window.sessionStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    else window.sessionStorage.removeItem(PROGRESS_KEY);
+  } catch {
+    // 저장소를 못 쓰면 이어 풀기만 안 될 뿐이다
+  }
+};
 
 /** 문항 그림 — 순서대로 q01~q12 */
 const questionImage = (step: number) =>
@@ -48,6 +91,34 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
     TASTE_QUESTIONS.map(() => null)
   );
   const [finishing, setFinishing] = useState(false);
+  // 복원 전에 빈 답으로 저장소를 덮어쓰지 않게
+  const restored = useRef(false);
+  // 처음 그릴 때가 아니라, 답을 고르거나 '이전 질문'을 눌러 문항이 바뀔 때만 포커스를 옮긴다
+  const moved = useRef(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // 같은 탭에서 새로고침했으면 이어서 — 저장소는 마운트 뒤에만 읽을 수 있다(서버 그림과 어긋나지 않게)
+  useEffect(() => {
+    const saved = readProgress();
+    if (saved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장소 복원
+      setAnswers(saved.answers);
+      setStep(saved.step);
+    }
+    restored.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!restored.current || finishing) return;
+    if (answers.every((a) => a === null)) return;
+    writeProgress({ step, answers });
+  }, [step, answers, finishing]);
+
+  // 키보드로 고르면 포커스가 사라진 버튼과 함께 본문으로 풀렸다 → 새 질문 제목으로 옮긴다
+  useEffect(() => {
+    if (!moved.current) return;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
   const question = TASTE_QUESTIONS[step];
   const total = TASTE_QUESTIONS.length;
@@ -60,12 +131,14 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
       trackEvent('taste_test_start', { location: entry });
     }
     if (step < total - 1) {
+      moved.current = true;
       setStep(step + 1);
       return;
     }
     const score = scoreTasteTest(next);
     if (!score) return;
     setFinishing(true);
+    writeProgress(null);
     trackEvent('taste_test_complete', { type: score.slug, location: entry });
     const param = encodeAnswers(next);
     // 결과부터 보여 준다(2026-12-04 리뷰: 전엔 비회원도 저장 요청이 끝나야 넘어갔다).
@@ -111,7 +184,9 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
       </p>
       <h2
         id='taste-q'
-        className='heading-2 mt-1 break-keep text-text-strong'
+        ref={headingRef}
+        tabIndex={-1}
+        className='heading-2 mt-1 break-keep text-text-strong focus:outline-none'
         aria-live='polite'
       >
         {question.q}
@@ -201,7 +276,10 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
       {step > 0 && (
         <button
           type='button'
-          onClick={() => setStep(step - 1)}
+          onClick={() => {
+            moved.current = true;
+            setStep(step - 1);
+          }}
           className='mt-6 inline-flex items-center gap-1 text-sm text-text-subtle hover:text-text-strong'
         >
           <ArrowLeft aria-hidden className='size-4' />

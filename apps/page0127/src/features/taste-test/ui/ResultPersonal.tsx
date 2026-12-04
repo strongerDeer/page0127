@@ -119,13 +119,22 @@ export const ResultTagNotes = ({
   );
 };
 
-type ResultActionsProps = { slug: string; name: string };
+type ResultActionsProps = {
+  slug: string;
+  name: string;
+  /** 로그인했는지 — 서버가 알려 준다. 회원에겐 가입 대신 책 기록으로 보낸다(2026-12-04 리뷰) */
+  isLoggedIn?: boolean;
+};
 
 /**
  * 결과 아래 버튼 — 내가 푼 결과면 "내 책장 만들기"(→ 가입, 돌아와 결과 저장)·공유·다시 하기,
  * 공유 링크로 온 사람이면 "나도 테스트 하기"가 먼저다.
  */
-export const ResultActions = ({ slug, name }: ResultActionsProps) => {
+export const ResultActions = ({
+  slug,
+  name,
+  isLoggedIn = false,
+}: ResultActionsProps) => {
   const personal = usePersonal(slug);
   const answerParam = useSearchParams().get('a') ?? '';
 
@@ -151,21 +160,38 @@ export const ResultActions = ({ slug, name }: ResultActionsProps) => {
       <p className='break-keep text-center text-sm text-text-body'>
         테스트는 맛보기예요. 읽은 책을 꽂으면 내 책장이 진짜 성향을 말해 줘요.
       </p>
+      {/* 버튼 문구는 상태에 맞게(2026-12-04 리뷰): 비회원은 가입하고 결과 저장, 회원은 결과가 이미 저장되니 책 기록으로 */}
       <Button asChild size='lg' className='w-full gap-2'>
-        <Link
-          // 가입 → 온보딩 → 이 결과로 돌아와 기록에 담기(HJ 12/4 B안, 전엔 홈 3권 고르기로 보냈다)
-          href={toTasteJoinPath(slug, answerParam)}
-          onClick={() =>
-            trackEvent('cta_click', {
-              location: 'taste_test_join',
-              label: '내 책장 만들기',
-              type: slug,
-            })
-          }
-        >
-          내 책장 만들고 진짜 성향 보기
-          <ArrowRight aria-hidden className='size-4' />
-        </Link>
+        {isLoggedIn ? (
+          <Link
+            href='/books/add'
+            onClick={() =>
+              trackEvent('cta_click', {
+                location: 'taste_test_join',
+                label: '읽은 책 기록하기',
+                type: slug,
+              })
+            }
+          >
+            내 서재에 읽은 책 기록하기
+            <ArrowRight aria-hidden className='size-4' />
+          </Link>
+        ) : (
+          <Link
+            // 가입 → 온보딩 → 이 결과로 돌아와 기록에 담기(HJ 12/4 B안, 전엔 홈 3권 고르기로 보냈다)
+            href={toTasteJoinPath(slug, answerParam)}
+            onClick={() =>
+              trackEvent('cta_click', {
+                location: 'taste_test_join',
+                label: '결과 저장하고 내 서재 시작하기',
+                type: slug,
+              })
+            }
+          >
+            결과 저장하고 내 서재 시작하기
+            <ArrowRight aria-hidden className='size-4' />
+          </Link>
+        )}
       </Button>
       <ShareButton
         path={`/taste-test/${slug}`}

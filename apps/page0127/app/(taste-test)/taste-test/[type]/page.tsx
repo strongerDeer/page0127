@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import {
@@ -53,7 +54,11 @@ const TasteTestResultPage = async ({ params }: Props) => {
   const { type } = await params;
   const result = getTasteTestResult(type);
   if (!result) notFound();
-  const covers = await getTasteTestCovers();
+  // 머리글(StandaloneShell)도 같은 값을 읽는다 — 요청마다 한 번만 부르게 getCurrentUser 가 캐시한다
+  const [covers, user] = await Promise.all([
+    getTasteTestCovers(),
+    getCurrentUser(),
+  ]);
 
   return (
     <StandaloneShell
@@ -63,7 +68,11 @@ const TasteTestResultPage = async ({ params }: Props) => {
       bodyClassName='bg-accent'
     >
       <main className='mx-auto w-full max-w-xl px-4 pt-8 pb-16 sm:pt-12'>
-        <TasteResultView result={result} covers={covers} />
+        <TasteResultView
+          result={result}
+          covers={covers}
+          isLoggedIn={Boolean(user)}
+        />
       </main>
     </StandaloneShell>
   );

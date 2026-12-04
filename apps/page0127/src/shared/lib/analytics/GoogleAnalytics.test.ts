@@ -143,6 +143,16 @@ describe('공유 링크 출처', () => {
     expect(url.searchParams.has('from')).toBe(false);
   });
 
+  it('성향 테스트 결과 공유는 책이 아니라 share_taste_test', () => {
+    const loc = configOptions({
+      userAgent: DESKTOP_CHROME,
+      storage: storageWith(null),
+      href: 'https://page0127.com/taste-test/character?from=share',
+    })?.page_location;
+    const url = new URL(loc ?? '');
+    expect(url.searchParams.get('utm_campaign')).toBe('share_taste_test');
+  });
+
   it('주소창의 from=share 는 라우터 상태를 지킨 채 지운다', () => {
     const { replaced } = runGaInit({
       userAgent: DESKTOP_CHROME,

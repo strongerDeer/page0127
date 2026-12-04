@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /**
  * 독서 성향 테스트(/taste-test) — 12문항을 끝까지 풀면 결과 주소로 가고,
- * 내 결과에는 꼬리표·"내 책장 만들기"(→ 가입, 돌아와 결과 저장)가, 공유 링크(?a= 없음)에는 "나도 테스트 하기"가 보인다.
+ * 내 결과에는 꼬리표·"결과 저장하고 내 서재 시작하기"(→ 가입, 돌아와 결과 저장)가, 공유 링크(?a= 없음)에는 "나도 테스트 하기"가 보인다.
  */
 test('12문항을 다 풀면 결과와 꼬리표가 나온다', async ({ page }) => {
   await page.goto('/taste-test');
@@ -23,7 +23,7 @@ test('12문항을 다 풀면 결과와 꼬리표가 나온다', async ({ page })
     '#별점은짜게'
   );
   await expect(
-    page.getByRole('link', { name: /내 책장 만들고 진짜 성향 보기/ })
+    page.getByRole('link', { name: /결과 저장하고 내 서재 시작하기/ })
   ).toHaveAttribute(
     'href',
     // 가입 → 온보딩 → 이 결과로 돌아와 기록에 담기(?claim=1)
@@ -36,5 +36,23 @@ test('12문항을 다 풀면 결과와 꼬리표가 나온다', async ({ page })
   await expect(page.getByRole('list', { name: '나의 꼬리표' })).toHaveCount(0);
   await expect(
     page.getByRole('link', { name: /나도 테스트 하기/ })
+  ).toBeVisible();
+});
+
+test('푸는 도중 새로고침해도 같은 문항부터 이어 풀고, 고르면 다음 질문으로 포커스가 간다', async ({
+  page,
+}) => {
+  await page.goto('/taste-test');
+  const question = page.locator('section[aria-labelledby="taste-q"]');
+  for (let i = 0; i < 3; i++) {
+    await expect(question.getByText(`${i + 1} / 12`)).toBeVisible();
+    await question.locator('button[aria-pressed]').first().click();
+  }
+  await expect(question.getByText('4 / 12')).toBeVisible();
+  await expect(page.locator('#taste-q')).toBeFocused();
+
+  await page.reload();
+  await expect(
+    page.locator('section[aria-labelledby="taste-q"]').getByText('4 / 12')
   ).toBeVisible();
 });

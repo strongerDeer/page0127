@@ -17,6 +17,7 @@ import styles from './TasteBook.module.css';
 type TasteResultViewProps = {
   result: TasteTestResult;
   covers: Record<string, TasteCover>;
+  isLoggedIn?: boolean;
 };
 
 /**
@@ -27,7 +28,11 @@ type TasteResultViewProps = {
  * - 맨 아래 쪽 번호 줄 "page0127. · 독서 성향 테스트"
  * 서버 컴포넌트 — 꼬리표·고른 책·버튼만 주소 ?a= 를 읽는 클라이언트 조각(Suspense)이다.
  */
-export const TasteResultView = ({ result, covers }: TasteResultViewProps) => (
+export const TasteResultView = ({
+  result,
+  covers,
+  isLoggedIn = false,
+}: TasteResultViewProps) => (
   <article
     className={`rounded-3xl border border-line-soft bg-card p-5 pl-6 shadow-sm sm:p-8 sm:pl-10 ${styles.page}`}
   >
@@ -90,7 +95,11 @@ export const TasteResultView = ({ result, covers }: TasteResultViewProps) => (
     </section>
 
     <Suspense>
-      <ResultActions slug={result.slug} name={result.name} />
+      <ResultActions
+        slug={result.slug}
+        name={result.name}
+        isLoggedIn={isLoggedIn}
+      />
     </Suspense>
 
     <p
