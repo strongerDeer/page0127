@@ -697,6 +697,28 @@
   color: var(--sub);
 }
 
+/*
+ * 랜딩(/sentence) 결과 종이의 좌우 여백과 머리줄을 사이트 page-width 선에 맞춘다(2026-12-04 HJ A안).
+ * 머리글(StandaloneShell)이 page-width(폰 24px·PC 40px, 최대 1280px)로 들어가면서
+ * 바로 아래 'page0127. 오늘의 문장 | 날짜' 줄만 화면 끝에 붙어 보였다. 모달은 칸이 작아 그대로 둔다.
+ */
+.root[data-variant="page"] .leaf {
+  padding-inline: 24px;
+}
+
+@media (min-width: 768px) {
+  .root[data-variant="page"] .leaf {
+    padding-inline: 40px;
+  }
+}
+
+/* 1280px 보다 넓은 화면에선 머리줄을 page-width 안쪽 폭(1280 - 40×2)으로 가운데 둔다 */
+.root[data-variant="page"] .runhead {
+  justify-self: center;
+  width: 100%;
+  max-width: 1200px;
+}
+
 /* 모달은 오른쪽 위에 닫기(✕)가 있어서 날짜와 겹치지 않게 비켜 둔다 */
 .root[data-variant="modal"] .runhead {
   padding-right: 28px;

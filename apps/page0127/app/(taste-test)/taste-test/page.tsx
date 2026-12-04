@@ -65,41 +65,45 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
       loginHref='/login?next=/taste-test'
       bodyClassName='bg-accent'
     >
-      <main className='mx-auto w-full max-w-xl px-4 pt-8 pb-16 sm:pt-12'>
-        <header className='mb-6 flex items-start justify-between gap-4'>
-          <div>
-            <p className='text-sm font-semibold text-primary'>12문항 · 1분</p>
-            <h1 className='heading-1 mt-1 break-keep text-text-strong'>
-              나는 어떤 책장일까?
-            </h1>
-            <p className='mt-2 break-keep text-[0.95rem] text-text-body'>
-              끌리는 책과 읽는 습관을 고르면 16가지 독서 성향 중 하나가 나와요.
-            </p>
-            <ul className='mt-3 flex flex-wrap gap-1.5 text-xs font-semibold text-text-body'>
-              {[
-                '로그인 없이',
-                '로그인하면 기록 저장',
-                '16가지 성향 + 꼬리표 3개',
-              ].map((chip) => (
-                <li key={chip} className='rounded-full bg-card px-2.5 py-1'>
-                  {chip}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <Image
-            src={PERSONALITY_TEASER_IMAGE}
-            alt=''
-            aria-hidden
-            width={96}
-            height={96}
-            unoptimized
-            priority
-            className='size-20 shrink-0 object-contain sm:size-24'
-          />
-        </header>
-        <MyTasteTestHistory records={history} />
-        <TasteTestQuiz entry={entry} covers={covers} />
+      {/* 바깥은 page-width(사이트 공통 여백), 안쪽은 읽기 좋은 좁은 칸 max-w-xl */}
+      <main className='page-width pt-8 pb-16 sm:pt-12'>
+        <div className='mx-auto w-full max-w-xl'>
+          <header className='mb-6 flex items-start justify-between gap-4'>
+            <div>
+              <p className='text-sm font-semibold text-primary'>12문항 · 1분</p>
+              <h1 className='heading-1 mt-1 break-keep text-text-strong'>
+                나는 어떤 책장일까?
+              </h1>
+              <p className='mt-2 break-keep text-[0.95rem] text-text-body'>
+                끌리는 책과 읽는 습관을 고르면 16가지 독서 성향 중 하나가
+                나와요.
+              </p>
+              <ul className='mt-3 flex flex-wrap gap-1.5 text-xs font-semibold text-text-body'>
+                {[
+                  '로그인 없이',
+                  '로그인하면 기록 저장',
+                  '16가지 성향 + 꼬리표 3개',
+                ].map((chip) => (
+                  <li key={chip} className='rounded-full bg-card px-2.5 py-1'>
+                    {chip}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Image
+              src={PERSONALITY_TEASER_IMAGE}
+              alt=''
+              aria-hidden
+              width={96}
+              height={96}
+              unoptimized
+              priority
+              className='size-20 shrink-0 object-contain sm:size-24'
+            />
+          </header>
+          <MyTasteTestHistory records={history} />
+          <TasteTestQuiz entry={entry} covers={covers} />
+        </div>
       </main>
     </StandaloneShell>
   );

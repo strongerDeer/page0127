@@ -53,73 +53,78 @@ export const StandaloneShell = async ({
           ☰(36px)가 붙어도 머리글이 커지지 않게 py 대신 높이로 정한다.
           sticky top-0: 아이폰 Safari(iOS 26)는 상태바 뒤 색을 맨 위에 붙은 머리글에서 가져온다.
           relative 일 땐 회색 페이지 바탕을 집어 와 머리글 위가 번져 보였다(2026-11-30 HJ A안, Gnb 와 같게) */}
-      <header className='sticky top-0 z-30 flex h-[59px] shrink-0 items-center justify-between gap-3 border-b border-line-soft bg-card px-4 sm:px-6'>
-        {titleHref ? (
-          // 로고는 홈, 이름은 이 서비스 첫 화면 — 두 링크로 나눈다
-          <div className='flex min-w-0 items-center gap-2.5 text-text-strong'>
+      {/* 배경·선은 화면 끝까지, 안쪽(로고~☰)은 page-width — 사이트 GNB 와 같은 가로선에 맞춘다(2026-12-04 HJ A안).
+          전엔 px-4 sm:px-6 만 있어 큰 화면에서 로고가 화면 끝에 붙었다.
+          폰 여백이 16→24px 로 늘어난 만큼 간격(gap)을 4px씩 줄여 390px 폰에서 '독서 성향 테스트'가 잘리지 않게 했다. */}
+      <header className='sticky top-0 z-30 h-[59px] shrink-0 border-b border-line-soft bg-card'>
+        <div className='page-width flex h-full items-center justify-between gap-2'>
+          {titleHref ? (
+            // 로고는 홈, 이름은 이 서비스 첫 화면 — 두 링크로 나눈다
+            <div className='flex min-w-0 items-center gap-2 text-text-strong'>
+              <Link
+                href='/'
+                className='text-lg font-bold text-primary'
+                aria-label='page0127. 홈으로'
+              >
+                page0127.
+              </Link>
+              <span aria-hidden className='h-4 w-px bg-line-soft' />
+              <Link href={titleHref} className='truncate text-base font-bold'>
+                {title}
+              </Link>
+            </div>
+          ) : (
             <Link
               href='/'
-              className='text-lg font-bold text-primary'
+              className='flex min-w-0 items-center gap-2 text-text-strong'
               aria-label='page0127. 홈으로'
             >
-              page0127.
+              <span className='text-lg font-bold text-primary'>page0127.</span>
+              <span aria-hidden className='h-4 w-px bg-line-soft' />
+              <span className='truncate text-base font-bold'>{title}</span>
             </Link>
-            <span aria-hidden className='h-4 w-px bg-line-soft' />
-            <Link href={titleHref} className='truncate text-base font-bold'>
-              {title}
+          )}
+          <div className='flex shrink-0 items-center gap-1'>
+            <Link
+              href={shellUser ? libraryHref : loginHref}
+              className={cn(
+                !shellUser && emphasizeLogin
+                  ? 'rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90'
+                  : 'rounded-lg px-2.5 py-1.5 text-sm text-text-subtle hover:bg-accent hover:text-text-strong',
+                // PC 로그인은 아래 프로필 동그라미가 내 서재까지 맡는다
+                shellUser && 'md:hidden'
+              )}
+            >
+              {shellUser ? '내 서재' : '로그인'}
             </Link>
-          </div>
-        ) : (
-          <Link
-            href='/'
-            className='flex min-w-0 items-center gap-2.5 text-text-strong'
-            aria-label='page0127. 홈으로'
-          >
-            <span className='text-lg font-bold text-primary'>page0127.</span>
-            <span aria-hidden className='h-4 w-px bg-line-soft' />
-            <span className='truncate text-base font-bold'>{title}</span>
-          </Link>
-        )}
-        <div className='flex shrink-0 items-center gap-1'>
-          <Link
-            href={shellUser ? libraryHref : loginHref}
-            className={cn(
-              !shellUser && emphasizeLogin
-                ? 'rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90'
-                : 'rounded-lg px-2.5 py-1.5 text-sm text-text-subtle hover:bg-accent hover:text-text-strong',
-              // PC 로그인은 아래 프로필 동그라미가 내 서재까지 맡는다
-              shellUser && 'md:hidden'
-            )}
-          >
-            {shellUser ? '내 서재' : '로그인'}
-          </Link>
-          {/*
+            {/*
             PC 는 보통 머리글처럼 프로필 동그라미 — 내 서재·문장 서랍 등·설정·로그아웃이 여기 있다.
             그래서 ☰ 목차엔 PC 에서 프로필 묶음을 넣지 않는다(2026-11-29 HJ, 목차 줄이기).
             폰은 머리글이 좁아 그대로 "내 서재" 글자 + ☰ 맨 위 프로필.
           */}
-          {shellUser && (
-            <div className='mr-1 hidden md:block'>
-              <ProfileDropdown
-                photoUrl={shellUser.photoUrl}
-                displayName={shellUser.displayName}
-                username={shellUser.username}
-              />
-            </div>
-          )}
-          {/* 사이트 다른 화면과 같은 목차(PC·폰 모두) */}
-          <TocMenu
-            loginHref={loginHref}
-            user={
-              shellUser
-                ? {
-                    photoUrl: shellUser.photoUrl,
-                    displayName: shellUser.displayName,
-                    username: shellUser.username,
-                  }
-                : null
-            }
-          />
+            {shellUser && (
+              <div className='mr-1 hidden md:block'>
+                <ProfileDropdown
+                  photoUrl={shellUser.photoUrl}
+                  displayName={shellUser.displayName}
+                  username={shellUser.username}
+                />
+              </div>
+            )}
+            {/* 사이트 다른 화면과 같은 목차(PC·폰 모두) */}
+            <TocMenu
+              loginHref={loginHref}
+              user={
+                shellUser
+                  ? {
+                      photoUrl: shellUser.photoUrl,
+                      displayName: shellUser.displayName,
+                      username: shellUser.username,
+                    }
+                  : null
+              }
+            />
+          </div>
         </div>
       </header>
       <div className={cn('flex-1', bodyClassName)}>{children}</div>
