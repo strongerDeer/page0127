@@ -508,6 +508,26 @@ export const PublicLibraryHeader = ({
                   topics={analysisHistory[0]?.liked_topics ?? []}
                 />
               )}
+              {/* 주인이 공개로 둔 성향 테스트 최근 결과(HJ 12/3, 12/4 키워드 아래로) — 책으로 본 성향(위 큰 이름)과 헷갈리지 않게
+                  작은 칩으로만, 누르면 그 타입 설명(/taste-test/{타입}) */}
+              {publicTasteTest && (
+                <div className='mt-3'>
+                  <IntentPrefetchLink
+                    href={`/taste-test/${publicTasteTest.slug}`}
+                    className='inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-card px-2.5 py-1 text-xs text-text-body hover:border-primary'
+                  >
+                    <ClipboardCheck
+                      aria-hidden
+                      className='size-3.5 text-primary'
+                    />
+                    {/* '테스트 결과' 글자는 뺐다(12/4 HJ) — 아이콘이 대신, 스크린리더엔 남긴다 */}
+                    <span className='sr-only'>성향 테스트 결과: </span>
+                    <span className='font-semibold text-text-strong'>
+                      {publicTasteTest.name}
+                    </span>
+                  </IntentPrefetchLink>
+                </div>
+              )}
               <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (
@@ -534,23 +554,6 @@ export const PublicLibraryHeader = ({
                   }
                   initialStats={followSnapshot?.stats}
                 />
-                {/* 주인이 공개로 둔 성향 테스트 최근 결과(HJ 12/3) — 책으로 본 성향(위 큰 이름)과 헷갈리지 않게
-                    작은 칩으로만, 누르면 그 타입 설명(/taste-test/{타입}) */}
-                {publicTasteTest && (
-                  <IntentPrefetchLink
-                    href={`/taste-test/${publicTasteTest.slug}`}
-                    className='inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-card px-2.5 py-1 text-xs text-text-body hover:border-primary'
-                  >
-                    <ClipboardCheck
-                      aria-hidden
-                      className='size-3.5 text-primary'
-                    />
-                    테스트 결과
-                    <span className='font-semibold text-text-strong'>
-                      {publicTasteTest.name}
-                    </span>
-                  </IntentPrefetchLink>
-                )}
               </div>
 
               <div className='mt-4 flex flex-wrap items-center gap-2'>
