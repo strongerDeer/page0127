@@ -65,9 +65,9 @@ export const AdminEventsPanel = ({
                 <button
                   type='submit'
                   className='text-xs text-text-subtle hover:underline'
-                  aria-label={`${shortDate(e.date)} ${e.title} 기록 지우기`}
+                  aria-label={`${shortDate(e.date)} ${e.title} 기록 삭제`}
                 >
-                  지우기
+                  삭제
                 </button>
               </form>
             </li>

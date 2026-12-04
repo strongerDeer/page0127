@@ -1,5 +1,6 @@
 import { getDemoOwnerClient } from '@/shared/lib/demo/demoOwnerClient';
 import { BookStoryCard } from '@/shared/lib/og/BookStoryCard';
+import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
@@ -53,7 +54,8 @@ export const GET = async (_request: Request, { params }: Context) => {
       // 부제(' - ' 뒤)는 뗀다 — 페이지 제목(page.tsx generateMetadata)과 같은 규칙
       title={book.title.split(' - ')[0]}
       author={book.author}
-      cover={book.cover_image}
+      // 표지는 미리 받아 원본 비율로 — 2:3 으로 채우면 판형이 다른 표지가 잘렸다(coverFit)
+      cover={await loadOptionalCoverSource(book.cover_image)}
       score={isRated(book.rating) ? book.rating : null}
       isLifeBook={book.is_life_book}
       review={book.one_line_review?.trim() || null}

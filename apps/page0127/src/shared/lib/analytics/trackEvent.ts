@@ -143,7 +143,7 @@ export type AnalyticsEvent =
   | 'league_discover'
   /** 리그에서 콕 찌르기를 보냈다. context: 'ahead' | 'behind' | 'tied'(보낸 사람 기준) */
   | 'league_nudge'
-  /** 기억에 남는 문장을 저장했다. edit: 고쳤는지, from: 'book'(책 상세) | 'register'(담으면서) */
+  /** 기억에 남는 문장을 저장했다. edit: 고쳤는지, from: 'book'(책 상세) | 'register'(담으면서) | 'paste'(한꺼번에 붙여넣기, count: 저장한 개수) */
   | 'quote_save'
   /** 한 줄 독후감을 새로 남기거나 바꿨다. edit, from: 'edit' | 'register' */
   | 'review_save'

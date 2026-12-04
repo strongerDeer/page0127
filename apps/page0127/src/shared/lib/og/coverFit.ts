@@ -35,3 +35,18 @@ export const fitCover = (
   if (width <= maxWidth) return { width: Math.round(width), height };
   return { width: maxWidth, height: Math.round(maxWidth / ratio) };
 };
+
+/**
+ * 공통 표지(StageCard Cover)에 넘길 값 — 받으면 원본 비율 표지, 못 받으면 주소 그대로(예전처럼 2:3 칸).
+ * 주소 그대로여도 Cover 가 너비·높이를 둘 다 주므로 죽은 주소에서 이미지가 실패하지 않는다.
+ */
+export const loadCoverSource = async (
+  url: string | FittedCoverSource
+): Promise<string | FittedCoverSource> =>
+  typeof url === 'string' ? ((await loadCover(url)) ?? url) : url;
+
+/** 주소가 없으면 null — 책 한 권 카드용 */
+export const loadOptionalCoverSource = async (
+  url: string | null | undefined
+): Promise<string | FittedCoverSource | null> =>
+  url ? loadCoverSource(url) : null;

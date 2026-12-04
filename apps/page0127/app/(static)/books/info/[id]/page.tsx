@@ -233,7 +233,7 @@ const EMPTY_FACTS: BookFacts = {
 
 /**
  * 쪽수·인생책 수·보통 걸린 기간 — 공개 기록에서 사람 단위로 (HJ 2026-12-04, model/bookFacts.ts).
- * 쪽수는 공용 책 정보(global_books)엔 없고 리더 기록마다 서점 정보로 채워져 있어 여기서 모은다.
+ * 쪽수는 서점 쪽수(global_books.page_count)가 없는 책의 대신 값이다 — 리더 기록마다 서점 정보로 채워져 있다.
  * 실패해도 페이지는 그린다 — 이 줄만 빠진다.
  */
 const getBookFacts = cache(async (isbn: string): Promise<BookFacts> => {
@@ -345,12 +345,13 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
       getBookToc(book.isbn),
     ]);
   const category = formatBookCategory(book.category);
+  // 쪽수 — 서점 쪽수(global_books)가 먼저, 없을 때만 리더 기록의 최빈값(HJ A안 2026-12-04).
+  // 공식 정보가 더 믿을 만하고, 아무도 기록하지 않은 책에도 보이게 한다.
+  const pageCount = book.page_count ?? facts.pageCount;
   // "분야 · 쪽수" 줄 — 있는 것만 잇는다
   const bookFactLine = [
     category,
-    facts.pageCount !== null
-      ? `${facts.pageCount.toLocaleString('ko-KR')}쪽`
-      : null,
+    pageCount !== null ? `${pageCount.toLocaleString('ko-KR')}쪽` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -371,7 +372,7 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
     publisher: book.publisher,
     pubDate: book.pub_date,
     image: book.cover_image,
-    numberOfPages: facts.pageCount,
+    numberOfPages: pageCount,
     genre: category,
     url: `${siteUrl}/books/info/${encodeURIComponent(id)}`,
   });

@@ -8,7 +8,7 @@ import {
 
 import { parseQuoteInput } from '@/entities/quote';
 
-import { QUOTE_DRAFTS_MAX } from '../model/quoteDrafts';
+import { QUOTE_BATCH_MAX } from '../model/quoteDrafts';
 
 import type { QuoteDraftInput } from '../model/quoteDrafts';
 
@@ -94,7 +94,7 @@ export const updateQuoteAction = async (
     .maybeSingle();
   if (error || !data) {
     if (error) console.error('책 문장 수정 실패:', error.message);
-    return { ok: false, message: '문장을 고치지 못했어요.' };
+    return { ok: false, message: '문장을 수정하지 못했어요.' };
   }
   return { ok: true };
 };
@@ -116,15 +116,15 @@ export const deleteQuoteAction = async (
     .eq('user_id', user.id);
   if (error) {
     console.error('책 문장 삭제 실패:', error.message);
-    return { ok: false, message: '문장을 지우지 못했어요.' };
+    return { ok: false, message: '문장을 삭제하지 못했어요.' };
   }
   return { ok: true };
 };
 
 /**
- * 도서 등록과 함께 적은 문장들을 한 번에 저장한다.
+ * 여러 문장을 한 번에 저장한다 — 도서 등록 화면, 책 상세 [한꺼번에 붙여넣기].
  *
- * 등록 화면이 책을 저장한 "다음에" 부른다 — 문장은 내 서재에 있는 책에만 붙기 때문이다.
+ * 등록 화면은 책을 저장한 "다음에" 부른다 — 문장은 내 서재에 있는 책에만 붙기 때문이다.
  * 하나라도 규칙에 어긋나면 아무것도 저장하지 않는다(일부만 들어가면 무엇이 빠졌는지 헷갈린다).
  * 빈 칸은 실수로 남긴 줄로 보고 건너뛴다.
  */
@@ -134,10 +134,10 @@ export const addQuotesAction = async (
 ): Promise<QuoteActionResult & { saved?: number }> => {
   const filled = drafts.filter((draft) => draft.text.trim());
   if (filled.length === 0) return { ok: true, saved: 0 };
-  if (filled.length > QUOTE_DRAFTS_MAX)
+  if (filled.length > QUOTE_BATCH_MAX)
     return {
       ok: false,
-      message: `문장은 한 번에 ${QUOTE_DRAFTS_MAX}개까지 적을 수 있어요.`,
+      message: `문장은 한 번에 ${QUOTE_BATCH_MAX}개까지 간직할 수 있어요.`,
     };
 
   const rows: { text: string; page: number | null }[] = [];

@@ -1,7 +1,9 @@
 import { BrandSymbol } from '@/shared/lib/brand/BrandSymbol';
 
+import { toShortAuthor } from './authorLine';
 import { balancedWrap } from './balanceLines';
 import { BookShelf } from './BookShelf';
+import { fitCover, type FittedCoverSource } from './coverFit';
 import { OG_FONT_FAMILY } from './render';
 import { OG_COLORS, OG_SIZE, OG_TEXT_SIZE, textWidth, truncate } from './theme';
 
@@ -200,11 +202,21 @@ export const StageCard = ({
   </div>
 );
 
+/** 표지 한 장에 넘기는 값 — 주소만(옛 방식, 2:3 으로 채움) 또는 미리 받아 비율을 읽은 표지(coverFit) */
+export type CoverSource = string | FittedCoverSource;
+
+/** 원본 비율 표지가 칸보다 넓어도 되는 한도 — 가로로 넓은 판형만 여기서 멈추고 높이가 준다 */
+const COVER_MAX_WIDTH_RATIO = 1.25;
+
 /**
  * 표지 한 장. 빈 판형을 먼저 깔고 그 위에 표지를 덮는다.
  *
  * 표지 URL 이 죽어 있으면 satori 는 에러 없이 **그림만 빼고** 그린다. 그때 뒤에 깐
  * 판형이 드러나야 표지 자리에 구멍이 뚫리지 않는다.
+ *
+ * 비율을 아는 표지(FittedCoverSource)는 **높이를 맞추고 너비는 원본 비율**로 세운다 — 잘리지 않는다
+ * (화면 BookCover 와 같은 규칙, HJ 2026-12-04). 너비는 그 표지 폭이 되고 바닥에 붙는다.
+ * 주소만 오면 예전처럼 width×height(2:3) 칸을 꽉 채운다(위아래·양옆이 잘릴 수 있다).
  */
 export const Cover = ({
   src,
@@ -212,37 +224,54 @@ export const Cover = ({
   height,
   shadow = '0 12px 28px rgba(4, 30, 80, 0.35)',
 }: {
-  src: string;
+  src: CoverSource;
   width: number;
   height: number;
   /** 흰 띠에서 잘리는 그림(StageCrop)은 그림자를 위로만 준다 — 아래로 번지면 흰 띠에 얼룩이 남는다 */
   shadow?: string;
-}) => (
-  <div
-    style={{
-      display: 'flex',
-      position: 'relative',
-      width,
-      height,
-      flexShrink: 0,
-      borderRadius: 8,
-      overflow: 'hidden',
-      // 흰 15% — 파란 무대 위에서 "자리는 있다"로만 읽히는 밝기
-      background: 'rgba(255, 255, 255, 0.15)',
-      boxShadow: shadow,
-    }}
-  >
-    {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img
-      src={src}
-      alt=''
-      width={width}
-      height={height}
-      style={{ position: 'absolute', top: 0, left: 0, objectFit: 'cover' }}
-    />
-  </div>
-);
+}) => {
+  const fitted =
+    typeof src === 'string'
+      ? null
+      : fitCover(src.ratio, height, Math.round(width * COVER_MAX_WIDTH_RATIO));
+  const box = fitted ?? { width, height };
+  const url = typeof src === 'string' ? src : src.src;
+
+  return (
+    // 바깥 칸은 높이를 지킨다 — 넓은 판형이라 높이가 줄면 바닥에 붙인다
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'flex-end',
+        width: box.width,
+        height,
+        flexShrink: 0,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          position: 'relative',
+          ...box,
+          borderRadius: 8,
+          overflow: 'hidden',
+          // 흰 15% — 파란 무대 위에서 "자리는 있다"로만 읽히는 밝기
+          background: 'rgba(255, 255, 255, 0.15)',
+          boxShadow: shadow,
+        }}
+      >
+        {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt=''
+          {...box}
+          style={{ position: 'absolute', top: 0, left: 0, objectFit: 'cover' }}
+        />
+      </div>
+    </div>
+  );
+};
 
 /** 표지 줄의 한 장 크기 (2:3 판형) — 5장이 가운데에 모인다(0.8배, HJ 2026-11-27) */
 export const ROW_COVER = { width: 160, height: 240 } as const;
@@ -259,7 +288,7 @@ export const CoverRow = ({
   covers,
   coverSize = ROW_COVER,
 }: {
-  covers: readonly string[];
+  covers: readonly CoverSource[];
   coverSize?: { width: number; height: number };
 }) => (
   <div
@@ -274,7 +303,7 @@ export const CoverRow = ({
   >
     {covers.map((src, i) => (
       <div
-        key={src}
+        key={i}
         style={{ display: 'flex', marginLeft: i === 0 ? 0 : ROW_GAP }}
       >
         <Cover src={src} {...coverSize} />
@@ -321,7 +350,7 @@ export const FEATURE_COLUMN_WIDTH = 900;
 
 type FeatureStageProps = {
   /** 표지 URL. 없으면 같은 크기의 빈 판형을 세운다 */
-  cover: string | null;
+  cover: CoverSource | null;
   textTop?: number;
   /** 표지 위 글(별점·한줄평·완독 수) — 무대 위 가운데에 쌓인다 */
   children: React.ReactNode;
@@ -366,7 +395,10 @@ export const FeatureStage = ({
         style={{
           display: 'flex',
           position: 'absolute',
+          // 칸 폭은 고정, 표지는 그 가운데 — 원본 비율이라 표지마다 폭이 다르다
+          justifyContent: 'center',
           left: STAGE_CENTER - FEATURE_COVER.width / 2,
+          width: FEATURE_COVER.width,
           top: FEATURE_COVER_TOP,
         }}
       >
@@ -454,7 +486,7 @@ export const StageBookTitle = ({
             color: STAGE_TEXT_SOFT,
           }}
         >
-          {truncate(author, AUTHOR_MAX_WIDTH)}
+          {truncate(toShortAuthor(author), AUTHOR_MAX_WIDTH)}
         </div>
       ) : null}
     </div>

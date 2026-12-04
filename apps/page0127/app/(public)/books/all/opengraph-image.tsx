@@ -1,3 +1,4 @@
+import { loadCoverSource } from '@/shared/lib/og/coverFit';
 import { renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
@@ -43,7 +44,7 @@ const Image = async () => {
   return renderOg(
     <StageCard cta={CTA}>
       <StageSlogan lines={SLOGAN} />
-      <CoverRow covers={covers} />
+      <CoverRow covers={await Promise.all(covers.map(loadCoverSource))} />
     </StageCard>
   );
 };
