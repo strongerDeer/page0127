@@ -16,6 +16,7 @@ describe('getTocGroups', () => {
       '/sentence',
       '/typing/little-prince',
       '/typing/christmas-carol',
+      '/taste-test?from=toc',
     ]);
     expect(hrefs(sub)).toEqual(['/about', '/updates', '/contact']);
   });
@@ -84,6 +85,14 @@ describe('isTocLinkActive', () => {
     expect(
       isTocLinkActive('/blog/some-story', { href: '/blog', label: '' }, null)
     ).toBe(true);
+  });
+
+  it('주소 뒤 ?from= 꼬리는 빼고 본다 (성향 테스트·결과 페이지 → 성향 테스트 칸)', () => {
+    const link = { href: '/taste-test?from=toc', label: '' };
+    expect(isTocLinkActive('/taste-test', link, null)).toBe(true);
+    expect(isTocLinkActive('/taste-test/idea-collector', link, null)).toBe(
+      true
+    );
   });
 
   it('비슷한 앞부분만 같은 다른 주소는 아니다', () => {
