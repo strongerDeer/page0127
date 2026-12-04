@@ -14,13 +14,17 @@ import {
   readingDayCount,
   toCoverSource,
 } from '@/entities/book';
-import { formatSentenceSource } from '@/entities/daily-sentence';
+import {
+  buildSpecialDraws,
+  formatSentenceSource,
+  specialDrawTitle,
+} from '@/entities/daily-sentence';
 
-import { CarrotSproutSvg } from '@/features/daily-sentence';
+import { SentenceDayIcon } from '@/features/daily-sentence';
 import { CHART_COLORS } from '@/features/stats/model/balanceCopy';
 
 import type { Book, CalendarDay } from '@/entities/book';
-import type { DailySentence } from '@/entities/daily-sentence';
+import type { DailySentence, SpecialDrawKind } from '@/entities/daily-sentence';
 import type { SentenceMonthCounts } from '@/entities/quote';
 
 type ReadingCalendarProps = {
@@ -152,6 +156,8 @@ export const ReadingCalendar = ({
   const sentenceByDate = new Map(
     sentenceDraws.map((sentence) => [sentence.draw_date, sentence])
   );
+  // 특별한 날(크리스마스·그해 1월 첫 뽑기)엔 당근 대신 테마 아이콘 — 받은 기록 전체에서 계산한다(쿼리 X)
+  const specialDraws = buildSpecialDraws(sentenceDraws);
   const selectedSentence = selected
     ? sentenceByDate.get(selected.date)
     : undefined;
@@ -266,10 +272,11 @@ export const ReadingCalendar = ({
                 })),
               ];
               const sentence = sentenceByDate.get(day.date);
+              const specialDraw = specialDraws.get(day.date);
               const label = [
                 count > 0 && `${count}권 완독`,
                 startCount > 0 && `${startCount}권 읽기 시작`,
-                sentence && '오늘의 문장',
+                sentence && specialDrawTitle(specialDraw, day.date),
               ]
                 .filter(Boolean)
                 .join(', ');
@@ -308,7 +315,10 @@ export const ReadingCalendar = ({
                   {/* 오늘의 문장을 뽑은 날 — 날짜 바로 옆에 당근 윗부분이 쏙(HJ, 2026-11-26 — 민트 책갈피 대신).
                       칸 오른쪽 끝에 두면 다음 날 숫자 옆처럼 읽혀서 날짜 쪽에 붙였다. 폰은 칸이 좁아 숫자 아래 */}
                   {sentence && (
-                    <CarrotSproutSvg className='absolute left-1 top-6 h-3.5 w-[19px] sm:left-7 sm:top-1.5 sm:h-4 sm:w-[22px]' />
+                    <SentenceDayIcon
+                      kind={specialDraw}
+                      className='absolute left-1 top-6 h-3.5 w-[19px] sm:left-7 sm:top-1.5 sm:h-4 sm:w-[22px]'
+                    />
                   )}
 
                   {/* 기간 막대 — 시작일을 적은 책만. 줄마다 3px */}
@@ -390,6 +400,7 @@ export const ReadingCalendar = ({
           monthDays={days}
           today={today}
           sentence={selectedSentence}
+          sentenceKind={selected ? specialDraws.get(selected.date) : undefined}
           todaySlot={todaySlot}
           footerSlot={
             footerSlot ??
@@ -418,6 +429,8 @@ type DayPanelProps = {
   monthDays: CalendarDay[];
   today: string;
   sentence: DailySentence | undefined;
+  /** 그날이 특별한 날이면 문장 칸 제목·아이콘이 바뀐다 */
+  sentenceKind?: SpecialDrawKind;
   todaySlot?: ReactNode;
   footerSlot?: ReactNode;
   bookHref: (book: Book) => string;
@@ -435,6 +448,7 @@ const DayPanel = ({
   monthDays,
   today,
   sentence,
+  sentenceKind,
   todaySlot,
   footerSlot,
   bookHref,
@@ -465,7 +479,12 @@ const DayPanel = ({
       {/* 지난날(또는 오늘인데 펼치기 카드가 없을 때) 펼친 문장 */}
       {!showTodaySlot && sentence && (
         <div>
-          <p className='text-xs font-medium text-text-subtle'>오늘의 문장</p>
+          <p className='flex items-center gap-1 text-xs font-medium text-text-subtle'>
+            {sentenceKind && (
+              <SentenceDayIcon kind={sentenceKind} className='h-3 w-4' />
+            )}
+            {specialDrawTitle(sentenceKind, sentence.draw_date)}
+          </p>
           <div className='mt-2 flex gap-3'>
             {sentence.cover_image && (
               <BookCover

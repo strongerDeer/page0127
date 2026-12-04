@@ -5,6 +5,10 @@ import { useState } from 'react';
 import { StatePanel } from '@repo/ui';
 import { BookOpen } from 'lucide-react';
 
+import { buildSpecialDraws, specialDrawTitle } from '@/entities/daily-sentence';
+
+import { SentenceDayIcon } from '@/features/daily-sentence';
+
 import { formatDrawDay, groupDrawsByMonth } from '../model/drawMonths';
 import { DailySentenceReader } from './DailySentenceReader';
 
@@ -43,6 +47,8 @@ export const DailySentenceHistory = ({ draws }: DailySentenceHistoryProps) => {
   const months = groupDrawsByMonth(draws);
   const ordered = months.flatMap((m) => m.draws);
   const indexOf = new Map(ordered.map((d, i) => [d.draw_date, i]));
+  // 크리스마스·그해 1월 첫 뽑기 카드엔 날짜 옆에 테마 아이콘(캘린더와 같은 규칙)
+  const specialDraws = buildSpecialDraws(draws);
 
   return (
     <>
@@ -61,39 +67,45 @@ export const DailySentenceHistory = ({ draws }: DailySentenceHistoryProps) => {
               </span>
             </div>
             <ul className='mt-3 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4'>
-              {monthDraws.map((draw) => (
-                <li key={draw.draw_date}>
-                  <button
-                    type='button'
-                    onClick={() =>
-                      setOpenIndex(indexOf.get(draw.draw_date) ?? 0)
-                    }
-                    aria-label={`${formatDrawDay(draw.draw_date)}에 펼친 문장 보기`}
-                    className={`${styles.paper} flex aspect-[1/1.3] w-full flex-col justify-between p-3 pl-4 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
-                  >
-                    <span
-                      className={`${styles.meta} flex justify-between gap-2 text-[10px]`}
+              {monthDraws.map((draw) => {
+                const kind = specialDraws.get(draw.draw_date);
+                return (
+                  <li key={draw.draw_date}>
+                    <button
+                      type='button'
+                      onClick={() =>
+                        setOpenIndex(indexOf.get(draw.draw_date) ?? 0)
+                      }
+                      aria-label={`${formatDrawDay(draw.draw_date)}에 펼친 문장 보기${kind ? `, ${specialDrawTitle(kind, draw.draw_date)}` : ''}`}
+                      className={`${styles.paper} flex aspect-[1/1.3] w-full flex-col justify-between p-3 pl-4 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
                     >
-                      <span className='shrink-0'>
-                        {formatDrawDay(draw.draw_date)}
+                      <span
+                        className={`${styles.meta} flex justify-between gap-2 text-[10px]`}
+                      >
+                        <span className='flex shrink-0 items-center gap-1'>
+                          {formatDrawDay(draw.draw_date)}
+                          {kind && (
+                            <SentenceDayIcon kind={kind} className='h-3 w-4' />
+                          )}
+                        </span>
+                        <span className={`${styles.serif} truncate`}>
+                          {draw.book_title}
+                        </span>
                       </span>
-                      <span className={`${styles.serif} truncate`}>
-                        {draw.book_title}
+                      <span
+                        className={`${styles.serif} line-clamp-4 break-keep text-[13px] leading-relaxed`}
+                      >
+                        {draw.text}
                       </span>
-                    </span>
-                    <span
-                      className={`${styles.serif} line-clamp-4 break-keep text-[13px] leading-relaxed`}
-                    >
-                      {draw.text}
-                    </span>
-                    <span
-                      className={`${styles.meta} ${styles.serif} self-center text-[10px]`}
-                    >
-                      {draw.page ? `— ${draw.page} —` : '—'}
-                    </span>
-                  </button>
-                </li>
-              ))}
+                      <span
+                        className={`${styles.meta} ${styles.serif} self-center text-[10px]`}
+                      >
+                        {draw.page ? `— ${draw.page} —` : '—'}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
