@@ -7,6 +7,7 @@ import {
   Gauge,
   ImageIcon,
   LayoutDashboard,
+  Library,
   LineChart,
   Quote,
   Receipt,
@@ -61,6 +62,8 @@ const NAV_GROUPS: AdminNavGroup[] = [
         icon: BookCheck,
         badge: 'books',
       },
+      // 승인된 공용 책 — 서점에서 넣기·에디터 노트(2026-12-04 HJ)
+      { href: '/admin/catalog', label: '전체 도서', icon: Library },
       { href: '/admin/reports', label: '신고', icon: Flag, badge: 'reports' },
     ],
   },

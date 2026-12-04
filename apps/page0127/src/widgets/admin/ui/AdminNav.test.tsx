@@ -50,7 +50,7 @@ describe('AdminNav → AdminNavLink 경계', () => {
       walk(p.children);
     };
     walk(tree);
-    expect(props.length).toBe(12); // 메뉴 수 — 독서 자서전 미리 보기 추가(2026-11-29)
+    expect(props.length).toBe(13); // 메뉴 수 — 전체 도서 추가(2026-12-04), 독서 자서전 미리 보기 추가(2026-11-29)
     // 객체 안에 숨은 함수(예: { icon: LucideIcon })도 경계를 못 넘는다 — 그려진 JSX 는 괜찮다
     const hasFunction = (v: unknown): boolean => {
       if (typeof v === 'function') return true;
