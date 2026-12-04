@@ -13,6 +13,7 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { scoreTasteTest, TASTE_QUESTIONS } from '@/entities/taste-test';
 
 import { CLAIM_PARAM, encodeAnswers } from '../lib/answerParam';
+import { rememberOwnResult } from '../lib/ownResult';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
 
@@ -141,6 +142,8 @@ export const TasteTestQuiz = ({ entry, covers }: TasteTestQuizProps) => {
     writeProgress(null);
     trackEvent('taste_test_complete', { type: score.slug, location: entry });
     const param = encodeAnswers(next);
+    // 이 브라우저에서 푼 답이라고 적어 둔다 — 주소를 복사해 받은 친구는 '친구 결과'로 보이게(HJ 12/4 A안)
+    rememberOwnResult(param);
     // 결과부터 보여 준다(2026-12-04 리뷰: 전엔 비회원도 저장 요청이 끝나야 넘어갔다).
     // 저장은 결과 화면의 ClaimTasteTestResult 가 ?claim= 을 보고 뒤에서 한다 — 로그인 사용자면 기록 한 줄,
     // 비회원이면 액션이 조용히 건너뛴다. claim 값에 들어온 문(entry)을 실어 기록에 남긴다.

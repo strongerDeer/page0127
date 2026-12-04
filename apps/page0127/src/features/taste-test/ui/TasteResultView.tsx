@@ -10,6 +10,7 @@ import { PairCard } from './PairCard';
 import { ResultChecks } from './ResultChecks';
 import {
   ResultActions,
+  ResultEyebrow,
   ResultTagNotes,
   ResultTags,
   ResultTopActions,
@@ -41,9 +42,15 @@ export const TasteResultView = ({
   <article
     className={`rounded-3xl border border-line-soft bg-card p-5 pl-6 shadow-sm sm:p-8 sm:pl-10 ${styles.page}`}
   >
-    <p className='text-xs font-semibold tracking-[0.08em] text-primary'>
-      나의 독서 성향
-    </p>
+    <Suspense
+      fallback={
+        <p className='text-xs font-semibold tracking-[0.08em] text-primary'>
+          나의 독서 성향
+        </p>
+      }
+    >
+      <ResultEyebrow slug={result.slug} />
+    </Suspense>
     <Image
       src={result.image}
       alt=''
