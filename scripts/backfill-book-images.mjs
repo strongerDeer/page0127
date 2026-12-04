@@ -26,6 +26,7 @@
  *   node scripts/backfill-book-images.mjs --fill-spines   비어 있는 책등만 YES24 에서 확인해 채운다
  *   node scripts/backfill-book-images.mjs --clear-placeholder-spines  회색 대체 이미지로 저장된 책등을 비운다
  *   node scripts/backfill-book-images.mjs --fill-page-counts  서재 책의 빈 쪽수를 YES24 상세에서 채운다
+ *   node scripts/backfill-book-images.mjs --fill-global-page-counts  전체 도서(global_books)의 빈 쪽수를 YES24 상세에서 채운다
  *   node scripts/backfill-book-images.mjs --audit-page-counts 쪽수 빈 책·ISBN13 아닌 전체 도서를 세기만 한다(읽기 전용)
  *   node scripts/backfill-book-images.mjs --fill-page-counts --include-demo  체험 계정 책도 쪽수를 채운다
  *   node scripts/backfill-book-images.mjs --fix-global-isbns  전체 도서의 ISBN10·알라딘 K코드를 YES24 ISBN13 으로 바꾼다
@@ -100,6 +101,8 @@ const FILL_SPINES = hasFlag('--fill-spines');
 const CLEAR_PLACEHOLDER_SPINES = hasFlag('--clear-placeholder-spines');
 /** 서재 책(books)의 빈 쪽수를 YES24 상세(detail=Y)로 채운다 (YES24 API 키 필요) */
 const FILL_PAGE_COUNTS = hasFlag('--fill-page-counts');
+/** 전체 도서(global_books)의 빈 쪽수를 YES24 상세(detail=Y)로 채운다 (YES24 API 키 필요) */
+const FILL_GLOBAL_PAGE_COUNTS = hasFlag('--fill-global-page-counts');
 /** 읽기 전용 점검 — 쪽수 빈 서재 책과 ISBN 칸이 ISBN13 이 아닌 전체 도서 행을 보여 준다 */
 const AUDIT_PAGE_COUNTS = hasFlag('--audit-page-counts');
 /** --fill-page-counts 에서 체험 계정 책도 채운다(쪽수는 사용자 기록이 아니라 책 정보라 시드를 해치지 않는다) */
@@ -1192,6 +1195,81 @@ const fillPageCounts = async () => {
   );
 };
 
+// ─── 전체 도서 빈 쪽수 채우기 (--fill-global-page-counts) ─────────────────
+
+/**
+ * 전체 도서(global_books) 중 쪽수가 빈 책을 골라 YES24 상세에서 쪽수를 받아 채운다.
+ *
+ * 왜 필요한가: global_books.page_count 는 2026-12-04 에 생겼다(책 상세 "분야 · 쪽수" 줄을
+ * 기록 없는 책에도 보이게, HJ A안). 새로 들어오는 책은 ensureProviderCatalog 가 채우지만
+ * 그 전에 들어온 책은 비어 있다 → 이 모드로 한 번 채운다.
+ *
+ * 규칙 (--fill-page-counts 와 같다):
+ * - 직접 등록(source='manual') 책은 묻지 않는다 — ISBN 이 서점 것이 아닐 수 있다.
+ * - `.is('page_count', null)` 을 걸고 쓴다 — 그사이 들어간 값은 덮지 않는다.
+ * - YES24 에 없거나 쪽수가 없는 책은 그대로 둔다(책 상세는 리더 기록 최빈값으로 대신한다).
+ */
+const fillGlobalPageCounts = async () => {
+  let query = supabase
+    .from('global_books')
+    .select('id, isbn, title')
+    .is('page_count', null)
+    .not('isbn', 'is', null)
+    .or('source.is.null,source.neq.manual');
+  if (LIMIT) query = query.limit(LIMIT);
+  const { data: rows, error } = await query;
+  if (error) throw new Error(`global_books 조회 실패: ${error.message}`);
+
+  console.log(`쪽수가 빈 전체 도서: ${rows.length}권`);
+  console.log('');
+
+  let filled = 0;
+  let noPage = 0;
+  let unresolved = 0;
+  let failed = 0;
+  for (const row of rows) {
+    const { isbn13 } = resolveIsbn13(row.isbn);
+    const label = `${(isbn13 ?? row.isbn).padEnd(13)} ${(row.title ?? '').slice(0, 26)}`;
+    if (!isbn13) {
+      unresolved += 1;
+      console.log(`  ? ${label} ISBN13 아님 — 건너뜀`);
+      continue;
+    }
+    let page = null;
+    try {
+      const item = await fetchYes24(isbn13);
+      page = Number(item?.pages) > 0 ? Number(item.pages) : null;
+    } catch (err) {
+      failed += 1;
+      console.log(`  × ${label} 실패 (${err.message ?? err})`);
+      await sleep(REQUEST_INTERVAL_MS);
+      continue;
+    }
+    if (!page) {
+      noPage += 1;
+      console.log(`  - ${label} YES24 에 쪽수 없음`);
+    } else {
+      console.log(`  ✓ ${label} ${page}쪽`);
+      if (!DRY_RUN) {
+        const { error: updateError } = await supabase
+          .from('global_books')
+          .update({ page_count: page })
+          .eq('id', row.id)
+          .is('page_count', null);
+        if (updateError) throw new Error(`global_books 갱신 실패: ${updateError.message}`);
+      }
+      filled += 1;
+    }
+    await sleep(REQUEST_INTERVAL_MS);
+  }
+
+  console.log('');
+  console.log('─'.repeat(60));
+  console.log(
+    `쪽수 채움 ${filled}권${DRY_RUN ? '(예정)' : ''} · YES24 에 쪽수 없음 ${noPage}권 · ISBN13 아님 ${unresolved}권 · 실패 ${failed}권`
+  );
+};
+
 // ─── 쪽수·ISBN 점검 (--audit-page-counts, 읽기 전용) ─────────────────────
 
 /**
@@ -1556,6 +1634,10 @@ const main = async () => {
   }
   if (FILL_PAGE_COUNTS) {
     await fillPageCounts();
+    return;
+  }
+  if (FILL_GLOBAL_PAGE_COUNTS) {
+    await fillGlobalPageCounts();
     return;
   }
   if (AUDIT_PAGE_COUNTS) {

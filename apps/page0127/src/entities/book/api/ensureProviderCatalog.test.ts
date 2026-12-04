@@ -46,6 +46,24 @@ describe('서버의 공급자 도서 확인', () => {
       })
     );
   });
+  it('서점 쪽수를 함께 저장한다 — 없거나 0이면 비워 둔다', async () => {
+    mocks.detail.mockResolvedValue({
+      isbn: '9788936434120',
+      title: '책',
+      page: 268,
+    });
+    await ensureProviderCatalog('9788936434120');
+    expect(mocks.insert.mock.calls[0][0]).toMatchObject({ page_count: 268 });
+
+    mocks.insert.mockClear();
+    mocks.detail.mockResolvedValue({
+      isbn: '9788936434120',
+      title: '책',
+      page: 0,
+    });
+    await ensureProviderCatalog('9788936434120');
+    expect(mocks.insert.mock.calls[0][0]).toMatchObject({ page_count: null });
+  });
   it('공급자에 없는 도서는 임의 승인하지 않는다', async () => {
     mocks.detail.mockResolvedValue(null);
     await expect(ensureProviderCatalog('missing')).rejects.toThrow(/직접 등록/);
