@@ -237,7 +237,7 @@ export const CTA_LOCATIONS = [
   // 기능 안 버튼
   'library_chemi', // 남의 서재 케미 버튼
   'library_taste', // 남의 서재 성향 이름 아래 "나는 어떤 사람일까?" → 독서 성향 테스트(12/3 전엔 홈 맛보기 3권)
-  'taste_test_join', // 성향 테스트 결과 "내 책장 만들기" → 홈 3권 고르기
+  'taste_test_join', // 성향 테스트 결과 "내 책장 만들기" → 가입(돌아와 결과 저장)
   'sentence_book', // 오늘의 문장 결과 → 책
   'sentence_calendar', // 오늘의 문장 결과 → 내 서재 달력
   'blog_my_record', // 책 이야기 속 내 기록

@@ -7,14 +7,14 @@ import { Button, CoverImage } from '@repo/ui';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
-import { TASTE_TEST_HOME_PATH } from '@/shared/lib/experiment/heroVariant';
 
 import { TASTE_BOOKS, TASTE_TAGS } from '@/entities/taste-test';
 
 import { ShareButton } from '@/features/share';
 
-import { readPersonalResult } from '../lib/answerParam';
+import { readPersonalResult, toTasteJoinPath } from '../lib/answerParam';
 import { ChapterTitle } from './ChapterTitle';
+import { ClaimTasteTestResult } from './ClaimTasteTestResult';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
 
@@ -122,11 +122,12 @@ export const ResultTagNotes = ({
 type ResultActionsProps = { slug: string; name: string };
 
 /**
- * 결과 아래 버튼 — 내가 푼 결과면 "내 책장 만들기"(→ 홈 3권 고르기)·공유·다시 하기,
+ * 결과 아래 버튼 — 내가 푼 결과면 "내 책장 만들기"(→ 가입, 돌아와 결과 저장)·공유·다시 하기,
  * 공유 링크로 온 사람이면 "나도 테스트 하기"가 먼저다.
  */
 export const ResultActions = ({ slug, name }: ResultActionsProps) => {
   const personal = usePersonal(slug);
+  const answerParam = useSearchParams().get('a') ?? '';
 
   if (!personal) {
     return (
@@ -146,12 +147,14 @@ export const ResultActions = ({ slug, name }: ResultActionsProps) => {
 
   return (
     <div className='mt-8 grid gap-2.5'>
+      <ClaimTasteTestResult slug={slug} />
       <p className='break-keep text-center text-sm text-text-body'>
         테스트는 맛보기예요. 읽은 책을 꽂으면 내 책장이 진짜 성향을 말해 줘요.
       </p>
       <Button asChild size='lg' className='w-full gap-2'>
         <Link
-          href={TASTE_TEST_HOME_PATH}
+          // 가입 → 온보딩 → 이 결과로 돌아와 기록에 담기(HJ 12/4 B안, 전엔 홈 3권 고르기로 보냈다)
+          href={toTasteJoinPath(slug, answerParam)}
           onClick={() =>
             trackEvent('cta_click', {
               location: 'taste_test_join',
