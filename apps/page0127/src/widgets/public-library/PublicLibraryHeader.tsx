@@ -440,6 +440,21 @@ export const PublicLibraryHeader = ({
                 - @아이디는 닉네임과 다를 때만(같으면 같은 글자가 두 번 보였다).
                 - 숫자 줄: 책 아이콘 + 전체 완독 권수, 사람 아이콘 + 팔로워·팔로잉.
               */}
+              {/* 순서: 누구의 서재 → 어떤 독자(성향) → 키워드 (2026-12-04 HJ A안) */}
+              <h1
+                className={
+                  identity
+                    ? 'mb-1.5 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
+                    : 'heading-1 [overflow-wrap:anywhere]'
+                }
+              >
+                {displayName}님의 서재
+                {profile.nickname && profile.nickname !== username && (
+                  <span className='ml-2 text-sm font-normal text-text-body'>
+                    @{username}
+                  </span>
+                )}
+              </h1>
               {identity ? (
                 isOwnProfile &&
                 identity.source === 'analysis' &&
@@ -487,20 +502,6 @@ export const PublicLibraryHeader = ({
                   </p>
                 )
               ) : null}
-              <h1
-                className={
-                  identity
-                    ? 'mt-0.5 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
-                    : 'heading-1 [overflow-wrap:anywhere]'
-                }
-              >
-                {displayName}님의 서재
-                {profile.nickname && profile.nickname !== username && (
-                  <span className='ml-2 text-sm font-normal text-text-body'>
-                    @{username}
-                  </span>
-                )}
-              </h1>
               {/* 왜 이 이름인지 — 좋아하는 주제 키워드 한 줄(2026-12-04 HJ). AI 분석 이름일 때만(첫인상엔 주제가 없다) */}
               {identity?.source === 'analysis' && (
                 <TasteEvidenceStrip
