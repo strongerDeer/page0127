@@ -113,7 +113,7 @@ export const BannerManager = ({
       try {
         await createSlide();
         toast.success(
-          '새 배너를 만들었어요. 아래 "지난·꺼진 배너"에서 고쳐 주세요'
+          '새 배너를 만들었어요. 아래 "지난·꺼진 배너"에서 수정해 주세요'
         );
       } catch (err) {
         toast.error(

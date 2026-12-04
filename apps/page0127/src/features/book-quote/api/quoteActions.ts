@@ -94,7 +94,7 @@ export const updateQuoteAction = async (
     .maybeSingle();
   if (error || !data) {
     if (error) console.error('책 문장 수정 실패:', error.message);
-    return { ok: false, message: '문장을 고치지 못했어요.' };
+    return { ok: false, message: '문장을 수정하지 못했어요.' };
   }
   return { ok: true };
 };
@@ -116,7 +116,7 @@ export const deleteQuoteAction = async (
     .eq('user_id', user.id);
   if (error) {
     console.error('책 문장 삭제 실패:', error.message);
-    return { ok: false, message: '문장을 지우지 못했어요.' };
+    return { ok: false, message: '문장을 삭제하지 못했어요.' };
   }
   return { ok: true };
 };

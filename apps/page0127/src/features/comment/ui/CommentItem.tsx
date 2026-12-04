@@ -107,7 +107,7 @@ export const CommentItem = ({
       queryClient.invalidateQueries({
         queryKey: commentKeys.byTarget(target),
       });
-      toast.success('댓글을 지웠어요.');
+      toast.success('댓글을 삭제했어요.');
     },
     onError: (error) => {
       toastApiError(error, '댓글 삭제에 실패했어요.');
@@ -225,7 +225,7 @@ export const CommentItem = ({
                 maxLength={2000}
                 disabled={updateMutation.isPending}
                 className='min-h-0 resize-none [field-sizing:content]'
-                aria-label='댓글 고치기'
+                aria-label='댓글 수정'
                 autoFocus
               />
               <div className='flex justify-end gap-2'>

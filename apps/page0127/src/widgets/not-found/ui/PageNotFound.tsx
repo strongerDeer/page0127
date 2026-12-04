@@ -9,7 +9,7 @@ export const PageNotFound = () => (
     <title>찾을 수 없는 페이지 | page0127.</title>
     <NotFoundView
       title='이 페이지는 책장에 없어요'
-      description='주소가 바뀌었거나 지워진 페이지예요. 전체 도서에서 다른 책을 구경해 보세요.'
+      description='주소가 바뀌었거나 삭제된 페이지예요. 전체 도서에서 다른 책을 구경해 보세요.'
       hint={<NotFoundPathHint />}
     />
   </>

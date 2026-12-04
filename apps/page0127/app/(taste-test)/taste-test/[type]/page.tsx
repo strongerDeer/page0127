@@ -67,12 +67,15 @@ const TasteTestResultPage = async ({ params }: Props) => {
       loginHref={`/login?next=/taste-test/${result.slug}`}
       bodyClassName='bg-accent'
     >
-      <main className='mx-auto w-full max-w-xl px-4 pt-8 pb-16 sm:pt-12'>
-        <TasteResultView
-          result={result}
-          covers={covers}
-          isLoggedIn={Boolean(user)}
-        />
+      {/* 바깥은 page-width(사이트 공통 여백), 안쪽은 읽기 좋은 좁은 칸 max-w-xl */}
+      <main className='page-width pt-8 pb-16 sm:pt-12'>
+        <div className='mx-auto w-full max-w-xl'>
+          <TasteResultView
+            result={result}
+            covers={covers}
+            isLoggedIn={Boolean(user)}
+          />
+        </div>
       </main>
     </StandaloneShell>
   );

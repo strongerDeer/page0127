@@ -590,7 +590,7 @@ export const PublicLibraryHeader = ({
                   <Button asChild variant='outline' className='shadow-none'>
                     <IntentPrefetchLink href='/settings'>
                       <Pencil aria-hidden className='h-4 w-4' />
-                      프로필 편집
+                      프로필 수정
                     </IntentPrefetchLink>
                   </Button>
                 )}

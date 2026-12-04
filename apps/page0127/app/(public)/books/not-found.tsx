@@ -12,7 +12,7 @@ import { NotFoundView } from '@/widgets/not-found';
 const BookNotFound = () => (
   <NotFoundView
     title='이 책은 책장에 없어요'
-    description='지워졌거나 아직 등록되지 않은 책이에요. 내 서재로 돌아가거나 다른 책을 찾아보세요.'
+    description='삭제됐거나 아직 등록되지 않은 책이에요. 내 서재로 돌아가거나 다른 책을 찾아보세요.'
     actions={[
       { href: '/books', label: '내 서재로' },
       { href: '/books/all', label: '전체 도서 구경하기' },

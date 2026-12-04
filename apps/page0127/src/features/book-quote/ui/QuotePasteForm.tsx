@@ -285,7 +285,7 @@ const PasteDraftItem = ({
             ref={textareaRef}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            aria-label='문장 고치기'
+            aria-label='문장 수정'
             aria-invalid={over || undefined}
             autoFocus
             rows={5}
@@ -362,7 +362,7 @@ const PasteDraftItem = ({
                 className='h-7 text-xs'
                 onClick={() => onEditDone(text)}
               >
-                고치기 완료
+                수정 완료
               </Button>
             </>
           ) : (

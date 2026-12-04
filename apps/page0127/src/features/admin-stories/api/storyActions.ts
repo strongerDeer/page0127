@@ -171,7 +171,7 @@ export async function deleteStory(id: string): Promise<StoryActionResult> {
     .select('slug, book_id, published_at');
   if (error) {
     console.error('[admin] 책 이야기 삭제 실패:', error.message);
-    return fail('지우지 못했어요. 다시 시도해 주세요.');
+    return fail('삭제하지 못했어요. 다시 시도해 주세요.');
   }
   revalidateStoryPages();
   const published = (deleted ?? []).filter((story) => story.published_at);

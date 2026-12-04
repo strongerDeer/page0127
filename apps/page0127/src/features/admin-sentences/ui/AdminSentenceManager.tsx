@@ -192,7 +192,7 @@ const SentenceRow = ({ sentence, onEdit }: SentenceRowProps) => {
 
   const handleDelete = () =>
     startTransition(async () => {
-      report(await deleteSentence(idForm(sentence.id)), '문장을 지웠어요.');
+      report(await deleteSentence(idForm(sentence.id)), '문장을 삭제했어요.');
     });
 
   return (
@@ -261,15 +261,15 @@ const SentenceRow = ({ sentence, onEdit }: SentenceRowProps) => {
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>이 문장을 지울까요?</AlertDialogTitle>
+            <AlertDialogTitle>이 문장을 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              아직 아무도 뽑지 않은 문장이에요. 지우면 되돌릴 수 없어요.
+              아직 아무도 뽑지 않은 문장이에요. 삭제하면 되돌릴 수 없어요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction variant='destructive' onClick={handleDelete}>
-              지우기
+              삭제
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -294,7 +294,7 @@ const SentenceDialog = ({ editing, onClose }: SentenceDialogProps) => {
       const result = initial
         ? await updateSentence(form)
         : await createSentence(form);
-      if (report(result, initial ? '문장을 고쳤어요.' : '문장을 추가했어요.'))
+      if (report(result, initial ? '문장을 수정했어요.' : '문장을 추가했어요.'))
         onClose();
     });
   };
