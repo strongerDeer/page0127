@@ -145,6 +145,16 @@ export const EVENT_GROUPS: {
       },
       {
         name: 'cta_click',
+        label: '책 상세 예스24 링크',
+        locations: ['book_info_yes24_addon'],
+      },
+      {
+        name: 'cta_click',
+        label: '책 이야기 예스24 링크',
+        locations: ['blog_yes24_addon'],
+      },
+      {
+        name: 'cta_click',
         label: '회상·별점 카드',
         locations: ['recap_more', 'rating_nudge'],
       },

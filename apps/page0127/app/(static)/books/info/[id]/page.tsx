@@ -29,12 +29,14 @@ import {
   bookMetaTitle,
   stripSubtitle,
 } from '@/entities/book/model/bookMetaTitle';
+import { toYes24PurchaseHref } from '@/entities/book/model/bookSource';
 import {
   pickPublicReviews,
   type PublicReview,
   type PublicReviewRow,
 } from '@/entities/book/model/publicReviews';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
+import { Yes24AddonLink } from '@/entities/book/ui/Yes24AddonLink';
 import { getLatestStoryForBook } from '@/entities/story/server';
 
 import { getPublicReaderTotal } from '@/widgets/book/api/getBookReaders';
@@ -354,6 +356,12 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
     .join(' · ');
   // C안 단계: 공개 한 줄평이 있으면 A "읽은 사람의 한 줄", 아직 없으면 B 미리보기 카드(비로그인만)
   const showRecordPreview = reviews?.length === 0;
+  const purchaseLink = toYes24PurchaseHref({
+    source: book.source,
+    isbn: book.isbn,
+    providerItemId: book.provider_item_id,
+    title: book.title,
+  });
 
   // 어떤 책(ISBN)에 관한 페이지인지 검색엔진·AI 에 타입으로 알린다 — 설명은 structuredData.ts
   const bookJsonLd = buildBookJsonLd({
@@ -501,6 +509,11 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
               )}
             </p>
           </div>
+
+          <Yes24AddonLink
+            href={purchaseLink}
+            location='book_info_yes24_addon'
+          />
 
           {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
               공개 글 목록 캐시 한 벌을 나눠 본다 */}

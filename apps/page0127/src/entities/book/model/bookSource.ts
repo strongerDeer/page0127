@@ -1,4 +1,8 @@
+import { isValidIsbn13 } from '@/shared/lib/isbn';
+
 import type { BookSource } from '@/shared/api/book-provider';
+
+const yes24ItemNumber = /^[1-9][0-9]*$/;
 
 /**
  * 도서정보 출처 표기
@@ -49,15 +53,15 @@ export const toBookCredit = (
   const providerName = PROVIDER_NAMES[source];
 
   if (source === 'yes24') {
-    return providerItemId
+    return providerItemId && yes24ItemNumber.test(providerItemId)
       ? {
           providerName,
-          href: `https://www.yes24.com/product/goods/${providerItemId}`,
+          href: yes24PurchaseFallback(isbn, providerItemId),
           isExact: true,
         }
       : {
           providerName,
-          href: `https://www.yes24.com/product/search?query=${encodeURIComponent(isbn)}`,
+          href: yes24PurchaseFallback(isbn, null),
           isExact: false,
         };
   }
@@ -69,4 +73,38 @@ export const toBookCredit = (
     href: `https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${encodeURIComponent(isbn)}`,
     isExact: false,
   };
+};
+
+/** 일반 예스24 링크는 정확한 상품번호를 우선하고, 없으면 ISBN 또는 제목으로 찾는다. */
+export const yes24PurchaseFallback = (
+  query: string,
+  providerItemId: string | null
+): string => {
+  if (providerItemId && yes24ItemNumber.test(providerItemId)) {
+    return `https://www.yes24.com/product/goods/${providerItemId}`;
+  }
+
+  return `https://www.yes24.com/product/search?query=${encodeURIComponent(query)}`;
+};
+
+export const toYes24PurchaseHref = ({
+  source,
+  isbn,
+  providerItemId,
+  title,
+}: {
+  source: string | null;
+  isbn: string;
+  providerItemId: string | null;
+  title: string;
+}) => {
+  const itemId = source === 'yes24' ? providerItemId : null;
+  const normalizedIsbn = isbn.trim();
+  if (!isValidIsbn13(normalizedIsbn)) {
+    return yes24PurchaseFallback(title, itemId);
+  }
+
+  const query =
+    itemId && yes24ItemNumber.test(itemId) ? `?itemId=${itemId}` : '';
+  return `/api/books/info/${normalizedIsbn}/purchase${query}`;
 };

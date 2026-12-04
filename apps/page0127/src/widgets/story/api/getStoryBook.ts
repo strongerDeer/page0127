@@ -19,7 +19,9 @@ export const getStoryBook = cache(async (bookId: string) => {
     const supabase = createAnonClient();
     const { data, error } = await supabase
       .from('global_books')
-      .select('id, title, author, publisher, cover_image, provider_item_id')
+      .select(
+        'id, isbn, title, author, publisher, cover_image, source, provider_item_id'
+      )
       .eq('id', bookId)
       .eq('review_status', 'approved')
       .or(catalogVisibilityFilter(null))

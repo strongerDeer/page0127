@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toBookCredit } from './bookSource';
+import { toBookCredit, toYes24PurchaseHref } from './bookSource';
 
 const ISBN = '9788936434120';
 
@@ -54,5 +54,42 @@ describe('toBookCredit', () => {
     const credit = toBookCredit('aladin', null, '979 11/62243664');
     expect(credit?.href).not.toContain(' ');
     expect(credit?.href).toContain('979%2011%2F62243664');
+  });
+});
+
+describe('toYes24PurchaseHref', () => {
+  it('예스24 상품번호가 있는 책은 구매 경로에 상품번호를 넣는다', () => {
+    expect(
+      toYes24PurchaseHref({
+        source: 'yes24',
+        isbn: ISBN,
+        providerItemId: '13137546',
+        title: '소년이 온다',
+      })
+    ).toBe(`/api/books/info/${ISBN}/purchase?itemId=13137546`);
+  });
+
+  it('이전 공급자에서 온 책도 ISBN으로 예스24 판본을 찾는다', () => {
+    expect(
+      toYes24PurchaseHref({
+        source: 'aladin',
+        isbn: ISBN,
+        providerItemId: '1234',
+        title: '소년이 온다',
+      })
+    ).toBe(`/api/books/info/${ISBN}/purchase`);
+  });
+
+  it('ISBN이 없는 옛 도서는 제목을 검색한다', () => {
+    expect(
+      toYes24PurchaseHref({
+        source: null,
+        isbn: '',
+        providerItemId: null,
+        title: '소년이 온다',
+      })
+    ).toBe(
+      `https://www.yes24.com/product/search?query=${encodeURIComponent('소년이 온다')}`
+    );
   });
 });
