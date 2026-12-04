@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { apiClient } from '@/shared/api/client';
 
@@ -59,7 +59,7 @@ const MATCH: MatchResponse = {
   existing: { isbns: ['9788937460449'], providerItemIds: [] },
 };
 
-const mockAdapter: AxiosAdapter = async (config) => ({
+const mockAdapter = fn<AxiosAdapter>(async (config) => ({
   data: config.url?.endsWith('/match')
     ? MATCH
     : { added: 2, skipped: 0, failed: 0 },
@@ -67,7 +67,7 @@ const mockAdapter: AxiosAdapter = async (config) => ({
   statusText: 'OK',
   headers: {},
   config,
-});
+}));
 
 const meta = {
   title: 'Features/Book/여러 권 한 번에 담기',
@@ -77,6 +77,7 @@ const meta = {
   // 스토리를 떠나면 원래 어댑터로 되돌린다 — 다른 스토리의 요청까지 가짜 응답을 받지 않게
   beforeEach: () => {
     const original = apiClient.defaults.adapter;
+    mockAdapter.mockClear();
     apiClient.defaults.adapter = mockAdapter;
     return () => {
       apiClient.defaults.adapter = original;
@@ -109,6 +110,70 @@ export const Review: Story = {
     await expect(
       canvas.getByRole('button', { name: '1권 서재에 담기' })
     ).toBeEnabled();
+  },
+};
+
+export const VisibilityReview: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const popup = within(canvasElement.ownerDocument.body);
+    const csv = [
+      '제목,저자,공개',
+      '팩트풀니스,한스 로슬링,공개',
+      '불편한 편의점,김호연,',
+      '데미안,헤르만 헤세,비공개',
+      '없는 책 제목,누구,',
+    ].join('\n');
+    await userEvent.upload(
+      canvas.getByLabelText('CSV 파일 올리기'),
+      new File([csv], 'books.csv', { type: 'text/csv' })
+    );
+    await userEvent.click(
+      await canvas.findByRole('button', { name: '4권 찾기' })
+    );
+    await userEvent.click(
+      await canvas.findByRole('combobox', { name: '다른 책 고르기' })
+    );
+    await userEvent.click(
+      await popup.findByRole('option', {
+        name: '불편한 편의점 · 김호연 (나무옆의자)',
+      })
+    );
+
+    const first = await canvas.findByRole('combobox', {
+      name: '팩트풀니스 공개 범위',
+    });
+    const second = canvas.getByRole('combobox', {
+      name: '불편한 편의점 공개 범위',
+    });
+    await expect(first).toHaveTextContent(/^공개$/);
+    await expect(second).toHaveTextContent(/^비공개$/);
+    await expect(
+      canvas.queryByRole('combobox', { name: '데미안 공개 범위' })
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(first);
+    await userEvent.click(await popup.findByRole('option', { name: '비공개' }));
+    await userEvent.click(
+      await canvas.findByRole('combobox', { name: '불편한 편의점 공개 범위' })
+    );
+    await userEvent.click(await popup.findByRole('option', { name: /^공개$/ }));
+    await userEvent.click(
+      await canvas.findByRole('button', { name: '2권 서재에 담기' })
+    );
+
+    await waitFor(() => {
+      const save = mockAdapter.mock.calls.find(
+        ([config]) => config.url === '/books/import'
+      );
+      expect(save).toBeDefined();
+      expect(JSON.parse(save![0].data as string)).toMatchObject({
+        books: [
+          { isbn: '9788934985068', is_public: false },
+          { isbn: '9791161571188', is_public: true },
+        ],
+      });
+    });
   },
 };
 
