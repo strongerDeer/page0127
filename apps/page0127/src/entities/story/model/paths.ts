@@ -1,3 +1,5 @@
+export const LITTLE_PRINCE_TYPING_STORY_SLUG = 'little-prince-online-typing';
+
 export const storyPath = (slug: string) => `/blog/${slug}`;
 
 /**
@@ -7,7 +9,10 @@ export const storyPath = (slug: string) => `/blog/${slug}`;
 export const storyShareImagePath = (slug: string, updatedAt: string) => {
   const version = new Date(updatedAt).getTime();
   const base = `${storyPath(slug)}/share-image`;
-  return Number.isNaN(version) ? base : `${base}?v=${version}`;
+  const query = new URLSearchParams();
+  if (!Number.isNaN(version)) query.set('v', String(version));
+  if (slug === LITTLE_PRINCE_TYPING_STORY_SLUG) query.set('layout', '2');
+  return query.size ? `${base}?${query}` : base;
 };
 
 /** 상대 경로(/images/...)는 사이트 주소를 붙여 절대 주소로 — JSON-LD·사이트맵·OG 는 절대 주소가 필요하다 */

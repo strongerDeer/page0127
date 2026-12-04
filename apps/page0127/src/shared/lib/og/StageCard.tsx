@@ -3,7 +3,7 @@ import { BrandSymbol } from '@/shared/lib/brand/BrandSymbol';
 import { balancedWrap } from './balanceLines';
 import { BookShelf } from './BookShelf';
 import { OG_FONT_FAMILY } from './render';
-import { OG_COLORS, OG_SIZE, textWidth, truncate } from './theme';
+import { OG_COLORS, OG_SIZE, OG_TEXT_SIZE, textWidth, truncate } from './theme';
 
 /**
  * 공유 카드(OG 이미지)의 공통 틀 — ⚠️ satori(next/og) 전용, 브라우저로 나가지 않는다
@@ -36,7 +36,7 @@ export const STAGE_CENTER = OG_SIZE.width / 2;
 
 /** 슬로건 윗변(HJ 2026-11-27 "글자 위 여백 두 배")과 글자 크기 */
 export const SLOGAN_TOP = 80;
-const SLOGAN_SIZE = 46;
+const SLOGAN_SIZE = OG_TEXT_SIZE.title;
 
 /** 슬로건 아래 주인공 그림의 윗변 — 흰 띠에서 잘리는 그림(StageCrop)이 여기서 시작한다 */
 export const OBJECT_TOP = 236;
@@ -97,7 +97,7 @@ type StageCardProps = {
   children: React.ReactNode;
   /**
    * 흰 띠 — "누르면 무엇을 보게 되는지". 보통 한 줄 문자열이고,
-   * 공개 서재처럼 두 줄(독서 명함)을 세울 때는 노드를 넘긴다(글자 크기 26 · 굵게를 물려받는다).
+   * 노드를 넘기면 흰 띠의 기본 글자 크기와 굵기를 물려받는다.
    */
   cta: React.ReactNode;
   /** 흰 띠의 워드마크와 문구를 미리보기에서 더 크게 보여 주는 배율 */
@@ -111,19 +111,21 @@ type StageCardProps = {
 
 /**
  * 흰 띠 문구 크기 — 로고까지 합쳐 가운데 630 폭 안에 들게, 긴 문구는 조금 줄인다.
- * 노드(독서 명함)는 26 그대로 — 그쪽이 줄 수를 스스로 정한다.
+ * 노드는 자체 줄 수와 폭을 관리한다.
  */
 const CTA_MAX_SIZE = 26;
-const CTA_MAX_WIDTH = 290;
-const ctaFontSize = (cta: React.ReactNode): number =>
-  typeof cta === 'string'
-    ? Math.min(CTA_MAX_SIZE, Math.floor(CTA_MAX_WIDTH / textWidth(cta)))
-    : CTA_MAX_SIZE;
+const CTA_MAX_WIDTH = 350;
+const ctaFontSize = (cta: React.ReactNode, scale: number): number => {
+  const size = Math.round(CTA_MAX_SIZE * scale);
+  return typeof cta === 'string'
+    ? Math.min(size, Math.floor(CTA_MAX_WIDTH / textWidth(cta)))
+    : size;
+};
 
 export const StageCard = ({
   children,
   cta,
-  footerScale = 1,
+  footerScale = 1.4,
   stageBackground = STAGE_BACKGROUND,
 }: StageCardProps) => (
   <div
@@ -177,7 +179,7 @@ export const StageCard = ({
         style={{
           display: 'flex',
           alignItems: 'center',
-          fontSize: Math.round(ctaFontSize(cta) * footerScale),
+          fontSize: ctaFontSize(cta, footerScale),
           fontWeight: 700,
           letterSpacing: -0.4,
         }}
@@ -253,7 +255,13 @@ const ROW_GAP = 16;
  * 카톡 썸네일에서 "이미지가 덜 불러와졌다"로 보였다(2026-10-07).
  * 가운데에 모으는 이유: 정사각형으로 잘려도 가운데 서너 장은 남는다.
  */
-export const CoverRow = ({ covers }: { covers: readonly string[] }) => (
+export const CoverRow = ({
+  covers,
+  coverSize = ROW_COVER,
+}: {
+  covers: readonly string[];
+  coverSize?: { width: number; height: number };
+}) => (
   <div
     style={{
       display: 'flex',
@@ -269,7 +277,7 @@ export const CoverRow = ({ covers }: { covers: readonly string[] }) => (
         key={src}
         style={{ display: 'flex', marginLeft: i === 0 ? 0 : ROW_GAP }}
       >
-        <Cover src={src} {...ROW_COVER} />
+        <Cover src={src} {...coverSize} />
       </div>
     ))}
   </div>
@@ -314,6 +322,7 @@ export const FEATURE_COLUMN_WIDTH = 900;
 type FeatureStageProps = {
   /** 표지 URL. 없으면 같은 크기의 빈 판형을 세운다 */
   cover: string | null;
+  textTop?: number;
   /** 표지 위 글(별점·한줄평·완독 수) — 무대 위 가운데에 쌓인다 */
   children: React.ReactNode;
 };
@@ -322,7 +331,11 @@ type FeatureStageProps = {
  * 글 + 표지 한 장 — 책 기록·도서 상세 카드의 무대.
  * 위 가운데에 글, 그 아래 가운데에 표지를 세우고 표지 아래쪽은 흰 띠에서 자른다.
  */
-export const FeatureStage = ({ cover, children }: FeatureStageProps) => (
+export const FeatureStage = ({
+  cover,
+  children,
+  textTop = SLOGAN_TOP - 6,
+}: FeatureStageProps) => (
   <div
     style={{
       display: 'flex',
@@ -340,7 +353,7 @@ export const FeatureStage = ({ cover, children }: FeatureStageProps) => (
         alignItems: 'center',
         position: 'absolute',
         left: (OG_SIZE.width - FEATURE_COLUMN_WIDTH) / 2,
-        top: SLOGAN_TOP - 6,
+        top: textTop,
         width: FEATURE_COLUMN_WIDTH,
         color: OG_COLORS.paper,
       }}
@@ -383,6 +396,7 @@ const AUTHOR_MAX_WIDTH = 24;
 type StageBookTitleProps = {
   title: string;
   author: string | null;
+  hideAuthorOnWrap?: boolean;
   /** 위 요소와의 간격 */
   marginTop?: number;
 };
@@ -394,50 +408,58 @@ type StageBookTitleProps = {
 export const StageBookTitle = ({
   title,
   author,
+  hideAuthorOnWrap = false,
   marginTop = 0,
-}: StageBookTitleProps) => (
-  <div
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      marginTop,
-    }}
-  >
+}: StageBookTitleProps) => {
+  const lines = balancedWrap(
+    title.split(' - ')[0],
+    TITLE_LINE_WIDTH,
+    TITLE_LINES
+  );
+  const showAuthor = author && (!hideAuthorOnWrap || lines.length === 1);
+
+  return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        fontSize: SLOGAN_SIZE,
-        fontWeight: 800,
-        letterSpacing: -1.2,
-        lineHeight: 1.22,
+        marginTop,
       }}
     >
-      {/* 부제(' - ' 뒤)는 버린다 — 카드에서는 본 제목만으로 충분하다 */}
-      {balancedWrap(title.split(' - ')[0], TITLE_LINE_WIDTH, TITLE_LINES).map(
-        (line) => (
-          <div key={line} style={{ display: 'flex' }}>
-            {line}
-          </div>
-        )
-      )}
-    </div>
-    {author ? (
       <div
         style={{
           display: 'flex',
-          marginTop: 10,
-          fontSize: 26,
-          color: STAGE_TEXT_SOFT,
+          flexDirection: 'column',
+          alignItems: 'center',
+          fontSize: SLOGAN_SIZE,
+          fontWeight: 800,
+          letterSpacing: -1.2,
+          lineHeight: 1.22,
         }}
       >
-        {truncate(author, AUTHOR_MAX_WIDTH)}
+        {/* 부제(' - ' 뒤)는 버린다 — 카드에서는 본 제목만으로 충분하다 */}
+        {lines.map((line, index) => (
+          <div key={index} style={{ display: 'flex' }}>
+            {line}
+          </div>
+        ))}
       </div>
-    ) : null}
-  </div>
-);
+      {showAuthor ? (
+        <div
+          style={{
+            display: 'flex',
+            marginTop: 10,
+            fontSize: OG_TEXT_SIZE.supporting,
+            color: STAGE_TEXT_SOFT,
+          }}
+        >
+          {truncate(author, AUTHOR_MAX_WIDTH)}
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 /**
  * 무대 크기의 창 — 안에 둔 그림을 무대 바닥선(흰 띠 경계)에서 자른다.

@@ -7,6 +7,7 @@ export {
   formatStoryDate,
   formatStoryShortDate,
   isBookReview,
+  LITTLE_PRINCE_TYPING_STORY_SLUG,
   storyKindLabel,
   storyPath,
   storyShareImagePath,
