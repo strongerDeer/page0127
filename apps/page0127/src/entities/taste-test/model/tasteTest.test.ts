@@ -106,3 +106,38 @@ describe('결과 본문 표시', () => {
     });
   });
 });
+
+describe('꼬리표 답은 대표 성향을 바꾸지 않는다 (2026-12-04 리뷰)', () => {
+  it('타입 문항 답이 같으면 꼬리표 답을 어떻게 바꿔도 같은 타입', () => {
+    const rand = seeded(1204);
+    const tagIdx = TASTE_QUESTIONS.flatMap((q, i) =>
+      q.kind === 'tag' ? [i] : []
+    );
+    for (let n = 0; n < 2000; n++) {
+      const answers = TASTE_QUESTIONS.map((q) =>
+        Math.floor(rand() * q.options.length)
+      );
+      const base = scoreTasteTest(answers)?.slug;
+      const changed = answers.map((a, i) =>
+        tagIdx.includes(i) ? (a + 1) % TASTE_QUESTIONS[i].options.length : a
+      );
+      expect(scoreTasteTest(changed)?.slug).toBe(base);
+    }
+  });
+
+  it("옛 규칙('v1')은 꼬리표가 동점을 가를 수 있었다 — 옛 주소를 다시 열 때만 쓴다", () => {
+    const rand = seeded(42);
+    let differs = 0;
+    for (let n = 0; n < 2000; n++) {
+      const answers = TASTE_QUESTIONS.map((q) =>
+        Math.floor(rand() * q.options.length)
+      );
+      if (
+        scoreTasteTest(answers)?.slug !==
+        scoreTasteTest(answers, undefined, 'v1')?.slug
+      )
+        differs++;
+    }
+    expect(differs).toBeGreaterThan(0);
+  });
+});

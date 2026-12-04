@@ -40,6 +40,8 @@ export const metadata: Metadata = {
 type LoginPageProps = {
   searchParams: Promise<{
     redirect?: string;
+    /** `redirect` 의 옛 이름 — 문장·필사·테스트·연말 응원 링크가 이 이름을 써 왔다 */
+    next?: string;
     shelf?: string;
     demo?: string;
     testLogin?: string;
@@ -54,7 +56,12 @@ type LoginPageProps = {
  * 페이지가 이미 서버에서 파라미터를 받을 수 있으므로 그럴 이유가 없다.
  */
 const LoginPage = async ({ searchParams }: LoginPageProps) => {
-  const { redirect, shelf, demo, testLogin } = await searchParams;
+  const params = await searchParams;
+  const { shelf, demo, testLogin } = params;
+  // ?next= 도 받는다(2026-12-04 리뷰): 예전엔 redirect 만 읽어서 `/login?next=/sentence` 같은
+  // 링크로 들어온 사람이 로그인 뒤 원래 페이지로 못 돌아갔다. 둘 다 있으면 redirect 가 먼저.
+  // 어느 쪽이든 아래 toPostLoginPath·OAuth 콜백이 내부 경로만 통과시킨다(toSafeRedirect).
+  const redirect = params.redirect ?? params.next;
   const transfer = await restoreLoginShelf(shelf);
   const user = await getCurrentUser();
   if (user) {

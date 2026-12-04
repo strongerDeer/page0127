@@ -34,7 +34,10 @@ export const readPersonalResult = (
   const answers = decodeAnswers(value);
   if (!answers) return null;
   const score = scoreTasteTest(answers);
-  return score?.slug === slug ? score : null;
+  if (score?.slug === slug) return score;
+  // 12/4 이전 규칙으로 저장·공유된 주소 — 그때 받은 타입 그대로 내 결과로 연다
+  const legacy = scoreTasteTest(answers, undefined, 'v1');
+  return legacy?.slug === slug ? legacy : null;
 };
 
 /** ?from= 들어온 문 — 짧은 영문 소문자·밑줄만 GA 에 싣는다 */
