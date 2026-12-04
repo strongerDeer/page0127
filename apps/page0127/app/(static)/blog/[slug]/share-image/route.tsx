@@ -8,6 +8,7 @@ import {
   STAGE_TEXT_SOFT,
   StageBookTitle,
   StageCard,
+  StageCrop,
   StageSlogan,
 } from '@/shared/lib/og/StageCard';
 import { OG_COLORS, OG_SIZE, truncate } from '@/shared/lib/og/theme';
@@ -140,30 +141,30 @@ const StatStage = ({ stat }: { stat: StoryLeadStat }) => (
   </div>
 );
 
-const TypingStoryStage = ({ image }: { image: LoadedImage }) => {
-  const scale = Math.min(540 / image.width, 272 / image.height);
-  const width = Math.round(image.width * scale);
-  const height = Math.round(image.height * scale);
+const TYPING_PREVIEW_SIZE = 344;
+const TYPING_PREVIEW_OVERHANG = 22;
 
-  return (
-    <StageCard cta='필사 이야기 읽기'>
-      <StageSlogan lines={['어린 왕자 온라인 필사']} />
+const TypingStoryStage = ({ image }: { image: LoadedImage }) => (
+  <StageCard cta='필사 이야기 읽기'>
+    <StageSlogan lines={['어린 왕자 온라인 필사']} />
+    <StageCrop>
       {/* eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다 */}
       <img
         src={image.src}
         alt=''
-        width={width}
-        height={height}
+        width={TYPING_PREVIEW_SIZE}
+        height={TYPING_PREVIEW_SIZE}
         style={{
           position: 'absolute',
-          left: STAGE_CENTER - width / 2,
-          top: 176 + (272 - height) / 2,
+          left: STAGE_CENTER - TYPING_PREVIEW_SIZE / 2,
+          top: STAGE_HEIGHT - TYPING_PREVIEW_SIZE + TYPING_PREVIEW_OVERHANG,
           borderRadius: 8,
+          objectFit: 'contain',
         }}
       />
-    </StageCard>
-  );
-};
+    </StageCrop>
+  </StageCard>
+);
 
 export const GET = async (_request: Request, { params }: Context) => {
   const { slug } = await params;
@@ -176,12 +177,15 @@ export const GET = async (_request: Request, { params }: Context) => {
 
   // 대표 이미지 — 받아서 data URI 로 넘긴다. 못 받거나 WebP 면(satori 가 못 그린다) loadImage 가
   // null 을 주고 아래 자동 그림으로 넘어간다(공유 미리보기가 하얗게 비지 않게, 2026-11-30)
-  const fullBleed = story.shareImage ?? story.coverImage;
-  const cover = fullBleed
-    ? await loadImage(absoluteImageUrl(fullBleed.src, siteUrl))
+  const isTypingStory = slug === LITTLE_PRINCE_TYPING_STORY_SLUG;
+  const artwork = isTypingStory
+    ? (story.coverImage ?? story.shareImage)
+    : (story.shareImage ?? story.coverImage);
+  const cover = artwork
+    ? await loadImage(absoluteImageUrl(artwork.src, siteUrl))
     : null;
 
-  if (slug === LITTLE_PRINCE_TYPING_STORY_SLUG && cover)
+  if (isTypingStory && cover)
     return renderOg(<TypingStoryStage image={cover} />);
 
   if (cover)

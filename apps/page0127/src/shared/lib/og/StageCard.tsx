@@ -488,9 +488,11 @@ export const StageCrop = ({ children }: { children: React.ReactNode }) => (
 export const StageSlogan = ({
   lines,
   fontSize = SLOGAN_SIZE,
+  highlightLastLine = false,
 }: {
   lines: readonly string[];
   fontSize?: number;
+  highlightLastLine?: boolean;
 }) => (
   <div
     style={{
@@ -510,9 +512,23 @@ export const StageSlogan = ({
     }}
   >
     {/* satori 는 <br/> 을 못 다룬다 — 줄마다 div 로 쌓는다 */}
-    {lines.map((line) => (
-      <div key={line} style={{ display: 'flex' }}>
-        {line}
+    {lines.map((line, index) => (
+      <div key={line} style={{ display: 'flex', position: 'relative' }}>
+        {highlightLastLine && index === lines.length - 1 ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: -5,
+              right: -5,
+              bottom: 6,
+              height: 13,
+              borderRadius: 4,
+              background: OG_COLORS.mint,
+              opacity: 0.82,
+            }}
+          />
+        ) : null}
+        <div style={{ display: 'flex', position: 'relative' }}>{line}</div>
       </div>
     ))}
   </div>

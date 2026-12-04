@@ -6,13 +6,13 @@ import {
   StageCard,
   StageSlogan,
 } from '@/shared/lib/og/StageCard';
-import { OG_COLORS, OG_SIZE, OG_TEXT_SIZE } from '@/shared/lib/og/theme';
+import { OG_SIZE } from '@/shared/lib/og/theme';
 
 import { getReaderShareData } from '@/widgets/public-library/api/getReaderShareData';
 
 import type { ReaderCard } from '@/widgets/public-library/model/readerCard';
 
-// 공개 책장의 동적 OG 이미지 — 파란 무대에 성향 이름과 최근 표지를 세우고 흰 띠에 권수와 안내를 둔다.
+// 공개 책장의 동적 OG 이미지 — 파란 무대에 성향 이름과 최근 표지를 세우고 흰 띠에 안내를 둔다.
 //
 // 소개 페이지(/about)의 '공개 서재' 카드와 같은 구도다. 소개 페이지에서 "링크로
 // 공유하면 이렇게 보여요"라고 약속한 모습과 실제 미리보기를 맞췄다(2026-10-06).
@@ -43,7 +43,6 @@ const Image = async ({ params }: Props) => {
   // 조회가 실패해도 카드는 나가야 한다 — 미리보기가 없는 것보다 브랜드 카드라도 나은 편이다.
   // (프로필이 없는 URL 로 크롤러가 들어오는 경우도 여기로 떨어진다)
   let found = false;
-  let totalBooks = 0;
   let covers: string[] = [];
   let card: ReaderCard = { identity: null, stat: null };
 
@@ -53,7 +52,7 @@ const Image = async ({ params }: Props) => {
 
     if (data) {
       found = true;
-      ({ totalBooks, covers, card } = data);
+      ({ covers, card } = data);
     }
   } catch (error) {
     console.error('책장 OG 조회 실패:', error);
@@ -68,25 +67,9 @@ const Image = async ({ params }: Props) => {
   }
 
   const headline = card.identity?.name ?? '읽은 책이 쌓이는 서재';
-  const stat = card.stat ?? `총 ${totalBooks}권`;
 
   return renderOg(
-    <StageCard
-      cta={
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex' }}>책장 보기</div>
-          <div
-            style={{
-              display: 'flex',
-              fontSize: OG_TEXT_SIZE.supporting,
-              color: OG_COLORS.inkSoft,
-            }}
-          >
-            {stat}
-          </div>
-        </div>
-      }
-    >
+    <StageCard cta='책장 보기'>
       <StageSlogan lines={balancedWrap(headline, 11, 2)} />
       <CoverRow
         covers={covers.slice(0, 3)}

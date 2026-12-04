@@ -30,7 +30,10 @@ const Image = async ({ params }: Props) => {
   const result = getTasteTestResult(type) ?? getTasteTestResult('how-world')!;
   return renderOg(
     <StageCard cta='나도 테스트 하기'>
-      <StageSlogan lines={['나의 독서 성향은', result.name]} />
+      <StageSlogan
+        lines={['나의 독서 성향은', result.name]}
+        highlightLastLine
+      />
       <StageCrop>
         {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
         <img
