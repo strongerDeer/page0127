@@ -7,6 +7,7 @@ import { toAuthErrorReason } from '@/shared/lib/auth/authErrorReason';
 import { isBannedRedirect } from '@/shared/lib/auth/isBannedRedirect';
 import { toLinkFailurePath } from '@/shared/lib/auth/linkFlow';
 import { toPostLoginPath } from '@/shared/lib/auth/onboardingRedirect';
+import { toRequestOrigin } from '@/shared/lib/auth/requestOrigin';
 
 import { ensureProfile } from '@/entities/profile/api/getProfile';
 
@@ -18,7 +19,9 @@ import { ensureProfile } from '@/entities/profile/api/getProfile';
  * - 첫 로그인이면 프로필(+username)을 먼저 만들고, 본인 서재로 리디렉션
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  // 로컬 미리보기(0.0.0.0)에서도 브라우저가 연 주소(localhost:3002)로 돌려보낸다
+  const origin = toRequestOrigin(request.url, request.headers.get('host'));
   const code = searchParams.get('code');
   const next = searchParams.get('next');
 
