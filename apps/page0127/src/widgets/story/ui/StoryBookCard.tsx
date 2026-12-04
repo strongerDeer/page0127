@@ -6,6 +6,7 @@ import { Star } from 'lucide-react';
 import { objectParticle } from '@/shared/lib/hangul';
 
 import { RATING_MAX, toCoverSource } from '@/entities/book';
+import { Yes24AddonLink } from '@/entities/book/ui/Yes24AddonLink';
 
 import type { getStoryBook } from '../api/getStoryBook';
 
@@ -18,6 +19,7 @@ type StoryBookCardProps = {
   book: Awaited<ReturnType<typeof getStoryBook>>;
   /** 페이지 위(표지 포함)와 끝(짧은 안내) 두 곳에 쓴다 */
   variant?: 'top' | 'end';
+  purchaseLink?: string | null;
 };
 
 /**
@@ -33,6 +35,7 @@ export const StoryBookCard = ({
   rating,
   book,
   variant = 'top',
+  purchaseLink,
 }: StoryBookCardProps) => {
   const href = `/books/info/${bookId}`;
 
@@ -48,12 +51,17 @@ export const StoryBookCard = ({
           {particle ? `『${bookTitle}』${particle}` : '이 책을'} 읽은 리더들과
           별점을 책 정보 페이지에서 볼 수 있어요.
         </p>
-        <Link
-          href={href}
-          className='mt-4 inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90'
-        >
-          책 정보 보고 서재에 담기
-        </Link>
+        <div className='mt-4 flex flex-wrap items-center gap-2'>
+          <Link
+            href={href}
+            className='inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90'
+          >
+            책 정보 보고 서재에 담기
+          </Link>
+          {purchaseLink && (
+            <Yes24AddonLink href={purchaseLink} location='blog_yes24_addon' />
+          )}
+        </div>
       </aside>
     );
   }

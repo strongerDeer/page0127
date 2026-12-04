@@ -162,11 +162,15 @@ const callYes24 = async (
   url: string,
   params: URLSearchParams,
   revalidate: number,
-  { notFoundAsNull = false } = {}
+  {
+    notFoundAsNull = false,
+    signal,
+  }: { notFoundAsNull?: boolean; signal?: AbortSignal } = {}
 ): Promise<Yes24ItemListData | null> => {
   const response = await fetch(`${url}?${params.toString()}`, {
     headers: { 'X-Api-Key': requireApiKey() },
     next: { revalidate },
+    signal,
   });
 
   // 없는 ISBN 은 404 로 온다. 그건 장애가 아니라 "그런 책이 없다" 이므로,
@@ -178,6 +182,48 @@ const callYes24 = async (
   }
 
   return unwrapYes24Response((await response.json()) as Yes24ItemListResponse);
+};
+
+/** 상품이 일치하는 제휴 링크만 사용한다. 예스24가 응답하지 않으면 일반 링크로 이어진다. */
+export const getYes24AddonLink = async ({
+  isbn,
+  providerItemId,
+}: {
+  isbn: string;
+  providerItemId: string | null;
+}): Promise<string | null> => {
+  if (!isValidIsbn13(isbn)) return null;
+
+  const params = new URLSearchParams({ searchType: 'ISBN13', query: isbn });
+
+  try {
+    const data = await callYes24(DETAIL_URL, params, 3600, {
+      notFoundAsNull: true,
+      signal: AbortSignal.timeout(2500),
+    });
+    const item = data?.items?.find(
+      (item) =>
+        item.isbn13 === isbn &&
+        typeof item.addOnLink === 'string' &&
+        item.addOnLink.length > 0 &&
+        (!providerItemId || String(item.itemId) === providerItemId)
+    );
+    if (typeof item?.addOnLink !== 'string') return null;
+
+    const url = new URL(item.addOnLink);
+    const number = url.pathname.match(/^\/a\/[^/]+\/goods\/(\d+)$/)?.[1];
+    if (
+      url.origin !== 'https://apis.yes24.com' ||
+      url.username ||
+      url.password ||
+      number !== String(item.itemId)
+    ) {
+      return null;
+    }
+    return url.href;
+  } catch {
+    return null;
+  }
 };
 
 export const yes24Provider: BookProvider = {

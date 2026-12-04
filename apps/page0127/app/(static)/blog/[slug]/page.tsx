@@ -8,6 +8,8 @@ import { OG_SIZE } from '@/shared/lib/og/theme';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildStoryArticleJsonLd } from '@/shared/lib/seo/structuredData';
 
+import { toYes24PurchaseHref } from '@/entities/book/model/bookSource';
+import { Yes24BlogAffiliateNotice } from '@/entities/book/ui/Yes24AddonLink';
 import {
   absoluteImageUrl,
   formatStoryDate,
@@ -112,6 +114,14 @@ export default async function StoryPage({ params }: PageProps) {
 
   const { bookId, mapImage, coverImage } = story;
   const book = bookId ? await getStoryBook(bookId) : null;
+  const purchaseLink = book
+    ? toYes24PurchaseHref({
+        source: book.source,
+        isbn: book.isbn,
+        providerItemId: book.provider_item_id,
+        title: book.title,
+      })
+    : null;
   // "독후감" h2 를 달지 — 책 글이라도 독후감으로 고르지 않았으면 달지 않는다
   const isReview = isBookReview(story);
   const hasCharacters = story.characters.length > 0;
@@ -223,6 +233,7 @@ export default async function StoryPage({ params }: PageProps) {
               {formatStoryDate(story.publishedAt)}
             </time>
           </p>
+          {purchaseLink && <Yes24BlogAffiliateNotice />}
         </header>
 
         {bookId && (
@@ -270,6 +281,7 @@ export default async function StoryPage({ params }: PageProps) {
         {bookId && (
           <StoryBookCard
             variant='end'
+            purchaseLink={purchaseLink}
             bookId={bookId}
             bookTitle={story.bookTitle}
             author={story.author}

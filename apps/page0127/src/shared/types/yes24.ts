@@ -27,6 +27,8 @@ export type Yes24Item = {
   /** `20140519` 형태 */
   publishDate: string;
   link: string;
+  /** 애드온 신청 키로 상품을 조회했을 때 내려오는 제휴 링크 */
+  addOnLink?: string | null;
   /** 표지 URL. `.../goods/{itemId}/L` 로 오므로 크기를 올리려면 직접 조립한다 */
   cover: string;
   itemStatus?: string;

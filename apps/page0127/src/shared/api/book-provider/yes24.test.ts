@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 
 import {
+  getYes24AddonLink,
   mapYes24Book,
   mapYes24ItemList,
   unwrapYes24Response,
@@ -326,5 +327,57 @@ describe('yes24Provider.search', () => {
     await expect(yes24Provider.search('소년이 온다')).rejects.toThrow(
       'YES24 API 오류: 500'
     );
+  });
+});
+
+describe('getYes24AddonLink', () => {
+  const book = { isbn: '9788936434120', providerItemId: '13137546' };
+  const addOnLink = 'https://apis.yes24.com/a/example-key/goods/13137546';
+
+  const mockDetail = (items: Yes24Item[]) => {
+    const response = Response.json({ success: true, data: { items } });
+    const fetch = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal('fetch', fetch);
+    vi.stubEnv('YES24_API_KEY', 'test-key');
+    return fetch;
+  };
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('유효하지 않은 ISBN이면 예스24에 요청하지 않는다', async () => {
+    const fetch = mockDetail([]);
+    expect(await getYes24AddonLink({ ...book, isbn: '999' })).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('같은 ISBN과 상품번호로 확인한 제휴 링크만 쓴다', async () => {
+    const fetch = mockDetail([
+      { ...소년이온다, itemId: 111, addOnLink },
+      { ...소년이온다, addOnLink },
+    ]);
+    expect(await getYes24AddonLink(book)).toBe(addOnLink);
+    expect(fetch).toHaveBeenCalledWith(
+      'https://apis.yes24.com/v1/goods/itemDetail?searchType=ISBN13&query=9788936434120',
+      expect.objectContaining({ next: { revalidate: 3600 } })
+    );
+  });
+
+  it.each([
+    '',
+    'https://www.yes24.com/product/goods/13137546',
+    'https://apis.yes24.com.example.com/a/example-key/goods/13137546',
+    'https://apis.yes24.com/a/example-key/goods/111',
+  ])('유효한 제휴 링크가 없으면 null을 반환한다 (%s)', async (url) => {
+    mockDetail([{ ...소년이온다, addOnLink: url }]);
+    expect(await getYes24AddonLink(book)).toBeNull();
+  });
+
+  it('예스24가 실패해도 페이지에 오류를 전파하지 않는다', async () => {
+    const fetch = mockDetail([]);
+    fetch.mockRejectedValue(new Error('timeout'));
+    expect(await getYes24AddonLink(book)).toBeNull();
   });
 });
