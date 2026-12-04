@@ -184,6 +184,13 @@ export const PublicLibraryContent = ({
     [currentYear, shelfSourceBooks, selectedPeriod]
   );
 
+  // 올해 통계 — 전체 보기의 목표 줄·캘린더·월별 완독용(전체 보기의 stats 는 전체 기간이다).
+  // 올해 탭을 보고 있으면 stats 와 같은 값이지만, 한 번 더 세는 비용은 책 수백 권 수준이라 작다
+  const currentYearStats = useMemo(
+    () => calculateBookStats(shelfSourceBooks, currentYear, currentYear),
+    [currentYear, shelfSourceBooks]
+  );
+
   // 독서 명함 — 공유 카드(OG)와 같은 규칙: 공개 완독 책만, 같은 countShelf 로 센다.
   // 순서도 OG 조회와 맞춘다(최근 완독 먼저, 날짜 모르는 책은 뒤) — 첫인상 동률 판정이 순서를 탄다
   const readerCard = useMemo(() => {
@@ -236,6 +243,8 @@ export const PublicLibraryContent = ({
   const readingGoal = profile.reading_goal;
   // 주인·방문자 모두 "그 해에 정한 목표"만 쓴다 — 없으면 0(목표 정하기)
   const goalTarget = resolveGoalTarget(readingGoal, selectedYear);
+  // 전체 보기의 목표 줄은 늘 올해 목표 — selectedYear 는 올해 책이 없으면 작년을 가리킨다
+  const currentGoalTarget = resolveGoalTarget(readingGoal, currentYear);
 
   // 주인에게만 — 별점만 남기면 취향 분석이 열리는 책이 있는지 (주인은 books 에 비공개 책까지 받는다)
   const unratedBooks = useMemo(
@@ -296,6 +305,8 @@ export const PublicLibraryContent = ({
         <LibraryView
           overallStats={overallStats}
           stats={stats}
+          currentYearStats={currentYearStats}
+          currentGoalTarget={currentGoalTarget}
           books={visibleBooks}
           availableYears={availableYears}
           selectedYear={selectedYear}
