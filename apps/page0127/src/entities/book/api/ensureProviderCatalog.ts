@@ -65,6 +65,8 @@ export async function ensureProviderCatalog(
     description: verified.description,
     pub_date: verified.pubDate,
     category: verified.category,
+    // 쪽수는 detail=Y 상세에서만 온다(getByIsbn). 책 상세 "분야 · 쪽수" 줄이 기록 없는 책에도 보이게(2026-12-04)
+    page_count: verified.page && verified.page > 0 ? verified.page : null,
     review_status: 'approved',
   });
   if (insertError && insertError.code !== '23505')
