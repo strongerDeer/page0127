@@ -19,6 +19,15 @@ describe('toQuoteLines (문장 카드 글자 크기·줄)', () => {
     const { lines } = toQuoteLines(text);
     expect(lines.at(-1)?.endsWith('…')).toBe(false);
   });
+
+  it('1000자 인용은 가장 작은 단계에서 12줄로 자르고 말줄임한다', () => {
+    const text = '가나다라마 바사아자차 '.repeat(100).trim().slice(0, 1000);
+    const { size, lines, long } = toQuoteLines(text);
+    expect(size).toBe(32);
+    expect(lines).toHaveLength(12);
+    expect(lines.at(-1)?.endsWith('…')).toBe(true);
+    expect(long).toBe(true);
+  });
 });
 
 describe('stripWrappingQuotes (카드가 붙이는 따옴표와 겹치지 않게)', () => {

@@ -1,17 +1,18 @@
 /**
  * 책 문장 입력 규칙 — 폼(클라이언트)과 서버 액션이 같은 함수를 쓴다.
  *
- * 숫자는 마이그레이션 20261109000100_book_quotes.sql 의 CHECK 와 같아야 한다.
+ * 숫자는 마이그레이션 20261204020000_book_quotes_text_1000.sql 의 CHECK 와 같아야 한다
+ * (처음 200자 → 노션 한꺼번에 붙여넣기로 여러 문단 인용을 받으려고 1000자, 2026-12-04).
  * 폼 검증은 "바로 알려 주는 UX", DB CHECK 는 "어떤 경로로 들어와도 지키는 무결성"이다.
  */
-export const QUOTE_MAX_LENGTH = 200;
+export const QUOTE_MAX_LENGTH = 1000;
 export const QUOTE_MAX_PAGE = 99999;
 
 /**
  * 글자 수 = 유니코드 코드 포인트 수.
  *
  * `'😀'.length` 는 2 다(UTF-16 코드 유닛 둘). Postgres char_length 는 1 로 센다.
- * 같은 문장을 폼은 201자, DB 는 200자로 보면 안 되므로 [...text] 로 센다.
+ * 같은 문장을 폼은 1001자, DB 는 1000자로 보면 안 되므로 [...text] 로 센다.
  */
 export const countQuoteChars = (text: string): number => [...text].length;
 

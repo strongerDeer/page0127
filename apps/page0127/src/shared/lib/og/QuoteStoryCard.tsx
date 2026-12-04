@@ -16,14 +16,21 @@ import { wrapLines } from './wrapLines';
 
 /**
  * 문장 글자 크기 — 짧으면 크게, 길면 작게 해서 더 많은 줄을 싣는다.
- * 문장 서랍의 한 줄은 최대 200자(QUOTE_MAX_LENGTH)라 가장 작은 단계에서 다 들어간다.
- * 마지막 단계(긴 문장)에서는 표지를 조금 줄여 흰 면에 자리를 낸다(COVER_FOR_LONG).
+ * 200자 안팎은 38 단계까지 말줄임 없이 들어간다. 문장 한도가 1000자로 늘면서
+ * (노션 한꺼번에 붙여넣기, 2026-12-04) 32 단계를 하나 더 두어 약 350자까지 싣고,
+ * 그보다 긴 인용은 마지막 줄을 말줄임(…)한다 — 흰 면(표지 아래 ~ 아래 안전 영역)에 12줄이 한계다.
+ * 38·32 단계(긴 문장)에서는 표지를 조금 줄여 흰 면에 자리를 낸다(COVER_FOR_LONG).
+ * 문단 줄바꿈은 카드에서 띄어쓰기로 이어 붙인다(wrapLines) — 줄 수를 아끼기 위해서다.
  */
 const QUOTE_STEPS = [
   { size: 52, lines: 4 },
   { size: 44, lines: 6 },
   { size: 38, lines: 10 },
+  { size: 32, lines: 12 },
 ] as const;
+
+/** 이 단계부터 긴 문장 — 표지를 줄인다 */
+const LONG_FROM = 2;
 
 /**
  * 한 줄 폭(한글 글자 수) — 본문 폭 ÷ 글자 크기.
@@ -79,7 +86,7 @@ export const toQuoteLines = (
       return {
         size: step.size,
         lines: balancedWrap(text, lineWidth(step.size), lines.length),
-        long: i === QUOTE_STEPS.length - 1,
+        long: i >= LONG_FROM,
       };
     }
   }

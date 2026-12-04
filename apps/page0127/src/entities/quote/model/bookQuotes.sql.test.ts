@@ -38,6 +38,7 @@ beforeAll(async () => {
     GRANT SELECT ON public.books TO authenticated;
   `);
   await db.exec(migration('20261109000100_book_quotes.sql'));
+  await db.exec(migration('20261204020000_book_quotes_text_1000.sql'));
   // Supabase 는 public 테이블 권한을 기본으로 준다 — 실제로 막는 것은 RLS 다
   await db.exec(
     'GRANT SELECT, INSERT, UPDATE, DELETE ON public.book_quotes TO authenticated;'
@@ -94,17 +95,17 @@ describe('book_quotes RLS', () => {
 });
 
 describe('book_quotes 글자 수', () => {
-  it('200자까지 받고, 넘거나 공백뿐이면 막는다', async () => {
+  it('1000자까지 받고, 넘거나 공백뿐이면 막는다 (20261204020000 에서 200 → 1000)', async () => {
     await asUser(me);
     const insert = (text: string) =>
       db.query(
         `INSERT INTO public.book_quotes(user_id,isbn,text) VALUES ($1,'111',$2)`,
         [me, text]
       );
-    await expect(insert('가'.repeat(200))).resolves.toBeDefined();
+    await expect(insert('가'.repeat(1000))).resolves.toBeDefined();
     // 이모지도 한 글자 — 폼의 countQuoteChars 와 같은 기준
-    await expect(insert('😀'.repeat(200))).resolves.toBeDefined();
-    await expect(insert('가'.repeat(201))).rejects.toThrow();
+    await expect(insert('😀'.repeat(1000))).resolves.toBeDefined();
+    await expect(insert('가'.repeat(1001))).rejects.toThrow();
     await expect(insert('   ')).rejects.toThrow();
   });
 });

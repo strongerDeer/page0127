@@ -113,7 +113,7 @@ export const QuoteDraftsField = ({
   );
 };
 
-/** 등록 버튼을 막을지 — 200자를 넘긴 칸이 있으면 저장 전에 알려 준다 */
+/** 등록 버튼을 막을지 — 최대 글자 수(QUOTE_MAX_LENGTH)를 넘긴 칸이 있으면 저장 전에 알려 준다 */
 export const hasInvalidQuoteDraft = (drafts: QuoteDraftInput[]) =>
   drafts.some(
     (draft) =>

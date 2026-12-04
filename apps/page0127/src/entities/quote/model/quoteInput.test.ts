@@ -33,7 +33,7 @@ describe('parseQuoteInput', () => {
     expect(parseQuoteInput(`${max}가`, '').ok).toBe(false);
   });
 
-  it('이모지가 섞여도 코드 포인트로 200자면 통과한다', () => {
+  it('이모지가 섞여도 코드 포인트로 최대 글자 수면 통과한다', () => {
     const text = '😀'.repeat(QUOTE_MAX_LENGTH);
     expect(text.length).toBe(QUOTE_MAX_LENGTH * 2);
     expect(parseQuoteInput(text, '').ok).toBe(true);
