@@ -3,4 +3,5 @@ export { CarrotBookmark } from './ui/CarrotBookmark';
 export { CarrotSproutSvg } from './ui/CarrotSvg';
 export { DailySentenceCard } from './ui/DailySentenceCard';
 export { SentenceBook } from './ui/SentenceBook';
+export { GiftBoxSvg, SentenceDayIcon, SunRiseSvg } from './ui/SentenceDayIcon';
 export { SentenceModal } from './ui/SentenceModal';

@@ -11,4 +11,6 @@ export {
   resolveSentenceTheme,
   sentenceThemeFor,
 } from './model/specialDay';
+export type { SpecialDrawKind } from './model/specialDraw';
+export { buildSpecialDraws, specialDrawTitle } from './model/specialDraw';
 export type { DailySentence } from './model/types';
