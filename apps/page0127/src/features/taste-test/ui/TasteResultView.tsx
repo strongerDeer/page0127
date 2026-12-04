@@ -8,7 +8,12 @@ import { ChapterTitle } from './ChapterTitle';
 import { DescText } from './DescText';
 import { PairCard } from './PairCard';
 import { ResultChecks } from './ResultChecks';
-import { ResultActions, ResultTagNotes, ResultTags } from './ResultPersonal';
+import {
+  ResultActions,
+  ResultTagNotes,
+  ResultTags,
+  ResultTopActions,
+} from './ResultPersonal';
 
 import type { TasteCover } from '../api/getTasteTestCovers';
 
@@ -62,6 +67,7 @@ export const TasteResultView = ({
     </h1>
     <Suspense>
       <ResultTags slug={result.slug} />
+      <ResultTopActions slug={result.slug} name={result.name} />
     </Suspense>
 
     <p className='mt-6 text-[1.0625rem] leading-[1.9] break-keep text-text-body'>

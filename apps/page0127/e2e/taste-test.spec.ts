@@ -34,9 +34,13 @@ test('12문항을 다 풀면 결과와 꼬리표가 나온다', async ({ page })
   const shared = new URL(page.url());
   await page.goto(shared.pathname);
   await expect(page.getByRole('list', { name: '나의 꼬리표' })).toHaveCount(0);
+  // 이름 바로 아래(첫 화면) + 맨 아래, 두 곳(2026-12-04 HJ A안)
   await expect(
     page.getByRole('link', { name: /나도 테스트 하기/ })
-  ).toBeVisible();
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole('link', { name: /나도 테스트 하기/ }).first()
+  ).toBeInViewport();
 });
 
 test('푸는 도중 새로고침해도 같은 문항부터 이어 풀고, 고르면 다음 질문으로 포커스가 간다', async ({

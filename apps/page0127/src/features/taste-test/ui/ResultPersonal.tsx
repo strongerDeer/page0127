@@ -119,6 +119,61 @@ export const ResultTagNotes = ({
   );
 };
 
+/**
+ * 이름·꼬리표 바로 아래 버튼 줄 (2026-12-04 리뷰 → HJ A안).
+ * 폰에서 맨 아래 버튼까지 2,000px 넘게 내려가야 했다 — 첫 화면에서 바로 누를 수 있게 위에도 둔다.
+ * - 내 결과: 결과 공유하기 · 다시 하기
+ * - 친구가 연 결과(?a= 없음): 나도 테스트 하기
+ * 맨 아래 ResultActions 는 그대로 둔다(끝까지 읽은 사람용).
+ */
+export const ResultTopActions = ({
+  slug,
+  name,
+}: {
+  slug: string;
+  name: string;
+}) => {
+  const personal = usePersonal(slug);
+
+  if (!personal) {
+    return (
+      <div className='mt-4 grid gap-1.5'>
+        <Button asChild size='lg' className='w-full gap-2'>
+          <Link href='/taste-test?from=taste_share_top'>
+            나도 테스트 하기
+            <ArrowRight aria-hidden className='size-4' />
+          </Link>
+        </Button>
+        <p className='text-center text-xs text-text-subtle'>
+          12문항 · 1분이면 끝나요
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className='mt-4 flex gap-2'>
+      <ShareButton
+        path={`/taste-test/${slug}`}
+        title={`나는 ‘${name}’래. 너는? | page0127.`}
+        location='taste_test'
+        label='결과 공유하기'
+        className='h-10 flex-1'
+      />
+      <Button
+        asChild
+        variant='outline'
+        className='h-10 shrink-0 gap-1.5 shadow-none'
+      >
+        <Link href='/taste-test'>
+          <RotateCcw aria-hidden className='size-4' />
+          다시 하기
+        </Link>
+      </Button>
+    </div>
+  );
+};
+
 type ResultActionsProps = {
   slug: string;
   name: string;
