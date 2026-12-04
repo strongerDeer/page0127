@@ -70,7 +70,7 @@ export const CoverManager = ({ initial }: { initial: CoverThemeRow[] }) => {
       try {
         await createCover();
         toast.success(
-          '새 표지를 만들었어요. 아래 "지난·꺼진 표지"에서 고쳐 주세요'
+          '새 표지를 만들었어요. 아래 "지난·꺼진 표지"에서 수정해 주세요'
         );
       } catch (err) {
         toast.error(

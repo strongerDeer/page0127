@@ -37,7 +37,7 @@ export const EditorNoteForm = ({
       }
       setSaved(note);
       toast.success(
-        note.trim() ? `『${title}』 노트를 저장했어요.` : '노트를 지웠어요.'
+        note.trim() ? `『${title}』 노트를 저장했어요.` : '노트를 삭제했어요.'
       );
     });
   };

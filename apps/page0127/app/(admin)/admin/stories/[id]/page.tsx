@@ -18,7 +18,7 @@ export default async function AdminStoryEditPage({
       <Link href='/admin/stories' className='text-xs text-text-subtle'>
         ← 책 이야기
       </Link>
-      <h1 className='mt-1 mb-4 text-base font-medium'>글 고치기</h1>
+      <h1 className='mt-1 mb-4 text-base font-medium'>글 수정</h1>
       {/* key: 저장 뒤 새 값으로 폼을 다시 채운다 */}
       <StoryEditor key={story.updatedAt} story={story} />
     </section>

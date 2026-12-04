@@ -179,7 +179,7 @@ export const SentenceDrawStats = ({
                       {i + 1}
                     </span>
                     <span className='min-w-0 flex-1 truncate' title={s?.text}>
-                      {s ? s.text : '(지워진 문장)'}
+                      {s ? s.text : '(삭제된 문장)'}
                       {s && (
                         <span className='ml-1.5 text-xs text-text-subtle'>
                           {s.book_title}

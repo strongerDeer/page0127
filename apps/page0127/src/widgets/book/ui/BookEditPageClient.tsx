@@ -138,7 +138,7 @@ export const BookEditPageClient = ({
         void notifyNewBadges(id, router.push);
       }
 
-      toast.success('책 정보를 고쳤어요!');
+      toast.success('책 정보를 수정했어요!');
       router.push(`/${username}/${id}`); // 수정한 책 상세로 이동
 
       // 책등 이미지 확인 — 저장을 막지 않도록 결과를 기다리지 않는다. 서버에서 먼저 확인한다

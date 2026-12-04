@@ -81,7 +81,7 @@ export const DeleteCatalogBookForm = ({
         <>
           <p className='text-sm text-destructive'>
             공용 도서와 이 책의 독서 기록 {readingCount}개(모든 사용자)가 함께
-            지워지고 되돌릴 수 없어요.
+            삭제되고 되돌릴 수 없어요.
           </p>
           <div className='flex gap-2'>
             <Button

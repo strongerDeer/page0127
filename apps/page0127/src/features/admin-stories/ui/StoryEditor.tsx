@@ -226,7 +226,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
       });
       setMessage({
         ok: true,
-        text: '그림을 넣었어요. "그림 설명"과 "캡션"을 고쳐 주세요.',
+        text: '그림을 넣었어요. "그림 설명"과 "캡션"을 수정해 주세요.',
       });
     } catch (error) {
       setMessage({
@@ -278,7 +278,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
 
   const onDelete = () => {
     if (!story) return;
-    if (!window.confirm('이 글을 지울까요? 되돌릴 수 없어요.')) return;
+    if (!window.confirm('이 글을 삭제할까요? 되돌릴 수 없어요.')) return;
     startTransition(async () => {
       const result = await deleteStory(story.id);
       if (!result.ok) {
@@ -770,7 +770,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
             className='ml-auto inline-flex items-center gap-1 rounded-md border border-line px-3 py-2 text-sm text-destructive hover:bg-accent disabled:opacity-50'
           >
             <Trash2 className='size-4' aria-hidden />
-            지우기
+            삭제
           </button>
         )}
         {message && (

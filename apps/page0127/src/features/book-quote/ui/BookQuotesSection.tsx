@@ -18,10 +18,21 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
   Textarea,
 } from '@repo/ui';
-import { Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  Lock,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Share2,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
@@ -113,7 +124,7 @@ export const BookQuotesSection = ({
                       form.set('id', quote.id);
                       return updateQuoteAction(form);
                     }}
-                    successMessage='문장을 고쳤어요.'
+                    successMessage='문장을 수정했어요.'
                   />
                 </li>
               ) : (
@@ -177,18 +188,27 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
         toast.error(result.message);
         return;
       }
-      toast.success('문장을 지웠어요.');
+      toast.success('문장을 삭제했어요.');
       router.refresh();
     });
 
   return (
-    <li className='group border-l-2 border-line pl-4'>
-      <blockquote className='whitespace-pre-wrap break-keep text-foreground'>
-        {quote.text}
-      </blockquote>
-      <div className='mt-1 flex items-center gap-1 text-xs text-muted-foreground'>
-        {quote.page && <span className='mr-1'>p. {quote.page}</span>}
-        {/* 문장은 나만 보이니 링크는 없다 — 이미지(문장 카드)만 공유한다. 이미지는 주인만 그릴 수 있다 */}
+    <li className='border-l-2 border-line pl-4'>
+      {/* 문장은 왼쪽에 끊김 없이 흐르고, 할 일(공유·수정·삭제)은 오른쪽 ⋯ 하나로 접는다 */}
+      <div className='flex items-start gap-2'>
+        <div className='min-w-0 flex-1'>
+          <blockquote className='whitespace-pre-wrap break-keep text-foreground'>
+            {quote.text}
+          </blockquote>
+          {quote.page && (
+            <p className='mt-1 text-xs text-muted-foreground'>
+              p. {quote.page}
+            </p>
+          )}
+        </div>
+
+        {/* 문장은 나만 보이니 링크는 없다 — 이미지(문장 카드)만 공유한다. 이미지는 주인만 그릴 수 있다.
+            ShareSheetButton 은 시트(상태)만 맡고, 여는 단추는 renderTrigger 로 ⋯ 메뉴 안의 "공유"가 된다 */}
         <ShareSheetButton
           location='quote'
           imagePath={imagePath}
@@ -197,39 +217,55 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
           sheetTitle='문장 카드 공유하기'
           description='스토리·게시물에 올리기 좋은 문장 카드예요.'
           loadingMessages={QUOTE_STORY_LOADING}
-          compact
+          renderTrigger={(openShare) => (
+            // modal={false}: 메뉴를 닫으며 곧바로 다이얼로그를 열 때
+            // 메뉴의 포커스 잠금·pointer-events 잠금이 다이얼로그와 겹쳐 화면이 안 눌리는 일을 막는다
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  aria-label='문장 더보기'
+                  disabled={pending}
+                  className='-mr-2 shrink-0 text-muted-foreground'
+                >
+                  <MoreHorizontal aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end'>
+                <DropdownMenuItem onSelect={openShare}>
+                  <Share2 aria-hidden />
+                  공유
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={onEdit}>
+                  <Pencil aria-hidden />
+                  수정
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant='destructive'
+                  onSelect={() => setConfirming(true)}
+                >
+                  <Trash2 aria-hidden />
+                  삭제
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         />
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          aria-label='문장 고치기'
-          onClick={onEdit}
-        >
-          <Pencil className='size-3.5' aria-hidden />
-        </Button>
-        <Button
-          variant='ghost'
-          size='icon-sm'
-          aria-label='문장 지우기'
-          disabled={pending}
-          onClick={() => setConfirming(true)}
-        >
-          <Trash2 className='size-3.5' aria-hidden />
-        </Button>
       </div>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>이 문장을 지울까요?</AlertDialogTitle>
+            <AlertDialogTitle>이 문장을 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              지운 문장은 되돌릴 수 없어요.
+              삭제한 문장은 되돌릴 수 없어요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction variant='destructive' onClick={handleDelete}>
-              지우기
+              삭제
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -379,7 +379,7 @@ export const BookImportFlow = () => {
           onClick={() => setStep('input')}
           disabled={saving}
         >
-          목록 고치기
+          목록 수정
         </Button>
       </div>
     </div>
