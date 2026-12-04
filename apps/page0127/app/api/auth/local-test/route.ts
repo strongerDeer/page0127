@@ -45,14 +45,9 @@ export async function POST(request: NextRequest) {
   const next = toSafeRedirect(
     typeof rawRedirect === 'string' ? rawRedirect : null
   );
-  // 맛보기 책장 전달값(shelf)은 로그인 화면이 다시 검사·해석한다 — 여기선 글자 그대로 넘긴다
-  const rawShelf = formData?.get('shelf');
-  const shelf =
-    typeof rawShelf === 'string' && rawShelf.length <= 4096 ? rawShelf : null;
   const loginPath = (extra: Record<string, string> = {}) => {
     const params = new URLSearchParams(extra);
     if (next) params.set('redirect', next);
-    if (shelf) params.set('shelf', shelf);
     const query = params.toString();
     return `${origin}/login${query ? `?${query}` : ''}`;
   };
