@@ -425,7 +425,7 @@ export const PublicLibraryHeader = ({
               )}
             </div>
 
-            {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다. 근거 책 한 줄(nowrap 말줄임)이 있으면 폰에서 옆으로 넘쳤다 */}
+            {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다(긴 nowrap 줄이 생기면 폰에서 옆으로 넘친다) */}
             <div className='w-full min-w-0'>
               {/*
               독서 명함 — 주인공은 "어떤 독자인가"(성향), 이름과 숫자는 그 아래 한 줄.
@@ -501,10 +501,10 @@ export const PublicLibraryHeader = ({
                   </span>
                 )}
               </h1>
-              {/* 왜 이 이름인지 — 근거 책 세 권과 한 줄씩(2026-12-04 HJ). AI 분석 이름일 때만(첫인상은 근거 책이 없다) */}
+              {/* 왜 이 이름인지 — 좋아하는 주제 키워드 한 줄(2026-12-04 HJ). AI 분석 이름일 때만(첫인상엔 주제가 없다) */}
               {identity?.source === 'analysis' && (
                 <TasteEvidenceStrip
-                  evidence={analysisHistory[0]?.evidence ?? []}
+                  topics={analysisHistory[0]?.liked_topics ?? []}
                 />
               )}
               <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>

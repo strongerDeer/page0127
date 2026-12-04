@@ -25,7 +25,7 @@ const history = [
     personality_type: '일의 기술을 모으는 사람',
     created_at: '2026-11-29T00:00:00Z',
     analyzed_books_count: 12,
-    liked_topics: null,
+    liked_topics: ['일하는 방식', '글쓰기', '습관', '돈과 태도'],
     // 표지는 비워 둔다 — BookCover 가 제목을 조판한다
     evidence: [
       {
