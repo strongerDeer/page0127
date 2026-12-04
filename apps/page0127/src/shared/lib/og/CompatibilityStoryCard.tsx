@@ -60,7 +60,7 @@ const TYPE_SIZE = 68;
 const TAGLINE_SIZE = 32;
 
 /** 건네는 책 두 장 — 흰 카드 나란히. 표지는 높이를 맞추고 너비는 원본 비율(coverFit) */
-const CARDS_TOP = 1095;
+const CARDS_TOP = 1120;
 const CARD_GAP = 28;
 const CARD_WIDTH = (1080 - 75 * 2 - CARD_GAP) / 2;
 const COVER_HEIGHT = 220;
@@ -187,11 +187,9 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
         flexDirection: 'column',
         alignItems: 'center',
         width: CARD_WIDTH,
-        padding: '36px 32px 34px',
-        borderRadius: 40,
-        background: OG_COLORS.paper,
+        // 상자·그림자 없이 바탕 위에 바로(HJ 12/4 "쉐도우랑 사각박스 빼자")
+        padding: '0 16px',
         color: OG_COLORS.ink,
-        boxShadow: '0 20px 40px rgba(4, 30, 80, 0.22)',
       }}
     >
       <div
@@ -200,7 +198,7 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
           alignItems: 'center',
           padding: '8px 22px',
           borderRadius: 30,
-          background: '#eaf2fd',
+          background: '#ffffff',
           color: OG_COLORS.accentDeep,
           fontSize: 26,
           fontWeight: 700,
@@ -235,10 +233,7 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
             src={book.cover.src}
             alt=''
             {...fitCover(book.cover.ratio, COVER_HEIGHT, COVER_MAX_WIDTH)}
-            style={{
-              borderRadius: 6,
-              boxShadow: '0 12px 24px rgba(4, 30, 80, 0.22)',
-            }}
+            style={{ borderRadius: 6 }}
           />
         ) : (
           // 표지 없는 책 — 제목을 적은 판형(빈 상자만 두면 무슨 책인지 모른다)
