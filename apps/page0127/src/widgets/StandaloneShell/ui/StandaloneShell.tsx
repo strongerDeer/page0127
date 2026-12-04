@@ -89,8 +89,8 @@ export const StandaloneShell = async ({
               href={shellUser ? libraryHref : loginHref}
               className={cn(
                 !shellUser && emphasizeLogin
-                  ? 'rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90'
-                  : 'rounded-lg px-2.5 py-1.5 text-sm text-text-subtle hover:bg-accent hover:text-text-strong',
+                  ? 'rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:px-4'
+                  : 'rounded-lg px-2 py-1.5 text-sm text-text-subtle hover:bg-accent hover:text-text-strong sm:px-2.5',
                 // PC 로그인은 아래 프로필 동그라미가 내 서재까지 맡는다
                 shellUser && 'md:hidden'
               )}
