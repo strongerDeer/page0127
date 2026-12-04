@@ -28,64 +28,25 @@ type Palette = {
   score: string;
 };
 
-const PALETTES = {
-  blue: {
-    background: { backgroundImage: STAGE_BACKGROUND },
-    text: '#ffffff',
-    soft: 'rgba(255, 255, 255, 0.85)',
-    ringTrack: 'rgba(255,255,255,0.22)',
-    ringFill: '#ffffff',
-    chipBg: 'rgba(255, 255, 255, 0.18)',
-    chipText: '#ffffff',
-    avatarBorder: '#ffffff',
-    footer: 'light',
-    score: '#ffffff',
+/**
+ * 색 — 12/4 HJ C안 "옅은 파랑": 흰 글자 파란 무대가 무겁다고 해서 옅은 브랜드 파랑 그라데이션
+ * (구석에 민트 기운) 위에 남색 글자, 점수만 브랜드 파랑으로 또렷하게.
+ */
+const P: Palette = {
+  background: {
+    backgroundImage:
+      'radial-gradient(60% 40% at 15% 5%, rgba(147,192,251,0.55), rgba(147,192,251,0)), radial-gradient(55% 45% at 95% 30%, rgba(110,231,183,0.22), rgba(110,231,183,0)), linear-gradient(180deg, #f2f7fe 0%, #dce9fb 100%)',
   },
-  paper: {
-    background: { background: '#f7f3ea' },
-    text: OG_COLORS.ink,
-    soft: OG_COLORS.inkSoft,
-    ringTrack: 'rgba(30,105,203,0.12)',
-    ringFill: OG_COLORS.brand,
-    chipBg: '#ffffff',
-    chipText: OG_COLORS.accentDeep,
-    avatarBorder: '#f7f3ea',
-    footer: 'dark',
-    score: OG_COLORS.brand,
-  },
-  tint: {
-    background: {
-      backgroundImage:
-        'radial-gradient(60% 40% at 15% 5%, rgba(147,192,251,0.55), rgba(147,192,251,0)), radial-gradient(55% 45% at 95% 30%, rgba(110,231,183,0.22), rgba(110,231,183,0)), linear-gradient(180deg, #f2f7fe 0%, #dce9fb 100%)',
-    },
-    text: OG_COLORS.ink,
-    soft: OG_COLORS.inkSoft,
-    ringTrack: 'rgba(30,105,203,0.14)',
-    ringFill: OG_COLORS.brand,
-    chipBg: '#ffffff',
-    chipText: OG_COLORS.accentDeep,
-    avatarBorder: '#ffffff',
-    footer: 'dark',
-    score: OG_COLORS.brand,
-  },
-  split: {
-    background: {
-      backgroundImage:
-        'linear-gradient(180deg, #3a83e2 0%, #1e69cb 1000px, #f2f6fc 1000px, #f2f6fc 100%)',
-    },
-    text: '#ffffff',
-    soft: 'rgba(255, 255, 255, 0.85)',
-    ringTrack: 'rgba(255,255,255,0.22)',
-    ringFill: '#ffffff',
-    chipBg: 'rgba(255, 255, 255, 0.18)',
-    chipText: '#ffffff',
-    avatarBorder: '#ffffff',
-    footer: 'dark',
-    score: '#ffffff',
-  },
-} satisfies Record<string, Palette>;
-
-const P: Palette = PALETTES.tint;
+  text: OG_COLORS.ink,
+  soft: OG_COLORS.inkSoft,
+  ringTrack: 'rgba(30,105,203,0.14)',
+  ringFill: OG_COLORS.brand,
+  chipBg: '#ffffff',
+  chipText: OG_COLORS.accentDeep,
+  avatarBorder: '#ffffff',
+  footer: 'dark',
+  score: OG_COLORS.brand,
+};
 const TEXT_SOFT = P.soft;
 
 const AVATAR = 84;
