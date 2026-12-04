@@ -147,58 +147,61 @@ const TypingChristmasCarolPage = async ({
     >
       <JsonLd data={pageJsonLd} />
       <JsonLd data={faqJsonLd} />
-      <main className='mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 pb-20 pt-8 sm:px-6 sm:pt-12'>
-        <TypingHero
-          targetId='typing-start'
-          titleParts={TITLE_PARTS}
-          overline={OVERLINE}
-          sharePath={work.sharePath}
-          summary={CHRISTMAS_CAROL_BOOK.summary}
-          desc={
-            lang === 'ko'
-              ? '스크루지의 크리스마스이브를, 한글 번역으로.'
-              : '스크루지의 크리스마스이브를, 영어 원문으로.'
-          }
-          unit={work.unit}
-          theme={work.theme}
-          art={work.art?.hero}
-        />
-
-        <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
-          <TypingRankStrip rows={state.rankings.speed} />
-          <TypingRoom
-            // 언어를 바꾸면 쪽 목록이 통째로 바뀐다 — 치던 상태를 새로 시작한다
-            key={work.id}
-            work={work}
-            memberId={state.memberId}
-            rankOptIn={state.rankOptIn}
-            initialDoneKeys={doneKeys}
-            speedRanking={state.rankings.speed}
-            langOptions={langOptions}
-            langChosen={langChosen}
+      {/* 바깥은 page-width(사이트 공통 여백), 안쪽 필사 칸은 max-w-5xl */}
+      <main className='page-width pb-20 pt-8 sm:pt-12'>
+        <div className='mx-auto flex w-full max-w-5xl flex-col gap-8'>
+          <TypingHero
+            targetId='typing-start'
+            titleParts={TITLE_PARTS}
+            overline={OVERLINE}
+            sharePath={work.sharePath}
+            summary={CHRISTMAS_CAROL_BOOK.summary}
+            desc={
+              lang === 'ko'
+                ? '스크루지의 크리스마스이브를, 한글 번역으로.'
+                : '스크루지의 크리스마스이브를, 영어 원문으로.'
+            }
+            unit={work.unit}
+            theme={work.theme}
+            art={work.art?.hero}
           />
+
+          <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
+            <TypingRankStrip rows={state.rankings.speed} />
+            <TypingRoom
+              // 언어를 바꾸면 쪽 목록이 통째로 바뀐다 — 치던 상태를 새로 시작한다
+              key={work.id}
+              work={work}
+              memberId={state.memberId}
+              rankOptIn={state.rankOptIn}
+              initialDoneKeys={doneKeys}
+              speedRanking={state.rankings.speed}
+              langOptions={langOptions}
+              langChosen={langChosen}
+            />
+          </div>
+
+          <div className='grid gap-6 md:grid-cols-2'>
+            <TypingRankingCard
+              key={`${work.id}-${String(state.rankOptIn)}`}
+              sheetTitles={sheetTitles}
+              memberId={state.memberId}
+              rankOptIn={state.rankOptIn}
+              rankings={state.rankings}
+              loginHref={loginHref}
+            />
+            <TypingProgressCard
+              work={work}
+              doneKeys={doneKeys}
+              memberId={state.memberId}
+              loginHref={loginHref}
+            />
+          </div>
+
+          <TypingBookIntro book={CHRISTMAS_CAROL_BOOK} />
+
+          <TypingOtherWorks current='christmas-carol' />
         </div>
-
-        <div className='grid gap-6 md:grid-cols-2'>
-          <TypingRankingCard
-            key={`${work.id}-${String(state.rankOptIn)}`}
-            sheetTitles={sheetTitles}
-            memberId={state.memberId}
-            rankOptIn={state.rankOptIn}
-            rankings={state.rankings}
-            loginHref={loginHref}
-          />
-          <TypingProgressCard
-            work={work}
-            doneKeys={doneKeys}
-            memberId={state.memberId}
-            loginHref={loginHref}
-          />
-        </div>
-
-        <TypingBookIntro book={CHRISTMAS_CAROL_BOOK} />
-
-        <TypingOtherWorks current='christmas-carol' />
       </main>
     </StandaloneShell>
   );

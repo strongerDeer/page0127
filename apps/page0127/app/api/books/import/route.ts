@@ -182,6 +182,8 @@ const toGlobalBookRow = (book: ProviderBook) => ({
   description: book.description,
   pub_date: book.pubDate,
   category: book.category,
+  // 서점 쪽수 — 책 상세 "분야 · 쪽수" 줄(getByIsbn 은 detail=Y 라 쪽수가 온다)
+  page_count: book.page && book.page > 0 ? book.page : null,
 });
 
 /** 한 권 등록(books/add)이 만드는 행과 같은 모양 — 다른 점은 사용자 입력이 표에서 왔다는 것뿐이다 */
