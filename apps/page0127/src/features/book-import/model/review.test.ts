@@ -20,6 +20,7 @@ const row = (line: number, patch: Partial<ImportRow> = {}): ImportRow => ({
   author: null,
   isbn: null,
   status: null,
+  startDate: null,
   completedDate: null,
   completedYear: null,
   rating: null,
@@ -74,10 +75,34 @@ describe('reviewStates', () => {
 });
 
 describe('toImportPayload', () => {
+  it('중단 기록은 방법을 골라야 하며 기본 상태로 담지 않는다', () => {
+    const items = toReviewItems(
+      [
+        row(1, { status: 'stopped', startDate: '2026-11-12' }),
+        row(2, { status: 'stopped' }),
+        row(3, { status: 'stopped' }),
+      ],
+      [
+        { candidates: [book('A')], picked: 0 },
+        { candidates: [book('B')], picked: 0 },
+        { candidates: [book('C')], picked: 0 },
+      ]
+    );
+    items[0].stoppedAction = 'reading';
+    items[1].stoppedAction = 'skip';
+
+    const states = reviewStates(items, noExisting);
+    expect(states).toEqual(['ready', 'skippedStopped', 'resolveStopped']);
+    expect(selectedItems(items, states)).toEqual([items[0]]);
+    expect(toImportPayload(items, 'completed', () => false)).toMatchObject([
+      { isbn: 'A', status: 'reading', start_date: '2026-11-12' },
+    ]);
+  });
+
   it('표에 적힌 상태가 먼저고, 없으면 기본 상태를 쓴다. 체크를 끈 줄은 빠진다', () => {
     const items = toReviewItems(
       [
-        row(1, { status: 'reading', rating: 4 }),
+        row(1, { status: 'reading', startDate: '2024-03-01', rating: 4 }),
         row(2, { completedDate: '2024-03-05' }),
         row(3),
       ],
@@ -95,6 +120,7 @@ describe('toImportPayload', () => {
         {
           isbn: 'A',
           status: 'reading',
+          start_date: '2024-03-01',
           completed_date: null,
           completed_year: null,
           rating: 4,
@@ -104,6 +130,7 @@ describe('toImportPayload', () => {
         {
           isbn: 'B',
           status: 'completed',
+          start_date: null,
           completed_date: '2024-03-05',
           completed_year: null,
           rating: null,

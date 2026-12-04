@@ -5,6 +5,7 @@ import { parseImportPayload } from './parseImportPayload';
 const item = (patch: Record<string, unknown> = {}) => ({
   isbn: '9788936434120',
   status: 'completed',
+  start_date: '2024-03-01',
   completed_date: '2024-03-05',
   completed_year: null,
   rating: 5,
@@ -16,6 +17,12 @@ const item = (patch: Record<string, unknown> = {}) => ({
 describe('parseImportPayload', () => {
   it('올바른 본문은 그대로 통과한다', () => {
     expect(parseImportPayload([item()], 100)).toEqual([item()]);
+  });
+
+  it('이전 요청에 시작일이 없어도 담는다', () => {
+    expect(parseImportPayload([item({ start_date: undefined })], 100)).toEqual([
+      item({ start_date: null }),
+    ]);
   });
 
   it('같은 ISBN 이 두 번 오면 앞의 것만 남긴다', () => {
@@ -30,6 +37,7 @@ describe('parseImportPayload', () => {
     ['ISBN 아님', [item({ isbn: 'K123' })]],
     ['모르는 상태', [item({ status: 'dropped' })]],
     ['날짜 형식', [item({ completed_date: '2024.3.5' })]],
+    ['존재하지 않는 시작일', [item({ start_date: '2024-02-30' })]],
     ['별점 범위', [item({ rating: 10 })]],
     ['연도 범위', [item({ completed_year: 99 })]],
   ])('%s → 거절', (_, books) => {

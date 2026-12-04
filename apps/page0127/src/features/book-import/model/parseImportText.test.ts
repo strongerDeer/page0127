@@ -23,10 +23,30 @@ describe('parseImportText', () => {
         author: '한스 로슬링',
         isbn: null,
         status: null,
+        startDate: null,
         completedDate: '2024-03-05',
         completedYear: null,
         rating: 5,
         review: '세상을 다시 봤다',
+      },
+    ]);
+  });
+
+  it('북적북적의 독서 상태와 시작일을 완독일과 따로 읽는다', () => {
+    const text = [
+      '제목,독서상태,시작일,읽은 날짜,중단일',
+      '소설 A,읽고 있는 책,2026-11-10,,',
+      '소설 B,중단한 책,2026-11-12,,2026-11-18',
+      '소설 C,읽은 책,2026-11-03,2026-11-05,',
+    ].join('\n');
+
+    expect(parseImportText(text).rows).toMatchObject([
+      { status: 'reading', startDate: '2026-11-10', completedDate: null },
+      { status: 'stopped', startDate: '2026-11-12', completedDate: null },
+      {
+        status: 'completed',
+        startDate: '2026-11-03',
+        completedDate: '2026-11-05',
       },
     ]);
   });
