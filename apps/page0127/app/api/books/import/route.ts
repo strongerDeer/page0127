@@ -209,6 +209,7 @@ const toBookRow = (
     page_count: book.page,
     read_count: 1,
     status: item.status,
+    start_date: item.start_date,
     // 완독일·연도는 완독일 때만 의미가 있다 — 읽는 중인 책에 완독일이 붙으면 그해 책장에 잡힌다
     completed_date: completed ? item.completed_date : null,
     completed_year:

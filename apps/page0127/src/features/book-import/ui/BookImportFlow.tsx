@@ -35,6 +35,7 @@ import {
   type ReviewState,
   reviewStates,
   selectedItems,
+  type StoppedImportAction,
   toImportPayload,
   toReviewItems,
 } from '../model/review';
@@ -62,6 +63,8 @@ const STATE_LABEL: Record<Exclude<ReviewState, 'ready'>, string> = {
   notFound: '찾지 못했어요',
   existing: '이미 서재에 있어요',
   duplicate: '위에서 같은 책을 골랐어요',
+  resolveStopped: '중단 기록을 어떻게 담을지 골라 주세요',
+  skippedStopped: '이번 가져오기에서 건너뛰어요',
 };
 
 /**
@@ -98,7 +101,8 @@ export const BookImportFlow = () => {
   );
   const counts = countStates(states);
   const selected = selectedItems(items, states);
-  const hasRowStatus = items.some((item) => item.row.status !== null);
+  const hasMissingStatus = items.some((item) => item.row.status === null);
+  const hasUnresolvedStopped = counts.resolveStopped > 0;
 
   const checkSpine = (book: ProviderBook) => {
     if (!spineChecks.current.has(book.isbn)) {
@@ -175,7 +179,7 @@ export const BookImportFlow = () => {
   };
 
   const handleSave = async () => {
-    if (selected.length === 0) return;
+    if (selected.length === 0 || hasUnresolvedStopped) return;
     setStep('saving');
     try {
       // 확인 화면을 보는 동안 대부분 끝나 있다. 남은 것도 한 장당 최대 10초다
@@ -231,8 +235,8 @@ export const BookImportFlow = () => {
           </p>
           <p>
             <span className='font-medium text-text-strong'>제목</span>만 있어도
-            되고, 저자·ISBN·읽은 날짜·별점·한줄평·상태 열이 있으면 같이 옮겨요.
-            첫 줄에 열 이름(제목, 저자…)을 적어 주면 순서는 상관없어요.
+            되고, 저자·ISBN·시작일·읽은 날짜·별점·한줄평·상태 열이 있으면 같이
+            옮겨요. 첫 줄에 열 이름(제목, 저자…)을 적어 주면 순서는 상관없어요.
           </p>
         </div>
 
@@ -305,11 +309,15 @@ export const BookImportFlow = () => {
     <div className='space-y-6'>
       <div className='space-y-1'>
         <p className='text-base font-medium text-text-strong'>
-          {items.length}권 중 {counts.ready}권을 찾았어요
+          {items.length}권 중{' '}
+          {counts.ready + counts.resolveStopped + counts.skippedStopped}권을
+          찾았어요
         </p>
         <p className='text-sm text-text-subtle'>
           {[
             counts.choose > 0 && `골라야 할 책 ${counts.choose}권`,
+            hasUnresolvedStopped &&
+              `처리 방법을 골라야 할 중단 기록 ${counts.resolveStopped}권`,
             counts.notFound > 0 && `못 찾은 책 ${counts.notFound}권`,
             counts.existing > 0 && `이미 서재에 있는 책 ${counts.existing}권`,
           ]
@@ -318,29 +326,27 @@ export const BookImportFlow = () => {
         </p>
       </div>
 
-      <div className='space-y-2'>
-        <Label htmlFor={ids.status}>
-          {hasRowStatus
-            ? '상태가 적혀 있지 않은 책은'
-            : '모두 어떤 책으로 담을까요?'}
-        </Label>
-        <Select
-          value={defaultStatus}
-          onValueChange={(value) => setDefaultStatus(value as BookStatus)}
-          disabled={saving}
-        >
-          <SelectTrigger id={ids.status} className='w-full'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(STATUS_LABEL) as BookStatus[]).map((status) => (
-              <SelectItem key={status} value={status}>
-                {STATUS_LABEL[status]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {hasMissingStatus && (
+        <div className='space-y-2'>
+          <Label htmlFor={ids.status}>상태를 확인할 수 없는 책은</Label>
+          <Select
+            value={defaultStatus}
+            onValueChange={(value) => setDefaultStatus(value as BookStatus)}
+            disabled={saving}
+          >
+            <SelectTrigger id={ids.status} className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(STATUS_LABEL) as BookStatus[]).map((status) => (
+                <SelectItem key={status} value={status}>
+                  {STATUS_LABEL[status]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <ul className='divide-y divide-line-soft border-y border-line'>
         {items.map((item, index) => (
@@ -351,6 +357,9 @@ export const BookImportFlow = () => {
             disabled={saving}
             onToggle={(checked) => updateItem(index, { excluded: !checked })}
             onPick={(value) => handlePick(index, value)}
+            onStoppedAction={(stoppedAction) =>
+              updateItem(index, { stoppedAction })
+            }
           />
         ))}
       </ul>
@@ -359,7 +368,7 @@ export const BookImportFlow = () => {
         <Button
           className='sm:flex-1'
           onClick={handleSave}
-          disabled={saving || selected.length === 0}
+          disabled={saving || selected.length === 0 || hasUnresolvedStopped}
         >
           {saving ? '담는 중…' : `${selected.length}권 서재에 담기`}
         </Button>
@@ -381,6 +390,7 @@ type ReviewRowProps = {
   disabled: boolean;
   onToggle: (checked: boolean) => void;
   onPick: (value: string) => void;
+  onStoppedAction: (action: StoppedImportAction) => void;
 };
 
 /**
@@ -393,11 +403,16 @@ const ReviewRow = ({
   disabled,
   onToggle,
   onPick,
+  onStoppedAction,
 }: ReviewRowProps) => {
   const checkId = useId();
   const pickId = useId();
+  const stoppedActionId = useId();
   const book = pickedBook(item);
   const ready = state === 'ready';
+  const showStoppedAction =
+    item.row.status === 'stopped' &&
+    (state === 'resolveStopped' || state === 'skippedStopped' || ready);
   const typed = [item.row.title || item.row.isbn, item.row.author]
     .filter(Boolean)
     .join(' · ');
@@ -441,6 +456,11 @@ const ReviewRow = ({
         <p className='truncate text-xs text-text-subtle'>
           표 {item.row.line}번째 줄: {typed}
         </p>
+        {item.row.startDate && (
+          <p className='text-xs text-text-subtle'>
+            시작일 {item.row.startDate}
+          </p>
+        )}
         {state !== 'ready' && (
           <p
             className={`text-xs ${state === 'choose' ? 'font-medium text-text-strong' : 'text-text-subtle'}`}
@@ -449,9 +469,37 @@ const ReviewRow = ({
             {state === 'notFound' && ' — 책 추가에서 직접 검색해 주세요.'}
           </p>
         )}
+        {showStoppedAction && (
+          <div className='space-y-1'>
+            <Label htmlFor={stoppedActionId} className='text-xs'>
+              중단한 책
+            </Label>
+            <Select
+              value={item.stoppedAction ?? ''}
+              onValueChange={(value) => {
+                if (value === 'reading' || value === 'skip')
+                  onStoppedAction(value);
+              }}
+              disabled={disabled}
+            >
+              <SelectTrigger
+                id={stoppedActionId}
+                size='sm'
+                className='w-full'
+                aria-label={`${book?.title ?? typed}의 중단 기록 처리`}
+              >
+                <SelectValue placeholder='처리 방법 고르기' />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='reading'>읽는 중으로 담기</SelectItem>
+                <SelectItem value='skip'>이번에 건너뛰기</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         {item.candidates.length > 1 && (
           <Select
-            value={item.picked === null ? undefined : String(item.picked)}
+            value={item.picked === null ? '' : String(item.picked)}
             onValueChange={onPick}
             disabled={disabled}
           >

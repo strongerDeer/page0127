@@ -12,8 +12,9 @@ export type ImportRow = {
   author: string | null;
   /** 체크 숫자까지 맞는 ISBN13. 없거나 틀리면 null (제목으로 찾는다) */
   isbn: string | null;
-  /** 파일에 상태 열이 있을 때만 값이 있다. 없으면 확인 화면에서 고른 기본 상태를 쓴다 */
-  status: BookStatus | null;
+  /** 중단은 가져오기 확인 화면에서 처리하고, null 은 기본 상태를 쓴다 */
+  status: BookStatus | 'stopped' | null;
+  startDate: string | null;
   completedDate: string | null;
   completedYear: number | null;
   rating: Exclude<BookRating, 0> | null;
@@ -52,6 +53,7 @@ export type MatchResponse = {
 export type ImportBookPayload = {
   isbn: string;
   status: BookStatus;
+  start_date: string | null;
   completed_date: string | null;
   completed_year: number | null;
   rating: Exclude<BookRating, 0> | null;

@@ -14,14 +14,25 @@ import type { BookStatus, ProviderBook } from '@/entities/book';
  * - notFound: 후보가 없다
  * - existing: 이미 서재에 있다 (재독은 한 권 등록에서)
  * - duplicate: 위 줄에서 같은 책을 이미 골랐다
+ * - resolveStopped: 중단 기록을 어떻게 처리할지 골라야 한다
+ * - skippedStopped: 사용자가 중단 기록을 건너뛰기로 했다
  */
 export type ReviewState =
-  'ready' | 'choose' | 'notFound' | 'existing' | 'duplicate';
+  | 'ready'
+  | 'choose'
+  | 'notFound'
+  | 'existing'
+  | 'duplicate'
+  | 'resolveStopped'
+  | 'skippedStopped';
+
+export type StoppedImportAction = 'reading' | 'skip';
 
 export type ReviewItem = {
   row: ImportRow;
   candidates: ProviderBook[];
   picked: number | null;
+  stoppedAction: StoppedImportAction | null;
   /** 사용자가 체크를 끈 줄. ready 인 줄만 의미가 있다 */
   excluded: boolean;
 };
@@ -34,6 +45,7 @@ export const toReviewItems = (
     row,
     candidates: results[i]?.candidates ?? [],
     picked: results[i]?.picked ?? null,
+    stoppedAction: null,
     excluded: false,
   }));
 
@@ -52,11 +64,14 @@ export const reviewStates = (
 ): ReviewState[] => {
   const taken = new Set<string>();
   return items.map((item) => {
+    const stopped = item.row.status === 'stopped';
+    if (stopped && item.stoppedAction === 'skip') return 'skippedStopped';
     if (item.candidates.length === 0) return 'notFound';
     const book = pickedBook(item);
     if (!book) return 'choose';
     if (isExisting(book, existing)) return 'existing';
     if (taken.has(book.isbn)) return 'duplicate';
+    if (stopped && item.stoppedAction === null) return 'resolveStopped';
     taken.add(book.isbn);
     return 'ready';
   });
@@ -82,11 +97,21 @@ export const toImportPayload = (
 ): ImportBookPayload[] =>
   items.flatMap((item) => {
     const book = pickedBook(item);
-    if (!book) return [];
+    if (
+      !book ||
+      (item.row.status === 'stopped' && item.stoppedAction !== 'reading')
+    ) {
+      return [];
+    }
+    const status =
+      item.row.status === 'stopped'
+        ? 'reading'
+        : (item.row.status ?? defaultStatus);
     return [
       {
         isbn: book.isbn,
-        status: item.row.status ?? defaultStatus,
+        status,
+        start_date: item.row.startDate,
         completed_date: item.row.completedDate,
         completed_year: item.row.completedYear,
         rating: item.row.rating,
@@ -104,4 +129,6 @@ export const countStates = (states: ReviewState[]) =>
     notFound: 0,
     existing: 0,
     duplicate: 0,
+    resolveStopped: 0,
+    skippedStopped: 0,
   } as Record<ReviewState, number>);

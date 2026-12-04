@@ -3,7 +3,6 @@ import { parseIsbn } from '@/features/book/lib/parseIsbn';
 import { MAX_IMPORT_ROWS } from './limits';
 
 import type { ImportParseResult, ImportRow } from './types';
-import type { BookStatus } from '@/entities/book';
 
 /**
  * 붙여넣은 표·CSV 파일 내용을 책 목록으로 읽는다.
@@ -22,13 +21,21 @@ import type { BookStatus } from '@/entities/book';
 const REVIEW_MAX_LENGTH = 300; // books_one_line_review_length 제약과 같다
 
 type Column =
-  'title' | 'author' | 'isbn' | 'date' | 'rating' | 'review' | 'status';
+  | 'title'
+  | 'author'
+  | 'isbn'
+  | 'startDate'
+  | 'date'
+  | 'rating'
+  | 'review'
+  | 'status';
 
 /** 공백·밑줄·괄호를 걷고 소문자로 비교한다 ("My Rating" = "myrating", "ISBN13" = "isbn13") */
 const HEADER_ALIASES: Record<Column, string[]> = {
   title: ['제목', '책제목', '도서명', '책이름', '서명', 'title', 'booktitle'],
   author: ['저자', '작가', '지은이', '글쓴이', 'author', 'authors'],
   isbn: ['isbn', 'isbn13', 'isbn10'],
+  startDate: ['시작일', '시작한날', '읽기시작일', 'startdate', 'datestarted'],
   date: [
     '읽은날짜',
     '읽은날',
@@ -201,16 +208,19 @@ const clampRating = (value: number): ImportRow['rating'] => {
 };
 
 /** 상태 열. 모르는 값이면 null → 확인 화면에서 고른 기본 상태를 쓴다 */
-export const parseStatus = (cell: string): BookStatus | null => {
+export const parseStatus = (cell: string): ImportRow['status'] => {
   const value = normalizeHeader(cell);
   if (!value) return null;
   if (/^(read|완독|읽음|다읽음|읽은책|완료)$/.test(value)) return 'completed';
-  if (/^(reading|currentlyreading|읽는중|읽고있음|읽는책)$/.test(value)) {
+  if (
+    /^(reading|currentlyreading|읽는중|읽고있음|읽고있는책|읽는책)$/.test(value)
+  ) {
     return 'reading';
   }
   if (/^(toread|wanttoread|읽고싶음|읽고싶은책|읽을책|위시)$/.test(value)) {
     return 'want_to_read';
   }
+  if (value === '중단한책') return 'stopped';
   return null;
 };
 
@@ -252,6 +262,7 @@ const toRow = (
     author: author || null,
     isbn,
     status: parseStatus(at('status')),
+    startDate: parseReadDate(at('startDate')).date,
     completedDate: date,
     completedYear: year,
     rating: parseRating(at('rating')),

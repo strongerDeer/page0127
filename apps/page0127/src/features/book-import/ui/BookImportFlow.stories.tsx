@@ -111,3 +111,53 @@ export const Review: Story = {
     ).toBeEnabled();
   },
 };
+
+export const StoppedBookReview: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const popup = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByLabelText('책 목록'));
+    await userEvent.paste(
+      [
+        '제목,저자,독서상태,시작일',
+        '팩트풀니스,한스 로슬링,읽고 있는 책,2026-11-10',
+        '불편한 편의점,김호연,중단한 책,2026-11-12',
+        '데미안,헤르만 헤세,읽은 책,2026-11-01',
+        '없는 책 제목,누구,읽고 싶은 책,',
+      ].join('\n')
+    );
+    await userEvent.click(canvas.getByRole('button', { name: '4권 찾기' }));
+    await userEvent.click(
+      await canvas.findByRole('combobox', { name: '다른 책 고르기' })
+    );
+    await userEvent.click(
+      await popup.findByRole('option', {
+        name: '불편한 편의점 · 김호연 (나무옆의자)',
+      })
+    );
+
+    const action = await canvas.findByRole('combobox', {
+      name: '불편한 편의점의 중단 기록 처리',
+    });
+    await expect(canvas.getByText('시작일 2026-11-12')).toBeInTheDocument();
+    await expect(
+      canvas.getByRole('button', { name: '1권 서재에 담기' })
+    ).toBeDisabled();
+
+    await userEvent.click(action);
+    await userEvent.click(
+      await popup.findByRole('option', { name: '이번에 건너뛰기' })
+    );
+    await expect(
+      await canvas.findByRole('button', { name: '1권 서재에 담기' })
+    ).toBeEnabled();
+
+    await userEvent.click(action);
+    await userEvent.click(
+      await popup.findByRole('option', { name: '읽는 중으로 담기' })
+    );
+    await expect(
+      await canvas.findByRole('button', { name: '2권 서재에 담기' })
+    ).toBeEnabled();
+  },
+};

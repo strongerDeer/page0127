@@ -1,3 +1,5 @@
+import { parseReadDate } from './parseImportText';
+
 import type { ImportBookPayload } from './types';
 import type { BookStatus } from '@/entities/book';
 
@@ -41,6 +43,15 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
   if (typeof v.isbn !== 'string' || !/^97[89]\d{10}$/.test(v.isbn)) return null;
   if (!STATUSES.includes(v.status as BookStatus)) return null;
 
+  const startDate = v.start_date ?? null;
+  if (
+    startDate !== null &&
+    (typeof startDate !== 'string' ||
+      parseReadDate(startDate).date !== startDate)
+  ) {
+    return null;
+  }
+
   const date = v.completed_date ?? null;
   if (
     date !== null &&
@@ -66,6 +77,7 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
   return {
     isbn: v.isbn,
     status: v.status as BookStatus,
+    start_date: startDate,
     completed_date: date as string | null,
     completed_year: year as number | null,
     rating: rating as ImportBookPayload['rating'],
