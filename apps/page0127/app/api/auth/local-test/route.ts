@@ -6,6 +6,7 @@ import {
   getLocalTestLoginEmail,
   isPrivateHost,
 } from '@/shared/lib/auth/localTestLogin';
+import { toSafeRedirect } from '@/shared/lib/auth/safeRedirect';
 
 /**
  * 로컬 전용 테스트 로그인 — 맥 미리보기의 로그인 화면 「테스트 계정으로 로그인」(form POST)이 부른다.
@@ -14,6 +15,8 @@ import {
  * 흐름은 체험 로그인(app/api/auth/demo/route.ts)과 같다:
  *   service_role 로 매직 링크 토큰을 만들고(메일 안 보냄) → 같은 서버가 바로 검증해 세션 쿠키를 심는다.
  * 로그인 뒤에는 /login 으로 보낸다 — 로그인 화면이 프로필을 챙기고 서재(또는 온보딩)로 보내 준다.
+ * 폼이 넘긴 redirect(원래 가려던 곳)가 안전한 내부 주소면 /login?redirect= 로 붙여서,
+ * 구글·카카오 로그인처럼 하던 일(댓글·한 줄 남기기)로 돌아오게 한다(HJ 2026-12-04).
  */
 export async function POST(request: NextRequest) {
   // 브라우저가 실제로 연 주소(Host 헤더)를 기준으로 한다.
@@ -36,8 +39,21 @@ export async function POST(request: NextRequest) {
     return new NextResponse(null, { status: 403 });
   }
 
+  // 폼 필드 하나만 읽는다. 외부 주소·/login 왕복 같은 건 toSafeRedirect 가 null 로 버린다
+  const formData = await request.formData().catch(() => null);
+  const rawRedirect = formData?.get('redirect');
+  const next = toSafeRedirect(
+    typeof rawRedirect === 'string' ? rawRedirect : null
+  );
+  const loginPath = (extra: Record<string, string> = {}) => {
+    const params = new URLSearchParams(extra);
+    if (next) params.set('redirect', next);
+    const query = params.toString();
+    return `${origin}/login${query ? `?${query}` : ''}`;
+  };
+
   const failed = () =>
-    NextResponse.redirect(`${origin}/login?testLogin=failed`, {
+    NextResponse.redirect(loginPath({ testLogin: 'failed' }), {
       status: 303,
     });
 
@@ -63,5 +79,5 @@ export async function POST(request: NextRequest) {
   }
 
   // 303: POST 뒤에 GET 으로 이동(새로고침해도 폼이 다시 전송되지 않는다)
-  return NextResponse.redirect(`${origin}/login`, { status: 303 });
+  return NextResponse.redirect(loginPath(), { status: 303 });
 }

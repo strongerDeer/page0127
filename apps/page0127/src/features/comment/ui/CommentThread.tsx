@@ -32,6 +32,14 @@ type CommentThreadProps = {
   emptyText?: string;
   /** 처음 그릴 때 입력칸에 포커스(피드에서 "댓글"을 눌러 연 경우) */
   autoFocus?: boolean;
+  /**
+   * initialComments 를 "이미 낡은 것"으로 보고 열자마자 한 번 새로 받는다.
+   * 피드는 방금 받은 목록이라 끄고(기본), 책 정보처럼 CDN 에 캐시된 페이지가 넘긴
+   * 목록은 켠다 — 그 사이 달린 댓글을 놓치지 않게.
+   */
+  refetchInitialOnMount?: boolean;
+  /** 비회원 로그인 안내를 한 줄(문장 + 작은 버튼)로 — CommentComposer 참고 */
+  guestPrompt?: string;
 };
 
 /**
@@ -51,6 +59,8 @@ export const CommentThread = ({
   placeholder,
   emptyText = '아직 남긴 말이 없어요.',
   autoFocus = false,
+  refetchInitialOnMount = false,
+  guestPrompt,
 }: CommentThreadProps) => {
   const { currentUser, isLoading: isUserLoading } = useCurrentUserContext();
   const [showAll, setShowAll] = useState(false);
@@ -63,8 +73,13 @@ export const CommentThread = ({
     queryKey: commentKeys.byTarget(target),
     queryFn: () => commentApi.getComments(target),
     initialData: initialComments,
-    // 피드가 방금 준 데이터라 바로 다시 받지 않는다(기본 staleTime 과 같은 1분)
-    initialDataUpdatedAt: initialComments ? mountedAt : undefined,
+    // 피드가 방금 준 데이터라 바로 다시 받지 않는다(기본 staleTime 과 같은 1분).
+    // 캐시된 페이지가 준 목록은 0(=아주 오래전)으로 적어 곧바로 stale → 마운트 때 새로 받는다
+    initialDataUpdatedAt: initialComments
+      ? refetchInitialOnMount
+        ? 0
+        : mountedAt
+      : undefined,
   });
 
   useEffect(() => {
@@ -132,10 +147,9 @@ export const CommentThread = ({
         target={target}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
-        placeholder={
-          list.length === 0 ? '첫 댓글을 남겨 보세요' : placeholder
-        }
+        placeholder={list.length === 0 ? '첫 댓글을 남겨 보세요' : placeholder}
         inputRef={inputRef}
+        guestPrompt={guestPrompt}
       />
     </div>
   );

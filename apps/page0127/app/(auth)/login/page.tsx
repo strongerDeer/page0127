@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { redirect as navigate } from 'next/navigation';
 
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
@@ -24,6 +23,8 @@ import { DemoLoginButton } from '@/features/demo-account';
 import { restoreLoginShelf } from '@/features/shelf-preview/api/restoreLoginShelf';
 import { PendingShelfNotice } from '@/features/shelf-preview/ui/PendingShelfNotice';
 import { ResumeLogin } from '@/features/shelf-preview/ui/ResumeLogin';
+
+import { LocalTestLoginButton } from './LocalTestLoginButton';
 
 import type { Metadata } from 'next';
 
@@ -119,9 +120,13 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
               method='post'
               className='mt-6 space-y-2 border-t border-dashed border-line pt-6'
             >
-              <Button type='submit' variant='outline' className='h-12 w-full'>
-                테스트 계정으로 로그인 (로컬 전용)
-              </Button>
+              {/* 원래 가려던 곳 — 로그인 뒤 그리로 돌아온다(검사는 라우트의 toSafeRedirect) */}
+              {redirect && (
+                <input type='hidden' name='redirect' value={redirect} />
+              )}
+              {/* 맛보기 책장(shelf)은 넘기지 않는다 — 넘기면 "이미 로그인된 브라우저" 확인 화면이 뜬다.
+                  운영 OAuth 처럼 브라우저 보관분을 PendingShelfClaimer 가 담게 둔다 */}
+              <LocalTestLoginButton />
               <p className='text-center text-xs break-all text-text-subtle'>
                 {testLoginEmail}
               </p>

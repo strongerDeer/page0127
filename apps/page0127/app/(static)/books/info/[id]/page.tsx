@@ -12,8 +12,15 @@ import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildBookJsonLd } from '@/shared/lib/seo/structuredData';
 
-import { RATING_MAX, summarizeRatings, toCoverSource } from '@/entities/book';
+import { RATING_MAX, toCoverSource } from '@/entities/book';
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
+import { getPublicBookStats } from '@/entities/book/api/getPublicBookStats';
+import {
+  type BookFactRow,
+  type BookFacts,
+  formatBookCategory,
+  summarizeBookFacts,
+} from '@/entities/book/model/bookFacts';
 import {
   buildBookMetaDescription,
   isBookIndexable,
@@ -22,6 +29,11 @@ import {
   bookMetaTitle,
   stripSubtitle,
 } from '@/entities/book/model/bookMetaTitle';
+import {
+  pickPublicReviews,
+  type PublicReview,
+  type PublicReviewRow,
+} from '@/entities/book/model/publicReviews';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { getLatestStoryForBook } from '@/entities/story/server';
 
@@ -32,8 +44,17 @@ import {
   BookInfoMyMemo,
   BookInfoReaders,
 } from '@/widgets/book/ui/BookInfoPersonal';
+import { BookInfoRecordPreview } from '@/widgets/book/ui/BookInfoRecordPreview';
+import { BookReaderReviews } from '@/widgets/book/ui/BookReaderReviews';
 import { GlobalBookCommentSection } from '@/widgets/book/ui/GlobalBookCommentSection';
 import { StoryLinkCard } from '@/widgets/story';
+
+import {
+  buildCommentTree,
+  type CommentNode,
+  type CommentRow,
+  type ProfileRow,
+} from '../../../../api/_helpers/bookComments';
 
 import type { GlobalBook } from '@/entities/book';
 import type { Metadata } from 'next';
@@ -100,11 +121,12 @@ export async function generateMetadata({
   const title = bookMetaTitle(book);
 
   // 아래 세 조회는 본문(page)도 똑같이 부른다 — cache()·unstable_cache 로 한 번만 돈다
-  const [stats, readerTotal, story, commentCount] = await Promise.all([
+  const [stats, readerTotal, story, commentCount, reviews] = await Promise.all([
     getBookStats(book.isbn),
     getReaderTotal(book.isbn),
     getLatestStoryForBook(book.id),
-    getBookCommentCount(book.id),
+    getBookComments(book.id).then((result) => result?.count ?? null),
+    getPublicReviews(book.isbn),
   ]);
   const readerCount = readerTotal ?? 0;
 
@@ -115,6 +137,8 @@ export async function generateMetadata({
     readerCount,
     avgRating: stats.avgRating,
     ratingCount: stats.ratingCount,
+    // 조회 실패(null)면 지금까지 문구를 그대로 둔다
+    hasReviews: reviews === null || reviews.length > 0,
   });
 
   // 리더 2명 이상, 또는 "이 책에 남긴 말" 댓글·블로그 책 이야기가 있는 책만 검색 결과에 올린다
@@ -150,73 +174,151 @@ export async function generateMetadata({
   };
 }
 
-/** generateMetadata 와 page 가 같은 통계를 두 번 읽지 않게 요청 안에서 묶는다 */
+/**
+ * generateMetadata 와 page 가 같은 통계를 두 번 읽지 않게 요청 안에서 묶는다.
+ * 완독 수·별점은 사람 단위(회독은 1명) — 기준은 getPublicBookStats 한 곳(공유 카드와 같음).
+ */
 const getBookStats = cache(async (isbn: string) => {
-  const supabase = createAnonClient();
-
-  // is_public 을 명시하는 이유: RLS 는 익명 방문자만 걸러준다.
-  // (지금은 익명 클라이언트라 RLS 만으로도 같지만, 의도를 코드에 남긴다)
-  // "이 책을 몇 명이 완독했나"는 누가 보든 같아야 한다.
-  const { count: completedCount, error: completedError } = await supabase
-    .from('books')
-    .select('*', { count: 'exact', head: true })
-    .eq('isbn', isbn)
-    .eq('status', 'completed')
-    .eq('is_public', true);
-
-  // status 를 여기도 거는 이유: 완독 수는 status = 'completed' 로 세므로
-  // 평점 모집단이 더 넓으면 괄호 숫자가 완독 수를 넘을 수 있다
-  // ("4.5 / 5 (12) · 8명이 완독"). 등록 폼이 '읽는 중'으로 되돌릴 때 rating 을
-  // 지우지 않으므로 실제로 도달 가능한 경로다.
-  // 완독의 부분집합이 되면 방문자에게 자연스럽게 읽힌다
-  // (0점 완독 책은 평점 쪽에만 빠지므로 완전히 같아지지는 않는다).
-  const { data: ratings, error: ratingsError } = await supabase
-    .from('books')
-    .select('rating')
-    .eq('isbn', isbn)
-    .eq('status', 'completed')
-    .eq('is_public', true)
-    .not('rating', 'is', null);
-
-  // 에러를 버리면 스키마가 어긋났을 때 "0.0 / 5 · 0명이 완독"이 조용히 렌더된다.
-  // 앱에 Supabase 생성 타입이 없어 tsc 가 못 잡으므로 런타임 error 가 유일한 신호다.
-  if (completedError || ratingsError) {
-    console.warn(
-      `[books/info] 통계 조회 실패 (isbn=${isbn}): ` +
-        `${completedError?.message ?? ''} ${ratingsError?.message ?? ''}`.trim()
-    );
-  }
-
-  // 0("평가 안 함")과 10("인생책")을 그대로 평균 내면 양쪽으로 왜곡된다 — model/rating.ts
-  // 평균과 권수는 같은 모집단을 써야 하므로 한 함수에서 함께 만든다.
-  const { average, ratedCount } = summarizeRatings(
-    (ratings ?? []).map((row) => row.rating)
+  const { error, ...stats } = await getPublicBookStats(
+    createAnonClient(),
+    isbn
   );
 
-  return {
-    completedCount: completedCount || 0,
-    avgRating: average,
-    ratingCount: ratedCount,
-  };
+  // 에러를 버리면 스키마가 어긋났을 때 "0명이 완독"이 조용히 렌더된다
+  if (error) {
+    console.warn(`[books/info] 통계 조회 실패 (isbn=${isbn}): ${error}`);
+  }
+  return stats;
+});
+
+/** 화면에 그리는 한 줄평 최대 수 — 나머지는 숫자로만(페이지가 한없이 길어지지 않게) */
+const MAX_PUBLIC_REVIEWS = 30;
+
+/**
+ * 공개 한 줄평 — C안 A "읽은 사람의 한 줄"(HJ 2026-12-04). 서버(ISR)에서 그려 검색엔진도 읽는다.
+ *
+ * 한 줄평은 공개 책이면 이미 /{username}/{bookId} 에서 누구나 본다(RLS: is_public = true).
+ * 여기선 이름·얼굴 없이 글·별점·완독 해만 — 낯선 리더는 얼굴을 보이지 않는다는 규칙 그대로.
+ * 서재 검색 노출을 끈(search_indexable=false) 리더 것도 넣는다(HJ 결정 2026-12-04: 이름이 없으니).
+ *
+ * 0개면 B 미리보기 카드, 1개 이상이면 이 섹션(단계형). 메타 설명 문구도 이걸로 고른다.
+ * 실패하면 null — 화면은 두 섹션 다 띄우지 않는다(있는 한 줄평을 "없다"고 덮지 않게).
+ */
+const getPublicReviews = cache(
+  async (isbn: string): Promise<PublicReview[] | null> => {
+    const { data, error } = await createAnonClient()
+      .from('books')
+      .select('user_id, one_line_review, rating, status, completed_date')
+      .eq('isbn', isbn)
+      .eq('is_public', true)
+      .in('status', ['reading', 'completed'])
+      .order('updated_at', { ascending: false })
+      .limit(200);
+    if (error) {
+      console.warn(`[books/info] 한 줄평 조회 실패: ${error.message}`);
+      return null;
+    }
+    return pickPublicReviews((data ?? []) as PublicReviewRow[]);
+  }
+);
+
+const EMPTY_FACTS: BookFacts = {
+  pageCount: null,
+  lifeBookCount: 0,
+  typicalDays: null,
+};
+
+/**
+ * 쪽수·인생책 수·보통 걸린 기간 — 공개 기록에서 사람 단위로 (HJ 2026-12-04, model/bookFacts.ts).
+ * 쪽수는 공용 책 정보(global_books)엔 없고 리더 기록마다 서점 정보로 채워져 있어 여기서 모은다.
+ * 실패해도 페이지는 그린다 — 이 줄만 빠진다.
+ */
+const getBookFacts = cache(async (isbn: string): Promise<BookFacts> => {
+  const { data, error } = await createAnonClient()
+    .from('books')
+    .select(
+      'user_id, status, page_count, is_life_book, start_date, completed_date'
+    )
+    .eq('isbn', isbn)
+    .eq('is_public', true)
+    .order('updated_at', { ascending: false })
+    .limit(200);
+  if (error) {
+    console.warn(`[books/info] 책 정보(쪽수 등) 조회 실패: ${error.message}`);
+    return EMPTY_FACTS;
+  }
+  return summarizeBookFacts((data ?? []) as BookFactRow[]);
 });
 
 /**
- * "이 책에 남긴 말"(책 정보 댓글) 수 — 색인 판단용. 목록 자체는 브라우저가 따로 받는다.
- * RLS 가 가려진 댓글(is_hidden)을 이미 뺀다. 실패하면 null.
+ * 목차 — 리더 기록에 서점 정보로 들어온 값 하나. 길어서 위 조회와 나눠 한 행만 받는다.
  */
-const getBookCommentCount = async (
-  globalBookId: string
-): Promise<number | null> => {
-  const { count, error } = await createAnonClient()
-    .from('book_comments')
-    .select('id', { count: 'exact', head: true })
-    .eq('global_book_id', globalBookId);
+const getBookToc = cache(async (isbn: string): Promise<string | null> => {
+  const { data, error } = await createAnonClient()
+    .from('books')
+    .select('toc')
+    .eq('isbn', isbn)
+    .eq('is_public', true)
+    .not('toc', 'is', null)
+    .neq('toc', '')
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
   if (error) {
-    console.warn(`[books/info] 이야기 수 조회 실패: ${error.message}`);
+    console.warn(`[books/info] 목차 조회 실패: ${error.message}`);
     return null;
   }
-  return count ?? 0;
-};
+  return data?.toc?.trim() || null;
+});
+
+/**
+ * "이 책에 남긴 말" 첫 목록 — 서버(ISR)에서 그려 검색엔진도 읽게 한다(HJ 2026-12-04).
+ * 전에는 브라우저가 받아서 크롤러엔 "댓글을 불러오는 중"만 보였다.
+ *
+ * GET /api/global-books/[id]/comments 와 같은 모양(buildCommentTree)으로 만든다 —
+ * 브라우저의 React Query 캐시에 그대로 심기 때문에 모양이 다르면 화면이 깨진다.
+ * 익명 클라이언트라 RLS 가 가려진 댓글(is_hidden)을 이미 뺀다.
+ *
+ * 메타데이터의 색인 판단(댓글 수)도 이 결과를 같이 쓴다 — cache() 로 요청당 한 번.
+ * 실패하면 null: 화면은 지금처럼 브라우저가 받고, 색인 판단은 미룬다.
+ */
+const getBookComments = cache(
+  async (
+    globalBookId: string
+  ): Promise<{ comments: CommentNode[]; count: number } | null> => {
+    const supabase = createAnonClient();
+    const { data, error } = await supabase
+      .from('book_comments')
+      .select('id, user_id, parent_comment_id, content, created_at, updated_at')
+      .eq('global_book_id', globalBookId);
+    if (error) {
+      console.warn(`[books/info] 이야기 조회 실패: ${error.message}`);
+      return null;
+    }
+
+    const rows = (data ?? []) as CommentRow[];
+    const userIds = [
+      ...new Set(rows.map((r) => r.user_id).filter((v): v is string => !!v)),
+    ];
+    let profiles: ProfileRow[] = [];
+    if (userIds.length > 0) {
+      const { data: profileRows, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, nickname, username, photo_url')
+        .in('id', userIds);
+      // 프로필이 깨지면 이름 없이 그리는 것보다 브라우저에 맡기는 게 낫다
+      if (profileError) {
+        console.warn(
+          `[books/info] 이야기 프로필 조회 실패: ${profileError.message}`
+        );
+        return null;
+      }
+      profiles = (profileRows ?? []) as ProfileRow[];
+    }
+
+    return { comments: buildCommentTree(rows, profiles), count: rows.length };
+  }
+);
 
 /** 리더 수 — 메타데이터(색인 판단·설명)와 본문이 함께 쓴다 */
 const getReaderTotal = cache((isbn: string) =>
@@ -229,11 +331,28 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
 
   if (!book) notFound();
 
-  // 통계와 리더 수는 서로 독립 → 병렬
-  const [stats, readerTotal] = await Promise.all([
-    getBookStats(book.isbn),
-    getReaderTotal(book.isbn),
-  ]);
+  // 서로 독립 → 병렬
+  const [stats, readerTotal, reviews, commentResult, facts, toc] =
+    await Promise.all([
+      getBookStats(book.isbn),
+      getReaderTotal(book.isbn),
+      getPublicReviews(book.isbn),
+      getBookComments(book.id),
+      getBookFacts(book.isbn),
+      getBookToc(book.isbn),
+    ]);
+  const category = formatBookCategory(book.category);
+  // "분야 · 쪽수" 줄 — 있는 것만 잇는다
+  const bookFactLine = [
+    category,
+    facts.pageCount !== null
+      ? `${facts.pageCount.toLocaleString('ko-KR')}쪽`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  // C안 단계: 공개 한 줄평이 있으면 A "읽은 사람의 한 줄", 아직 없으면 B 미리보기 카드(비로그인만)
+  const showRecordPreview = reviews?.length === 0;
 
   // 어떤 책(ISBN)에 관한 페이지인지 검색엔진·AI 에 타입으로 알린다 — 설명은 structuredData.ts
   const bookJsonLd = buildBookJsonLd({
@@ -243,6 +362,8 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
     publisher: book.publisher,
     pubDate: book.pub_date,
     image: book.cover_image,
+    numberOfPages: facts.pageCount,
+    genre: category,
     url: `${siteUrl}/books/info/${encodeURIComponent(id)}`,
   });
 
@@ -308,6 +429,9 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
               {book.publisher}
               {book.pub_date && ` · ${book.pub_date}`}
             </p>
+            {bookFactLine && (
+              <p className='text-sm text-text-subtle'>{bookFactLine}</p>
+            )}
             {/* 출처 표기는 약관상 의무다 — 지우지 말 것 */}
             <BookSourceCredit
               source={book.source}
@@ -345,14 +469,57 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
                 </b>
                 명이 완독
               </span>
+              {/* page0127. 기록에서만 나오는 숫자 — 0명·표본 부족이면 아예 안 보인다 */}
+              {facts.lifeBookCount > 0 && (
+                <>
+                  <span aria-hidden='true' className='text-text-subtle'>
+                    ·
+                  </span>
+                  <span className='text-text-subtle'>
+                    인생책{' '}
+                    <b className='font-medium text-text-strong'>
+                      {facts.lifeBookCount}
+                    </b>
+                    명
+                  </span>
+                </>
+              )}
+              {facts.typicalDays !== null && (
+                <>
+                  <span aria-hidden='true' className='text-text-subtle'>
+                    ·
+                  </span>
+                  <span className='text-text-subtle'>
+                    보통{' '}
+                    <b className='font-medium text-text-strong'>
+                      {facts.typicalDays}일
+                    </b>{' '}
+                    걸려 완독
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
+          {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
+              공개 글 목록 캐시 한 벌을 나눠 본다 */}
+          <StoryLinkCard bookId={book.id} />
+
+          {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
+          <BookInfoRecordPreview book={book} show={showRecordPreview} />
+
+          {reviews && reviews.length > 0 && (
+            <BookReaderReviews
+              book={book}
+              reviews={reviews.slice(0, MAX_PUBLIC_REVIEWS)}
+              totalCount={reviews.length}
+              ratingDistribution={stats.ratingDistribution}
+              ratingCount={stats.ratingCount}
+            />
+          )}
+
           {/* 나의 기록 (로그인 + 서재에 있을 때만 — 브라우저에서) */}
           <BookInfoMyMemo isbn={book.isbn} />
-
-          {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 공개 글 목록 캐시 한 벌을 나눠 본다 */}
-          <StoryLinkCard bookId={book.id} />
 
           {/* 책 소개 — 카드가 아니라 구분선으로 시작하는 본문 섹션 */}
           {book.description && (
@@ -364,10 +531,31 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
             </section>
           )}
 
-          <GlobalBookCommentSection globalBookId={book.id} />
+          {/* 목차 — 길어서 접어 둔다. 접혀도 HTML 에 있어 검색엔진이 읽는다 (HJ C안 2026-12-04) */}
+          {toc && (
+            <details className='group border-t border-line pt-6'>
+              <summary className='flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden'>
+                <h2 className='heading-2'>목차</h2>
+                <span className='text-sm font-medium text-text-subtle group-hover:text-text-strong'>
+                  <span className='group-open:hidden'>펼치기</span>
+                  <span className='hidden group-open:inline'>접기</span>
+                </span>
+              </summary>
+              <p className='mt-3 whitespace-pre-line break-keep text-sm leading-[1.8] text-text-body'>
+                {decodeHtmlEntities(toc)}
+              </p>
+            </details>
+          )}
 
-          {/* 비로그인 방문자 — 여기서 서비스를 처음 만난다 (브라우저에서 판단) */}
-          <BookInfoGuestCta />
+          <GlobalBookCommentSection
+            globalBookId={book.id}
+            initialComments={commentResult?.comments}
+          />
+
+          {/* 비로그인 방문자 큰 안내 상자 — 한 줄평 칸("나도 한 줄 남기기")이나 미리보기 카드
+              ("이 책 꽂고 시작하기")가 같은 일을 하므로, 둘 다 못 그린 경우(한 줄평 조회 실패)에만.
+              가입 버튼이 세 개씩 겹쳐 산만했다(HJ B안 2026-12-04) */}
+          {reviews === null && <BookInfoGuestCta />}
         </div>
       </div>
     </PageContainer>

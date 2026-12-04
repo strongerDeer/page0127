@@ -35,7 +35,14 @@ export const RelativeTime = ({
   if (!label) return null;
 
   return (
-    <time dateTime={toDateTimeAttr(date)} title={formatFullDate(date)} className={className}>
+    <time
+      dateTime={toDateTimeAttr(date)}
+      title={formatFullDate(date)}
+      className={className}
+      // 서버(캐시된 페이지)가 그린 "3시간 전"과 브라우저가 계산한 "4시간 전"이 다를 수 있다.
+      // 시각 자체(dateTime)는 같으므로 글자 차이로 hydration 경고를 내지 않는다
+      suppressHydrationWarning
+    >
       {label}
     </time>
   );

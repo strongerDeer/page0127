@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 
 import { Button } from '@repo/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { toastApiError } from '@/shared/api/demoReadOnly';
@@ -35,6 +36,11 @@ type CommentComposerProps = {
   placeholder?: string;
   /** 바깥(답글 달기 버튼)에서 포커스를 옮길 때 쓴다 */
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  /**
+   * 비회원에게 큰 로그인 버튼 대신 "안내 문장 + 작은 버튼" 한 줄로 보여 줄 때의 문장.
+   * 책 정보처럼 위에 비슷한 한 줄 안내(나도 한 줄 남기기)가 있는 화면에서 모양을 맞춘다.
+   */
+  guestPrompt?: string;
 };
 
 /**
@@ -53,6 +59,7 @@ export const CommentComposer = ({
   onCancelReply,
   placeholder = '댓글 남기기…',
   inputRef,
+  guestPrompt,
 }: CommentComposerProps) => {
   const { currentUser, isLoading } = useCurrentUserContext();
   const queryClient = useQueryClient();
@@ -129,11 +136,25 @@ export const CommentComposer = ({
   if (isLoading) return null;
 
   if (!currentUser) {
+    const loginHref = `/login?redirect=${encodeURIComponent(pathname)}`;
+
+    if (guestPrompt) {
+      return (
+        <div className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-3'>
+          <p className='text-sm text-text-body'>{guestPrompt}</p>
+          <Button asChild size='sm' variant='outline' className='gap-1.5'>
+            <Link href={loginHref}>
+              <MessageCircle size={14} aria-hidden />
+              로그인하고 남기기
+            </Link>
+          </Button>
+        </div>
+      );
+    }
+
     return (
       <Button asChild variant='outline' className='w-full rounded-full'>
-        <Link href={`/login?redirect=${encodeURIComponent(pathname)}`}>
-          로그인하고 댓글 남기기
-        </Link>
+        <Link href={loginHref}>로그인하고 댓글 남기기</Link>
       </Button>
     );
   }

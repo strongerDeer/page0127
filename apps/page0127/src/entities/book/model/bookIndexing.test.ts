@@ -52,6 +52,21 @@ describe('buildBookMetaDescription', () => {
     );
   });
 
+  it('남의 한 줄평이 없는 책은 "남긴 문장"을 약속하지 않고 기록 쪽으로 안내한다', () => {
+    expect(
+      buildBookMetaDescription({
+        title: '노르웨이의 숲',
+        author: '무라카미 하루키',
+        readerCount: 1,
+        avgRating: 3,
+        ratingCount: 1,
+        hasReviews: false,
+      })
+    ).toBe(
+      '노르웨이의 숲 - 무라카미 하루키 | 리더 1명이 읽은 책, 평균 ★3.0. page0127. 독서 기록장에 이 책을 꽂고 별점과 한 줄평, 책 속의 한 줄을 남겨 보세요.'
+    );
+  });
+
   it('평가가 없으면 별점을 빼고, 리더가 없으면 첫 리더 안내', () => {
     expect(
       buildBookMetaDescription({
