@@ -1,12 +1,11 @@
 import { renderOg } from '@/shared/lib/og/render';
 import {
-  OBJECT_TOP,
   STAGE_CENTER,
   StageCard,
   StageCrop,
   StageSlogan,
 } from '@/shared/lib/og/StageCard';
-import { readTasteTypeArt, TYPE_ART_SIZE } from '@/shared/lib/og/tasteTypeArt';
+import { readTasteTypeArt } from '@/shared/lib/og/tasteTypeArt';
 import { OG_SIZE } from '@/shared/lib/og/theme';
 
 // 독서 성향 테스트(/taste-test) 공유 그림 — 물음표 그림 한 장(서재 '나는?' 배너와 같은 그림).
@@ -17,22 +16,23 @@ export const alt = '독서 성향 테스트 | page0127.';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
+const ART_SIZE = 310;
+
 const Image = () =>
   renderOg(
-    <StageCard cta='1분 독서 성향 테스트'>
-      <StageSlogan lines={['나는 어떤 책장일까?']} />
+    <StageCard cta='독서 성향 테스트' footerScale={1.6}>
+      <StageSlogan lines={['나는 어떤 책장일까?']} fontSize={72} />
       <StageCrop>
         {/* satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다 */}
-        {}
         <img
           src={readTasteTypeArt('how-world')}
           alt=''
-          width={TYPE_ART_SIZE}
-          height={TYPE_ART_SIZE}
+          width={ART_SIZE}
+          height={ART_SIZE}
           style={{
             position: 'absolute',
-            left: STAGE_CENTER - TYPE_ART_SIZE / 2,
-            top: OBJECT_TOP - 70,
+            left: STAGE_CENTER - ART_SIZE / 2,
+            top: 167,
           }}
         />
       </StageCrop>

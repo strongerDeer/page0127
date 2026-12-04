@@ -73,14 +73,14 @@ export const STAGE_BACKGROUND = [
 export const STAGE_TEXT_SOFT = 'rgba(255, 255, 255, 0.85)';
 
 /** 흰 띠 오른쪽 워드마크 — 이름은 끝의 점까지다(page0127. = 페이지 읽다) */
-const BrandMark = () => (
+const BrandMark = ({ scale }: { scale: number }) => (
   <div style={{ display: 'flex', alignItems: 'center' }}>
-    <BrandSymbol size={28} />
+    <BrandSymbol size={Math.round(28 * scale)} />
     <div
       style={{
         display: 'flex',
         marginLeft: 8,
-        fontSize: 21,
+        fontSize: Math.round(21 * scale),
         fontWeight: 800,
         // 워드마크는 글자가 촘촘해야 한 덩어리 로고로 읽힌다
         letterSpacing: -0.5,
@@ -100,6 +100,8 @@ type StageCardProps = {
    * 공개 서재처럼 두 줄(독서 명함)을 세울 때는 노드를 넘긴다(글자 크기 26 · 굵게를 물려받는다).
    */
   cta: React.ReactNode;
+  /** 흰 띠의 워드마크와 문구를 미리보기에서 더 크게 보여 주는 배율 */
+  footerScale?: number;
   /**
    * 무대 배경 — 기본은 파란 무대. 작품 테마가 있는 페이지만 바꾼다
    * (크리스마스 캐럴 필사: 표지 그림과 같은 짙은 초록, HJ 2026-12-01).
@@ -121,6 +123,7 @@ const ctaFontSize = (cta: React.ReactNode): number =>
 export const StageCard = ({
   children,
   cta,
+  footerScale = 1,
   stageBackground = STAGE_BACKGROUND,
 }: StageCardProps) => (
   <div
@@ -159,13 +162,13 @@ export const StageCard = ({
         paddingTop: COVER_OVERHANG,
       }}
     >
-      <BrandMark />
+      <BrandMark scale={footerScale} />
       {/* 로고와 문구 사이 세로 줄 */}
       <div
         style={{
           display: 'flex',
           width: 2,
-          height: 22,
+          height: Math.round(22 * footerScale),
           margin: '0 18px',
           background: OG_COLORS.line,
         }}
@@ -174,7 +177,7 @@ export const StageCard = ({
         style={{
           display: 'flex',
           alignItems: 'center',
-          fontSize: ctaFontSize(cta),
+          fontSize: Math.round(ctaFontSize(cta) * footerScale),
           fontWeight: 700,
           letterSpacing: -0.4,
         }}
@@ -459,8 +462,14 @@ export const StageCrop = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-/** 큰 슬로건 — 무대 위 가운데. 모든 카드가 같은 자리·크기다 */
-export const StageSlogan = ({ lines }: { lines: readonly string[] }) => (
+/** 큰 슬로건 — 무대 위 가운데. 카드에 따라 글자 크기를 높일 수 있다 */
+export const StageSlogan = ({
+  lines,
+  fontSize = SLOGAN_SIZE,
+}: {
+  lines: readonly string[];
+  fontSize?: number;
+}) => (
   <div
     style={{
       display: 'flex',
@@ -470,7 +479,7 @@ export const StageSlogan = ({ lines }: { lines: readonly string[] }) => (
       left: 0,
       top: SLOGAN_TOP,
       width: '100%',
-      fontSize: SLOGAN_SIZE,
+      fontSize,
       fontWeight: 800,
       color: OG_COLORS.paper,
       // 큰 글자는 자간을 좁혀야 단어가 한 덩어리로 읽힌다
