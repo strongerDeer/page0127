@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useTransition } from 'react';
+import { type ReactNode, useEffect, useRef, useTransition } from 'react';
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -228,6 +228,24 @@ export const LibraryView = ({
 
   const handleRatingClick = (rating: RatingFilter) =>
     startFilterTransition(() => filters.toggleRating(rating));
+
+  /*
+    연도별 추이 막대 → 그 해 탭의 '기록' 묶음(캘린더·월별 완독)으로(HJ, 2026-12-04).
+    탭 전환은 URL 만 바꾸고(pushState) 화면은 다음 렌더에 바뀐다. 바로 scrollIntoView 하면
+    아직 전체 보기의 #library-record 를 잡으므로, 갈 곳을 ref 에 적어 두고 연도 뷰가 그려진 뒤 effect 에서 내려간다.
+    ref 인 이유: 스크롤할 곳은 화면에 그리는 값이 아니라 렌더를 다시 일으킬 필요가 없다.
+  */
+  const pendingScrollRef = useRef<string | null>(null);
+  const handleTrendYearClick = (year: number) => {
+    pendingScrollRef.current = 'library-record';
+    onViewChange(String(year));
+  };
+  useEffect(() => {
+    const targetId = pendingScrollRef.current;
+    if (isAllView || !targetId) return;
+    pendingScrollRef.current = null;
+    document.getElementById(targetId)?.scrollIntoView({ block: 'start' });
+  }, [isAllView, selectedYear]);
 
   /*
     기록이 하나도 없을 때는 안내를 **통계보다 먼저** 보여준다 — 연도 뷰·전체 뷰 둘 다.
@@ -557,6 +575,7 @@ export const LibraryView = ({
                           data={overallStats.yearlyTrend}
                           // 목표는 주인에게만 — 방문자 차트는 완독 권수만(HJ, 2026-11-24)
                           goals={isOwner ? readingGoals : undefined}
+                          onYearClick={handleTrendYearClick}
                         />
                       </RenderWhenNear>
                     </CardContent>

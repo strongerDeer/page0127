@@ -25,6 +25,11 @@ type Props = {
    * 주인에게만 넘긴다: 방문자 차트에는 목표를 그리지 않는다(HJ, 2026-11-24)
    */
   goals?: Goal[];
+  /**
+   * 막대(그 해 세로 칸 어디든)를 누르면 그 해로 — 서재 전체 보기에서 그 해 탭을 연다(HJ, 2026-12-04).
+   * 없으면 차트는 보기만 한다
+   */
+  onYearClick?: (year: number) => void;
 };
 
 /** 막대 폭 — 목표 막대를 같은 폭으로 정확히 겹치려고 둘이 같은 값을 쓴다 */
@@ -73,7 +78,7 @@ export const withGoals = (
   });
 };
 
-export const YearlyTrendChart = ({ data, goals = [] }: Props) => {
+export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
   if (data.length === 0) {
     return (
       <div className='flex h-[300px] items-center justify-center text-sm text-text-subtle'>
@@ -110,6 +115,18 @@ export const YearlyTrendChart = ({ data, goals = [] }: Props) => {
           margin={{ top: 24, right: 8, left: -16 }}
           // 목표 막대를 완독 막대 위에 정확히 포갠다(같은 폭만큼 뒤로 당김)
           barGap={-BAR_SIZE}
+          // 막대만이 아니라 그 해 세로 칸(툴팁 커서 영역) 전체가 눌린다 — 1권짜리 낮은 막대도 폰에서 누르기 쉽게.
+          // 인덱스로 고른다(activeLabel 은 축 값이라 숫자/문자 형이 섞일 수 있다)
+          onClick={
+            onYearClick
+              ? (state) => {
+                  const year =
+                    chartData[Number(state?.activeTooltipIndex)]?.year;
+                  if (year !== undefined) onYearClick(year);
+                }
+              : undefined
+          }
+          style={onYearClick ? { cursor: 'pointer' } : undefined}
         >
           <CartesianGrid
             strokeDasharray='3 5'
@@ -264,6 +281,9 @@ export const YearlyTrendChart = ({ data, goals = [] }: Props) => {
               목표
             </span>
           </p>
+        )}
+        {onYearClick && (
+          <p className='mb-1 text-xs'>막대를 누르면 그 해 기록으로 가요</p>
         )}
         <p>
           <span className='font-medium text-text-strong'>
