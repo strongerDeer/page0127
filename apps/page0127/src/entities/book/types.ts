@@ -115,6 +115,9 @@ export type GlobalBook = {
   category: string | null;
   spine_image: string | null;
   created_at: string;
+  /** page0127. 에디터 노트(어드민만 씀, 300자 이내). 책 상세에 리더 기록과 따로 보인다 */
+  editor_note?: string | null;
+  editor_note_updated_at?: string | null;
 };
 
 /**

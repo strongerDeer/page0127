@@ -38,6 +38,7 @@ import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { getLatestStoryForBook } from '@/entities/story/server';
 
 import { getPublicReaderTotal } from '@/widgets/book/api/getBookReaders';
+import { BookEditorNote } from '@/widgets/book/ui/BookEditorNote';
 import {
   BookInfoActions,
   BookInfoGuestCta,
@@ -504,6 +505,12 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
           {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
               공개 글 목록 캐시 한 벌을 나눠 본다 */}
           <StoryLinkCard bookId={book.id} />
+
+          {/* 운영자가 쓴 짧은 소개 — 리더 기록과 섞이지 않게 라벨을 달고 따로 둔다 */}
+          <BookEditorNote
+            note={book.editor_note}
+            updatedAt={book.editor_note_updated_at}
+          />
 
           {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
           <BookInfoRecordPreview book={book} show={showRecordPreview} />
