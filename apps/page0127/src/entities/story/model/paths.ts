@@ -11,7 +11,7 @@ export const storyShareImagePath = (slug: string, updatedAt: string) => {
   const base = `${storyPath(slug)}/share-image`;
   const query = new URLSearchParams();
   if (!Number.isNaN(version)) query.set('v', String(version));
-  if (slug === LITTLE_PRINCE_TYPING_STORY_SLUG) query.set('layout', '3');
+  if (slug === LITTLE_PRINCE_TYPING_STORY_SLUG) query.set('layout', '4');
   return query.size ? `${base}?${query}` : base;
 };
 

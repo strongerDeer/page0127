@@ -488,10 +488,12 @@ export const StageCrop = ({ children }: { children: React.ReactNode }) => (
 export const StageSlogan = ({
   lines,
   fontSize = SLOGAN_SIZE,
+  top = SLOGAN_TOP,
   highlightLastLine = false,
 }: {
   lines: readonly string[];
   fontSize?: number;
+  top?: number;
   highlightLastLine?: boolean;
 }) => (
   <div
@@ -501,7 +503,7 @@ export const StageSlogan = ({
       alignItems: 'center',
       position: 'absolute',
       left: 0,
-      top: SLOGAN_TOP,
+      top,
       width: '100%',
       fontSize,
       fontWeight: 800,

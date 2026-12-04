@@ -141,27 +141,42 @@ const StatStage = ({ stat }: { stat: StoryLeadStat }) => (
   </div>
 );
 
-const TYPING_PREVIEW_SIZE = 344;
-const TYPING_PREVIEW_OVERHANG = 22;
+const TYPING_SOURCE_SIZE = 420;
+const TYPING_WINDOW_SIZE = 374;
+const TYPING_MATTE = (TYPING_SOURCE_SIZE - TYPING_WINDOW_SIZE) / 2;
+const TYPING_WINDOW_OVERHANG = 18;
 
 const TypingStoryStage = ({ image }: { image: LoadedImage }) => (
   <StageCard cta='필사 이야기 읽기'>
-    <StageSlogan lines={['어린 왕자 온라인 필사']} />
+    <StageSlogan lines={['어린 왕자 온라인 필사']} top={52} />
     <StageCrop>
-      {/* eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다 */}
-      <img
-        src={image.src}
-        alt=''
-        width={TYPING_PREVIEW_SIZE}
-        height={TYPING_PREVIEW_SIZE}
+      <div
         style={{
+          display: 'flex',
           position: 'absolute',
-          left: STAGE_CENTER - TYPING_PREVIEW_SIZE / 2,
-          top: STAGE_HEIGHT - TYPING_PREVIEW_SIZE + TYPING_PREVIEW_OVERHANG,
-          borderRadius: 8,
-          objectFit: 'contain',
+          left: STAGE_CENTER - TYPING_WINDOW_SIZE / 2,
+          top: STAGE_HEIGHT - TYPING_WINDOW_SIZE + TYPING_WINDOW_OVERHANG,
+          width: TYPING_WINDOW_SIZE,
+          height: TYPING_WINDOW_SIZE,
+          borderRadius: 9,
+          overflow: 'hidden',
         }}
-      />
+      >
+        {/* 바깥 종이 여백을 잘라 실제 타자 창만 키운다. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- satori 는 img 만 그린다 */}
+        <img
+          src={image.src}
+          alt=''
+          width={TYPING_SOURCE_SIZE}
+          height={TYPING_SOURCE_SIZE}
+          style={{
+            position: 'absolute',
+            left: -TYPING_MATTE,
+            top: -TYPING_MATTE,
+            objectFit: 'cover',
+          }}
+        />
+      </div>
     </StageCrop>
   </StageCard>
 );
