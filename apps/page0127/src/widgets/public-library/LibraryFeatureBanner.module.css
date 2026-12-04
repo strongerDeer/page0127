@@ -56,7 +56,8 @@
 
 @media (min-width: 1024px) {
   .art {
-    width: 128px;
+    /* 128px 이면 글 칸이 좁아 버튼 두 개가 한 줄에 안 들어갔다(12/4) */
+    width: 104px;
   }
 }
 
@@ -102,26 +103,29 @@
 .actions {
   grid-column: 1 / -1;
   display: flex;
-  /* 폰에서 버튼 두 개(결과 보기·다시 분석 (1/5권))가 한 줄에 안 들어가면 줄을 바꾼다 —
-     안 바꾸면 버튼 폭이 열 전체를 밀어 화면이 옆으로 넘쳤다(2026-12-03) */
-  flex-wrap: wrap;
+  /* 버튼 두 개(결과 보기·다시 분석 (1/5권))는 한 줄로(HJ 12/4 "버튼 한 줄로").
+     예전엔 줄을 바꿨는데 PC 좁은 글 칸에서 두 줄로 쌓여 어색했다. 대신 버튼이 좁아질 수 있게
+     좌우 여백을 줄이고(min-width:0), 정말 좁은 폰(360px 미만)에서만 줄을 바꾼다 —
+     버튼 폭이 열 전체를 밀어 화면이 옆으로 넘쳤던 2026-12-03 사고를 다시 내지 않게 */
+  flex-wrap: nowrap;
   gap: 8px;
   margin-top: 14px;
 }
 
-.actions > * {
-  flex: none;
+.actions > a,
+.actions > button {
+  /* 요소 이름까지 붙여 우선순위를 Button 의 px-4 보다 높인다 */
+  flex: 0 1 auto;
+  min-width: 0;
   height: 2.25rem;
+  padding-inline: 12px;
   font-size: 0.875rem;
+  white-space: nowrap;
 }
 
-@media (min-width: 640px) {
+@media (max-width: 359px) {
   .actions {
-    margin-top: 14px;
-  }
-
-  .actions > * {
-    flex: none;
+    flex-wrap: wrap;
   }
 }
 

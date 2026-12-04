@@ -2,6 +2,8 @@ import { BookCover } from '@repo/ui';
 
 import { toCoverSource } from '@/entities/book';
 
+import { ChapterTitle } from '@/features/taste-test/ui/ChapterTitle';
+
 import type { TasteEvidence } from '@/entities/taste-analysis/types';
 
 type TasteEvidenceListProps = {
@@ -24,12 +26,10 @@ export const TasteEvidenceList = ({ evidence }: TasteEvidenceListProps) => {
   // 서재 상단 카드의 표지만 보이던 compact 모양은 2026-11-24 카드와 함께 없앴다
   return (
     <section aria-labelledby='taste-evidence-title'>
-      <h3
-        id='taste-evidence-title'
-        className='text-sm font-medium text-text-subtle'
-      >
+      {/* 결과 글의 장 제목과 같은 모양 — 설명 바로 아래 "왜"의 근거라 장으로 세운다 */}
+      <ChapterTitle id='taste-evidence-title'>
         이 책들에서 이렇게 읽었어요
-      </h3>
+      </ChapterTitle>
       <ul className='mt-3 space-y-4'>
         {evidence.map((item) => (
           <li key={item.book_id} className='flex gap-4'>

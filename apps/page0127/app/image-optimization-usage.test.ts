@@ -53,6 +53,9 @@ const EXEMPT_FILES: string[] = [
   // 독서 성향 테스트 첫 화면·결과 — 같은 320px 로컬 WebP 성향 그림만 unoptimized 로 그린다
   'app/(taste-test)/taste-test/page.tsx',
   'src/features/taste-test/ui/TasteResultView.tsx',
+  'src/features/taste-test/ui/PairCard.tsx',
+  // AI 취향 분석 결과 — 같은 320px 로컬 WebP 성향 그림만
+  'src/features/taste-analysis/ui/TasteAnalysisResult.tsx',
   'src/features/taste-test/ui/MyTasteTestHistory.tsx',
   // 테스트 문항 그림 — public/images/taste-test 의 256px 로컬 WebP 만
   'src/features/taste-test/ui/TasteTestQuiz.tsx',

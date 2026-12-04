@@ -63,6 +63,7 @@ import {
   toTasteBannerDescription,
 } from './model/featureBanner';
 import { type ReaderCard, toIdentityLabel } from './model/readerCard';
+import { TasteEvidenceStrip } from './TasteEvidenceStrip';
 
 import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
@@ -424,7 +425,8 @@ export const PublicLibraryHeader = ({
               )}
             </div>
 
-            <div className='min-w-0'>
+            {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다(긴 nowrap 줄이 생기면 폰에서 옆으로 넘친다) */}
+            <div className='w-full min-w-0'>
               {/*
               독서 명함 — 주인공은 "어떤 독자인가"(성향), 이름과 숫자는 그 아래 한 줄.
               h1 은 이름 그대로 둔다: 성향은 분석할 때마다 바뀌고, 페이지 제목·검색 노출도 이름이다.
@@ -438,6 +440,21 @@ export const PublicLibraryHeader = ({
                 - @아이디는 닉네임과 다를 때만(같으면 같은 글자가 두 번 보였다).
                 - 숫자 줄: 책 아이콘 + 전체 완독 권수, 사람 아이콘 + 팔로워·팔로잉.
               */}
+              {/* 순서: 누구의 서재 → 어떤 독자(성향) → 키워드 (2026-12-04 HJ A안) */}
+              <h1
+                className={
+                  identity
+                    ? 'mb-1.5 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
+                    : 'heading-1 [overflow-wrap:anywhere]'
+                }
+              >
+                {displayName}님의 서재
+                {profile.nickname && profile.nickname !== username && (
+                  <span className='ml-2 text-sm font-normal text-text-body'>
+                    @{username}
+                  </span>
+                )}
+              </h1>
               {identity ? (
                 isOwnProfile &&
                 identity.source === 'analysis' &&
@@ -485,20 +502,32 @@ export const PublicLibraryHeader = ({
                   </p>
                 )
               ) : null}
-              <h1
-                className={
-                  identity
-                    ? 'mt-0.5 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
-                    : 'heading-1 [overflow-wrap:anywhere]'
-                }
-              >
-                {displayName}님의 서재
-                {profile.nickname && profile.nickname !== username && (
-                  <span className='ml-2 text-sm font-normal text-text-body'>
-                    @{username}
-                  </span>
-                )}
-              </h1>
+              {/* 왜 이 이름인지 — 좋아하는 주제 키워드 한 줄(2026-12-04 HJ). AI 분석 이름일 때만(첫인상엔 주제가 없다) */}
+              {identity?.source === 'analysis' && (
+                <TasteEvidenceStrip
+                  topics={analysisHistory[0]?.liked_topics ?? []}
+                />
+              )}
+              {/* 주인이 공개로 둔 성향 테스트 최근 결과(HJ 12/3, 12/4 키워드 아래로) — 책으로 본 성향(위 큰 이름)과 헷갈리지 않게
+                  작은 칩으로만, 누르면 그 타입 설명(/taste-test/{타입}) */}
+              {publicTasteTest && (
+                <div className='mt-3'>
+                  <IntentPrefetchLink
+                    href={`/taste-test/${publicTasteTest.slug}`}
+                    className='inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-card px-2.5 py-1 text-xs text-text-body hover:border-primary'
+                  >
+                    <ClipboardCheck
+                      aria-hidden
+                      className='size-3.5 text-primary'
+                    />
+                    {/* '테스트 결과' 글자는 뺐다(12/4 HJ) — 아이콘이 대신, 스크린리더엔 남긴다 */}
+                    <span className='sr-only'>성향 테스트 결과: </span>
+                    <span className='font-semibold text-text-strong'>
+                      {publicTasteTest.name}
+                    </span>
+                  </IntentPrefetchLink>
+                </div>
+              )}
               <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (
@@ -525,23 +554,6 @@ export const PublicLibraryHeader = ({
                   }
                   initialStats={followSnapshot?.stats}
                 />
-                {/* 주인이 공개로 둔 성향 테스트 최근 결과(HJ 12/3) — 책으로 본 성향(위 큰 이름)과 헷갈리지 않게
-                    작은 칩으로만, 누르면 그 타입 설명(/taste-test/{타입}) */}
-                {publicTasteTest && (
-                  <IntentPrefetchLink
-                    href={`/taste-test/${publicTasteTest.slug}`}
-                    className='inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-card px-2.5 py-1 text-xs text-text-body hover:border-primary'
-                  >
-                    <ClipboardCheck
-                      aria-hidden
-                      className='size-3.5 text-primary'
-                    />
-                    테스트 결과
-                    <span className='font-semibold text-text-strong'>
-                      {publicTasteTest.name}
-                    </span>
-                  </IntentPrefetchLink>
-                )}
               </div>
 
               <div className='mt-4 flex flex-wrap items-center gap-2'>
