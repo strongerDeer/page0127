@@ -119,6 +119,12 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
               method='post'
               className='mt-6 space-y-2 border-t border-dashed border-line pt-6'
             >
+              {/* 원래 가려던 곳 — 로그인 뒤 그리로 돌아온다(검사는 라우트의 toSafeRedirect) */}
+              {redirect && (
+                <input type='hidden' name='redirect' value={redirect} />
+              )}
+              {/* 맛보기 책장(읽고 싶어요 담기)도 함께 — 없으면 로그인 뒤 담긴 걸 못 알린다 */}
+              {shelf && <input type='hidden' name='shelf' value={shelf} />}
               <Button type='submit' variant='outline' className='h-12 w-full'>
                 테스트 계정으로 로그인 (로컬 전용)
               </Button>

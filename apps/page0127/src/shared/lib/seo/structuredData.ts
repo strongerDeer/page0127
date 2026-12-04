@@ -183,6 +183,10 @@ type BookJsonLdInput = {
   pubDate: string | null;
   image: string | null;
   url: string;
+  /** 공개 기록에서 모은 쪽수(최빈값). 모르면 뺀다 */
+  numberOfPages?: number | null;
+  /** 화면에 보이는 분야("소설/시/희곡 › 한국소설"). 모르면 뺀다 */
+  genre?: string | null;
 };
 
 /**
@@ -201,6 +205,8 @@ export const buildBookJsonLd = ({
   pubDate,
   image,
   url,
+  numberOfPages,
+  genre,
 }: BookJsonLdInput) => ({
   '@context': 'https://schema.org',
   '@type': 'Book',
@@ -210,6 +216,8 @@ export const buildBookJsonLd = ({
   ...(publisher && { publisher: { '@type': 'Organization', name: publisher } }),
   ...(pubDate && { datePublished: pubDate }),
   ...(image && { image }),
+  ...(numberOfPages && { numberOfPages }),
+  ...(genre && { genre }),
   url,
   inLanguage: 'ko-KR',
 });

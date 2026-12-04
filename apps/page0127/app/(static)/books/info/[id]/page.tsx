@@ -16,6 +16,12 @@ import { RATING_MAX, toCoverSource } from '@/entities/book';
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
 import { getPublicBookStats } from '@/entities/book/api/getPublicBookStats';
 import {
+  type BookFactRow,
+  type BookFacts,
+  formatBookCategory,
+  summarizeBookFacts,
+} from '@/entities/book/model/bookFacts';
+import {
   buildBookMetaDescription,
   isBookIndexable,
 } from '@/entities/book/model/bookIndexing';
@@ -216,6 +222,55 @@ const getPublicReviews = cache(
   }
 );
 
+const EMPTY_FACTS: BookFacts = {
+  pageCount: null,
+  lifeBookCount: 0,
+  typicalDays: null,
+};
+
+/**
+ * 쪽수·인생책 수·보통 걸린 기간 — 공개 기록에서 사람 단위로 (HJ 2026-12-04, model/bookFacts.ts).
+ * 쪽수는 공용 책 정보(global_books)엔 없고 리더 기록마다 서점 정보로 채워져 있어 여기서 모은다.
+ * 실패해도 페이지는 그린다 — 이 줄만 빠진다.
+ */
+const getBookFacts = cache(async (isbn: string): Promise<BookFacts> => {
+  const { data, error } = await createAnonClient()
+    .from('books')
+    .select(
+      'user_id, status, page_count, is_life_book, start_date, completed_date'
+    )
+    .eq('isbn', isbn)
+    .eq('is_public', true)
+    .order('updated_at', { ascending: false })
+    .limit(200);
+  if (error) {
+    console.warn(`[books/info] 책 정보(쪽수 등) 조회 실패: ${error.message}`);
+    return EMPTY_FACTS;
+  }
+  return summarizeBookFacts((data ?? []) as BookFactRow[]);
+});
+
+/**
+ * 목차 — 리더 기록에 서점 정보로 들어온 값 하나. 길어서 위 조회와 나눠 한 행만 받는다.
+ */
+const getBookToc = cache(async (isbn: string): Promise<string | null> => {
+  const { data, error } = await createAnonClient()
+    .from('books')
+    .select('toc')
+    .eq('isbn', isbn)
+    .eq('is_public', true)
+    .not('toc', 'is', null)
+    .neq('toc', '')
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.warn(`[books/info] 목차 조회 실패: ${error.message}`);
+    return null;
+  }
+  return data?.toc?.trim() || null;
+});
+
 /**
  * "이 책에 남긴 말" 첫 목록 — 서버(ISR)에서 그려 검색엔진도 읽게 한다(HJ 2026-12-04).
  * 전에는 브라우저가 받아서 크롤러엔 "댓글을 불러오는 중"만 보였다.
@@ -277,12 +332,25 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
   if (!book) notFound();
 
   // 서로 독립 → 병렬
-  const [stats, readerTotal, reviews, commentResult] = await Promise.all([
-    getBookStats(book.isbn),
-    getReaderTotal(book.isbn),
-    getPublicReviews(book.isbn),
-    getBookComments(book.id),
-  ]);
+  const [stats, readerTotal, reviews, commentResult, facts, toc] =
+    await Promise.all([
+      getBookStats(book.isbn),
+      getReaderTotal(book.isbn),
+      getPublicReviews(book.isbn),
+      getBookComments(book.id),
+      getBookFacts(book.isbn),
+      getBookToc(book.isbn),
+    ]);
+  const category = formatBookCategory(book.category);
+  // "분야 · 쪽수" 줄 — 있는 것만 잇는다
+  const bookFactLine = [
+    category,
+    facts.pageCount !== null
+      ? `${facts.pageCount.toLocaleString('ko-KR')}쪽`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   // C안 단계: 공개 한 줄평이 있으면 A "읽은 사람의 한 줄", 아직 없으면 B 미리보기 카드(비로그인만)
   const showRecordPreview = reviews?.length === 0;
 
@@ -294,6 +362,8 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
     publisher: book.publisher,
     pubDate: book.pub_date,
     image: book.cover_image,
+    numberOfPages: facts.pageCount,
+    genre: category,
     url: `${siteUrl}/books/info/${encodeURIComponent(id)}`,
   });
 
@@ -359,6 +429,9 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
               {book.publisher}
               {book.pub_date && ` · ${book.pub_date}`}
             </p>
+            {bookFactLine && (
+              <p className='text-sm text-text-subtle'>{bookFactLine}</p>
+            )}
             {/* 출처 표기는 약관상 의무다 — 지우지 말 것 */}
             <BookSourceCredit
               source={book.source}
@@ -396,6 +469,35 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
                 </b>
                 명이 완독
               </span>
+              {/* page0127. 기록에서만 나오는 숫자 — 0명·표본 부족이면 아예 안 보인다 */}
+              {facts.lifeBookCount > 0 && (
+                <>
+                  <span aria-hidden='true' className='text-text-subtle'>
+                    ·
+                  </span>
+                  <span className='text-text-subtle'>
+                    인생책{' '}
+                    <b className='font-medium text-text-strong'>
+                      {facts.lifeBookCount}
+                    </b>
+                    명
+                  </span>
+                </>
+              )}
+              {facts.typicalDays !== null && (
+                <>
+                  <span aria-hidden='true' className='text-text-subtle'>
+                    ·
+                  </span>
+                  <span className='text-text-subtle'>
+                    보통{' '}
+                    <b className='font-medium text-text-strong'>
+                      {facts.typicalDays}일
+                    </b>{' '}
+                    걸려 완독
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
@@ -427,6 +529,22 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
                 {decodeHtmlEntities(book.description)}
               </p>
             </section>
+          )}
+
+          {/* 목차 — 길어서 접어 둔다. 접혀도 HTML 에 있어 검색엔진이 읽는다 (HJ C안 2026-12-04) */}
+          {toc && (
+            <details className='group border-t border-line pt-6'>
+              <summary className='flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden'>
+                <h2 className='heading-2'>목차</h2>
+                <span className='text-sm font-medium text-text-subtle group-hover:text-text-strong'>
+                  <span className='group-open:hidden'>펼치기</span>
+                  <span className='hidden group-open:inline'>접기</span>
+                </span>
+              </summary>
+              <p className='mt-3 whitespace-pre-line break-keep text-sm leading-[1.8] text-text-body'>
+                {decodeHtmlEntities(toc)}
+              </p>
+            </details>
           )}
 
           <GlobalBookCommentSection

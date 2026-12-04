@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import Image from 'next/image';
+import Link from 'next/link';
 
 import { Button, isPreOptimizedImageSrc } from '@repo/ui';
 import { Star } from 'lucide-react';
@@ -14,7 +15,7 @@ import { toSpineSource } from '@/entities/book/model/spineSource';
 import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 import { useCurrentUserContext } from '@/entities/user';
 
-import { useGuestWish } from './AddToLibraryButton';
+import { toRecordBookPath, useGuestWish } from './AddToLibraryButton';
 
 import type { GlobalBook } from '@/entities/book';
 
@@ -105,7 +106,9 @@ const formatToday = (date: Date) =>
  * 로그인 여부는 브라우저에서 판단한다 — 페이지가 ISR(CDN 캐시)이라 서버에서 쿠키를 읽지 않는다.
  * 확인 중(undefined)엔 그리지 않는다: 로그인 사용자에게 카드가 번쩍 보였다 사라지면 안 된다.
  *
- * 버튼은 상단 "읽고 싶어요"와 같은 흐름(useGuestWish)을 쓴다 — 새 저장 로직 없음.
+ * 버튼 두 개 (HJ B안 2026-12-04) — 견본은 별점·완독일인데 버튼이 '읽고 싶어요' 담기 하나라 어긋났다.
+ * - 읽은 책이에요 → 기록 폼(/books/add). 로그인이 필요하면 미들웨어가 로그인 뒤 같은 폼으로 돌려보낸다
+ * - 아직이에요 → 상단 "읽고 싶어요"와 같은 흐름(useGuestWish) — 새 저장 로직 없음
  */
 export const BookInfoRecordPreview = ({
   book,
@@ -181,11 +184,29 @@ export const BookInfoRecordPreview = ({
         </p>
       </div>
 
-      <Button className='mt-4 w-full' onClick={handleStart}>
-        이 책 꽂고 시작하기
-      </Button>
+      {/* 읽은 사람·아직인 사람 둘 다 길이 있게 — 기록이 이 카드의 주인공이라 앞에 채운 버튼 */}
+      <div className='mt-4 grid grid-cols-2 gap-2'>
+        <Button asChild className='h-auto flex-col gap-0.5 py-2.5'>
+          <Link href={toRecordBookPath(book)}>
+            <span className='text-xs font-normal opacity-80'>
+              읽은 책이에요
+            </span>
+            기록하기
+          </Link>
+        </Button>
+        <Button
+          variant='outline'
+          className='h-auto flex-col gap-0.5 py-2.5'
+          onClick={handleStart}
+        >
+          <span className='text-xs font-normal text-text-subtle'>
+            아직이에요
+          </span>
+          읽고 싶어요
+        </Button>
+      </div>
       <p className='mt-2 text-center text-xs text-text-subtle'>
-        가입하면 이 책이 &lsquo;읽고 싶어요&rsquo;에 담겨 있어요
+        가입하면 바로 이 책 기록·담기로 이어져요
       </p>
     </section>
   );
