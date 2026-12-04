@@ -33,6 +33,7 @@ export type ReviewItem = {
   candidates: ProviderBook[];
   picked: number | null;
   stoppedAction: StoppedImportAction | null;
+  isPublic: boolean;
   /** 사용자가 체크를 끈 줄. ready 인 줄만 의미가 있다 */
   excluded: boolean;
 };
@@ -46,6 +47,7 @@ export const toReviewItems = (
     candidates: results[i]?.candidates ?? [],
     picked: results[i]?.picked ?? null,
     stoppedAction: null,
+    isPublic: row.isPublic,
     excluded: false,
   }));
 
@@ -111,7 +113,7 @@ export const toImportPayload = (
       {
         isbn: book.isbn,
         status,
-        is_public: item.row.isPublic,
+        is_public: item.isPublic,
         start_date: item.row.startDate,
         completed_date: item.row.completedDate,
         completed_year: item.row.completedYear,

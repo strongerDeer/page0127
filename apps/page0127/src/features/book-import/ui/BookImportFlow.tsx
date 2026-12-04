@@ -238,6 +238,7 @@ export const BookImportFlow = () => {
             되고, 저자·ISBN·시작일·읽은 날짜·별점·한줄평·상태 열이 있으면 같이
             옮겨요. 첫 줄에 열 이름(제목, 저자…)을 적어 주면 순서는 상관없어요.
           </p>
+          <p>공개 범위가 없는 책은 비공개가 기본이에요.</p>
         </div>
 
         <div className='space-y-2'>
@@ -360,6 +361,7 @@ export const BookImportFlow = () => {
             onStoppedAction={(stoppedAction) =>
               updateItem(index, { stoppedAction })
             }
+            onVisibilityChange={(isPublic) => updateItem(index, { isPublic })}
           />
         ))}
       </ul>
@@ -391,6 +393,7 @@ type ReviewRowProps = {
   onToggle: (checked: boolean) => void;
   onPick: (value: string) => void;
   onStoppedAction: (action: StoppedImportAction) => void;
+  onVisibilityChange: (isPublic: boolean) => void;
 };
 
 /**
@@ -404,10 +407,12 @@ const ReviewRow = ({
   onToggle,
   onPick,
   onStoppedAction,
+  onVisibilityChange,
 }: ReviewRowProps) => {
   const checkId = useId();
   const pickId = useId();
   const stoppedActionId = useId();
+  const visibilityId = useId();
   const book = pickedBook(item);
   const ready = state === 'ready';
   const showStoppedAction =
@@ -519,6 +524,31 @@ const ReviewRow = ({
               ))}
             </SelectContent>
           </Select>
+        )}
+        {(ready || state === 'resolveStopped') && (
+          <div className='flex items-center gap-2'>
+            <Label htmlFor={visibilityId} className='text-xs'>
+              공개 범위
+            </Label>
+            <Select
+              value={item.isPublic ? 'public' : 'private'}
+              onValueChange={(value) => onVisibilityChange(value === 'public')}
+              disabled={disabled || item.excluded}
+            >
+              <SelectTrigger
+                id={visibilityId}
+                size='sm'
+                className='w-28'
+                aria-label={`${book?.title ?? typed} 공개 범위`}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='private'>비공개</SelectItem>
+                <SelectItem value='public'>공개</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         )}
       </div>
     </li>
