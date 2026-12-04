@@ -1,5 +1,6 @@
 import { balanceLines } from './balanceLines';
 import { balancedWrap } from './balanceLines';
+import { fitCover, type FittedCoverSource } from './coverFit';
 import { STAGE_BACKGROUND, STAGE_TEXT_SOFT } from './StageCard';
 import {
   PANEL_RADIUS,
@@ -40,7 +41,7 @@ const KEYWORD_MAX_WIDTH = 12;
 
 /**
  * 근거 책 한 줄 — 표지 옆에 제목·"이 책에서 본 결".
- * 표지는 **높이만** 정하고 너비는 원본 비율 그대로(satori 가 이미지 크기로 계산) — 판형마다 달라도
+ * 표지는 높이를 맞추고 너비는 원본 비율 그대로(route 가 미리 받아 읽은 비율, coverFit) — 판형마다 달라도
  * 잘리지 않는다(BookCover 의 "높이는 같게, 너비는 원본 비율" 규칙과 같다, HJ 12/4 "표지 안 잘리게").
  * 가로로 아주 넓은 판형만 COVER_MAX_WIDTH 에서 멈춘다(그때는 높이가 줄어든다 — 잘리진 않는다).
  */
@@ -92,7 +93,8 @@ const EvidenceLabel = () => (
 
 export type TasteStoryEvidence = {
   title: string;
-  cover: string | null;
+  /** 미리 받아 크기를 읽은 표지(loadCover) — 못 받았으면 null */
+  cover: FittedCoverSource | null;
   /** 이 책에서 본 결 — AI 한 줄(최대 60자). 비면 제목만 */
   reason: string;
 };
@@ -370,17 +372,18 @@ export const TasteStoryCard = ({
                     }}
                   >
                     {item.cover ? (
-                      // 높이만 준다 → satori 가 원본 비율로 너비를 정한다(잘리지 않음).
+                      // 너비·높이를 둘 다 준다 — 높이만 주면 죽은 주소에서 satori 가 통째로 실패한다(coverFit.ts)
                       // satori 는 next/image 를 렌더하지 못한다 — 이 파일은 브라우저로 나가지 않는다
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        src={item.cover}
+                        src={item.cover.src}
                         alt=''
-                        height={COVER_HEIGHT}
+                        {...fitCover(
+                          item.cover.ratio,
+                          COVER_HEIGHT,
+                          COVER_MAX_WIDTH
+                        )}
                         style={{
-                          height: COVER_HEIGHT,
-                          maxWidth: COVER_MAX_WIDTH,
-                          objectFit: 'contain',
                           borderRadius: 6,
                           boxShadow: '0 8px 20px rgba(4, 30, 80, 0.18)',
                         }}
