@@ -1,15 +1,24 @@
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
-import { CompatibilityStoryCard } from '@/shared/lib/og/CompatibilityStoryCard';
+import {
+  type CompatibilityStoryBook,
+  CompatibilityStoryCard,
+} from '@/shared/lib/og/CompatibilityStoryCard';
+import { loadCover } from '@/shared/lib/og/coverFit';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
+import { replaceUserLabels } from '@/entities/compatibility/lib/replaceUserLabels';
 import { getCompatibilityTypeByScore } from '@/entities/compatibility/model/compatibilityTypes';
+import { pickShareableRecommendations } from '@/entities/compatibility/model/storyRecommendations';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { PROFILE_PUBLIC_COLUMNS } from '@/entities/profile/api/profileColumns';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
-import type { CompatibilityAnalysis } from '@/entities/compatibility/types';
+import type {
+  CompatibilityAnalysis,
+  MutualRecommendation,
+} from '@/entities/compatibility/types';
 
 // 독서 케미 스토리 이미지 (1080×1920) — 케미 결과 화면의 공유 버튼이 받아 간다.
 //
@@ -48,7 +57,7 @@ export const GET = async (_request: Request, { params }: Context) => {
     const [{ data: analysis }, { data: me }] = await Promise.all([
       supabase
         .from('compatibility_analyses')
-        .select('compatibility_score, similarity_analysis')
+        .select('id, compatibility_score, similarity_analysis')
         .eq('user_id_1', userId1)
         .eq('user_id_2', userId2)
         .order('created_at', { ascending: false })
@@ -56,7 +65,7 @@ export const GET = async (_request: Request, { params }: Context) => {
         .maybeSingle<
           Pick<
             CompatibilityAnalysis,
-            'compatibility_score' | 'similarity_analysis'
+            'id' | 'compatibility_score' | 'similarity_analysis'
           >
         >(),
       supabase
@@ -70,15 +79,72 @@ export const GET = async (_request: Request, { params }: Context) => {
 
     // 타입 이름·설명은 점수 구간에서 다시 고른다 — 화면(CompatibilityView)과 같은 출처
     const band = getCompatibilityTypeByScore(analysis.compatibility_score);
+    const myName = toDisplayName(me);
+    const targetName = toDisplayName(target);
+
+    // AI 문장 속 익명 라벨(user1/user2) → 이름. 이미지는 남에게 보이니 "나" 대신 둘 다 이름으로
+    const isMeFirst = user.id === userId1;
+    const label = (text: string) =>
+      replaceUserLabels(text, {
+        first: `${isMeFirst ? myName : targetName}님`,
+        second: `${isMeFirst ? targetName : myName}님`,
+      });
+
+    // 서로에게 건네는 책 — 방향마다 한 권. 지금도 공개인 책만(내 비공개 책도 분석엔 쓰이므로 여기서 거른다)
+    const { data: recommendations } = await supabase
+      .from('mutual_recommendations')
+      .select('from_user_id, to_user_id, isbn, title, cover_image, reason')
+      .eq('compatibility_analysis_id', analysis.id)
+      .order('display_order');
+    const recs = (recommendations ?? []) as Pick<
+      MutualRecommendation,
+      | 'from_user_id'
+      | 'to_user_id'
+      | 'isbn'
+      | 'title'
+      | 'cover_image'
+      | 'reason'
+    >[];
+    const { data: publicBooks } =
+      recs.length > 0
+        ? await supabase
+            .from('books')
+            .select('user_id, isbn, title')
+            .in('user_id', [user.id, target.id])
+            .eq('is_public', true)
+            .in(
+              'title',
+              recs.map((rec) => rec.title)
+            )
+        : { data: [] };
+    const picked = pickShareableRecommendations(recs, publicBooks ?? [], [
+      // 받는 사람이 나인 책 먼저 — "상대 → 나", 그다음 "나 → 상대"
+      { from: target.id, to: user.id },
+      { from: user.id, to: target.id },
+    ]);
+    const covers = await Promise.all(
+      picked.map((rec) => loadCover(rec.cover_image))
+    );
+    const nameOf = (id: string) => (id === user.id ? myName : targetName);
+    const books: CompatibilityStoryBook[] = picked.map((rec, i) => ({
+      fromName: nameOf(rec.from_user_id),
+      // 부제(' - ' 뒤)는 뗀다 — 다른 스토리 이미지와 같은 규칙
+      title: rec.title.split(' - ')[0],
+      cover: covers[i],
+      reason: label(rec.reason),
+    }));
 
     return renderOg(
       <CompatibilityStoryCard
-        me={{ name: toDisplayName(me), photoUrl: me.photo_url }}
-        target={{ name: toDisplayName(target), photoUrl: target.photo_url }}
+        me={{ name: myName, photoUrl: me.photo_url }}
+        target={{ name: targetName, photoUrl: target.photo_url }}
         score={analysis.compatibility_score}
         typeName={band.name}
         tagline={band.tagline}
-        interests={analysis.similarity_analysis?.common_interests ?? []}
+        interests={(analysis.similarity_analysis?.common_interests ?? []).map(
+          label
+        )}
+        books={books}
       />,
       STORY_SIZE,
       PRIVATE_IMAGE_CACHE_CONTROL

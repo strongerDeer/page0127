@@ -28,8 +28,8 @@ import {
   Check,
   Gift,
   Heart,
-  Inbox,
   Loader2,
+  MessageCircle,
   Sprout,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -329,23 +329,19 @@ const CompatibilityResult = ({
 
   return (
     <div className='space-y-6'>
-      {/* 1. 궁합 점수 */}
+      {/* 1. 점수 카드 — 짧게(점수·타입·한 줄·공유). 긴 설명은 아래 "케미 이야기"로 뗐다(12/4 HJ B안) */}
       <Card>
-        <CardContent className='py-10 text-center'>
-          <p className='text-6xl font-bold text-primary'>
-            {analysis.compatibility_score}
-            <span className='text-2xl text-text-subtle'>/100</span>
+        <CardContent className='py-8 text-center'>
+          <p className='text-sm font-bold text-primary'>
+            AI 독서 케미 · {analysis.compatibility_score}점
           </p>
-          <p className='mt-4 text-2xl font-bold text-text-strong'>
+          <p className='mt-1 text-2xl font-bold text-text-strong'>
             {analysis.compatibility_type}
           </p>
           <p className='mt-2 text-text-subtle'>{typeBand.tagline}</p>
-          <p className='mx-auto mt-6 max-w-xl whitespace-pre-wrap text-left leading-relaxed text-text-body'>
-            {label(analysis.compatibility_description)}
-          </p>
           {/* 이미지는 나와 상대 둘의 케미(로그인한 나만 그릴 수 있다).
               링크는 상대 서재의 케미 화면 — 받은 사람이 열면 "그 사람과 나의 케미"를 볼 수 있다 */}
-          <div className='mt-8 flex justify-center'>
+          <div className='mt-6 flex justify-center'>
             <ShareSheetButton
               location='chemistry'
               path={`/${username}/compatibility`}
@@ -367,7 +363,36 @@ const CompatibilityResult = ({
         </CardContent>
       </Card>
 
-      {/* 2. 두 사람의 독서 패턴 */}
+      {/* 2. 서로에게 건네는 책 — 각자의 책장에서 한 권씩(12/4 HJ). 둘에게만 있는 결과라 점수 바로 아래 */}
+      <RecommendationList
+        title='서로에게 건네는 책'
+        description='각자의 책장에서 상대에게 한 권씩 골랐어요.'
+        items={[
+          {
+            from: `${targetName}님의 책장에서`,
+            rec: recommendationsForMe[0],
+          },
+          { from: '내 책장에서', rec: recommendationsForTarget[0] },
+        ]}
+        label={label}
+      />
+
+      {/* 3. 케미 이야기 — AI 가 쓴 긴 설명(300~500자). 점수 카드에서 떼어 왼쪽 정렬로 읽히게 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className='flex items-center gap-2 text-base'>
+            <MessageCircle className='h-4.5 w-4.5 text-text-subtle' />
+            케미 이야기
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className='whitespace-pre-wrap leading-relaxed text-text-body'>
+            {label(analysis.compatibility_description)}
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* 4. 두 사람의 독서 패턴 */}
       <Card>
         <CardHeader>
           <CardTitle className='flex items-center gap-2 text-base'>
@@ -436,23 +461,7 @@ const CompatibilityResult = ({
         </CardContent>
       </Card>
 
-      {/* 3. 상호 추천 도서 */}
-      <RecommendationList
-        icon={<Inbox className='h-4.5 w-4.5 text-text-subtle' />}
-        title={`${targetName}님의 책장에서 골라온 책`}
-        description='상대방이 읽은 책 중, 지금 이어 읽기 좋은 책들이에요.'
-        recommendations={recommendationsForMe}
-        label={label}
-      />
-      <RecommendationList
-        icon={<Gift className='h-4.5 w-4.5 text-text-subtle' />}
-        title={`내 책장에서 ${targetName}님에게 건네는 책`}
-        description='내가 읽은 책 중, 상대방이 좋아할 만한 책들이에요.'
-        recommendations={recommendationsForTarget}
-        label={label}
-      />
-
-      {/* 4. 재분석 */}
+      {/* 5. 재분석 */}
       <div className='flex items-center justify-between rounded-xl bg-sunken p-4'>
         <p className='text-sm text-muted-foreground'>
           분석일: {new Date(analysis.created_at).toLocaleDateString('ko-KR')} —{' '}
@@ -473,38 +482,40 @@ const CompatibilityResult = ({
   );
 };
 
-// ─── 추천 도서 목록 ───
+// ─── 서로에게 건네는 책 ───
 
 type RecommendationListProps = {
-  icon: React.ReactNode;
   title: string;
   description: string;
-  recommendations: MutualRecommendation[];
+  /** 방향마다 한 권 — 추천이 없는 방향(rec 없음)은 건너뛴다 */
+  items: { from: string; rec: MutualRecommendation | undefined }[];
   /** 추천 이유에도 user1/user2 라벨이 섞여 있어 같은 치환을 거친다 */
   label: (text: string) => string;
 };
 
 const RecommendationList = ({
-  icon,
   title,
   description,
-  recommendations,
+  items,
   label,
 }: RecommendationListProps) => {
-  if (recommendations.length === 0) return null;
+  const shown = items.filter(
+    (item): item is { from: string; rec: MutualRecommendation } => !!item.rec
+  );
+  if (shown.length === 0) return null;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className='flex items-center gap-2 text-base'>
-          {icon}
+          <Gift className='h-4.5 w-4.5 text-text-subtle' />
           {title}
         </CardTitle>
         <p className='text-sm text-text-subtle'>{description}</p>
       </CardHeader>
       <CardContent>
         <div className='space-y-4'>
-          {recommendations.map((rec) => (
+          {shown.map(({ from, rec }) => (
             <div
               key={rec.id}
               className='flex gap-4 border-t border-line-soft pt-4 first:border-0 first:pt-0'
@@ -521,7 +532,10 @@ const RecommendationList = ({
                 />
               )}
               <div className='flex-1'>
-                <h4 className='font-medium text-text-strong'>{rec.title}</h4>
+                <p className='text-xs font-medium text-primary'>{from}</p>
+                <h4 className='mt-0.5 font-medium text-text-strong'>
+                  {rec.title}
+                </h4>
                 {rec.author && (
                   <p className='text-sm text-text-subtle'>{rec.author}</p>
                 )}
