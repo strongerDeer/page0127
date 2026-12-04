@@ -46,7 +46,6 @@ const StoryCardImage = ({ story }: { story: StorySummary }) => {
  *
  * 2026-12-04 HJ ①안: 테두리 한 줄짜리 링크라 "여기에만 있는 정보"로 안 읽혔다.
  * → 별점 줄 바로 아래로 올리고, 그림(대표 이미지·관계도) + 들어 있는 것(칩) + 버튼으로 키운다.
- *   "끝까지 읽은 책만 직접 정리"라고 밝혀서 편수가 적은 게 오히려 기준으로 읽히게 한다.
  *
  * 공개 글 목록은 한 벌만 캐시해서(getPublishedStories) 책 정보 페이지마다 DB 를 부르지 않는다.
  * 어드민에서 글을 공개하면 책 정보 페이지 캐시도 함께 버린다(revalidateStoryPages).
@@ -63,9 +62,6 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
   const story = stories.find((item) => item.bookId === bookId);
   if (!story) return null;
 
-  // 책을 연결한 공개 글 수 — "지금 N권" (책 없는 글은 세지 않는다)
-  const bookCount = new Set(stories.map((item) => item.bookId).filter(Boolean))
-    .size;
   const chips = storyChips(story);
 
   return (
@@ -93,16 +89,14 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
             ))}
           </ul>
         )}
-        <span className='mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground'>
+        {/* 읽으러 가는 자리 — 큰 파란 버튼은 아래 미리보기 카드 버튼과 겹쳐 무거웠다(HJ B안 2026-12-04).
+            구분선 아래 한 줄 + 원형 화살표. 카드 전체가 링크라 <span> 이다 */}
+        <span className='mt-4 flex items-center justify-between border-t border-line pt-3 text-sm font-semibold text-text-strong'>
           책 이야기 읽기
-          <ArrowRight
-            aria-hidden='true'
-            className='size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none'
-          />
+          <span className='flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none'>
+            <ArrowRight aria-hidden='true' className='size-4' />
+          </span>
         </span>
-        <p className='mt-2 text-center text-xs break-keep text-text-subtle'>
-          page0127.이 끝까지 읽은 책만 직접 정리해요 · 지금 {bookCount}권
-        </p>
       </div>
     </Link>
   );
