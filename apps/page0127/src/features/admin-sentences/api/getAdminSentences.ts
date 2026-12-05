@@ -1,6 +1,8 @@
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 
+import type { SentenceGroup } from '../model/sentenceForm';
+
 export type AdminSentence = {
   id: string;
   text: string;
@@ -11,6 +13,8 @@ export type AdminSentence = {
   isbn: string | null;
   cover_image: string | null;
   rights_note: string | null;
+  /** 특별한 묶음(newyear) — 평소 묶음이면 null */
+  theme: SentenceGroup | null;
   is_active: boolean;
   created_at: string;
   /** 지금까지 뽑힌 횟수 — 1 이상이면 지울 수 없고 비활성만 된다 */
@@ -23,7 +27,7 @@ export async function getAdminSentences(): Promise<AdminSentence[] | null> {
   const { data, error } = await createAdminClient()
     .from('daily_sentences')
     .select(
-      'id, text, book_title, author, translator, page, isbn, cover_image, rights_note, is_active, created_at, sentence_draws(count)'
+      'id, text, book_title, author, translator, page, isbn, cover_image, rights_note, theme, is_active, created_at, sentence_draws(count)'
     )
     .order('created_at', { ascending: false });
 

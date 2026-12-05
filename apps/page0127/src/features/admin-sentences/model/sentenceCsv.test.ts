@@ -27,9 +27,28 @@ describe('parseSentenceCsv', () => {
           isbn: '9791190000000',
           cover_image: null,
           rights_note: '출판사 공개 문구',
+          theme: null,
         },
       ],
     });
+  });
+
+  it('theme 열로 새해 묶음을 받는다 — 따옴표 안 줄바꿈(시)도 그대로', () => {
+    const csv = [
+      '﻿text,book_title,author,translator,page,isbn,rights_note,theme',
+      '"첫째 줄\n둘째 줄",시집,시인,,,,공개 문구,newyear',
+      '평소 문장,책,,,,,,',
+    ].join('\r\n');
+    const result = parseSentenceCsv(csv);
+    expect(result.ok && result.rows).toMatchObject([
+      { text: '첫째 줄\n둘째 줄', theme: 'newyear' },
+      { text: '평소 문장', theme: null },
+    ]);
+  });
+
+  it('theme 열에 모르는 값이 있으면 그 줄을 뺀다', () => {
+    const result = parseSentenceCsv('text,book_title,theme\n문장,책,summer');
+    expect(result.ok && result.errors).toHaveLength(1);
   });
 
   it('한국어 머리글과 탭(시트 붙여넣기)도 받는다', () => {
