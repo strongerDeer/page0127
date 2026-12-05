@@ -70,9 +70,7 @@ const OfficialTastePage = async ({ params }: PageProps) => {
   // "나도 분석받기" 가는 곳 — 로그인했으면 내 서재(분석 버튼이 있는 곳), 아니면 로그인(가입) 화면으로 바로(HJ 12/5: 홈 인생책 고르기를 거치지 않게)
   const user = await getCurrentUser();
   const me = user ? await getProfile(user.id) : null;
-  const ctaHref = me?.username
-    ? `/${me.username}`
-    : '/login';
+  const ctaHref = me?.username ? `/${me.username}` : '/login';
 
   return (
     <TasteAnalysisResult
