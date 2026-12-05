@@ -80,6 +80,19 @@ describe('parseImportText', () => {
     ]);
   });
 
+  it('북적북적의 평점(반 별점)과 기대평을 읽는다', () => {
+    const text = [
+      '\uFEFF"인덱스","제목","저자","독서상태","평점","한줄평","기대평"',
+      '"1","책 A","누구 저","읽은 책","4.5","",""',
+      '"2","책 B","누구 저/누구 역","읽고 싶은 책","0.0","","기대기대"',
+    ].join('\n');
+
+    expect(parseImportText(text).rows).toMatchObject([
+      { status: 'completed', rating: 5, personalMemo: null },
+      { status: 'want_to_read', rating: null, personalMemo: '기대기대' },
+    ]);
+  });
+
   it('CSV 따옴표 안의 쉼표·줄바꿈은 칸의 일부다', () => {
     const text = '제목,저자\n"총, 균, 쇠",재레드 다이아몬드\n"여러\n줄",누구';
     const { rows } = parseImportText(text);
