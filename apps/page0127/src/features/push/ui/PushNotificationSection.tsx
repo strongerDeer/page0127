@@ -26,7 +26,7 @@ const UNAVAILABLE_COPY: Record<Exclude<PushSupport, 'available'>, string> = {
  * 설정 화면의 "푸시 알림" 섹션 — 이 기기에서 잠금화면 알림을 받을지 정한다.
  *
  * 기기 단위다. 폰에서 켜도 노트북에서는 따로 켜야 한다(브라우저마다 구독이 따로 생긴다).
- * 보내는 내용은 종 아이콘 알림과 같다 — 팔로우·좋아요·댓글·읽는 중 알림·주간 회상.
+ * 보내는 내용은 종 아이콘 알림과 같다 — 팔로우·좋아요·댓글·읽는 중 알림·N년 전 오늘·책 이야기·공지(하루 1개, daily-notices).
  */
 export const PushNotificationSection = () => {
   const { support, isSubscribed, isPending, enable, disable } =
@@ -63,7 +63,8 @@ export const PushNotificationSection = () => {
             <label htmlFor='push-notification-switch'>푸시 알림</label>
           </h2>
           <p className='mt-1 text-sm text-text-subtle'>
-            앱을 닫아 두어도 새 알림과 주간 회상을 이 기기로 받아요.
+            앱을 닫아 두어도 N년 전 오늘·책 이야기 같은 새 알림을 이 기기로
+            받아요.
           </p>
         </div>
         {support === 'available' && (

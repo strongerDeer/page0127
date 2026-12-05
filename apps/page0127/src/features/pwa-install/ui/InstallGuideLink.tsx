@@ -105,7 +105,7 @@ const InstallGuideBody = ({ onDone }: { onDone: () => void }) => {
       return (
         <Guide
           title='이미 홈 화면에서 열었어요'
-          description='설정 → 푸시 알림을 켜면 새 알림과 주간 회상을 이 기기로 받아요.'
+          description='설정 → 푸시 알림을 켜면 N년 전 오늘·책 이야기 같은 새 알림을 이 기기로 받아요.'
         />
       );
 
