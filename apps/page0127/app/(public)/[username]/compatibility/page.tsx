@@ -6,6 +6,7 @@ import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
+import { hasShelfChanged } from '@/entities/compatibility/model/shelfChange';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getPublicProfileByUsername } from '@/entities/profile/api/getPublicProfileByUsername';
 import { toDisplayName } from '@/entities/profile/model/displayName';
@@ -96,13 +97,31 @@ const CompatibilityPage = async ({ params }: PageProps) => {
 
   // 5. 상호 추천 도서 조회 (분석이 있을 때만)
   let recommendations: MutualRecommendation[] = [];
+  // 마지막 분석 뒤 두 책장이 달라졌는지 — 그대로면 '다시 분석하기'를 숨긴다(12/5 HJ)
+  let shelfChanged = true;
   if (analysis) {
-    const { data } = await supabase
-      .from('mutual_recommendations')
-      .select('*')
-      .eq('compatibility_analysis_id', analysis.id)
-      .order('display_order');
+    const [{ data }, { data: shelfBooks }] = await Promise.all([
+      supabase
+        .from('mutual_recommendations')
+        .select('*')
+        .eq('compatibility_analysis_id', analysis.id)
+        .order('display_order'),
+      // 분석 API 와 같은 조건(완독 + 별점). 상대의 비공개 책은 RLS 가 걸러 준다
+      supabase
+        .from('books')
+        .select('user_id, created_at, updated_at')
+        .in('user_id', [userId1, userId2])
+        .eq('status', 'completed')
+        .not('rating', 'is', null),
+    ]);
     recommendations = data ?? [];
+    if (shelfBooks) {
+      shelfChanged = hasShelfChanged({
+        analysis,
+        books1: shelfBooks.filter((book) => book.user_id === userId1),
+        books2: shelfBooks.filter((book) => book.user_id === userId2),
+      });
+    }
   }
 
   return (
@@ -121,6 +140,7 @@ const CompatibilityPage = async ({ params }: PageProps) => {
       targetBooksCount={targetBooksCount ?? 0}
       isCurrentUserFirst={isCurrentUserFirst}
       compatibilityRemaining={compatibilityRemaining}
+      shelfChanged={shelfChanged}
     />
   );
 };

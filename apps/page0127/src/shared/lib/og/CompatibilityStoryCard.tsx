@@ -1,5 +1,6 @@
 import { balancedWrap } from './balanceLines';
 import { fitCover, type FittedCoverSource } from './coverFit';
+import { pickTopics } from './pickTopics';
 import { STAGE_BACKGROUND } from './StageCard';
 import { STORY_GUTTER, STORY_HEADER_TOP, StoryFooter } from './StoryCard';
 import { OG_COLORS, truncate } from './theme';
@@ -70,9 +71,6 @@ const TITLE_SIZE = 32;
 const REASON_SIZE = 25;
 /** 각자의 책장에서 한 권씩(HJ 12/4) */
 export const BOOKS_MAX = 2;
-
-const TOPIC_LIMIT = 3;
-const TOPIC_MAX_WIDTH = 8;
 
 export type CompatibilityPerson = {
   name: string;
@@ -177,7 +175,7 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
     1
   );
   const reasonLines = book.reason
-    ? balancedWrap(book.reason, ((CARD_WIDTH - 64) / REASON_SIZE) * 1.04, 2)
+    ? balancedWrap(book.reason, ((CARD_WIDTH - 64) / REASON_SIZE) * 1.04, 3)
     : [];
 
   return (
@@ -200,7 +198,7 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
           borderRadius: 30,
           background: '#ffffff',
           color: OG_COLORS.accentDeep,
-          fontSize: 26,
+          fontSize: 24,
           fontWeight: 700,
         }}
       >
@@ -215,7 +213,7 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
             background: OG_COLORS.mint,
           }}
         />
-        {`${truncate(book.fromName, 6)}의 책장에서`}
+        {`${truncate(book.fromName, 9)}의 책장에서`}
       </div>
       <div
         style={{
@@ -304,9 +302,7 @@ export const CompatibilityStoryCard = ({
     2
   );
   const gifts = books.slice(0, BOOKS_MAX);
-  const topics = interests
-    .slice(0, TOPIC_LIMIT)
-    .map((topic) => `#${truncate(topic, TOPIC_MAX_WIDTH)}`);
+  const topics = pickTopics(interests);
 
   return (
     <div

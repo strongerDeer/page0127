@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -76,6 +76,8 @@ type CompatibilityViewProps = {
   isCurrentUserFirst: boolean;
   /** 이번 달 궁합분석 남은 횟수 (0~3) */
   compatibilityRemaining: number;
+  /** 마지막 분석 뒤 두 책장이 달라졌는지 — false 면 다시 분석하기를 숨긴다 */
+  shelfChanged: boolean;
 };
 
 /**
@@ -97,6 +99,7 @@ export const CompatibilityView = ({
   targetBooksCount,
   isCurrentUserFirst,
   compatibilityRemaining,
+  shelfChanged,
 }: CompatibilityViewProps) => {
   const router = useRouter();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -108,7 +111,18 @@ export const CompatibilityView = ({
     myBooksCount >= MIN_BOOKS && targetBooksCount >= MIN_BOOKS;
   const canAnalyze = hasEnoughBooks && compatibilityRemaining > 0;
 
+  // 긴 결과 화면이 짧은 로딩 카드로 바뀌면 브라우저가 스크롤을 맨 아래로 밀고,
+  // 결과가 다시 길어져도 그 자리에 남는다(12/5 HJ) — 시작할 때와 새 결과가 올 때 맨 위로 보낸다
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+  const lastAnalysisId = useRef(analysis?.id);
+  useEffect(() => {
+    if (analysis?.id === lastAnalysisId.current) return;
+    lastAnalysisId.current = analysis?.id;
+    scrollToTop();
+  }, [analysis?.id]);
+
   const runAnalysis = async (force: boolean) => {
+    scrollToTop();
     setIsAnalyzing(true);
     setProgress(0);
     try {
@@ -152,6 +166,7 @@ export const CompatibilityView = ({
           recommendationsForTarget={recommendationsForTarget}
           isCurrentUserFirst={isCurrentUserFirst}
           compatibilityRemaining={compatibilityRemaining}
+          shelfChanged={shelfChanged}
           onReanalyze={() => setIsDialogOpen(true)}
         />
       ) : (
@@ -295,6 +310,7 @@ type CompatibilityResultProps = {
   recommendationsForTarget: MutualRecommendation[];
   isCurrentUserFirst: boolean;
   compatibilityRemaining: number;
+  shelfChanged: boolean;
   onReanalyze: () => void;
 };
 
@@ -306,6 +322,7 @@ const CompatibilityResult = ({
   recommendationsForTarget,
   isCurrentUserFirst,
   compatibilityRemaining,
+  shelfChanged,
   onReanalyze,
 }: CompatibilityResultProps) => {
   const { similarity_analysis: similarity } = analysis;
@@ -461,22 +478,27 @@ const CompatibilityResult = ({
         </CardContent>
       </Card>
 
-      {/* 5. 재분석 */}
-      <div className='flex items-center justify-between rounded-xl bg-sunken p-4'>
+      {/* 5. 재분석 — 책장이 그대로면 버튼 없이 안내만(12/5 HJ: 같은 결과에 횟수·비용을 쓰지 않게) */}
+      <div className='flex items-center justify-between gap-3 rounded-xl bg-sunken p-4'>
         <p className='text-sm text-muted-foreground'>
           분석일: {new Date(analysis.created_at).toLocaleDateString('ko-KR')} —{' '}
-          {compatibilityRemaining > 0
-            ? '책장이 더 쌓였다면 다시 분석해보세요.'
-            : USAGE_LIMIT_EXCEEDED_MESSAGE}
+          {!shelfChanged
+            ? '마지막 분석 뒤 두 책장이 그대로예요. 책이 더 쌓이면 다시 분석할 수 있어요.'
+            : compatibilityRemaining > 0
+              ? '책장이 더 쌓였다면 다시 분석해보세요.'
+              : USAGE_LIMIT_EXCEEDED_MESSAGE}
         </p>
-        <Button
-          variant='outline'
-          size='sm'
-          disabled={compatibilityRemaining <= 0}
-          onClick={onReanalyze}
-        >
-          다시 분석하기
-        </Button>
+        {shelfChanged && (
+          <Button
+            variant='outline'
+            size='sm'
+            className='shrink-0'
+            disabled={compatibilityRemaining <= 0}
+            onClick={onReanalyze}
+          >
+            다시 분석하기
+          </Button>
+        )}
       </div>
     </div>
   );
