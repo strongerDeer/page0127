@@ -14,7 +14,7 @@ import {
   weekBars,
 } from '@/entities/book-calendar';
 
-import { EntryRow, WEEKDAYS } from './BookEventRows';
+import { EntryRow, KIND_ICON, WEEKDAYS } from './BookEventRows';
 
 /**
  * 막대 색 — 행사·예매는 주황, 전시는 파랑, 기념일은 남색(목록 꼬리표와 같은 계열).
@@ -172,8 +172,15 @@ export const BookCalendarGrid = ({
                           !b.continuesRight && 'mr-1 rounded-r'
                         )}
                       >
-                        <span className='hidden truncate px-1.5 text-[11px] font-medium leading-5 md:block'>
-                          {markLabel(b.entry)}
+                        <span className='hidden items-center gap-1 px-1.5 text-[11px] font-medium leading-5 md:flex'>
+                          {/* 종류 아이콘 — 막대가 주마다 끊겨도 어떤 종류인지 보이게(12/5 HJ) */}
+                          {(() => {
+                            const Icon = KIND_ICON[markKind(b.entry)];
+                            return (
+                              <Icon aria-hidden className='size-3 shrink-0' />
+                            );
+                          })()}
+                          <span className='truncate'>{markLabel(b.entry)}</span>
                         </span>
                       </span>
                     ))}
