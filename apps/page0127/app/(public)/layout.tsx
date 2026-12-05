@@ -1,6 +1,8 @@
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 
+import { SentenceOriginTracker } from '@/features/daily-sentence/ui/SentenceOriginTracker';
+
 import { AppShellLayout, getShellUser } from '@/widgets/AppShell';
 import { getNewsStamps } from '@/widgets/news-notice/server';
 
@@ -35,6 +37,8 @@ const PublicLayout = async ({
     <AppShellLayout user={shellUser} news={news}>
       {children}
       {modal}
+      {/* 오늘의 문장 모달을 닫으면 돌아갈 페이지를 적어 둔다 */}
+      <SentenceOriginTracker />
     </AppShellLayout>
   );
 };
