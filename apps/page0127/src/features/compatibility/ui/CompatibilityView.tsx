@@ -730,7 +730,7 @@ const ShareActions = ({
 
   return (
     <div className='mt-6'>
-      <div className='flex gap-2'>
+      <div className='flex items-start gap-2'>
         <ShareSheetButton
           location='chemistry'
           path={`/${username}/compatibility`}
@@ -744,19 +744,29 @@ const ShareActions = ({
           loadingMessages={CHEMISTRY_LOADING}
         />
         {state === 'can-share' && (
-          <Button
-            size='lg'
-            className='min-w-0 flex-1 gap-1.5 whitespace-nowrap'
-            onClick={notify}
-            disabled={isSending}
-          >
-            {isSending ? (
-              <Loader2 aria-hidden className='size-4 animate-spin' />
-            ) : (
-              <Bell aria-hidden className='size-4' />
-            )}
-            <span className='truncate'>{targetName}님에게 알리기</span>
-          </Button>
+          // 말풍선은 이 버튼 바로 아래에만 — 위쪽 꼬리가 버튼 가운데를 가리킨다(12/5 HJ "작게, 해당 버튼에만")
+          <div className='flex min-w-0 flex-1 flex-col'>
+            <Button
+              size='lg'
+              className='w-full min-w-0 gap-1.5 whitespace-nowrap'
+              onClick={notify}
+              disabled={isSending}
+            >
+              {isSending ? (
+                <Loader2 aria-hidden className='size-4 animate-spin' />
+              ) : (
+                <Bell aria-hidden className='size-4' />
+              )}
+              <span className='truncate'>{targetName}님에게 알리기</span>
+            </Button>
+            <p className='relative mt-2 rounded-lg bg-sunken px-2 py-1.5 text-center text-xs leading-snug break-keep text-text-body'>
+              <span
+                aria-hidden
+                className='absolute -top-1 left-1/2 size-2 -translate-x-1/2 rotate-45 bg-sunken'
+              />
+              알리기 전까지는 나만 볼 수 있어요
+            </p>
+          </div>
         )}
         {state === 'shared' && (
           <Button
@@ -771,16 +781,6 @@ const ShareActions = ({
         )}
       </div>
 
-      {/* 말풍선 — 위쪽 꼬리가 오른쪽(알리기) 버튼을 가리킨다 */}
-      {state === 'can-share' && (
-        <p className='relative mt-3 rounded-xl bg-sunken px-3 py-2 text-center text-sm break-keep text-text-body'>
-          <span
-            aria-hidden
-            className='absolute -top-1 left-3/4 size-2.5 -translate-x-1/2 rotate-45 bg-sunken'
-          />
-          알리기 전까지는 나만 볼 수 있어요
-        </p>
-      )}
       {state === 'received' && (
         <p className='mt-3 text-center text-sm text-text-subtle'>
           {targetName}님이 보내 준 결과예요
