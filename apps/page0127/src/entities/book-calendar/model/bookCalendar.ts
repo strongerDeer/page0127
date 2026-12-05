@@ -268,6 +268,76 @@ export const ongoingExhibitions = (
     })
     .sort((a, b) => a.occurrence.end.localeCompare(b.occurrence.end));
 
+// ───────────── B-1. 다가오는 일정 ─────────────
+
+/** 다가오는 일정을 훑는 범위(개월) — 데이터는 HJ가 손으로 넣는 큰 행사뿐이라 1년 반이면 충분 */
+const UPCOMING_MONTHS = 18;
+const PAST_MONTHS = 12;
+
+export type UpcomingGroups = {
+  /** 오늘 열려 있는 일정(전시·행사·기념일) — 끝나는 날 빠른 순. 아래 월별에는 다시 나오지 않는다 */
+  ongoing: Extract<MonthEntry, { type: 'period' }>[];
+  /** 오늘 이후 시작하거나 열리는 일정이 있는 달만 — 'YYYY-MM' 오름차순 */
+  months: { month: string; entries: MonthEntry[] }[];
+  /** 이미 끝난 일정(최근 PAST_MONTHS개월) — 가까운 순. 화면에서는 접어 둔다 */
+  past: Extract<MonthEntry, { type: 'period' }>[];
+};
+
+/**
+ * "다가오는 일정" 한 화면용 묶음 (2026-12-05 HJ A안) — 진행 중은 한 번만, 월별은 일정 있는 달만.
+ * 기존 위쪽 박스+아래 목록에 같은 전시가 두 번 나오던 중복을, 기간 일정을 "시작일 한 곳"에만 놓아 없앤다.
+ */
+export const upcomingGroups = (
+  rows: readonly BookEventRow[],
+  today: string
+): UpcomingGroups => {
+  const thisMonth = today.slice(0, 7);
+  const isPeriod = (
+    e: MonthEntry
+  ): e is Extract<MonthEntry, { type: 'period' }> => e.type === 'period';
+
+  const ongoing: UpcomingGroups['ongoing'] = [];
+  const months: UpcomingGroups['months'] = [];
+  const seenOngoing = new Set<string>();
+  for (let i = 0; i < UPCOMING_MONTHS; i += 1) {
+    const month = shiftMonth(thisMonth, i);
+    const entries = monthEntries(rows, month).filter((e) => {
+      if (!isPeriod(e)) return e.date >= today;
+      if (e.occurrence.start > today) return true;
+      // 오늘 열려 있는 회차 — 진행 중 칸으로(여러 달에 걸쳐도 한 번만)
+      if (e.occurrence.end >= today) {
+        const key = `${e.row.id}-${e.occurrence.start}`;
+        if (!seenOngoing.has(key)) {
+          seenOngoing.add(key);
+          ongoing.push(e);
+        }
+      }
+      return false;
+    });
+    if (entries.length > 0) months.push({ month, entries });
+  }
+  ongoing.sort(
+    (a, b) =>
+      a.occurrence.end.localeCompare(b.occurrence.end) ||
+      a.row.title.localeCompare(b.row.title, 'ko')
+  );
+
+  const past: UpcomingGroups['past'] = [];
+  const seenPast = new Set<string>();
+  for (let i = 0; i <= PAST_MONTHS; i += 1) {
+    for (const e of monthEntries(rows, shiftMonth(thisMonth, -i))) {
+      if (!isPeriod(e) || e.occurrence.end >= today) continue;
+      const key = `${e.row.id}-${e.occurrence.start}`;
+      if (seenPast.has(key)) continue;
+      seenPast.add(key);
+      past.push(e);
+    }
+  }
+  past.sort((a, b) => b.occurrence.start.localeCompare(a.occurrence.start));
+
+  return { ongoing, months, past };
+};
+
 // ───────────── B-2. 캘린더형 보기 ─────────────
 
 /** 'YYYY-MM' 달력 칸 — 일요일부터 한 주씩, 앞뒤 빈칸은 null */

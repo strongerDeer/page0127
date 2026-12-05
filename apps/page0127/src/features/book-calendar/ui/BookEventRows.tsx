@@ -1,5 +1,7 @@
 import Image from 'next/image';
 
+import { CalendarHeart, Landmark, Ticket, Users } from 'lucide-react';
+
 import { cn } from '@/shared/lib/utils';
 
 import {
@@ -27,22 +29,34 @@ export const TAG_CLASS: Record<BookEventKind | 'ticket', string> = {
   day: 'bg-muted text-text-strong',
 };
 
+/** 종류별 아이콘 — 행사=사람들, 전시=건물, 기념일=달력+하트, 예매=티켓 (2026-12-05 HJ: 아이콘으로 구분) */
+export const KIND_ICON = {
+  event: Users,
+  exhibition: Landmark,
+  day: CalendarHeart,
+  ticket: Ticket,
+} as const;
+
 export const Tag = ({
   kind,
   label,
 }: {
   kind: keyof typeof TAG_CLASS;
   label: string;
-}) => (
-  <span
-    className={cn(
-      'mr-1.5 inline-block rounded px-1.5 align-[1px] text-[11px] font-bold leading-5',
-      TAG_CLASS[kind]
-    )}
-  >
-    {label}
-  </span>
-);
+}) => {
+  const Icon = KIND_ICON[kind];
+  return (
+    <span
+      className={cn(
+        'mr-1.5 inline-flex items-center gap-1 rounded px-1.5 align-[1px] text-[11px] font-bold leading-5',
+        TAG_CLASS[kind]
+      )}
+    >
+      <Icon aria-hidden className='size-3' />
+      {label}
+    </span>
+  );
+};
 
 export const ExternalLink = ({
   href,
@@ -87,24 +101,47 @@ const TicketLine = ({ row, today }: { row: BookEventRow; today: string }) => {
   );
 };
 
-export const EntryRow = ({
-  entry,
-  today,
-}: {
+type EntryRowProps = {
   entry: MonthEntry;
   today: string;
-}) => {
+  /**
+   * list — 다가오는 일정 한 줄: [날짜][제목][포스터]. 포스터는 오른쪽, 없으면 칸 없이(12/5 HJ: 왼쪽에 빈칸이 생겨 어색해서 오른쪽으로).
+   * panel — 캘린더 오른쪽 패널: [제목·날짜 글자][포스터]. 좁아서 날짜 칸을 따로 두지 않는다.
+   */
+  variant?: 'list' | 'panel';
+};
+
+export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
   const { row } = entry;
+  const isPanel = variant === 'panel';
+  const hasPoster = entry.type === 'period' && !!entry.row.poster_url;
+  const rowClass = cn(
+    'grid gap-3 border-t border-line py-3',
+    isPanel
+      ? cn(
+          'px-4 first:border-t-0',
+          hasPoster ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-1'
+        )
+      : hasPoster
+        ? 'grid-cols-[56px_minmax(0,1fr)_auto]'
+        : 'grid-cols-[56px_minmax(0,1fr)]'
+  );
+
   if (entry.type !== 'period') {
     // 예매 날짜 줄 — 행사 이름과 예매 링크만
     return (
-      <li className='grid grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-line py-3'>
-        <DateCell start={entry.date} end={entry.date} />
+      <li className={rowClass}>
+        {!isPanel && <DateCell start={entry.date} end={entry.date} />}
         <div>
           <p className='text-sm font-semibold text-text-strong'>
             <Tag kind='ticket' label='예매' />
             {row.title} {TICKET_ENTRY_LABEL[entry.type]}
           </p>
+          {isPanel && (
+            <p className='mt-0.5 text-xs text-text-subtle'>
+              {shortDate(entry.date)}
+            </p>
+          )}
           {row.ticket_url && (
             <p className='mt-1 text-xs'>
               <ExternalLink href={row.ticket_url}>예매하기</ExternalLink>
@@ -115,28 +152,29 @@ export const EntryRow = ({
     );
   }
   const { occurrence } = entry;
+  const period =
+    occurrence.start === occurrence.end
+      ? shortDate(occurrence.start)
+      : `${shortDate(occurrence.start)}~${shortDate(occurrence.end)}`;
   return (
-    <li
-      className={cn(
-        'grid gap-3 border-t border-line py-3',
-        row.poster_url
-          ? 'grid-cols-[56px_minmax(0,1fr)_auto]'
-          : 'grid-cols-[56px_minmax(0,1fr)]'
+    <li className={rowClass}>
+      {!isPanel && (
+        <DateCell
+          start={occurrence.start}
+          end={occurrence.end}
+          monthStart={entry.date}
+        />
       )}
-    >
-      <DateCell
-        start={occurrence.start}
-        end={occurrence.end}
-        monthStart={entry.date}
-      />
       <div>
         <p className='text-sm font-semibold text-text-strong'>
           <Tag kind={row.kind} label={BOOK_EVENT_KIND_LABEL[row.kind]} />
           {row.title}
         </p>
-        {(row.summary || row.place) && (
+        {(row.summary || row.place || isPanel) && (
           <p className='mt-0.5 text-xs text-text-subtle'>
-            {[row.place, row.summary].filter(Boolean).join(' · ')}
+            {[row.place, row.summary, isPanel ? period : null]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         )}
         {row.link_url && (
@@ -146,7 +184,9 @@ export const EntryRow = ({
         )}
         <TicketLine row={row} today={today} />
       </div>
-      {row.poster_url && <Poster row={row} posterUrl={row.poster_url} />}
+      {row.poster_url && (
+        <Poster row={row} posterUrl={row.poster_url} compact={isPanel} />
+      )}
     </li>
   );
 };
@@ -158,16 +198,22 @@ export const EntryRow = ({
 const Poster = ({
   row,
   posterUrl,
+  compact,
 }: {
   row: BookEventRow;
   posterUrl: string;
+  /** 패널처럼 좁은 곳 — 폰·PC 모두 같은 작은 크기 */
+  compact?: boolean;
 }) => (
   <a
     href={row.link_url ?? posterUrl}
     target='_blank'
     rel='noopener noreferrer'
     aria-label={`${row.title} ${row.link_url ? '공식 페이지' : '포스터 크게 보기'}`}
-    className='relative block aspect-[3/4] w-16 shrink-0 overflow-hidden rounded border border-line bg-muted md:w-20'
+    className={cn(
+      'relative block aspect-[3/4] shrink-0 overflow-hidden rounded border border-line bg-muted',
+      compact ? 'w-14' : 'w-16 md:w-20'
+    )}
   >
     <Image
       src={posterUrl}
