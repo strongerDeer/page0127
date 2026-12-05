@@ -192,6 +192,21 @@ export const TICKET_ENTRY_LABEL = {
 } as const;
 
 /** 'YYYY-MM' 한 달 — 행사·전시·기념일 기간 + 예매 날짜 줄, 날짜순 */
+/**
+ * "다음 달 미리 보기" 한 줄 — 그 달에 **새로 시작하는** 일정 중 가장 빠른 것.
+ * 이번 달부터 이어지는 전시는 이미 이번 달 목록에 있으니 뺀다(2026-12-05 HJ).
+ */
+export const nextMonthPreview = (
+  rows: readonly BookEventRow[],
+  yearMonth: string
+): Extract<MonthEntry, { type: 'period' }> | undefined => {
+  const first = `${yearMonth}-01`;
+  return monthEntries(rows, yearMonth).find(
+    (e): e is Extract<MonthEntry, { type: 'period' }> =>
+      e.type === 'period' && e.occurrence.start >= first
+  );
+};
+
 export const monthEntries = (
   rows: readonly BookEventRow[],
   yearMonth: string
