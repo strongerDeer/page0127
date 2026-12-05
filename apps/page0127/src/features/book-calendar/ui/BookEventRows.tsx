@@ -153,7 +153,7 @@ export const EntryRow = ({
 
 /**
  * 포스터 썸네일(오른쪽) — 누르면 공식 페이지, 없으면 포스터 원본을 새 창으로.
- * 어드민이 800px WEBP 로 올린 우리 버킷 그림만 들어온다(next/image 가 칸 크기로 줄여 준다).
+ * 어드민이 800px WEBP 로 미리 줄여 올린 우리 버킷 그림만 들어온다 → unoptimized(변환 한도를 쓰지 않는다).
  */
 const Poster = ({
   row,
@@ -174,6 +174,7 @@ const Poster = ({
       alt={`${row.title} 포스터`}
       fill
       sizes='80px'
+      unoptimized
       className='object-cover'
     />
   </a>
