@@ -191,7 +191,19 @@ describe('parseImportText', () => {
     const { rows } = parseImportText('데미안\t헤르만 헤세\n\n채식주의자\n');
     expect(rows.map((r) => [r.line, r.title, r.author])).toEqual([
       [1, '데미안', '헤르만 헤세'],
-      [2, '채식주의자', null],
+      [3, '채식주의자', null],
+    ]);
+  });
+
+  it('빈 줄과 따옴표 안의 줄바꿈을 포함해 원본에서 기록이 시작한 줄을 센다', () => {
+    const { rows } = parseImportText(
+      '제목,한줄평\r\n\r\n책 A,"첫 줄\r\n둘째 줄"\r\n책 B,좋았다'
+    );
+    expect(
+      rows.map(({ line, title, review }) => ({ line, title, review }))
+    ).toEqual([
+      { line: 3, title: '책 A', review: '첫 줄\r\n둘째 줄' },
+      { line: 5, title: '책 B', review: '좋았다' },
     ]);
   });
 
@@ -215,14 +227,20 @@ describe('parseImportText', () => {
     expect(rows.map((r) => r.title)).toEqual(['코스모스']);
   });
 
-  it(`${MAX_IMPORT_ROWS}권을 넘으면 잘라 내고 몇 권 잘렸는지 알려 준다`, () => {
+  it(`${MAX_IMPORT_ROWS}권을 넘긴 원본 줄 번호와 제목을 남긴다`, () => {
     const text = Array.from(
       { length: MAX_IMPORT_ROWS + 3 },
       (_, i) => `책 ${i}`
     ).join('\n');
     const result = parseImportText(text);
     expect(result.rows).toHaveLength(MAX_IMPORT_ROWS);
-    expect(result.truncated).toBe(3);
+    expect(result.overflow).toEqual(
+      [0, 1, 2].map((i) => ({
+        line: MAX_IMPORT_ROWS + i + 1,
+        title: `책 ${MAX_IMPORT_ROWS + i}`,
+        isbn: null,
+      }))
+    );
   });
 
   it('한줄평은 300자에서 자른다 (DB 제약)', () => {
