@@ -5,13 +5,18 @@ import { flattenTocEntries, getTocGroups, isTocLinkActive } from './tocLinks';
 const hrefs = (links: { href: string }[]) => links.map((l) => l.href);
 
 describe('getTocGroups', () => {
-  it('비로그인: 하단 탭이 없는 폰을 위해 전체 도서·책 이야기, 그리고 하루 한 번·소개 묶음', () => {
+  it('비로그인: 하단 탭이 없는 폰을 위해 공식 서재·전체 도서·책 이야기, 그리고 하루 한 번·소개 묶음', () => {
     const { account, main, daily, sub } = getTocGroups({
       isLoggedIn: false,
     });
 
     expect(account).toEqual([]);
-    expect(hrefs(main)).toEqual(['/books/all', '/blog', '/book-calendar']);
+    expect(hrefs(main)).toEqual([
+      '/page0127',
+      '/books/all',
+      '/blog',
+      '/book-calendar',
+    ]);
     expect(hrefs(flattenTocEntries(daily))).toEqual([
       '/taste-test?from=toc',
       '/sentence',

@@ -31,8 +31,10 @@ import { StoryReactions } from '@/features/story-reactions';
 import {
   CharacterList,
   CharacterMap,
+  getOfficialShelfBookHref,
   getStoryBook,
   MoreStories,
+  OfficialShelfLine,
   StoryBookCard,
 } from '@/widgets/story';
 
@@ -114,6 +116,8 @@ export default async function StoryPage({ params }: PageProps) {
 
   const { bookId, mapImage, coverImage } = story;
   const book = bookId ? await getStoryBook(bookId) : null;
+  // 글 끝 "이 책은 공식 서재에" — 그 책이 /page0127 에 공개로 꽂혀 있을 때만(2026-12-05 HJ C안)
+  const officialShelfHref = await getOfficialShelfBookHref(book?.isbn);
   const purchaseLink = book
     ? toYes24PurchaseHref({
         source: book.source,
@@ -278,6 +282,15 @@ export default async function StoryPage({ params }: PageProps) {
         </section>
 
         {!mapInBody && renderMapSection('h2')}
+
+        {officialShelfHref && (
+          <OfficialShelfLine
+            href={officialShelfHref}
+            bookTitle={story.bookTitle}
+            author={story.author}
+            book={book}
+          />
+        )}
 
         {bookId && (
           <StoryBookCard

@@ -11,6 +11,7 @@
  * 폰은 하단 탭이 같은 일을 해서, 탭이 없는 곳(비로그인·단독 페이지)에서만 보인다.
  */
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
+import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 
 import type { MyLibraryLinkKey } from '@/entities/profile/model/myLibraryLinks';
 
@@ -104,7 +105,13 @@ const getMenuLinks = (
     // 개인 놀이보다 모두가 보는 정보라 전체 도서·책 이야기 묶음 끝(2026-12-05 HJ)
     { href: '/book-calendar', label: '책 달력', icon: 'bookCalendar' },
   ];
-  if (!isLoggedIn) return browse;
+  // 비로그인은 '내 서재'가 없다 → 그 자리에 공식 서재(/page0127)를 '서재'로(2026-12-05 HJ)
+  if (!isLoggedIn) {
+    return [
+      { href: `/${OFFICIAL_USERNAME}`, label: '서재', icon: 'library' },
+      ...browse,
+    ];
+  }
   return [
     // 아이디를 아직 모르면(가입 직후) 내 서재 주소를 만들 수 없다 → 뺀다
     ...(username

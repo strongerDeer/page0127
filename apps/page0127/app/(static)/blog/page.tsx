@@ -1,7 +1,12 @@
-import { PageContainer } from '@repo/ui';
+import Link from 'next/link';
+
+import { Button, PageContainer } from '@repo/ui';
+import { ArrowRight } from 'lucide-react';
 
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
+import { MINT_BUTTON_CLASS } from '@/shared/ui/mintButton';
 
+import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 import { getPublishedStories } from '@/entities/story/server';
 
 import { StoryListItem } from '@/widgets/story';
@@ -51,11 +56,25 @@ export default async function StoriesPage() {
   return (
     <PageContainer>
       <div className='mx-auto flex max-w-[720px] flex-col gap-8'>
-        <header>
-          <h1 className='heading-1'>책 이야기</h1>
-          <p className='mt-2 text-text-subtle'>
-            읽은 책 이야기와 독서에 관한 글을 모았어요.
-          </p>
+        {/* 제목 오른쪽 "공식 서재 →"(2026-12-05 HJ, 민트 테두리 M2) — 글에 나온 책이 꽂힌 서재로 바로 */}
+        <header className='flex items-start justify-between gap-4'>
+          <div className='min-w-0'>
+            <h1 className='heading-1'>책 이야기</h1>
+            <p className='mt-2 break-keep text-text-subtle'>
+              읽은 책 이야기와 독서에 관한 글을 모았어요.
+            </p>
+          </div>
+          <Button
+            asChild
+            size='sm'
+            variant='outline'
+            className={`mt-1 shrink-0 ${MINT_BUTTON_CLASS}`}
+          >
+            <Link href={`/${OFFICIAL_USERNAME}`}>
+              공식 서재
+              <ArrowRight aria-hidden className='h-4 w-4' />
+            </Link>
+          </Button>
         </header>
         {stories.length === 0 ? (
           <p className='rounded-2xl border border-line p-6 text-center text-sm text-text-subtle'>

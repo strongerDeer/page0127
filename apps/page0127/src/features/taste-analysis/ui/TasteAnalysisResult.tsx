@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { Button, cn } from '@repo/ui';
 import { PageContainer, PageHeader } from '@repo/ui';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 import {
   emphasizeBookTitles,
@@ -44,6 +44,15 @@ type TasteAnalysisResultProps = {
   username: string;
   /** 내 분석 이력(최신순) — 2회부터 분석 기록, 성향이 두 가지 이상이면 '취향의 변화'도 보여 준다 */
   history?: ComponentProps<typeof TasteHistoryTrail>['history'];
+  /**
+   * 방문자에게 보여 주는 읽기 전용 모드 — 공식 서재(/page0127/taste)만 쓴다(2026-12-05 HJ A안).
+   * 주인의 이름을 받아 "내" 대신 쓰고, 공유·지난 분석(본인 상세로 가는 링크)은 뺀다.
+   */
+  visitorOf?: {
+    displayName: string;
+    /** 맨 아래 "나도 분석받기" 주소 — 로그인했으면 내 서재, 아니면 가입 맛보기 */
+    ctaHref: string;
+  };
 };
 
 /**
@@ -61,6 +70,7 @@ export const TasteAnalysisResult = ({
   analysis,
   username,
   history = [],
+  visitorOf,
 }: TasteAnalysisResultProps) => {
   const {
     personality_type,
@@ -90,7 +100,8 @@ export const TasteAnalysisResult = ({
         above={
           <Button asChild variant='outline' size='sm'>
             <Link href={`/${username}`}>
-              <ArrowLeft className='h-4 w-4' />내 서재로
+              <ArrowLeft className='h-4 w-4' />
+              {visitorOf ? `${visitorOf.displayName}님의 서재로` : '내 서재로'}
             </Link>
           </Button>
         }
@@ -108,7 +119,7 @@ export const TasteAnalysisResult = ({
       >
         {/* 1. 무엇인가 — 그림·계열·이름 */}
         <p className='text-xs font-semibold tracking-[0.08em] text-primary'>
-          내 책장으로 본 독서 성향
+          {visitorOf ? '이 책장으로 본 독서 성향' : '내 책장으로 본 독서 성향'}
         </p>
         {image && (
           <Image
@@ -158,7 +169,11 @@ export const TasteAnalysisResult = ({
         )}
 
         {/* 3. 내 책장의 결 — 좋아하는 것·덜 끌리는 것·패턴 */}
-        <ShelfGrain profile={preference_profile} evidence={evidence} />
+        <ShelfGrain
+          profile={preference_profile}
+          evidence={evidence}
+          title={visitorOf ? '이 책장의 결' : '내 책장의 결'}
+        />
 
         {/* 요즘 달라진 점 — 요즘 책과 오래 남은 책을 견준 한 문단. 비교할 예전 책이 없으면 null 이라 빠진다 */}
         {preference_profile.recent_shift && (
@@ -172,19 +187,21 @@ export const TasteAnalysisResult = ({
 
         {/* 공유 — 이미지는 성향·설명 첫 문장·공개 근거 책 3권(HJ B안, 2026-11-27).
             이 화면은 본인만 열리므로 링크는 내 서재로 보낸다 */}
-        <div className='mt-9 flex justify-center'>
-          <ShareSheetButton
-            location='taste'
-            path={`/${username}`}
-            imagePath={`/dashboard/taste-analysis/${analysis.id}/story-image`}
-            fileName={`page0127-taste-${username}.png`}
-            title={`${personality_type} · AI 독서 성향`}
-            sheetTitle='취향 분석 공유하기'
-            triggerLabel='취향 분석 공유하기'
-            loadingMessages={TASTE_LOADING}
-            description='이미지에는 공개한 책만 담겨요. 링크는 내 서재로 가요.'
-          />
-        </div>
+        {!visitorOf && (
+          <div className='mt-9 flex justify-center'>
+            <ShareSheetButton
+              location='taste'
+              path={`/${username}`}
+              imagePath={`/dashboard/taste-analysis/${analysis.id}/story-image`}
+              fileName={`page0127-taste-${username}.png`}
+              title={`${personality_type} · AI 독서 성향`}
+              sheetTitle='취향 분석 공유하기'
+              triggerLabel='취향 분석 공유하기'
+              loadingMessages={TASTE_LOADING}
+              description='이미지에는 공개한 책만 담겨요. 링크는 내 서재로 가요.'
+            />
+          </div>
+        )}
 
         {/* 4. 이 타입이라면 — 성향 테스트와 같은 글(results.ts 단일 출처) */}
         {typeCopy && (
@@ -227,12 +244,30 @@ export const TasteAnalysisResult = ({
 
         {/* 6. 지난 분석 — 부록이라 맨 아래(예전엔 설명과 근거 책 사이에 끼어 있었다).
             성향이 한 가지뿐이어도 지난 회차로 갈 수 있게 2회부터 보인다 */}
-        {history.length > 1 && (
+        {!visitorOf && history.length > 1 && (
           <section className='mt-10'>
             <ChapterTitle>지난 분석</ChapterTitle>
             <div className='mt-3'>
               <TasteHistoryTrail history={history} currentId={analysis.id} />
             </div>
+          </section>
+        )}
+
+        {/* 방문자에게 다음 행동 — 이 페이지를 다 읽은 사람에게 "내 책장은?"(HJ 12/5) */}
+        {visitorOf && (
+          <section className='mt-10 rounded-2xl bg-sunken px-5 py-6 text-center'>
+            <p className='text-base font-bold break-keep text-text-strong'>
+              내 책장은 어떤 성향일까?
+            </p>
+            <p className='mt-1.5 text-sm break-keep text-text-body'>
+              완독한 책에 별점을 남기면 AI가 내 책장을 읽고 이렇게 정리해 줘요
+            </p>
+            <Button asChild className='mt-4'>
+              <Link href={visitorOf.ctaHref}>
+                나도 분석받기
+                <ArrowRight aria-hidden className='h-4 w-4' />
+              </Link>
+            </Button>
           </section>
         )}
 
@@ -262,9 +297,11 @@ type Profile = TasteAnalysisWithRecommendations['preference_profile'];
 const ShelfGrain = ({
   profile,
   evidence,
+  title,
 }: {
   profile: Profile;
   evidence: NonNullable<Profile['evidence']>;
+  title: string;
 }) => {
   const counts = evidence
     .flatMap((item) => item.topics)
@@ -299,7 +336,7 @@ const ShelfGrain = ({
 
   return (
     <section className='mt-9'>
-      <ChapterTitle>내 책장의 결</ChapterTitle>
+      <ChapterTitle>{title}</ChapterTitle>
       <div className='mt-4 space-y-5'>
         {counted.length > 0 && (
           <div>

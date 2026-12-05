@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/shared/lib/utils';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
+import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
+
 import { NewsDot, useUnseenNews } from '@/widgets/news-notice';
 
 // GNB 주 메뉴 — 활성 표시에 usePathname이 필요해서 이 부분만 Client
@@ -38,6 +40,8 @@ export const GnbNav = ({ isLoggedIn, username }: GnbNavProps) => {
   // '홈'은 두지 않는다 — 로고가 언제나 홈으로 간다(2026-10-25 HJ)
   const links: GnbLink[] = [
     ...(myLibrary ? [{ href: myLibrary, label: '내 서재' }] : []),
+    // 비로그인은 '내 서재' 대신 공식 서재(/page0127)를 '서재'로 — 구경할 책장 하나를 바로(2026-12-05 HJ)
+    ...(!isLoggedIn ? [{ href: `/${OFFICIAL_USERNAME}`, label: '서재' }] : []),
     // 라운지는 로그인해야 볼 수 있는 영역이라 비로그인 방문자에겐 노출하지 않는다.
     ...(isLoggedIn
       ? [{ href: '/feed', label: '라운지', alsoActiveOn: ['/search'] }]

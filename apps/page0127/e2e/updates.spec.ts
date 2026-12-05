@@ -52,7 +52,12 @@ test('상단 메뉴에는 홈·소개가 없다 — 로고가 홈이다(데스�
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: '주요 메뉴' });
   // 책 이야기는 2026-11-23 추가(그전엔 사이트맵에만 있고 사람이 닿을 링크가 없었다)
-  await expect(nav.getByRole('link')).toHaveText(['전체 도서', '책 이야기']);
+  // 서재(공식 서재 /page0127)는 2026-12-05 추가 — 비로그인은 '내 서재' 대신
+  await expect(nav.getByRole('link')).toHaveText([
+    '서재',
+    '전체 도서',
+    '책 이야기',
+  ]);
 });
 
 test('푸터에서 공지·업데이트로 갈 수 있다', async ({ page }) => {
@@ -72,9 +77,7 @@ test('서비스 소개(/about)는 정의 문장과 자주 묻는 질문을 보�
 }) => {
   await page.goto('/about');
   await expect(page).toHaveURL(/\/about$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'page0127.'
-  );
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('page0127.');
   await expect(
     page.getByRole('heading', { name: '자주 묻는 질문' })
   ).toBeVisible();

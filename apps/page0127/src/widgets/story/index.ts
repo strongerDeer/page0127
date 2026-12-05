@@ -1,7 +1,9 @@
+export { getOfficialShelfBookHref } from './api/getOfficialShelfBook';
 export { getStoryBook } from './api/getStoryBook';
 export { CharacterList } from './ui/CharacterList';
 export { CharacterMap } from './ui/CharacterMap';
 export { MoreStories } from './ui/MoreStories';
+export { OfficialShelfLine } from './ui/OfficialShelfLine';
 export { StoryBookCard } from './ui/StoryBookCard';
 export { StoryLinkCard } from './ui/StoryLinkCard';
 export { StoryListItem } from './ui/StoryListItem';
