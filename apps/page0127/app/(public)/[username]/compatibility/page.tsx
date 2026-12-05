@@ -9,6 +9,7 @@ import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 import { hasShelfChanged } from '@/entities/compatibility/model/shelfChange';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getPublicProfileByUsername } from '@/entities/profile/api/getPublicProfileByUsername';
+import { PROFILE_PUBLIC_COLUMNS } from '@/entities/profile/api/profileColumns';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
 import {
@@ -81,6 +82,7 @@ const CompatibilityPage = async ({ params }: PageProps) => {
     { count: myBooksCount },
     { count: targetBooksCount },
     { remaining: compatibilityRemaining },
+    { data: myProfile },
   ] = await Promise.all([
     supabase
       .from('compatibility_analyses')
@@ -93,6 +95,12 @@ const CompatibilityPage = async ({ params }: PageProps) => {
     countCompletedBooks(user.id),
     countCompletedBooks(profile.id),
     checkUsageLimit(supabase, user.id, 'compatibility'),
+    // 결과 맨 위 프로필 이미지용 — 나의 이름·사진
+    supabase
+      .from('profiles')
+      .select(PROFILE_PUBLIC_COLUMNS)
+      .eq('id', user.id)
+      .maybeSingle(),
   ]);
 
   // 5. 상호 추천 도서 조회 (분석이 있을 때만)
@@ -141,6 +149,9 @@ const CompatibilityPage = async ({ params }: PageProps) => {
       isCurrentUserFirst={isCurrentUserFirst}
       compatibilityRemaining={compatibilityRemaining}
       shelfChanged={shelfChanged}
+      myName={myProfile ? toDisplayName(myProfile) : '나'}
+      myPhotoUrl={myProfile?.photo_url ?? null}
+      targetPhotoUrl={profile.photo_url ?? null}
     />
   );
 };
