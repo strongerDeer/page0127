@@ -129,6 +129,7 @@ export const toImportPayload = (
         one_line_review: item.row.review,
         personal_memo: item.row.personalMemo,
         tags: item.row.tags,
+        is_life_book: item.row.isLifeBook,
         spine_ok: spineOk(book),
       },
     ];

@@ -83,6 +83,7 @@ describe('buildBooksCsv', () => {
         one_line_review: '좋았다, 정말 "좋았다"',
         personal_memo: memo,
         tags: ['@다시읽기', '소설'],
+        is_life_book: true,
       }),
       book({
         isbn: '9791190090018',
@@ -118,6 +119,7 @@ describe('buildBooksCsv', () => {
         review: '좋았다, 정말 "좋았다"',
         personalMemo: memo,
         tags: ['@다시읽기', '소설'],
+        isLifeBook: true,
       },
       {
         title: '읽는 중인 책',
@@ -132,6 +134,7 @@ describe('buildBooksCsv', () => {
         review: null,
         personalMemo: null,
         tags: null,
+        isLifeBook: false,
       },
       {
         title: '읽고 싶은 책',
@@ -146,8 +149,16 @@ describe('buildBooksCsv', () => {
         review: '새는 알을 깨고 나온다',
         personalMemo: null,
         tags: null,
+        isLifeBook: false,
       },
     ]);
+  });
+
+  it('인생책 칸은 우리 내보내기 파일일 때만 읽는다', () => {
+    // 다른 서비스 파일에 '인생책' 열이 있어도 우리 개념과 같다고 볼 수 없다
+    expect(
+      parseImportText('제목,인생책\n데미안,인생책').rows[0].isLifeBook
+    ).toBe(false);
   });
 
   it('내 메모와 태그의 원래 작은따옴표는 수식 보호 접두사와 구분한다', () => {

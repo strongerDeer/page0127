@@ -22,6 +22,8 @@ export type ImportRow = {
   review: string | null;
   personalMemo: string | null;
   tags: string[] | null;
+  /** page0127. 내보내기 파일의 인생책 칸. 다른 서비스 파일은 늘 false */
+  isLifeBook: boolean;
 };
 
 export type ImportParseResult = {
@@ -64,6 +66,8 @@ export type ImportBookPayload = {
   one_line_review: string | null;
   personal_memo: string | null;
   tags: string[] | null;
+  /** 완독 책에만 남긴다 — 서버가 상태를 보고 다시 판단하고 별점을 5로 맞춘다 */
+  is_life_book: boolean;
   /** 브라우저에서 책등 이미지가 진짜인지 확인했으면 true (`resolveSpineImageUrl`) */
   spine_ok: boolean;
 };

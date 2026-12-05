@@ -85,6 +85,8 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
     (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string'))
   )
     return null;
+  const lifeBook = v.is_life_book ?? false;
+  if (typeof lifeBook !== 'boolean') return null;
 
   return {
     isbn: v.isbn,
@@ -99,6 +101,7 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
       : null,
     personal_memo: memo === null ? null : normalizeImportMemo(memo),
     tags: tags === null ? null : normalizeImportTags(tags),
+    is_life_book: lifeBook,
     spine_ok: v.spine_ok === true,
   };
 };

@@ -28,6 +28,7 @@ const row = (line: number, patch: Partial<ImportRow> = {}): ImportRow => ({
   review: null,
   personalMemo: null,
   tags: null,
+  isLifeBook: false,
   ...patch,
 });
 
@@ -141,6 +142,7 @@ describe('toImportPayload', () => {
           one_line_review: null,
           personal_memo: null,
           tags: null,
+          is_life_book: false,
           spine_ok: false,
         },
         {
@@ -154,6 +156,7 @@ describe('toImportPayload', () => {
           one_line_review: null,
           personal_memo: null,
           tags: null,
+          is_life_book: false,
           spine_ok: true,
         },
       ]

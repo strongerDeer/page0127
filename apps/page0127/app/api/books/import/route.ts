@@ -226,6 +226,8 @@ const toBookRow = (
   book: ProviderBook
 ) => {
   const completed = item.status === 'completed';
+  // 인생책은 완독한 책만, 별점은 5 — 등록 폼·봉투 완독 RPC 와 같은 규칙
+  const lifeBook = completed && item.is_life_book;
   return {
     user_id: userId,
     isbn: book.isbn,
@@ -250,7 +252,8 @@ const toBookRow = (
     completed_date: completed ? item.completed_date : null,
     completed_year:
       completed && !item.completed_date ? item.completed_year : null,
-    rating: completed ? item.rating : null,
+    rating: lifeBook ? 5 : completed ? item.rating : null,
+    is_life_book: lifeBook,
     one_line_review: item.one_line_review,
     // books 트리거가 메모를 소유자만 읽을 수 있는 book_memos로 옮긴다.
     personal_memo: item.personal_memo,

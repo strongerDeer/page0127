@@ -37,7 +37,8 @@ type Column =
   | 'memo'
   | 'tags'
   | 'status'
-  | 'visibility';
+  | 'visibility'
+  | 'lifeBook';
 
 /** 공백·밑줄·괄호를 걷고 소문자로 비교한다 ("My Rating" = "myrating", "ISBN13" = "isbn13") */
 const HEADER_ALIASES: Record<Column, string[]> = {
@@ -69,6 +70,8 @@ const HEADER_ALIASES: Record<Column, string[]> = {
     'ispublic',
     'public',
   ],
+  // 다른 서비스에는 없는 개념이다 — 우리 내보내기 파일(ownExport)일 때만 읽는다
+  lifeBook: ['인생책'],
 };
 
 const normalizeHeader = (cell: string) =>
@@ -498,6 +501,7 @@ const toRow = (
     review: review ? review.slice(0, REVIEW_MAX_LENGTH) : null,
     personalMemo: normalizeImportMemo(readNoteCell('memo')),
     tags: normalizeImportTags(readNoteCell('tags').split(',')),
+    isLifeBook: ownExport && at('lifeBook') === '인생책',
   };
 };
 
