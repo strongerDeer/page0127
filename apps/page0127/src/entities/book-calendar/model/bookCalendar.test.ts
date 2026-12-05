@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   monthEntries,
+  nextMonthPreview,
   occurrencesBetween,
   ongoingExhibitions,
   shiftMonth,
@@ -291,5 +292,32 @@ describe('weekBars — 이어지는 막대', () => {
     const b = row({ id: 'b', starts_on: '2027-06-03' });
     const bars = weekBars([a, b], monthGrid('2027-06')[0]);
     expect(bars.map((x) => x.lane)).toEqual([0, 0]);
+  });
+});
+
+describe('nextMonthPreview — 다음 달 미리 보기', () => {
+  it('이번 달부터 이어지는 전시는 빼고, 새로 시작하는 일정을 고른다', () => {
+    const ongoing = row({
+      id: 'ongoing',
+      kind: 'exhibition',
+      starts_on: '2026-04-28',
+      ends_on: '2027-03-21',
+    });
+    const fresh = row({
+      id: 'fresh',
+      kind: 'event',
+      starts_on: '2027-01-15',
+      ends_on: '2027-01-16',
+    });
+    expect(nextMonthPreview([ongoing, fresh], '2027-01')?.row.id).toBe('fresh');
+  });
+
+  it('새로 시작하는 일정이 없으면 없음', () => {
+    const ongoing = row({
+      kind: 'exhibition',
+      starts_on: '2026-04-28',
+      ends_on: '2027-03-21',
+    });
+    expect(nextMonthPreview([ongoing], '2027-01')).toBeUndefined();
   });
 });

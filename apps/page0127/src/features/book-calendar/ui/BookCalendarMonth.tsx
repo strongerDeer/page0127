@@ -7,6 +7,7 @@ import {
   type BookEventKind,
   type BookEventRow,
   monthEntries,
+  nextMonthPreview,
   ongoingExhibitions,
   shiftMonth,
   shortDate,
@@ -71,9 +72,7 @@ export const BookCalendarMonth = ({
       ? ongoingExhibitions(events, today)
       : [];
   const nextMonth = shiftMonth(month, 1);
-  const nextPreview = monthEntries(pick(events), nextMonth).find(
-    (e) => e.type === 'period'
-  );
+  const nextPreview = nextMonthPreview(pick(events), nextMonth);
 
   const [y, m] = month.split('-').map(Number);
   const href = (
