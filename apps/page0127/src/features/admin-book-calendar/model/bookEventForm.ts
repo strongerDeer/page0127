@@ -145,6 +145,8 @@ export const toBookEventRow = (f: BookEventFields): BookEventInsert => {
     repeats_yearly,
     ...ticket,
     is_published: Boolean(f.is_published),
-    poster_url: httpsUrl(f.poster_url, '포스터'),
+    // 포스터는 https 검사 대신 서버 액션이 '우리 버킷 주소인지'를 본다(assertOwnPoster) —
+    // 로컬 Supabase 는 http://127.0.0.1 이라 https 로 묶으면 맥 미리보기에서 못 올린다(12/5)
+    poster_url: text(f.poster_url),
   };
 };
