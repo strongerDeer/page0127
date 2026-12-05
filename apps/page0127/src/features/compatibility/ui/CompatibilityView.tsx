@@ -648,14 +648,19 @@ const RecommendationList = ({
           shown.length > 1 ? 'grid-cols-2' : 'mx-auto max-w-[50%] grid-cols-1'
         )}
       >
-        {shown.map(({ from, rec }) => (
+        {shown.map(({ from, rec }, index) => (
           <li
             key={rec.id}
-            className='flex flex-col items-center rounded-2xl border border-line bg-card p-3 text-center'
+            // 테두리 대신 면으로 — 왼쪽(내 책장)은 파란 tint, 오른쪽(상대)은 옅은 민트 tint(12/5 HJ).
+            // 큰 면은 쨍한 민트가 아니라 옅게(no-mint-fill)
+            className={cn(
+              'flex flex-col items-center rounded-2xl p-3 text-center',
+              index === 0
+                ? 'bg-primary/10'
+                : 'bg-[color-mix(in_srgb,var(--mint)_18%,transparent)]'
+            )}
           >
-            <p className='flex items-center gap-1.5 text-xs font-semibold break-keep text-primary'>
-              {/* 민트는 점으로만 */}
-              <span aria-hidden className='size-1.5 rounded-full bg-mint' />
+            <p className='text-xs font-semibold break-keep text-primary'>
               {from}
             </p>
             {/* 표지가 없으면 아무것도 그리지 않는다 — 추천 목록이라 빈 상자를 세우지 않는다 */}
