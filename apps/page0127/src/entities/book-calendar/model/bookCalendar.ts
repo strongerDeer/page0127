@@ -1,0 +1,257 @@
+/**
+ * 책 달력 날짜 규칙 — 화면 A(오늘의 문장 위 한 줄)와 B(한 달 목록)가 같은 함수를 쓴다 (2026-12-05 HJ A안)
+ *
+ * 왜 DB 가 아니라 여기서 계산하나
+ * - "매년 4/23"처럼 연도를 무시하는 날, 연말을 넘는 기간, 2/29 같은 경우를 단위 테스트로 잡기 쉽다.
+ * - DB(RLS)는 "공개된 줄만"이라는 권한만 맡는다. 줄이 수백 개 이하라 통째로 읽어도 가볍다.
+ *
+ * 날짜는 모두 한국 날짜 'YYYY-MM-DD' 문자열이다. 계산할 때만 UTC 자정으로 바꿔 하루 단위로 센다
+ * — 로컬 시간대(서버는 UTC, HJ 맥은 KST)에 따라 날짜가 밀리지 않게.
+ */
+import type { BookEventKind, BookEventRow } from './types';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const toUtcMs = (key: string) => Date.parse(`${key}T00:00:00Z`);
+const fromUtcMs = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export const addDays = (key: string, days: number): string =>
+  fromUtcMs(toUtcMs(key) + days * DAY_MS);
+
+/** b - a (일) */
+export const diffDays = (a: string, b: string): number =>
+  Math.round((toUtcMs(b) - toUtcMs(a)) / DAY_MS);
+
+const isLeapYear = (year: number) =>
+  (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+/** 'YYYY-MM' 의 마지막 날 */
+export const lastDayOfMonth = (yearMonth: string): string => {
+  const [y, m] = yearMonth.split('-').map(Number);
+  return fromUtcMs(Date.UTC(y, m, 0));
+};
+
+/** 'YYYY-MM' 앞뒤 달 */
+export const shiftMonth = (yearMonth: string, delta: number): string => {
+  const [y, m] = yearMonth.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+};
+
+/** 한 번 열리는 기간 — 양 끝 포함 */
+export type Occurrence = { start: string; end: string };
+
+const spanDays = (row: BookEventRow) =>
+  row.ends_on ? diffDays(row.starts_on, row.ends_on) : 0;
+
+/** 해마다 돌아오는 항목을 그해 날짜로 — 2/29 는 평년엔 2/28 로 당긴다 */
+const occurrenceInYear = (row: BookEventRow, year: number): Occurrence => {
+  let monthDay = row.starts_on.slice(5);
+  if (monthDay === '02-29' && !isLeapYear(year)) monthDay = '02-28';
+  const start = `${year}-${monthDay}`;
+  return { start, end: addDays(start, spanDays(row)) };
+};
+
+/** from~to(양 끝 포함)와 겹치는 모든 회차 */
+export const occurrencesBetween = (
+  row: BookEventRow,
+  from: string,
+  to: string
+): Occurrence[] => {
+  const overlaps = (o: Occurrence) => o.start <= to && o.end >= from;
+  if (!row.repeats_yearly) {
+    const once = { start: row.starts_on, end: row.ends_on ?? row.starts_on };
+    return overlaps(once) ? [once] : [];
+  }
+  // 연말을 넘는 기간(12/20~1/5)은 전해 회차가 올해 초에 걸친다 → 한 해 앞부터 본다
+  const result: Occurrence[] = [];
+  for (let y = Number(from.slice(0, 4)) - 1; y <= Number(to.slice(0, 4)); y++) {
+    const o = occurrenceInYear(row, y);
+    if (overlaps(o)) result.push(o);
+  }
+  return result;
+};
+
+const occurrenceOn = (row: BookEventRow, day: string) =>
+  occurrencesBetween(row, day, day)[0] ?? null;
+
+/** 'M/D' — 한 줄 문구용 */
+export const shortDate = (key: string) =>
+  `${Number(key.slice(5, 7))}/${Number(key.slice(8, 10))}`;
+
+// ───────────── A. 오늘의 문장 위 한 줄 ─────────────
+
+/** 같은 날 여러 개면 이 순서로 하나 — 예매 소식 > 행사 > 전시 > 기념일 (12/5 기획 스펙) */
+type NoticeKind = 'ticket' | BookEventKind;
+const NOTICE_ORDER: readonly NoticeKind[] = [
+  'ticket',
+  'event',
+  'exhibition',
+  'day',
+];
+
+export type TodayNotice = {
+  row: BookEventRow;
+  kind: NoticeKind;
+  /** 제목 뒤에 붙는 말 — "오늘 시작해요", "얼리버드 예매가 내일 마감돼요" … */
+  message: string;
+};
+
+/**
+ * 전시·긴 기념일은 몇 주씩 이어진다 — 매일 같은 줄이 뜨면 아무도 안 본다.
+ * 그래서 이 일수보다 긴 기간은 "시작하는 날"(전시는 "끝나기 7일 전부터"도)만 띄운다.
+ */
+const LONG_SPAN_DAYS = 7;
+const CLOSING_SOON_DAYS = 7;
+
+const ticketNotices = (row: BookEventRow, today: string): TodayNotice[] => {
+  if (row.kind === 'day' || row.repeats_yearly) return [];
+  const tomorrow = addDays(today, 1);
+  const out: string[] = [];
+  if (row.early_bird_starts_on === today)
+    out.push('얼리버드 예매가 오늘 시작해요');
+  if (row.early_bird_ends_on === today)
+    out.push('얼리버드 예매가 오늘 마감돼요');
+  if (row.early_bird_ends_on === tomorrow)
+    out.push('얼리버드 예매가 내일 마감돼요');
+  if (row.ticket_starts_on === today) out.push('예매가 오늘 시작해요');
+  return out.map((message) => ({ row, kind: 'ticket', message }));
+};
+
+const periodNotice = (row: BookEventRow, today: string): TodayNotice | null => {
+  const o = occurrenceOn(row, today);
+  if (!o) return null;
+  const isOneDay = o.start === o.end;
+  const notice = (message: string): TodayNotice => ({
+    row,
+    kind: row.kind,
+    message,
+  });
+
+  if (row.kind === 'event') {
+    if (isOneDay) return notice('오늘이에요');
+    if (o.start === today)
+      return notice(`오늘 시작해요 · ~${shortDate(o.end)}`);
+    if (o.end === today) return notice('오늘까지예요');
+    return notice(`열리는 중이에요 · ~${shortDate(o.end)}`);
+  }
+
+  if (row.kind === 'exhibition') {
+    if (o.start === today)
+      return notice(`오늘 시작해요 · ~${shortDate(o.end)}`);
+    if (o.end === today) return notice('오늘까지예요');
+    if (diffDays(today, o.end) < CLOSING_SOON_DAYS)
+      return notice(`곧 끝나요 · ~${shortDate(o.end)}`);
+    return null;
+  }
+
+  // 기념일
+  if (isOneDay) return notice('오늘이에요');
+  if (diffDays(o.start, o.end) + 1 > LONG_SPAN_DAYS)
+    return o.start === today ? notice('오늘부터예요') : null;
+  return notice(
+    o.start === today
+      ? `오늘부터 · ~${shortDate(o.end)}`
+      : `~${shortDate(o.end)}`
+  );
+};
+
+/** 오늘(KST) 띄울 소식 전부 — 우선순위 순. 없으면 빈 배열 */
+export const todayNotices = (
+  rows: readonly BookEventRow[],
+  today: string
+): TodayNotice[] =>
+  rows
+    .filter((r) => r.is_published)
+    .flatMap((r) => {
+      const period = periodNotice(r, today);
+      return [...ticketNotices(r, today), ...(period ? [period] : [])];
+    })
+    .sort(
+      (a, b) =>
+        NOTICE_ORDER.indexOf(a.kind) - NOTICE_ORDER.indexOf(b.kind) ||
+        a.row.title.localeCompare(b.row.title, 'ko')
+    );
+
+// ───────────── B. 한 달 목록 ─────────────
+
+export type MonthEntry =
+  | {
+      type: 'period';
+      /** 목록에 놓일 날짜 — 이번 달 전에 시작했으면 1일 */
+      date: string;
+      occurrence: Occurrence;
+      row: BookEventRow;
+    }
+  | {
+      type: 'early_bird_start' | 'early_bird_end' | 'ticket_start';
+      date: string;
+      row: BookEventRow;
+    };
+
+export const TICKET_ENTRY_LABEL = {
+  early_bird_start: '얼리버드 예매 시작',
+  early_bird_end: '얼리버드 예매 마감',
+  ticket_start: '예매 시작',
+} as const;
+
+/** 'YYYY-MM' 한 달 — 행사·전시·기념일 기간 + 예매 날짜 줄, 날짜순 */
+export const monthEntries = (
+  rows: readonly BookEventRow[],
+  yearMonth: string
+): MonthEntry[] => {
+  const first = `${yearMonth}-01`;
+  const last = lastDayOfMonth(yearMonth);
+  const inMonth = (d: string | null): d is string =>
+    !!d && d >= first && d <= last;
+
+  const entries = rows
+    .filter((r) => r.is_published)
+    .flatMap((row): MonthEntry[] => {
+      const periods: MonthEntry[] = occurrencesBetween(row, first, last).map(
+        (o) => ({
+          type: 'period',
+          date: o.start < first ? first : o.start,
+          occurrence: o,
+          row,
+        })
+      );
+      if (row.kind === 'day' || row.repeats_yearly) return periods;
+      const tickets: MonthEntry[] = [];
+      if (inMonth(row.early_bird_starts_on))
+        tickets.push({
+          type: 'early_bird_start',
+          date: row.early_bird_starts_on,
+          row,
+        });
+      if (inMonth(row.early_bird_ends_on))
+        tickets.push({
+          type: 'early_bird_end',
+          date: row.early_bird_ends_on,
+          row,
+        });
+      if (inMonth(row.ticket_starts_on))
+        tickets.push({ type: 'ticket_start', date: row.ticket_starts_on, row });
+      return [...periods, ...tickets];
+    });
+
+  const order = (e: MonthEntry) => (e.type === 'period' ? 1 : 0);
+  return entries.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      order(a) - order(b) ||
+      a.row.title.localeCompare(b.row.title, 'ko')
+  );
+};
+
+/** 오늘 열려 있는 전시 — 달력 페이지 맨 위 "지금 열리는 전시" */
+export const ongoingExhibitions = (
+  rows: readonly BookEventRow[],
+  today: string
+): { row: BookEventRow; occurrence: Occurrence }[] =>
+  rows
+    .filter((r) => r.is_published && r.kind === 'exhibition')
+    .flatMap((row) => {
+      const o = occurrenceOn(row, today);
+      return o ? [{ row, occurrence: o }] : [];
+    })
+    .sort((a, b) => a.occurrence.end.localeCompare(b.occurrence.end));

@@ -3,6 +3,7 @@ import {
   BookMarked,
   BookOpenText,
   Bug,
+  CalendarDays,
   Flag,
   Gauge,
   ImageIcon,
@@ -39,6 +40,8 @@ const NAV_GROUPS: AdminNavGroup[] = [
       { href: '/admin/stories', label: '책 이야기', icon: BookOpenText },
       { href: '/admin/sentences', label: '오늘의 문장', icon: Quote },
       { href: '/admin/banners', label: '메인 배너', icon: ImageIcon },
+      // 책 기념일·도서전·전시(2026-12-05 HJ) — 오늘의 문장 위 한 줄과 책 달력 페이지가 읽는다
+      { href: '/admin/book-calendar', label: '책 달력', icon: CalendarDays },
       // 어드민만 열린 미리 보기(2026-11-29) — 화면은 서재 쪽 주소에 있다
       {
         href: '/dashboard/autobiography',

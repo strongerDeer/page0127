@@ -34,6 +34,8 @@ const ALLOWED: Record<string, string> = {
     '홈 표지 테마 — 어드민(service_role)만 쓴다, anon·authenticated 는 SELECT 만',
   reading_autobiographies:
     '독서 자서전 — 서버(service_role)만 쓰고, 지금은 어드민만 만들 수 있다',
+  book_events:
+    '책 달력 — 어드민(service_role)만 쓴다, anon·authenticated 는 SELECT 만',
 };
 
 const migrations = readdirSync(MIGRATIONS_DIR)

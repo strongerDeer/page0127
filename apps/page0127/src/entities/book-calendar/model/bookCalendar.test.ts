@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  monthEntries,
+  occurrencesBetween,
+  ongoingExhibitions,
+  shiftMonth,
+  todayNotices,
+} from './bookCalendar';
+
+import type { BookEventRow } from './types';
+
+const row = (over: Partial<BookEventRow>): BookEventRow => ({
+  id: over.id ?? over.title ?? 'x',
+  kind: 'day',
+  title: '항목',
+  summary: '',
+  place: null,
+  link_url: null,
+  starts_on: '2027-01-01',
+  ends_on: null,
+  repeats_yearly: false,
+  early_bird_starts_on: null,
+  early_bird_ends_on: null,
+  ticket_starts_on: null,
+  ticket_ends_on: null,
+  ticket_url: null,
+  price_note: null,
+  is_published: true,
+  ...over,
+});
+
+const bookFair = row({
+  kind: 'event',
+  title: '2027 서울국제도서전',
+  starts_on: '2027-06-16',
+  ends_on: '2027-06-20',
+  early_bird_starts_on: '2027-05-01',
+  early_bird_ends_on: '2027-05-20',
+  ticket_starts_on: '2027-05-21',
+});
+const bookDay = row({
+  title: '세계 책과 저작권의 날',
+  starts_on: '2026-04-23',
+  repeats_yearly: true,
+});
+const readingMonth = row({
+  title: '독서의 달',
+  starts_on: '2026-09-01',
+  ends_on: '2026-09-30',
+  repeats_yearly: true,
+});
+
+describe('occurrencesBetween', () => {
+  it('해마다 돌아오는 날은 연도를 무시하고 그해 날짜로 펼친다', () => {
+    expect(occurrencesBetween(bookDay, '2030-04-01', '2030-04-30')).toEqual([
+      { start: '2030-04-23', end: '2030-04-23' },
+    ]);
+  });
+
+  it('연말을 넘는 기간은 전해 회차가 새해 초에 걸린다', () => {
+    const winter = row({
+      starts_on: '2026-12-28',
+      ends_on: '2027-01-03',
+      repeats_yearly: true,
+    });
+    expect(occurrencesBetween(winter, '2031-01-01', '2031-01-31')).toEqual([
+      { start: '2030-12-28', end: '2031-01-03' },
+    ]);
+  });
+
+  it('2/29 는 평년에 2/28 로 당긴다', () => {
+    const leap = row({ starts_on: '2028-02-29', repeats_yearly: true });
+    expect(occurrencesBetween(leap, '2029-02-01', '2029-02-28')[0].start).toBe(
+      '2029-02-28'
+    );
+  });
+
+  it('한 번뿐인 행사는 그 해에만 있다', () => {
+    expect(occurrencesBetween(bookFair, '2028-06-01', '2028-06-30')).toEqual(
+      []
+    );
+  });
+});
+
+describe('todayNotices — 오늘의 문장 위 한 줄', () => {
+  it('아무것도 없는 날은 빈 배열(평소 화면 그대로)', () => {
+    expect(todayNotices([bookFair, bookDay], '2027-03-03')).toEqual([]);
+  });
+
+  it('행사는 기간 내내, 첫날·마지막 날 문구가 다르다', () => {
+    expect(todayNotices([bookFair], '2027-06-16')[0].message).toBe(
+      '오늘 시작해요 · ~6/20'
+    );
+    expect(todayNotices([bookFair], '2027-06-18')[0].message).toBe(
+      '열리는 중이에요 · ~6/20'
+    );
+    expect(todayNotices([bookFair], '2027-06-20')[0].message).toBe(
+      '오늘까지예요'
+    );
+  });
+
+  it('얼리버드 시작·마감 전날·당일, 일반 예매 시작일에 뜬다', () => {
+    const msg = (d: string) =>
+      todayNotices([bookFair], d).map((n) => n.message);
+    expect(msg('2027-05-01')).toEqual(['얼리버드 예매가 오늘 시작해요']);
+    expect(msg('2027-05-10')).toEqual([]);
+    expect(msg('2027-05-19')).toEqual(['얼리버드 예매가 내일 마감돼요']);
+    expect(msg('2027-05-20')).toEqual(['얼리버드 예매가 오늘 마감돼요']);
+    expect(msg('2027-05-21')).toEqual(['예매가 오늘 시작해요']);
+  });
+
+  it('전시는 시작하는 날과 끝나기 7일 전부터만', () => {
+    const ex = row({
+      kind: 'exhibition',
+      title: '책 전시',
+      starts_on: '2027-03-01',
+      ends_on: '2027-04-30',
+    });
+    const msg = (d: string) => todayNotices([ex], d)[0]?.message ?? null;
+    expect(msg('2027-03-01')).toBe('오늘 시작해요 · ~4/30');
+    expect(msg('2027-03-15')).toBeNull();
+    expect(msg('2027-04-23')).toBeNull();
+    expect(msg('2027-04-24')).toBe('곧 끝나요 · ~4/30');
+    expect(msg('2027-04-30')).toBe('오늘까지예요');
+  });
+
+  it('한 달짜리 기념일은 첫날만', () => {
+    expect(todayNotices([readingMonth], '2027-09-01')[0].message).toBe(
+      '오늘부터예요'
+    );
+    expect(todayNotices([readingMonth], '2027-09-15')).toEqual([]);
+  });
+
+  it('겹치면 예매 소식 > 행사 > 전시 > 기념일', () => {
+    const fair = row({
+      ...bookFair,
+      id: 'f',
+      starts_on: '2027-04-20',
+      ends_on: '2027-04-25',
+      early_bird_ends_on: '2027-04-23',
+    });
+    const kinds = todayNotices([bookDay, fair], '2027-04-23').map(
+      (n) => n.kind
+    );
+    expect(kinds).toEqual(['ticket', 'event', 'day']);
+  });
+
+  it('공개를 끈 줄은 어디에도 안 나온다', () => {
+    expect(
+      todayNotices([{ ...bookDay, is_published: false }], '2027-04-23')
+    ).toEqual([]);
+  });
+});
+
+describe('monthEntries — 한 달 목록', () => {
+  it('예매 날짜도 따로 줄로, 같은 날이면 예매 줄이 먼저', () => {
+    const may = monthEntries([bookFair], '2027-05').map((e) => [
+      e.date,
+      e.type,
+    ]);
+    expect(may).toEqual([
+      ['2027-05-01', 'early_bird_start'],
+      ['2027-05-20', 'early_bird_end'],
+      ['2027-05-21', 'ticket_start'],
+    ]);
+  });
+
+  it('지난달에 시작한 기간은 1일에 놓는다', () => {
+    const ex = row({
+      kind: 'exhibition',
+      starts_on: '2027-03-10',
+      ends_on: '2027-04-30',
+    });
+    expect(monthEntries([ex], '2027-04')[0].date).toBe('2027-04-01');
+  });
+
+  it('해마다 돌아오는 기념일은 어느 해 달력에도 나온다', () => {
+    expect(monthEntries([bookDay], '2031-04').map((e) => e.date)).toEqual([
+      '2031-04-23',
+    ]);
+  });
+});
+
+describe('ongoingExhibitions', () => {
+  it('오늘 열린 전시만, 빨리 끝나는 순', () => {
+    const a = row({
+      id: 'a',
+      kind: 'exhibition',
+      starts_on: '2027-03-01',
+      ends_on: '2027-05-31',
+    });
+    const b = row({
+      id: 'b',
+      kind: 'exhibition',
+      starts_on: '2027-03-10',
+      ends_on: '2027-04-10',
+    });
+    const c = row({
+      id: 'c',
+      kind: 'exhibition',
+      starts_on: '2027-06-01',
+      ends_on: '2027-06-30',
+    });
+    expect(
+      ongoingExhibitions([a, b, c], '2027-04-01').map((e) => e.row.id)
+    ).toEqual(['b', 'a']);
+  });
+});
+
+describe('shiftMonth', () => {
+  it('해를 넘긴다', () => {
+    expect(shiftMonth('2027-12', 1)).toBe('2028-01');
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+  });
+});

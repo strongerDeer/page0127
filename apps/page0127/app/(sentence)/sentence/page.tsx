@@ -1,17 +1,24 @@
 import { toKstDateKey } from '@/shared/lib/date';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
+import { todayNotices } from '@/entities/book-calendar';
+import { getPublishedBookEvents } from '@/entities/book-calendar/server';
 import {
   resolveSentenceTheme,
   type SentenceTheme,
 } from '@/entities/daily-sentence';
 
+import {
+  BookCalendarTodayLine,
+  TODAY_LINE_HEIGHT_PX,
+} from '@/features/book-calendar';
 import { SentenceBook } from '@/features/daily-sentence';
 import { getTodaySentenceState } from '@/features/daily-sentence/api/getTodaySentenceState';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
 import type { Metadata } from 'next';
+import type { CSSProperties } from 'react';
 
 /**
  * /sentence — 오늘의 문장 랜딩 (HJ, 2026-11-24 시안 v5)
@@ -50,12 +57,16 @@ const THEME_BODY: Record<SentenceTheme, string> = {
 };
 
 const SentencePage = async ({ searchParams }: SentencePageProps) => {
-  const [state, { theme: preview }] = await Promise.all([
+  const [state, { theme: preview }, bookEvents] = await Promise.all([
     getTodaySentenceState(),
     searchParams,
+    getPublishedBookEvents(),
   ]);
+  const today = toKstDateKey(new Date());
   // 특별한 날(크리스마스 …)이면 그날만 다른 옷 — 서버가 한국 시간으로 정해 첫 HTML 에 싣는다
-  const theme = resolveSentenceTheme(toKstDateKey(new Date()), preview);
+  const theme = resolveSentenceTheme(today, preview);
+  // 책 달력: 오늘 무언가 있는 날에만 한 줄(테마와 겹쳐도 테마는 그대로, 한 줄은 그 위에)
+  const notices = todayNotices(bookEvents, today);
 
   return (
     <StandaloneShell
@@ -67,7 +78,19 @@ const SentencePage = async ({ searchParams }: SentencePageProps) => {
     >
       <main>
         <h1 className='sr-only'>오늘의 문장 뽑기</h1>
-        <SentenceBook {...state} variant='page' theme={theme} />
+        <BookCalendarTodayLine notices={notices} />
+        {/* 한 줄이 있는 날은 책상 높이를 그만큼 줄여 첫 화면이 한 화면에 그대로 들어가게(.desk 의 --desk-h) */}
+        <div
+          style={
+            notices.length > 0
+              ? ({
+                  '--desk-h': `max(620px, calc(100svh - 59px - ${TODAY_LINE_HEIGHT_PX}px))`,
+                } as CSSProperties)
+              : undefined
+          }
+        >
+          <SentenceBook {...state} variant='page' theme={theme} />
+        </div>
       </main>
     </StandaloneShell>
   );
