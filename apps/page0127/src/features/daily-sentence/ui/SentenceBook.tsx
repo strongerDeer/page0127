@@ -23,6 +23,7 @@ import {
 import {
   dailyScore,
   formatSentenceSource,
+  myQuoteNote,
   type SentenceTheme,
 } from '@/entities/daily-sentence';
 
@@ -202,6 +203,8 @@ export const SentenceBook = ({
   // 비회원은 1월 내내 새해 문장이라 '첫 문장'이라 하지 않는다
   const newYearSentence = result?.sentence.theme === 'newyear';
   const yearFirst = newYearSentence && memberId !== null;
+  // 일주일에 한 번 섞이는 내가 예전에 남긴 문장(20261205010000) — 윗줄·안내 한 줄·책 링크 문구만 다르다
+  const mine = result?.sentence.source === 'mine';
   const runhead = newYearSentence
     ? `page0127. ${todayKey.slice(0, 4)} ${yearFirst ? '첫 문장' : '새해 문장'}`
     : (themeCopy?.runhead ?? 'page0127. 오늘의 문장');
@@ -515,7 +518,9 @@ export const SentenceBook = ({
               <div className={styles.chap}>
                 {newYearSentence
                   ? THEME_COPY.newyear.chap
-                  : (themeCopy?.chap ?? '오늘의 한 줄')}
+                  : mine
+                    ? '다시 펼친 내 문장'
+                    : (themeCopy?.chap ?? '오늘의 한 줄')}
               </div>
               <p
                 id='sentence-quote'
@@ -543,6 +548,12 @@ export const SentenceBook = ({
               <p className={styles.src}>
                 — {formatSentenceSource(result.sentence)}
               </p>
+              {mine && result.sentence.written_at && (
+                <p className={styles.mineNote}>
+                  <CarrotSvg className={styles.mineCarrot} />
+                  {myQuoteNote(result.sentence.written_at, todayKey)}
+                </p>
+              )}
               {yearFirst && (
                 <p className={styles.yearFirst}>
                   <SunRiseSvg className={styles.yearFirstSun} />
@@ -619,7 +630,7 @@ export const SentenceBook = ({
                     href={result.bookHref}
                     onClick={() => trackCta('sentence_book')}
                   >
-                    이 책 보러 가기
+                    {mine ? '이 책 다시 보기' : '이 책 보러 가기'}
                   </Link>
                 )}
               </div>
