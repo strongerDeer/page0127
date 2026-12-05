@@ -20,34 +20,36 @@ const storyChips = (story: StorySummary): string[] => {
 /**
  * 카드 그림 — 공유용 가로 그림(1200×630) → 대표 이미지 → 관계도 → 없으면 그림 칸 없음.
  *
- * 2026-12-05 HJ B안: 틀을 OG 비율(1.91:1)로 고정하고 그림을 자르지 않는다.
- * 예전엔 폰 144px 띠·PC 세로 칸에 4:5 그림을 object-cover 로 넣어서 위쪽만 보이거나 양옆이 잘렸다.
- * - 가로 그림이 있으면 틀과 비율이 같아 그대로 꽉 찬다
- * - 없으면(정사각형 대표·세로 관계도) 같은 틀 가운데에 통째로 놓고 남는 자리는 옅은 바탕
- *
- * 폰: 카드 위에 폭 가득. PC(sm 이상): 왼쪽에 폭 320px(높이 168px)로 안쪽 여백을 두고 세로 가운데.
- * 그림 높이가 화면 폭과 무관하게 정해지므로 글이 길어도 그림이 늘어나거나 잘리지 않는다.
+ * 2026-12-05 HJ B안: 폰은 위, PC 는 왼쪽 — 자리만 다르고 둘 다 여백 없이 카드 가장자리까지 꽉 채운다.
+ * - 폰: 폭 가득, OG 비율(1.91:1) 틀. 가로 그림이면 잘리는 곳이 없다
+ * - PC(sm 이상): 폭 320px·lg 384px, 높이는 카드만큼 늘어난다
+ * 예전엔 폰 144px 띠에 4:5 그림을 넣어 위쪽만 보였다 → 공유용 가로 그림을 먼저 쓰고 틀도 그 비율로 맞췄다.
+ * 가로 그림이 없는 글은 대표 이미지(어드민에서 고른 위치)·관계도 윗부분 기준으로 채운다.
  */
 const StoryCardImage = ({ story }: { story: StorySummary }) => {
   const image = story.shareImage ?? story.coverImage ?? mapThumb(story);
   if (!image) return null;
-  const fills = image === story.shareImage;
+  // 위치는 DB CHECK·toCoverPosition 이 "가로% 세로%"만 통과시킨 값이다
+  const objectPosition =
+    image === story.shareImage
+      ? 'center'
+      : image === story.coverImage
+        ? story.coverPosition
+        : 'top';
 
   return (
-    <div className='shrink-0 sm:w-80 sm:self-center sm:p-4 sm:pr-0'>
-      <div
-        className={`aspect-[1200/630] overflow-hidden border-b border-line-soft sm:rounded-xl sm:border ${fills ? '' : 'bg-sunken'}`}
-      >
-        <Image
-          src={image.src}
-          width={image.width}
-          height={image.height}
-          alt=''
-          // story-images 버킷·/images/stories 의 미리 줄인 WEBP 만 온다(storyForm 이 주소를 막는다)
-          unoptimized
-          className={`size-full transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none ${fills ? 'object-cover' : 'object-contain'}`}
-        />
-      </div>
+    <div className='relative aspect-[1200/630] shrink-0 overflow-hidden border-b border-line-soft sm:aspect-auto sm:w-80 sm:border-r sm:border-b-0 lg:w-96'>
+      <Image
+        src={image.src}
+        width={image.width}
+        height={image.height}
+        alt=''
+        // story-images 버킷·/images/stories 의 미리 줄인 WEBP 만 온다(storyForm 이 주소를 막는다)
+        unoptimized
+        // 그림 크기가 카드 높이를 밀어 올리지 않게 칸 위에 띄운다 — 높이는 오른쪽 글이 정한다
+        className='absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none'
+        style={{ objectPosition }}
+      />
     </div>
   );
 };
