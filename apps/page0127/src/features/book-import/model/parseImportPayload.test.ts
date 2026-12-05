@@ -13,6 +13,7 @@ const item = (patch: Record<string, unknown> = {}) => ({
   one_line_review: '좋았다',
   personal_memo: null,
   tags: null,
+  is_life_book: false,
   spine_ok: true,
   ...patch,
 });
@@ -20,6 +21,15 @@ const item = (patch: Record<string, unknown> = {}) => ({
 describe('parseImportPayload', () => {
   it('올바른 본문은 그대로 통과한다', () => {
     expect(parseImportPayload([item()], 100)).toEqual([item()]);
+  });
+
+  it('인생책 값이 없는 이전 요청은 false, 불리언이 아니면 거절한다', () => {
+    expect(
+      parseImportPayload([item({ is_life_book: undefined })], 100)
+    ).toEqual([item()]);
+    expect(parseImportPayload([item({ is_life_book: 'true' })], 100)).toBe(
+      null
+    );
   });
 
   it('이전 요청에 시작일이 없어도 담는다', () => {

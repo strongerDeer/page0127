@@ -552,6 +552,9 @@ const ReviewRow = ({
             시작일 {item.row.startDate}
           </p>
         )}
+        {item.row.isLifeBook && (
+          <p className='text-xs text-text-subtle'>인생책</p>
+        )}
         {state !== 'ready' && !isExisting && (
           <p
             className={`text-xs ${state === 'choose' ? 'font-medium text-text-strong' : 'text-text-subtle'}`}

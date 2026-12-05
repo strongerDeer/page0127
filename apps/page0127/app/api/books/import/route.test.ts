@@ -127,6 +127,44 @@ it('CSV의 메모·태그를 내 기록에만 저장하고 빈 공개 값과 이
   }
 });
 
+it('인생책은 완독 책에만 남기고 별점을 5로 맞춘다', async () => {
+  await POST(
+    importRequest([
+      {
+        isbn: '9788937460449',
+        status: 'completed',
+        rating: 3,
+        is_life_book: true,
+      },
+      {
+        isbn: '9791190090018',
+        status: 'reading',
+        rating: 4,
+        is_life_book: true,
+      },
+      { isbn: '9788934972464', status: 'completed', rating: 4 },
+    ])
+  );
+
+  expect(insert).toHaveBeenCalledExactlyOnceWith([
+    expect.objectContaining({
+      isbn: '9788937460449',
+      is_life_book: true,
+      rating: 5,
+    }),
+    expect.objectContaining({
+      isbn: '9791190090018',
+      is_life_book: false,
+      rating: null,
+    }),
+    expect.objectContaining({
+      isbn: '9788934972464',
+      is_life_book: false,
+      rating: 4,
+    }),
+  ]);
+});
+
 it('책 조회 실패, 이미 있는 책, 저장 결과에 없는 책을 요청 ISBN으로 구분한다', async () => {
   getByIsbn.mockResolvedValueOnce(null);
   // 공급자가 요청 ISBN과 다른 ISBN으로 정규화해도 원본 줄을 찾을 수 있어야 한다.
