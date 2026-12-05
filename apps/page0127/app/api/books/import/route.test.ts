@@ -42,7 +42,8 @@ vi.mock('../../_helpers/auth', () => ({
   }),
 }));
 
-it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 요청은 비공개로 담는다', async () => {
+// 빈 값은 화면(parseImportText)에서 공개로 읽는다(HJ 2026-12-05 A안). is_public 없는 옛 요청은 서버가 비공개로 담는다
+it('CSV에 적힌 공개 범위를 DB 등록에 전달하고, 빈 값은 공개·is_public 없는 이전 요청은 비공개로 담는다', async () => {
   insert.mockImplementation((rows: { isbn: string }[]) => ({
     select: async () => ({
       data: rows.map(({ isbn }) => ({ id: isbn, source: 'aladin' })),
@@ -79,7 +80,7 @@ it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 �
   expect(insert).toHaveBeenCalledExactlyOnceWith([
     expect.objectContaining({ isbn: '9788937460449', is_public: true }),
     expect.objectContaining({ isbn: '9791190090018', is_public: false }),
-    expect.objectContaining({ isbn: '9788934972464', is_public: false }),
+    expect.objectContaining({ isbn: '9788934972464', is_public: true }),
     expect.objectContaining({ isbn: '9788936434120', is_public: false }),
   ]);
 });
