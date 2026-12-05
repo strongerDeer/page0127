@@ -36,6 +36,20 @@ describe('isNoiseEvent', () => {
     ).toBe(true);
   });
 
+  it('GA 캐시가 일부러 던지는 에러는 걸러낸다', () => {
+    expect(
+      isNoiseEvent(
+        'revalidating cache with key: ga-v1,ga-reports Error: ga-result-not-cacheable'
+      )
+    ).toBe(true);
+  });
+
+  it('GA 조회 실패 로그는 통과시킨다 — 진짜 장애 알림', () => {
+    expect(isNoiseEvent('[admin] GA4 보고서 조회 실패: fetch failed')).toBe(
+      false
+    );
+  });
+
   it('일반 오류는 통과시킨다 — 필터가 진짜 오류를 삼키면 안 된다', () => {
     expect(isNoiseEvent('취향 분석 실패: 401 Incorrect API key')).toBe(false);
     expect(isNoiseEvent('공개 책 기록 조회 실패')).toBe(false);
