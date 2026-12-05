@@ -203,6 +203,8 @@ const { data: inserted, error: insError } = await supabase.from('compatibility_a
   compatibility_description:
     '두 분은 겹치는 책은 많지 않지만 좋아하는 결이 닮았어요. 따뜻하고 여운이 긴 이야기에 높은 점수를 주는 점이 인상적이에요.\n\n서로의 책장에서 낯선 책을 꺼내 읽으면 대화거리가 늘어날 거예요.',
   similarity_analysis: {
+    // 16타입 확인용 — overlap|mood|field|pace 중 바꿔 가며 볼 수 있다
+    match_kind: process.env.SEED_MATCH_KIND ?? 'mood',
     reading_patterns: me === u1
       ? { user1: myPattern, user2: partnerPattern }
       : { user1: partnerPattern, user2: myPattern },

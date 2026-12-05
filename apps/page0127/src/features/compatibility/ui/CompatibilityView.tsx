@@ -43,7 +43,10 @@ import { getScoreTone, SCORE_TONE_COLORS } from '@/shared/lib/scoreTone';
 import { toCoverSource } from '@/entities/book';
 import { replaceUserLabels } from '@/entities/compatibility/lib/replaceUserLabels';
 import { COMPATIBILITY_MIN_BOOKS as MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
-import { getCompatibilityTypeByScore } from '@/entities/compatibility/model/compatibilityTypes';
+import {
+  getCompatibilityMatchType,
+  getCompatibilityTypeByScore,
+} from '@/entities/compatibility/model/compatibilityTypes';
 import { toShareViewState } from '@/entities/compatibility/model/share';
 import { nameInitials } from '@/entities/profile/model/displayName';
 
@@ -352,6 +355,11 @@ const CompatibilityResult = ({
 }: CompatibilityResultProps) => {
   const { similarity_analysis: similarity } = analysis;
   const typeBand = getCompatibilityTypeByScore(analysis.compatibility_score);
+  // 16타입 — 결 정보가 있는 새 결과만. 옛 결과는 5구간 이름·문장 그대로
+  const matchType = getCompatibilityMatchType(
+    analysis.compatibility_score,
+    similarity.match_kind
+  );
   // 점수 구간 색 — 오늘의 문장과 같은 파랑·민트·보라. 큰 면은 만들지 않고 링·숫자·점에만 쓴다
   const toneColor =
     SCORE_TONE_COLORS[getScoreTone(analysis.compatibility_score)];
@@ -393,11 +401,24 @@ const CompatibilityResult = ({
         <div className='mt-3 flex justify-center'>
           <ScoreRing score={analysis.compatibility_score} color={toneColor} />
         </div>
+        {matchType && (
+          // 타입 그림 — 장식이라 alt 비움(이름은 아래 제목이 말한다). 높이만 고정, 너비는 원본 비율
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={matchType.imageSrc}
+            alt=''
+            width={160}
+            height={160}
+            loading='lazy'
+            decoding='async'
+            className='mx-auto mt-4 h-32 w-auto max-w-full object-contain sm:h-36'
+          />
+        )}
         <h2 className='heading-1 mt-3 text-center break-keep text-text-strong'>
           {analysis.compatibility_type}
         </h2>
         <p className='mt-2 text-center text-base leading-snug font-semibold break-keep text-text-strong'>
-          {typeBand.tagline}
+          {matchType?.tagline ?? typeBand.tagline}
         </p>
         {keywords.length > 0 && (
           <ul className='mt-4 flex flex-wrap justify-center gap-1.5'>

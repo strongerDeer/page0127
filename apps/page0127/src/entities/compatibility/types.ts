@@ -12,6 +12,9 @@
  * JSONB 타입으로 저장되는 구조화된 데이터
  */
 export type SimilarityAnalysis = {
+  /** 두 책장의 결(책 겹침·분위기·분야·속도) — 16타입 이름을 고른다. 옛 결과에는 없다 */
+  match_kind?: 'overlap' | 'mood' | 'field' | 'pace';
+
   /** 공통 관심사 (예: ["심리", "에세이"]) */
   common_interests: string[];
 

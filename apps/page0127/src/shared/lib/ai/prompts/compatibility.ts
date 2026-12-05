@@ -116,6 +116,12 @@ export const COMPATIBILITY_SCHEMA: Record<string, unknown> = strictObject({
   compatibility_score: { type: 'integer', description: '0~100 사이 정수' },
   compatibility_description: text('케미 설명, 해요체 300~500자'),
   similarity_analysis: strictObject({
+    match_kind: {
+      type: 'string',
+      enum: ['overlap', 'mood', 'field', 'pace'],
+      description:
+        '두 책장의 가장 두드러진 결 하나. overlap=같은 책이 많이 겹침, mood=책은 달라도 분위기·감성이 닮음, field=서로 다른 분야를 읽음, pace=읽는 양과 속도가 다름',
+    },
     common_interests: stringArray('공통 관심 주제, 최대 5개'),
     reading_patterns: strictObject({
       user1: text('user1의 독서 패턴 한 문장 (예: 마음을 돌보는 에세이형)'),

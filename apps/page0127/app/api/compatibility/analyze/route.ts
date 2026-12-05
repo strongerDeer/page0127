@@ -26,7 +26,10 @@ import { notifyBudgetIfCrossed } from '@/shared/lib/kakao-alert/notifyBudget';
 
 import { isRated } from '@/entities/book';
 import { COMPATIBILITY_MIN_BOOKS as MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
-import { getCompatibilityTypeByScore } from '@/entities/compatibility/model/compatibilityTypes';
+import {
+  getCompatibilityMatchType,
+  getCompatibilityTypeByScore,
+} from '@/entities/compatibility/model/compatibilityTypes';
 import { mapRecommendations } from '@/entities/compatibility/model/mutualRecommendations';
 import {
   COMPATIBILITY_PROMPT_BOOK_LIMIT,
@@ -267,6 +270,11 @@ export async function POST(request: NextRequest) {
         Math.min(100, Math.round(Number(aiResponse.compatibility_score) || 0))
       );
       const typeBand = getCompatibilityTypeByScore(score);
+      // 16타입: 점수 + AI가 고른 결로 서버가 이름을 정한다. 결이 없거나 이상하면 5구간 이름
+      const matchType = getCompatibilityMatchType(
+        score,
+        aiResponse.similarity_analysis?.match_kind
+      );
 
       // 8. 분석 결과 저장
       const costInCents = calculateAiCostCents(usage);
@@ -282,7 +290,7 @@ export async function POST(request: NextRequest) {
           // 분석한 사람만 본다 — 상대에게는 결과 화면의 "알리기"를 눌러야 보인다(shared_at)
           requested_by: user.id,
           compatibility_score: score,
-          compatibility_type: typeBand.name,
+          compatibility_type: matchType?.name ?? typeBand.name,
           compatibility_description: aiResponse.compatibility_description,
           similarity_analysis: aiResponse.similarity_analysis,
           analyzed_books_count_1: Math.min(
