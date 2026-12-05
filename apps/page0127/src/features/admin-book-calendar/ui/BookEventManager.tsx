@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useId, useMemo, useState, useTransition } from 'react';
 
 import { toast } from 'sonner';
 
@@ -13,6 +13,7 @@ import {
 } from '@/entities/book-calendar';
 
 import {
+  type BookEventActionResult,
   createBookEvent,
   deleteBookEvent,
   setBookEventPublished,
@@ -42,23 +43,61 @@ const periodLabel = (r: BookEventRow) => {
   return r.repeats_yearly ? `매년 ${range}` : range;
 };
 
-/** 실행 + 토스트 — 실패 문구는 toBookEventRow·DB 가 준 그대로 보여 준다 */
+/** 실행 + 토스트 — 실패 문구는 서버 액션이 값으로 돌려준 그대로(운영에서도 가려지지 않게) */
 const useRun = () => {
   const [isPending, startTransition] = useTransition();
-  const run = (fn: () => Promise<void>, success: string, after?: () => void) =>
+  const run = (
+    fn: () => Promise<BookEventActionResult>,
+    success: string,
+    after?: () => void
+  ) =>
     startTransition(async () => {
       try {
-        await fn();
+        const result = await fn();
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
         toast.success(success);
         after?.();
-      } catch (e) {
-        toast.error(
-          e instanceof Error ? e.message : '처리 중 오류가 발생했어요'
-        );
+      } catch {
+        toast.error('서버와 연결하지 못했어요. 잠시 뒤 다시 해 주세요');
       }
     });
   return { isPending, run };
 };
+
+type KindFilter = 'all' | BookEventKind;
+type PublishFilter = 'all' | 'published' | 'hidden';
+const PUBLISH_LABEL: Record<PublishFilter, string> = {
+  all: '전체',
+  published: '공개',
+  hidden: '비공개',
+};
+
+/** 칩 하나 — 고른 것만 남색 바탕 */
+const Chip = ({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
+  <button
+    type='button'
+    onClick={onClick}
+    aria-pressed={active}
+    className={
+      active
+        ? 'rounded-full border border-text-strong bg-text-strong px-3 py-1 text-xs text-white'
+        : 'rounded-full border border-line bg-white px-3 py-1 text-xs text-text-strong hover:bg-accent'
+    }
+  >
+    {children}
+  </button>
+);
 
 /**
  * 책 달력 어드민 — 목록 + 줄을 누르면 그 아래 편집 칸(메인 배너와 같은 모양).
@@ -66,7 +105,25 @@ const useRun = () => {
  */
 export const BookEventManager = ({ events }: { events: BookEventRow[] }) => {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [kind, setKind] = useState<KindFilter>('all');
+  const [publish, setPublish] = useState<PublishFilter>('all');
+  const [query, setQuery] = useState('');
   const { isPending, run } = useRun();
+
+  // 목록은 많아야 수백 줄 — 서버에 다시 묻지 않고 브라우저에서 거른다
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return events.filter(
+      (ev) =>
+        (kind === 'all' || ev.kind === kind) &&
+        (publish === 'all' || (publish === 'published') === ev.is_published) &&
+        (!q ||
+          [ev.title, ev.place ?? '', ev.summary]
+            .join(' ')
+            .toLowerCase()
+            .includes(q))
+    );
+  }, [events, kind, publish, query]);
 
   return (
     <div className='flex flex-col gap-3'>
@@ -93,11 +150,47 @@ export const BookEventManager = ({ events }: { events: BookEventRow[] }) => {
         />
       )}
 
+      {events.length > 0 && (
+        <div className='flex flex-col gap-2 rounded border border-line bg-white p-3'>
+          <div className='flex flex-wrap items-center gap-1.5'>
+            <span className='mr-1 text-xs text-text-subtle'>종류</span>
+            {(['all', ...KINDS] as const).map((k) => (
+              <Chip key={k} active={kind === k} onClick={() => setKind(k)}>
+                {k === 'all' ? '전체' : BOOK_EVENT_KIND_LABEL[k]}
+              </Chip>
+            ))}
+            <span className='ml-3 mr-1 text-xs text-text-subtle'>상태</span>
+            {(Object.keys(PUBLISH_LABEL) as PublishFilter[]).map((p) => (
+              <Chip
+                key={p}
+                active={publish === p}
+                onClick={() => setPublish(p)}
+              >
+                {PUBLISH_LABEL[p]}
+              </Chip>
+            ))}
+          </div>
+          <input
+            type='search'
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder='이름·장소·소개로 검색'
+            aria-label='책 달력 항목 검색'
+            className={INPUT_CLASS}
+          />
+          <p className='text-xs text-text-subtle'>
+            {visible.length} / {events.length}개
+          </p>
+        </div>
+      )}
+
       {events.length === 0 ? (
         <p className='text-sm text-text-subtle'>아직 넣은 항목이 없어요.</p>
+      ) : visible.length === 0 ? (
+        <p className='text-sm text-text-subtle'>조건에 맞는 항목이 없어요.</p>
       ) : (
         <ul className='flex flex-col gap-2'>
-          {events.map((ev) => (
+          {visible.map((ev) => (
             <li key={ev.id}>
               <div className='flex flex-wrap items-center gap-3 rounded border border-line bg-white px-3 py-2 text-sm text-text-strong'>
                 <span className='rounded bg-accent px-1.5 text-xs font-semibold'>
@@ -170,6 +263,7 @@ const PosterField = ({
   onChange: (url: string) => void;
 }) => {
   const [uploading, setUploading] = useState(false);
+  const inputId = useId();
   const onPick = async (file: File | undefined) => {
     if (!file) return;
     setUploading(true);
@@ -181,47 +275,69 @@ const PosterField = ({
       });
       const body = new FormData();
       body.set('file', resized);
-      onChange(await uploadBookEventPoster(body));
+      const result = await uploadBookEventPoster(body);
+      if (!result.ok || !result.url) {
+        toast.error(result.ok ? '포스터 주소를 받지 못했어요' : result.error);
+        return;
+      }
+      onChange(result.url);
       toast.success('포스터를 올렸어요. 저장을 눌러야 반영돼요');
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '포스터 업로드 실패');
+    } catch {
+      toast.error('포스터를 올리지 못했어요. 잠시 뒤 다시 해 주세요');
     } finally {
       setUploading(false);
     }
   };
+  const busy = disabled || uploading;
   return (
-    <div className='text-xs'>
-      포스터 (선택)
-      <div className='mt-0.5 flex items-center gap-2'>
-        {url && (
-          // 어드민 미리 보기 — 최적화 불필요
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={url}
-            alt='포스터 미리 보기'
-            className='h-16 w-12 rounded border border-line object-cover'
+    <div className='text-xs sm:col-span-3'>
+      포스터 (선택 · 세로 3:4가 잘 맞아요)
+      <div className='mt-1 flex items-end gap-3'>
+        {/* 3:4 자리 — 비었을 때도 보여서 "여기에 들어간다"가 바로 읽힌다 */}
+        <div className='flex aspect-[3/4] w-20 items-center justify-center overflow-hidden rounded border border-dashed border-line bg-muted text-[11px] text-text-subtle'>
+          {url ? (
+            // 어드민 미리 보기 — 최적화 불필요
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={url}
+              alt='포스터 미리 보기'
+              className='size-full object-cover'
+            />
+          ) : (
+            '포스터 없음'
+          )}
+        </div>
+        <div className='flex flex-col gap-1.5'>
+          {/* 기본 파일 입력은 숨기고 label 을 버튼처럼 — "파일 선택" 글자만으론 버튼인지 몰랐다(12/5 HJ) */}
+          <input
+            id={inputId}
+            type='file'
+            accept='image/png,image/webp,image/jpeg'
+            disabled={busy}
+            onChange={(e) => {
+              void onPick(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+            className='sr-only'
           />
-        )}
-        <input
-          type='file'
-          accept='image/png,image/webp,image/jpeg'
-          disabled={disabled || uploading}
-          onChange={(e) => {
-            void onPick(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-          className='text-xs'
-        />
-        {url && (
-          <button
-            type='button'
-            className={BUTTON_CLASS}
-            onClick={() => onChange('')}
-            disabled={disabled || uploading}
+          <label
+            htmlFor={inputId}
+            aria-disabled={busy}
+            className={`${BUTTON_CLASS} cursor-pointer text-center ${busy ? 'pointer-events-none opacity-50' : ''}`}
           >
-            빼기
-          </button>
-        )}
+            {uploading ? '올리는 중…' : url ? '포스터 바꾸기' : '포스터 올리기'}
+          </label>
+          {url && (
+            <button
+              type='button'
+              className={BUTTON_CLASS}
+              onClick={() => onChange('')}
+              disabled={busy}
+            >
+              포스터 빼기
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
