@@ -1,5 +1,7 @@
 import Image from 'next/image';
 
+import { CalendarHeart, Landmark, Ticket, Users } from 'lucide-react';
+
 import { cn } from '@/shared/lib/utils';
 
 import {
@@ -27,22 +29,34 @@ export const TAG_CLASS: Record<BookEventKind | 'ticket', string> = {
   day: 'bg-muted text-text-strong',
 };
 
+/** 종류별 아이콘 — 행사=사람들, 전시=건물, 기념일=달력+하트, 예매=티켓 (2026-12-05 HJ: 아이콘으로 구분) */
+const KIND_ICON = {
+  event: Users,
+  exhibition: Landmark,
+  day: CalendarHeart,
+  ticket: Ticket,
+} as const;
+
 export const Tag = ({
   kind,
   label,
 }: {
   kind: keyof typeof TAG_CLASS;
   label: string;
-}) => (
-  <span
-    className={cn(
-      'mr-1.5 inline-block rounded px-1.5 align-[1px] text-[11px] font-bold leading-5',
-      TAG_CLASS[kind]
-    )}
-  >
-    {label}
-  </span>
-);
+}) => {
+  const Icon = KIND_ICON[kind];
+  return (
+    <span
+      className={cn(
+        'mr-1.5 inline-flex items-center gap-1 rounded px-1.5 align-[1px] text-[11px] font-bold leading-5',
+        TAG_CLASS[kind]
+      )}
+    >
+      <Icon aria-hidden className='size-3' />
+      {label}
+    </span>
+  );
+};
 
 export const ExternalLink = ({
   href,
