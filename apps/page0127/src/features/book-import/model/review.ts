@@ -15,7 +15,7 @@ import type { BookStatus, ProviderBook } from '@/entities/book';
  * - existing: 이미 서재에 있다 (재독은 한 권 등록에서)
  * - duplicate: 위 줄에서 같은 책을 이미 골랐다
  * - resolveStopped: 중단 기록을 어떻게 처리할지 골라야 한다
- * - skippedStopped: 사용자가 중단 기록을 건너뛰기로 했다
+ * - skippedStopped: 사용자가 중단 기록을 담지 않기로 했다
  */
 export type ReviewState =
   | 'ready'
@@ -26,7 +26,13 @@ export type ReviewState =
   | 'resolveStopped'
   | 'skippedStopped';
 
-export type StoppedImportAction = 'reading' | 'skip';
+/** 중단 기록 처리: 읽는 중으로 / 읽고 싶은 책으로 / 담지 않기 */
+export type StoppedImportAction = 'reading' | 'want_to_read' | 'skip';
+
+export const isStoppedImportAction = (
+  value: string
+): value is StoppedImportAction =>
+  value === 'reading' || value === 'want_to_read' || value === 'skip';
 
 export type ReviewItem = {
   row: ImportRow;
@@ -99,22 +105,24 @@ export const toImportPayload = (
 ): ImportBookPayload[] =>
   items.flatMap((item) => {
     const book = pickedBook(item);
-    if (
-      !book ||
-      (item.row.status === 'stopped' && item.stoppedAction !== 'reading')
-    ) {
-      return [];
+    if (!book) return [];
+    let status: BookStatus;
+    if (item.row.status === 'stopped') {
+      // 중단 기록은 고른 처리 방법이 곧 상태다. 안 골랐거나 '담지 않기'면 빠진다
+      if (item.stoppedAction === null || item.stoppedAction === 'skip') {
+        return [];
+      }
+      status = item.stoppedAction;
+    } else {
+      status = item.row.status ?? defaultStatus;
     }
-    const status =
-      item.row.status === 'stopped'
-        ? 'reading'
-        : (item.row.status ?? defaultStatus);
     return [
       {
         isbn: book.isbn,
         status,
         is_public: item.isPublic,
-        start_date: item.row.startDate,
+        // 읽고 싶은 책은 아직 시작 전이라 시작일을 남기지 않는다
+        start_date: status === 'want_to_read' ? null : item.row.startDate,
         completed_date: item.row.completedDate,
         completed_year: item.row.completedYear,
         rating: item.row.rating,

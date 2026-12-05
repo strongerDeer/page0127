@@ -68,7 +68,7 @@ const importRequest = (books: unknown[]) =>
     body: JSON.stringify({ books }),
   });
 
-it('CSV의 공개 범위·메모·태그를 내 기록에만 전달하고 이전 요청도 받는다', async () => {
+it('CSV의 메모·태그를 내 기록에만 저장하고 빈 공개 값과 이전 API 요청의 기본값을 적용한다', async () => {
   const { rows } = parseImportText(
     [
       '제목,ISBN,공개,메모,태그',
@@ -112,7 +112,8 @@ it('CSV의 공개 범위·메모·태그를 내 기록에만 전달하고 이전
       tags: ['소설', '완독'],
     }),
     expect.objectContaining({ isbn: '9791190090018', is_public: false }),
-    expect.objectContaining({ isbn: '9788934972464', is_public: false }),
+    // CSV의 빈 공개 값은 공개, is_public 없는 이전 API 요청은 비공개다.
+    expect.objectContaining({ isbn: '9788934972464', is_public: true }),
     expect.objectContaining({
       isbn: '9788936434120',
       is_public: false,
