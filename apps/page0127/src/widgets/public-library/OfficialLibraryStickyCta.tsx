@@ -83,7 +83,11 @@ export const OfficialLibraryStickyCta = () => {
         <p className='min-w-0 flex-1 text-sm break-keep text-text-body'>
           이런 서재, 30초면 생겨요
         </p>
-        <Button asChild size='sm' className='shrink-0 font-bold'>
+        {/* 높이 44px — 엄지로 누르기 좋은 크기(HJ 12/5 "버튼 좀 더 크게") */}
+        <Button
+          asChild
+          className='h-11 shrink-0 px-5 text-[0.9375rem] font-bold'
+        >
           {link}
         </Button>
       </div>
