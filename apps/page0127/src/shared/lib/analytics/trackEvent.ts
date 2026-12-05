@@ -233,6 +233,7 @@ export const CTA_LOCATIONS = [
   'compatibility_guest_login', // 케미 비회원 로그인
   'sentence_join', // 오늘의 문장 결과 "가입하고 모으기"
   'in_app_notice', // 인앱 브라우저 안내 "브라우저로 열기"
+  'official_library_sticky', // 공식 서재(/page0127) 비로그인 따라다니는 "나도 이런 서재 만들기"(12/5)
   // 배너
   'cover_belt', // 홈 책 표지 띠지
   'hero_banner', // 예전 홈 배너 캐러셀(지금은 안 씀, 지난 기록용)

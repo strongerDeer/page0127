@@ -16,6 +16,7 @@ import {
   resolveGoalTarget,
 } from '@/entities/book';
 import { countPublicCompatibilityBooks } from '@/entities/compatibility/model/analysisGate';
+import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 
 import { BadgeSummary } from '@/features/badge';
@@ -32,6 +33,7 @@ import { LibraryView } from '@/widgets/library/LibraryView';
 
 import { pickFanCovers } from './model/fanCovers';
 import { toReaderCard } from './model/readerCard';
+import { OfficialLibraryStickyCta } from './OfficialLibraryStickyCta';
 import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { VisitorSignupBanner } from './VisitorCta';
 
@@ -362,6 +364,11 @@ export const PublicLibraryContent = ({
 
         {isVisitor && (
           <VisitorSignupBanner name={ownerName} covers={recentCovers} />
+        )}
+
+        {/* 공식 서재만 — 비로그인 방문자에게 따라다니는 "나도 이런 서재 만들기"(HJ 12/5 A안) */}
+        {isVisitor && isOfficialUsername(username) && (
+          <OfficialLibraryStickyCta />
         )}
 
         {isOwnProfile && (
