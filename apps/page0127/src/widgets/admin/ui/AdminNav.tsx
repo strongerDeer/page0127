@@ -89,9 +89,11 @@ type AdminNavProps = {
 export const AdminNav = ({ badges = {} }: AdminNavProps) => {
   return (
     // 모바일은 가로로 스크롤되는 한 줄(묶음 사이는 세로 선), md 이상은 묶음 제목이 붙은 세로 목록
+    // relative: 안의 sr-only 묶음 제목(절대 위치)을 이 줄 안에 가둔다. 없으면 메뉴 줄 오른쪽 끝 위치의
+    // 1px 조각이 문서를 넓혀 폰에서 어드민 모든 화면에 가로 스크롤이 생긴다(2026-12-05)
     <nav
       aria-label='운영 콘솔 메뉴'
-      className='flex gap-1 overflow-x-auto p-2 md:flex-col md:gap-4 md:overflow-visible md:p-4'
+      className='relative flex gap-1 overflow-x-auto p-2 md:flex-col md:gap-4 md:overflow-visible md:p-4'
     >
       {NAV_GROUPS.map((group, i) => (
         <div

@@ -28,6 +28,11 @@ describe('AdminNav', () => {
     expect(html).toMatch(/aria-current="page"[^>]*href="\/admin\/members"/);
   });
 
+  it('가로 스크롤 메뉴 줄은 relative — 안의 sr-only 가 문서를 넓히지 않게(폰 가로 스크롤 사고)', () => {
+    // 스크롤 줄이 위치 기준이 아니면 절대 위치 sr-only 조각이 줄 밖으로 새어 페이지가 옆으로 밀린다
+    expect(html).toMatch(/<nav[^>]*class="relative [^"]*overflow-x-auto/);
+  });
+
   it('0 인 배지는 안 그리고, 100 이상은 99+', () => {
     expect(html).toContain('>2<');
     expect(html).toContain('>99+<');
