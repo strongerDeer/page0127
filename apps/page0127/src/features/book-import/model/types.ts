@@ -3,7 +3,7 @@ import type { BookRating, BookStatus, ProviderBook } from '@/entities/book';
 /**
  * 붙여넣기·CSV 한 줄을 읽어 낸 값.
  *
- * 표에서 몇 번째 줄이었는지(`line`, 머리글 = 1, 빈 줄은 세지 않는다)를 들고 다닌다 —
+ * 원본 파일에서 기록이 시작한 줄 번호(`line`, 1부터 시작)를 들고 다닌다 —
  * 확인 화면이 원본 순서를 지키고, 사용자가 원본에서 그 줄을 찾아갈 수 있게 한다.
  */
 export type ImportRow = {
@@ -24,8 +24,8 @@ export type ImportRow = {
 
 export type ImportParseResult = {
   rows: ImportRow[];
-  /** 한 번에 담을 수 있는 권수를 넘겨 잘린 줄 수 */
-  truncated: number;
+  /** 한 번에 담을 수 있는 권수를 넘긴 책 */
+  overflow: Pick<ImportRow, 'line' | 'title' | 'isbn'>[];
 };
 
 /** 매칭 API 에 보내는 한 줄 — 찾는 데 필요한 것만 보낸다 */
@@ -64,4 +64,15 @@ export type ImportBookPayload = {
   spine_ok: boolean;
 };
 
-export type ImportResponse = { added: number; skipped: number; failed: number };
+export type ImportSaveOmission = {
+  isbn: string;
+  reason: 'existing' | 'lookupFailed' | 'saveFailed';
+};
+
+export type ImportResponse = {
+  added: number;
+  skipped: number;
+  failed: number;
+  /** 이전 서버의 응답에는 집계만 있다. */
+  omitted?: ImportSaveOmission[];
+};

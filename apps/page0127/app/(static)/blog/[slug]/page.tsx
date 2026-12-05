@@ -238,6 +238,7 @@ export default async function StoryPage({ params }: PageProps) {
 
         {bookId && (
           <StoryBookCard
+            purchaseLink={purchaseLink}
             bookId={bookId}
             bookTitle={story.bookTitle}
             author={story.author}

@@ -68,14 +68,34 @@ const normalizeHeader = (cell: string) =>
  * 따옴표를 지키며 칸을 나눈다. 따옴표 안의 구분자·줄바꿈은 칸의 일부다.
  * `""` 는 따옴표 한 개다 (CSV 표준).
  */
-export const splitTable = (text: string, delimiter: string): string[][] => {
-  const rows: string[][] = [];
+const splitTableWithLines = (text: string, delimiter: string) => {
+  const rows: { cells: string[]; line: number }[] = [];
   let row: string[] = [];
   let cell = '';
   let quoted = false;
+  let line = 1;
+  let rowLine = 1;
+
+  const pushRow = () => {
+    row.push(cell);
+    const cells = row.map((value) => value.trim());
+    if (cells.some((value) => value !== ''))
+      rows.push({ cells, line: rowLine });
+    row = [];
+    cell = '';
+    rowLine = line;
+  };
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i];
+    if (ch === '\n' || ch === '\r') {
+      const newline = ch === '\r' && text[i + 1] === '\n' ? '\r\n' : ch;
+      i += newline.length - 1;
+      line += 1;
+      if (quoted) cell += newline;
+      else pushRow();
+      continue;
+    }
     if (quoted) {
       if (ch === '"' && text[i + 1] === '"') {
         cell += '"';
@@ -94,23 +114,16 @@ export const splitTable = (text: string, delimiter: string): string[][] => {
     } else if (ch === delimiter) {
       row.push(cell);
       cell = '';
-    } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i += 1;
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = '';
     } else {
       cell += ch;
     }
   }
-  row.push(cell);
-  rows.push(row);
-
-  return rows
-    .map((r) => r.map((c) => c.trim()))
-    .filter((r) => r.some((c) => c !== ''));
+  pushRow();
+  return rows;
 };
+
+export const splitTable = (text: string, delimiter: string): string[][] =>
+  splitTableWithLines(text, delimiter).map(({ cells }) => cells);
 
 /** 탭이 있으면 표 붙여넣기다. 제목에 쉼표가 흔해서 탭을 먼저 본다 */
 const detectDelimiter = (text: string): string => {
@@ -471,20 +484,23 @@ const toRow = (
 export const parseImportText = (input: string): ImportParseResult => {
   // 엑셀이 저장한 UTF-8 CSV 는 맨 앞에 BOM 이 붙는다 — 남겨 두면 첫 머리글이 "﻿제목"이 된다
   const text = input.replace(/^﻿/, '');
-  const table = splitTable(text, detectDelimiter(text));
-  if (table.length === 0) return { rows: [], truncated: 0 };
+  const entries = splitTableWithLines(text, detectDelimiter(text));
+  if (entries.length === 0) return { rows: [], overflow: [] };
 
+  const table = entries.map(({ cells }) => cells);
   const bookmory = findBookmoryLayout(table);
   const headerIndex = bookmory?.headerIndex ?? 0;
   const header = findHeader(table[headerIndex]);
   const bodyStart = header ? headerIndex + 1 : 0;
-  const rows = table
+  const rows = entries
     .slice(bodyStart)
-    .map((cells, i) => toRow(cells, header, bodyStart + i + 1, bookmory))
+    .map(({ cells, line }) => toRow(cells, header, line, bookmory))
     .filter((row): row is ImportRow => row !== null);
 
   return {
     rows: rows.slice(0, MAX_IMPORT_ROWS),
-    truncated: Math.max(0, rows.length - MAX_IMPORT_ROWS),
+    overflow: rows
+      .slice(MAX_IMPORT_ROWS)
+      .map(({ line, title, isbn }) => ({ line, title, isbn })),
   };
 };

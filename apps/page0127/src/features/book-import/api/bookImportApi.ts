@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+
 import { apiClient } from '@/shared/api/client';
 
 import type {
@@ -19,9 +21,20 @@ export const bookImportApi = {
 
   /** POST /api/books/import — 고른 책들을 한 번에 담는다 */
   importBooks: async (books: ImportBookPayload[]): Promise<ImportResponse> => {
-    const response = await apiClient.post<ImportResponse>('/books/import', {
-      books,
-    });
-    return response.data;
+    try {
+      const response = await apiClient.post<ImportResponse>('/books/import', {
+        books,
+      });
+      return response.data;
+    } catch (error) {
+      // 서버가 저장되지 않았음을 확인한 경우에만 줄별 결과가 들어 있다.
+      if (
+        isAxiosError<{ result?: ImportResponse }>(error) &&
+        error.response?.data?.result
+      ) {
+        return error.response.data.result;
+      }
+      throw error;
+    }
   },
 };
