@@ -87,16 +87,12 @@ const TicketLine = ({ row, today }: { row: BookEventRow; today: string }) => {
   );
 };
 
-/** 포스터 칸 너비 — 없는 일정도 같은 너비를 비워 두어 날짜·제목 줄이 맞게 한다 */
-const POSTER_COL =
-  'grid-cols-[64px_56px_minmax(0,1fr)] md:grid-cols-[80px_56px_minmax(0,1fr)]';
-
 type EntryRowProps = {
   entry: MonthEntry;
   today: string;
   /**
-   * list — 다가오는 일정 한 줄: [포스터][날짜][제목] 순서(2026-12-05 HJ, 포스터 왼쪽).
-   * panel — 캘린더 오른쪽 패널: [포스터][제목·날짜 글자]. 좁아서 날짜 칸을 따로 두지 않는다.
+   * list — 다가오는 일정 한 줄: [날짜][제목][포스터]. 포스터는 오른쪽, 없으면 칸 없이(12/5 HJ: 왼쪽에 빈칸이 생겨 어색해서 오른쪽으로).
+   * panel — 캘린더 오른쪽 패널: [제목·날짜 글자][포스터]. 좁아서 날짜 칸을 따로 두지 않는다.
    */
   variant?: 'list' | 'panel';
 };
@@ -104,18 +100,23 @@ type EntryRowProps = {
 export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
   const { row } = entry;
   const isPanel = variant === 'panel';
+  const hasPoster = entry.type === 'period' && !!entry.row.poster_url;
   const rowClass = cn(
     'grid gap-3 border-t border-line py-3',
     isPanel
-      ? 'grid-cols-[56px_minmax(0,1fr)] px-4 first:border-t-0'
-      : POSTER_COL
+      ? cn(
+          'px-4 first:border-t-0',
+          hasPoster ? 'grid-cols-[minmax(0,1fr)_auto]' : 'grid-cols-1'
+        )
+      : hasPoster
+        ? 'grid-cols-[56px_minmax(0,1fr)_auto]'
+        : 'grid-cols-[56px_minmax(0,1fr)]'
   );
 
   if (entry.type !== 'period') {
-    // 예매 날짜 줄 — 행사 이름과 예매 링크만(포스터 칸은 비워 둔다)
+    // 예매 날짜 줄 — 행사 이름과 예매 링크만
     return (
       <li className={rowClass}>
-        <span aria-hidden />
         {!isPanel && <DateCell start={entry.date} end={entry.date} />}
         <div>
           <p className='text-sm font-semibold text-text-strong'>
@@ -143,11 +144,6 @@ export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
       : `${shortDate(occurrence.start)}~${shortDate(occurrence.end)}`;
   return (
     <li className={rowClass}>
-      {row.poster_url ? (
-        <Poster row={row} posterUrl={row.poster_url} compact={isPanel} />
-      ) : (
-        <span aria-hidden />
-      )}
       {!isPanel && (
         <DateCell
           start={occurrence.start}
@@ -174,12 +170,15 @@ export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
         )}
         <TicketLine row={row} today={today} />
       </div>
+      {row.poster_url && (
+        <Poster row={row} posterUrl={row.poster_url} compact={isPanel} />
+      )}
     </li>
   );
 };
 
 /**
- * 포스터 썸네일(왼쪽) — 누르면 공식 페이지, 없으면 포스터 원본을 새 창으로.
+ * 포스터 썸네일(오른쪽) — 누르면 공식 페이지, 없으면 포스터 원본을 새 창으로.
  * 어드민이 800px WEBP 로 미리 줄여 올린 우리 버킷 그림만 들어온다 → unoptimized(변환 한도를 쓰지 않는다).
  */
 const Poster = ({
