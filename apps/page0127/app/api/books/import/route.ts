@@ -1,4 +1,4 @@
-import { after, NextRequest } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 
 import { getBookProvider } from '@/shared/api/book-provider';
 import { checkYes24SpineOnServer } from '@/shared/api/book-provider/checkYes24SpineOnServer';
@@ -18,6 +18,7 @@ import type { ProviderBook } from '@/entities/book';
 import type {
   ImportBookPayload,
   ImportResponse,
+  ImportSaveOmission,
 } from '@/features/book-import/model/types';
 
 const PROVIDER_CONCURRENCY = 4;
@@ -58,11 +59,13 @@ export async function POST(request: NextRequest) {
         return null;
       })
     );
+    const omitted: ImportSaveOmission[] = [];
     const pairs = payload.flatMap((item, i) => {
       const book = fetched[i];
-      return book ? [{ item, book }] : [];
+      if (book) return [{ item, book }];
+      omitted.push({ isbn: item.isbn, reason: 'lookupFailed' });
+      return [];
     });
-    let failed = payload.length - pairs.length;
 
     const supabase = await getSupabaseClient();
     const existing = await findExistingKeys(
@@ -70,17 +73,22 @@ export async function POST(request: NextRequest) {
       userId,
       pairs.map((p) => p.book)
     );
-    if (!existing) return errorResponse('서재를 확인하지 못했어요.');
+    if (!existing)
+      return importSaveError('서재를 확인하지 못했어요.', omitted, pairs);
 
-    const fresh = pairs.filter(
-      ({ book }) =>
+    const fresh = pairs.filter(({ item, book }) => {
+      if (
         !existing.has(book.isbn) &&
-        !(book.providerItemId && existing.has(book.providerItemId))
-    );
-    const skipped = pairs.length - fresh.length;
+        !existing.has(book.providerItemId ?? '')
+      ) {
+        return true;
+      }
+      omitted.push({ isbn: item.isbn, reason: 'existing' });
+      return false;
+    });
 
     if (fresh.length === 0) {
-      return successResponse<ImportResponse>({ added: 0, skipped, failed });
+      return successResponse(summarizeImport(0, omitted));
     }
 
     // 공용 카탈로그 — 이미 있는 책은 그대로 둔다 (한 권 등록의 23505 무시와 같은 뜻)
@@ -97,15 +105,20 @@ export async function POST(request: NextRequest) {
     const { data, error } = await supabase
       .from('books')
       .insert(fresh.map(({ item, book }) => toBookRow(userId, item, book)))
-      .select('id, spine_image, source, provider_item_id');
+      .select('id, isbn, spine_image, source, provider_item_id');
 
     if (error) {
       // 한 번에 넣으므로 실패하면 전부 안 담긴 것이다 — 일부만 담겼다고 말하지 않는다
       console.error('일괄 등록 실패:', error);
-      return errorResponse('책을 담지 못했어요.');
+      return importSaveError('책을 담지 못했어요.', omitted, fresh);
     }
 
-    failed += fresh.length - data.length;
+    const savedIsbns = new Set(data.map(({ isbn }) => isbn));
+    for (const { item, book } of fresh) {
+      if (!savedIsbns.has(book.isbn)) {
+        omitted.push({ isbn: item.isbn, reason: 'saveFailed' });
+      }
+    }
 
     // 브라우저가 확인하지 못한 책등은 응답을 보낸 뒤 서버에서 다시 본다.
     // 폰 데이터에서 1200px 책등 확인이 끊겨 빈 책등으로 남던 것(2026-11-04)과 같은 이유다.
@@ -131,14 +144,34 @@ export async function POST(request: NextRequest) {
     }
 
     revalidateBookInfoPages();
-    return successResponse<ImportResponse>(
-      { added: data.length, skipped, failed },
-      201
-    );
+    return successResponse(summarizeImport(data.length, omitted), 201);
   } catch {
     return errorResponse('책을 담는 중 오류가 발생했어요.');
   }
 }
+
+const summarizeImport = (
+  added: number,
+  omitted: ImportSaveOmission[]
+): ImportResponse => {
+  const skipped = omitted.filter(({ reason }) => reason === 'existing').length;
+  return { added, skipped, failed: omitted.length - skipped, omitted };
+};
+
+const importSaveError = (
+  error: string,
+  omitted: ImportSaveOmission[],
+  unsaved: { item: ImportBookPayload }[]
+) => {
+  const failed = unsaved.map(({ item }): ImportSaveOmission => ({
+    isbn: item.isbn,
+    reason: 'saveFailed',
+  }));
+  return NextResponse.json(
+    { error, result: summarizeImport(0, [...omitted, ...failed]) },
+    { status: 500 }
+  );
+};
 
 /** 서재에 이미 있는 isbn·상품번호 모음. 조회 실패면 null (중복을 만들 수 있으니 담지 않는다) */
 const findExistingKeys = async (
