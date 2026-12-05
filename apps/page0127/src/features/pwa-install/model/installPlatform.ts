@@ -11,8 +11,10 @@ export type InstallPlatform =
   | 'installed'
   /** 인스타·카톡 같은 앱 안 브라우저 — 여기선 설치가 안 되니 사파리·크롬으로 보내야 한다 */
   | 'in-app'
-  /** 아이폰·아이패드 — 공유 버튼 → 홈 화면에 추가 */
-  | 'ios'
+  /** 아이폰·아이패드 사파리(와 그 밖의 iOS 브라우저) — ≡ → 공유 → 더 보기 → 홈 화면에 추가 */
+  | 'ios-safari'
+  /** 아이폰·아이패드 크롬 — 주소창 공유 → 더 보기 → 홈 화면에 추가 (iOS 16.4+) */
+  | 'ios-chrome'
   /** 안드로이드 — 설치 버튼(beforeinstallprompt) 또는 브라우저 메뉴 */
   | 'android'
   /** PC 크롬·엣지 — 설치 버튼 또는 주소창 설치 아이콘 */
@@ -41,7 +43,9 @@ export const detectInstallPlatform = ({
   const isIos =
     /iPad|iPhone|iPod/.test(userAgent) ||
     (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-  if (isIos) return 'ios';
+  // iOS 크롬은 UA 에 CriOS 가 붙는다. 다른 iOS 브라우저(파이어폭스·엣지)는 사파리 안내로 시작하고,
+  // 안내 창의 탭으로 바꿀 수 있으니 여기서 더 쪼개지 않는다
+  if (isIos) return /CriOS\//.test(userAgent) ? 'ios-chrome' : 'ios-safari';
 
   if (/Android/i.test(userAgent)) return 'android';
 

@@ -17,7 +17,7 @@ const UNAVAILABLE_COPY: Record<Exclude<PushSupport, 'available'>, string> = {
   'not-configured': '푸시 알림을 준비하고 있어요.',
   unsupported: '이 브라우저는 푸시 알림을 지원하지 않아요.',
   'needs-install':
-    '아이폰·아이패드는 사파리 공유 버튼 → "홈 화면에 추가"로 설치한 앱에서 켤 수 있어요.',
+    '아이폰·아이패드는 사파리나 크롬에서 "홈 화면에 추가"로 설치한 앱에서 켤 수 있어요.',
   denied:
     '알림 권한이 꺼져 있어요. 브라우저(또는 기기) 설정에서 page0127. 알림을 허용해 주세요.',
 };
