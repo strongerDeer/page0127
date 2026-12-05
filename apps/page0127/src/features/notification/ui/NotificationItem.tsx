@@ -3,12 +3,16 @@
 import { Avatar, AvatarFallback, AvatarImage, Button } from '@repo/ui';
 import {
   BookOpen,
+  CalendarHeart,
   Check,
+  Gift,
   Handshake,
   Heart,
   type LucideIcon,
   Mail,
+  Megaphone,
   MessageCircle,
+  Newspaper,
   Sparkles,
   UserPlus,
   X,
@@ -33,6 +37,11 @@ const notificationPresentation = {
   reading_reminder: { Icon: BookOpen, label: '독서 리마인더' },
   weekly_recap: { Icon: Sparkles, label: '주간 회상' },
   chemistry: { Icon: Handshake, label: '독서 케미' },
+  on_this_day: { Icon: CalendarHeart, label: 'N년 전 오늘' },
+  story_published: { Icon: Newspaper, label: '책 이야기' },
+  dormant_story: { Icon: Newspaper, label: '책 이야기' },
+  service_notice: { Icon: Megaphone, label: 'page0127. 소식' },
+  year_cheer: { Icon: Gift, label: '연말 선물' },
 } satisfies Record<NotificationType, { Icon: LucideIcon; label: string }>;
 
 type NotificationItemProps = {
@@ -62,12 +71,10 @@ export const NotificationItem = ({
           : '책 추천'
       : defaultLabel;
   const actorName = toDisplayName(actor);
-  const message =
-    type === 'reading_reminder'
-      ? (notification.message ?? '오래 읽고 있는 책이 있어요')
-      : type === 'weekly_recap'
-        ? (notification.message ?? '이번 주 회상이 도착했어요')
-        : (toActorSentence(type, notification.target) ?? '');
+  // 서비스가 보내는 알림은 크론이 문장을 message 에 적어 둔다. 비어 있을 일은 없지만 이름표로 대신한다
+  const message = isSelfNotice
+    ? (notification.message ?? defaultLabel)
+    : (toActorSentence(type, notification.target) ?? '');
 
   return (
     <div

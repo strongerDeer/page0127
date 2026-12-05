@@ -1,3 +1,4 @@
+import { fetchAll } from '@/shared/api/fetchAll';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 import {
@@ -13,7 +14,6 @@ import {
   type TypingUsage,
 } from '../lib/featureUsage';
 import { kstDateToUtcEnd, kstDateToUtcStart } from '../lib/period';
-import { fetchAll } from './fetchAll';
 
 import type { DateRange } from '@/shared/lib/admin/dateRange';
 

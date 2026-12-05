@@ -12,6 +12,13 @@
  * - reading_nudge: 다른 독자가 보내는 책 봉투 (추천·같이 읽기 문구를 포함)
  * - weekly_recap: 주간 회상 (나에게 오는 알림, actor = 본인, 대상 없음 → 내 서재)
  * - chemistry: 독서 케미 결과를 상대에게 알림 (actor = 분석한 사람 → actor 서재의 케미 화면)
+ *
+ * 아침 9시 알림 크론(daily-notices)이 보내는 것 — 모두 나에게 오는 알림(actor = 본인), 하루 1개까지
+ * - on_this_day: N년 전 오늘 다 읽은 책 (대상 = 내 책)
+ * - story_published: 내 서재에 있는 책의 책 이야기가 올라옴 (대상 = 전체 도서 → 책 정보 페이지)
+ * - dormant_story: 30일 미접속에게 그사이 올라온 책 이야기 (대상 = 전체 도서)
+ * - service_notice: 새 기능 공지 (대상 없음 → /updates)
+ * - year_cheer: 연말 응원 선물 도착 (대상 없음 → 내 서재의 응원 화면)
  */
 export type NotificationType =
   | 'follow'
@@ -20,12 +27,22 @@ export type NotificationType =
   | 'reading_reminder'
   | 'weekly_recap'
   | 'reading_nudge'
-  | 'chemistry';
+  | 'chemistry'
+  | 'on_this_day'
+  | 'story_published'
+  | 'dormant_story'
+  | 'service_notice'
+  | 'year_cheer';
 
 /** 다른 사람이 아니라 서비스가 '나'에게 보내는 알림 — 크론이 문장을 message 에 적어 둔다 */
 export const SELF_NOTICE_TYPES: readonly NotificationType[] = [
   'reading_reminder',
   'weekly_recap',
+  'on_this_day',
+  'story_published',
+  'dormant_story',
+  'service_notice',
+  'year_cheer',
 ];
 
 /**
