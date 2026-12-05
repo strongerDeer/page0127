@@ -1,12 +1,12 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useTransition } from 'react';
+import { type ReactNode, useMemo, useState, useTransition } from 'react';
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@repo/ui';
-import { ChevronDown, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Plus } from 'lucide-react';
 
 import { RenderWhenNear } from '@/shared/ui/RenderWhenNear';
 
@@ -82,6 +82,12 @@ type LibraryViewProps = {
    * 전체 보기의 stats 는 전체 기간이라(monthlyReading 이 모든 해의 같은 달을 더한다) 올해 숫자를 따로 받는다
    */
   currentYearStats: BookStats;
+
+  /**
+   * 아무 해의 통계 — 전체 보기에서 연도별 추이 막대를 누르면 그 해 월별·평점을 그린다.
+   * books 는 이미 회독을 합친 목록이라 여기서 다시 세면 그 해 회독이 빠진다 → 원본을 가진 부모가 센다
+   */
+  getYearStats: (year: number) => BookStats;
 
   /** 올해 목표 권수 — goalTarget 은 selectedYear(올해 책이 없으면 작년) 기준이라 따로 받는다 */
   currentGoalTarget: number;
@@ -184,6 +190,7 @@ export const LibraryView = ({
   overallStats,
   stats,
   currentYearStats,
+  getYearStats,
   currentGoalTarget,
   books,
   availableYears,
@@ -230,22 +237,16 @@ export const LibraryView = ({
     startFilterTransition(() => filters.toggleRating(rating));
 
   /*
-    연도별 추이 막대 → 그 해 탭의 '기록' 묶음(캘린더·월별 완독)으로(HJ, 2026-12-04).
-    탭 전환은 URL 만 바꾸고(pushState) 화면은 다음 렌더에 바뀐다. 바로 scrollIntoView 하면
-    아직 전체 보기의 #library-record 를 잡으므로, 갈 곳을 ref 에 적어 두고 연도 뷰가 그려진 뒤 effect 에서 내려간다.
-    ref 인 이유: 스크롤할 곳은 화면에 그리는 값이 아니라 렌더를 다시 일으킬 필요가 없다.
+    전체 보기 '기록' — 평소엔 [연도별 완독 추이 | 전체 평점 분포],
+    추이 막대를 누르면 그 자리에서 [그 해 월별 완독 | 그 해 평점 분포]로 바뀐다(HJ, 2026-12-05 A안).
+    탭 이동(URL)이 아니라 화면 상태(useState)인 이유: 페이지를 옮기는 게 아니라 카드 안에서 보기만 바꾸는 것이라
+    누를 때마다 방문 기록이 쌓이면 브라우저 뒤로가기가 오히려 헷갈린다. 되돌아가기는 카드 위 '← 연도별' 버튼.
   */
-  const pendingScrollRef = useRef<string | null>(null);
-  const handleTrendYearClick = (year: number) => {
-    pendingScrollRef.current = 'library-record';
-    onViewChange(String(year));
-  };
-  useEffect(() => {
-    const targetId = pendingScrollRef.current;
-    if (isAllView || !targetId) return;
-    pendingScrollRef.current = null;
-    document.getElementById(targetId)?.scrollIntoView({ block: 'start' });
-  }, [isAllView, selectedYear]);
+  const [recordYear, setRecordYear] = useState<number | null>(null);
+  const recordYearStats = useMemo(
+    () => (recordYear === null ? null : getYearStats(recordYear)),
+    [recordYear, getYearStats]
+  );
 
   /*
     기록이 하나도 없을 때는 안내를 **통계보다 먼저** 보여준다 — 연도 뷰·전체 뷰 둘 다.
@@ -538,48 +539,84 @@ export const LibraryView = ({
                 </LibraryGroup>
 
                 <LibraryGroup id='library-record' title='기록'>
-                  {/* 올해 캘린더 + [올해 월별 완독 | 전체 평점 분포] → 연도별 추이(HJ, 2026-12-04).
-                      기본 보기가 전체가 되면서 캘린더·월별이 올해 탭에만 남았다 → 전체 보기 맨 앞에도 둔다.
-                      전체 보기의 selectedYear 는 올해 책이 없으면 작년이라 연도는 currentYear 로 못 박는다 */}
+                  {/* 올해 캘린더 + [연도별 완독 추이 | 전체 평점 분포](HJ, 2026-12-05).
+                      추이 막대를 누르면 두 칸이 그 해 [월별 완독 | 평점 분포]로 바뀐다(recordYear).
+                      전체 보기의 selectedYear 는 올해 책이 없으면 작년이라 캘린더 연도는 currentYear 로 못 박는다 */}
                   <ReadingRecord
                     key={currentYear}
                     calendar={{ ...calendarProps, year: currentYear }}
-                    monthlyCounts={toMonthlyCounts(currentYearStats)}
+                    monthlyYear={recordYear ?? currentYear}
+                    monthlyCounts={toMonthlyCounts(
+                      recordYearStats ?? currentYearStats
+                    )}
+                    leftCard={
+                      recordYear === null ? (
+                        <Card className='rounded-2xl bg-card py-6 shadow-none'>
+                          <CardHeader className='pb-4'>
+                            <CardTitle>연도별 완독 추이</CardTitle>
+                            <p className='text-sm text-muted-foreground'>
+                              올해를 강조해 연도별 완독 권수를 비교해요
+                            </p>
+                          </CardHeader>
+                          <CardContent className='pb-6'>
+                            <RenderWhenNear
+                              placeholder={<TrendChartSkeleton />}
+                            >
+                              <YearlyTrendChart
+                                data={overallStats.yearlyTrend}
+                                // 목표는 주인에게만 — 방문자 차트는 완독 권수만(HJ, 2026-11-24)
+                                goals={isOwner ? readingGoals : undefined}
+                                onYearClick={setRecordYear}
+                              />
+                            </RenderWhenNear>
+                          </CardContent>
+                        </Card>
+                      ) : undefined
+                    }
+                    pairHeader={
+                      recordYear !== null && (
+                        <div className='flex items-center gap-2'>
+                          <Button
+                            type='button'
+                            variant='ghost'
+                            size='sm'
+                            className='-ml-2 gap-1 text-text-subtle'
+                            onClick={() => setRecordYear(null)}
+                          >
+                            <ChevronLeft aria-hidden className='size-4' />
+                            연도별
+                          </Button>
+                          <p className='text-sm font-medium text-text-strong'>
+                            {recordYear}년 기록
+                          </p>
+                        </div>
+                      )
+                    }
                     ratingCard={
                       <Card className='rounded-2xl bg-card py-6 shadow-none'>
                         <CardHeader className='pb-4'>
-                          <CardTitle>평점 분포</CardTitle>
+                          <CardTitle>
+                            {recordYear === null
+                              ? '평점 분포'
+                              : `${recordYear}년 평점 분포`}
+                          </CardTitle>
                           <p className='text-sm text-muted-foreground'>
-                            전체 완독 기준이에요
+                            {recordYear === null
+                              ? '전체 완독 기준이에요'
+                              : `${recordYear}년 완독 기준이에요`}
                           </p>
                         </CardHeader>
                         <CardContent className='pb-6'>
                           <OverallDistribution
-                            ratings={overallStats.ratingDistribution}
+                            ratings={
+                              recordYearStats?.ratingReading ??
+                              overallStats.ratingDistribution
+                            }
                           />
                         </CardContent>
                       </Card>
                     }
                   />
-
-                  <Card className='rounded-2xl bg-card py-6 shadow-none'>
-                    <CardHeader className='pb-4'>
-                      <CardTitle>연도별 완독 추이</CardTitle>
-                      <p className='text-sm text-muted-foreground'>
-                        올해를 강조해 연도별 완독 권수를 비교해요
-                      </p>
-                    </CardHeader>
-                    <CardContent className='pb-6'>
-                      <RenderWhenNear placeholder={<TrendChartSkeleton />}>
-                        <YearlyTrendChart
-                          data={overallStats.yearlyTrend}
-                          // 목표는 주인에게만 — 방문자 차트는 완독 권수만(HJ, 2026-11-24)
-                          goals={isOwner ? readingGoals : undefined}
-                          onYearClick={handleTrendYearClick}
-                        />
-                      </RenderWhenNear>
-                    </CardContent>
-                  </Card>
                 </LibraryGroup>
 
                 <LibraryGroup id='library-taste' title='취향'>
