@@ -656,11 +656,13 @@ const RecommendationList = ({
     <section className='mt-10'>
       <ChapterTitle>{title}</ChapterTitle>
       <p className='mt-1.5 text-sm text-text-subtle'>{description}</p>
-      {/* 두 장 나란히 — 한 권뿐이면 가운데 한 장 */}
+      {/* 넓으면 두 장 나란히, 좁은 화면(<sm)은 한 장씩 — 글이 4~5줄로 접히지 않게(12/5 HJ). 한 권뿐이면 가운데 한 장 */}
       <ul
         className={cn(
           'mt-3 grid gap-2.5',
-          shown.length > 1 ? 'grid-cols-2' : 'mx-auto max-w-[50%] grid-cols-1'
+          shown.length > 1
+            ? 'grid-cols-1 sm:grid-cols-2'
+            : 'mx-auto grid-cols-1 sm:max-w-[50%]'
         )}
       >
         {shown.map(({ from, rec }, index) => (
