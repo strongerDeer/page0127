@@ -14,6 +14,7 @@ import {
   SelectValue,
   Textarea,
 } from '@repo/ui';
+import { Check } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
@@ -28,6 +29,7 @@ import { MATCH_BATCH_SIZE, MAX_IMPORT_ROWS } from '../model/limits';
 import { parseImportText } from '../model/parseImportText';
 import {
   countStates,
+  isStoppedImportAction,
   pickedBook,
   type ReviewItem,
   type ReviewState,
@@ -65,10 +67,10 @@ const STATUS_LABEL: Record<BookStatus, string> = {
 const STATE_LABEL: Record<Exclude<ReviewState, 'ready'>, string> = {
   choose: '어떤 책인지 골라 주세요',
   notFound: '찾지 못했어요',
-  existing: '이미 서재에 있어요',
+  existing: '이미 서재에 있음',
   duplicate: '위에서 같은 책을 골랐어요',
   resolveStopped: '중단 기록을 어떻게 담을지 골라 주세요',
-  skippedStopped: '이번 가져오기에서 건너뛰어요',
+  skippedStopped: '이번에는 담지 않아요',
 };
 
 /**
@@ -91,9 +93,9 @@ export const BookImportFlow = () => {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ImportResponse | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
-  const [overflowRows, setOverflowRows] = useState<ImportParseResult['overflow']>(
-    []
-  );
+  const [overflowRows, setOverflowRows] = useState<
+    ImportParseResult['overflow']
+  >([]);
   const [existing, setExisting] = useState<MatchResponse['existing']>({
     isbns: [],
     providerItemIds: [],
@@ -110,6 +112,13 @@ export const BookImportFlow = () => {
   const selected = selectedItems(items, states);
   const hasMissingStatus = items.some((item) => item.row.status === null);
   const hasUnresolvedStopped = counts.resolveStopped > 0;
+  // 공개 범위를 고를 수 있는 줄 — 줄마다 보이는 공개 범위 선택과 같은 기준
+  const visibilityTargets = items.filter(
+    (item, i) =>
+      (states[i] === 'ready' && !item.excluded) ||
+      states[i] === 'resolveStopped'
+  );
+  const publicCount = visibilityTargets.filter((item) => item.isPublic).length;
 
   const checkSpine = (book: ProviderBook) => {
     if (!spineChecks.current.has(book.isbn)) {
@@ -176,6 +185,17 @@ export const BookImportFlow = () => {
   const updateItem = (index: number, patch: Partial<ReviewItem>) => {
     setItems((prev) =>
       prev.map((item, i) => (i === index ? { ...item, ...patch } : item))
+    );
+  };
+
+  /** 공개 범위 일괄 변경 — 이미 서재에 있거나 못 찾은 줄은 담기지 않으니 그대로 둔다 */
+  const setAllVisibility = (isPublic: boolean) => {
+    setItems((prev) =>
+      prev.map((item, i) =>
+        states[i] === 'ready' || states[i] === 'resolveStopped'
+          ? { ...item, isPublic }
+          : item
+      )
     );
   };
 
@@ -258,7 +278,10 @@ export const BookImportFlow = () => {
             되고, 저자·ISBN·시작일·읽은 날짜·별점·한줄평·상태 열이 있으면 같이
             옮겨요. 첫 줄에 열 이름(제목, 저자…)을 적어 주면 순서는 상관없어요.
           </p>
-          <p>공개 범위가 없는 책은 비공개가 기본이에요.</p>
+          <p>
+            공개 범위가 없는 책은 공개로 담아요. 확인 화면에서 한꺼번에 바꿀 수
+            있어요.
+          </p>
         </div>
 
         <div className='space-y-2'>
@@ -369,6 +392,33 @@ export const BookImportFlow = () => {
         </div>
       )}
 
+      {visibilityTargets.length > 0 && (
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <p className='text-sm text-text-subtle'>
+            공개 {publicCount}권 · 비공개{' '}
+            {visibilityTargets.length - publicCount}권
+          </p>
+          <div className='flex gap-2'>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setAllVisibility(true)}
+              disabled={saving || publicCount === visibilityTargets.length}
+            >
+              모두 공개
+            </Button>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setAllVisibility(false)}
+              disabled={saving || publicCount === 0}
+            >
+              모두 비공개
+            </Button>
+          </div>
+        </div>
+      )}
+
       <ul className='divide-y divide-line-soft border-y border-line'>
         {items.map((item, index) => (
           <ReviewRow
@@ -439,6 +489,7 @@ const ReviewRow = ({
   const visibilityId = useId();
   const book = pickedBook(item);
   const ready = state === 'ready';
+  const isExisting = state === 'existing';
   const showStoppedAction =
     item.row.status === 'stopped' &&
     (state === 'resolveStopped' || state === 'skippedStopped' || ready);
@@ -463,6 +514,8 @@ const ReviewRow = ({
           title={book.title}
           decorative
           size='xs'
+          // 이미 서재에 있는 줄은 담기지 않는다 — 표지·제목은 흐리게, 표시는 또렷하게
+          className={isExisting ? 'opacity-50' : undefined}
         />
       ) : (
         <div
@@ -472,8 +525,16 @@ const ReviewRow = ({
       )}
 
       <div className='min-w-0 flex-1 space-y-1'>
+        {isExisting && (
+          <span className='inline-flex items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-text-strong'>
+            <Check size={12} aria-hidden />
+            이미 서재에 있음
+          </span>
+        )}
         <label htmlFor={checkId} className='block'>
-          <span className='block truncate text-sm font-medium text-text-strong'>
+          <span
+            className={`block truncate text-sm font-medium ${isExisting ? 'text-text-subtle' : 'text-text-strong'}`}
+          >
             {book?.title ?? typed}
           </span>
           {book && (
@@ -490,7 +551,7 @@ const ReviewRow = ({
             시작일 {item.row.startDate}
           </p>
         )}
-        {state !== 'ready' && (
+        {state !== 'ready' && !isExisting && (
           <p
             className={`text-xs ${state === 'choose' ? 'font-medium text-text-strong' : 'text-text-subtle'}`}
           >
@@ -506,8 +567,7 @@ const ReviewRow = ({
             <Select
               value={item.stoppedAction ?? ''}
               onValueChange={(value) => {
-                if (value === 'reading' || value === 'skip')
-                  onStoppedAction(value);
+                if (isStoppedImportAction(value)) onStoppedAction(value);
               }}
               disabled={disabled}
             >
@@ -521,7 +581,10 @@ const ReviewRow = ({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value='reading'>읽는 중으로 담기</SelectItem>
-                <SelectItem value='skip'>이번에 건너뛰기</SelectItem>
+                <SelectItem value='want_to_read'>
+                  읽고 싶은 책으로 담기
+                </SelectItem>
+                <SelectItem value='skip'>담지 않기</SelectItem>
               </SelectContent>
             </Select>
           </div>
