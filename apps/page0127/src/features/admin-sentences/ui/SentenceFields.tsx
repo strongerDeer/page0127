@@ -151,6 +151,18 @@ export const SentenceFields = ({ initial }: { initial?: AdminSentence }) => {
           className={inputClass}
         />
       </label>
+      {/* 수정 폼도 이 칸을 보내야 한다 — 빠지면 저장할 때 새해 꼬리표가 지워진다 */}
+      <label>
+        <span className='text-xs text-text-subtle'>묶음</span>
+        <select
+          name='theme'
+          defaultValue={initial?.theme ?? ''}
+          className={inputClass}
+        >
+          <option value=''>평소</option>
+          <option value='newyear'>새해 (1월 첫 뽑기에만 나와요)</option>
+        </select>
+      </label>
     </div>
   );
 };

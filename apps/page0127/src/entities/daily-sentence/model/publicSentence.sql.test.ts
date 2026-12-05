@@ -34,6 +34,8 @@ beforeAll(async () => {
   await db.exec(migration('20261109000200_daily_sentences.sql'));
   await db.exec(migration('20261109000300_daily_sentence_cover.sql'));
   await db.exec(migration('20261124000300_public_daily_sentence.sql'));
+  // 1월 새해 묶음(12/5) — 평소 규칙이 그대로인지 같은 테스트로 확인한다
+  await db.exec(migration('20261205000000_daily_sentence_newyear_theme.sql'));
   // Supabase 는 public 테이블 권한을 기본으로 준다 — 실제로 막는 것은 RLS 다
   await db.exec(`
     GRANT SELECT ON public.daily_sentences TO anon, authenticated;
