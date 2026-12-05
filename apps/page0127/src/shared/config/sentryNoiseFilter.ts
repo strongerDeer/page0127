@@ -18,6 +18,11 @@ const NOISE_PATTERNS: RegExp[] = [
   // DEP0169 가 뜬다. 라이브러리 안쪽이라 고칠 수 없고 동작에는 영향이 없다.
   // /admin/errors 의 분류(triage.ts)도 같은 패턴을 노이즈로 둔다.
   /\[DEP\d+\] DeprecationWarning/,
+  // 유입분석 GA 캐시(lib/gaCache.ts)는 'ok' 가 아닌 결과를 일부러 던져 저장을 피한다.
+  // 10분이 지나 뒤에서 다시 조회(stale-while-revalidate)할 때 GA 가 잠깐 실패하면 Next 가 그
+  // 던진 에러를 console.error 로 찍는다. 화면은 낡은 값을 그대로 보여 주고 에러는 캐시에 안 남는다.
+  // 진짜 GA 실패는 loadGa* 의 '[admin] GA4 ... 조회 실패' 로그가 따로 알린다.
+  /ga-result-not-cacheable/,
 ];
 
 /** 이벤트에서 판별에 쓸 문자열을 뽑는다 (콘솔 캡처는 message, 예외는 exception에 담긴다) */
