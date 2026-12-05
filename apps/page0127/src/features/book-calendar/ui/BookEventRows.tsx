@@ -30,7 +30,7 @@ export const TAG_CLASS: Record<BookEventKind | 'ticket', string> = {
 };
 
 /** 종류별 아이콘 — 행사=사람들, 전시=건물, 기념일=달력+하트, 예매=티켓 (2026-12-05 HJ: 아이콘으로 구분) */
-const KIND_ICON = {
+export const KIND_ICON = {
   event: Users,
   exhibition: Landmark,
   day: CalendarHeart,

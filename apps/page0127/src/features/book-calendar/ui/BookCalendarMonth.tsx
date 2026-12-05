@@ -11,7 +11,7 @@ import {
 } from '@/entities/book-calendar';
 
 import { BookCalendarGrid } from './BookCalendarGrid';
-import { EntryRow } from './BookEventRows';
+import { EntryRow, KIND_ICON } from './BookEventRows';
 
 // 달 이동 칸 — '1월'·'12월'처럼 글자 수가 달라도 너비가 같게 최소 너비+가운데 정렬
 const NAV_ITEM =
@@ -157,12 +157,17 @@ export const BookCalendarMonth = ({
               scroll={false}
               aria-current={k === filter ? 'true' : undefined}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs',
+                'inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs',
                 k === filter
                   ? 'border-text-strong bg-text-strong text-card'
                   : 'border-line text-text-subtle hover:bg-muted'
               )}
             >
+              {k !== 'all' &&
+                (() => {
+                  const Icon = KIND_ICON[k];
+                  return <Icon aria-hidden className='size-3.5' />;
+                })()}
               {FILTER_LABEL[k]}
             </Link>
           ))}
