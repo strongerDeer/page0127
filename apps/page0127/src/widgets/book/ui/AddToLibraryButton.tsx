@@ -124,7 +124,11 @@ export const AddToLibraryButton = ({
 
   if (isLoggedIn && isInLibrary) {
     return (
-      <Button variant='outline' className={`gap-2 ${className ?? ''}`} disabled>
+      <Button
+        variant='outline'
+        className={`h-10 gap-2 ${className ?? ''}`}
+        disabled
+      >
         <Check size={16} />
         이미 서재에 있음
       </Button>
@@ -132,19 +136,17 @@ export const AddToLibraryButton = ({
   }
 
   return (
-    <div
-      className={`flex flex-wrap items-center justify-end gap-2 ${className ?? ''}`}
-    >
+    <div className={`flex flex-wrap items-center gap-2 ${className ?? ''}`}>
       <Button
         variant='outline'
-        className='gap-2'
+        className='h-10 gap-2'
         onClick={isLoggedIn ? () => mutate() : handleGuestWish}
         disabled={isPending}
       >
         <Bookmark size={16} aria-hidden />
         {isPending ? '담는 중...' : '읽고 싶어요'}
       </Button>
-      <Button asChild className='gap-2'>
+      <Button asChild className='h-10 gap-2'>
         <Link href={toRecordBookPath(book)}>
           <PenLine size={16} aria-hidden />
           읽은 책 기록하기
