@@ -419,7 +419,7 @@ const CompatibilityResult = ({
           />
         )}
         <h2 className='heading-1 mt-3 text-center break-keep text-text-strong'>
-          {analysis.compatibility_type}
+          {matchType?.name ?? analysis.compatibility_type}
         </h2>
         <p className='mt-2 text-center text-base leading-snug font-semibold break-keep text-text-strong'>
           {matchType?.tagline ?? typeBand.tagline}
