@@ -1,8 +1,7 @@
-import Link from 'next/link';
-
 import { BookCover, Button } from '@repo/ui';
 import { ArrowRight } from 'lucide-react';
 
+import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { MINT_BUTTON_CLASS } from '@/shared/ui/mintButton';
 
 import { toCoverSource } from '@/entities/book';
@@ -47,10 +46,10 @@ export const OfficialShelfLine = ({
       </p>
     </div>
     <Button asChild size='sm' variant='outline' className={MINT_BUTTON_CLASS}>
-      <Link href={href}>
+      <CtaLink href={href} location='story_official_library'>
         서재로
         <ArrowRight aria-hidden className='h-4 w-4' />
-      </Link>
+      </CtaLink>
     </Button>
   </aside>
 );

@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { cn } from '@/shared/lib/utils';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
@@ -69,6 +70,15 @@ export const GnbNav = ({ isLoggedIn, username }: GnbNavProps) => {
           <IntentPrefetchLink
             key={link.href}
             href={link.href}
+            // 비로그인 '서재'(공식 서재) 입구가 얼마나 눌리는지(2026-12-05)
+            onClick={
+              !isLoggedIn && link.href === `/${OFFICIAL_USERNAME}`
+                ? () =>
+                    trackEvent('cta_click', {
+                      location: 'gnb_official_library',
+                    })
+                : undefined
+            }
             aria-current={active ? 'page' : undefined}
             className={cn(
               'relative whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors',

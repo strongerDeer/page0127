@@ -2,6 +2,7 @@ import Image from 'next/image';
 
 import { CalendarHeart, Landmark, Ticket, Users } from 'lucide-react';
 
+import { CtaAnchor } from '@/shared/lib/analytics/CtaAnchor';
 import { cn } from '@/shared/lib/utils';
 
 import {
@@ -12,6 +13,8 @@ import {
   shortDate,
   TICKET_ENTRY_LABEL,
 } from '@/entities/book-calendar';
+
+import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
 
 /**
  * 책 달력 한 줄 그림 — 목록 보기(서버)와 캘린더형 보기의 날짜 패널(클라이언트)이 함께 쓴다.
@@ -60,19 +63,23 @@ export const Tag = ({
 
 export const ExternalLink = ({
   href,
+  location,
   children,
 }: {
   href: string;
+  /** cta_click 의 location — 어느 링크를 눌렀는지 센다(2026-12-05) */
+  location: CtaLocation;
   children: React.ReactNode;
 }) => (
-  <a
+  <CtaAnchor
+    location={location}
     href={href}
     target='_blank'
     rel='noopener noreferrer'
     className='text-primary underline-offset-2 hover:underline'
   >
     {children} ↗
-  </a>
+  </CtaAnchor>
 );
 
 /** 행사·전시 줄 아래 예매 안내 — "얼리버드 ~5/20 · 9,000원 · 예매하기" */
@@ -94,7 +101,9 @@ const TicketLine = ({ row, today }: { row: BookEventRow; today: string }) => {
       {row.ticket_url && (
         <>
           {parts.length > 0 && ' · '}
-          <ExternalLink href={row.ticket_url}>예매하기</ExternalLink>
+          <ExternalLink href={row.ticket_url} location='book_event_ticket'>
+            예매하기
+          </ExternalLink>
         </>
       )}
     </p>
@@ -144,7 +153,9 @@ export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
           )}
           {row.ticket_url && (
             <p className='mt-1 text-xs'>
-              <ExternalLink href={row.ticket_url}>예매하기</ExternalLink>
+              <ExternalLink href={row.ticket_url} location='book_event_ticket'>
+                예매하기
+              </ExternalLink>
             </p>
           )}
         </div>
@@ -179,7 +190,9 @@ export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
         )}
         {row.link_url && (
           <p className='mt-1 text-xs'>
-            <ExternalLink href={row.link_url}>공식 페이지</ExternalLink>
+            <ExternalLink href={row.link_url} location='book_event_link'>
+              공식 페이지
+            </ExternalLink>
           </p>
         )}
         <TicketLine row={row} today={today} />
@@ -205,7 +218,8 @@ const Poster = ({
   /** 패널처럼 좁은 곳 — 폰·PC 모두 같은 작은 크기 */
   compact?: boolean;
 }) => (
-  <a
+  <CtaAnchor
+    location='book_event_poster'
     href={row.link_url ?? posterUrl}
     target='_blank'
     rel='noopener noreferrer'
@@ -223,7 +237,7 @@ const Poster = ({
       unoptimized
       className='object-cover'
     />
-  </a>
+  </CtaAnchor>
 );
 
 /** 날짜 칸 — 하루면 "23 / 목", 기간이면 "16~20 / 수~일", 지난달에 시작했으면 "~30 / 6/10부터" */

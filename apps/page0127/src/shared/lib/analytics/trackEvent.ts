@@ -216,6 +216,23 @@ export type AnalyticsEvent =
    * path: 공유한 경로, location: 어느 공유 버튼인지(ShareLocation, 2026-11-30~ — 그 전 기록엔 없다)
    */
   | 'share_click'
+  /**
+   * 책 달력(/book-calendar)을 열었다(2026-12-05). view: 'list' | 'calendar', kind: 칩(all·event·exhibition·day…).
+   * 달 이동·칩·보기 전환은 같은 페이지 안의 이동이라 새로 세지 않는다 — 열림만 센다
+   */
+  | 'book_calendar_view'
+  /** 공식 서재의 취향 분석 전문(/page0127/taste)을 열었다 — 방문자가 성향 이름을 눌러 들어온다(2026-12-05). member: 로그인했는지 */
+  | 'official_taste_view'
+  /**
+   * 앱 안 알림을 눌렀다(알림 화면·종 아이콘 목록, 2026-12-05). kind: 알림 종류(NotificationType),
+   * location: 'page'(알림 화면) | 'dropdown'(종 아이콘 목록). 사람 이름·글 내용은 보내지 않는다
+   */
+  | 'notification_click'
+  /**
+   * 폰·PC 푸시 알림을 눌러 앱이 열렸다(2026-12-05). 서비스워커는 gtag 를 못 쓰므로
+   * sw.js 가 열 주소에 ?np=종류 를 붙이고, 열린 화면(PushOpenTracker)이 보낸 뒤 주소에서 지운다. kind: 알림 종류
+   */
+  | 'notification_open'
   /** 홈 화면에 설치한 앱으로 열었다(세션당 한 번). ⚠️ GoogleAnalytics 의 ga-init 이 직접 보낸다 */
   | 'app_open'
   /** 홈 화면에 설치했다(안드로이드·PC 크롬만 알려 준다). ⚠️ ga-init 이 직접 보낸다 */
@@ -249,6 +266,15 @@ export const CTA_LOCATIONS = [
   'recap_more', // 주간 회상 카드 더 보기
   'rating_nudge', // 별점 남기기 카드
   'year_cheer_entry', // 서재 위 연말 선물 입구 카드
+  // 2026-12-05: 책 달력·공식 서재 입구
+  'book_event_ticket', // 책 달력 행사 줄 "예매하기" ↗
+  'book_event_link', // 책 달력 행사 줄 "공식 페이지" ↗
+  'book_event_poster', // 책 달력 포스터 썸네일
+  'book_event_report', // 책 달력 맨 아래 "카카오톡으로 제보"
+  'book_event_today_line', // /sentence 위 오늘의 책 달력 한 줄
+  'story_official_library', // 책 이야기 글 끝 "이 책은 공식 서재에 꽂혀 있어요"
+  'gnb_official_library', // 비로그인 메뉴 '서재'(공식 서재)
+  'official_taste_cta', // 공식 서재 취향 분석 맨 아래 "나도 분석받기"
 ] as const;
 
 export type CtaLocation = (typeof CTA_LOCATIONS)[number];

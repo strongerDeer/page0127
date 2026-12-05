@@ -5,6 +5,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { GoogleAnalytics } from '@/shared/lib/analytics/GoogleAnalytics';
 import { MicrosoftClarity } from '@/shared/lib/analytics/MicrosoftClarity';
 import { NaverAnalytics } from '@/shared/lib/analytics/NaverAnalytics';
+import { PushOpenTracker } from '@/shared/lib/analytics/PushOpenTracker';
 import { ServiceWorkerRegistrar } from '@/shared/lib/pwa/ServiceWorkerRegistrar';
 import { WebVitalsReporter } from '@/shared/lib/rum/WebVitalsReporter';
 import { QueryProvider } from '@/shared/providers/QueryProvider';
@@ -205,6 +206,7 @@ const RootLayout = ({
         <WebVitalsReporter />
         {/* 서비스워커 — 웹푸시 수신 + 홈 화면 앱의 오프라인 안내 (public/sw.js) */}
         <ServiceWorkerRegistrar />
+        <PushOpenTracker />
         {/* Vercel Speed Insights — 같은 지표를 Vercel 대시보드로도 보낸다.
             조회 API가 없어 우리 DB로 못 가져오지만, 자체 RUM 수치를 대조할
             기준선으로 남겨 둔다(둘이 크게 어긋나면 우리 계측을 의심한다). */}

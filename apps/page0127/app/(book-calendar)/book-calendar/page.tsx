@@ -1,3 +1,4 @@
+import { TrackView } from '@/shared/lib/analytics/TrackView';
 import { toKstDateKey } from '@/shared/lib/date';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
@@ -64,6 +65,14 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
   return (
     <StandaloneShell title='책 달력' loginHref='/login?next=/book-calendar'>
       <main>
+        {/* 열림만 센다 — 달 이동·칩·보기 전환은 같은 화면이라 다시 세지 않는다 */}
+        <TrackView
+          event='book_calendar_view'
+          params={{
+            view: first(params.v) === 'calendar' ? 'calendar' : 'list',
+            kind: parseFilter(first(params.k)),
+          }}
+        />
         <BookCalendarMonth
           reportUrl={SITE_INFO.contact.kakaoOpenChatUrl}
           events={events}

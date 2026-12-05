@@ -5,6 +5,8 @@ import { Button, cn } from '@repo/ui';
 import { PageContainer, PageHeader } from '@repo/ui';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 
+import { CtaLink } from '@/shared/lib/analytics/CtaLink';
+
 import {
   emphasizeBookTitles,
   toDescriptionParagraphs,
@@ -263,10 +265,10 @@ export const TasteAnalysisResult = ({
               완독한 책에 별점을 남기면 AI가 내 책장을 읽고 이렇게 정리해 줘요
             </p>
             <Button asChild className='mt-4'>
-              <Link href={visitorOf.ctaHref}>
+              <CtaLink href={visitorOf.ctaHref} location='official_taste_cta'>
                 나도 분석받기
                 <ArrowRight aria-hidden className='h-4 w-4' />
-              </Link>
+              </CtaLink>
             </Button>
           </section>
         )}

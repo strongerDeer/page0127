@@ -133,7 +133,12 @@ export const useDailySentenceDraw = ({
   const commit = (outcome: DrawnSentence) => {
     setDrawn(outcome);
     setLastDrawn(todayKey);
-    trackEvent('daily_sentence_draw', { member: Boolean(memberId), place });
+    trackEvent('daily_sentence_draw', {
+      member: Boolean(memberId),
+      place,
+      // 'mine' = 일주일에 한 번 섞이는 내가 남긴 문장(2026-12-05) — 평소 문장과 비율을 본다
+      kind: outcome.sentence.source === 'mine' ? 'mine' : 'daily',
+    });
     // 뒤 화면(서재 배너·캘린더 책갈피)을 다시 그린다 — 모달이 떠 있어도 그대로 유지된다
     if (memberId) router.refresh();
   };

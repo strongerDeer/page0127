@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { TrackView } from '@/shared/lib/analytics/TrackView';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
@@ -73,11 +74,17 @@ const OfficialTastePage = async ({ params }: PageProps) => {
   const ctaHref = me?.username ? `/${me.username}` : '/login';
 
   return (
-    <TasteAnalysisResult
-      analysis={analysis}
-      username={username}
-      visitorOf={{ displayName: toDisplayName(profile), ctaHref }}
-    />
+    <>
+      <TrackView
+        event='official_taste_view'
+        params={{ member: Boolean(user) }}
+      />
+      <TasteAnalysisResult
+        analysis={analysis}
+        username={username}
+        visitorOf={{ displayName: toDisplayName(profile), ctaHref }}
+      />
+    </>
   );
 };
 
