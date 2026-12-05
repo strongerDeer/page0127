@@ -83,6 +83,8 @@ type CompatibilityViewProps = {
   compatibilityRemaining: number;
   /** 마지막 분석 뒤 두 책장이 달라졌는지 — false 면 다시 분석하기를 숨긴다 */
   shelfChanged: boolean;
+  /** 결 정보가 없는 옛 분석 — 다시 분석하면 16타입·그림이 생긴다 */
+  legacyType?: boolean;
   /** 결과 맨 위 프로필 이미지 — 나와 상대(사진이 없으면 이니셜) */
   myName: string;
   myPhotoUrl: string | null;
@@ -109,6 +111,7 @@ export const CompatibilityView = ({
   isCurrentUserFirst,
   compatibilityRemaining,
   shelfChanged,
+  legacyType = false,
   myName,
   myPhotoUrl,
   targetPhotoUrl,
@@ -179,6 +182,7 @@ export const CompatibilityView = ({
           isCurrentUserFirst={isCurrentUserFirst}
           compatibilityRemaining={compatibilityRemaining}
           shelfChanged={shelfChanged}
+          legacyType={legacyType}
           myName={myName}
           myPhotoUrl={myPhotoUrl}
           targetPhotoUrl={targetPhotoUrl}
@@ -326,6 +330,8 @@ type CompatibilityResultProps = {
   isCurrentUserFirst: boolean;
   compatibilityRemaining: number;
   shelfChanged: boolean;
+  /** 결 정보가 없는 옛 분석 — 다시 분석하면 16타입·그림이 생긴다 */
+  legacyType?: boolean;
   myName: string;
   myPhotoUrl: string | null;
   targetPhotoUrl: string | null;
@@ -348,6 +354,7 @@ const CompatibilityResult = ({
   isCurrentUserFirst,
   compatibilityRemaining,
   shelfChanged,
+  legacyType = false,
   myName,
   myPhotoUrl,
   targetPhotoUrl,
@@ -412,7 +419,7 @@ const CompatibilityResult = ({
           />
         )}
         <h2 className='heading-1 mt-3 text-center break-keep text-text-strong'>
-          {analysis.compatibility_type}
+          {matchType?.name ?? analysis.compatibility_type}
         </h2>
         <p className='mt-2 text-center text-base leading-snug font-semibold break-keep text-text-strong'>
           {matchType?.tagline ?? typeBand.tagline}
@@ -537,7 +544,9 @@ const CompatibilityResult = ({
           {!shelfChanged
             ? '마지막 분석 뒤 두 책장이 그대로예요. 책이 더 쌓이면 다시 분석할 수 있어요.'
             : compatibilityRemaining > 0
-              ? '책장이 더 쌓였다면 다시 분석해보세요.'
+              ? legacyType
+                ? '새로 생긴 타입과 그림을 받으려면 다시 분석해보세요.'
+                : '책장이 더 쌓였다면 다시 분석해보세요.'
               : USAGE_LIMIT_EXCEEDED_MESSAGE}
         </p>
         {shelfChanged && (
