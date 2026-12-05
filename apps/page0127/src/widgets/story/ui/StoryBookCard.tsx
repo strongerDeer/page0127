@@ -67,16 +67,17 @@ export const StoryBookCard = ({
   }
 
   return (
-    <div className='grid grid-cols-[72px_minmax(0,1fr)] items-center gap-4 rounded-2xl border border-line bg-muted p-4 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-5'>
+    <div className='grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-muted p-4 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-x-5 sm:gap-y-2'>
       <BookCover
         {...(book ? toCoverSource(book) : { src: null, fallbackSrc: null })}
         title={bookTitle}
         author={author}
         size='full'
         sizes='96px'
+        className='sm:row-span-2'
         alt={`${bookTitle} 표지`}
       />
-      <div className='flex min-w-0 flex-col gap-1'>
+      <div className='flex min-w-0 flex-col gap-1 sm:self-end'>
         <p className='text-lg font-semibold text-text-strong'>{bookTitle}</p>
         <p className='text-sm text-text-subtle'>
           {author}
@@ -96,12 +97,17 @@ export const StoryBookCard = ({
             ))}
           </p>
         )}
+      </div>
+      <div className='col-span-2 flex flex-wrap items-center gap-x-2 gap-y-3 sm:col-span-1 sm:self-start'>
         <Link
           href={href}
-          className='mt-2 self-start rounded-lg border border-line bg-background px-3.5 py-2 text-sm font-medium text-text-strong transition-colors hover:bg-muted'
+          className='inline-flex h-10 items-center rounded-lg border border-line bg-background px-3.5 text-sm font-medium text-text-strong transition-colors hover:bg-muted'
         >
           책 정보 보기
         </Link>
+        {purchaseLink && (
+          <Yes24AddonLink href={purchaseLink} location='blog_yes24_addon' />
+        )}
       </div>
     </div>
   );

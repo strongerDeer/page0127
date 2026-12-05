@@ -52,7 +52,7 @@ export const BookInfoActions = ({ book }: { book: GlobalBook }) => {
 
   const loading = currentUser === undefined || (!!currentUser && isPending);
   if (loading) {
-    return <div aria-hidden='true' className='h-10 w-60' />;
+    return <div aria-hidden='true' className='h-10 w-64 max-w-full' />;
   }
 
   return (
