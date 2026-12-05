@@ -177,6 +177,21 @@ const { error: delError } = await supabase
   .eq('user_id_2', u2);
 if (delError) fail('옛 분석 지우기', delError);
 
+// 분석 API 와 같은 기준(완독 + 별점, 공개 여부 무관 — 상대 쪽은 어차피 공개 책뿐)으로 센 권수.
+// 내 서재에 책이 6권보다 많아도 "분석 때의 권수"가 실제와 맞아야 '그대로예요'가 나온다(최대 30)
+const analyzedCount = async (userId) => {
+  const { count, error } = await supabase
+    .from('books')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('status', 'completed')
+    .not('rating', 'is', null);
+  if (error) fail('분석 권수 세기', error);
+  return Math.min(count ?? 0, 30);
+};
+const countMe = await analyzedCount(me);
+const countPartner = await analyzedCount(partner);
+
 const myPattern = '소설과 에세이를 오가며 천천히 읽는 편이에요.';
 const partnerPattern = '인문과 자기계발까지 넓게 읽는 편이에요.';
 const { error: insError } = await supabase.from('compatibility_analyses').insert({
@@ -195,8 +210,8 @@ const { error: insError } = await supabase.from('compatibility_analyses').insert
     differences: ['한쪽은 소설 위주, 한쪽은 인문·자기계발까지 넓게 읽어요.'],
     commonalities: ['잔잔하고 조용한 문장을 좋아해요.'],
   },
-  analyzed_books_count_1: NEED,
-  analyzed_books_count_2: NEED,
+  analyzed_books_count_1: u1 === me ? countMe : countPartner,
+  analyzed_books_count_2: u2 === me ? countMe : countPartner,
   analysis_model: 'seed',
   cost_in_cents: 0,
 });
