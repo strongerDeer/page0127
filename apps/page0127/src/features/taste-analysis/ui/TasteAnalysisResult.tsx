@@ -50,7 +50,7 @@ type TasteAnalysisResultProps = {
    */
   visitorOf?: {
     displayName: string;
-    /** 맨 아래 "나도 분석받기" 주소 — 로그인했으면 내 서재, 아니면 가입 맛보기 */
+    /** 맨 아래 "나도 분석받기" 주소 — 로그인했으면 내 서재, 아니면 로그인 화면 */
     ctaHref: string;
   };
 };

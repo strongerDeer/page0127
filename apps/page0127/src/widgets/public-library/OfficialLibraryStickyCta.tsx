@@ -56,7 +56,7 @@ export const OfficialLibraryStickyCta = () => {
 
   const link = (
     <IntentPrefetchLink
-      href='/?from=official_library#book-ch-pick'
+      href='/login'
       onClick={() =>
         trackEvent('cta_click', {
           location: 'official_library_sticky',
