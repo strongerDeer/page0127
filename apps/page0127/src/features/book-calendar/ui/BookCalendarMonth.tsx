@@ -6,15 +6,12 @@ import {
   BOOK_EVENT_KIND_LABEL,
   type BookEventKind,
   type BookEventRow,
-  monthEntries,
-  nextMonthPreview,
-  ongoingExhibitions,
   shiftMonth,
-  shortDate,
+  upcomingGroups,
 } from '@/entities/book-calendar';
 
 import { BookCalendarGrid } from './BookCalendarGrid';
-import { EntryRow, ExternalLink } from './BookEventRows';
+import { EntryRow } from './BookEventRows';
 
 // 달 이동 칸 — '1월'·'12월'처럼 글자 수가 달라도 너비가 같게 최소 너비+가운데 정렬
 const NAV_ITEM =
@@ -48,8 +45,26 @@ type BookCalendarMonthProps = {
 
 export type BookCalendarView = 'list' | 'calendar';
 
+const GroupHeading = ({
+  id,
+  count,
+  children,
+}: {
+  id: string;
+  count: number;
+  children: React.ReactNode;
+}) => (
+  <h2
+    id={id}
+    className='flex items-baseline gap-2 border-b border-line pb-2 text-lg font-bold text-text-strong'
+  >
+    {children}
+    <span className='text-xs font-normal text-text-subtle'>{count}개</span>
+  </h2>
+);
+
 /**
- * 책 달력 한 달 목록(/book-calendar) — 서버 컴포넌트.
+ * 책 달력(/book-calendar) — 다가오는 일정(기본) / 월 달력(/book-calendar) — 서버 컴포넌트.
  * 달 이동·칩은 모두 주소(?m=·?k=)를 바꾸는 링크라 자바스크립트 없이 동작하고, 다른 달도 링크로 공유된다.
  */
 export const BookCalendarMonth = ({
@@ -62,17 +77,11 @@ export const BookCalendarMonth = ({
 }: BookCalendarMonthProps) => {
   const pick = (rows: BookEventRow[]) =>
     filter === 'all' ? rows : rows.filter((r) => r.kind === filter);
-  const entries = monthEntries(pick(events), month);
   const isThisMonth = month === today.slice(0, 7);
-  // "지금 열리는 전시"는 이번 달을 볼 때만 — 다른 달에선 그 달 목록에 이미 있다
-  const ongoing =
-    view === 'list' &&
-    isThisMonth &&
-    (filter === 'all' || filter === 'exhibition')
-      ? ongoingExhibitions(events, today)
-      : [];
+  const isCalendar = view === 'calendar';
   const nextMonth = shiftMonth(month, 1);
-  const nextPreview = nextMonthPreview(pick(events), nextMonth);
+  // 다가오는 일정 — 진행 중 1번 + 일정 있는 달만 월별 + 지난 일정(접음)
+  const upcoming = isCalendar ? null : upcomingGroups(pick(events), today);
 
   const [y, m] = month.split('-').map(Number);
   const href = (
@@ -93,47 +102,50 @@ export const BookCalendarMonth = ({
     <div className='page-width mx-auto py-6'>
       <div className='flex items-baseline justify-between gap-3'>
         <h1 className='whitespace-nowrap text-2xl font-bold text-text-strong'>
-          {y}년 {m}월
+          {isCalendar ? `${y}년 ${m}월` : '다가오는 일정'}
         </h1>
-        {/* 세 칸을 늘 그려 둔다 — 이번 달엔 '이번 달'을 글자로만 두어 버튼 위치·크기가 달마다 안 흔들리게(2026-12-05 HJ) */}
-        <nav
-          aria-label='다른 달'
-          className='flex shrink-0 gap-1 text-sm tabular-nums'
-        >
-          <Link
-            href={href(shiftMonth(month, -1))}
-            className={NAV_ITEM}
-            scroll={false}
+        {/* 달 이동은 월 달력에서만 — 다가오는 일정은 달 구분 없이 이어 붙인다. 세 칸을 늘 그려 둔다 — 이번 달엔 '이번 달'을 글자로만 두어 버튼 위치·크기가 달마다 안 흔들리게(2026-12-05 HJ) */}
+        {isCalendar && (
+          <nav
+            aria-label='다른 달'
+            className='flex shrink-0 gap-1 text-sm tabular-nums'
           >
-            ‹ {monthLabel(shiftMonth(month, -1))}
-          </Link>
-          {isThisMonth ? (
-            <span
-              aria-current='date'
-              className={cn(
-                NAV_ITEM,
-                'font-semibold text-text-strong hover:bg-transparent'
-              )}
-            >
-              이번 달
-            </span>
-          ) : (
             <Link
-              href={href(today.slice(0, 7))}
+              href={href(shiftMonth(month, -1))}
               className={NAV_ITEM}
               scroll={false}
             >
-              이번 달
+              ‹ {monthLabel(shiftMonth(month, -1))}
             </Link>
-          )}
-          <Link href={href(nextMonth)} className={NAV_ITEM} scroll={false}>
-            {monthLabel(nextMonth)} ›
-          </Link>
-        </nav>
+            {isThisMonth ? (
+              <span
+                aria-current='date'
+                className={cn(
+                  NAV_ITEM,
+                  'font-semibold text-text-strong hover:bg-transparent'
+                )}
+              >
+                이번 달
+              </span>
+            ) : (
+              <Link
+                href={href(today.slice(0, 7))}
+                className={NAV_ITEM}
+                scroll={false}
+              >
+                이번 달
+              </Link>
+            )}
+            <Link href={href(nextMonth)} className={NAV_ITEM} scroll={false}>
+              {monthLabel(nextMonth)} ›
+            </Link>
+          </nav>
+        )}
       </div>
       <p className='mt-1 text-sm text-text-subtle'>
-        도서전·책 전시·책 기념일을 모았어요. 무언가 있는 날엔 오늘의 문장 위에도
-        한 줄로 알려 드려요.
+        {isCalendar
+          ? '도서전·책 전시·책 기념일을 모았어요. 날짜를 누르면 그날 일정만 보여 드려요.'
+          : '지금 열린 전시부터 앞으로 열릴 행사까지 한 번에 모았어요.'}
       </p>
 
       <div className='mt-4 flex flex-wrap items-center justify-between gap-2'>
@@ -172,72 +184,78 @@ export const BookCalendarMonth = ({
                   : 'text-text-subtle hover:bg-muted'
               )}
             >
-              {v === 'list' ? '리스트' : '캘린더'}
+              {v === 'list' ? '다가오는 일정' : '월 달력'}
             </Link>
           ))}
         </nav>
       </div>
 
-      {ongoing.length > 0 && (
-        <section
-          aria-labelledby='ongoing-exhibitions'
-          className='tint-blue mt-6 rounded-xl p-4'
-        >
-          <h2
-            id='ongoing-exhibitions'
-            className='text-sm font-semibold text-text-strong'
-          >
-            지금 열리는 전시
-          </h2>
-          <ul className='mt-2 flex flex-col gap-2'>
-            {ongoing.map(({ row, occurrence }) => (
-              <li key={row.id} className='text-sm text-text-strong'>
-                <span className='font-medium'>{row.title}</span>
-                <span className='ml-2 text-xs text-text-subtle'>
-                  {row.place ? `${row.place} · ` : ''}~
-                  {shortDate(occurrence.end)}
-                </span>
-                {row.link_url && (
-                  <span className='ml-2 text-xs'>
-                    <ExternalLink href={row.link_url}>보기</ExternalLink>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {view === 'calendar' ? (
-        <BookCalendarGrid events={pick(events)} month={month} today={today} />
-      ) : entries.length > 0 ? (
-        <ul className='mt-6 border-b border-line'>
-          {entries.map((e) => (
-            <EntryRow
-              key={`${e.type}-${e.row.id}-${e.date}`}
-              entry={e}
-              today={today}
-            />
-          ))}
-        </ul>
-      ) : (
+      {isCalendar ? (
+        <BookCalendarGrid
+          events={pick(events)}
+          month={month}
+          today={today}
+          allMonthLabel={`${monthLabel(month)} 전체 일정`}
+        />
+      ) : upcoming &&
+        upcoming.ongoing.length === 0 &&
+        upcoming.months.length === 0 ? (
         <p className='mt-6 rounded-xl border border-dashed border-line p-6 text-center text-sm text-text-subtle'>
-          {monthLabel(month)}엔 아직 모아 둔 일정이 없어요. 새 소식이 나오면
-          바로 채워 둘게요.
+          다가오는 일정이 아직 없어요. 새 소식이 나오면 바로 채워 둘게요.
         </p>
-      )}
-
-      {nextPreview && (
-        <p className='mt-4 text-sm text-text-subtle'>
-          다음 달 미리 보기:{' '}
-          <Link
-            href={href(nextMonth)}
-            className='text-text-strong underline-offset-2 hover:underline'
-            scroll={false}
-          >
-            {shortDate(nextPreview.date)} {nextPreview.row.title}
-          </Link>
-        </p>
+      ) : (
+        upcoming && (
+          <>
+            {upcoming.ongoing.length > 0 && (
+              <section aria-labelledby='ongoing' className='mt-6'>
+                <GroupHeading id='ongoing' count={upcoming.ongoing.length}>
+                  지금 진행 중
+                </GroupHeading>
+                <ul className='border-b border-line'>
+                  {upcoming.ongoing.map((e) => (
+                    <EntryRow
+                      key={`${e.row.id}-${e.occurrence.start}`}
+                      entry={e}
+                      today={today}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {upcoming.months.map(({ month: mk, entries }) => (
+              <section key={mk} aria-labelledby={`m-${mk}`} className='mt-8'>
+                <GroupHeading id={`m-${mk}`} count={entries.length}>
+                  {mk.slice(0, 4)}년 {Number(mk.slice(5, 7))}월
+                </GroupHeading>
+                <ul className='border-b border-line'>
+                  {entries.map((e) => (
+                    <EntryRow
+                      key={`${e.type}-${e.row.id}-${e.date}`}
+                      entry={e}
+                      today={today}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {upcoming.past.length > 0 && (
+              <details className='group mt-8'>
+                <summary className='cursor-pointer text-sm text-text-subtle hover:text-text-strong'>
+                  지난 일정 보기 ({upcoming.past.length})
+                </summary>
+                <ul className='mt-2 border-b border-line opacity-70'>
+                  {upcoming.past.map((e) => (
+                    <EntryRow
+                      key={`past-${e.row.id}-${e.occurrence.start}`}
+                      entry={e}
+                      today={today}
+                    />
+                  ))}
+                </ul>
+              </details>
+            )}
+          </>
+        )
       )}
 
       {/* 데이터는 HJ가 어드민에 손으로 넣는다 — 빠진 걸 방문자가 알려 주는 길(2026-12-05 HJ, 문의와 같은 카카오톡) */}

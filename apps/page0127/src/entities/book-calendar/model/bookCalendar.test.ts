@@ -7,6 +7,7 @@ import {
   ongoingExhibitions,
   shiftMonth,
   todayNotices,
+  upcomingGroups,
 } from './bookCalendar';
 
 import type { BookEventRow } from './types';
@@ -319,5 +320,47 @@ describe('nextMonthPreview — 다음 달 미리 보기', () => {
       ends_on: '2027-03-21',
     });
     expect(nextMonthPreview([ongoing], '2027-01')).toBeUndefined();
+  });
+});
+
+describe('upcomingGroups — 다가오는 일정', () => {
+  const today = '2026-12-05';
+  const exhibition = row({
+    id: 'ex',
+    kind: 'exhibition',
+    title: '유산전',
+    starts_on: '2026-11-01',
+    ends_on: '2027-03-21',
+  });
+  const march = row({
+    id: 'fair',
+    kind: 'event',
+    title: '도서전',
+    starts_on: '2027-06-16',
+    ends_on: '2027-06-20',
+  });
+  const ended = row({
+    id: 'old',
+    kind: 'event',
+    title: '지난 행사',
+    starts_on: '2026-11-10',
+    ends_on: '2026-11-12',
+  });
+
+  it('진행 중 전시는 위쪽에 한 번만, 월별에는 다시 나오지 않는다', () => {
+    const g = upcomingGroups([exhibition, march, ended], today);
+    expect(g.ongoing.map((e) => e.row.id)).toEqual(['ex']);
+    const ids = g.months.flatMap((m) => m.entries.map((e) => e.row.id));
+    expect(ids).not.toContain('ex');
+  });
+
+  it('일정 있는 달만 묶는다', () => {
+    const g = upcomingGroups([exhibition, march], today);
+    expect(g.months.map((m) => m.month)).toEqual(['2027-06']);
+  });
+
+  it('끝난 일정은 지난 일정으로', () => {
+    const g = upcomingGroups([exhibition, march, ended], today);
+    expect(g.past.map((e) => e.row.id)).toEqual(['old']);
   });
 });

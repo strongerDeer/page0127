@@ -87,24 +87,46 @@ const TicketLine = ({ row, today }: { row: BookEventRow; today: string }) => {
   );
 };
 
-export const EntryRow = ({
-  entry,
-  today,
-}: {
+/** 포스터 칸 너비 — 없는 일정도 같은 너비를 비워 두어 날짜·제목 줄이 맞게 한다 */
+const POSTER_COL =
+  'grid-cols-[64px_56px_minmax(0,1fr)] md:grid-cols-[80px_56px_minmax(0,1fr)]';
+
+type EntryRowProps = {
   entry: MonthEntry;
   today: string;
-}) => {
+  /**
+   * list — 다가오는 일정 한 줄: [포스터][날짜][제목] 순서(2026-12-05 HJ, 포스터 왼쪽).
+   * panel — 캘린더 오른쪽 패널: [포스터][제목·날짜 글자]. 좁아서 날짜 칸을 따로 두지 않는다.
+   */
+  variant?: 'list' | 'panel';
+};
+
+export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
   const { row } = entry;
+  const isPanel = variant === 'panel';
+  const rowClass = cn(
+    'grid gap-3 border-t border-line py-3',
+    isPanel
+      ? 'grid-cols-[56px_minmax(0,1fr)] px-4 first:border-t-0'
+      : POSTER_COL
+  );
+
   if (entry.type !== 'period') {
-    // 예매 날짜 줄 — 행사 이름과 예매 링크만
+    // 예매 날짜 줄 — 행사 이름과 예매 링크만(포스터 칸은 비워 둔다)
     return (
-      <li className='grid grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-line py-3'>
-        <DateCell start={entry.date} end={entry.date} />
+      <li className={rowClass}>
+        <span aria-hidden />
+        {!isPanel && <DateCell start={entry.date} end={entry.date} />}
         <div>
           <p className='text-sm font-semibold text-text-strong'>
             <Tag kind='ticket' label='예매' />
             {row.title} {TICKET_ENTRY_LABEL[entry.type]}
           </p>
+          {isPanel && (
+            <p className='mt-0.5 text-xs text-text-subtle'>
+              {shortDate(entry.date)}
+            </p>
+          )}
           {row.ticket_url && (
             <p className='mt-1 text-xs'>
               <ExternalLink href={row.ticket_url}>예매하기</ExternalLink>
@@ -115,28 +137,34 @@ export const EntryRow = ({
     );
   }
   const { occurrence } = entry;
+  const period =
+    occurrence.start === occurrence.end
+      ? shortDate(occurrence.start)
+      : `${shortDate(occurrence.start)}~${shortDate(occurrence.end)}`;
   return (
-    <li
-      className={cn(
-        'grid gap-3 border-t border-line py-3',
-        row.poster_url
-          ? 'grid-cols-[56px_minmax(0,1fr)_auto]'
-          : 'grid-cols-[56px_minmax(0,1fr)]'
+    <li className={rowClass}>
+      {row.poster_url ? (
+        <Poster row={row} posterUrl={row.poster_url} compact={isPanel} />
+      ) : (
+        <span aria-hidden />
       )}
-    >
-      <DateCell
-        start={occurrence.start}
-        end={occurrence.end}
-        monthStart={entry.date}
-      />
+      {!isPanel && (
+        <DateCell
+          start={occurrence.start}
+          end={occurrence.end}
+          monthStart={entry.date}
+        />
+      )}
       <div>
         <p className='text-sm font-semibold text-text-strong'>
           <Tag kind={row.kind} label={BOOK_EVENT_KIND_LABEL[row.kind]} />
           {row.title}
         </p>
-        {(row.summary || row.place) && (
+        {(row.summary || row.place || isPanel) && (
           <p className='mt-0.5 text-xs text-text-subtle'>
-            {[row.place, row.summary].filter(Boolean).join(' · ')}
+            {[row.place, row.summary, isPanel ? period : null]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         )}
         {row.link_url && (
@@ -146,28 +174,33 @@ export const EntryRow = ({
         )}
         <TicketLine row={row} today={today} />
       </div>
-      {row.poster_url && <Poster row={row} posterUrl={row.poster_url} />}
     </li>
   );
 };
 
 /**
- * 포스터 썸네일(오른쪽) — 누르면 공식 페이지, 없으면 포스터 원본을 새 창으로.
+ * 포스터 썸네일(왼쪽) — 누르면 공식 페이지, 없으면 포스터 원본을 새 창으로.
  * 어드민이 800px WEBP 로 미리 줄여 올린 우리 버킷 그림만 들어온다 → unoptimized(변환 한도를 쓰지 않는다).
  */
 const Poster = ({
   row,
   posterUrl,
+  compact,
 }: {
   row: BookEventRow;
   posterUrl: string;
+  /** 패널처럼 좁은 곳 — 폰·PC 모두 같은 작은 크기 */
+  compact?: boolean;
 }) => (
   <a
     href={row.link_url ?? posterUrl}
     target='_blank'
     rel='noopener noreferrer'
     aria-label={`${row.title} ${row.link_url ? '공식 페이지' : '포스터 크게 보기'}`}
-    className='relative block aspect-[3/4] w-16 shrink-0 overflow-hidden rounded border border-line bg-muted md:w-20'
+    className={cn(
+      'relative block aspect-[3/4] shrink-0 overflow-hidden rounded border border-line bg-muted',
+      compact ? 'w-14' : 'w-16 md:w-20'
+    )}
   >
     <Image
       src={posterUrl}
