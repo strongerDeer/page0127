@@ -390,10 +390,14 @@ const CompatibilityResult = ({
           bookStyles.page
         )}
       >
-        {/* 1. 타입(HJ 12/5 순서) — 그림 → 이름 → 한 줄 → 키워드 → 점수 링 → 프로필 두 장 */}
+        {/* 1. 타입(HJ 12/5 순서) — 프로필 두 장 → 그림 → 이름 → 한 줄 → 키워드 → 점수 링 */}
         <p className='text-center text-xs font-semibold tracking-[0.08em] text-primary'>
           두 책장을 나란히 놓고 본 결
         </p>
+        <ProfilePair
+          me={{ name: myName, photoUrl: myPhotoUrl }}
+          target={{ name: targetName, photoUrl: targetPhotoUrl }}
+        />
         {matchType && (
           // 타입 그림 — 장식이라 alt 비움(이름은 아래 제목이 말한다). 높이만 고정, 너비는 원본 비율
           // eslint-disable-next-line @next/next/no-img-element
@@ -434,10 +438,6 @@ const CompatibilityResult = ({
         <div className='mt-6 flex justify-center'>
           <ScoreRing score={analysis.compatibility_score} color={toneColor} />
         </div>
-        <ProfilePair
-          me={{ name: myName, photoUrl: myPhotoUrl }}
-          target={{ name: targetName, photoUrl: targetPhotoUrl }}
-        />
 
         {/* 이미지는 나와 상대 둘의 케미(로그인한 나만 그릴 수 있다).
             링크는 상대 서재의 케미 화면 — 받은 사람이 열면 "그 사람과 나의 케미"를 볼 수 있다 */}
