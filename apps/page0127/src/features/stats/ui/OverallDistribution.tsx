@@ -11,7 +11,8 @@ import type { RatingDistribution } from '@/entities/book';
  * - Recharts 없이 순수 div → 상단 요약은 인터랙션 불필요, 번들도 가벼움
  */
 type OverallDistributionProps = {
-  ratings: RatingDistribution[];
+  /** 전체 통계(RatingDistribution)도, 한 해 통계(RatingReadingData)도 받는다 — 권수만 쓴다 */
+  ratings: Pick<RatingDistribution, 'rating' | 'is_life_book' | 'count'>[];
 };
 
 // 평점 숫자 → 라벨. isLifeBook 이 참이면 "인생책"이고, 0도 점수가 아니라 "평가 안 함"이다.

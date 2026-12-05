@@ -283,7 +283,9 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
           </p>
         )}
         {onYearClick && (
-          <p className='mb-1 text-xs'>막대를 누르면 그 해 기록으로 가요</p>
+          <p className='mb-1 text-xs'>
+            막대를 누르면 그 해 월별·평점을 볼 수 있어요
+          </p>
         )}
         <p>
           <span className='font-medium text-text-strong'>

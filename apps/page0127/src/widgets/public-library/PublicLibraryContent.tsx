@@ -191,6 +191,13 @@ export const PublicLibraryContent = ({
     [currentYear, shelfSourceBooks]
   );
 
+  // 아무 해의 통계 — 전체 보기에서 연도별 추이 막대를 누르면 그 해 월별·평점을 그린다(HJ, 2026-12-05).
+  // useCallback: LibraryView 의 useMemo 가 이 함수를 의존성으로 쓴다 → 렌더마다 새 함수면 매번 다시 센다
+  const getYearStats = useCallback(
+    (year: number) => calculateBookStats(shelfSourceBooks, year, currentYear),
+    [currentYear, shelfSourceBooks]
+  );
+
   // 독서 명함 — 공유 카드(OG)와 같은 규칙: 공개 완독 책만, 같은 countShelf 로 센다.
   // 순서도 OG 조회와 맞춘다(최근 완독 먼저, 날짜 모르는 책은 뒤) — 첫인상 동률 판정이 순서를 탄다
   const readerCard = useMemo(() => {
@@ -306,6 +313,7 @@ export const PublicLibraryContent = ({
           overallStats={overallStats}
           stats={stats}
           currentYearStats={currentYearStats}
+          getYearStats={getYearStats}
           currentGoalTarget={currentGoalTarget}
           books={visibleBooks}
           availableYears={availableYears}
