@@ -36,6 +36,8 @@ const subscribeNothing = () => () => {};
 
 type InstallGuideLinkProps = {
   className?: string;
+  /** 링크 글자 — 기본 "설치 방법". FAQ 처럼 문장 밖에 홀로 설 때는 "설치 방법 보기" 등으로 */
+  label?: string;
 };
 
 /**
@@ -45,7 +47,10 @@ type InstallGuideLinkProps = {
  * 아이폰은 실제 화면 캡처를 단계별로 세로로 보여 주고(사파리·크롬 탭), 안드로이드·PC 크롬은 브라우저가 주는
  * 설치 창을 버튼으로 바로 띄운다. 다른 기기 방법까지 늘어놓으면 내 것을 찾다 지친다.
  */
-export const InstallGuideLink = ({ className = '' }: InstallGuideLinkProps) => {
+export const InstallGuideLink = ({
+  className = '',
+  label = '설치 방법',
+}: InstallGuideLinkProps) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -61,7 +66,7 @@ export const InstallGuideLink = ({ className = '' }: InstallGuideLinkProps) => {
           type='button'
           className={`font-medium text-primary underline underline-offset-4 hover:no-underline ${className}`}
         >
-          설치 방법
+          {label}
         </button>
       </DialogTrigger>
       <DialogContent className='sm:max-w-sm break-keep'>
@@ -71,13 +76,13 @@ export const InstallGuideLink = ({ className = '' }: InstallGuideLinkProps) => {
   );
 };
 
+/** 이 기기의 설치 길 — 서버 렌더·첫 하이드레이션에선 null(기기를 모른다) */
+export const useInstallPlatform = () =>
+  useSyncExternalStore(subscribeNothing, readPlatform, () => null);
+
 const InstallGuideBody = ({ onDone }: { onDone: () => void }) => {
-  // 서버 렌더에선 null — 창은 누른 뒤에만 열리므로 실제로는 늘 브라우저 값이다
-  const platform = useSyncExternalStore(
-    subscribeNothing,
-    readPlatform,
-    () => null
-  );
+  // 창은 누른 뒤에만 열리므로 실제로는 늘 브라우저 값이다
+  const platform = useInstallPlatform();
   const promptInstall = useInstallPrompt();
 
   if (!platform) return null;

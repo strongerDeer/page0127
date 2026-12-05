@@ -20,6 +20,8 @@ import {
   buildWebApplicationJsonLd,
 } from '@/shared/lib/seo/structuredData';
 
+import { InstallGuideLink } from '@/features/pwa-install';
+
 import {
   SERVICE_DEFINITION,
   SERVICE_FACTS,
@@ -197,6 +199,12 @@ const AboutPage = () => (
               <p className='px-5 pb-5 text-sm leading-relaxed text-text-body'>
                 {faq.answer}
               </p>
+              {/* 글은 검색엔진·llms.txt 와 같은 원문, 캡처 창은 화면에만 덧붙인다 */}
+              {faq.action === 'install-guide' && (
+                <div className='-mt-2 px-5 pb-5 text-sm'>
+                  <InstallGuideLink label='화면으로 설치 방법 보기' />
+                </div>
+              )}
             </details>
           ))}
         </div>

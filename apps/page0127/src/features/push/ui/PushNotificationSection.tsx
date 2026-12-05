@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
-import { InstallGuideLink } from '@/features/pwa-install';
+import { InstallGuideLink, InstallHint } from '@/features/pwa-install';
 
 import { usePushSubscription } from '../api/usePushSubscription';
 
@@ -88,6 +88,11 @@ export const PushNotificationSection = () => {
             </>
           )}
         </p>
+      )}
+
+      {/* 아이폰 미설치는 위 문구에 이미 링크가 있다 — 그 밖의 기기에 "앱처럼 쓰기" 입구를 따로 둔다 */}
+      {support && support !== 'needs-install' && (
+        <InstallHint className='mt-3 border-t border-line pt-3' />
       )}
     </section>
   );
