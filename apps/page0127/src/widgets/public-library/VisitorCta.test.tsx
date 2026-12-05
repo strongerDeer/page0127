@@ -21,7 +21,7 @@ describe('VisitorSignupBanner', () => {
     expect(html).toContain('나도 내 책장 만들기');
     expect((html.match(/data-fan-cover/g) ?? []).length).toBe(3);
     expect(html).toContain('내 책');
-    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/login"');
   });
 
   it('표지가 없으면 부채꼴 없이 문구만', () => {

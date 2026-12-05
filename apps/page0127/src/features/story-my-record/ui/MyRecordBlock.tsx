@@ -82,8 +82,9 @@ export const MyRecordBlock = () => {
         </p>
         <div className='flex justify-end'>
           <Button asChild>
+            {/* 로그인(가입) 화면으로 바로(HJ 12/5) */}
             <Link
-              href='/'
+              href='/login'
               onClick={() =>
                 trackEvent('cta_click', {
                   location: 'blog_my_record',
