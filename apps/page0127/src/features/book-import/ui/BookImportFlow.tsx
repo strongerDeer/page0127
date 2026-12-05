@@ -2,8 +2,6 @@
 
 import { useId, useMemo, useRef, useState } from 'react';
 
-import { useRouter } from 'next/navigation';
-
 import {
   BookCover,
   Button,
@@ -39,8 +37,14 @@ import {
   toImportPayload,
   toReviewItems,
 } from '../model/review';
+import { BookImportResults } from './BookImportResults';
 
-import type { MatchResponse, MatchResult } from '../model/types';
+import type {
+  ImportParseResult,
+  ImportResponse,
+  MatchResponse,
+  MatchResult,
+} from '../model/types';
 import type { BookStatus, ProviderBook } from '@/entities/book';
 
 type Step = 'input' | 'matching' | 'review' | 'saving';
@@ -79,14 +83,17 @@ const STATE_LABEL: Record<Exclude<ReviewState, 'ready'>, string> = {
  *   사용자가 목록을 훑는 동안 끝나므로 "담기"를 눌렀을 때 기다릴 일이 거의 없다
  */
 export const BookImportFlow = () => {
-  const router = useRouter();
   const ids = { text: useId(), file: useId(), status: useId() };
 
   const [step, setStep] = useState<Step>('input');
   const [text, setText] = useState('');
   const [source, setSource] = useState<'paste' | 'file'>('paste');
   const [progress, setProgress] = useState(0);
+  const [result, setResult] = useState<ImportResponse | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
+  const [overflowRows, setOverflowRows] = useState<ImportParseResult['overflow']>(
+    []
+  );
   const [existing, setExisting] = useState<MatchResponse['existing']>({
     isbns: [],
     providerItemIds: [],
@@ -125,11 +132,11 @@ export const BookImportFlow = () => {
   };
 
   const handleMatch = async () => {
-    const { rows, truncated } = parsed;
+    const { rows, overflow } = parsed;
     if (rows.length === 0) return;
-    if (truncated > 0) {
+    if (overflow.length > 0) {
       toast.info(
-        `한 번에 ${MAX_IMPORT_ROWS}권까지 담을 수 있어요. 나머지 ${truncated}권은 다음에 담아 주세요.`
+        `한 번에 ${MAX_IMPORT_ROWS}권까지 담을 수 있어요. 나머지 ${overflow.length}권은 다음에 담아 주세요.`
       );
     }
 
@@ -161,6 +168,7 @@ export const BookImportFlow = () => {
       if (book) checkSpine(book);
     });
     setItems(next);
+    setOverflowRows(overflow);
     setExisting(found);
     setStep('review');
   };
@@ -179,7 +187,11 @@ export const BookImportFlow = () => {
   };
 
   const handleSave = async () => {
-    if (selected.length === 0 || hasUnresolvedStopped) return;
+    if (hasUnresolvedStopped) return;
+    if (selected.length === 0) {
+      setResult({ added: 0, skipped: 0, failed: 0 });
+      return;
+    }
     setStep('saving');
     try {
       // 확인 화면을 보는 동안 대부분 끝나 있다. 남은 것도 한 장당 최대 10초다
@@ -202,19 +214,12 @@ export const BookImportFlow = () => {
         source,
         rows: items.length,
         selected: payload.length,
-        ...result,
+        added: result.added,
+        skipped: result.skipped,
+        failed: result.failed,
       });
 
-      if (result.added > 0) {
-        toast.success(`${result.added}권을 서재에 꽂았어요.`);
-      }
-      const notAdded = result.skipped + result.failed;
-      if (notAdded > 0) {
-        toast.info(
-          `${notAdded}권은 담지 못했어요. 이미 서재에 있거나 책 정보를 불러오지 못했어요.`
-        );
-      }
-      router.push('/books');
+      setResult(result);
     } catch (error) {
       // 체험 계정이면 인터셉터가 이미 안내했다 — 실패 문구를 겹치지 않는다
       if (!isDemoReadOnlyError(error)) {
@@ -223,6 +228,21 @@ export const BookImportFlow = () => {
       setStep('review');
     }
   };
+
+  if (result) {
+    return (
+      <BookImportResults
+        items={items}
+        states={states}
+        overflow={overflowRows}
+        result={result}
+        onEdit={() => {
+          setResult(null);
+          setStep('input');
+        }}
+      />
+    );
+  }
 
   if (step === 'input' || step === 'matching') {
     const matching = step === 'matching';
@@ -276,8 +296,8 @@ export const BookImportFlow = () => {
             {parsed.rows.length > 0 && (
               <p className='text-sm text-text-subtle'>
                 {parsed.rows.length}권을 읽었어요
-                {parsed.truncated > 0 &&
-                  ` (나머지 ${parsed.truncated}권은 다음에)`}
+                {parsed.overflow.length > 0 &&
+                  ` (나머지 ${parsed.overflow.length}권은 다음에)`}
               </p>
             )}
           </div>
@@ -370,9 +390,13 @@ export const BookImportFlow = () => {
         <Button
           className='sm:flex-1'
           onClick={handleSave}
-          disabled={saving || selected.length === 0 || hasUnresolvedStopped}
+          disabled={saving || hasUnresolvedStopped}
         >
-          {saving ? '담는 중…' : `${selected.length}권 서재에 담기`}
+          {saving
+            ? '담는 중…'
+            : selected.length === 0
+              ? '결과 보기'
+              : `${selected.length}권 서재에 담기`}
         </Button>
         <Button
           variant='outline'

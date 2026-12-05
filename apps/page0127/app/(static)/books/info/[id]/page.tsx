@@ -380,9 +380,7 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
   return (
     <PageContainer>
       <JsonLd data={bookJsonLd} />
-      {/* 헤더 — 뒤로가기는 버튼 박스가 아니라 조용한 텍스트 링크.
-          담기 버튼이 둘이라 좁은 폰에서는 버튼 줄이 아래로 내려간다(flex-wrap) */}
-      <div className='mb-6 flex flex-wrap items-center justify-between gap-3'>
+      <div className='mb-6'>
         <Link
           href='/books/all'
           className='inline-flex items-center gap-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
@@ -390,8 +388,6 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
           <ArrowLeft aria-hidden='true' className='size-4' />
           전체 도서
         </Link>
-        {/* 담기 상태는 사람마다 다르다 → 브라우저에서 */}
-        <BookInfoActions book={book} />
       </div>
 
       <div className='grid gap-8 md:grid-cols-[200px_1fr]'>
@@ -511,10 +507,18 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
             </p>
           </div>
 
-          <Yes24AddonLink
-            href={purchaseLink}
-            location='book_info_yes24_addon'
-          />
+          <div
+            role='group'
+            aria-label='책 저장과 구매'
+            className='flex flex-wrap items-center gap-x-2 gap-y-3'
+          >
+            {/* 담기 상태는 사람마다 다르다 → 브라우저에서 */}
+            <BookInfoActions book={book} />
+            <Yes24AddonLink
+              href={purchaseLink}
+              location='book_info_yes24_addon'
+            />
+          </div>
 
           {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
               공개 글 목록 캐시 한 벌을 나눠 본다 */}

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import { parseImportText } from '@/features/book-import/model/parseImportText';
 import {
@@ -12,12 +12,14 @@ import { POST } from './route';
 
 import type { ProviderBook } from '@/entities/book';
 
-const { insert } = vi.hoisted(() => ({ insert: vi.fn() }));
+const { insert, getByIsbn, findExisting } = vi.hoisted(() => ({
+  insert: vi.fn(),
+  getByIsbn: vi.fn(),
+  findExisting: vi.fn(),
+}));
 
 vi.mock('@/shared/api/book-provider', () => ({
-  getBookProvider: () => ({
-    getByIsbn: async (isbn: string) => ({ isbn, source: 'aladin' }),
-  }),
+  getBookProvider: () => ({ getByIsbn }),
 }));
 
 vi.mock('@/shared/config/supabase/admin', () => ({
@@ -35,21 +37,36 @@ vi.mock('../../_helpers/auth', () => ({
   getSupabaseClient: async () => ({
     from: () => ({
       select: () => ({
-        eq: () => ({ or: async () => ({ data: [], error: null }) }),
+        eq: () => ({ or: findExisting }),
       }),
       insert,
     }),
   }),
 }));
 
-it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 요청은 비공개로 담는다', async () => {
+beforeEach(() => {
+  vi.resetAllMocks();
+  getByIsbn.mockImplementation(async (isbn: string) => ({
+    isbn,
+    source: 'aladin',
+  }));
+  findExisting.mockResolvedValue({ data: [], error: null });
   insert.mockImplementation((rows: { isbn: string }[]) => ({
     select: async () => ({
-      data: rows.map(({ isbn }) => ({ id: isbn, source: 'aladin' })),
+      data: rows.map(({ isbn }) => ({ id: isbn, isbn, source: 'aladin' })),
       error: null,
     }),
   }));
+});
 
+const importRequest = (books: unknown[]) =>
+  new NextRequest('http://localhost/api/books/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ books }),
+  });
+
+it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 요청은 비공개로 담는다', async () => {
   const { rows } = parseImportText(
     [
       '제목,ISBN,공개',
@@ -67,19 +84,76 @@ it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 �
   );
   const books = toImportPayload(items, 'completed', () => false);
   const { is_public: _visibility, ...legacyBook } = books[0];
-  const request = new NextRequest('http://localhost/api/books/import', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      books: [...books, { ...legacyBook, isbn: '9788936434120' }],
-    }),
-  });
+  const request = importRequest([
+    ...books,
+    { ...legacyBook, isbn: '9788936434120' },
+  ]);
 
-  expect((await POST(request)).status).toBe(201);
+  const response = await POST(request);
+  expect(response.status).toBe(201);
+  expect(await response.json()).toEqual({
+    added: 4,
+    skipped: 0,
+    failed: 0,
+    omitted: [],
+  });
   expect(insert).toHaveBeenCalledExactlyOnceWith([
     expect.objectContaining({ isbn: '9788937460449', is_public: true }),
     expect.objectContaining({ isbn: '9791190090018', is_public: false }),
     expect.objectContaining({ isbn: '9788934972464', is_public: false }),
     expect.objectContaining({ isbn: '9788936434120', is_public: false }),
   ]);
+});
+
+it('책 조회 실패, 이미 있는 책, 저장 결과에 없는 책을 요청 ISBN으로 구분한다', async () => {
+  getByIsbn.mockResolvedValueOnce(null);
+  // 공급자가 요청 ISBN과 다른 ISBN으로 정규화해도 원본 줄을 찾을 수 있어야 한다.
+  getByIsbn.mockResolvedValueOnce({ isbn: '9788936434137', source: 'aladin' });
+  findExisting.mockResolvedValue({
+    data: [{ isbn: '9788936434137' }],
+    error: null,
+  });
+  insert.mockReturnValue({
+    select: async () => ({
+      data: [{ id: 'saved', isbn: '9788937460449', source: 'aladin' }],
+      error: null,
+    }),
+  });
+  const request = importRequest(
+    ['9788936434120', '9791190090018', '9788934972464', '9788937460449'].map(
+      (isbn) => ({ isbn, status: 'completed' })
+    )
+  );
+
+  const response = await POST(request);
+  expect(response.status).toBe(201);
+  expect(await response.json()).toEqual({
+    added: 1,
+    skipped: 1,
+    failed: 2,
+    omitted: [
+      { isbn: '9788936434120', reason: 'lookupFailed' },
+      { isbn: '9791190090018', reason: 'existing' },
+      { isbn: '9788934972464', reason: 'saveFailed' },
+    ],
+  });
+});
+
+it('일괄 저장에 실패하면 해당 줄들을 실패로 알리고 HTTP 500을 유지한다', async () => {
+  insert.mockReturnValue({
+    select: async () => ({ data: null, error: { code: '23514' } }),
+  });
+  const isbn = '9788937460449';
+  const response = await POST(importRequest([{ isbn, status: 'completed' }]));
+
+  expect(response.status).toBe(500);
+  expect(await response.json()).toEqual({
+    error: '책을 담지 못했어요.',
+    result: {
+      added: 0,
+      skipped: 0,
+      failed: 1,
+      omitted: [{ isbn, reason: 'saveFailed' }],
+    },
+  });
 });
