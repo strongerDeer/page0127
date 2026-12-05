@@ -85,7 +85,7 @@ export const BookCalendarGrid = ({
               aria-pressed={isSelected}
               aria-label={`${shortDate(day)}${entries.length ? `, 일정 ${entries.length}개` : ''}`}
               className={cn(
-                'flex min-h-[52px] flex-col items-stretch gap-0.5 border-b border-r border-line p-1 text-left md:min-h-[84px]',
+                'flex min-h-[52px] flex-col items-stretch gap-0.5 border-b border-r border-line p-1 text-left md:min-h-[84px] lg:min-h-[108px]',
                 isSelected ? 'tint-blue' : 'hover:bg-muted'
               )}
             >

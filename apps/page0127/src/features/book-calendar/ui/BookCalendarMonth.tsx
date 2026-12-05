@@ -91,7 +91,7 @@ export const BookCalendarMonth = ({
   const monthLabel = (key: string) => `${Number(key.slice(5, 7))}월`;
 
   return (
-    <div className='page-width mx-auto max-w-[720px] py-6'>
+    <div className='page-width mx-auto py-6'>
       <div className='flex items-baseline justify-between gap-3'>
         <h1 className='text-2xl font-bold text-text-strong'>
           {y}년 {m}월
