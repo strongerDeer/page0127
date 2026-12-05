@@ -38,6 +38,7 @@ import {
   USAGE_LIMIT_EXCEEDED_MESSAGE,
 } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { getScoreTone, SCORE_TONE_COLORS } from '@/shared/lib/scoreTone';
 
 import { toCoverSource } from '@/entities/book';
 import { replaceUserLabels } from '@/entities/compatibility/lib/replaceUserLabels';
@@ -351,6 +352,9 @@ const CompatibilityResult = ({
 }: CompatibilityResultProps) => {
   const { similarity_analysis: similarity } = analysis;
   const typeBand = getCompatibilityTypeByScore(analysis.compatibility_score);
+  // 점수 구간 색 — 오늘의 문장과 같은 파랑·민트·보라. 큰 면은 만들지 않고 링·숫자·점에만 쓴다
+  const toneColor =
+    SCORE_TONE_COLORS[getScoreTone(analysis.compatibility_score)];
 
   // reading_patterns의 user1/user2는 정렬된 쌍 기준 → 내 것/상대 것으로 매핑
   const myPattern = isCurrentUserFirst
@@ -387,7 +391,7 @@ const CompatibilityResult = ({
           target={{ name: targetName, photoUrl: targetPhotoUrl }}
         />
         <div className='mt-3 flex justify-center'>
-          <ScoreRing score={analysis.compatibility_score} />
+          <ScoreRing score={analysis.compatibility_score} color={toneColor} />
         </div>
         <h2 className='heading-1 mt-3 text-center break-keep text-text-strong'>
           {analysis.compatibility_type}
@@ -400,8 +404,13 @@ const CompatibilityResult = ({
             {keywords.map((keyword) => (
               <li
                 key={keyword}
-                className='rounded-full bg-sunken px-3 py-1 text-sm font-semibold break-keep text-primary'
+                className='inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-1 text-sm font-semibold break-keep text-text-strong'
               >
+                <span
+                  aria-hidden
+                  className='size-1.5 rounded-full'
+                  style={{ backgroundColor: toneColor }}
+                />
                 #{keyword}
               </li>
             ))}
@@ -565,7 +574,7 @@ const RING_SIZE = 148;
 const RING_STROKE = 12;
 
 /** 점수 링 — 12시에서 시작해 점수만큼 채운다. 장식이라 숫자가 스크린 리더에 읽힌다 */
-const ScoreRing = ({ score }: { score: number }) => {
+const ScoreRing = ({ score, color }: { score: number; color: string }) => {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const r = (RING_SIZE - RING_STROKE) / 2 - 1;
   const c = 2 * Math.PI * r;
@@ -584,7 +593,8 @@ const ScoreRing = ({ score }: { score: number }) => {
           r={r}
           fill='none'
           strokeWidth={RING_STROKE}
-          className='stroke-primary/15'
+          stroke={color}
+          strokeOpacity={0.15}
         />
         {clamped > 0 && (
           <circle
@@ -596,7 +606,7 @@ const ScoreRing = ({ score }: { score: number }) => {
             strokeLinecap='round'
             strokeDasharray={`${(c * clamped) / 100} ${c}`}
             transform={`rotate(-90 ${mid} ${mid})`}
-            className='stroke-primary'
+            stroke={color}
           />
         )}
       </svg>
@@ -607,7 +617,10 @@ const ScoreRing = ({ score }: { score: number }) => {
         <span className='text-[11px] font-bold tracking-[0.08em] text-text-subtle'>
           AI 독서 케미
         </span>
-        <span className='text-5xl leading-none font-extrabold text-primary'>
+        <span
+          className='text-5xl leading-none font-extrabold'
+          style={{ color }}
+        >
           {clamped}
         </span>
       </div>

@@ -1,3 +1,4 @@
+import { getScoreTone, SCORE_TONE_COLORS } from '../scoreTone';
 import { balancedWrap } from './balanceLines';
 import { fitCover, type FittedCoverSource } from './coverFit';
 import { pickTopics } from './pickTopics';
@@ -20,13 +21,10 @@ type Palette = {
   background: Record<string, string>;
   text: string;
   soft: string;
-  ringTrack: string;
-  ringFill: string;
   chipBg: string;
   chipText: string;
   avatarBorder: string;
   footer: 'dark' | 'light';
-  score: string;
 };
 
 /**
@@ -40,13 +38,10 @@ const P: Palette = {
   },
   text: OG_COLORS.ink,
   soft: OG_COLORS.inkSoft,
-  ringTrack: 'rgba(30,105,203,0.14)',
-  ringFill: OG_COLORS.brand,
   chipBg: '#ffffff',
   chipText: OG_COLORS.accentDeep,
   avatarBorder: '#ffffff',
   footer: 'dark',
-  score: OG_COLORS.brand,
 };
 const TEXT_SOFT = P.soft;
 
@@ -153,15 +148,15 @@ const PairAvatar = ({
  * 점수 링 — satori 는 conic-gradient 를 못 그려서 SVG 원 두 개(바탕·채움)를 그림으로 넣는다.
  * 채움은 stroke-dasharray 로 둘레의 score% 만 긋고, -90° 돌려 12시에서 시작한다.
  */
-const ringSrc = (score: number) => {
+const ringSrc = (score: number, color: string) => {
   const r = (RING_SIZE - RING_STROKE) / 2 - 2;
   const c = 2 * Math.PI * r;
   const mid = RING_SIZE / 2;
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='${RING_SIZE}' height='${RING_SIZE}' viewBox='0 0 ${RING_SIZE} ${RING_SIZE}'>` +
-    `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${P.ringTrack}' stroke-width='${RING_STROKE}'/>` +
+    `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${color}' stroke-opacity='0.14' stroke-width='${RING_STROKE}'/>` +
     (score > 0
-      ? `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${P.ringFill}' stroke-width='${RING_STROKE}' stroke-linecap='round' stroke-dasharray='${((c * score) / 100).toFixed(1)} ${c.toFixed(1)}' transform='rotate(-90 ${mid} ${mid})'/>`
+      ? `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${color}' stroke-width='${RING_STROKE}' stroke-linecap='round' stroke-dasharray='${((c * score) / 100).toFixed(1)} ${c.toFixed(1)}' transform='rotate(-90 ${mid} ${mid})'/>`
       : '') +
     '</svg>';
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -296,6 +291,8 @@ export const CompatibilityStoryCard = ({
   books,
 }: CompatibilityStoryCardProps) => {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  // 점수 구간 색 — 화면(CompatibilityView)과 같은 파랑·민트·보라
+  const tone = SCORE_TONE_COLORS[getScoreTone(clamped)];
   const taglineLines = balancedWrap(
     tagline,
     Math.floor(((1080 - STORY_GUTTER * 2) / TAGLINE_SIZE) * 10) / 10,
@@ -359,7 +356,7 @@ export const CompatibilityStoryCard = ({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={ringSrc(clamped)}
+            src={ringSrc(clamped, tone)}
             alt=''
             width={RING_SIZE}
             height={RING_SIZE}
@@ -388,7 +385,7 @@ export const CompatibilityStoryCard = ({
                 display: 'flex',
                 fontSize: 132,
                 fontWeight: 800,
-                color: P.score,
+                color: tone,
                 lineHeight: 1,
                 letterSpacing: -5,
               }}
