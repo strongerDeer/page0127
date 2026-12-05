@@ -466,14 +466,16 @@ const CompatibilityResult = ({
         <section className='mt-10'>
           <ChapterTitle>두 사람의 독서 결</ChapterTitle>
           <div className='mt-3 grid gap-2.5 md:grid-cols-2'>
-            <div className='rounded-2xl border border-line p-4'>
-              <p className='text-xs text-text-subtle'>나</p>
+            <div className='rounded-2xl bg-primary/10 p-4'>
+              <p className='text-xs font-semibold text-primary'>나</p>
               <p className='mt-1 text-[0.95rem] leading-relaxed font-medium break-keep text-text-strong'>
                 {label(myPattern)}
               </p>
             </div>
-            <div className='rounded-2xl border border-line p-4'>
-              <p className='text-xs text-text-subtle'>{targetName} 님</p>
+            <div className='rounded-2xl bg-[color-mix(in_srgb,var(--mint)_18%,transparent)] p-4'>
+              <p className='text-xs font-semibold text-primary'>
+                {targetName} 님
+              </p>
               <p className='mt-1 text-[0.95rem] leading-relaxed font-medium break-keep text-text-strong'>
                 {label(targetPattern)}
               </p>
