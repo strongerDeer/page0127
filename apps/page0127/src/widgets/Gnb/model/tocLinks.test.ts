@@ -11,11 +11,10 @@ describe('getTocGroups', () => {
     });
 
     expect(account).toEqual([]);
-    expect(hrefs(main)).toEqual(['/books/all', '/blog']);
+    expect(hrefs(main)).toEqual(['/books/all', '/blog', '/book-calendar']);
     expect(hrefs(flattenTocEntries(daily))).toEqual([
       '/taste-test?from=toc',
       '/sentence',
-      '/book-calendar',
       '/typing/little-prince',
       '/typing/christmas-carol',
     ]);
@@ -53,7 +52,13 @@ describe('getTocGroups', () => {
 
   it('로그인: 메뉴 네 칸을 늘 넣는다 — PC ☰ 가 어느 페이지든 같게(2026-12-01 HJ B안)', () => {
     const { main } = getTocGroups({ isLoggedIn: true, username: 'hj' });
-    expect(hrefs(main)).toEqual(['/hj', '/feed', '/books/all', '/blog']);
+    expect(hrefs(main)).toEqual([
+      '/hj',
+      '/feed',
+      '/books/all',
+      '/blog',
+      '/book-calendar',
+    ]);
   });
 
   it('내 서재 줄은 PC 에서만(폰은 맨 위 이름 줄이 내 서재로 간다)', () => {
@@ -63,7 +68,12 @@ describe('getTocGroups', () => {
 
   it('아이디를 아직 모르면 내 서재는 뺀다', () => {
     const { main } = getTocGroups({ isLoggedIn: true, username: null });
-    expect(hrefs(main)).toEqual(['/feed', '/books/all', '/blog']);
+    expect(hrefs(main)).toEqual([
+      '/feed',
+      '/books/all',
+      '/blog',
+      '/book-calendar',
+    ]);
   });
 
   it('같은 곳이 두 묶음에 나오지 않는다', () => {

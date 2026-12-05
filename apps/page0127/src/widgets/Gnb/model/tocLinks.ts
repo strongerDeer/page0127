@@ -73,7 +73,7 @@ export type TocGroups = {
    */
   account: TocLink[];
   /**
-   * 메뉴 네 칸(비로그인은 전체 도서·책 이야기) — 늘 들어 있다.
+   * 메뉴 네 칸 + 책 달력(비로그인은 전체 도서·책 이야기·책 달력) — 늘 들어 있다.
    * - PC: 어느 페이지든 ☰ 맨 위(2026-12-01 HJ B안: ☰ 내용이 페이지마다 바뀌어 헷갈렸다)
    * - 폰: 하단 탭이 없는 곳(비로그인·단독 페이지)에서만 보인다 — TocMenu 의 mainVisibility
    */
@@ -101,6 +101,8 @@ const getMenuLinks = (
   const browse: TocLink[] = [
     { href: '/books/all', label: '전체 도서', icon: 'allBooks' },
     { href: '/blog', label: '책 이야기', icon: 'stories' },
+    // 개인 놀이보다 모두가 보는 정보라 전체 도서·책 이야기 묶음 끝(2026-12-05 HJ)
+    { href: '/book-calendar', label: '책 달력', icon: 'bookCalendar' },
   ];
   if (!isLoggedIn) return browse;
   return [
@@ -139,7 +141,7 @@ export const getTocGroups = ({
   main: getMenuLinks(isLoggedIn, username),
   daily: [
     {
-      // 1분짜리 놀이라 오늘의 문장·필사와 같은 묶음(2026-12-04 HJ A안). 맨 위(2026-12-05 HJ 순서: 성향 테스트→문장→책 달력→필사). from=toc 로 메뉴 유입을 따로 센다
+      // 1분짜리 놀이라 오늘의 문장·필사와 같은 묶음(2026-12-04 HJ A안). 맨 위(2026-12-05 HJ 순서: 성향 테스트→문장→필사, 책 달력은 메뉴 묶음으로). from=toc 로 메뉴 유입을 따로 센다
       href: '/taste-test?from=toc',
       label: '독서 성향 테스트',
       icon: 'tasteTest',
@@ -149,12 +151,6 @@ export const getTocGroups = ({
       label: '오늘의 문장 뽑기',
       icon: 'sentence',
       fullPageLoad: true,
-    },
-    {
-      // 도서전·책 전시·책 기념일 한 달 목록 — 오늘의 문장 위 한 줄과 짝이라 바로 아래(2026-12-05 HJ A안)
-      href: '/book-calendar',
-      label: '책 달력',
-      icon: 'bookCalendar',
     },
     {
       // "온라인 필사"가 앞에 와야 오늘의 문장 뽑기와 같은 높이의 놀이로 읽힌다(2026-11-30 HJ)
