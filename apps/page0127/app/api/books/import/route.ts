@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       // 한 번에 넣으므로 실패하면 전부 안 담긴 것이다 — 일부만 담겼다고 말하지 않는다
-      console.error('일괄 등록 실패:', error);
+      console.error('일괄 등록 실패:', error.code);
       return importSaveError('책을 담지 못했어요.', omitted, fresh);
     }
 
@@ -252,5 +252,8 @@ const toBookRow = (
       completed && !item.completed_date ? item.completed_year : null,
     rating: completed ? item.rating : null,
     one_line_review: item.one_line_review,
+    // books 트리거가 메모를 소유자만 읽을 수 있는 book_memos로 옮긴다.
+    personal_memo: item.personal_memo,
+    tags: item.tags,
   };
 };

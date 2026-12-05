@@ -1,5 +1,11 @@
+import {
+  BOOK_RECORDS_CSV_HEADER,
+  restoreBookCsvText,
+} from '@/entities/book/model/bookRecordsCsv';
+
 import { parseIsbn } from '@/features/book/lib/parseIsbn';
 
+import { normalizeImportMemo, normalizeImportTags } from './importNotes';
 import { MAX_IMPORT_ROWS } from './limits';
 
 import type { ImportParseResult, ImportRow } from './types';
@@ -28,6 +34,8 @@ type Column =
   | 'date'
   | 'rating'
   | 'review'
+  | 'memo'
+  | 'tags'
   | 'status'
   | 'visibility';
 
@@ -50,6 +58,8 @@ const HEADER_ALIASES: Record<Column, string[]> = {
   ],
   rating: ['별점', '평점', '점수', 'rating', 'myrating', 'stars'],
   review: ['한줄평', '한줄리뷰', '리뷰', '감상', 'review', 'myreview'],
+  memo: ['메모', '나만의메모', 'personalmemo'],
+  tags: ['태그', 'tags'],
   status: ['상태', '독서상태', 'status', 'shelf', 'exclusiveshelf'],
   visibility: ['공개', '공개여부', '공개범위', 'visibility', 'ispublic', 'public'],
 };
@@ -71,9 +81,8 @@ const splitTableWithLines = (text: string, delimiter: string) => {
 
   const pushRow = () => {
     row.push(cell);
-    const cells = row.map((value) => value.trim());
-    if (cells.some((value) => value !== ''))
-      rows.push({ cells, line: rowLine });
+    if (row.some((value) => value.trim() !== ''))
+      rows.push({ cells: row, line: rowLine });
     row = [];
     cell = '';
     rowLine = line;
@@ -116,7 +125,9 @@ const splitTableWithLines = (text: string, delimiter: string) => {
 };
 
 export const splitTable = (text: string, delimiter: string): string[][] =>
-  splitTableWithLines(text, delimiter).map(({ cells }) => cells);
+  splitTableWithLines(text, delimiter).map(({ cells }) =>
+    cells.map((cell) => cell.trim())
+  );
 
 /** 탭이 있으면 표 붙여넣기다. 제목에 쉼표가 흔해서 탭을 먼저 본다 */
 const detectDelimiter = (text: string): string => {
@@ -423,14 +434,21 @@ const readBookmoryLog = (cells: string[], layout: BookmoryLayout) => {
 };
 
 const toRow = (
-  cells: string[],
+  rawCells: string[],
   header: Partial<Record<Column, number>> | null,
   line: number,
-  bookmory: BookmoryLayout | null
+  bookmory: BookmoryLayout | null,
+  ownExport: boolean
 ): ImportRow | null => {
+  const cells = rawCells.map((value) => value.trim());
   const at = (column: Column) => {
     const index = header?.[column];
     return index === undefined ? '' : (cells[index] ?? '');
+  };
+  const readNoteCell = (column: 'memo' | 'tags') => {
+    const index = header?.[column];
+    const value = index === undefined ? '' : (rawCells[index] ?? '');
+    return ownExport ? restoreBookCsvText(value) : value;
   };
 
   let title: string;
@@ -468,6 +486,8 @@ const toRow = (
     completedYear: year,
     rating: log ? log.rating : parseRating(at('rating')),
     review: review ? review.slice(0, REVIEW_MAX_LENGTH) : null,
+    personalMemo: normalizeImportMemo(readNoteCell('memo')),
+    tags: normalizeImportTags(readNoteCell('tags').split(',')),
   };
 };
 
@@ -481,10 +501,14 @@ export const parseImportText = (input: string): ImportParseResult => {
   const bookmory = findBookmoryLayout(table);
   const headerIndex = bookmory?.headerIndex ?? 0;
   const header = findHeader(table[headerIndex]);
+  const headerKeys = new Set(table[headerIndex].map(normalizeHeader));
+  const ownExport = BOOK_RECORDS_CSV_HEADER.every((cell) =>
+    headerKeys.has(normalizeHeader(cell))
+  );
   const bodyStart = header ? headerIndex + 1 : 0;
   const rows = entries
     .slice(bodyStart)
-    .map(({ cells, line }) => toRow(cells, header, line, bookmory))
+    .map(({ cells, line }) => toRow(cells, header, line, bookmory, ownExport))
     .filter((row): row is ImportRow => row !== null);
 
   return {

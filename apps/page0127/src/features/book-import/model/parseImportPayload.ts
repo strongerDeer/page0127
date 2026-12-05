@@ -1,3 +1,4 @@
+import { normalizeImportMemo, normalizeImportTags } from './importNotes';
 import { parseReadDate } from './parseImportText';
 
 import type { ImportBookPayload } from './types';
@@ -76,6 +77,14 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
     return null;
   const review = v.one_line_review ?? null;
   if (review !== null && typeof review !== 'string') return null;
+  const memo = v.personal_memo ?? null;
+  if (memo !== null && typeof memo !== 'string') return null;
+  const tags = v.tags ?? null;
+  if (
+    tags !== null &&
+    (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string'))
+  )
+    return null;
 
   return {
     isbn: v.isbn,
@@ -88,6 +97,8 @@ const parseItem = (raw: unknown): ImportBookPayload | null => {
     one_line_review: review
       ? (review as string).slice(0, REVIEW_MAX_LENGTH) || null
       : null,
+    personal_memo: memo === null ? null : normalizeImportMemo(memo),
+    tags: tags === null ? null : normalizeImportTags(tags),
     spine_ok: v.spine_ok === true,
   };
 };

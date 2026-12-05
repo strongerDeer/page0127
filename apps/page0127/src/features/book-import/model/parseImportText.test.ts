@@ -29,6 +29,8 @@ describe('parseImportText', () => {
         completedYear: null,
         rating: 5,
         review: '세상을 다시 봤다',
+        personalMemo: null,
+        tags: null,
       },
     ]);
   });

@@ -20,13 +20,15 @@ export const BOOK_WITH_MEMO_SELECT = '*, book_memos(memo)';
 export const bookSelect = (withMemo: boolean) =>
   (withMemo ? BOOK_WITH_MEMO_SELECT : '*') as typeof BOOK_WITH_MEMO_SELECT;
 
-type BookMemoEmbed = { memo: string } | { memo: string }[] | null | undefined;
+export type BookMemoEmbed = { memo: string } | { memo: string }[] | null;
+
+export const readBookMemo = (embed: BookMemoEmbed | undefined) =>
+  (Array.isArray(embed) ? embed[0]?.memo : embed?.memo) ?? null;
 
 /** 임베드된 book_memos 를 Book.personal_memo 로 펼친다 */
 export const withPersonalMemo = (
   row: Book & { book_memos?: BookMemoEmbed }
 ): Book => {
   const { book_memos: embed, ...book } = row;
-  const memo = Array.isArray(embed) ? embed[0]?.memo : embed?.memo;
-  return { ...book, personal_memo: memo ?? null };
+  return { ...book, personal_memo: readBookMemo(embed) };
 };

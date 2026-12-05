@@ -119,6 +119,8 @@ export const toImportPayload = (
         completed_year: item.row.completedYear,
         rating: item.row.rating,
         one_line_review: item.row.review,
+        personal_memo: item.row.personalMemo,
+        tags: item.row.tags,
         spine_ok: spineOk(book),
       },
     ];

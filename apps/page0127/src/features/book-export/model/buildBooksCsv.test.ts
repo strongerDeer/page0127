@@ -77,8 +77,13 @@ describe('buildBooksCsv', () => {
   });
 
   it('내보낸 파일을 가져오기로 다시 읽으면 같은 기록이 나온다 (왕복)', () => {
+    const memo = '- 첫 줄, "인용"\r\n  둘째 줄  ';
     const csv = buildBooksCsv([
-      book({ one_line_review: '좋았다, 정말 "좋았다"' }),
+      book({
+        one_line_review: '좋았다, 정말 "좋았다"',
+        personal_memo: memo,
+        tags: ['@다시읽기', '소설'],
+      }),
       book({
         isbn: '9791190090018',
         title: '읽는 중인 책',
@@ -111,6 +116,8 @@ describe('buildBooksCsv', () => {
         completedYear: null,
         rating: 5,
         review: '좋았다, 정말 "좋았다"',
+        personalMemo: memo,
+        tags: ['@다시읽기', '소설'],
       },
       {
         title: '읽는 중인 책',
@@ -123,6 +130,8 @@ describe('buildBooksCsv', () => {
         completedYear: null,
         rating: null,
         review: null,
+        personalMemo: null,
+        tags: null,
       },
       {
         title: '읽고 싶은 책',
@@ -135,7 +144,25 @@ describe('buildBooksCsv', () => {
         completedYear: 2025,
         rating: 3,
         review: '새는 알을 깨고 나온다',
+        personalMemo: null,
+        tags: null,
       },
     ]);
+  });
+
+  it('내 메모와 태그의 원래 작은따옴표는 수식 보호 접두사와 구분한다', () => {
+    const csv = buildBooksCsv([
+      book({ personal_memo: "'=그대로", tags: ["'+원문"] }),
+    ]);
+    expect(parseImportText(csv).rows[0]).toMatchObject({
+      personalMemo: "'=그대로",
+      tags: ["'+원문"],
+    });
+    expect(
+      parseImportText("제목,메모,태그\n책,'=그대로,'+원문").rows[0]
+    ).toMatchObject({
+      personalMemo: "'=그대로",
+      tags: ["'+원문"],
+    });
   });
 });

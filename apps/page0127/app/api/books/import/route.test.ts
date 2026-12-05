@@ -12,10 +12,11 @@ import { POST } from './route';
 
 import type { ProviderBook } from '@/entities/book';
 
-const { insert, getByIsbn, findExisting } = vi.hoisted(() => ({
+const { insert, getByIsbn, findExisting, upsert } = vi.hoisted(() => ({
   insert: vi.fn(),
   getByIsbn: vi.fn(),
   findExisting: vi.fn(),
+  upsert: vi.fn(),
 }));
 
 vi.mock('@/shared/api/book-provider', () => ({
@@ -24,7 +25,7 @@ vi.mock('@/shared/api/book-provider', () => ({
 
 vi.mock('@/shared/config/supabase/admin', () => ({
   createAdminClient: () => ({
-    from: () => ({ upsert: async () => ({ error: null }) }),
+    from: () => ({ upsert }),
   }),
 }));
 
@@ -51,6 +52,7 @@ beforeEach(() => {
     source: 'aladin',
   }));
   findExisting.mockResolvedValue({ data: [], error: null });
+  upsert.mockResolvedValue({ error: null });
   insert.mockImplementation((rows: { isbn: string }[]) => ({
     select: async () => ({
       data: rows.map(({ isbn }) => ({ id: isbn, isbn, source: 'aladin' })),
@@ -66,13 +68,13 @@ const importRequest = (books: unknown[]) =>
     body: JSON.stringify({ books }),
   });
 
-it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 요청은 비공개로 담는다', async () => {
+it('CSV의 공개 범위·메모·태그를 내 기록에만 전달하고 이전 요청도 받는다', async () => {
   const { rows } = parseImportText(
     [
-      '제목,ISBN,공개',
-      '공개 책,9788937460449,공개',
-      '비공개 책,9791190090018,비공개',
-      '공개 범위가 비어 있는 책,9788934972464,',
+      '제목,ISBN,공개,메모,태그',
+      '공개 책,9788937460449,공개,"비밀 메모\n둘째 줄","소설, 완독"',
+      '비공개 책,9791190090018,비공개,,',
+      '공개 범위가 비어 있는 책,9788934972464,,,',
     ].join('\n')
   );
   const items = toReviewItems(
@@ -83,7 +85,12 @@ it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 �
     }))
   );
   const books = toImportPayload(items, 'completed', () => false);
-  const { is_public: _visibility, ...legacyBook } = books[0];
+  const {
+    is_public: _visibility,
+    personal_memo: _memo,
+    tags: _tags,
+    ...legacyBook
+  } = books[0];
   const request = importRequest([
     ...books,
     { ...legacyBook, isbn: '9788936434120' },
@@ -98,11 +105,25 @@ it('CSV에 적힌 공개 범위를 DB 등록에 전달하고 빈 값과 이전 �
     omitted: [],
   });
   expect(insert).toHaveBeenCalledExactlyOnceWith([
-    expect.objectContaining({ isbn: '9788937460449', is_public: true }),
+    expect.objectContaining({
+      isbn: '9788937460449',
+      is_public: true,
+      personal_memo: '비밀 메모\n둘째 줄',
+      tags: ['소설', '완독'],
+    }),
     expect.objectContaining({ isbn: '9791190090018', is_public: false }),
     expect.objectContaining({ isbn: '9788934972464', is_public: false }),
-    expect.objectContaining({ isbn: '9788936434120', is_public: false }),
+    expect.objectContaining({
+      isbn: '9788936434120',
+      is_public: false,
+      personal_memo: null,
+      tags: null,
+    }),
   ]);
+  for (const book of upsert.mock.calls[0][0]) {
+    expect(book).not.toHaveProperty('personal_memo');
+    expect(book).not.toHaveProperty('tags');
+  }
 });
 
 it('책 조회 실패, 이미 있는 책, 저장 결과에 없는 책을 요청 ISBN으로 구분한다', async () => {
