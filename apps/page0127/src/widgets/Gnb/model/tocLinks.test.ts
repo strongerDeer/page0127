@@ -13,11 +13,11 @@ describe('getTocGroups', () => {
     expect(account).toEqual([]);
     expect(hrefs(main)).toEqual(['/books/all', '/blog']);
     expect(hrefs(flattenTocEntries(daily))).toEqual([
+      '/taste-test?from=toc',
       '/sentence',
       '/book-calendar',
       '/typing/little-prince',
       '/typing/christmas-carol',
-      '/taste-test?from=toc',
     ]);
     expect(hrefs(sub)).toEqual(['/about', '/updates', '/contact']);
   });

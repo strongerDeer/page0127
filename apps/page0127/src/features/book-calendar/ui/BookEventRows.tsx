@@ -169,7 +169,7 @@ export const DateCell = ({
   }
   return (
     <div className='text-text-strong'>
-      <p className='whitespace-nowrap font-serif text-base font-bold leading-tight'>
+      <p className='whitespace-nowrap text-base font-bold tabular-nums leading-tight'>
         {big}
       </p>
       <p className='whitespace-nowrap text-[11px] text-text-subtle'>{small}</p>

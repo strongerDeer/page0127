@@ -15,6 +15,10 @@ import {
 import { BookCalendarGrid } from './BookCalendarGrid';
 import { EntryRow, ExternalLink } from './BookEventRows';
 
+// 달 이동 칸 — '1월'·'12월'처럼 글자 수가 달라도 너비가 같게 최소 너비+가운데 정렬
+const NAV_ITEM =
+  'inline-flex min-w-[4.25rem] justify-center rounded-full px-3 py-2 text-text-subtle hover:bg-muted';
+
 /** 칩 — 주소 ?k= 로 고른다(자바스크립트 없이 링크만) */
 export type BookCalendarFilter = 'all' | BookEventKind;
 export const BOOK_CALENDAR_FILTERS: readonly BookCalendarFilter[] = [
@@ -86,31 +90,41 @@ export const BookCalendarMonth = ({
   return (
     <div className='page-width mx-auto max-w-[720px] py-6'>
       <div className='flex items-baseline justify-between gap-3'>
-        <h1 className='font-serif text-2xl font-bold text-text-strong'>
+        <h1 className='text-2xl font-bold text-text-strong'>
           {y}년 {m}월
         </h1>
-        <nav aria-label='다른 달' className='flex gap-1 text-sm'>
+        {/* 세 칸을 늘 그려 둔다 — 이번 달엔 '이번 달'을 글자로만 두어 버튼 위치·크기가 달마다 안 흔들리게(2026-12-05 HJ) */}
+        <nav
+          aria-label='다른 달'
+          className='flex shrink-0 gap-1 text-sm tabular-nums'
+        >
           <Link
             href={href(shiftMonth(month, -1))}
-            className='rounded-full px-3 py-2 text-text-subtle hover:bg-muted'
+            className={NAV_ITEM}
             scroll={false}
           >
             ‹ {monthLabel(shiftMonth(month, -1))}
           </Link>
-          {!isThisMonth && (
+          {isThisMonth ? (
+            <span
+              aria-current='date'
+              className={cn(
+                NAV_ITEM,
+                'font-semibold text-text-strong hover:bg-transparent'
+              )}
+            >
+              이번 달
+            </span>
+          ) : (
             <Link
               href={href(today.slice(0, 7))}
-              className='rounded-full px-3 py-2 text-text-subtle hover:bg-muted'
+              className={NAV_ITEM}
               scroll={false}
             >
               이번 달
             </Link>
           )}
-          <Link
-            href={href(nextMonth)}
-            className='rounded-full px-3 py-2 text-text-subtle hover:bg-muted'
-            scroll={false}
-          >
+          <Link href={href(nextMonth)} className={NAV_ITEM} scroll={false}>
             {monthLabel(nextMonth)} ›
           </Link>
         </nav>
