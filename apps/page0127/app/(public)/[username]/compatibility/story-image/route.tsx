@@ -9,7 +9,10 @@ import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
 import { replaceUserLabels } from '@/entities/compatibility/lib/replaceUserLabels';
-import { getCompatibilityTypeByScore } from '@/entities/compatibility/model/compatibilityTypes';
+import {
+  getCompatibilityMatchType,
+  getCompatibilityTypeByScore,
+} from '@/entities/compatibility/model/compatibilityTypes';
 import { pickShareableRecommendations } from '@/entities/compatibility/model/storyRecommendations';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { PROFILE_PUBLIC_COLUMNS } from '@/entities/profile/api/profileColumns';
@@ -78,7 +81,13 @@ export const GET = async (_request: Request, { params }: Context) => {
     if (!analysis || !me) return privateResponse('없는 케미', 404);
 
     // 타입 이름·설명은 점수 구간에서 다시 고른다 — 화면(CompatibilityView)과 같은 출처
-    const band = getCompatibilityTypeByScore(analysis.compatibility_score);
+    const matchType = getCompatibilityMatchType(
+      analysis.compatibility_score,
+      analysis.similarity_analysis?.match_kind
+    );
+    const scoreBand = getCompatibilityTypeByScore(analysis.compatibility_score);
+    // 16타입(결 정보가 있는 새 결과)이면 그 이름·문장, 옛 결과는 5구간 — 화면과 같은 규칙
+    const band = matchType ?? scoreBand;
     const myName = toDisplayName(me);
     const targetName = toDisplayName(target);
 

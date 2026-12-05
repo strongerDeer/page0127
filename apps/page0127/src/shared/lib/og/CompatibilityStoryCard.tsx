@@ -1,5 +1,7 @@
+import { getScoreTone, SCORE_TONE_COLORS } from '../scoreTone';
 import { balancedWrap } from './balanceLines';
 import { fitCover, type FittedCoverSource } from './coverFit';
+import { pickTopics } from './pickTopics';
 import { STAGE_BACKGROUND } from './StageCard';
 import { STORY_GUTTER, STORY_HEADER_TOP, StoryFooter } from './StoryCard';
 import { OG_COLORS, truncate } from './theme';
@@ -19,13 +21,10 @@ type Palette = {
   background: Record<string, string>;
   text: string;
   soft: string;
-  ringTrack: string;
-  ringFill: string;
   chipBg: string;
   chipText: string;
   avatarBorder: string;
   footer: 'dark' | 'light';
-  score: string;
 };
 
 /**
@@ -39,13 +38,10 @@ const P: Palette = {
   },
   text: OG_COLORS.ink,
   soft: OG_COLORS.inkSoft,
-  ringTrack: 'rgba(30,105,203,0.14)',
-  ringFill: OG_COLORS.brand,
   chipBg: '#ffffff',
   chipText: OG_COLORS.accentDeep,
   avatarBorder: '#ffffff',
   footer: 'dark',
-  score: OG_COLORS.brand,
 };
 const TEXT_SOFT = P.soft;
 
@@ -70,9 +66,6 @@ const TITLE_SIZE = 32;
 const REASON_SIZE = 25;
 /** 각자의 책장에서 한 권씩(HJ 12/4) */
 export const BOOKS_MAX = 2;
-
-const TOPIC_LIMIT = 3;
-const TOPIC_MAX_WIDTH = 8;
 
 export type CompatibilityPerson = {
   name: string;
@@ -155,15 +148,15 @@ const PairAvatar = ({
  * 점수 링 — satori 는 conic-gradient 를 못 그려서 SVG 원 두 개(바탕·채움)를 그림으로 넣는다.
  * 채움은 stroke-dasharray 로 둘레의 score% 만 긋고, -90° 돌려 12시에서 시작한다.
  */
-const ringSrc = (score: number) => {
+const ringSrc = (score: number, color: string) => {
   const r = (RING_SIZE - RING_STROKE) / 2 - 2;
   const c = 2 * Math.PI * r;
   const mid = RING_SIZE / 2;
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='${RING_SIZE}' height='${RING_SIZE}' viewBox='0 0 ${RING_SIZE} ${RING_SIZE}'>` +
-    `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${P.ringTrack}' stroke-width='${RING_STROKE}'/>` +
+    `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${color}' stroke-opacity='0.14' stroke-width='${RING_STROKE}'/>` +
     (score > 0
-      ? `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${P.ringFill}' stroke-width='${RING_STROKE}' stroke-linecap='round' stroke-dasharray='${((c * score) / 100).toFixed(1)} ${c.toFixed(1)}' transform='rotate(-90 ${mid} ${mid})'/>`
+      ? `<circle cx='${mid}' cy='${mid}' r='${r}' fill='none' stroke='${color}' stroke-width='${RING_STROKE}' stroke-linecap='round' stroke-dasharray='${((c * score) / 100).toFixed(1)} ${c.toFixed(1)}' transform='rotate(-90 ${mid} ${mid})'/>`
       : '') +
     '</svg>';
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -177,7 +170,7 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
     1
   );
   const reasonLines = book.reason
-    ? balancedWrap(book.reason, ((CARD_WIDTH - 64) / REASON_SIZE) * 1.04, 2)
+    ? balancedWrap(book.reason, ((CARD_WIDTH - 64) / REASON_SIZE) * 1.04, 3)
     : [];
 
   return (
@@ -187,8 +180,11 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
         flexDirection: 'column',
         alignItems: 'center',
         width: CARD_WIDTH,
-        // 상자·그림자 없이 바탕 위에 바로(HJ 12/4 "쉐도우랑 사각박스 빼자")
-        padding: '0 16px',
+        // 책 영역은 흰 박스로 — 위 태그 칩(흰 알약)과 디자인이 섞여 보여 구분한다(HJ 12/5).
+        // 그림자는 여전히 없다(12/4)
+        padding: '28px 16px',
+        borderRadius: 40,
+        background: '#ffffff',
         color: OG_COLORS.ink,
       }}
     >
@@ -198,9 +194,10 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
           alignItems: 'center',
           padding: '8px 22px',
           borderRadius: 30,
-          background: '#ffffff',
+          // 흰 박스 안이라 옅은 파랑 알약으로(흰 알약은 박스에 묻힌다)
+          background: '#e8f0fc',
           color: OG_COLORS.accentDeep,
-          fontSize: 26,
+          fontSize: 24,
           fontWeight: 700,
         }}
       >
@@ -215,7 +212,7 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
             background: OG_COLORS.mint,
           }}
         />
-        {`${truncate(book.fromName, 6)}의 책장에서`}
+        {`${truncate(book.fromName, 9)}의 책장에서`}
       </div>
       <div
         style={{
@@ -298,15 +295,15 @@ export const CompatibilityStoryCard = ({
   books,
 }: CompatibilityStoryCardProps) => {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  // 점수 구간 색 — 화면(CompatibilityView)과 같은 파랑·민트·보라
+  const tone = SCORE_TONE_COLORS[getScoreTone(clamped)];
   const taglineLines = balancedWrap(
     tagline,
     Math.floor(((1080 - STORY_GUTTER * 2) / TAGLINE_SIZE) * 10) / 10,
     2
   );
   const gifts = books.slice(0, BOOKS_MAX);
-  const topics = interests
-    .slice(0, TOPIC_LIMIT)
-    .map((topic) => `#${truncate(topic, TOPIC_MAX_WIDTH)}`);
+  const topics = pickTopics(interests);
 
   return (
     <div
@@ -363,7 +360,7 @@ export const CompatibilityStoryCard = ({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={ringSrc(clamped)}
+            src={ringSrc(clamped, tone)}
             alt=''
             width={RING_SIZE}
             height={RING_SIZE}
@@ -392,7 +389,7 @@ export const CompatibilityStoryCard = ({
                 display: 'flex',
                 fontSize: 132,
                 fontWeight: 800,
-                color: P.score,
+                color: tone,
                 lineHeight: 1,
                 letterSpacing: -5,
               }}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -17,21 +17,17 @@ import {
   AlertDialogTitle,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from '@repo/ui';
-import { BookCover, PageContainer, PageHeader } from '@repo/ui';
 import {
-  Bell,
-  BookCopy,
-  BookOpen,
-  Check,
-  Gift,
-  Heart,
-  Loader2,
-  MessageCircle,
-  Sprout,
-} from 'lucide-react';
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  BookCover,
+  cn,
+  PageContainer,
+  PageHeader,
+} from '@repo/ui';
+import { Bell, BookCopy, Check, Heart, Loader2, Sprout } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { apiClient } from '@/shared/api/client';
@@ -42,14 +38,21 @@ import {
   USAGE_LIMIT_EXCEEDED_MESSAGE,
 } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { getScoreTone, SCORE_TONE_COLORS } from '@/shared/lib/scoreTone';
 
 import { toCoverSource } from '@/entities/book';
 import { replaceUserLabels } from '@/entities/compatibility/lib/replaceUserLabels';
 import { COMPATIBILITY_MIN_BOOKS as MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
-import { getCompatibilityTypeByScore } from '@/entities/compatibility/model/compatibilityTypes';
+import {
+  getCompatibilityMatchType,
+  getCompatibilityTypeByScore,
+} from '@/entities/compatibility/model/compatibilityTypes';
 import { toShareViewState } from '@/entities/compatibility/model/share';
+import { nameInitials } from '@/entities/profile/model/displayName';
 
 import { ShareSheetButton } from '@/features/share';
+// 취향 분석 결과와 같은 "책 한 쪽" 조각 — 바렐(index) 대신 직접 가져와 테스트의 서버 액션을 끌고 오지 않는다
+import { ChapterTitle } from '@/features/taste-test/ui/ChapterTitle';
 
 import { ChemistryLoading } from './ChemistryLoading';
 
@@ -57,6 +60,8 @@ import type {
   CompatibilityAnalysis,
   MutualRecommendation,
 } from '@/entities/compatibility/types';
+
+import bookStyles from '@/features/taste-test/ui/TasteBook.module.css';
 
 type CompatibilityViewProps = {
   targetUserId: string;
@@ -76,6 +81,12 @@ type CompatibilityViewProps = {
   isCurrentUserFirst: boolean;
   /** 이번 달 궁합분석 남은 횟수 (0~3) */
   compatibilityRemaining: number;
+  /** 마지막 분석 뒤 두 책장이 달라졌는지 — false 면 다시 분석하기를 숨긴다 */
+  shelfChanged: boolean;
+  /** 결과 맨 위 프로필 이미지 — 나와 상대(사진이 없으면 이니셜) */
+  myName: string;
+  myPhotoUrl: string | null;
+  targetPhotoUrl: string | null;
 };
 
 /**
@@ -97,6 +108,10 @@ export const CompatibilityView = ({
   targetBooksCount,
   isCurrentUserFirst,
   compatibilityRemaining,
+  shelfChanged,
+  myName,
+  myPhotoUrl,
+  targetPhotoUrl,
 }: CompatibilityViewProps) => {
   const router = useRouter();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -108,7 +123,18 @@ export const CompatibilityView = ({
     myBooksCount >= MIN_BOOKS && targetBooksCount >= MIN_BOOKS;
   const canAnalyze = hasEnoughBooks && compatibilityRemaining > 0;
 
+  // 긴 결과 화면이 짧은 로딩 카드로 바뀌면 브라우저가 스크롤을 맨 아래로 밀고,
+  // 결과가 다시 길어져도 그 자리에 남는다(12/5 HJ) — 시작할 때와 새 결과가 올 때 맨 위로 보낸다
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'instant' });
+  const lastAnalysisId = useRef(analysis?.id);
+  useEffect(() => {
+    if (analysis?.id === lastAnalysisId.current) return;
+    lastAnalysisId.current = analysis?.id;
+    scrollToTop();
+  }, [analysis?.id]);
+
   const runAnalysis = async (force: boolean) => {
+    scrollToTop();
     setIsAnalyzing(true);
     setProgress(0);
     try {
@@ -152,6 +178,10 @@ export const CompatibilityView = ({
           recommendationsForTarget={recommendationsForTarget}
           isCurrentUserFirst={isCurrentUserFirst}
           compatibilityRemaining={compatibilityRemaining}
+          shelfChanged={shelfChanged}
+          myName={myName}
+          myPhotoUrl={myPhotoUrl}
+          targetPhotoUrl={targetPhotoUrl}
           onReanalyze={() => setIsDialogOpen(true)}
         />
       ) : (
@@ -295,9 +325,20 @@ type CompatibilityResultProps = {
   recommendationsForTarget: MutualRecommendation[];
   isCurrentUserFirst: boolean;
   compatibilityRemaining: number;
+  shelfChanged: boolean;
+  myName: string;
+  myPhotoUrl: string | null;
+  targetPhotoUrl: string | null;
   onReanalyze: () => void;
 };
 
+/**
+ * 케미 결과 — 취향 분석 결과와 같은 "책 한 쪽" 모양(2026-12-05 HJ A안).
+ *
+ * 읽는 순서 = 누구와 누구(프로필·점수 링·이름·키워드) → 공유·알리기 → 케미 이야기 →
+ * 닮은 점·넓혀 줄 부분 → 두 사람의 결 → 서로에게 건네는 책(두 장 나란히) → 다시 분석.
+ * 예전엔 같은 모양 카드 네 장이 이어져 어디가 핵심인지 안 보였다.
+ */
 const CompatibilityResult = ({
   analysis,
   targetName,
@@ -306,10 +347,22 @@ const CompatibilityResult = ({
   recommendationsForTarget,
   isCurrentUserFirst,
   compatibilityRemaining,
+  shelfChanged,
+  myName,
+  myPhotoUrl,
+  targetPhotoUrl,
   onReanalyze,
 }: CompatibilityResultProps) => {
   const { similarity_analysis: similarity } = analysis;
   const typeBand = getCompatibilityTypeByScore(analysis.compatibility_score);
+  // 16타입 — 결 정보가 있는 새 결과만. 옛 결과는 5구간 이름·문장 그대로
+  const matchType = getCompatibilityMatchType(
+    analysis.compatibility_score,
+    similarity.match_kind
+  );
+  // 점수 구간 색 — 오늘의 문장과 같은 파랑·민트·보라. 큰 면은 만들지 않고 링·숫자·점에만 쓴다
+  const toneColor =
+    SCORE_TONE_COLORS[getScoreTone(analysis.compatibility_score)];
 
   // reading_patterns의 user1/user2는 정렬된 쌍 기준 → 내 것/상대 것으로 매핑
   const myPattern = isCurrentUserFirst
@@ -327,156 +380,273 @@ const CompatibilityResult = ({
     : { first: `${targetName}님`, second: '나' };
   const label = (text: string) => replaceUserLabels(text, labelNames);
 
+  const keywords = similarity.common_interests.map(label);
+
   return (
     <div className='space-y-6'>
-      {/* 1. 점수 카드 — 짧게(점수·타입·한 줄·공유). 긴 설명은 아래 "케미 이야기"로 뗐다(12/4 HJ B안) */}
-      <Card>
-        <CardContent className='py-8 text-center'>
-          <p className='text-sm font-bold text-primary'>
-            AI 독서 케미 · {analysis.compatibility_score}점
-          </p>
-          <p className='mt-1 text-2xl font-bold text-text-strong'>
-            {analysis.compatibility_type}
-          </p>
-          <p className='mt-2 text-text-subtle'>{typeBand.tagline}</p>
-          {/* 이미지는 나와 상대 둘의 케미(로그인한 나만 그릴 수 있다).
-              링크는 상대 서재의 케미 화면 — 받은 사람이 열면 "그 사람과 나의 케미"를 볼 수 있다 */}
-          <div className='mt-6 flex justify-center'>
-            <ShareSheetButton
-              location='chemistry'
-              path={`/${username}/compatibility`}
-              imagePath={`/${username}/compatibility/story-image`}
-              fileName={`page0127-chemistry-${username}.png`}
-              title={`${targetName}님과의 독서 케미`}
-              sheetTitle='케미 공유하기'
-              triggerLabel='케미 공유하기'
-              loadingMessages={CHEMISTRY_LOADING}
-            />
-          </div>
-          <ShareWithPartner
-            analysis={analysis}
-            viewerId={
-              isCurrentUserFirst ? analysis.user_id_1 : analysis.user_id_2
-            }
-            targetName={targetName}
+      <article
+        className={cn(
+          'mx-auto max-w-2xl rounded-3xl border border-line-soft bg-card p-5 pl-6 shadow-sm sm:p-8 sm:pl-10',
+          bookStyles.page
+        )}
+      >
+        {/* 1. 타입(HJ 12/5 순서) — 프로필 두 장 → 그림 → 이름 → 한 줄 → 키워드 → 점수 링 */}
+        <p className='text-center text-xs font-semibold tracking-[0.08em] text-primary'>
+          두 책장을 나란히 놓고 본 결
+        </p>
+        <ProfilePair
+          me={{ name: myName, photoUrl: myPhotoUrl }}
+          target={{ name: targetName, photoUrl: targetPhotoUrl }}
+        />
+        {matchType && (
+          // 타입 그림 — 장식이라 alt 비움(이름은 아래 제목이 말한다). 높이만 고정, 너비는 원본 비율
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={matchType.imageSrc}
+            alt=''
+            width={160}
+            height={160}
+            loading='lazy'
+            decoding='async'
+            className='mx-auto mt-4 h-32 w-auto max-w-full object-contain sm:h-36'
           />
-        </CardContent>
-      </Card>
+        )}
+        <h2 className='heading-1 mt-3 text-center break-keep text-text-strong'>
+          {analysis.compatibility_type}
+        </h2>
+        <p className='mt-2 text-center text-base leading-snug font-semibold break-keep text-text-strong'>
+          {matchType?.tagline ?? typeBand.tagline}
+        </p>
+        {keywords.length > 0 && (
+          <ul className='mt-4 flex flex-wrap justify-center gap-1.5'>
+            {keywords.map((keyword) => (
+              <li
+                key={keyword}
+                className='inline-flex items-center gap-1.5 rounded-full bg-sunken px-3 py-1 text-sm font-semibold break-keep text-text-strong'
+              >
+                <span
+                  aria-hidden
+                  className='size-1.5 rounded-full'
+                  style={{ backgroundColor: toneColor }}
+                />
+                #{keyword}
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {/* 2. 서로에게 건네는 책 — 각자의 책장에서 한 권씩(12/4 HJ). 둘에게만 있는 결과라 점수 바로 아래 */}
-      <RecommendationList
-        title='서로에게 건네는 책'
-        description='각자의 책장에서 상대에게 한 권씩 골랐어요.'
-        items={[
-          {
-            from: `${targetName}님의 책장에서`,
-            rec: recommendationsForMe[0],
-          },
-          { from: '내 책장에서', rec: recommendationsForTarget[0] },
-        ]}
-        label={label}
-      />
+        <div className='mt-6 flex justify-center'>
+          <ScoreRing score={analysis.compatibility_score} color={toneColor} />
+        </div>
 
-      {/* 3. 케미 이야기 — AI 가 쓴 긴 설명(300~500자). 점수 카드에서 떼어 왼쪽 정렬로 읽히게 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className='flex items-center gap-2 text-base'>
-            <MessageCircle className='h-4.5 w-4.5 text-text-subtle' />
-            케미 이야기
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className='whitespace-pre-wrap leading-relaxed text-text-body'>
+        {/* 이미지는 나와 상대 둘의 케미(로그인한 나만 그릴 수 있다).
+            링크는 상대 서재의 케미 화면 — 받은 사람이 열면 "그 사람과 나의 케미"를 볼 수 있다 */}
+        <ShareActions
+          analysis={analysis}
+          viewerId={
+            isCurrentUserFirst ? analysis.user_id_1 : analysis.user_id_2
+          }
+          targetName={targetName}
+          username={username}
+        />
+
+        {/* 2. 케미 이야기 — AI 가 쓴 긴 설명(300~500자) */}
+        <section className='mt-10'>
+          <ChapterTitle>케미 이야기</ChapterTitle>
+          <p className='mt-3 text-[1.0625rem] leading-[1.9] break-keep whitespace-pre-wrap text-text-body'>
             {label(analysis.compatibility_description)}
           </p>
-        </CardContent>
-      </Card>
+        </section>
 
-      {/* 4. 두 사람의 독서 패턴 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className='flex items-center gap-2 text-base'>
-            <BookOpen className='h-4.5 w-4.5 text-text-subtle' />두 사람의 독서
-            패턴
-          </CardTitle>
-        </CardHeader>
-        <CardContent className='space-y-6'>
-          <div className='grid gap-4 md:grid-cols-2'>
-            <div className='rounded-lg bg-sunken p-4'>
-              <p className='text-sm text-text-subtle'>나</p>
-              <p className='mt-1 font-medium text-text-strong'>
+        {/* 3. 닮은 점·넓혀 줄 부분 */}
+        <section className='mt-10 grid gap-4 md:grid-cols-2'>
+          <div className='rounded-2xl bg-sunken p-4'>
+            <h3 className='mb-2 flex items-center gap-1.5 font-semibold text-primary'>
+              <Heart aria-hidden className='h-4 w-4' />
+              닮은 점
+            </h3>
+            <ul className='space-y-1.5 text-sm leading-relaxed break-keep text-text-body'>
+              {similarity.commonalities.map((item) => (
+                <li key={item}>· {label(item)}</li>
+              ))}
+            </ul>
+          </div>
+          <div className='rounded-2xl bg-sunken p-4'>
+            <h3 className='mb-2 flex items-center gap-1.5 font-semibold text-text-strong'>
+              <Sprout aria-hidden className='h-4 w-4 text-text-subtle' />
+              서로를 넓혀줄 부분
+            </h3>
+            <ul className='space-y-1.5 text-sm leading-relaxed break-keep text-text-body'>
+              {similarity.differences.map((item) => (
+                <li key={item}>· {label(item)}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* 4. 두 사람의 결 — 읽는 모양 */}
+        <section className='mt-10'>
+          <ChapterTitle>두 사람의 독서 결</ChapterTitle>
+          <div className='mt-3 grid gap-2.5 md:grid-cols-2'>
+            <div className='rounded-2xl bg-primary/10 p-4'>
+              <p className='text-xs font-semibold text-primary'>나</p>
+              <p className='mt-1 text-[0.95rem] leading-relaxed font-medium break-keep text-text-strong'>
                 {label(myPattern)}
               </p>
             </div>
-            <div className='rounded-lg bg-sunken p-4'>
-              <p className='text-sm text-text-subtle'>{targetName} 님</p>
-              <p className='mt-1 font-medium text-text-strong'>
+            <div className='rounded-2xl bg-[color-mix(in_srgb,var(--mint)_18%,transparent)] p-4'>
+              <p className='text-xs font-semibold text-primary'>
+                {targetName} 님
+              </p>
+              <p className='mt-1 text-[0.95rem] leading-relaxed font-medium break-keep text-text-strong'>
                 {label(targetPattern)}
               </p>
             </div>
           </div>
+        </section>
 
-          {similarity.common_interests.length > 0 && (
-            <div>
-              <p className='mb-2 text-sm text-text-subtle'>
-                함께 좋아하는 주제
-              </p>
-              <div className='flex flex-wrap gap-2'>
-                {similarity.common_interests.map((interest) => (
-                  <span
-                    key={interest}
-                    className='rounded-full border border-line px-3 py-1 text-sm text-text-body'
-                  >
-                    {label(interest)}
-                  </span>
-                ))}
-              </div>
-            </div>
+        {/* 5. 서로에게 건네는 책 — 각자의 책장에서 한 권씩, 두 장 나란히(12/5 HJ B 형태) */}
+        <RecommendationList
+          title='서로에게 건네는 책'
+          description='각자의 책장에서 상대에게 한 권씩 골랐어요.'
+          items={[
+            { from: '내 책장에서', rec: recommendationsForTarget[0] },
+            {
+              from: `${targetName}님의 책장에서`,
+              rec: recommendationsForMe[0],
+            },
+          ]}
+          label={label}
+        />
+
+        <p
+          className={cn(
+            'mt-10 flex justify-between pt-3 text-[11px] text-text-subtle',
+            bookStyles.folio
           )}
+        >
+          <span>page0127.</span>
+          <span>AI 독서 케미</span>
+        </p>
+      </article>
 
-          <div className='grid gap-4 md:grid-cols-2'>
-            <div>
-              <h3 className='mb-2 flex items-center gap-1.5 font-medium text-primary'>
-                <Heart className='h-4 w-4' />
-                닮은 점
-              </h3>
-              <ul className='space-y-1 text-sm text-text-body'>
-                {similarity.commonalities.map((item) => (
-                  <li key={item}>• {label(item)}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className='mb-2 flex items-center gap-1.5 font-medium text-text-strong'>
-                <Sprout className='h-4 w-4 text-text-subtle' />
-                서로를 넓혀줄 부분
-              </h3>
-              <ul className='space-y-1 text-sm text-text-body'>
-                {similarity.differences.map((item) => (
-                  <li key={item}>• {label(item)}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 5. 재분석 */}
-      <div className='flex items-center justify-between rounded-xl bg-sunken p-4'>
+      {/* 6. 재분석 — 책장이 그대로면 버튼 없이 안내만(12/5 HJ: 같은 결과에 횟수·비용을 쓰지 않게) */}
+      <div className='mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-xl bg-sunken p-4'>
         <p className='text-sm text-muted-foreground'>
           분석일: {new Date(analysis.created_at).toLocaleDateString('ko-KR')} —{' '}
-          {compatibilityRemaining > 0
-            ? '책장이 더 쌓였다면 다시 분석해보세요.'
-            : USAGE_LIMIT_EXCEEDED_MESSAGE}
+          {!shelfChanged
+            ? '마지막 분석 뒤 두 책장이 그대로예요. 책이 더 쌓이면 다시 분석할 수 있어요.'
+            : compatibilityRemaining > 0
+              ? '책장이 더 쌓였다면 다시 분석해보세요.'
+              : USAGE_LIMIT_EXCEEDED_MESSAGE}
         </p>
-        <Button
-          variant='outline'
-          size='sm'
-          disabled={compatibilityRemaining <= 0}
-          onClick={onReanalyze}
+        {shelfChanged && (
+          <Button
+            variant='outline'
+            size='sm'
+            className='shrink-0'
+            disabled={compatibilityRemaining <= 0}
+            onClick={onReanalyze}
+          >
+            다시 분석하기
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ─── 프로필 두 장 + 점수 링 ───
+
+type Person = { name: string; photoUrl: string | null };
+
+const PersonAvatar = ({
+  person,
+  className,
+}: {
+  person: Person;
+  className?: string;
+}) => (
+  <Avatar
+    className={cn(
+      'size-16 border-[3px] border-card ring-1 ring-line',
+      className
+    )}
+  >
+    <AvatarImage src={person.photoUrl ?? undefined} alt='' />
+    <AvatarFallback className='bg-primary/10 text-lg font-bold text-primary'>
+      {nameInitials(person.name, 1)}
+    </AvatarFallback>
+  </Avatar>
+);
+
+/** 나와 상대 — 겹쳐 놓은 두 프로필, 점수 링 바로 위 */
+const ProfilePair = ({ me, target }: { me: Person; target: Person }) => (
+  <div className='mt-4 flex flex-col items-center'>
+    <div className='flex -space-x-3'>
+      <PersonAvatar person={me} />
+      <PersonAvatar person={target} />
+    </div>
+    <p className='mt-2 text-sm break-keep text-text-subtle'>
+      나 <span aria-hidden>&amp;</span>
+      <span className='sr-only'>와</span> {target.name}님
+    </p>
+  </div>
+);
+
+const RING_SIZE = 148;
+const RING_STROKE = 12;
+
+/** 점수 링 — 12시에서 시작해 점수만큼 채운다. 장식이라 숫자가 스크린 리더에 읽힌다 */
+const ScoreRing = ({ score, color }: { score: number; color: string }) => {
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const r = (RING_SIZE - RING_STROKE) / 2 - 1;
+  const c = 2 * Math.PI * r;
+  const mid = RING_SIZE / 2;
+  return (
+    <div
+      className='relative'
+      style={{ width: RING_SIZE, height: RING_SIZE }}
+      role='img'
+      aria-label={`AI 독서 케미 ${clamped}점`}
+    >
+      <svg width={RING_SIZE} height={RING_SIZE} aria-hidden>
+        <circle
+          cx={mid}
+          cy={mid}
+          r={r}
+          fill='none'
+          strokeWidth={RING_STROKE}
+          stroke={color}
+          strokeOpacity={0.15}
+        />
+        {clamped > 0 && (
+          <circle
+            cx={mid}
+            cy={mid}
+            r={r}
+            fill='none'
+            strokeWidth={RING_STROKE}
+            strokeLinecap='round'
+            strokeDasharray={`${(c * clamped) / 100} ${c}`}
+            transform={`rotate(-90 ${mid} ${mid})`}
+            stroke={color}
+          />
+        )}
+      </svg>
+      <div
+        aria-hidden
+        className='absolute inset-0 flex flex-col items-center justify-center'
+      >
+        <span className='text-[11px] font-bold tracking-[0.08em] text-text-subtle'>
+          AI 독서 케미
+        </span>
+        <span
+          className='text-5xl leading-none font-extrabold'
+          style={{ color }}
         >
-          다시 분석하기
-        </Button>
+          {clamped}
+        </span>
       </div>
     </div>
   );
@@ -505,91 +675,88 @@ const RecommendationList = ({
   if (shown.length === 0) return null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className='flex items-center gap-2 text-base'>
-          <Gift className='h-4.5 w-4.5 text-text-subtle' />
-          {title}
-        </CardTitle>
-        <p className='text-sm text-text-subtle'>{description}</p>
-      </CardHeader>
-      <CardContent>
-        <div className='space-y-4'>
-          {shown.map(({ from, rec }) => (
-            <div
-              key={rec.id}
-              className='flex gap-4 border-t border-line-soft pt-4 first:border-0 first:pt-0'
-            >
-              {/* 표지가 없으면 아무것도 그리지 않는다 — 추천 목록이라 빈 상자를
-                  세우지 않는다. 그래서 BookCover 의 대체 조판을 쓰지 않고 가드를 남긴다 */}
-              {rec.cover_image && (
-                // 판형을 크롭하지 않는다 — 높이만 고정하고 너비는 원본 비율대로
+    <section className='mt-10'>
+      <ChapterTitle>{title}</ChapterTitle>
+      <p className='mt-1.5 text-sm text-text-subtle'>{description}</p>
+      {/* 넓으면 두 장 나란히, 좁은 화면(<sm)은 한 장씩 — 글이 4~5줄로 접히지 않게(12/5 HJ). 한 권뿐이면 가운데 한 장 */}
+      <ul
+        className={cn(
+          'mt-3 grid gap-2.5',
+          shown.length > 1
+            ? 'grid-cols-1 sm:grid-cols-2'
+            : 'mx-auto grid-cols-1 sm:max-w-[50%]'
+        )}
+      >
+        {shown.map(({ from, rec }, index) => (
+          <li
+            key={rec.id}
+            // 테두리 대신 면으로 — 왼쪽(내 책장)은 파란 tint, 오른쪽(상대)은 옅은 민트 tint(12/5 HJ).
+            // 큰 면은 쨍한 민트가 아니라 옅게(no-mint-fill)
+            className={cn(
+              'flex flex-col items-center rounded-2xl p-3 text-center',
+              index === 0
+                ? 'bg-primary/10'
+                : 'bg-[color-mix(in_srgb,var(--mint)_18%,transparent)]'
+            )}
+          >
+            <p className='text-xs font-semibold break-keep text-primary'>
+              {from}
+            </p>
+            {/* 표지가 없으면 아무것도 그리지 않는다 — 추천 목록이라 빈 상자를 세우지 않는다 */}
+            {rec.cover_image && (
+              <div className='mt-3'>
+                {/* 판형을 크롭하지 않는다 — 높이만 고정하고 너비는 원본 비율대로 */}
                 <BookCover
                   {...toCoverSource(rec)}
                   title={rec.title}
                   decorative
                   size='lg'
                 />
-              )}
-              <div className='flex-1'>
-                <p className='text-xs font-medium text-primary'>{from}</p>
-                <h4 className='mt-0.5 font-medium text-text-strong'>
-                  {rec.title}
-                </h4>
-                {rec.author && (
-                  <p className='text-sm text-text-subtle'>{rec.author}</p>
-                )}
-                <p className='mt-2 text-sm leading-relaxed text-text-body'>
-                  {label(rec.reason)}
-                </p>
               </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+            )}
+            <h4 className='mt-3 text-sm font-bold break-keep text-text-strong'>
+              {rec.title}
+            </h4>
+            {rec.author && (
+              <p className='mt-0.5 text-xs break-keep text-text-subtle'>
+                {rec.author}
+              </p>
+            )}
+            <p className='mt-2 text-xs leading-relaxed break-keep text-text-body'>
+              {label(rec.reason)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 };
 
-// ─── 상대에게 알리기 (2026-11-24 HJ A안) ───
+// ─── 공유·상대에게 알리기 (2026-11-24 HJ A안, 12/5 한 줄·말풍선) ───
 
 /**
- * 결과는 분석한 사람만 본다. 여기서 "○○ 님에게 알리기"를 누르면 상대도 같은 결과를 보고 알림을 받는다.
+ * 결과는 분석한 사람만 본다. "○○ 님에게 알리기"를 누르면 상대도 같은 결과를 보고 알림을 받는다.
  * 결과를 먼저 보고 나서 알릴지 고르게 한 이유: 분석 전에 물으면 결과가 어색해도 이미 보낸 뒤다.
+ *
+ * 12/5 HJ: 공유와 알리기를 한 줄에 크게 놓고, "알리기 전까지는 나만 볼 수 있어요"는 알리기 버튼을
+ * 가리키는 말풍선으로 — 작은 회색 글씨라 안 보였다.
  */
-const ShareWithPartner = ({
+const ShareActions = ({
   analysis,
   viewerId,
   targetName,
+  username,
 }: {
   analysis: CompatibilityAnalysis;
   viewerId: string;
   targetName: string;
+  username: string;
 }) => {
   const router = useRouter();
   const [isSending, setIsSending] = useState(false);
   const state = toShareViewState(analysis, viewerId);
 
-  if (state === 'none') return null;
-
-  if (state === 'received') {
-    return (
-      <p className='mt-4 text-sm text-text-subtle'>
-        {targetName}님이 보내 준 결과예요
-      </p>
-    );
-  }
-
-  if (state === 'shared') {
-    return (
-      <p className='mt-4 inline-flex items-center gap-1.5 text-sm text-text-subtle'>
-        <Check aria-hidden className='size-4 text-primary' />
-        {targetName} 님에게 알렸어요
-      </p>
-    );
-  }
-
-  const share = async () => {
+  const notify = async () => {
     setIsSending(true);
     try {
       await apiClient.post('/compatibility/share', {
@@ -606,18 +773,65 @@ const ShareWithPartner = ({
   };
 
   return (
-    <div className='mt-4 flex flex-col items-center gap-1.5'>
-      <Button variant='outline' onClick={share} disabled={isSending}>
-        {isSending ? (
-          <Loader2 aria-hidden className='size-4 animate-spin' />
-        ) : (
-          <Bell aria-hidden className='size-4' />
+    <div className='mt-6'>
+      {/* 좁은 화면(<sm)은 버튼을 한 줄에 하나씩 — 이름이 …로 잘리지 않게(12/5 HJ) */}
+      <div className='flex flex-col gap-2 sm:flex-row sm:items-start'>
+        <ShareSheetButton
+          location='chemistry'
+          path={`/${username}/compatibility`}
+          imagePath={`/${username}/compatibility/story-image`}
+          fileName={`page0127-chemistry-${username}.png`}
+          title={`${targetName}님과의 독서 케미`}
+          sheetTitle='케미 공유하기'
+          triggerLabel='케미 공유하기'
+          // 흰 바탕·회색 테두리·살짝 그림자 — 회색 면 칩·말풍선과 헷갈리지 않게(12/5 HJ)
+          triggerClassName='w-full min-w-0 border sm:flex-1 border-line bg-card whitespace-nowrap shadow-sm hover:bg-sunken'
+          prominent
+          loadingMessages={CHEMISTRY_LOADING}
+        />
+        {state === 'can-share' && (
+          // 말풍선은 이 버튼 바로 아래에만 — 위쪽 꼬리가 버튼 가운데를 가리킨다(12/5 HJ "작게, 해당 버튼에만")
+          <div className='flex min-w-0 flex-col sm:flex-1'>
+            <Button
+              size='lg'
+              className='w-full min-w-0 gap-1.5 whitespace-nowrap'
+              onClick={notify}
+              disabled={isSending}
+            >
+              {isSending ? (
+                <Loader2 aria-hidden className='size-4 animate-spin' />
+              ) : (
+                <Bell aria-hidden className='size-4' />
+              )}
+              <span className='truncate'>{targetName}님에게 알리기</span>
+            </Button>
+            <p className='relative mt-2 rounded-lg bg-sunken px-2 py-1.5 text-center text-xs leading-snug break-keep text-text-body'>
+              <span
+                aria-hidden
+                className='absolute -top-1 left-1/2 size-2 -translate-x-1/2 rotate-45 bg-sunken'
+              />
+              알리기 전까지는 나만 볼 수 있어요
+            </p>
+          </div>
         )}
-        {targetName} 님에게 알리기
-      </Button>
-      <p className='text-xs text-text-subtle'>
-        알리기 전까지는 나만 볼 수 있어요
-      </p>
+        {state === 'shared' && (
+          <Button
+            size='lg'
+            variant='outline'
+            className='w-full min-w-0 gap-1.5 border-line bg-card whitespace-nowrap shadow-sm sm:flex-1'
+            disabled
+          >
+            <Check aria-hidden className='size-4 text-primary' />
+            <span className='truncate'>{targetName}님에게 알렸어요</span>
+          </Button>
+        )}
+      </div>
+
+      {state === 'received' && (
+        <p className='mt-3 text-center text-sm text-text-subtle'>
+          {targetName}님이 보내 준 결과예요
+        </p>
+      )}
     </div>
   );
 };

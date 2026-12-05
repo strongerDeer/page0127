@@ -26,8 +26,15 @@ import { notifyBudgetIfCrossed } from '@/shared/lib/kakao-alert/notifyBudget';
 
 import { isRated } from '@/entities/book';
 import { COMPATIBILITY_MIN_BOOKS as MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
-import { getCompatibilityTypeByScore } from '@/entities/compatibility/model/compatibilityTypes';
+import {
+  getCompatibilityMatchType,
+  getCompatibilityTypeByScore,
+} from '@/entities/compatibility/model/compatibilityTypes';
 import { mapRecommendations } from '@/entities/compatibility/model/mutualRecommendations';
+import {
+  COMPATIBILITY_PROMPT_BOOK_LIMIT,
+  hasShelfChanged,
+} from '@/entities/compatibility/model/shelfChange';
 
 import type { Book } from '@/entities/book';
 
@@ -157,6 +164,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // 재분석인데 마지막 분석 뒤 두 책장이 그대로면 막는다 — 같은 결과에 횟수·AI 비용을 쓰지 않게
+  // (화면은 이 경우 버튼을 숨기지만, 열어 둔 탭·직접 호출은 서버가 지킨다)
+  if (force) {
+    const { data: latest } = await supabase
+      .from('compatibility_analyses')
+      .select('created_at, analyzed_books_count_1, analyzed_books_count_2')
+      .eq('user_id_1', userId1)
+      .eq('user_id_2', userId2)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (
+      latest &&
+      !hasShelfChanged({
+        analysis: latest,
+        books1: books1 as Book[],
+        books2: books2 as Book[],
+      })
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            '마지막 분석 뒤 두 책장이 그대로예요. 책이 더 쌓이면 다시 분석할 수 있어요.',
+        },
+        { status: 409 }
+      );
+    }
+  }
+
   // 이번 달 슬롯을 원자적으로 예약한다 (AI 호출 전). 동시 요청 초과 호출 차단.
   // 캐시 히트는 이 지점보다 앞에서 이미 응답을 반환하므로 예약도 하지 않는다.
   const reservation = await reserveUsage(supabase, 'compatibility');
@@ -184,7 +220,7 @@ export async function POST(request: NextRequest) {
 
     try {
       // 6. AI 분석 실행 — 토큰 절약을 위해 최근 30권까지만 전달
-      const MAX_BOOKS_FOR_PROMPT = 30;
+      const MAX_BOOKS_FOR_PROMPT = COMPATIBILITY_PROMPT_BOOK_LIMIT;
       // 0("평가 안 함")은 점수가 아니므로 null 로 프롬프트에 넘긴다.
       // 인생책은 별도 컬럼(is_life_book)이라 여기서는 rating 그대로 쓴다.
       const toPromptBooks = (books: Book[]) =>
@@ -234,6 +270,11 @@ export async function POST(request: NextRequest) {
         Math.min(100, Math.round(Number(aiResponse.compatibility_score) || 0))
       );
       const typeBand = getCompatibilityTypeByScore(score);
+      // 16타입: 점수 + AI가 고른 결로 서버가 이름을 정한다. 결이 없거나 이상하면 5구간 이름
+      const matchType = getCompatibilityMatchType(
+        score,
+        aiResponse.similarity_analysis?.match_kind
+      );
 
       // 8. 분석 결과 저장
       const costInCents = calculateAiCostCents(usage);
@@ -249,7 +290,7 @@ export async function POST(request: NextRequest) {
           // 분석한 사람만 본다 — 상대에게는 결과 화면의 "알리기"를 눌러야 보인다(shared_at)
           requested_by: user.id,
           compatibility_score: score,
-          compatibility_type: typeBand.name,
+          compatibility_type: matchType?.name ?? typeBand.name,
           compatibility_description: aiResponse.compatibility_description,
           similarity_analysis: aiResponse.similarity_analysis,
           analyzed_books_count_1: Math.min(
