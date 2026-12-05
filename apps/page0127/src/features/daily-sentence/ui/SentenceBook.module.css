@@ -809,6 +809,27 @@
   font-weight: 700;
 }
 
+/* 내 문장이 돌아온 날 — 적은 날·며칠 전. 큰 면은 tint, 당근은 점 하나만(no-mint-fill 규칙과 같은 결) */
+.mineNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: #fff4ea;
+  color: #9a4a10;
+  font-size: 13px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.mineCarrot {
+  width: 10px;
+  height: 16px;
+  flex: none;
+}
+
 .yearFirstSun {
   width: 26px;
   height: 19px;

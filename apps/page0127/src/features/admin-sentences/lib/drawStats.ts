@@ -9,7 +9,8 @@
 export type DrawRow = {
   user_id: string;
   draw_date: string;
-  sentence_id: string;
+  /** 내 문장이 나온 날(20261205010000)은 null — 뽑은 수에는 세고, 많이 뽑힌 문장 순위에서는 뺀다 */
+  sentence_id: string | null;
 };
 
 export type DrawStats = {
@@ -53,8 +54,8 @@ export const summarizeDraws = (rows: DrawRow[], today: string): DrawStats => {
     perDay.set(r.draw_date, (perDay.get(r.draw_date) ?? 0) + 1);
 
   const perSentence = new Map<string, number>();
-  for (const r of month)
-    perSentence.set(r.sentence_id, (perSentence.get(r.sentence_id) ?? 0) + 1);
+  for (const { sentence_id: id } of month)
+    if (id) perSentence.set(id, (perSentence.get(id) ?? 0) + 1);
 
   return {
     weekDraws: week.length,
