@@ -36,6 +36,7 @@ const SIGNUP_CTA_LOCATIONS = [
   'compatibility_guest_login',
   'sentence_join',
   'in_app_notice',
+  'official_library_sticky',
 ] as const satisfies readonly CtaLocation[];
 
 export const EVENT_GROUPS: {

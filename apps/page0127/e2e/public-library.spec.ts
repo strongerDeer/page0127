@@ -39,7 +39,7 @@ test('비로그인 방문자는 케미 대신 "나는?" 배너로 독서 성향 
   await expect(banner).toBeVisible();
   await expect(
     banner.getByRole('link', { name: /내 책장 만들기/ })
-  ).toHaveAttribute('href', '/');
+  ).toHaveAttribute('href', '/login');
 });
 
 test('방문자는 전체 서재부터 보고, 연도를 고르면 독서 캘린더가 나온다 — 비공개 책 펼치기는 없다', async ({

@@ -45,7 +45,8 @@
 /* 성향 그림 — 글자 오른쪽 위. 그림마다 여백이 달라 contain 으로 칸 안에 맞춘다 */
 .art {
   grid-column: 2;
-  grid-row: 1;
+  /* 제목 줄과 설명 줄 두 칸에 걸친다 — 1칸이면 제목이 한 줄일 때 그림 높이만큼 제목 아래가 비었다(12/5 HJ) */
+  grid-row: 1 / span 2;
   flex: none;
   width: clamp(72px, 22vw, 96px);
   height: auto;
@@ -92,7 +93,8 @@
 }
 
 .sub {
-  grid-column: 1 / -1;
+  /* 그림 왼쪽 칸 — 그림이 제목·설명 두 줄에 걸쳐 있다 */
+  grid-column: 1;
   margin-top: 8px;
   font-size: 0.8125rem;
   line-height: 1.55;

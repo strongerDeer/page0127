@@ -18,7 +18,7 @@ import type { Book } from '@/entities/book';
  * - 페이지 끝: 다 본 사람에게 다음 행동을 준다
  * (프로필 아래 "독서 케미는?" 카드는 2026-11-24 상단 배너 LibraryFeatureBanner 로 옮겼다)
  * 하단 고정 바는 쓰지 않는다 — 구경하며 읽는 화면을 계속 가리고, 헤더의 [시작하기]가 이미 따라다닌다.
- * 하단 가입 배너는 홈의 맛보기(고르고 → 저장 → 로그인)로 보낸다.
+ * 하단 가입 배너는 로그인(가입) 화면으로 바로 보낸다(2026-12-05 HJ, 예전엔 홈 맛보기).
  */
 
 type VisitorSignupBannerProps = {
@@ -68,8 +68,9 @@ export const VisitorSignupBanner = ({
           size='lg'
           className='mt-5 gap-2 bg-white px-7 text-[color:var(--navy-900)] hover:bg-white/90'
         >
+          {/* 로그인(가입) 화면으로 바로 — 홈 인생책 고르기를 거치지 않는다(HJ 12/5) */}
           <Link
-            href='/'
+            href='/login'
             onClick={() =>
               trackEvent('cta_click', {
                 location: 'library_bottom',

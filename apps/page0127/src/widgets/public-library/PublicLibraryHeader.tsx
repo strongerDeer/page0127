@@ -41,6 +41,7 @@ import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
+import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import {
   TASTE_ANALYSIS_BOOK_LABEL,
   TASTE_ANALYSIS_MIN_BOOKS,
@@ -237,6 +238,18 @@ export const PublicLibraryHeader = ({
   // 주인이 보는 AI 성향 이름은 상세(근거·추천)로 가는 입구다 — 예전 카드의 "자세히 ›" 자리
   const latestAnalysisId = analysisHistory[0]?.id;
   const { identity } = readerCard;
+  /*
+    성향 이름을 누르면 가는 곳 — 주인은 자기 분석 상세, 공식 서재(/page0127)는 방문자도 전체 분석 페이지로
+    (HJ 12/5 A안). 다른 사람 서재는 설명 전문에 숨긴 책 제목이 섞일 수 있어 링크 없이 이름만.
+  */
+  const identityHref =
+    identity?.source !== 'analysis'
+      ? null
+      : isOwnProfile && latestAnalysisId
+        ? `/dashboard/taste-analysis/${latestAnalysisId}`
+        : isOfficialUsername(username)
+          ? `/${username}/taste`
+          : null;
   // 배너 그림 — 이 서재 주인의 성향 그림(첫인상이면 계열 대표), 없으면 물음표 그림
   const identityImage =
     (identity && getPersonalityImage(identity.name)) ??
@@ -346,11 +359,12 @@ export const PublicLibraryHeader = ({
                 })
               }
             >
-              케미 보기
+              둘의 케미 보기
               <ArrowRight aria-hidden className='h-4 w-4' />
             </IntentPrefetchLink>
           </Button>
-          {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조 */}
+          {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조.
+              '둘의'·'내'를 붙여 누구 얘기인지 구분(HJ 12/5). cta label 은 지표 이어지게 그대로 */}
           <Button asChild variant='outline' className='shadow-none'>
             <IntentPrefetchLink
               href={LIBRARY_TASTE_TEST_PATH}
@@ -361,7 +375,7 @@ export const PublicLibraryHeader = ({
                 })
               }
             >
-              성향 테스트
+              내 성향 테스트
             </IntentPrefetchLink>
           </Button>
         </>
@@ -456,11 +470,9 @@ export const PublicLibraryHeader = ({
                 )}
               </h1>
               {identity ? (
-                isOwnProfile &&
-                identity.source === 'analysis' &&
-                latestAnalysisId ? (
+                identityHref ? (
                   <IntentPrefetchLink
-                    href={`/dashboard/taste-analysis/${latestAnalysisId}`}
+                    href={identityHref}
                     title={toIdentityLabel(identity)}
                     className='heading-1 group flex w-fit items-start gap-1.5 break-keep text-balance hover:text-primary'
                   >
@@ -561,9 +573,7 @@ export const PublicLibraryHeader = ({
                   }
                   initialStats={followSnapshot?.stats}
                 />
-              </div>
-
-              <div className='mt-4 flex flex-wrap items-center gap-2'>
+                {/* 방문자의 [팔로우]는 숫자 줄 바로 옆(HJ 12/5 A안) — 좁은 폰에선 flex-wrap 으로 버튼만 아래로 */}
                 {/*
                   로그인 안 한 방문자의 팔로우는 로그인 화면으로 보낸다 — 독서 케미 링크와 같은 동작.
                   예전엔 버튼이 바로 API 를 불러서 잠깐 '언팔로우'로 뒤집혔다가 401 로 되돌아가며
@@ -572,11 +582,12 @@ export const PublicLibraryHeader = ({
                 {!isOwnProfile &&
                   (currentUserId ? (
                     <FollowButton
+                      size='sm'
                       userId={profile.id}
                       initialIsFollowing={followSnapshot?.isFollowing}
                     />
                   ) : (
-                    <Button asChild>
+                    <Button asChild size='sm'>
                       <IntentPrefetchLink
                         href={`/login?redirect=${encodeURIComponent(`/${username}`)}`}
                       >
@@ -585,46 +596,50 @@ export const PublicLibraryHeader = ({
                       </IntentPrefetchLink>
                     </Button>
                   ))}
+              </div>
 
-                {isOwnProfile && (
-                  <Button asChild variant='outline' className='shadow-none'>
-                    <IntentPrefetchLink href='/settings'>
-                      <Pencil aria-hidden className='h-4 w-4' />
-                      프로필 수정
-                    </IntentPrefetchLink>
-                  </Button>
-                )}
+              {isOwnProfile && (
+                <div className='mt-4 flex flex-wrap items-center gap-2'>
+                  {isOwnProfile && (
+                    <Button asChild variant='outline' className='shadow-none'>
+                      <IntentPrefetchLink href='/settings'>
+                        <Pencil aria-hidden className='h-4 w-4' />
+                        프로필 수정
+                      </IntentPrefetchLink>
+                    </Button>
+                  )}
 
-                {isOwnProfile && (
-                  <Button asChild variant='outline'>
-                    <IntentPrefetchLink href='/library/manage'>
-                      <LibraryBig aria-hidden className='h-4 w-4' />
-                      서재 관리
-                    </IntentPrefetchLink>
-                  </Button>
-                )}
+                  {isOwnProfile && (
+                    <Button asChild variant='outline'>
+                      <IntentPrefetchLink href='/library/manage'>
+                        <LibraryBig aria-hidden className='h-4 w-4' />
+                        서재 관리
+                      </IntentPrefetchLink>
+                    </Button>
+                  )}
 
-                {/* 공유 버튼 하나 → 시트에서 스토리 이미지 또는 링크 (인스타·카톡 구분은 휴대폰 공유 시트가 한다).
+                  {/* 공유 버튼 하나 → 시트에서 스토리 이미지 또는 링크 (인스타·카톡 구분은 휴대폰 공유 시트가 한다).
                     주인에게만 — 스토리 이미지는 "내 서재"를 자랑하는 그림이라 남의 서재에서 뜨면 어색하다.
                     책이 하나도 없으면 이미지에 그릴 것이 없다 → 시트 없이 링크만 공유한다 */}
-                {isOwnProfile &&
-                  (hasShareableBooks ? (
-                    <ShareSheetButton
-                      location='library'
-                      path={`/${username}`}
-                      imagePath={`/${username}/story-image`}
-                      fileName={`page0127-${username}.png`}
-                      title={`${displayName}님의 서재`}
-                      sheetTitle='서재 공유하기'
-                    />
-                  ) : (
-                    <ShareButton
-                      location='library'
-                      path={`/${username}`}
-                      title={`${displayName}님의 서재`}
-                    />
-                  ))}
-              </div>
+                  {isOwnProfile &&
+                    (hasShareableBooks ? (
+                      <ShareSheetButton
+                        location='library'
+                        path={`/${username}`}
+                        imagePath={`/${username}/story-image`}
+                        fileName={`page0127-${username}.png`}
+                        title={`${displayName}님의 서재`}
+                        sheetTitle='서재 공유하기'
+                      />
+                    ) : (
+                      <ShareButton
+                        location='library'
+                        path={`/${username}`}
+                        title={`${displayName}님의 서재`}
+                      />
+                    ))}
+                </div>
+              )}
             </div>
           </div>
           {featureBanner}
