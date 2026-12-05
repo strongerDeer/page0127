@@ -194,7 +194,7 @@ const countPartner = await analyzedCount(partner);
 
 const myPattern = '소설과 에세이를 오가며 천천히 읽는 편이에요.';
 const partnerPattern = '인문과 자기계발까지 넓게 읽는 편이에요.';
-const { error: insError } = await supabase.from('compatibility_analyses').insert({
+const { data: inserted, error: insError } = await supabase.from('compatibility_analyses').insert({
   user_id_1: u1,
   user_id_2: u2,
   requested_by: me,
@@ -214,8 +214,48 @@ const { error: insError } = await supabase.from('compatibility_analyses').insert
   analyzed_books_count_2: u2 === me ? countMe : countPartner,
   analysis_model: 'seed',
   cost_in_cents: 0,
-});
+}).select('id').single();
 if (insError) fail('분석 결과 넣기', insError);
+
+// 서로에게 건네는 책 — 방향마다 한 권(각자의 책장에서). 화면의 "건네는 책" 섹션이 보이게 한다
+const pickBook = async (userId) => {
+  const { data, error } = await supabase
+    .from('books')
+    .select('isbn, title, author, publisher, cover_image, category')
+    .eq('user_id', userId)
+    .eq('status', 'completed')
+    .eq('is_public', true)
+    .not('cover_image', 'is', null)
+    .limit(1);
+  if (error) fail('추천 책 고르기', error);
+  return data?.[0] ?? null;
+};
+const recs = [];
+for (const [from, to, reason, order] of [
+  [partner, me, '따뜻하고 여운이 긴 이야기를 좋아하는 나에게 잘 맞을 거예요.', 1],
+  [me, partner, '내가 만점을 준 소설이에요. 조용한 문장 속에 깊은 울림이 있어서 잘 어울릴 거예요.', 2],
+]) {
+  const book = await pickBook(from);
+  if (!book) continue;
+  recs.push({
+    compatibility_analysis_id: inserted.id,
+    from_user_id: from,
+    to_user_id: to,
+    isbn: book.isbn,
+    title: book.title,
+    author: book.author,
+    publisher: book.publisher,
+    cover_image: book.cover_image,
+    category: book.category,
+    reason,
+    display_order: order,
+  });
+}
+if (recs.length > 0) {
+  const { error: recError } = await supabase.from('mutual_recommendations').insert(recs);
+  if (recError) fail('건네는 책 넣기', recError);
+  console.log(`✓ 서로에게 건네는 책 ${recs.length}권`);
+}
 console.log('✓ 케미 분석 결과 66점');
 console.log(`\n열기: http://localhost:3002/${PARTNER_USERNAME}/compatibility`);
 console.log('확인: 맨 아래에 "그대로예요" 문구(버튼 없음) → 내 서재에 완독 책 1권 추가 → 버튼 등장');
