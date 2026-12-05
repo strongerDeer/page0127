@@ -1,3 +1,4 @@
+import { fetchAll } from '@/shared/api/fetchAll';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 import {
@@ -18,7 +19,6 @@ import {
   kstDateToUtcStart,
   resolveMetricPeriod,
 } from '../lib/period';
-import { fetchAll } from './fetchAll';
 
 /**
  * 어드민 홈이 매일 아침 보여줄 숫자.

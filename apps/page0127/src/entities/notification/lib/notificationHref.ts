@@ -27,6 +27,14 @@ export const notificationHref = (
   if (notification.type === 'weekly_recap')
     return profileHref(actorUsername) ?? '/';
 
+  // 연말 응원 선물은 내 서재의 응원 화면에 있다 — actor 가 본인이다
+  if (notification.type === 'year_cheer') {
+    const href = profileHref(actorUsername);
+    return href ? `${href}/cheer` : '/';
+  }
+  // 새 기능 공지는 업데이트 기록 페이지에 같은 글이 있다
+  if (notification.type === 'service_notice') return '/updates';
+
   if (!notification.target_id) return null;
 
   // 책 스레드 알림 — 소유자든 방문자든 내 서재 경로로 보내면

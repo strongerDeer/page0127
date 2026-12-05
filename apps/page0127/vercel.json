@@ -23,7 +23,7 @@
       "schedule": "47 1 * * *"
     },
     {
-      "path": "/api/cron/reading-reminders",
+      "path": "/api/cron/daily-notices",
       "schedule": "0 0 * * *"
     },
     {

@@ -1,3 +1,4 @@
+import { fetchAll } from '@/shared/api/fetchAll';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 import {
@@ -13,7 +14,6 @@ import { toKstDateKey } from '@/shared/lib/date';
 
 import { kstDateToUtcEnd, kstDateToUtcStart } from '../lib/period';
 import { bucketByDay, type TrendPoint } from '../lib/trend';
-import { fetchAll } from './fetchAll';
 
 export type AdminTrends = {
   /** 날짜별 방문자(DAU) — user_daily_visits 는 하루 한 사람 한 줄. 관리자 제외 */

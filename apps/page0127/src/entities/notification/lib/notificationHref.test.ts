@@ -59,4 +59,35 @@ describe('notificationHref', () => {
       )
     ).toBe('/');
   });
+
+  it('아침 알림: 연말 선물은 내 응원 화면, 공지는 업데이트 기록, 책 이야기는 책 정보', () => {
+    expect(
+      notificationHref(
+        { type: 'year_cheer', target_id: null, target_type: null },
+        'me'
+      )
+    ).toBe('/me/cheer');
+    expect(
+      notificationHref(
+        { type: 'service_notice', target_id: null, target_type: null },
+        'me'
+      )
+    ).toBe('/updates');
+    expect(
+      notificationHref(
+        {
+          type: 'story_published',
+          target_id: 'g1',
+          target_type: 'global_book',
+        },
+        'me'
+      )
+    ).toBe('/books/info/g1');
+    expect(
+      notificationHref(
+        { type: 'on_this_day', target_id: 'b1', target_type: 'book' },
+        'me'
+      )
+    ).toBe('/books/b1');
+  });
 });

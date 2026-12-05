@@ -1,3 +1,4 @@
+import { fetchAll } from '@/shared/api/fetchAll';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 import { type DateRange, kstYesterday } from '@/shared/lib/admin/dateRange';
@@ -14,7 +15,6 @@ import {
   type VisitRow,
 } from '../lib/retention';
 import { bucketByKstHour } from '../lib/visitHours';
-import { fetchAll } from './fetchAll';
 
 import type { TrendPoint } from '../lib/trend';
 
