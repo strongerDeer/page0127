@@ -346,11 +346,12 @@ export const PublicLibraryHeader = ({
                 })
               }
             >
-              케미 보기
+              둘의 케미 보기
               <ArrowRight aria-hidden className='h-4 w-4' />
             </IntentPrefetchLink>
           </Button>
-          {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조 */}
+          {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조.
+              '둘의'·'내'를 붙여 누구 얘기인지 구분(HJ 12/5). cta label 은 지표 이어지게 그대로 */}
           <Button asChild variant='outline' className='shadow-none'>
             <IntentPrefetchLink
               href={LIBRARY_TASTE_TEST_PATH}
@@ -361,7 +362,7 @@ export const PublicLibraryHeader = ({
                 })
               }
             >
-              성향 테스트
+              내 성향 테스트
             </IntentPrefetchLink>
           </Button>
         </>
