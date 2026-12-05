@@ -115,6 +115,10 @@ const nextConfig: NextConfig = {
     '/typing/*/story-image': ['./public/og/typing-*.png'],
     // 배지 책장 공유 그림(배지 책 표지 세 권) — 이 카드만 읽는다
     '/[username]/badges/opengraph-image*': ['./public/og/badge-*.jpg'],
+    // 케미 공유 그림(16타입 그림) — 점수·결로 파일을 골라 읽으므로 직접 싣는다
+    '/[username]/compatibility/story-image': [
+      './public/og/chemistry-match-*.png',
+    ],
   },
   // sharp(이미지 변환 엔진)를 서버 함수 묶음에서 뺀다.
   // next 가 sharp 를 의존성으로 갖고 있어 모든 함수에 따라 실리는데, 함수 하나 약 55MB 중

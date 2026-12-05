@@ -5,6 +5,7 @@ import {
   CompatibilityStoryCard,
 } from '@/shared/lib/og/CompatibilityStoryCard';
 import { loadCover } from '@/shared/lib/og/coverFit';
+import { readMatchTypeArt } from '@/shared/lib/og/matchTypeArt';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
@@ -81,13 +82,13 @@ export const GET = async (_request: Request, { params }: Context) => {
     if (!analysis || !me) return privateResponse('없는 케미', 404);
 
     // 타입 이름·설명은 점수 구간에서 다시 고른다 — 화면(CompatibilityView)과 같은 출처
+    const matchType = getCompatibilityMatchType(
+      analysis.compatibility_score,
+      analysis.similarity_analysis?.match_kind
+    );
     const scoreBand = getCompatibilityTypeByScore(analysis.compatibility_score);
     // 16타입(결 정보가 있는 새 결과)이면 그 이름·문장, 옛 결과는 5구간 — 화면과 같은 규칙
-    const band =
-      getCompatibilityMatchType(
-        analysis.compatibility_score,
-        analysis.similarity_analysis?.match_kind
-      ) ?? scoreBand;
+    const band = matchType ?? scoreBand;
     const myName = toDisplayName(me);
     const targetName = toDisplayName(target);
 
@@ -150,6 +151,7 @@ export const GET = async (_request: Request, { params }: Context) => {
         score={analysis.compatibility_score}
         typeName={band.name}
         tagline={band.tagline}
+        typeArt={matchType ? readMatchTypeArt(matchType.imageSrc) : null}
         interests={(analysis.similarity_analysis?.common_interests ?? []).map(
           label
         )}
