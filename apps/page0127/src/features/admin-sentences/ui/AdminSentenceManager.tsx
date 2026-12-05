@@ -24,6 +24,8 @@ import {
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { FilterChip } from '@/shared/ui/FilterChip';
+
 import {
   createSentence,
   deleteSentence,
@@ -55,6 +57,20 @@ const SORT_LABEL: Record<SortMode, string> = {
 /** 다이얼로그가 무엇을 하는 중인가 — 닫힘 / 새로 추가 / 이 문장 수정 */
 type Editing = null | 'new' | AdminSentence;
 
+/** 묶음 칩 — 평소 = theme 없음, 새해 = 1월 첫 뽑기 전용(20261205000000) */
+type GroupFilter = 'all' | 'plain' | 'newyear';
+const GROUP_LABEL: Record<GroupFilter, string> = {
+  all: '전체',
+  plain: '평소',
+  newyear: '새해',
+};
+type StatusFilter = 'all' | 'active' | 'inactive';
+const STATUS_LABEL: Record<StatusFilter, string> = {
+  all: '전체',
+  active: '활성',
+  inactive: '비활성',
+};
+
 /**
  * 오늘의 문장 풀 관리 — 목록 + 추가·수정 팝업 (HJ, 2026-11-10).
  *
@@ -71,6 +87,8 @@ export const AdminSentenceManager = ({
   const [editing, setEditing] = useState<Editing>(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortMode>('recent');
+  const [group, setGroup] = useState<GroupFilter>('all');
+  const [status, setStatus] = useState<StatusFilter>('all');
 
   const activeCount = sentences?.filter((s) => s.is_active).length ?? 0;
   const missingCovers =
@@ -83,6 +101,9 @@ export const AdminSentenceManager = ({
     const filtered = sentences.filter(
       (s) =>
         (sort !== 'never' || s.draw_count === 0) &&
+        (group === 'all' ||
+          (group === 'newyear' ? s.theme === 'newyear' : !s.theme)) &&
+        (status === 'all' || (status === 'active') === s.is_active) &&
         (!q ||
           [s.text, s.book_title, s.author ?? '', s.translator ?? '']
             .join(' ')
@@ -93,7 +114,9 @@ export const AdminSentenceManager = ({
     return sort === 'draws'
       ? [...filtered].sort((a, b) => b.draw_count - a.draw_count)
       : filtered;
-  }, [sentences, query, sort]);
+  }, [sentences, query, sort, group, status]);
+  const newYearCount =
+    sentences?.filter((s) => s.theme === 'newyear').length ?? 0;
 
   return (
     <div className='flex flex-col gap-4'>
@@ -132,6 +155,31 @@ export const AdminSentenceManager = ({
             문장 추가
           </Button>
         </div>
+      </div>
+
+      <div className='flex flex-wrap items-center gap-1.5'>
+        <span className='mr-1 text-xs text-text-subtle'>묶음</span>
+        {(Object.keys(GROUP_LABEL) as GroupFilter[]).map((g) => (
+          <FilterChip key={g} active={group === g} onClick={() => setGroup(g)}>
+            {GROUP_LABEL[g]}
+            {g === 'newyear' && ` ${newYearCount}`}
+          </FilterChip>
+        ))}
+        <span className='ml-3 mr-1 text-xs text-text-subtle'>상태</span>
+        {(Object.keys(STATUS_LABEL) as StatusFilter[]).map((st) => (
+          <FilterChip
+            key={st}
+            active={status === st}
+            onClick={() => setStatus(st)}
+          >
+            {STATUS_LABEL[st]}
+          </FilterChip>
+        ))}
+        {visible && sentences && visible.length !== sentences.length && (
+          <span className='ml-2 text-xs text-text-subtle'>
+            {visible.length}개 보는 중
+          </span>
+        )}
       </div>
 
       {sentences === null ? (
