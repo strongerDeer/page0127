@@ -5,6 +5,8 @@ import { detectInstallPlatform } from './installPlatform';
 const UA = {
   iphoneSafari:
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  iphoneChrome:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
   ipadSafari:
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
   iphoneKakao:
@@ -28,12 +30,16 @@ describe('detectInstallPlatform', () => {
     expect(detect(UA.androidChrome, 5, true)).toBe('installed');
   });
 
-  it('아이폰 사파리는 ios', () => {
-    expect(detect(UA.iphoneSafari, 5)).toBe('ios');
+  it('아이폰 사파리는 ios-safari', () => {
+    expect(detect(UA.iphoneSafari, 5)).toBe('ios-safari');
+  });
+
+  it('아이폰 크롬(CriOS)은 ios-chrome — UA 에 Safari 가 들어 있어도 크롬으로 본다', () => {
+    expect(detect(UA.iphoneChrome, 5)).toBe('ios-chrome');
   });
 
   it('맥 UA 라도 터치가 되면 아이패드로 본다', () => {
-    expect(detect(UA.ipadSafari, 5)).toBe('ios');
+    expect(detect(UA.ipadSafari, 5)).toBe('ios-safari');
     expect(detect(UA.ipadSafari, 0)).toBe('desktop-safari');
   });
 
