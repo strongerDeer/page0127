@@ -750,7 +750,8 @@ const ShareActions = ({
 
   return (
     <div className='mt-6'>
-      <div className='flex items-start gap-2'>
+      {/* 좁은 화면(<sm)은 버튼을 한 줄에 하나씩 — 이름이 …로 잘리지 않게(12/5 HJ) */}
+      <div className='flex flex-col gap-2 sm:flex-row sm:items-start'>
         <ShareSheetButton
           location='chemistry'
           path={`/${username}/compatibility`}
@@ -760,13 +761,13 @@ const ShareActions = ({
           sheetTitle='케미 공유하기'
           triggerLabel='케미 공유하기'
           // 흰 바탕·회색 테두리·살짝 그림자 — 회색 면 칩·말풍선과 헷갈리지 않게(12/5 HJ)
-          triggerClassName='min-w-0 flex-1 border border-line bg-card whitespace-nowrap shadow-sm hover:bg-sunken'
+          triggerClassName='w-full min-w-0 border sm:flex-1 border-line bg-card whitespace-nowrap shadow-sm hover:bg-sunken'
           prominent
           loadingMessages={CHEMISTRY_LOADING}
         />
         {state === 'can-share' && (
           // 말풍선은 이 버튼 바로 아래에만 — 위쪽 꼬리가 버튼 가운데를 가리킨다(12/5 HJ "작게, 해당 버튼에만")
-          <div className='flex min-w-0 flex-1 flex-col'>
+          <div className='flex min-w-0 flex-col sm:flex-1'>
             <Button
               size='lg'
               className='w-full min-w-0 gap-1.5 whitespace-nowrap'
@@ -793,7 +794,7 @@ const ShareActions = ({
           <Button
             size='lg'
             variant='outline'
-            className='min-w-0 flex-1 gap-1.5 border-line bg-card whitespace-nowrap shadow-sm'
+            className='w-full min-w-0 gap-1.5 border-line bg-card whitespace-nowrap shadow-sm sm:flex-1'
             disabled
           >
             <Check aria-hidden className='size-4 text-primary' />
