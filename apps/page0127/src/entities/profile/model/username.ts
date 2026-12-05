@@ -91,6 +91,8 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   'explore',
   'null',
   'undefined',
+  // 공식 서재(/page0127). 사용자는 못 쓰고, DB 트리거가 운영자(SQL 편집기·service_role)만
+  // 붙이게 허용한다 → 20261205040000_official_username_page0127.sql
   'page0127',
 ]);
 
