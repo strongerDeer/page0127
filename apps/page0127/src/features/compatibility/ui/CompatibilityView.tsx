@@ -739,7 +739,8 @@ const ShareActions = ({
           title={`${targetName}님과의 독서 케미`}
           sheetTitle='케미 공유하기'
           triggerLabel='케미 공유하기'
-          triggerClassName='min-w-0 flex-1 whitespace-nowrap'
+          // 흰 바탕·회색 테두리·살짝 그림자 — 회색 면 칩·말풍선과 헷갈리지 않게(12/5 HJ)
+          triggerClassName='min-w-0 flex-1 border border-line bg-card whitespace-nowrap shadow-sm hover:bg-sunken'
           prominent
           loadingMessages={CHEMISTRY_LOADING}
         />
@@ -772,7 +773,7 @@ const ShareActions = ({
           <Button
             size='lg'
             variant='outline'
-            className='min-w-0 flex-1 gap-1.5 whitespace-nowrap'
+            className='min-w-0 flex-1 gap-1.5 border-line bg-card whitespace-nowrap shadow-sm'
             disabled
           >
             <Check aria-hidden className='size-4 text-primary' />
