@@ -9,6 +9,7 @@ import {
   BookCalendarMonth,
 } from '@/features/book-calendar';
 
+import { SITE_INFO } from '@/widgets/landing/model/siteInfo';
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
 import type { Metadata } from 'next';
@@ -64,6 +65,7 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
     <StandaloneShell title='책 달력' loginHref='/login?next=/book-calendar'>
       <main>
         <BookCalendarMonth
+          reportUrl={SITE_INFO.contact.kakaoOpenChatUrl}
           events={events}
           today={today}
           month={parseMonth(first(params.m), today)}

@@ -41,6 +41,8 @@ type BookCalendarMonthProps = {
   filter: BookCalendarFilter;
   /** 리스트형(기본) / 캘린더형 — 주소 ?v=calendar */
   view: BookCalendarView;
+  /** 빠진 일정 제보 창구(문의와 같은 카카오톡 오픈채팅) — 없으면 줄을 안 그린다 */
+  reportUrl?: string;
 };
 
 export type BookCalendarView = 'list' | 'calendar';
@@ -55,6 +57,7 @@ export const BookCalendarMonth = ({
   today,
   filter,
   view,
+  reportUrl,
 }: BookCalendarMonthProps) => {
   const pick = (rows: BookEventRow[]) =>
     filter === 'all' ? rows : rows.filter((r) => r.kind === filter);
@@ -235,6 +238,21 @@ export const BookCalendarMonth = ({
           >
             {shortDate(nextPreview.date)} {nextPreview.row.title}
           </Link>
+        </p>
+      )}
+
+      {/* 데이터는 HJ가 어드민에 손으로 넣는다 — 빠진 걸 방문자가 알려 주는 길(2026-12-05 HJ, 문의와 같은 카카오톡) */}
+      {reportUrl && (
+        <p className='mt-8 border-t border-line pt-4 text-center text-sm text-text-subtle'>
+          빠진 도서전·책 전시가 있나요?{' '}
+          <a
+            href={reportUrl}
+            target='_blank'
+            rel='noopener noreferrer'
+            className='font-medium text-text-strong underline underline-offset-2'
+          >
+            카카오톡으로 알려 주세요
+          </a>
         </p>
       )}
     </div>
