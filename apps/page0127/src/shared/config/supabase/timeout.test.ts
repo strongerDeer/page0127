@@ -97,3 +97,53 @@ describe('createTimeoutFetch', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+// 실제 supabase-js 를 거쳐서도 재시도가 붙는지 — rpc 는 기본 POST 라 빠지고,
+// 읽기 전용(STABLE) 함수는 { get: true } 로 불러 재시도를 받는다(getBadgeActivity 등).
+describe('supabase.rpc 와 db-timeout 재시도', () => {
+  const makeClient = async () => {
+    const { createClient } = await import('@supabase/supabase-js');
+    return createClient('https://x.supabase.co', 'anon-key', {
+      global: { fetch: createTimeoutFetch({ dbMs: 5, retryMs: 50 }) },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  };
+
+  it('{ get: true } rpc 는 GET 으로 나가 새 연결로 한 번 더 보내진다', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(hangingFetch)
+      .mockResolvedValueOnce(
+        new Response('{"ok":true}', {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const supabase = await makeClient();
+    const { data, error } = await supabase.rpc(
+      'get_public_badge_activity',
+      { p_user_id: '00000000-0000-0000-0000-000000000000' },
+      { get: true }
+    );
+
+    expect(error).toBeNull();
+    expect(data).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][1]?.method).toBe('GET');
+  });
+
+  it('기본 rpc(POST)는 다시 보내지 않고 db-timeout 에러가 된다', async () => {
+    const fetchMock = vi.fn(hangingFetch);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const supabase = await makeClient();
+    const { error } = await supabase.rpc('get_public_badge_activity', {
+      p_user_id: '00000000-0000-0000-0000-000000000000',
+    });
+
+    expect(error?.message).toContain(DB_TIMEOUT_MARKER);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

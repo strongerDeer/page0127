@@ -15,13 +15,18 @@ import type { PublicTasteHistoryItem } from '../types';
  *
  * React `cache` — 서재 페이지는 메타데이터(공유 제목의 성향 이름)와 본문이 같은 렌더에서
  * 이 함수를 각각 부른다. 한 번만 조회하고 나눠 쓴다.
+ *
+ * `{ get: true }` — rpc 기본 POST 는 db-timeout 재시도(GET·HEAD만)에서 빠진다.
+ * 함수가 STABLE 이라 GET 으로 보내 재시도를 받는다(getBadgeActivity 와 같은 이유).
  */
 export const getPublicTasteHistory = cache(
   async (userId: string): Promise<PublicTasteHistoryItem[]> => {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc('get_public_taste_history', {
-      p_user_id: userId,
-    });
+    const { data, error } = await supabase.rpc(
+      'get_public_taste_history',
+      { p_user_id: userId },
+      { get: true }
+    );
 
     if (error) {
       console.error('취향 이력 조회 실패:', error.message);
