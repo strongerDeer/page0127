@@ -53,6 +53,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026.12.05',
+    title: '책 달력이 생겼어요',
+    description:
+      '도서전·책 전시·책 기념일을 달력 한 장에 모아 봐요. 다가오는 행사는 오늘의 문장 위에도 한 줄로 알려 드려요.',
+    href: '/book-calendar',
+  },
+  {
+    date: '2026.12.05',
+    title: '모아 둔 문장을 한꺼번에 붙여 넣어요',
+    description:
+      '다른 곳에 적어 둔 문장을 책 상세에 한 번에 붙여 넣으면 한 문장씩 나눠 담아요. 쪽수는 알아서 빼고, 긴 문장도 1,000자까지 담을 수 있어요.',
+  },
+  {
+    date: '2026.12.05',
+    title: '기록을 가져오고 내보낼 수 있어요',
+    description:
+      '다른 독서 앱의 CSV로 책을 한 번에 옮겨 오고, 내 기록은 설정에서 CSV로 내려받을 수 있어요.',
+    href: '/books/import',
+  },
+  {
     date: '2026.11.25',
     title: '『어린 왕자』 온라인 필사가 열렸어요',
     description:
