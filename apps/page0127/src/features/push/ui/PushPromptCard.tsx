@@ -10,6 +10,8 @@ import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 
+import { InstallGuideLink } from '@/features/pwa-install';
+
 import { usePushSubscription } from '../api/usePushSubscription';
 
 /** "나중에"를 누르면 이만큼은 다시 묻지 않는다 */
@@ -24,7 +26,10 @@ const SNOOZE_KEY = 'push-prompt-snoozed-at';
  * 사용자가 브라우저 설정에서 직접 풀어야 한다. 그래서 [켜기]를 누른 사람에게만 권한 창을 띄운다.
  *
  * 보여 주는 조건: 이 기기에서 켤 수 있고(available) · 아직 구독 전이고 · 최근에 "나중에"를 누르지 않음.
- * iOS 사파리 탭(needs-install)·거부(denied)·미지원은 카드 대신 설정 화면 안내에 맡긴다.
+ * 아이폰 사파리 탭(needs-install)은 홈 화면에 추가해야 받을 수 있어서, 켜기 대신 설치 방법을 보여 준다.
+ * 거부(denied)·미지원은 카드 대신 설정 화면 안내에 맡긴다.
+ *
+ * 어디서 띄울지는 부르는 쪽이 정한다 — 알림 화면은 N년 전 오늘·책 이야기 알림이 와 있을 때만(HJ 2026-12-05).
  */
 export const PushPromptCard = ({ className }: { className?: string }) => {
   const { support, isSubscribed, isChecked, isPending, enable } =
@@ -37,7 +42,13 @@ export const PushPromptCard = ({ className }: { className?: string }) => {
   // 렌더 중 Date.now() 는 순수하지 않다 — 화면을 연 시각을 한 번만 잡아 둔다
   const [openedAt] = useState(() => Date.now());
   const snoozed = snoozedAt !== null && openedAt - snoozedAt < SNOOZE_MS;
-  if (support !== 'available' || !isChecked || isSubscribed || snoozed) {
+  const needsInstall = support === 'needs-install';
+  if (
+    (support !== 'available' && !needsInstall) ||
+    !isChecked ||
+    isSubscribed ||
+    snoozed
+  ) {
     return null;
   }
 
@@ -81,10 +92,12 @@ export const PushPromptCard = ({ className }: { className?: string }) => {
             id='push-prompt-title'
             className='text-sm font-medium text-text-strong'
           >
-            새 알림을 이 기기로 받아 볼까요?
+            폰 알림으로도 받아 볼까요?
           </h2>
           <p className='mt-1 text-sm text-text-subtle'>
-            책 메시지·댓글·주간 회상을 앱을 닫아 두어도 알려 드려요.
+            {needsInstall
+              ? '아이폰은 홈 화면에 추가하면 N년 전 오늘·책 이야기를 알림으로 받을 수 있어요.'
+              : 'N년 전 오늘·책 이야기·책 메시지를 앱을 닫아 두어도 알려 드려요.'}
           </p>
         </div>
       </div>
@@ -98,14 +111,18 @@ export const PushPromptCard = ({ className }: { className?: string }) => {
         >
           나중에
         </Button>
-        <Button
-          type='button'
-          size='sm'
-          disabled={isPending}
-          onClick={() => void handleEnable()}
-        >
-          알림 켜기
-        </Button>
+        {needsInstall ? (
+          <InstallGuideLink className='self-center px-2 text-sm' />
+        ) : (
+          <Button
+            type='button'
+            size='sm'
+            disabled={isPending}
+            onClick={() => void handleEnable()}
+          >
+            알림 켜기
+          </Button>
+        )}
       </div>
     </section>
   );

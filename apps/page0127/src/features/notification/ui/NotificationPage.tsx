@@ -40,6 +40,7 @@ import { QueryErrorState } from '@/shared/ui/QueryErrorState';
 import {
   notificationHref,
   notificationKeys,
+  type NotificationType,
   type NotificationWithActor,
   useDeleteNotification,
   useMarkAllAsRead,
@@ -59,6 +60,13 @@ import { PushPromptCard } from '@/features/push';
 
 import { LiveReadingEnvelopeDialog } from './LiveReadingEnvelopeDialog';
 import { NotificationItem } from './NotificationItem';
+
+/** 이 알림이 목록에 있을 때만 "폰으로도 받기"를 묻는다 — 받을 이유가 분명한 것들 */
+const PERSONAL_NOTICE_TYPES: readonly NotificationType[] = [
+  'on_this_day',
+  'story_published',
+  'dormant_story',
+];
 
 export const NotificationPage = ({
   initialEnvelopeId,
@@ -238,11 +246,15 @@ export const NotificationPage = ({
   const notifications = data?.pages.flat() || [];
   const hasUnread =
     (unreadCount?.count ?? 0) > 0 || notifications.some((n) => !n.is_read);
+  // 폰으로 받을 이유가 생긴 순간에만 묻는다(HJ 2026-12-05) — 나만을 위한 알림이 와 있을 때
+  const hasPersonalNotice = notifications.some((n) =>
+    PERSONAL_NOTICE_TYPES.includes(n.type)
+  );
 
   return (
     <div className='space-y-4'>
-      {/* 알림 목록을 보러 온 순간이 "기기로도 받을래요?"를 묻기 가장 자연스러운 때 */}
-      <PushPromptCard />
+      {/* 배너를 여기저기 붙이지 않는다 — N년 전 오늘·책 이야기 알림을 앱 안에서 본 순간에만 */}
+      {hasPersonalNotice && <PushPromptCard />}
       {initialEnvelopeId && initialEnvelope.isError && (
         <QueryErrorState
           message='메시지를 불러오지 못했어요.'
