@@ -11,6 +11,8 @@ import { QueryProvider } from '@/shared/providers/QueryProvider';
 
 import { CurrentUserProvider } from '@/entities/user';
 
+import { SentenceOriginTracker } from '@/features/daily-sentence/ui/SentenceOriginTracker';
+
 import { RecordingExclusionReporter } from '@/widgets/visit/RecordingExclusionReporter';
 import { VisitReporter } from '@/widgets/visit/VisitReporter';
 
@@ -94,7 +96,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: siteTitle,
   description: siteDescription,
-  keywords: '독서 기록장, 독서노트, 독서 기록, 독서 앱, 책 추천, 독서 성향 분석',
+  keywords:
+    '독서 기록장, 독서노트, 독서 기록, 독서 앱, 책 추천, 독서 성향 분석',
   openGraph: {
     type: 'website',
     locale: 'ko_KR',
@@ -183,6 +186,9 @@ const RootLayout = ({
             <VisitReporter />
             {/* 운영자 계정으로 로그인한 기기는 Clarity 녹화에서 뺀다(체험 계정은 demo 태그) */}
             <RecordingExclusionReporter />
+            {/* 오늘의 문장 모달을 닫으면 돌아갈 페이지를 적어 둔다. 책 이야기(static) 등 다른 그룹 페이지에서도
+                도착지를 확인해야 해서 루트에 둔다 */}
+            <SentenceOriginTracker />
           </CurrentUserProvider>
         </QueryProvider>
         {/* GA4 — 측정 ID(NEXT_PUBLIC_GA_ID) 설정 시에만 로드 */}
