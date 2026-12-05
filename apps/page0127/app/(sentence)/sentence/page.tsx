@@ -8,17 +8,13 @@ import {
   type SentenceTheme,
 } from '@/entities/daily-sentence';
 
-import {
-  BookCalendarTodayLine,
-  TODAY_LINE_HEIGHT_PX,
-} from '@/features/book-calendar';
+import { BookCalendarTodayLine } from '@/features/book-calendar';
 import { SentenceBook } from '@/features/daily-sentence';
 import { getTodaySentenceState } from '@/features/daily-sentence/api/getTodaySentenceState';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
 import type { Metadata } from 'next';
-import type { CSSProperties } from 'react';
 
 /**
  * /sentence — 오늘의 문장 랜딩 (HJ, 2026-11-24 시안 v5)
@@ -78,19 +74,8 @@ const SentencePage = async ({ searchParams }: SentencePageProps) => {
     >
       <main>
         <h1 className='sr-only'>오늘의 문장 뽑기</h1>
-        <BookCalendarTodayLine notices={notices} />
-        {/* 한 줄이 있는 날은 책상 높이를 그만큼 줄여 첫 화면이 한 화면에 그대로 들어가게(.desk 의 --desk-h) */}
-        <div
-          style={
-            notices.length > 0
-              ? ({
-                  '--desk-h': `max(620px, calc(100svh - 59px - ${TODAY_LINE_HEIGHT_PX}px))`,
-                } as CSSProperties)
-              : undefined
-          }
-        >
-          <SentenceBook {...state} variant='page' theme={theme} />
-        </div>
+        <BookCalendarTodayLine notices={notices} href='/book-calendar' />
+        <SentenceBook {...state} variant='page' theme={theme} />
       </main>
     </StandaloneShell>
   );

@@ -22,6 +22,7 @@ export type TocIcon =
   | 'allBooks'
   | 'stories'
   | 'sentence'
+  | 'bookCalendar'
   | 'typing'
   | 'tasteTest'
   | 'about'
@@ -142,6 +143,12 @@ export const getTocGroups = ({
       label: '오늘의 문장 뽑기',
       icon: 'sentence',
       fullPageLoad: true,
+    },
+    {
+      // 도서전·책 전시·책 기념일 한 달 목록 — 오늘의 문장 위 한 줄과 짝이라 바로 아래(2026-12-05 HJ A안)
+      href: '/book-calendar',
+      label: '책 달력',
+      icon: 'bookCalendar',
     },
     {
       // "온라인 필사"가 앞에 와야 오늘의 문장 뽑기와 같은 높이의 놀이로 읽힌다(2026-11-30 HJ)

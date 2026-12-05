@@ -14,6 +14,7 @@ describe('getTocGroups', () => {
     expect(hrefs(main)).toEqual(['/books/all', '/blog']);
     expect(hrefs(flattenTocEntries(daily))).toEqual([
       '/sentence',
+      '/book-calendar',
       '/typing/little-prince',
       '/typing/christmas-carol',
       '/taste-test?from=toc',

@@ -92,7 +92,7 @@ const NOTICE_ORDER: readonly NoticeKind[] = [
 export type TodayNotice = {
   row: BookEventRow;
   kind: NoticeKind;
-  /** 제목 뒤에 붙는 말 — "오늘 시작해요", "얼리버드 예매가 내일 마감돼요" … */
+  /** 제목 뒤에 붙는 말 — "오늘 시작해요", "얼리버드 내일 마감" … */
   message: string;
 };
 
@@ -107,13 +107,10 @@ const ticketNotices = (row: BookEventRow, today: string): TodayNotice[] => {
   if (row.kind === 'day' || row.repeats_yearly) return [];
   const tomorrow = addDays(today, 1);
   const out: string[] = [];
-  if (row.early_bird_starts_on === today)
-    out.push('얼리버드 예매가 오늘 시작해요');
-  if (row.early_bird_ends_on === today)
-    out.push('얼리버드 예매가 오늘 마감돼요');
-  if (row.early_bird_ends_on === tomorrow)
-    out.push('얼리버드 예매가 내일 마감돼요');
-  if (row.ticket_starts_on === today) out.push('예매가 오늘 시작해요');
+  if (row.early_bird_starts_on === today) out.push('얼리버드 예매 시작');
+  if (row.early_bird_ends_on === today) out.push('얼리버드 오늘 마감');
+  if (row.early_bird_ends_on === tomorrow) out.push('얼리버드 내일 마감');
+  if (row.ticket_starts_on === today) out.push('예매 시작');
   return out.map((message) => ({ row, kind: 'ticket', message }));
 };
 

@@ -107,6 +107,13 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
       priority: 0.6,
     },
     {
+      // 책 달력 — 도서전·책 전시·책 기념일(2026-12-05). ?m= 다른 달은 같은 canonical
+      url: `${siteUrl}/book-calendar`,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.5,
+    },
+    {
       // 독서 성향 테스트 — 12문항, 비회원도 바로(2026-12-03)
       url: `${siteUrl}/taste-test`,
       lastModified,

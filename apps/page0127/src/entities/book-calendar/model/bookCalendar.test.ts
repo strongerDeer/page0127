@@ -103,11 +103,11 @@ describe('todayNotices — 오늘의 문장 위 한 줄', () => {
   it('얼리버드 시작·마감 전날·당일, 일반 예매 시작일에 뜬다', () => {
     const msg = (d: string) =>
       todayNotices([bookFair], d).map((n) => n.message);
-    expect(msg('2027-05-01')).toEqual(['얼리버드 예매가 오늘 시작해요']);
+    expect(msg('2027-05-01')).toEqual(['얼리버드 예매 시작']);
     expect(msg('2027-05-10')).toEqual([]);
-    expect(msg('2027-05-19')).toEqual(['얼리버드 예매가 내일 마감돼요']);
-    expect(msg('2027-05-20')).toEqual(['얼리버드 예매가 오늘 마감돼요']);
-    expect(msg('2027-05-21')).toEqual(['예매가 오늘 시작해요']);
+    expect(msg('2027-05-19')).toEqual(['얼리버드 내일 마감']);
+    expect(msg('2027-05-20')).toEqual(['얼리버드 오늘 마감']);
+    expect(msg('2027-05-21')).toEqual(['예매 시작']);
   });
 
   it('전시는 시작하는 날과 끝나기 7일 전부터만', () => {

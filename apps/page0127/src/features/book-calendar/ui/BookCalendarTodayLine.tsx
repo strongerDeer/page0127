@@ -1,9 +1,11 @@
+import Link from 'next/link';
+
 import {
   BOOK_EVENT_KIND_LABEL,
   type TodayNotice,
 } from '@/entities/book-calendar';
 
-/** 한 줄 높이 — 오늘의 문장 책상(.desk) 높이에서 이만큼 빼서 첫 화면이 그대로 한 화면에 들어가게 한다 */
+/** 한 줄 높이 — 고정해 두어 날마다 문구 길이가 달라도 아래 책 위치가 흔들리지 않는다 */
 export const TODAY_LINE_HEIGHT_PX = 44;
 
 const KIND_TAG = {
@@ -34,7 +36,7 @@ export const BookCalendarTodayLine = ({
   href,
 }: {
   notices: TodayNotice[];
-  /** 누르면 갈 곳 — 책 달력 페이지가 생기기 전에는 첫 항목의 공식 링크 */
+  /** 누르면 갈 곳 — 보통 책 달력 페이지(/book-calendar). 없으면 첫 항목의 공식 링크 */
   href?: string | null;
 }) => {
   const [first] = notices;
@@ -83,13 +85,16 @@ export const BookCalendarTodayLine = ({
       style={{ height: TODAY_LINE_HEIGHT_PX }}
       className='border-b border-[#dbe3ee] bg-white/80 dark:border-white/10 dark:bg-white/5'
     >
-      {target ? (
+      {target && !isExternal ? (
+        <Link href={target} className={`${className} hover:underline`}>
+          {body}
+        </Link>
+      ) : target ? (
         <a
           href={target}
           className={`${className} hover:underline`}
-          {...(isExternal
-            ? { target: '_blank', rel: 'noopener noreferrer' }
-            : {})}
+          target='_blank'
+          rel='noopener noreferrer'
         >
           {body}
         </a>
