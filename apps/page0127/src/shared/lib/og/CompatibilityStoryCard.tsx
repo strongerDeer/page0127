@@ -53,8 +53,6 @@ const RING_SIZE = 340;
 const RING_STROKE = 20;
 
 const TYPE_SIZE = 68;
-/** 타입 그림이 앉는 정사각 칸 — 링 오른쪽 옆(1080 폭에서 링 가운데 정렬 기준 안쪽 여백 안) */
-const TYPE_ART_BOX = 220;
 const TAGLINE_SIZE = 32;
 
 /** 건네는 책 두 장 — 흰 카드 나란히. 표지는 높이를 맞추고 너비는 원본 비율(coverFit) */
@@ -95,8 +93,6 @@ export type CompatibilityStoryCardProps = {
   typeName: string;
   /** 타입 한 줄 설명 */
   tagline: string;
-  /** 16타입 그림(data URI) — 결 정보가 없는 옛 결과·읽기 실패면 null */
-  typeArt?: string | null;
   /** 공통 관심사 — 앞에서 몇 개만 */
   interests: string[];
   /** 각자의 책장에서 한 권씩(공개 책만, 최대 BOOKS_MAX) — 비면 주제 칩만 크게 */
@@ -184,8 +180,11 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
         flexDirection: 'column',
         alignItems: 'center',
         width: CARD_WIDTH,
-        // 상자·그림자 없이 바탕 위에 바로(HJ 12/4 "쉐도우랑 사각박스 빼자")
-        padding: '0 16px',
+        // 책 영역은 흰 박스로 — 위 태그 칩(흰 알약)과 디자인이 섞여 보여 구분한다(HJ 12/5).
+        // 그림자는 여전히 없다(12/4)
+        padding: '28px 16px',
+        borderRadius: 40,
+        background: '#ffffff',
         color: OG_COLORS.ink,
       }}
     >
@@ -195,7 +194,8 @@ const GiftCard = ({ book }: { book: CompatibilityStoryBook }) => {
           alignItems: 'center',
           padding: '8px 22px',
           borderRadius: 30,
-          background: '#ffffff',
+          // 흰 박스 안이라 옅은 파랑 알약으로(흰 알약은 박스에 묻힌다)
+          background: '#e8f0fc',
           color: OG_COLORS.accentDeep,
           fontSize: 24,
           fontWeight: 700,
@@ -291,7 +291,6 @@ export const CompatibilityStoryCard = ({
   score,
   typeName,
   tagline,
-  typeArt = null,
   interests,
   books,
 }: CompatibilityStoryCardProps) => {
@@ -367,33 +366,6 @@ export const CompatibilityStoryCard = ({
             height={RING_SIZE}
             style={{ position: 'absolute', left: 0, top: 0 }}
           />
-          {typeArt && (
-            // 링 오른쪽 옆 흰 박스 — 그림이 배경·태그 칩과 섞이지 않게 박스에 담는다(12/5 HJ).
-            // 링 박스 밖으로 absolute 라 세로 자리를 더 쓰지 않는다(책 카드 위치 그대로)
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'absolute',
-                left: RING_SIZE + 16,
-                top: RING_SIZE - TYPE_ART_BOX + 4,
-                width: TYPE_ART_BOX,
-                height: TYPE_ART_BOX,
-                borderRadius: 40,
-                background: P.chipBg,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={typeArt}
-                alt=''
-                width={TYPE_ART_BOX - 36}
-                height={TYPE_ART_BOX - 36}
-                style={{ objectFit: 'contain' }}
-              />
-            </div>
-          )}
           <div
             style={{
               display: 'flex',

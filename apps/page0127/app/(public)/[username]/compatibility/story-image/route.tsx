@@ -5,7 +5,6 @@ import {
   CompatibilityStoryCard,
 } from '@/shared/lib/og/CompatibilityStoryCard';
 import { loadCover } from '@/shared/lib/og/coverFit';
-import { readMatchTypeArt } from '@/shared/lib/og/matchTypeArt';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
@@ -151,7 +150,6 @@ export const GET = async (_request: Request, { params }: Context) => {
         score={analysis.compatibility_score}
         typeName={band.name}
         tagline={band.tagline}
-        typeArt={matchType ? readMatchTypeArt(matchType.imageSrc) : null}
         interests={(analysis.similarity_analysis?.common_interests ?? []).map(
           label
         )}
