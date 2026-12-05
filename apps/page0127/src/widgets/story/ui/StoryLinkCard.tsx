@@ -18,31 +18,36 @@ const storyChips = (story: StorySummary): string[] => {
 };
 
 /**
- * 카드 그림 — 대표 이미지(어드민에서 고른 위치) → 관계도 윗부분 → 없으면 그림 칸 없음.
+ * 카드 그림 — 공유용 가로 그림(1200×630) → 대표 이미지 → 관계도 → 없으면 그림 칸 없음.
  *
- * 폰: 카드 위에 띠로(높이 144px). PC(sm 이상): 카드 왼쪽에(폭 256px·lg 320px, 높이는 카드만큼).
- * 2026-12-04 HJ B안 — 높이만 고정하고 폭은 카드를 따라가게 두었더니 PC(카드 폭 ~900px)에서
- * 5:1 띠가 돼 object-cover 가 그림 위아래를 크게 잘랐다. 폭을 고정하면 비율이 화면 폭과 무관해진다.
+ * 2026-12-05 HJ B안: 틀을 OG 비율(1.91:1)로 고정하고 그림을 자르지 않는다.
+ * 예전엔 폰 144px 띠·PC 세로 칸에 4:5 그림을 object-cover 로 넣어서 위쪽만 보이거나 양옆이 잘렸다.
+ * - 가로 그림이 있으면 틀과 비율이 같아 그대로 꽉 찬다
+ * - 없으면(정사각형 대표·세로 관계도) 같은 틀 가운데에 통째로 놓고 남는 자리는 옅은 바탕
+ *
+ * 폰: 카드 위에 폭 가득. PC(sm 이상): 왼쪽에 폭 320px(높이 168px)로 안쪽 여백을 두고 세로 가운데.
+ * 그림 높이가 화면 폭과 무관하게 정해지므로 글이 길어도 그림이 늘어나거나 잘리지 않는다.
  */
 const StoryCardImage = ({ story }: { story: StorySummary }) => {
-  const image = story.coverImage ?? mapThumb(story);
+  const image = story.shareImage ?? story.coverImage ?? mapThumb(story);
   if (!image) return null;
+  const fills = image === story.shareImage;
 
   return (
-    <div className='h-36 shrink-0 overflow-hidden border-b border-line-soft sm:h-auto sm:min-h-48 sm:w-64 sm:border-r sm:border-b-0 lg:w-80'>
-      <Image
-        src={image.src}
-        width={image.width}
-        height={image.height}
-        alt=''
-        // story-images 버킷·/images/stories 의 미리 줄인 WEBP 만 온다(storyForm 이 주소를 막는다)
-        unoptimized
-        className='size-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none'
-        style={{
-          // 위치는 DB CHECK·toCoverPosition 이 "가로% 세로%"만 통과시킨 값이다
-          objectPosition: story.coverImage ? story.coverPosition : 'top',
-        }}
-      />
+    <div className='shrink-0 sm:w-80 sm:self-center sm:p-4 sm:pr-0'>
+      <div
+        className={`aspect-[1200/630] overflow-hidden border-b border-line-soft sm:rounded-xl sm:border ${fills ? '' : 'bg-sunken'}`}
+      >
+        <Image
+          src={image.src}
+          width={image.width}
+          height={image.height}
+          alt=''
+          // story-images 버킷·/images/stories 의 미리 줄인 WEBP 만 온다(storyForm 이 주소를 막는다)
+          unoptimized
+          className={`size-full transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none ${fills ? 'object-cover' : 'object-contain'}`}
+        />
+      </div>
     </div>
   );
 };
@@ -52,6 +57,7 @@ const StoryCardImage = ({ story }: { story: StorySummary }) => {
  *
  * 2026-12-04 HJ ①안: 테두리 한 줄짜리 링크라 "여기에만 있는 정보"로 안 읽혔다.
  * → 별점 줄 바로 아래로 올리고, 그림(대표 이미지·관계도) + 들어 있는 것(칩) + 버튼으로 키운다.
+ * 2026-12-05 HJ: 카드 바탕은 흰색(bg-card), 읽기 버튼은 브랜드 파랑(primary).
  *
  * 공개 글 목록은 한 벌만 캐시해서(getPublishedStories) 책 정보 페이지마다 DB 를 부르지 않는다.
  * 어드민에서 글을 공개하면 책 정보 페이지 캐시도 함께 버린다(revalidateStoryPages).
@@ -73,7 +79,7 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
   return (
     <Link
       href={storyPath(story.slug)}
-      className='group block overflow-hidden rounded-2xl border border-line tint-cool transition-shadow hover:shadow-md sm:flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+      className='group block overflow-hidden rounded-2xl border border-line bg-card transition-shadow hover:shadow-md sm:flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
     >
       <StoryCardImage story={story} />
       <div className='p-4 sm:flex sm:min-w-0 sm:flex-1 sm:flex-col sm:p-5'>
@@ -83,6 +89,12 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
         <p className='mt-1 font-semibold break-keep text-text-strong'>
           {story.title}
         </p>
+        {story.description && (
+          // 그림 옆 빈자리를 채우고 "무슨 글인지"를 먼저 알려 준다 — 두 줄까지만
+          <p className='mt-1 line-clamp-2 text-sm break-keep text-text-subtle'>
+            {story.description}
+          </p>
+        )}
         {chips.length > 0 && (
           <ul className='mt-3 flex flex-wrap gap-1.5' aria-label='들어 있는 것'>
             {chips.map((chip) => (
@@ -97,7 +109,7 @@ export const StoryLinkCard = async ({ bookId }: { bookId: string }) => {
         )}
         {/* 읽으러 가는 자리 — 큰 파란 버튼은 아래 미리보기 카드 버튼과 겹쳐 무거웠다(HJ B안 2026-12-04).
             구분선 아래 한 줄 + 원형 화살표. 카드 전체가 링크라 <span> 이다 */}
-        {/* PC 에선 그림 높이만큼 카드가 길어진다 — 남는 자리를 채워 읽기 줄을 카드 바닥에 붙인다 */}
+        {/* PC 에선 글이 그림보다 짧을 때 남는 자리를 채워 읽기 줄을 카드 바닥에 붙인다 */}
         <span
           aria-hidden='true'
           className='hidden sm:block sm:min-h-4 sm:flex-1'
