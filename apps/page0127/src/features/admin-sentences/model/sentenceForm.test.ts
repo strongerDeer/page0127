@@ -33,8 +33,24 @@ describe('parseSentenceForm', () => {
         isbn: null,
         cover_image: null,
         rights_note: '저작권 만료',
+        theme: null,
       },
     });
+  });
+
+  it('묶음은 비우면 평소(null), newyear·새해는 newyear, 그 밖은 막는다', () => {
+    const parse = (theme: string) =>
+      parseSentenceForm(form({ text: '문장', book_title: '책', theme }));
+    expect(parse('')).toMatchObject({ ok: true, value: { theme: null } });
+    expect(parse('newyear')).toMatchObject({
+      ok: true,
+      value: { theme: 'newyear' },
+    });
+    expect(parse(' 새해 ')).toMatchObject({
+      ok: true,
+      value: { theme: 'newyear' },
+    });
+    expect(parse('summer').ok).toBe(false);
   });
 
   it('문장과 책 제목은 꼭 있어야 한다', () => {

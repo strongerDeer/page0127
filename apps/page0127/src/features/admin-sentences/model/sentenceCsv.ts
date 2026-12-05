@@ -30,6 +30,7 @@ const HEADER_ALIASES: Record<Field, string[]> = {
   isbn: ['isbn', 'isbn13'],
   cover_image: ['coverimage', 'cover', '표지'],
   rights_note: ['rightsnote', '권리', '권리메모', '저작권'],
+  theme: ['theme', '묶음', '테마'],
 };
 
 const normalizeHeader = (cell: string) =>

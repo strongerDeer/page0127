@@ -5,6 +5,23 @@
 export const SENTENCE_MAX_LENGTH = 300;
 export const BOOK_TITLE_MAX_LENGTH = 200;
 
+/**
+ * 특별한 묶음 꼬리표 — DB CHECK(20261205000000)와 같다.
+ * newyear: 회원은 1월 첫 뽑기, 비회원은 1월 내내 이 묶음에서만 뽑힌다. 평소 뽑기에는 안 나온다.
+ */
+export const SENTENCE_GROUPS = ['newyear'] as const;
+export type SentenceGroup = (typeof SENTENCE_GROUPS)[number];
+
+/** 폼·CSV 값 → 꼬리표. 빈 값은 평소 묶음(null), 모르는 값은 undefined(오류) */
+export const parseSentenceGroup = (
+  value: string
+): SentenceGroup | null | undefined => {
+  const v = value.trim().toLowerCase();
+  if (!v) return null;
+  if (v === 'newyear' || v === '새해') return 'newyear';
+  return undefined;
+};
+
 export type SentenceValues = {
   text: string;
   book_title: string;
@@ -14,6 +31,8 @@ export type SentenceValues = {
   isbn: string | null;
   cover_image: string | null;
   rights_note: string | null;
+  /** 특별한 묶음 — 평소 묶음이면 null */
+  theme: SentenceGroup | null;
 };
 
 export type SentenceFormResult =
@@ -82,6 +101,10 @@ export const parseSentenceForm = (form: FormData): SentenceFormResult => {
       message: '표지는 책 검색에서 골라 주세요(서점·우리 저장소 주소만 돼요).',
     };
 
+  const theme = parseSentenceGroup(str(form.get('theme')));
+  if (theme === undefined)
+    return { ok: false, message: '묶음은 비워 두거나 newyear(새해)만 돼요.' };
+
   return {
     ok: true,
     value: {
@@ -93,6 +116,7 @@ export const parseSentenceForm = (form: FormData): SentenceFormResult => {
       isbn: optional(form.get('isbn')),
       cover_image: coverImage,
       rights_note: optional(form.get('rights_note')),
+      theme,
     },
   };
 };
