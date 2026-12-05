@@ -30,6 +30,9 @@ const SCAN_DIRS = ['src', 'app'];
  * **원격 URL(표지·프로필 사진)을 하나라도 그린다면 넣지 말 것.**
  */
 const EXEMPT_FILES: string[] = [
+  // 책 달력 포스터 — 어드민 업로드 때 브라우저가 800px WebP 로 줄인 우리 book-event-posters 버킷 그림만
+  // 받고(bookEventActions assertOwnPoster) 늘 unoptimized 로 그린다
+  'src/features/book-calendar/ui/BookEventRows.tsx',
   // 승인한 고정 봉투 아트만 그리며 원격 표지 URL은 받지 않는다
   'src/entities/notification/ui/BookEnvelopeArtwork.tsx',
   // 홈 표지의 앱 아이콘 — 미리 줄여 둔 로컬 96px WebP 하나만 그린다(unoptimized)

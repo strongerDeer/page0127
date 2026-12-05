@@ -49,6 +49,7 @@ describe('sitemap', () => {
       '/sentence',
       '/typing/little-prince',
       '/typing/christmas-carol',
+      '/book-calendar',
       '/taste-test',
       ...TASTE_TEST_SLUGS.map((slug) => `/taste-test/${slug}`),
       '/updates',

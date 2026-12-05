@@ -22,6 +22,7 @@ export type TocIcon =
   | 'allBooks'
   | 'stories'
   | 'sentence'
+  | 'bookCalendar'
   | 'typing'
   | 'tasteTest'
   | 'about'
@@ -72,7 +73,7 @@ export type TocGroups = {
    */
   account: TocLink[];
   /**
-   * 메뉴 네 칸(비로그인은 전체 도서·책 이야기) — 늘 들어 있다.
+   * 메뉴 네 칸 + 책 달력(비로그인은 전체 도서·책 이야기·책 달력) — 늘 들어 있다.
    * - PC: 어느 페이지든 ☰ 맨 위(2026-12-01 HJ B안: ☰ 내용이 페이지마다 바뀌어 헷갈렸다)
    * - 폰: 하단 탭이 없는 곳(비로그인·단독 페이지)에서만 보인다 — TocMenu 의 mainVisibility
    */
@@ -100,6 +101,8 @@ const getMenuLinks = (
   const browse: TocLink[] = [
     { href: '/books/all', label: '전체 도서', icon: 'allBooks' },
     { href: '/blog', label: '책 이야기', icon: 'stories' },
+    // 개인 놀이보다 모두가 보는 정보라 전체 도서·책 이야기 묶음 끝(2026-12-05 HJ)
+    { href: '/book-calendar', label: '책 달력', icon: 'bookCalendar' },
   ];
   if (!isLoggedIn) return browse;
   return [
@@ -138,6 +141,12 @@ export const getTocGroups = ({
   main: getMenuLinks(isLoggedIn, username),
   daily: [
     {
+      // 1분짜리 놀이라 오늘의 문장·필사와 같은 묶음(2026-12-04 HJ A안). 맨 위(2026-12-05 HJ 순서: 성향 테스트→문장→필사, 책 달력은 메뉴 묶음으로). from=toc 로 메뉴 유입을 따로 센다
+      href: '/taste-test?from=toc',
+      label: '독서 성향 테스트',
+      icon: 'tasteTest',
+    },
+    {
       href: '/sentence',
       label: '오늘의 문장 뽑기',
       icon: 'sentence',
@@ -153,12 +162,6 @@ export const getTocGroups = ({
         { href: '/typing/little-prince', label: '어린 왕자' },
         { href: '/typing/christmas-carol', label: '크리스마스 캐럴' },
       ],
-    },
-    {
-      // 1분짜리 놀이라 오늘의 문장·필사와 같은 묶음(2026-12-04 HJ A안). from=toc 로 메뉴 유입을 따로 센다
-      href: '/taste-test?from=toc',
-      label: '독서 성향 테스트',
-      icon: 'tasteTest',
     },
   ],
   // 서비스 소개·공지·문의는 "잘 안 보여도 되는 곳"(2026-11-26 HJ) — 작은 글씨로 맨 아래
