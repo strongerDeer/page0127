@@ -4,6 +4,7 @@ import {
   getSentenceOrigin,
   markSentenceReturn,
   rememberSentenceOrigin,
+  RETURN_CHECK_MS,
   takeSentenceReturnFix,
 } from './sentenceOrigin';
 
@@ -28,5 +29,11 @@ describe('sentenceOrigin', () => {
     markSentenceReturn();
     expect(takeSentenceReturnFix('/blog', '')).toBe('/hj');
     expect(takeSentenceReturnFix('/blog', '')).toBeNull();
+  });
+
+  it('닫고 오래 지난 뒤의 이동은 바로잡지 않는다', () => {
+    rememberSentenceOrigin('/hj', '');
+    markSentenceReturn(0);
+    expect(takeSentenceReturnFix('/blog', '', RETURN_CHECK_MS + 1)).toBeNull();
   });
 });

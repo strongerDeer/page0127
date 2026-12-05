@@ -8,7 +8,10 @@
  * 모달은 사이트 안 이동(소프트 내비게이션)에서만 뜨므로 같은 JS 세션의 모듈 변수에 두면 충분하다.
  */
 let origin: string | null = null;
-let pendingReturn: string | null = null;
+let pendingReturn: { target: string; at: number } | null = null;
+
+/** 닫고 이만큼 안에 도착한 곳만 확인한다 — 오래 남은 표시가 나중 이동을 엉뚱하게 바로잡지 않게 */
+export const RETURN_CHECK_MS = 3_000;
 
 export const SENTENCE_PATH = '/sentence';
 
@@ -24,17 +27,22 @@ export const rememberSentenceOrigin = (pathname: string, search: string) => {
 export const getSentenceOrigin = () => origin;
 
 /** 닫기 직전에 부른다 — 뒤로 간 다음 도착지를 확인할 수 있게 연 페이지를 걸어 둔다 */
-export const markSentenceReturn = () => {
-  pendingReturn = origin;
+export const markSentenceReturn = (now = Date.now()) => {
+  pendingReturn = origin ? { target: origin, at: now } : null;
 };
 
 /**
  * 뒤로 간 뒤 도착한 주소를 넘기면, 연 페이지와 다를 때만 바로잡을 주소를 돌려준다(한 번 쓰면 지운다).
  * 아직 /sentence 에 있으면(이동 전) 걸어 둔 채로 기다린다.
  */
-export const takeSentenceReturnFix = (pathname: string, search: string) => {
+export const takeSentenceReturnFix = (
+  pathname: string,
+  search: string,
+  now = Date.now()
+) => {
   if (!pendingReturn || pathname === SENTENCE_PATH) return null;
-  const target = pendingReturn;
+  const { target, at } = pendingReturn;
   pendingReturn = null;
+  if (now - at > RETURN_CHECK_MS) return null;
   return toUrl(pathname, search) === target ? null : target;
 };
