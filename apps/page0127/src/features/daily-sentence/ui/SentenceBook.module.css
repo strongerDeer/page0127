@@ -794,6 +794,27 @@
   color: var(--sub);
 }
 
+/* 1월 첫 뽑기 리본 — 크림 칸에 원형 해(HJ 12/4 시안). 평면 단색 */
+.yearFirst {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  border-radius: 12px;
+  background: #fff8ea;
+  box-shadow: 0 0 0 1px #ecd9b0;
+  color: #14294e;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.yearFirstSun {
+  width: 26px;
+  height: 19px;
+  flex: none;
+}
+
 .fortune {
   display: flex;
   align-items: center;

@@ -10,4 +10,10 @@ export type DailySentence = {
   isbn: string | null;
   /** 어드민에서 책을 고를 때 받아 둔 서점 표지(https). 없으면 제목을 조판한다 */
   cover_image: string | null;
+  /**
+   * 특별한 묶음(20261205000000). 'newyear' = 새해 묶음에서 뽑힌 문장 —
+   * 회원이면 1월 첫 뽑기라는 뜻이라 결과 화면이 "2027 첫 문장"이 된다. 평소 문장은 null.
+   * 옛 기록·데모 데이터엔 없을 수 있어 선택 칸으로 둔다.
+   */
+  theme?: 'newyear' | null;
 };

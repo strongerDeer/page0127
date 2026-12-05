@@ -32,6 +32,7 @@ import { useDailySentenceDraw } from '../model/useDailySentenceDraw';
 import { CarrotSvg } from './CarrotSvg';
 import { ChristmasWreath } from './ChristmasWreath';
 import { NewYearSun } from './NewYearSun';
+import { SunRiseSvg } from './SentenceDayIcon';
 
 import type { TodaySentenceState } from '../api/getTodaySentenceState';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
@@ -197,6 +198,13 @@ export const SentenceBook = ({
 
   // 결과가 있으면(오늘 이미 뽑음) 표지 없이 바로 결과 쪽
   const shown: Phase = result && phase === 'closed' ? 'result' : phase;
+  // 새해 묶음에서 나온 문장 — DB 가 회원은 1월 첫 뽑기, 비회원은 1월에만 새해 묶음에서 준다(20261205000000).
+  // 비회원은 1월 내내 새해 문장이라 '첫 문장'이라 하지 않는다
+  const newYearSentence = result?.sentence.theme === 'newyear';
+  const yearFirst = newYearSentence && memberId !== null;
+  const runhead = newYearSentence
+    ? `page0127. ${todayKey.slice(0, 4)} ${yearFirst ? '첫 문장' : '새해 문장'}`
+    : (themeCopy?.runhead ?? 'page0127. 오늘의 문장');
 
   useEffect(() => {
     if (copied === 'idle') return;
@@ -500,12 +508,14 @@ export const SentenceBook = ({
             aria-live='polite'
           >
             <div className={styles.runhead}>
-              <span>{themeCopy?.runhead ?? 'page0127. 오늘의 문장'}</span>
+              <span>{runhead}</span>
               <span>{dateLabel} · 오늘의 독서운</span>
             </div>
             <div className={styles.body}>
               <div className={styles.chap}>
-                {themeCopy?.chap ?? '오늘의 한 줄'}
+                {newYearSentence
+                  ? THEME_COPY.newyear.chap
+                  : (themeCopy?.chap ?? '오늘의 한 줄')}
               </div>
               <p
                 id='sentence-quote'
@@ -533,6 +543,12 @@ export const SentenceBook = ({
               <p className={styles.src}>
                 — {formatSentenceSource(result.sentence)}
               </p>
+              {yearFirst && (
+                <p className={styles.yearFirst}>
+                  <SunRiseSvg className={styles.yearFirstSun} />
+                  올해 첫 문장이에요
+                </p>
+              )}
               {score && (
                 <div className={styles.fortune}>
                   <div className={styles.ring}>

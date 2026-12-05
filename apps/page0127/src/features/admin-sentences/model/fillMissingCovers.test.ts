@@ -13,6 +13,7 @@ const row = (overrides: Partial<SentenceValues>): SentenceValues => ({
   isbn: null,
   cover_image: null,
   rights_note: null,
+  theme: null,
   ...overrides,
 });
 

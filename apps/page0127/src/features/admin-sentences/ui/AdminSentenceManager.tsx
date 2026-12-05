@@ -221,6 +221,9 @@ const SentenceRow = ({ sentence, onEdit }: SentenceRowProps) => {
           >
             {sentence.is_active ? '활성' : '비활성'}
           </span>
+          {sentence.theme === 'newyear' && (
+            <span className='font-medium text-text-strong'> · 새해 묶음</span>
+          )}
           {` · 뽑힘 ${sentence.draw_count}회`}
           {!sentence.cover_image && ' · 표지 없음'}
           {sentence.rights_note && ` · 권리: ${sentence.rights_note}`}

@@ -16,6 +16,7 @@ const toDailySentence = ({ draw_date, sentence }: DrawRow): DailySentence => ({
   page: sentence.page,
   isbn: sentence.isbn,
   cover_image: sentence.cover_image,
+  theme: sentence.theme ?? null,
 });
 
 /**
@@ -33,7 +34,7 @@ export const getDailySentences = async (
   const { data, error } = await client
     .from('sentence_draws')
     .select(
-      'draw_date, sentence:daily_sentences!inner(id, text, book_title, author, translator, page, isbn, cover_image)'
+      'draw_date, sentence:daily_sentences!inner(id, text, book_title, author, translator, page, isbn, cover_image, theme)'
     )
     .eq('user_id', userId)
     .order('draw_date', { ascending: false })
