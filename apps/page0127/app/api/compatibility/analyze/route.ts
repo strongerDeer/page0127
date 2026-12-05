@@ -169,14 +169,18 @@ export async function POST(request: NextRequest) {
   if (force) {
     const { data: latest } = await supabase
       .from('compatibility_analyses')
-      .select('created_at, analyzed_books_count_1, analyzed_books_count_2')
+      .select(
+        'created_at, analyzed_books_count_1, analyzed_books_count_2, similarity_analysis'
+      )
       .eq('user_id_1', userId1)
       .eq('user_id_2', userId2)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
+    // 결 정보(16타입)가 없는 옛 분석은 책장이 그대로여도 한 번 다시 분석할 수 있다
     if (
       latest &&
+      latest.similarity_analysis?.match_kind &&
       !hasShelfChanged({
         analysis: latest,
         books1: books1 as Book[],
