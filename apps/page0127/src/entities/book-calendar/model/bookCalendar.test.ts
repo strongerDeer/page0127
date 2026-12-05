@@ -27,6 +27,7 @@ const row = (over: Partial<BookEventRow>): BookEventRow => ({
   ticket_url: null,
   price_note: null,
   is_published: true,
+  poster_url: null,
   ...over,
 });
 

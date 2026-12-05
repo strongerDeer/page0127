@@ -4,6 +4,8 @@ import { useState, useTransition } from 'react';
 
 import { toast } from 'sonner';
 
+import { resizeAvatarFile } from '@/shared/lib/resizeAvatar';
+
 import {
   BOOK_EVENT_KIND_LABEL,
   type BookEventKind,
@@ -15,6 +17,7 @@ import {
   deleteBookEvent,
   setBookEventPublished,
   updateBookEvent,
+  uploadBookEventPoster,
 } from '../api/bookEventActions';
 import {
   type BookEventFields,
@@ -150,6 +153,80 @@ export const BookEventManager = ({ events }: { events: BookEventRow[] }) => {
   );
 };
 
+/** 포스터 보다 긴 변 800px — 목록에선 작게(폭 80px 안팎) 보이지만 눌러 크게 볼 때를 위해 */
+const POSTER_MAX_EDGE = 800;
+
+/**
+ * 포스터 올리기 — 브라우저에서 800px WEBP 로 줄여 서버 액션으로 보내고, 돌아온 주소를 폼에 넣는다.
+ * 저장 버튼을 눌러야 줄에 반영된다(배너 그림과 같은 흐름).
+ */
+const PosterField = ({
+  url,
+  disabled,
+  onChange,
+}: {
+  url: string;
+  disabled: boolean;
+  onChange: (url: string) => void;
+}) => {
+  const [uploading, setUploading] = useState(false);
+  const onPick = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const resized = await resizeAvatarFile(file, {
+        maxEdge: POSTER_MAX_EDGE,
+        name: 'poster.webp',
+        skipBelowBytes: 0,
+      });
+      const body = new FormData();
+      body.set('file', resized);
+      onChange(await uploadBookEventPoster(body));
+      toast.success('포스터를 올렸어요. 저장을 눌러야 반영돼요');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : '포스터 업로드 실패');
+    } finally {
+      setUploading(false);
+    }
+  };
+  return (
+    <div className='text-xs'>
+      포스터 (선택)
+      <div className='mt-0.5 flex items-center gap-2'>
+        {url && (
+          // 어드민 미리 보기 — 최적화 불필요
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={url}
+            alt='포스터 미리 보기'
+            className='h-16 w-12 rounded border border-line object-cover'
+          />
+        )}
+        <input
+          type='file'
+          accept='image/png,image/webp,image/jpeg'
+          disabled={disabled || uploading}
+          onChange={(e) => {
+            void onPick(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+          className='text-xs'
+        />
+        {url && (
+          <button
+            type='button'
+            className={BUTTON_CLASS}
+            onClick={() => onChange('')}
+            disabled={disabled || uploading}
+          >
+            빼기
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 type FormProps = {
   initial: BookEventFields;
   isPending: boolean;
@@ -219,6 +296,11 @@ const BookEventForm = ({ initial, isPending, onSave, onDelete }: FormProps) => {
           />
         </label>
         {textField('link_url', '공식 링크 https:// (선택)', 'url')}
+        <PosterField
+          url={f.poster_url}
+          disabled={isPending}
+          onChange={(url) => set('poster_url', url)}
+        />
       </fieldset>
 
       <fieldset className='grid gap-2 sm:grid-cols-3'>

@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 import { cn } from '@/shared/lib/utils';
 
 import {
@@ -114,7 +116,14 @@ export const EntryRow = ({
   }
   const { occurrence } = entry;
   return (
-    <li className='grid grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-line py-3'>
+    <li
+      className={cn(
+        'grid gap-3 border-t border-line py-3',
+        row.poster_url
+          ? 'grid-cols-[56px_minmax(0,1fr)_auto]'
+          : 'grid-cols-[56px_minmax(0,1fr)]'
+      )}
+    >
       <DateCell
         start={occurrence.start}
         end={occurrence.end}
@@ -137,9 +146,38 @@ export const EntryRow = ({
         )}
         <TicketLine row={row} today={today} />
       </div>
+      {row.poster_url && <Poster row={row} posterUrl={row.poster_url} />}
     </li>
   );
 };
+
+/**
+ * 포스터 썸네일(오른쪽) — 누르면 공식 페이지, 없으면 포스터 원본을 새 창으로.
+ * 어드민이 800px WEBP 로 올린 우리 버킷 그림만 들어온다(next/image 가 칸 크기로 줄여 준다).
+ */
+const Poster = ({
+  row,
+  posterUrl,
+}: {
+  row: BookEventRow;
+  posterUrl: string;
+}) => (
+  <a
+    href={row.link_url ?? posterUrl}
+    target='_blank'
+    rel='noopener noreferrer'
+    aria-label={`${row.title} ${row.link_url ? '공식 페이지' : '포스터 크게 보기'}`}
+    className='relative block aspect-[3/4] w-16 shrink-0 overflow-hidden rounded border border-line bg-muted md:w-20'
+  >
+    <Image
+      src={posterUrl}
+      alt={`${row.title} 포스터`}
+      fill
+      sizes='80px'
+      className='object-cover'
+    />
+  </a>
+);
 
 /** 날짜 칸 — 하루면 "23 / 목", 기간이면 "16~20 / 수~일", 지난달에 시작했으면 "~30 / 6/10부터" */
 export const DateCell = ({

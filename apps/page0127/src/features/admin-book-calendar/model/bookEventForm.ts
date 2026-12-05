@@ -21,6 +21,8 @@ export type BookEventFields = {
   ticket_url: string;
   price_note: string;
   is_published: boolean;
+  /** 포스터 — 업로드 버튼이 채운다(직접 입력 칸 없음) */
+  poster_url: string;
 };
 
 export type BookEventInsert = Omit<BookEventRow, 'id'>;
@@ -42,6 +44,7 @@ export const EMPTY_BOOK_EVENT_FIELDS: BookEventFields = {
   price_note: '',
   // 새 줄은 꺼 둔 채 — 다 채우고 확인한 뒤 켠다
   is_published: false,
+  poster_url: '',
 };
 
 export const rowToFields = (r: BookEventRow): BookEventFields => ({
@@ -60,6 +63,7 @@ export const rowToFields = (r: BookEventRow): BookEventFields => ({
   ticket_url: r.ticket_url ?? '',
   price_note: r.price_note ?? '',
   is_published: r.is_published,
+  poster_url: r.poster_url ?? '',
 });
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -141,5 +145,6 @@ export const toBookEventRow = (f: BookEventFields): BookEventInsert => {
     repeats_yearly,
     ...ticket,
     is_published: Boolean(f.is_published),
+    poster_url: httpsUrl(f.poster_url, '포스터'),
   };
 };

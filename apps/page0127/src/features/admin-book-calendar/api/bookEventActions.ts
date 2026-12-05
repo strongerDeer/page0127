@@ -13,6 +13,26 @@ import { type BookEventFields, toBookEventRow } from '../model/bookEventForm';
  * 책 달력 어드민 저장 — service role 로 쓴다(테이블엔 쓰기 정책이 없다).
  * 저장하면 공개 목록 캐시(1시간)를 태그로 바로 지운다 → 오늘의 문장 한 줄·달력 페이지에 바로 보인다.
  */
+const POSTER_BUCKET = 'book-event-posters';
+/** 브라우저가 800px WEBP 로 줄여 보내므로 보통 수백 KB — 버킷 한도와 같다 */
+const MAX_POSTER_BYTES = 1024 * 1024;
+const POSTER_EXTENSION: Record<string, string> = {
+  'image/webp': 'webp',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+};
+
+/** 포스터는 우리 버킷에 올린 것만(외부 주소는 CSP 가 막고 깨지기도 한다 — 배너 그림과 같은 규칙) */
+function assertOwnPoster(url: string | null) {
+  if (!url) return;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (
+    !base ||
+    !url.startsWith(`${base}/storage/v1/object/public/${POSTER_BUCKET}/`)
+  )
+    throw new Error('포스터는 이 화면에서 올린 파일만 쓸 수 있어요');
+}
+
 function revalidate() {
   updateTag(BOOK_EVENTS_CACHE_TAG);
   revalidatePath('/admin/book-calendar');
@@ -21,6 +41,7 @@ function revalidate() {
 export async function createBookEvent(fields: BookEventFields): Promise<void> {
   await assertAdmin();
   const row = toBookEventRow(fields);
+  assertOwnPoster(row.poster_url);
   const { error } = await createAdminClient().from('book_events').insert(row);
   if (error) throw new Error(`저장 실패: ${error.message}`);
   revalidate();
@@ -32,6 +53,7 @@ export async function updateBookEvent(
 ): Promise<void> {
   await assertAdmin();
   const row = toBookEventRow(fields);
+  assertOwnPoster(row.poster_url);
   const { error } = await createAdminClient()
     .from('book_events')
     .update({ ...row, updated_at: new Date().toISOString() })
@@ -61,4 +83,33 @@ export async function deleteBookEvent(id: string): Promise<void> {
     .eq('id', id);
   if (error) throw new Error(`삭제 실패: ${error.message}`);
   revalidate();
+}
+
+/**
+ * 포스터를 올리고 공개 주소를 돌려준다 — 저장은 따로(폼의 저장 버튼).
+ * 버킷에 쓰기 정책이 없어 service role 로만 올린다 → "누가 올리나"가 assertAdmin 한 곳에서 정해진다.
+ */
+export async function uploadBookEventPoster(
+  formData: FormData
+): Promise<string> {
+  await assertAdmin();
+  const file = formData.get('file');
+  if (!(file instanceof File)) throw new Error('파일이 없어요');
+  const ext = POSTER_EXTENSION[file.type];
+  if (!ext) throw new Error('PNG·WEBP·JPG 그림만 올릴 수 있어요');
+  if (file.size > MAX_POSTER_BYTES)
+    throw new Error('그림이 너무 커요. 1MB 이하로 올려 주세요');
+
+  const supabase = createAdminClient();
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from(POSTER_BUCKET)
+    .upload(path, file, {
+      contentType: file.type,
+      // 파일 이름이 매번 새로라 내용이 바뀌지 않는다 — 오래 캐시해도 된다
+      cacheControl: '31536000',
+      upsert: false,
+    });
+  if (error) throw new Error(`포스터 업로드 실패: ${error.message}`);
+  return supabase.storage.from(POSTER_BUCKET).getPublicUrl(path).data.publicUrl;
 }

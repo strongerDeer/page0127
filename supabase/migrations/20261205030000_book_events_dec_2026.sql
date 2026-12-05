@@ -12,3 +12,31 @@ VALUES
    '서울 마포구 모두의 발전소', 'https://www.readersnews.com/news/articleView.html?idxno=200881',
    '2026-12-19', '2026-12-20', false)
 ON CONFLICT (id) DO NOTHING;
+
+-- 포스터(2026-12-05 HJ "관련 링크랑 포스터") — 어드민에서 올린 파일만(우리 버킷 공개 주소).
+-- 외부 이미지 주소는 CSP img-src 가 막고, 상대 사이트가 바꾸면 깨지므로 받지 않는다.
+ALTER TABLE public.book_events
+  ADD COLUMN IF NOT EXISTS poster_url text
+    CHECK (poster_url IS NULL OR poster_url ~ '^https://');
+
+COMMENT ON COLUMN public.book_events.poster_url IS 'book-event-posters 버킷 공개 URL (브라우저에서 800px WEBP 로 줄여 올림)';
+
+-- 포스터 버킷: 공개 읽기, 쓰기 정책 없음(서버 액션이 service role 로만 올림) — banner-art 와 같은 구조.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('book-event-posters', 'book-event-posters', true, 1048576, ARRAY['image/webp', 'image/png', 'image/jpeg'])
+ON CONFLICT (id) DO UPDATE
+  SET public = true,
+      file_size_limit = EXCLUDED.file_size_limit,
+      allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND policyname = 'Public read for book event posters'
+  ) THEN
+    CREATE POLICY "Public read for book event posters" ON storage.objects
+      FOR SELECT USING (bucket_id = 'book-event-posters');
+  END IF;
+END $$;
