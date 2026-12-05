@@ -243,3 +243,52 @@ describe('monthGrid · dayEntries — 캘린더형', () => {
     expect(dayEntries([bookFair], '2027-05-10')).toEqual([]);
   });
 });
+
+describe('weekBars — 이어지는 막대', () => {
+  const longShow = row({
+    id: 'show',
+    kind: 'exhibition',
+    title: '긴 전시',
+    starts_on: '2027-04-28',
+    ends_on: '2027-07-10',
+  });
+
+  it('달 내내 이어지는 전시는 주마다 한 토막, 양 끝은 이어짐 표시', async () => {
+    const { monthGrid, weekBars } = await import('./bookCalendar');
+    const weeks = monthGrid('2027-06');
+    const first = weekBars([longShow], weeks[0]);
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({
+      startCol: 2, // 6/1 화요일
+      endCol: 6,
+      continuesLeft: true,
+      continuesRight: true,
+      lane: 0,
+    });
+    const mid = weekBars([longShow], weeks[2]);
+    expect(mid[0]).toMatchObject({ startCol: 0, endCol: 6 });
+  });
+
+  it('주 안에서 시작·끝나는 행사는 그 칸만, 겹치면 아래 줄로', async () => {
+    const { monthGrid, weekBars } = await import('./bookCalendar');
+    const weeks = monthGrid('2027-06');
+    // 6/13(일)~6/19(토) 주 — 도서전 6/16~20 은 수~토, 다음 주로 이어짐
+    const bars = weekBars([longShow, bookFair], weeks[2]);
+    const fair = bars.find((b) => b.entry.row.id === bookFair.id);
+    expect(fair).toMatchObject({
+      startCol: 3,
+      endCol: 6,
+      continuesLeft: false,
+      continuesRight: true,
+      lane: 1,
+    });
+  });
+
+  it('겹치지 않으면 같은 줄을 다시 쓴다', async () => {
+    const { monthGrid, weekBars } = await import('./bookCalendar');
+    const a = row({ id: 'a', starts_on: '2027-06-01' });
+    const b = row({ id: 'b', starts_on: '2027-06-03' });
+    const bars = weekBars([a, b], monthGrid('2027-06')[0]);
+    expect(bars.map((x) => x.lane)).toEqual([0, 0]);
+  });
+});

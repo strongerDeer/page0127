@@ -10,17 +10,27 @@ import {
   type MonthEntry,
   monthGrid,
   shortDate,
+  weekBars,
 } from '@/entities/book-calendar';
 
 import { EntryRow, WEEKDAYS } from './BookEventRows';
 
-/** 칸 표시 색 — 행사·예매는 주황, 전시는 파랑, 기념일은 남색(목록의 꼬리표와 같은 계열) */
-const DOT_CLASS = {
-  ticket: 'bg-[#e08a1e]',
-  event: 'bg-[#e08a1e]',
-  exhibition: 'bg-[#2d78db]',
-  day: 'bg-[#5b6b85]',
+/**
+ * 막대 색 — 행사·예매는 주황, 전시는 파랑, 기념일은 남색(목록 꼬리표와 같은 계열).
+ * 폰은 글자 없이 가는 진한 선, PC 는 옅은 바탕에 글자.
+ */
+const BAR_CLASS = {
+  ticket:
+    'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#9a5a0c] dark:md:text-[#f0b56a]',
+  event:
+    'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#9a5a0c] dark:md:text-[#f0b56a]',
+  exhibition:
+    'bg-[#2d78db]/80 md:bg-[#2d78db]/15 md:text-[#1f5fae] dark:md:text-[#8fb8f0]',
+  day: 'bg-[#5b6b85]/80 md:bg-[#5b6b85]/15 md:text-text-strong',
 } as const;
+
+/** 칸에 쌓는 막대 줄 수 — 넘치면 칸 아래 "+N"(PC) */
+const MAX_LANES = 3;
 
 const markKind = (e: MonthEntry) =>
   e.type === 'period' ? e.row.kind : 'ticket';
@@ -65,81 +75,95 @@ export const BookCalendarGrid = ({
           </div>
         ))}
       </div>
-      <div className='grid grid-cols-7 border-l border-t border-line'>
-        {weeks.flat().map((day, i) => {
-          if (!day)
-            return (
-              <div
-                key={`blank-${i}`}
-                className='border-b border-r border-line'
-              />
-            );
-          const entries = dayEntries(events, day);
-          const isSelected = day === selected;
-          const isToday = day === today;
+      <div className='border-l border-t border-line'>
+        {weeks.map((week, w) => {
+          const bars = weekBars(events, week);
+          // 줄이 모자라 못 그린 막대 수 — 칸마다
+          const hidden = week.map(
+            (_, col) =>
+              bars.filter(
+                (b) =>
+                  b.lane >= MAX_LANES && b.startCol <= col && b.endCol >= col
+              ).length
+          );
           return (
-            <button
-              key={day}
-              type='button'
-              onClick={() => setSelected(isSelected ? null : day)}
-              aria-pressed={isSelected}
-              aria-label={`${shortDate(day)}${entries.length ? `, 일정 ${entries.length}개` : ''}`}
-              className={cn(
-                'flex min-h-[52px] flex-col items-stretch gap-0.5 border-b border-r border-line p-1 text-left md:min-h-[84px] lg:min-h-[108px]',
-                isSelected ? 'tint-blue' : 'hover:bg-muted'
-              )}
+            <div
+              key={week.find(Boolean) ?? w}
+              className='relative grid grid-cols-7'
             >
-              <span
-                className={cn(
-                  'inline-flex size-6 items-center justify-center self-start rounded-full text-xs',
-                  isToday
-                    ? 'bg-text-strong font-bold text-card'
-                    : 'text-text-strong',
-                  i % 7 === 0 && !isToday && 'text-[#d9534f]'
-                )}
-              >
-                {Number(day.slice(8, 10))}
-              </span>
-              {/* 폰: 색 점만 */}
-              {entries.length > 0 && (
-                <span
-                  className='flex flex-wrap gap-0.5 px-0.5 md:hidden'
-                  aria-hidden
-                >
-                  {entries.slice(0, 3).map((e) => (
-                    <span
-                      key={`${e.type}-${e.row.id}`}
-                      className={cn(
-                        'size-1.5 rounded-full',
-                        DOT_CLASS[markKind(e)]
-                      )}
+              {week.map((day, col) => {
+                if (!day)
+                  return (
+                    <div
+                      key={`blank-${w}-${col}`}
+                      className='border-b border-r border-line'
                     />
-                  ))}
-                </span>
-              )}
-              {/* PC: 짧은 이름 두 개 + 나머지 수 */}
-              <span className='hidden flex-col gap-0.5 md:flex' aria-hidden>
-                {entries.slice(0, 2).map((e) => (
-                  <span
-                    key={`${e.type}-${e.row.id}`}
-                    className='flex min-w-0 items-center gap-1 text-[11px] leading-4 text-text-strong'
+                  );
+                const count = dayEntries(events, day).length;
+                const isSelected = day === selected;
+                const isToday = day === today;
+                return (
+                  <button
+                    key={day}
+                    type='button'
+                    onClick={() => setSelected(isSelected ? null : day)}
+                    aria-pressed={isSelected}
+                    aria-label={`${shortDate(day)}${count ? `, 일정 ${count}개` : ''}`}
+                    className={cn(
+                      'flex min-h-[60px] flex-col items-start justify-between border-b border-r border-line p-1 text-left md:min-h-[112px]',
+                      isSelected ? 'tint-blue' : 'hover:bg-muted'
+                    )}
                   >
                     <span
                       className={cn(
-                        'size-1.5 shrink-0 rounded-full',
-                        DOT_CLASS[markKind(e)]
+                        'inline-flex size-6 items-center justify-center rounded-full text-xs',
+                        isToday
+                          ? 'bg-text-strong font-bold text-card'
+                          : 'text-text-strong',
+                        col === 0 && !isToday && 'text-[#d9534f]'
                       )}
-                    />
-                    <span className='truncate'>{markLabel(e)}</span>
-                  </span>
-                ))}
-                {entries.length > 2 && (
-                  <span className='text-[11px] text-text-subtle'>
-                    +{entries.length - 2}
-                  </span>
-                )}
-              </span>
-            </button>
+                    >
+                      {Number(day.slice(8, 10))}
+                    </span>
+                    {hidden[col] > 0 && (
+                      <span className='hidden px-1 text-[11px] text-text-subtle md:block'>
+                        +{hidden[col]}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              {/*
+                이어지는 막대 — 칸 위에 겹쳐 그리고(pointer-events-none) 누르는 건 아래 칸 버튼이 받는다.
+                grid-column 으로 시작~끝 칸을 한 막대로 잇는다. 글자는 토막 첫 칸에만(주가 바뀌면 다시).
+              */}
+              <div
+                aria-hidden
+                className='pointer-events-none absolute inset-x-0 top-8 grid auto-rows-[5px] grid-cols-7 gap-y-[3px] md:auto-rows-[20px] md:gap-y-0.5'
+              >
+                {bars
+                  .filter((b) => b.lane < MAX_LANES)
+                  .map((b) => (
+                    <span
+                      key={`${b.entry.type}-${b.entry.row.id}`}
+                      style={{
+                        gridColumn: `${b.startCol + 1} / ${b.endCol + 2}`,
+                        gridRow: b.lane + 1,
+                      }}
+                      className={cn(
+                        'min-w-0 overflow-hidden',
+                        BAR_CLASS[markKind(b.entry)],
+                        !b.continuesLeft && 'ml-1 rounded-l',
+                        !b.continuesRight && 'mr-1 rounded-r'
+                      )}
+                    >
+                      <span className='hidden truncate px-1.5 text-[11px] font-medium leading-5 md:block'>
+                        {markLabel(b.entry)}
+                      </span>
+                    </span>
+                  ))}
+              </div>
+            </div>
           );
         })}
       </div>

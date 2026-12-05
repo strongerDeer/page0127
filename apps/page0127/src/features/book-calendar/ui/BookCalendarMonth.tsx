@@ -17,7 +17,7 @@ import { EntryRow, ExternalLink } from './BookEventRows';
 
 // 달 이동 칸 — '1월'·'12월'처럼 글자 수가 달라도 너비가 같게 최소 너비+가운데 정렬
 const NAV_ITEM =
-  'inline-flex min-w-[4.25rem] justify-center rounded-full px-3 py-2 text-text-subtle hover:bg-muted';
+  'inline-flex min-w-[3.5rem] justify-center whitespace-nowrap rounded-full px-2 py-2 text-text-subtle hover:bg-muted md:min-w-[4.25rem] md:px-3';
 
 /** 칩 — 주소 ?k= 로 고른다(자바스크립트 없이 링크만) */
 export type BookCalendarFilter = 'all' | BookEventKind;
@@ -93,7 +93,7 @@ export const BookCalendarMonth = ({
   return (
     <div className='page-width mx-auto py-6'>
       <div className='flex items-baseline justify-between gap-3'>
-        <h1 className='text-2xl font-bold text-text-strong'>
+        <h1 className='whitespace-nowrap text-2xl font-bold text-text-strong'>
           {y}년 {m}월
         </h1>
         {/* 세 칸을 늘 그려 둔다 — 이번 달엔 '이번 달'을 글자로만 두어 버튼 위치·크기가 달마다 안 흔들리게(2026-12-05 HJ) */}

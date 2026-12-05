@@ -286,3 +286,73 @@ export const dayEntries = (
     .sort(
       (a, b) => (a.type === 'period' ? 1 : 0) - (b.type === 'period' ? 1 : 0)
     );
+
+/** 캘린더 한 주 안의 막대 한 토막 — 여러 날 이어지는 일정은 한 줄로 잇는다(12/5 HJ "연결선") */
+export type WeekBar = {
+  entry: MonthEntry;
+  /** 0(일)~6(토) — 이 주에서 막대가 시작·끝나는 칸 */
+  startCol: number;
+  endCol: number;
+  /** 지난주(또는 지난달)부터 이어져 왔는지 / 다음 주로 이어지는지 — 끝을 둥글게 할지 정한다 */
+  continuesLeft: boolean;
+  continuesRight: boolean;
+  /** 겹치지 않게 쌓은 줄 번호(0부터) */
+  lane: number;
+};
+
+/**
+ * 한 주(monthGrid 의 한 줄) 막대 배치.
+ *
+ * 글자는 막대 시작 칸에만 쓴다 — 주가 바뀌면 새 토막이 되어 그 주 첫 칸에 다시 이름이 나온다.
+ * (끝 칸에만 쓰면 줄이 다음 주로 넘어갈 때 무슨 선인지 알 수 없다.)
+ * 줄 배치는 단순 탐욕법: 먼저 시작하고 긴 것부터, 비어 있는 가장 위 줄에.
+ */
+export const weekBars = (
+  rows: readonly BookEventRow[],
+  week: readonly (string | null)[]
+): WeekBar[] => {
+  const days = week.filter((d): d is string => !!d);
+  if (days.length === 0) return [];
+  const weekStart = days[0];
+  const weekEnd = days[days.length - 1];
+
+  const segments = monthEntries(rows, weekStart.slice(0, 7)).flatMap(
+    (e): Omit<WeekBar, 'lane'>[] => {
+      const start = e.type === 'period' ? e.occurrence.start : e.date;
+      const end = e.type === 'period' ? e.occurrence.end : e.date;
+      const segStart = start < weekStart ? weekStart : start;
+      const segEnd = end > weekEnd ? weekEnd : end;
+      if (segStart > segEnd) return [];
+      return [
+        {
+          entry: e,
+          startCol: week.indexOf(segStart),
+          endCol: week.indexOf(segEnd),
+          continuesLeft: start < segStart,
+          continuesRight: end > segEnd,
+        },
+      ];
+    }
+  );
+
+  // 원래 시작일 → 끝일 늦은 것 순: 같은 전시가 주마다 같은 줄에 머물게(주 안 길이로 정렬하면 줄이 바뀐다)
+  const span = (e: MonthEntry) =>
+    e.type === 'period'
+      ? [e.occurrence.start, e.occurrence.end]
+      : [e.date, e.date];
+  segments.sort((a, b) => {
+    const [as, ae] = span(a.entry);
+    const [bs, be] = span(b.entry);
+    return (
+      a.startCol - b.startCol || as.localeCompare(bs) || be.localeCompare(ae)
+    );
+  });
+
+  const laneEnds: number[] = []; // 줄마다 마지막으로 찬 칸
+  return segments.map((s) => {
+    let lane = laneEnds.findIndex((end) => end < s.startCol);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = s.endCol;
+    return { ...s, lane };
+  });
+};
