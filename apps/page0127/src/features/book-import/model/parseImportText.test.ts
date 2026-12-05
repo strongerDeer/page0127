@@ -23,7 +23,7 @@ describe('parseImportText', () => {
         author: '한스 로슬링',
         isbn: null,
         status: null,
-        isPublic: false,
+        isPublic: true,
         startDate: null,
         completedDate: '2024-03-05',
         completedYear: null,
@@ -39,7 +39,7 @@ describe('parseImportText', () => {
     ['is_public', 'TRUE', 'FALSE'],
     ['visibility', 'Public', 'Private'],
   ])(
-    '공개 열 %s 에서 명시된 값만 공개로 읽는다',
+    '공개 열 %s 에서 비공개라고 적힌 값만 비공개로 읽는다',
     (header, publicValue, privateValue) => {
       const text = [
         `제목,${header}`,
@@ -52,8 +52,8 @@ describe('parseImportText', () => {
       expect(parseImportText(text).rows.map((row) => row.isPublic)).toEqual([
         true,
         false,
-        false,
-        false,
+        true,
+        true,
       ]);
     }
   );

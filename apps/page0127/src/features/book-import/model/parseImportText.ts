@@ -51,7 +51,14 @@ const HEADER_ALIASES: Record<Column, string[]> = {
   rating: ['별점', '평점', '점수', 'rating', 'myrating', 'stars'],
   review: ['한줄평', '한줄리뷰', '리뷰', '감상', 'review', 'myreview'],
   status: ['상태', '독서상태', 'status', 'shelf', 'exclusiveshelf'],
-  visibility: ['공개', '공개여부', '공개범위', 'visibility', 'ispublic', 'public'],
+  visibility: [
+    '공개',
+    '공개여부',
+    '공개범위',
+    'visibility',
+    'ispublic',
+    'public',
+  ],
 };
 
 const normalizeHeader = (cell: string) =>
@@ -449,7 +456,10 @@ const toRow = (
     author: author || null,
     isbn,
     status: log ? log.status : parseStatus(at('status')),
-    isPublic: ['공개', 'public', 'true'].includes(at('visibility').toLowerCase()),
+    // 비공개라고 적힌 책만 비공개 — 한 권 등록과 같은 기본값(공개)을 따른다 (HJ 2026-12-05 A안)
+    isPublic: !['비공개', 'private', 'false'].includes(
+      at('visibility').toLowerCase()
+    ),
     startDate: log ? log.startDate : parseReadDate(at('startDate')).date,
     completedDate: date,
     completedYear: year,

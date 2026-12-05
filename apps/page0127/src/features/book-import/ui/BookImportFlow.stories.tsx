@@ -106,7 +106,7 @@ export const Review: Story = {
     await expect(
       canvas.getByText('어떤 책인지 골라 주세요')
     ).toBeInTheDocument();
-    await expect(canvas.getByText('이미 서재에 있어요')).toBeInTheDocument();
+    await expect(canvas.getByText('이미 서재에 있음')).toBeInTheDocument();
     await expect(
       canvas.getByRole('button', { name: '1권 서재에 담기' })
     ).toBeEnabled();
@@ -146,14 +146,19 @@ export const VisibilityReview: Story = {
     const second = canvas.getByRole('combobox', {
       name: '불편한 편의점 공개 범위',
     });
+    // 공개 범위가 비어 있으면 공개가 기본이다 (HJ 2026-12-05 A안)
     await expect(first).toHaveTextContent(/^공개$/);
-    await expect(second).toHaveTextContent(/^비공개$/);
+    await expect(second).toHaveTextContent(/^공개$/);
+    await expect(canvas.getByText('공개 2권 · 비공개 0권')).toBeInTheDocument();
     await expect(
       canvas.queryByRole('combobox', { name: '데미안 공개 범위' })
     ).not.toBeInTheDocument();
 
-    await userEvent.click(first);
-    await userEvent.click(await popup.findByRole('option', { name: '비공개' }));
+    // 한꺼번에 비공개로 바꾼 뒤 한 권만 다시 공개로
+    await userEvent.click(canvas.getByRole('button', { name: '모두 비공개' }));
+    await expect(
+      await canvas.findByText('공개 0권 · 비공개 2권')
+    ).toBeInTheDocument();
     await userEvent.click(
       await canvas.findByRole('combobox', { name: '불편한 편의점 공개 범위' })
     );
@@ -211,7 +216,7 @@ export const StoppedBookReview: Story = {
 
     await userEvent.click(action);
     await userEvent.click(
-      await popup.findByRole('option', { name: '이번에 건너뛰기' })
+      await popup.findByRole('option', { name: '담지 않기' })
     );
     await expect(
       await canvas.findByRole('button', { name: '1권 서재에 담기' })

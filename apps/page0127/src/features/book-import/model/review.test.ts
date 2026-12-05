@@ -82,21 +82,31 @@ describe('toImportPayload', () => {
         row(1, { status: 'stopped', startDate: '2026-11-12' }),
         row(2, { status: 'stopped' }),
         row(3, { status: 'stopped' }),
+        row(4, { status: 'stopped', startDate: '2026-10-01' }),
       ],
       [
         { candidates: [book('A')], picked: 0 },
         { candidates: [book('B')], picked: 0 },
         { candidates: [book('C')], picked: 0 },
+        { candidates: [book('D')], picked: 0 },
       ]
     );
     items[0].stoppedAction = 'reading';
     items[1].stoppedAction = 'skip';
+    items[3].stoppedAction = 'want_to_read';
 
     const states = reviewStates(items, noExisting);
-    expect(states).toEqual(['ready', 'skippedStopped', 'resolveStopped']);
-    expect(selectedItems(items, states)).toEqual([items[0]]);
+    expect(states).toEqual([
+      'ready',
+      'skippedStopped',
+      'resolveStopped',
+      'ready',
+    ]);
+    expect(selectedItems(items, states)).toEqual([items[0], items[3]]);
     expect(toImportPayload(items, 'completed', () => false)).toMatchObject([
       { isbn: 'A', status: 'reading', start_date: '2026-11-12' },
+      // 읽고 싶은 책으로 담으면 시작일은 남기지 않는다
+      { isbn: 'D', status: 'want_to_read', start_date: null },
     ]);
   });
 
