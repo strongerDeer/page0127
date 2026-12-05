@@ -127,7 +127,7 @@ export const BookImportResults = ({
           <Link href='/books'>서재로 가기</Link>
         </Button>
         <Button variant='outline' onClick={onEdit}>
-          목록 고치기
+          목록 수정
         </Button>
       </div>
     </section>
