@@ -5,6 +5,7 @@ import { useId, useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { resizeAvatarFile } from '@/shared/lib/resizeAvatar';
+import { FilterChip } from '@/shared/ui/FilterChip';
 
 import {
   BOOK_EVENT_KIND_LABEL,
@@ -75,30 +76,6 @@ const PUBLISH_LABEL: Record<PublishFilter, string> = {
   hidden: '비공개',
 };
 
-/** 칩 하나 — 고른 것만 남색 바탕 */
-const Chip = ({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) => (
-  <button
-    type='button'
-    onClick={onClick}
-    aria-pressed={active}
-    className={
-      active
-        ? 'rounded-full border border-text-strong bg-text-strong px-3 py-1 text-xs text-white'
-        : 'rounded-full border border-line bg-white px-3 py-1 text-xs text-text-strong hover:bg-accent'
-    }
-  >
-    {children}
-  </button>
-);
-
 /**
  * 책 달력 어드민 — 목록 + 줄을 누르면 그 아래 편집 칸(메인 배너와 같은 모양).
  * 새 항목은 공개를 끈 채 만든다. 다 채우고 "공개"를 켜면 오늘의 문장 한 줄·달력 페이지에 나온다.
@@ -155,19 +132,23 @@ export const BookEventManager = ({ events }: { events: BookEventRow[] }) => {
           <div className='flex flex-wrap items-center gap-1.5'>
             <span className='mr-1 text-xs text-text-subtle'>종류</span>
             {(['all', ...KINDS] as const).map((k) => (
-              <Chip key={k} active={kind === k} onClick={() => setKind(k)}>
+              <FilterChip
+                key={k}
+                active={kind === k}
+                onClick={() => setKind(k)}
+              >
                 {k === 'all' ? '전체' : BOOK_EVENT_KIND_LABEL[k]}
-              </Chip>
+              </FilterChip>
             ))}
             <span className='ml-3 mr-1 text-xs text-text-subtle'>상태</span>
             {(Object.keys(PUBLISH_LABEL) as PublishFilter[]).map((p) => (
-              <Chip
+              <FilterChip
                 key={p}
                 active={publish === p}
                 onClick={() => setPublish(p)}
               >
                 {PUBLISH_LABEL[p]}
-              </Chip>
+              </FilterChip>
             ))}
           </div>
           <input
