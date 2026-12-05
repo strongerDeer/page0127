@@ -59,7 +59,8 @@ const HEADER_ALIASES: Record<Column, string[]> = {
   ],
   rating: ['별점', '평점', '점수', 'rating', 'myrating', 'stars'],
   review: ['한줄평', '한줄리뷰', '리뷰', '감상', 'review', 'myreview'],
-  memo: ['메모', '나만의메모', 'personalmemo'],
+  // 북적북적 '기대평'(읽기 전에 남긴 말)도 나만 보는 메모로 옮긴다 (HJ 2026-12-05)
+  memo: ['메모', '나만의메모', 'personalmemo', '기대평'],
   tags: ['태그', 'tags'],
   status: ['상태', '독서상태', 'status', 'shelf', 'exclusiveshelf'],
   visibility: [
