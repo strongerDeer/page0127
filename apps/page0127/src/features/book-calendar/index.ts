@@ -2,6 +2,7 @@ export {
   BOOK_CALENDAR_FILTERS,
   type BookCalendarFilter,
   BookCalendarMonth,
+  type BookCalendarView,
 } from './ui/BookCalendarMonth';
 export {
   BookCalendarTodayLine,

@@ -35,7 +35,11 @@ export const metadata: Metadata = {
 };
 
 type PageProps = {
-  searchParams: Promise<{ m?: string | string[]; k?: string | string[] }>;
+  searchParams: Promise<{
+    m?: string | string[];
+    k?: string | string[];
+    v?: string | string[];
+  }>;
 };
 
 const first = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v);
@@ -64,6 +68,7 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
           today={today}
           month={parseMonth(first(params.m), today)}
           filter={parseFilter(first(params.k))}
+          view={first(params.v) === 'calendar' ? 'calendar' : 'list'}
         />
       </main>
     </StandaloneShell>

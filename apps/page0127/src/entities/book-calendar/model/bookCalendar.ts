@@ -252,3 +252,37 @@ export const ongoingExhibitions = (
       return o ? [{ row, occurrence: o }] : [];
     })
     .sort((a, b) => a.occurrence.end.localeCompare(b.occurrence.end));
+
+// ───────────── B-2. 캘린더형 보기 ─────────────
+
+/** 'YYYY-MM' 달력 칸 — 일요일부터 한 주씩, 앞뒤 빈칸은 null */
+export const monthGrid = (yearMonth: string): (string | null)[][] => {
+  const first = `${yearMonth}-01`;
+  const last = lastDayOfMonth(yearMonth);
+  const lead = new Date(`${first}T00:00:00Z`).getUTCDay();
+  const cells: (string | null)[] = Array.from({ length: lead }, () => null);
+  for (let d = first; d <= last; d = addDays(d, 1)) cells.push(d);
+  while (cells.length % 7) cells.push(null);
+  const weeks: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+};
+
+/**
+ * 하루 칸에 걸린 항목 — 그날 열려 있는 기간(행사·전시·기념일) + 그날의 예매 날짜.
+ * 목록 보기(monthEntries)는 기간을 시작일에 한 번만 놓지만, 달력은 기간의 모든 날에 표시한다.
+ */
+export const dayEntries = (
+  rows: readonly BookEventRow[],
+  day: string
+): MonthEntry[] =>
+  monthEntries(rows, day.slice(0, 7))
+    .filter((e) =>
+      e.type === 'period'
+        ? e.occurrence.start <= day && e.occurrence.end >= day
+        : e.date === day
+    )
+    .map((e) => (e.type === 'period' ? { ...e, date: day } : e))
+    .sort(
+      (a, b) => (a.type === 'period' ? 1 : 0) - (b.type === 'period' ? 1 : 0)
+    );

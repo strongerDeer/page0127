@@ -214,3 +214,32 @@ describe('shiftMonth', () => {
     expect(shiftMonth('2027-01', -1)).toBe('2026-12');
   });
 });
+
+describe('monthGrid · dayEntries — 캘린더형', () => {
+  it('일요일부터 7칸씩, 앞뒤는 빈칸', async () => {
+    const { monthGrid } = await import('./bookCalendar');
+    const weeks = monthGrid('2027-06'); // 2027-06-01 은 화요일
+    expect(weeks[0]).toEqual([
+      null,
+      null,
+      '2027-06-01',
+      '2027-06-02',
+      '2027-06-03',
+      '2027-06-04',
+      '2027-06-05',
+    ]);
+    expect(weeks.every((w) => w.length === 7)).toBe(true);
+    expect(weeks.flat().filter(Boolean)).toHaveLength(30);
+  });
+
+  it('기간은 모든 날 칸에, 예매 날짜는 그날 칸에', async () => {
+    const { dayEntries } = await import('./bookCalendar');
+    expect(dayEntries([bookFair], '2027-06-18').map((e) => e.type)).toEqual([
+      'period',
+    ]);
+    expect(dayEntries([bookFair], '2027-05-20').map((e) => e.type)).toEqual([
+      'early_bird_end',
+    ]);
+    expect(dayEntries([bookFair], '2027-05-10')).toEqual([]);
+  });
+});
