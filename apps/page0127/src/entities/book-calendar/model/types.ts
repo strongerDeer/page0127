@@ -19,7 +19,7 @@ export type BookEventRow = {
   ticket_url: string | null;
   price_note: string | null;
   is_published: boolean;
-  /** 포스터 — 어드민에서 올린 book-event-posters 버킷 공개 주소(20261205030000) */
+  /** 포스터 — 어드민에서 올린 book-event-posters 버킷 공개 주소(20261205050000) */
   poster_url: string | null;
 };
 
