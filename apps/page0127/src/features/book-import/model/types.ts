@@ -20,6 +20,8 @@ export type ImportRow = {
   completedYear: number | null;
   rating: Exclude<BookRating, 0> | null;
   review: string | null;
+  personalMemo: string | null;
+  tags: string[] | null;
 };
 
 export type ImportParseResult = {
@@ -60,6 +62,8 @@ export type ImportBookPayload = {
   completed_year: number | null;
   rating: Exclude<BookRating, 0> | null;
   one_line_review: string | null;
+  personal_memo: string | null;
+  tags: string[] | null;
   /** 브라우저에서 책등 이미지가 진짜인지 확인했으면 true (`resolveSpineImageUrl`) */
   spine_ok: boolean;
 };

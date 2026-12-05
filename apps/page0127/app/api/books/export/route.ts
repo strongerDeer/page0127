@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { toKstDateKey } from '@/shared/lib/date';
 
+import { readBookMemo } from '@/entities/book/api/bookMemo';
+
 import { buildBooksCsv } from '@/features/book-export/model/buildBooksCsv';
 import { buildRecordsMarkdown } from '@/features/book-export/model/buildRecordsMarkdown';
 import {
@@ -9,9 +11,10 @@ import {
   parseExportFormat,
 } from '@/features/book-export/model/exportFile';
 
-import { getCurrentUser, getSupabaseClient } from '@/app/api/_helpers/auth';
-import { errorResponse } from '@/app/api/_helpers/response';
+import { getCurrentUser, getSupabaseClient } from '../../_helpers/auth';
+import { errorResponse } from '../../_helpers/response';
 
+import type { BookMemoEmbed } from '@/entities/book/api/bookMemo';
 import type {
   ExportBook,
   ExportQuote,
@@ -23,7 +26,10 @@ export const dynamic = 'force-dynamic';
 const PAGE_SIZE = 1000;
 
 const BOOK_COLUMNS =
-  'isbn, title, author, publisher, status, read_count, start_date, completed_date, completed_year, rating, is_life_book, one_line_review, personal_memo, tags, is_public, created_at';
+  'isbn, title, author, publisher, status, read_count, start_date, completed_date, completed_year, rating, is_life_book, one_line_review, book_memos(memo), tags, is_public, created_at';
+type ExportBookRow = Omit<ExportBook, 'personal_memo'> & {
+  book_memos: BookMemoEmbed;
+};
 
 type PageResult = PromiseLike<{
   data: unknown[] | null;
@@ -71,7 +77,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await getSupabaseClient();
 
-  const books = await fetchAllPages<ExportBook>((from, to) =>
+  const bookRows = await fetchAllPages<ExportBookRow>((from, to) =>
     supabase
       .from('books')
       .select(BOOK_COLUMNS)
@@ -96,8 +102,12 @@ export async function GET(request: NextRequest) {
         )
       : [];
 
-  if (!books || !quotes) return errorResponse('기록을 불러오지 못했어요.');
+  if (!bookRows || !quotes) return errorResponse('기록을 불러오지 못했어요.');
 
+  const books = bookRows.map(({ book_memos, ...book }) => ({
+    ...book,
+    personal_memo: readBookMemo(book_memos),
+  }));
   const exportedOn = toKstDateKey(new Date());
   const body =
     format === 'csv'

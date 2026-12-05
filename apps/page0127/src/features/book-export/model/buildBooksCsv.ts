@@ -1,5 +1,10 @@
 import { toKstDateKey } from '@/shared/lib/date';
 
+import {
+  BOOK_RECORDS_CSV_HEADER,
+  protectBookCsvText,
+} from '@/entities/book/model/bookRecordsCsv';
+
 import { STATUS_LABEL } from './types';
 
 import type { ExportBook } from './types';
@@ -18,24 +23,6 @@ import type { ExportBook } from './types';
 
 const BOM = '﻿';
 const CRLF = '\r\n';
-
-const HEADER = [
-  '제목',
-  '저자',
-  'ISBN',
-  '상태',
-  '읽은 날짜',
-  '별점',
-  '한줄평',
-  '출판사',
-  '시작한 날',
-  '회독',
-  '인생책',
-  '메모',
-  '태그',
-  '공개',
-  '등록일',
-] as const;
 
 /**
  * 칸 하나를 CSV 규칙에 맞게 감싼다.
@@ -78,8 +65,8 @@ const toLine = (book: ExportBook): string => {
     book.start_date ?? '',
     String(book.read_count),
     book.is_life_book ? '인생책' : '',
-    book.personal_memo ?? '',
-    (book.tags ?? []).join(', '),
+    protectBookCsvText(book.personal_memo ?? ''),
+    protectBookCsvText((book.tags ?? []).join(', ')),
     book.is_public ? '공개' : '비공개',
     toKstDateKey(new Date(book.created_at)),
   ].map(escapeCsvCell);
@@ -87,6 +74,9 @@ const toLine = (book: ExportBook): string => {
 };
 
 export const buildBooksCsv = (books: ExportBook[]): string => {
-  const lines = [HEADER.map(escapeCsvCell).join(','), ...books.map(toLine)];
+  const lines = [
+    BOOK_RECORDS_CSV_HEADER.map(escapeCsvCell).join(','),
+    ...books.map(toLine),
+  ];
   return BOM + lines.join(CRLF) + CRLF;
 };
