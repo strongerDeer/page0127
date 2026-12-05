@@ -15,6 +15,8 @@ export type PushPayload = {
   body: string;
   /** 알림을 누르면 열 경로. 없으면 알림 페이지로 */
   url: string;
+  /** 알림 종류(NotificationType) — 눌러서 열렸을 때 notification_open 의 kind 로 쓴다. 옛 푸시엔 없다 */
+  kind?: string;
   /** 받는 사람의 읽지 않은 알림 수 — 앱 아이콘 뱃지. 못 셌으면 없다 */
   badge?: number;
 };
@@ -47,6 +49,7 @@ export const buildPushPayload = (
           title: PUSH_TITLE,
           body: `${actor ? toDisplayName(actor) : '누군가'}님의 책 메시지가 도착했어요 💌`,
           url: `/notifications?envelope=${encodeURIComponent(notification.id)}`,
+          kind: notification.type,
         }
       : null;
   const url =
@@ -61,12 +64,22 @@ export const buildPushPayload = (
 
   if (SELF_NOTICE_TYPES.includes(notification.type)) {
     if (!notification.message) return null;
-    return { title: PUSH_TITLE, body: notification.message, url };
+    return {
+      title: PUSH_TITLE,
+      body: notification.message,
+      url,
+      kind: notification.type,
+    };
   }
 
   const suffix = toActorSentence(notification.type, target);
   if (!suffix) return null;
 
   const name = actor ? toDisplayName(actor) : '누군가';
-  return { title: PUSH_TITLE, body: `${name}${suffix}`, url };
+  return {
+    title: PUSH_TITLE,
+    body: `${name}${suffix}`,
+    url,
+    kind: notification.type,
+  };
 };

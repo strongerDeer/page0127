@@ -63,6 +63,55 @@ export const EVENT_GROUPS: {
     ],
   },
   {
+    key: 'book-calendar',
+    label: '책 달력',
+    events: [
+      { name: 'book_calendar_view', label: '책 달력 열림' },
+      {
+        name: 'cta_click',
+        label: '예매하기·공식 페이지',
+        locations: ['book_event_ticket', 'book_event_link'],
+      },
+      {
+        name: 'cta_click',
+        label: '포스터 클릭',
+        locations: ['book_event_poster'],
+      },
+      {
+        name: 'cta_click',
+        label: '카카오톡 제보',
+        locations: ['book_event_report'],
+      },
+      {
+        name: 'cta_click',
+        label: '/sentence 위 한 줄',
+        locations: ['book_event_today_line'],
+      },
+    ],
+  },
+  {
+    key: 'official-library',
+    label: '공식 서재',
+    events: [
+      {
+        name: 'cta_click',
+        label: '비로그인 메뉴 서재',
+        locations: ['gnb_official_library'],
+      },
+      {
+        name: 'cta_click',
+        label: '책 이야기 → 공식 서재',
+        locations: ['story_official_library'],
+      },
+      { name: 'official_taste_view', label: '취향 분석 전문 열림' },
+      {
+        name: 'cta_click',
+        label: "취향 분석 '나도 분석받기'",
+        locations: ['official_taste_cta'],
+      },
+    ],
+  },
+  {
     key: 'taste-test',
     label: '독서 성향 테스트',
     events: [
@@ -199,6 +248,8 @@ export const EVENT_GROUPS: {
       { name: 'badge_earn', label: '배지 받음' },
       { name: 'push_enable', label: '알림 켜기' },
       { name: 'push_disable', label: '알림 끄기' },
+      { name: 'notification_click', label: '앱 안 알림 클릭' },
+      { name: 'notification_open', label: '폰 알림 눌러 열림' },
     ],
   },
   {

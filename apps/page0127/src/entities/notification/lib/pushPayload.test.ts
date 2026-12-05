@@ -28,6 +28,7 @@ describe('buildPushPayload', () => {
       title: 'page0127.',
       body: '책벌레님이 좋아요를 눌렀어요',
       url: '/books/b1',
+      kind: 'like',
     });
   });
 
@@ -46,6 +47,7 @@ describe('buildPushPayload', () => {
       title: 'page0127.',
       body: '누군가님이 나를 팔로우했어요',
       url: '/notifications',
+      kind: 'follow',
     });
   });
 
@@ -63,6 +65,7 @@ describe('buildPushPayload', () => {
       title: 'page0127.',
       body: '이번 주에 2권을 다 읽었어요.',
       url: '/',
+      kind: 'weekly_recap',
     });
   });
 
@@ -89,5 +92,6 @@ it('책 메시지 푸시는 본문과 제목을 숨기고 해당 메시지를 �
     title: 'page0127.',
     body: '지수님의 책 메시지가 도착했어요 💌',
     url: '/notifications?envelope=envelope-id',
+    kind: 'reading_nudge',
   });
 });

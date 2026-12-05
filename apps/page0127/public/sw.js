@@ -70,7 +70,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  /** @type {{ title?: string; body?: string; url?: string; badge?: number }} */
+  /** @type {{ title?: string; body?: string; url?: string; kind?: string; badge?: number }} */
   let payload = {};
   try {
     payload = event.data ? event.data.json() : {};
@@ -86,7 +86,10 @@ self.addEventListener('push', (event) => {
         icon: ICON_URL,
         badge: ICON_URL,
         lang: 'ko-KR',
-        data: { url: payload.url || '/notifications' },
+        data: {
+          url: payload.url || '/notifications',
+          kind: payload.kind || '',
+        },
       }),
       updateAppBadge(payload.badge),
       notifyOpenTabs(),
@@ -130,6 +133,12 @@ self.addEventListener('notificationclick', (event) => {
     (event.notification.data && event.notification.data.url) ||
       '/notifications',
     self.location.origin
+  );
+  // 서비스워커는 gtag 를 못 쓴다 → 열린 화면이 "푸시를 눌러 열렸다"를 GA 로 보내도록 표시를 단다.
+  // (받는 쪽: shared/lib/analytics/PushOpenTracker.tsx — 보낸 뒤 주소에서 지운다)
+  target.searchParams.set(
+    'np',
+    (event.notification.data && event.notification.data.kind) || 'push'
   );
 
   event.waitUntil(

@@ -16,6 +16,8 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@repo/ui';
 import { ScrollArea } from '@repo/ui';
 
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+
 import {
   notificationHref,
   type NotificationWithActor,
@@ -124,6 +126,10 @@ export const NotificationList = ({
   const handleNotificationClick = async (
     notification: NotificationWithActor
   ) => {
+    trackEvent('notification_click', {
+      kind: notification.type,
+      location: 'dropdown',
+    });
     if (notification.type === 'reading_nudge') {
       onOpenEnvelope(notification);
       onClose?.();

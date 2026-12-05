@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { CtaAnchor } from '@/shared/lib/analytics/CtaAnchor';
+import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 
 import {
   BOOK_EVENT_KIND_LABEL,
@@ -86,18 +87,23 @@ export const BookCalendarTodayLine = ({
       className='border-b border-[#dbe3ee] bg-white/80 dark:border-white/10 dark:bg-white/5'
     >
       {target && !isExternal ? (
-        <Link href={target} className={`${className} hover:underline`}>
-          {body}
-        </Link>
-      ) : target ? (
-        <a
+        <CtaLink
           href={target}
+          location='book_event_today_line'
+          className={`${className} hover:underline`}
+        >
+          {body}
+        </CtaLink>
+      ) : target ? (
+        <CtaAnchor
+          href={target}
+          location='book_event_today_line'
           className={`${className} hover:underline`}
           target='_blank'
           rel='noopener noreferrer'
         >
           {body}
-        </a>
+        </CtaAnchor>
       ) : (
         <p className={className}>{body}</p>
       )}

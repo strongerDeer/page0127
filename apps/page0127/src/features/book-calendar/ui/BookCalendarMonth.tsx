@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { CtaAnchor } from '@/shared/lib/analytics/CtaAnchor';
 import { cn } from '@/shared/lib/utils';
 
 import {
@@ -267,14 +268,15 @@ export const BookCalendarMonth = ({
       {reportUrl && (
         <p className='mt-8 border-t border-line pt-4 text-center text-sm text-text-subtle'>
           빠진 도서전·책 전시가 있나요?{' '}
-          <a
+          <CtaAnchor
+            location='book_event_report'
             href={reportUrl}
             target='_blank'
             rel='noopener noreferrer'
             className='font-medium text-text-strong underline underline-offset-2'
           >
             카카오톡으로 알려 주세요
-          </a>
+          </CtaAnchor>
         </p>
       )}
     </div>

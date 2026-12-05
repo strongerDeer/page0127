@@ -34,6 +34,7 @@ import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { apiClient } from '@/shared/api/client';
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 import { QueryErrorState } from '@/shared/ui/QueryErrorState';
 
@@ -212,6 +213,10 @@ export const NotificationPage = ({
   const handleNotificationClick = async (
     notification: NotificationWithActor
   ) => {
+    trackEvent('notification_click', {
+      kind: notification.type,
+      location: 'page',
+    });
     // 읽지 않은 알림이면 읽음 처리
     // 읽음 처리는 기다리지 않는다 — 실패해도(오프라인·체험 계정) 이동은 해야 한다.
     // mutate 는 실패를 onError(토스트·캐시 되돌리기)로만 알리고 throw 하지 않는다.
