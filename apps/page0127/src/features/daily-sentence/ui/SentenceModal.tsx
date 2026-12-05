@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@repo/ui';
 
-import { getSentenceOrigin, SENTENCE_PATH } from '../model/sentenceOrigin';
+import { markSentenceReturn, SENTENCE_PATH } from '../model/sentenceOrigin';
 import { AUTO_DRAW_KEY, AUTO_DRAW_TTL_MS } from '../model/useDailySentenceDraw';
 import { SentenceBook } from './SentenceBook';
 
@@ -28,8 +28,8 @@ type SentenceModalProps = TodaySentenceState & {
  *
  * 페이지(/sentence)와 같은 SentenceBook 을 그대로 띄운다 — 모달과 페이지의 인터랙션이 같아야 해서(HJ 11/24).
  * 주소는 /sentence 로 바뀌지만 뒤 서재는 그대로 남아, 뽑자마자 캘린더에 책갈피가 찍힌다.
- * 닫으면 연 페이지 주소로 router.replace — router.back() 은 히스토리 한 칸 뒤라 서재 앞 페이지(책 이야기 등)로
- * 넘어가는 일이 있었다(HJ 12/05). 연 페이지는 공개 레이아웃의 SentenceOriginTracker 가 적어 둔다.
+ * 닫으면 router.back() — 다만 뒤로 간 곳이 연 페이지가 아니면(책 이야기 등, HJ 12/05) 공개 레이아웃의
+ * SentenceOriginTracker 가 연 페이지로 바로잡는다. 기록에 서재가 두 번 쌓이지 않게 replace 대신 back 이 먼저다.
  * 홈 당근은 <a> 라 가로채지 않고 페이지로 간다. 새로고침하거나 주소로 바로 와도 페이지가 뜬다.
  *
  * 주소가 /sentence 가 아니면 그리지 않는다: 소프트 내비게이션에서 Parallel Route 칸은 새 주소에 맞는 것이
@@ -60,10 +60,8 @@ const SentenceDialog = (props: SentenceModalProps) => {
   const close = () => {
     if (closingRef.current) return;
     closingRef.current = true;
-    const origin = getSentenceOrigin();
-    // 연 페이지를 모를 때(이론상 없음)만 예전처럼 뒤로 간다
-    if (origin) router.replace(origin, { scroll: false });
-    else router.back();
+    markSentenceReturn();
+    router.back();
   };
   const [autoStart] = useState(readAutoDraw);
   // 한 번 쓴 표시는 지운다 — 서재 배너에서 다시 열면 평소처럼 당근부터

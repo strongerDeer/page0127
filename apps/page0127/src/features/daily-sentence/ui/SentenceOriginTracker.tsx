@@ -2,22 +2,32 @@
 
 import { Suspense, useEffect } from 'react';
 
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { rememberSentenceOrigin } from '../model/sentenceOrigin';
+import {
+  rememberSentenceOrigin,
+  takeSentenceReturnFix,
+} from '../model/sentenceOrigin';
 
 /**
- * 공개 레이아웃에 깔아 두는 보이지 않는 기록기 — 페이지를 옮길 때마다 주소를 적어 둔다.
- * 오늘의 문장 모달(@modal/(.)sentence)은 닫을 때 이 주소로 돌아간다.
+ * 공개 레이아웃에 깔아 두는 보이지 않는 기록기.
+ * - 페이지를 옮길 때마다 주소를 적어 둔다 → 오늘의 문장 모달을 연 페이지.
+ * - 모달을 닫으며 뒤로 간 뒤 도착지가 연 페이지가 아니면 그 페이지로 바로잡는다(안전망).
  */
 const Tracker = () => {
+  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const search = searchParams.toString();
 
   useEffect(() => {
+    const fix = takeSentenceReturnFix(pathname, search);
+    if (fix) {
+      router.replace(fix, { scroll: false });
+      return;
+    }
     rememberSentenceOrigin(pathname, search);
-  }, [pathname, search]);
+  }, [pathname, search, router]);
 
   return null;
 };
