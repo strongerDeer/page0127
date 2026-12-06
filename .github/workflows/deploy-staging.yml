@@ -5,9 +5,9 @@ name: "1. 스테이징 배포"
 #
 # 흐름 (2026-11-03부터):
 #   PR → main 머지 (운영 배포 안 함, 쌓기만)
-#     → 이 워크플로: main 을 staging 브랜치로 복사 → Vercel 이 미리보기 1개를 만든다
-#     → 미리보기에서 확인
-#     → "2. 운영 배포" 워크플로: staging 을 release 로 → 운영 배포 1번 + 버전 태그
+#     → 이 워크플로: main 을 staging 브랜치로 복사 (내보낼 커밋을 고정한다)
+#     → 확인은 맥의 운영 모드 미리보기(pv). Vercel 미리보기는 2026-12-06부터 만들지 않는다.
+#     → "2. 운영 배포" 워크플로: staging 을 GitHub 에서 빌드 → 운영 배포 1번 → release·버전 태그
 #
 # 왜: 머지마다 운영 배포가 생겨 하루 10~20번 배포됐고, 배포가 쌓여 Vercel Hobby 의
 # Functions Storage 한도(10GB)를 넘었다. 확인 없이 바로 운영에 나가는 것도 문제였다.
@@ -57,8 +57,8 @@ jobs:
             echo "## 스테이징 준비됨"
             echo
             echo "- 커밋: \`${MAIN_SHA:0:7}\`"
-            echo "- 미리보기 주소(빌드 2~3분 뒤): https://page0127-git-staging-strongerdeers-projects.vercel.app"
-            echo "  - Vercel 에 로그인한 브라우저에서만 열린다(미리보기 보호)."
+            echo "- Vercel 미리보기는 만들지 않는다(2026-12-06~, 빌드 요금 절약)."
+            echo "  - 확인은 맥에서 Docker 켜고 \`pv\` (main 을 운영 모드로 띄운다)."
             echo "- 확인이 끝나면 Actions → **2. 운영 배포** 를 실행한다."
             echo
             echo "### 이번에 나갈 변경"
