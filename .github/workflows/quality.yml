@@ -85,9 +85,10 @@ jobs:
         run: npm run measure -w @repo/quality -- build
         env:
           QUALITY_TARGET_URL: ${{ secrets.QUALITY_TARGET_URL }}
-          # 공개 env 는 번들에 박힌다. 예전처럼 운영 URL + 개발 anon 키 조합을 그대로 쓴다.
+          # 공개 env 는 번들에 박힌다. 운영 URL 과 짝이 맞는 운영 anon 키를 쓴다.
+          # (NEXT_PUBLIC_SUPABASE_ANON_KEY 는 ci.yml E2E 의 개발 키 — 이름이 하나라 워크플로마다 값을 못 나눈다)
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.PRODUCTION_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
           # OPENAI 는 모듈 로드 시 필요해서 더미 값.
           OPENAI_API_KEY: dummy
       - uses: actions/upload-artifact@v7
