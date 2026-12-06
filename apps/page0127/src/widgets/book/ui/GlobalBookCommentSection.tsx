@@ -1,5 +1,9 @@
 'use client';
 
+import { useRef } from 'react';
+
+import { useNearViewport } from '@/shared/lib/hooks/useNearViewport';
+
 import {
   CommentThread,
   countComments,
@@ -12,8 +16,7 @@ type GlobalBookCommentSectionProps = {
   globalBookId: string;
   /**
    * 서버(ISR)가 그린 첫 목록 — 검색엔진이 "불러오는 중" 대신 실제 말을 읽게 한다.
-   * 캐시된 페이지라 최대 1시간 묵었을 수 있어서 브라우저는 열자마자 한 번 새로 받는다.
-   * 서버 조회가 실패했으면 undefined → 전처럼 브라우저가 받는다.
+   * 캐시가 오래됐거나 서버 조회가 실패하면 댓글 영역에 가까워졌을 때 브라우저가 조회한다.
    */
   initialComments?: Comment[];
 };
@@ -27,12 +30,14 @@ type GlobalBookCommentSectionProps = {
  * - 대상만 globalBook으로 넘기면 commentApi가 알아서 전역 엔드포인트로 간다.
  * - 이름: 메뉴의 "책 이야기"(블로그)와 겹치지 않게 "이 책에 남긴 말"(HJ, 2026-11-27).
  * - 'use client' 여도 서버에서 한 번 그려진다(SSR). initialComments 가 있으면 그 HTML 에
- *   댓글이 실리고, 브라우저는 같은 데이터로 hydrate 한 뒤 최신 목록을 받아 바꿔 끼운다.
+ *   댓글이 실리고, 브라우저는 댓글 영역에 가까워지면 최신 목록을 받는다.
  */
 export const GlobalBookCommentSection = ({
   globalBookId,
   initialComments,
 }: GlobalBookCommentSectionProps) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const near = useNearViewport(sectionRef);
   const target: CommentTarget = { type: 'globalBook', id: globalBookId };
   // 캐시가 차기 전(서버 렌더 포함)엔 서버가 준 목록으로 센다 — 제목 옆 숫자도 HTML 에 실린다
   const totalCount = useCommentCount(
@@ -41,7 +46,10 @@ export const GlobalBookCommentSection = ({
   );
 
   return (
-    <section className='flex flex-col gap-4 border-t border-line pt-6'>
+    <section
+      ref={sectionRef}
+      className='flex flex-col gap-4 border-t border-line pt-6'
+    >
       <h2 className='heading-2'>
         이 책에 남긴 말
         {totalCount > 0 && (
@@ -53,6 +61,7 @@ export const GlobalBookCommentSection = ({
       <CommentThread
         target={target}
         initialComments={initialComments}
+        fetchEnabled={near}
         refetchInitialOnMount
         placeholder='이 책에 대해 남기기…'
         emptyText='아직 이 책에 남긴 말이 없어요.'

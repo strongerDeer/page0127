@@ -9,6 +9,8 @@
  * 쿠키를 httpOnly 로 두지 않는 이유: GA 사용자 속성으로 보내려면 브라우저가 읽어야 한다(trackEvent).
  */
 
+import { hasAuthCookie } from '../auth/hasAuthCookie';
+
 export type HeroVariant = 'a' | 'b';
 
 export const HERO_VARIANT_COOKIE = 'hero_variant';
@@ -73,17 +75,6 @@ export const resolveHomePreviewVariant = (
 ): HeroVariant =>
   isForcedPickEntry(entry) ? 'a' : resolveHeroVariant(cookieValue, abOn);
 
-/**
- * 이 브라우저에서 로그인한 적이 있는가 — Supabase 인증 쿠키(`sb-<ref>-auth-token`, 길면
- * `.0`·`.1` 로 나뉜다)가 있는지로 본다.
- *
- * proxy 는 세션을 확인(getUser)하기 **전에** 그룹을 정해야 같은 요청의 화면이 그 그룹으로
- * 그려진다. 그래서 세션 대신 쿠키 이름으로 가른다. 만료된 세션이 남은 사람도 빠지는데,
- * 실험 대상이 "처음 온 사람"이라 오히려 맞다.
- */
-export const hasAuthCookie = (cookieNames: string[]): boolean =>
-  cookieNames.some((name) => /^sb-.+-auth-token(\.\d+)?$/.test(name));
-
 type AssignInput = {
   abOn: boolean;
   pathname: string;
@@ -97,6 +88,7 @@ type AssignInput = {
  * 그룹을 새로 정해야 하는가 — 홈(`/`)에 처음 온 비로그인 방문자만.
  * 공개 서재·책 상세로 들어온 사람은 홈에 올 때 정한다. 모든 경로에서 정하면
  * 히어로를 보지도 않은 사람이 그룹 수에 섞인다.
+ * proxy가 세션을 확인하기 전이므로 쿠키 이름으로 기존 방문을 판단한다.
  */
 export const shouldAssignHeroVariant = ({
   abOn,

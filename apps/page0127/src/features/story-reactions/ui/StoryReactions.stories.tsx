@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { expect, fn, within } from 'storybook/test';
 
 import { apiClient } from '@/shared/api/client';
 
@@ -100,4 +101,38 @@ export const 회원: Story = {};
 /** 비회원(검색으로 온 독자) — 하트는 로그인으로, 입력칸 대신 로그인 버튼 */
 export const 비회원: Story = {
   parameters: { loggedIn: false },
+};
+
+const belowFoldAdapter = fn(adapter);
+
+export const 본문아래반응: Story = {
+  render: (args) => (
+    <>
+      <div aria-hidden style={{ height: '200vh' }} />
+      <StoryReactions {...args} />
+    </>
+  ),
+  beforeEach: () => {
+    const original = apiClient.defaults.adapter;
+    belowFoldAdapter.mockClear();
+    apiClient.defaults.adapter = belowFoldAdapter;
+    return () => {
+      apiClient.defaults.adapter = original;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const heading = await canvas.findByRole('heading', {
+      name: '이 글에 남긴 말',
+    });
+
+    await expect(heading.getBoundingClientRect().top).toBeGreaterThan(
+      window.innerHeight
+    );
+    await expect(belowFoldAdapter).not.toHaveBeenCalled();
+    heading.scrollIntoView();
+
+    await expect(await canvas.findByText(COMMENTS[0].content)).toBeVisible();
+    await expect(await canvas.findByText('12')).toBeVisible();
+  },
 };

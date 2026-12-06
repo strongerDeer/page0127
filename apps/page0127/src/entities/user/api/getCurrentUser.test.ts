@@ -13,10 +13,31 @@ import { currentUserQueryOptions } from './getCurrentUser';
 const client = new QueryClient();
 afterEach(() => {
   client.clear();
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
 
 describe('로그인 사용자 캐시', () => {
+  it('세션 쿠키가 없는 공개 방문자는 로그인 상태 API를 호출하지 않는다', async () => {
+    vi.stubGlobal('document', {
+      cookie: 'theme=light; sb-local-auth-token-code-verifier=x',
+    });
+
+    expect(await client.fetchQuery(currentUserQueryOptions())).toBeNull();
+    expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  it('분할 세션 쿠키가 있을 때는 서버에서 로그인 상태를 확인한다', async () => {
+    vi.stubGlobal('document', {
+      cookie: 'theme=light; sb-local-auth-token.0=x',
+    });
+    const user = { id: 'reader', email: 'reader@example.com' };
+    mocks.get.mockResolvedValueOnce({ data: user });
+
+    expect(await client.fetchQuery(currentUserQueryOptions())).toEqual(user);
+    expect(mocks.get).toHaveBeenCalledWith('/auth/me');
+  });
+
   it('재조회가 실패해도 마지막으로 확인된 사용자를 null로 덮지 않는다', async () => {
     const user = { id: 'reader', email: 'reader@example.com' };
     mocks.get.mockResolvedValueOnce({ data: user });

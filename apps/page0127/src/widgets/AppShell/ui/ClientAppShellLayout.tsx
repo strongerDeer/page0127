@@ -19,7 +19,7 @@ import type { NewsStamp } from '@/widgets/news-notice';
  * (2026-11-11 Vercel Fluid Active CPU 한도 초과).
  *
  * 여기서는 같은 AppShellLayout 을 쓰되 사용자 정보를 브라우저에서 채운다.
- * 1. CurrentUserProvider 가 이미 모든 페이지에서 /api/auth/me 를 부른다 → 그 답으로 로그인 여부를 안다
+ * 1. CurrentUserProvider 가 세션 쿠키가 있으면 /api/auth/me 로 로그인 여부를 확인한다
  * 2. 로그인한 사람만 /api/auth/shell 로 사진·이름을 받는다 (비로그인은 추가 호출 없음)
  * 3. 받기 전까지는 비로그인 모양으로 그린다 — 0.2초쯤 "로그인" 버튼이 보였다가 바뀔 수 있다
  */
