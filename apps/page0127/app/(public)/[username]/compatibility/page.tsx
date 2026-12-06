@@ -107,6 +107,10 @@ const CompatibilityPage = async ({ params }: PageProps) => {
   let recommendations: MutualRecommendation[] = [];
   // 마지막 분석 뒤 두 책장이 달라졌는지 — 그대로면 '다시 분석하기'를 숨긴다(12/5 HJ)
   let shelfChanged = true;
+  // 16타입(결 정보)이 없는 옛 분석 — 책장이 그대로여도 한 번은 다시 분석해 타입·그림을 받을 수 있게 한다(12/5)
+  const legacyType = analysis
+    ? !analysis.similarity_analysis?.match_kind
+    : false;
   if (analysis) {
     const [{ data }, { data: shelfBooks }] = await Promise.all([
       supabase
@@ -124,11 +128,13 @@ const CompatibilityPage = async ({ params }: PageProps) => {
     ]);
     recommendations = data ?? [];
     if (shelfBooks) {
-      shelfChanged = hasShelfChanged({
-        analysis,
-        books1: shelfBooks.filter((book) => book.user_id === userId1),
-        books2: shelfBooks.filter((book) => book.user_id === userId2),
-      });
+      shelfChanged =
+        legacyType ||
+        hasShelfChanged({
+          analysis,
+          books1: shelfBooks.filter((book) => book.user_id === userId1),
+          books2: shelfBooks.filter((book) => book.user_id === userId2),
+        });
     }
   }
 
@@ -149,6 +155,7 @@ const CompatibilityPage = async ({ params }: PageProps) => {
       isCurrentUserFirst={isCurrentUserFirst}
       compatibilityRemaining={compatibilityRemaining}
       shelfChanged={shelfChanged}
+      legacyType={legacyType}
       myName={myProfile ? toDisplayName(myProfile) : '나'}
       myPhotoUrl={myProfile?.photo_url ?? null}
       targetPhotoUrl={profile.photo_url ?? null}
