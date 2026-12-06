@@ -104,19 +104,39 @@ export const MapCardSlider = ({
                   index === selected ? '' : 'md:opacity-35'
                 }`}
               >
-                <Image
-                  src={card.src}
-                  width={card.width}
-                  height={card.height}
-                  alt={altOf(index)}
-                  sizes='(min-width: 768px) 500px, 86vw'
-                  className='h-auto w-full rounded-xl border border-line'
-                  // 미리 줄인 webp 를 그대로 쓴다 — Vercel 이미지 변환 한도를 쓰지 않는다
-                  unoptimized
-                  // 첫 카드만 바로 받는다. 나머지는 넘길 때 받는다(lazy)
-                  priority={index === 0}
-                  draggable={false}
-                />
+                {/* 카드 그림 자체도 누를 수 있다(HJ 2026-12-06 A안 — Clarity 데드클릭: 폰에서 그림을 눌러도 반응이 없었다).
+                    - 가운데 카드: 크게 보기 / 옆에 걸친 카드: 그 카드로 넘기기(누른 것과 다른 카드가 열리지 않게)
+                    - tabIndex -1: 카드마다 Tab 칸이 생기지 않게. 키보드는 슬라이드 칸 ←/→ + 아래 '크게 보기' 버튼
+                    - 버튼 이름 = 그림 alt + 안 보이는 동작 글자. aria-label 을 주면 안쪽 alt 를 덮어써 그림 설명이 안 읽힌다(HJ 2026-12-06 1안)
+                    - 스와이프하다 손을 뗄 때의 click 은 embla 가 막는다(끈 거리 > dragThreshold 면 preventClick) */}
+                <button
+                  type='button'
+                  tabIndex={-1}
+                  onClick={() => {
+                    if (index === selected) onZoom(card, altOf(index));
+                    else emblaApi?.scrollTo(index);
+                  }}
+                  className={`block w-full rounded-xl ${
+                    index === selected ? 'cursor-zoom-in' : 'cursor-pointer'
+                  }`}
+                >
+                  <Image
+                    src={card.src}
+                    width={card.width}
+                    height={card.height}
+                    alt={altOf(index)}
+                    sizes='(min-width: 768px) 500px, 86vw'
+                    className='h-auto w-full rounded-xl border border-line'
+                    // 미리 줄인 webp 를 그대로 쓴다 — Vercel 이미지 변환 한도를 쓰지 않는다
+                    unoptimized
+                    // 첫 카드만 바로 받는다. 나머지는 넘길 때 받는다(lazy)
+                    priority={index === 0}
+                    draggable={false}
+                  />
+                  <span className='sr-only'>
+                    {index === selected ? '크게 보기' : '이 카드로 넘기기'}
+                  </span>
+                </button>
               </div>
             ))}
           </div>
