@@ -175,7 +175,7 @@ const nextConfig: NextConfig = {
     ],
   },
   // 짧은 유입 주소 — 인스타·스레드 프로필 링크 칸은 주소를 그대로 보여 줘서 utm 을 달면 길고 지저분하다.
-  // 그래서 프로필엔 page0127.com/ig(인스타)·/th(스레드) 만 두고, 여기서 utm 이 붙은 주소로 넘긴다(GA 가 utm 으로 출처를 읽는다).
+  // 그래서 프로필엔 page0127.com/ig(인스타)·/th(스레드)·/yt(유튜브) 만 두고, 여기서 utm 이 붙은 주소로 넘긴다(GA 가 utm 으로 출처를 읽는다).
   // 아이디는 3자 이상(USERNAME_MIN_LENGTH)이라 2자 경로 'ig'·'th' 가 서재(/[username])와 겹칠 일이 없다.
   // permanent: false(307) — 브라우저가 기억하지 않아서 나중에 utm 값을 바꿔도 바로 반영된다.
   // 프로필에 링크를 여러 개 걸 때는 /{앞자리}/{이름} 으로 나누고, utm_content 로 어느 링크인지 구분한다.
@@ -191,7 +191,15 @@ const nextConfig: NextConfig = {
       ['typing', '/typing/little-prince'],
       ['blog', '/blog'],
     ];
-    return profileSources.flatMap(([prefix, source]) => {
+    // 유튜브는 채널 링크에 이미 걸려 있는 utm(utm_source=youtube&utm_medium=channel)과 같은 값을 써야
+    // GA 집계가 끊기지 않는다. 그래서 social·profile 규칙에 섞지 않고 따로 둔다.
+    // 쇼츠 설명 링크는 눌리지 않아 채널 프로필 링크 1개(/yt → 책 이야기)가 입구다.
+    const youtubeUtm = 'utm_source=youtube&utm_medium=channel';
+    const youtubeRedirects = [
+      { source: '/yt', destination: `/blog?${youtubeUtm}`, permanent: false },
+      { source: '/yt/home', destination: `/?${youtubeUtm}`, permanent: false },
+    ];
+    const profileRedirects = profileSources.flatMap(([prefix, source]) => {
       const utm = `utm_source=${source}&utm_medium=social&utm_campaign=profile`;
       return [
         { source: `/${prefix}`, destination: `/?${utm}`, permanent: false },
@@ -202,6 +210,7 @@ const nextConfig: NextConfig = {
         })),
       ];
     });
+    return [...profileRedirects, ...youtubeRedirects];
   },
   // 모든 응답에 붙는 보안 헤더.
   async headers() {
