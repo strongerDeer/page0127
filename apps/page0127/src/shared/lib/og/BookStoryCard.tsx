@@ -1,7 +1,12 @@
 import { toShortAuthor } from './authorLine';
 import { balancedWrap } from './balanceLines';
 import { RatingStars } from './RatingStars';
-import { Cover, type CoverSource, STAGE_BACKGROUND } from './StageCard';
+import {
+  Cover,
+  type CoverSource,
+  PlainCover,
+  STAGE_BACKGROUND,
+} from './StageCard';
 import {
   PANEL_RADIUS,
   STORY_CONTENT_WIDTH,
@@ -65,41 +70,6 @@ export type BookStoryCardProps = {
   /** 한줄평 — 없으면 null */
   review: string | null;
 };
-
-/** 표지가 없는 책 — 남색 판형 위에 제목. 자리가 비면 이미지의 중심이 사라진다 */
-export const PlainCover = ({
-  title,
-  width = COVER.width,
-  height = COVER.height,
-}: {
-  title: string;
-  width?: number;
-  height?: number;
-}) => (
-  <div
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      width,
-      height,
-      padding: 40,
-      borderRadius: 8,
-      background: OG_COLORS.ink,
-      color: '#ffffff',
-      fontSize: 44,
-      fontWeight: 800,
-      lineHeight: 1.3,
-      boxShadow: '0 12px 28px rgba(4, 30, 80, 0.35)',
-    }}
-  >
-    {balancedWrap(title, 7, 5).map((line, i) => (
-      <div key={i} style={{ display: 'flex' }}>
-        {line}
-      </div>
-    ))}
-  </div>
-);
 
 /** 별점·인생책 한 줄 — 둘 다 없으면 그리지 않는다 */
 const BadgeRow = ({
@@ -221,7 +191,7 @@ export const BookStoryCard = ({
           {cover ? (
             <Cover src={cover} {...COVER} />
           ) : (
-            <PlainCover title={title} />
+            <PlainCover title={title} {...COVER} />
           )}
         </div>
 

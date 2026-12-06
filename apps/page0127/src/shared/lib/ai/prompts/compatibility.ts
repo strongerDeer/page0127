@@ -48,7 +48,7 @@ export function createCompatibilityPrompt({
       )
       .join('\n');
 
-  return `두 사람의 완독 목록을 나란히 읽고, 독서 취향이 얼마나 잘 맞는지(독서 케미) 정리해 주세요.
+  return `두 사람의 완독 목록을 나란히 읽고, 독서 취향이 얼마나 잘 맞는지(독서 궁합) 정리해 주세요.
 
 ## 분석 데이터
 
@@ -60,7 +60,7 @@ ${formatBooks(user2Books)}
 
 ## 점수 매기기 (compatibility_score, 0~100)
 - 공통 분류·주제의 비중, 별점을 주는 방식이 닮았는지, 독서 스타일(깊이·폭)의 결을 함께 봐 주세요
-- 겹치는 책이 적어도 취향의 결이 닮았다면 점수를 깎지 않아도 돼요. 같은 책을 읽었는지보다 같은 결을 좋아하는지가 케미예요
+- 겹치는 책이 적어도 취향의 결이 닮았다면 점수를 깎지 않아도 돼요. 같은 결을 좋아하는지도 독서 궁합에 반영해요
 - 아주 낮거나(0~10) 아주 높은(95~100) 점수는 근거가 뚜렷할 때만 써 주세요. 결과가 상대에게 공유될 수 있어서 극단적인 점수는 상처가 되거나 과장으로 읽혀요
 - rating_similarity 는 별점 주는 방식이 닮은 정도를 0.0~1.0 으로 적어 주세요
 
@@ -74,7 +74,7 @@ recommendations_for_user1 은 user2의 목록에서, recommendations_for_user2 �
 
 ## 문체
 - compatibility_description(300~500자)과 reason 은 부드럽고 따뜻한 해요체로 써 주세요 (예: "~해요", "~네요", "~일 거예요")
-- 결과 문장에서는 "궁합" 대신 "케미"라고 써 주세요. 서비스 화면의 이름이 "독서 케미"예요
+- 결과 문장에서는 서비스 화면과 같은 이름인 "독서 궁합"을 써 주세요
 - 실명·닉네임을 추정하거나 만들어 내지 마세요. 두 사람을 함께 가리킬 때는 "두 분"이라고 써 주세요
 - "당신"은 쓰지 말아 주세요. 한국어 화면에서는 번역투로 읽혀요. 주어를 빼거나 user1·user2로 나눠 써 주세요
 - 차이점은 단점이 아니라 서로를 넓혀 줄 부분으로 써 주세요
@@ -83,7 +83,7 @@ recommendations_for_user1 은 user2의 목록에서, recommendations_for_user2 �
 
 /** 역할 설명(system) — 결과가 누구에게 어떻게 보이는지 알려 준다 */
 export const COMPATIBILITY_SYSTEM =
-  'page0127.은 읽은 책을 책장처럼 쌓아 두는 독서 기록 서비스예요. 두 회원의 책장을 비교해 독서 케미를 정리해 주세요. 쓴 글은 분석을 요청한 회원이 보고, 원하면 상대에게도 공유돼요.';
+  'page0127.은 읽은 책을 책장처럼 쌓아 두는 독서 기록 서비스예요. 두 회원의 책장을 비교해 독서 궁합을 정리해 주세요. 쓴 글은 분석을 요청한 회원이 보고, 원하면 상대에게도 공유돼요.';
 
 const strictObject = (properties: Record<string, unknown>) => ({
   type: 'object',
@@ -114,7 +114,7 @@ const recommendationList = (from: string) => ({
  */
 export const COMPATIBILITY_SCHEMA: Record<string, unknown> = strictObject({
   compatibility_score: { type: 'integer', description: '0~100 사이 정수' },
-  compatibility_description: text('케미 설명, 해요체 300~500자'),
+  compatibility_description: text('독서 궁합 설명, 해요체 300~500자'),
   similarity_analysis: strictObject({
     match_kind: {
       type: 'string',

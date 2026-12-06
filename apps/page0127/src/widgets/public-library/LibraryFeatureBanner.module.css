@@ -23,9 +23,15 @@
   .card {
     display: flex;
     gap: 24px;
-    padding: 4px 0 4px 40px;
+    padding: 4px 0 4px 24px;
     border-top: 0;
     border-left: 1px solid rgb(20 41 78 / 0.12);
+  }
+}
+
+@media (min-width: 1280px) {
+  .card {
+    padding-left: 40px;
   }
 }
 

@@ -14,6 +14,8 @@ import {
 
 import { useRouter } from 'next/navigation';
 
+import { ArrowRight, LogOut, RotateCcw, Share2 } from 'lucide-react';
+
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import {
@@ -1153,12 +1155,9 @@ export const TypingRoom = ({
                 )}
               </div>
               <div className={s.dialogButtons}>
-                <button
-                  type='button'
-                  className={`${s.btn} ${s.btnQuit}`}
-                  onClick={closeToMenu}
-                >
-                  종 료
+                <button type='button' className={s.btn} onClick={closeToMenu}>
+                  <LogOut aria-hidden />
+                  <span>종료</span>
                 </button>
                 <button
                   type='button'
@@ -1168,7 +1167,8 @@ export const TypingRoom = ({
                     setFocusTick((n) => n + 1);
                   }}
                 >
-                  다 시
+                  <RotateCcw aria-hidden />
+                  <span>다시 하기</span>
                 </button>
                 {/* 결과 공유 — 이미지(타수·정확도·시간 + 그 쪽 원문 앞부분)와 필사 페이지 링크(HJ 2026-11-30 A안).
                     숫자가 0이거나 너무 크면(자동 입력 등) 그림 주소가 400 이라 버튼을 숨긴다 */}
@@ -1193,10 +1193,12 @@ export const TypingRoom = ({
                     renderTrigger={(openSheet) => (
                       <button
                         type='button'
+                        aria-haspopup='dialog'
                         className={s.btn}
                         onClick={openSheet}
                       >
-                        공 유
+                        <Share2 aria-hidden />
+                        <span>필사 결과 공유</span>
                       </button>
                     )}
                   />
@@ -1206,7 +1208,11 @@ export const TypingRoom = ({
                   className={`${s.btn} ${s.btnMain}`}
                   onClick={goNext}
                 >
-                  {mode === 'famous' ? '다음 문장' : '다음 쪽'} · Enter
+                  <span>
+                    {mode === 'famous' ? '다음 문장' : '다음 쪽'}
+                    <span className={s.nextShortcut}> · Enter</span>
+                  </span>
+                  <ArrowRight aria-hidden />
                 </button>
               </div>
             </div>

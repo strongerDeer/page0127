@@ -176,7 +176,7 @@ export const generateMetadata = async ({
   const { username } = await params;
   const profile = await getPublicProfileByUsername(username);
   const name = profile ? toDisplayName(profile) : username;
-  const title = `${name}님과 나의 독서 케미 | page0127.`;
+  const title = `${name}님과 나의 독서 궁합 | page0127.`;
   const description = `${name}님과 내 책장을 나란히 놓고, 겹치는 관심사와 서로 다른 결, 서로에게 건네줄 책을 찾아 드려요.`;
 
   return {

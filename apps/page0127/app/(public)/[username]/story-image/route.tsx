@@ -1,17 +1,19 @@
 import { getDemoOwnerClient } from '@/shared/lib/demo/demoOwnerClient';
-import { loadCoverSource } from '@/shared/lib/og/coverFit';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { StoryCard } from '@/shared/lib/og/StoryCard';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
-import { getPublicReadingCovers } from '@/entities/book/api/getPublicReadingCovers';
+import { getPublicReadingBooks } from '@/entities/book/api/getPublicReadingBooks';
 import { getPublicProfileByUsername } from '@/entities/profile/api/getPublicProfileByUsername';
 
 import { getReaderShareData } from '@/widgets/public-library/api/getReaderShareData';
-import { resolveStoryShelf } from '@/widgets/public-library/api/resolveStoryShelf';
+import {
+  resolveStoryCovers,
+  resolveStoryShelf,
+} from '@/widgets/public-library/api/resolveStoryShelf';
 import { toStoryCardProps } from '@/widgets/public-library/model/storyCard';
 
-// 서재 스토리 이미지 (1080×1920) — 서재 공유 시트의 "이미지 공유하기"가 받아 간다.
+// 서재 이미지 저장 모달이 사용하는 스토리 이미지 (1080×1920).
 // 공유 카드(opengraph-image)와 같은 데이터·같은 명함 규칙, 크기만 다르다.
 //
 // runtime 을 지정하지 않는다 = Node.js 런타임 (opengraph-image.tsx 와 같은 이유 —
@@ -36,17 +38,16 @@ export const GET = async (_request: Request, { params }: Context) => {
   }
   if (!data) return new Response('없는 서재', { status: 404 });
 
-  // 완독 표지가 하나도 없으면 읽는 중인 책으로 흰 면을 채운다 — 완독이 있으면 묻지 않는다
-  const readingCovers =
-    data.covers.length === 0
-      ? await getPublicReadingCovers(data.userId, demoClient ?? undefined)
+  const readingBooks =
+    data.books.length === 0
+      ? await getPublicReadingBooks(data.userId, demoClient ?? undefined)
       : [];
 
   const props = toStoryCardProps(
     data,
     username,
     process.env.NEXT_PUBLIC_SITE_URL,
-    readingCovers
+    readingBooks
   );
   // 책등을 미리 받아 실제 폭으로 단을 나눈다 — 추정으로 나누면 빈 둘째 단이 섰다
   const shelf = props.shelf && (await resolveStoryShelf(props.shelf));
@@ -55,7 +56,7 @@ export const GET = async (_request: Request, { params }: Context) => {
     <StoryCard
       {...props}
       shelf={shelf}
-      covers={await Promise.all(props.covers.map(loadCoverSource))}
+      covers={shelf ? [] : await resolveStoryCovers(props.covers)}
     />,
     STORY_SIZE,
     // 체험 본인 세션으로 그린 그림은 CDN 에 올리지 않는다

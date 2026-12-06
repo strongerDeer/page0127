@@ -406,7 +406,7 @@ export const computeBadges = ({
         kind: 'story',
         name: '취향의 교집합',
         description:
-          '다른 독자와 첫 독서 케미 분석 완료 · 분석에 참여한 두 독자가 함께 받아요',
+          '다른 독자와 첫 독서 궁합 분석 완료 · 분석에 참여한 두 독자가 함께 받아요',
       },
       activity?.firstCompatibilityAt
         ? { book: null, at: activity.firstCompatibilityAt }

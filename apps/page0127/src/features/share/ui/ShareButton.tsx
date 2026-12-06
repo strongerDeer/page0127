@@ -25,6 +25,7 @@ type ShareButtonProps = {
   location: ShareLocation;
   /** 버튼에 보일 문구. 없으면 아이콘만 (아이콘 버튼) */
   label?: string;
+  variant?: 'outline' | 'ghost';
   className?: string;
 };
 
@@ -41,6 +42,7 @@ export const ShareButton = ({
   title,
   location,
   label,
+  variant = 'outline',
   className,
 }: ShareButtonProps) => {
   const [isSharing, setIsSharing] = useState(false);
@@ -86,11 +88,12 @@ export const ShareButton = ({
     }
   };
 
-  const Icon = label ? Share2 : Link2;
+  const Icon = label && variant !== 'ghost' ? Share2 : Link2;
 
   return (
     <Button
-      variant='outline'
+      type='button'
+      variant={variant}
       size={label ? 'md' : 'icon-md'}
       className={cn('shadow-none', className)}
       onClick={handleShare}
@@ -98,7 +101,7 @@ export const ShareButton = ({
     >
       {/* 아이콘만 있는 버튼은 스크린리더가 읽을 이름이 없다 */}
       {!label && <span className='sr-only'>{title}</span>}
-      <Icon className='h-4 w-4' />
+      <Icon aria-hidden='true' className='h-4 w-4' />
       {label}
     </Button>
   );

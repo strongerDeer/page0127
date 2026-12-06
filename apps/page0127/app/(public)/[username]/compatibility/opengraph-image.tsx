@@ -19,11 +19,11 @@ import { OG_COLORS, OG_SIZE } from '@/shared/lib/og/theme';
 //
 // runtime 을 지정하지 않는다(= Node.js) — 이유는 app/opengraph-image.tsx 참조.
 
-export const alt = '독서 케미 | page0127.';
+export const alt = '독서 궁합 | page0127.';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
-const CTA = '나와의 독서 케미 보기';
+const CTA = '나와의 독서 궁합 보기';
 
 /** 게이지 — 슬로건 아래 가운데, 무대 바닥선에서 조금 띄운다(자르지 않는다) */
 const RING = { size: 216, stroke: 18 } as const;
@@ -115,7 +115,7 @@ const ScoreRing = () => {
 const Image = () =>
   renderOg(
     <StageCard cta={CTA}>
-      <StageSlogan lines={['책장을 맞대면,', '우리 독서 케미']} />
+      <StageSlogan lines={['책장을 맞대면,', '우리의 독서 궁합']} />
       <ScoreRing />
     </StageCard>
   );

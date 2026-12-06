@@ -27,7 +27,7 @@ type LibraryFeatureBannerProps = {
 };
 
 const LABEL = {
-  chemistry: '독서 케미',
+  chemistry: '독서 궁합',
   taste: 'AI 취향 분석',
   // 비로그인 방문자용 "나는?" 입구 — 홈 2장 머리말("1분 맛보기")과 같은 이름
   me: '1분 맛보기',

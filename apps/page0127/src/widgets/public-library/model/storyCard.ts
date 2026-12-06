@@ -2,7 +2,8 @@ import { READER_STAT_MIN_BOOKS, toIdentityLabel } from './readerCard';
 import { toStoryShelf } from './storyShelf';
 
 import type { ReaderShareData } from '../api/getReaderShareData';
-import type { StoryCardProps } from '@/shared/lib/og/StoryCard';
+import type { PublicShelfBook } from '@/entities/book/api/getPublicShelfSummary';
+import type { StoryCardProps, StoryCover } from '@/shared/lib/og/StoryCard';
 
 /** 운영 주소를 모를 때(로컬·환경 변수 누락) 이미지에 적을 주소 — 이미지는 운영 주소를 말해야 한다 */
 const FALLBACK_HOST = 'page0127.com';
@@ -12,6 +13,17 @@ const STORY_TOPIC_LIMIT = 3;
 
 /** 성향이 없을 때 가장 큰 줄 — 이름은 위 프로필 줄이 말한다. 줄바꿈 자리는 정해 둔다(balanceLines) */
 const STORY_SLOGAN = '책장을 보면,\n그 사람이 보인다.';
+
+type CoverBook = Pick<PublicShelfBook, 'title' | 'cover_image'>;
+
+/** 짧은 책장은 스토리 카드 한 줄에 표지 다섯 장까지 세운다. */
+const STORY_COVER_LIMIT = 5;
+
+export const toStoryCovers = (books: CoverBook[]): StoryCover[] =>
+  books.slice(0, STORY_COVER_LIMIT).map((book) => ({
+    title: book.title,
+    src: book.cover_image,
+  }));
 
 /** 이미지에 적을 주소 — 프로토콜·끝 슬래시를 뗀다. localhost 는 운영 주소로 바꾼다 */
 export const toStoryAddress = (
@@ -39,11 +51,11 @@ export const toStoryCardProps = (
   data: ReaderShareData,
   username: string,
   siteUrl: string | undefined,
-  /** 완독 표지가 없을 때 대신 세울 읽는 중 표지 */
-  readingCovers: string[] = []
+  readingBooks: CoverBook[] = []
 ): StoryCardProps => {
   const { identity } = data.card;
   const onlyThisYear = data.yearBooks >= READER_STAT_MIN_BOOKS;
+  const showReadingBooks = data.books.length === 0 && readingBooks.length > 0;
 
   const count: StoryCardProps['count'] = onlyThisYear
     ? { label: `${data.year}년에 완독한 책`, value: data.yearBooks }
@@ -64,9 +76,8 @@ export const toStoryCardProps = (
         ? data.topics.slice(0, STORY_TOPIC_LIMIT)
         : [],
     shelf: toStoryShelf(data.books, { year: data.year, onlyThisYear }),
-    ...(data.covers.length === 0 && readingCovers.length > 0
-      ? { covers: readingCovers, coversLabel: '지금 읽는 중인 책' }
-      : { covers: data.covers }),
+    covers: toStoryCovers(showReadingBooks ? readingBooks : data.books),
+    ...(showReadingBooks ? { coversLabel: '지금 읽는 중인 책' } : {}),
     count,
   };
 };

@@ -79,12 +79,13 @@ describe('toGoalStoryProps', () => {
     });
   });
 
-  it('표지는 올해 책만 — 숫자와 같은 책이어야 한다', () => {
-    const props = toGoalStoryProps(data(), 'hyejin', undefined);
+  it('올해 책의 표지와 제목을 목표 이미지에 담는다', () => {
+    const books = [{ ...BOOKS[0], cover_image: null }, ...BOOKS.slice(1)];
+    const props = toGoalStoryProps(data({ books }), 'hyejin', undefined);
     expect(props?.covers).toEqual([
-      'https://img/d/cover',
-      'https://img/c/cover',
-      'https://img/b/cover',
+      { title: '책 d', src: null },
+      { title: '책 c', src: 'https://img/c/cover' },
+      { title: '책 b', src: 'https://img/b/cover' },
     ]);
   });
 

@@ -41,6 +41,7 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { getScoreTone, SCORE_TONE_COLORS } from '@/shared/lib/scoreTone';
 
 import { toCoverSource } from '@/entities/book';
+import { normalizeCompatibilityWording } from '@/entities/compatibility/lib/normalizeCompatibilityWording';
 import { replaceUserLabels } from '@/entities/compatibility/lib/replaceUserLabels';
 import { COMPATIBILITY_MIN_BOOKS as MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
 import {
@@ -146,11 +147,11 @@ export const CompatibilityView = ({
         { targetUserId, force },
         ({ progress: next }) => setProgress(next)
       );
-      toast.success('케미 분석이 나왔어요!');
+      toast.success('독서 궁합 결과가 나왔어요!');
       trackEvent('chemistry_run', { rerun: force });
       router.refresh();
     } catch (error) {
-      toastApiError(error, '케미 분석 중 오류가 발생했어요.');
+      toastApiError(error, '독서 궁합을 분석하는 중 오류가 발생했어요.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -165,7 +166,7 @@ export const CompatibilityView = ({
             <Link href={`/${username}`}>← {targetName}님의 서재로</Link>
           </Button>
         }
-        title='독서 케미'
+        title='독서 궁합'
         description={`${targetName}님과 나, 얼마나 닮은 독서가일까요?`}
       />
 
@@ -204,9 +205,9 @@ export const CompatibilityView = ({
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>독서 케미 분석</AlertDialogTitle>
+            <AlertDialogTitle>독서 궁합 분석</AlertDialogTitle>
             <AlertDialogDescription>
-              AI가 두 분의 책장을 나란히 읽고 케미를 분석해요. 약 30초 정도
+              AI가 두 분의 책장을 나란히 읽고 독서 궁합을 분석해요. 약 30초 정도
               걸려요. 시작할까요?
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -271,7 +272,7 @@ const CompatibilityIntro = ({
       </div>
 
       <Button size='lg' disabled={!canAnalyze} onClick={onAnalyze}>
-        케미 분석하기
+        궁합 분석하기
       </Button>
       {!hasEnoughBooks ? (
         <p className='mt-3 text-sm text-text-subtle'>
@@ -315,7 +316,7 @@ const BookCountRow = ({ label, count, isEnough }: BookCountRowProps) => (
 
 /** 케미 이미지를 그리는 동안의 문구 */
 const CHEMISTRY_LOADING = {
-  title: '케미 카드를 그리고 있어요',
+  title: '독서 궁합 카드를 그리고 있어요',
   wait: '두 책장을 나란히 놓는 중…',
   slow: '조금만 기다려 주세요. 거의 다 됐어요.',
 };
@@ -385,7 +386,8 @@ const CompatibilityResult = ({
   const labelNames = isCurrentUserFirst
     ? { first: '나', second: `${targetName}님` }
     : { first: `${targetName}님`, second: '나' };
-  const label = (text: string) => replaceUserLabels(text, labelNames);
+  const label = (text: string) =>
+    replaceUserLabels(normalizeCompatibilityWording(text), labelNames);
 
   const keywords = similarity.common_interests.map(label);
 
@@ -397,7 +399,7 @@ const CompatibilityResult = ({
           bookStyles.page
         )}
       >
-        {/* 1. 타입(HJ 12/5 순서) — 프로필 두 장 → 그림 → 이름 → 한 줄 → 키워드 → 점수 링 */}
+        {/* 1. 타입과 공유 — 한 줄 설명 뒤에 공유 버튼, 키워드와 점수 */}
         <p className='text-center text-xs font-semibold tracking-[0.08em] text-primary'>
           두 책장을 나란히 놓고 본 결
         </p>
@@ -415,15 +417,26 @@ const CompatibilityResult = ({
             height={160}
             loading='lazy'
             decoding='async'
-            className='mx-auto mt-4 h-32 w-auto max-w-full object-contain sm:h-36'
+            className='mx-auto mt-4 h-28 w-auto max-w-full object-contain sm:h-36'
           />
         )}
         <h2 className='heading-1 mt-3 text-center break-keep text-text-strong'>
-          {matchType?.name ?? analysis.compatibility_type}
+          {matchType?.name ??
+            normalizeCompatibilityWording(analysis.compatibility_type)}
         </h2>
         <p className='mt-2 text-center text-base leading-snug font-semibold break-keep text-text-strong'>
           {matchType?.tagline ?? typeBand.tagline}
         </p>
+
+        <ShareActions
+          analysis={analysis}
+          viewerId={
+            isCurrentUserFirst ? analysis.user_id_1 : analysis.user_id_2
+          }
+          targetName={targetName}
+          username={username}
+        />
+
         {keywords.length > 0 && (
           <ul className='mt-4 flex flex-wrap justify-center gap-1.5'>
             {keywords.map((keyword) => (
@@ -446,20 +459,9 @@ const CompatibilityResult = ({
           <ScoreRing score={analysis.compatibility_score} color={toneColor} />
         </div>
 
-        {/* 이미지는 나와 상대 둘의 케미(로그인한 나만 그릴 수 있다).
-            링크는 상대 서재의 케미 화면 — 받은 사람이 열면 "그 사람과 나의 케미"를 볼 수 있다 */}
-        <ShareActions
-          analysis={analysis}
-          viewerId={
-            isCurrentUserFirst ? analysis.user_id_1 : analysis.user_id_2
-          }
-          targetName={targetName}
-          username={username}
-        />
-
         {/* 2. 케미 이야기 — AI 가 쓴 긴 설명(300~500자) */}
         <section className='mt-10'>
-          <ChapterTitle>케미 이야기</ChapterTitle>
+          <ChapterTitle>두 책장의 이야기</ChapterTitle>
           <p className='mt-3 text-[1.0625rem] leading-[1.9] break-keep whitespace-pre-wrap text-text-body'>
             {label(analysis.compatibility_description)}
           </p>
@@ -533,7 +535,7 @@ const CompatibilityResult = ({
           )}
         >
           <span>page0127.</span>
-          <span>AI 독서 케미</span>
+          <span>AI 독서 궁합</span>
         </p>
       </article>
 
@@ -617,7 +619,7 @@ const ScoreRing = ({ score, color }: { score: number; color: string }) => {
       className='relative'
       style={{ width: RING_SIZE, height: RING_SIZE }}
       role='img'
-      aria-label={`AI 독서 케미 ${clamped}점`}
+      aria-label={`AI 독서 궁합 ${clamped}점`}
     >
       <svg width={RING_SIZE} height={RING_SIZE} aria-hidden>
         <circle
@@ -648,7 +650,7 @@ const ScoreRing = ({ score, color }: { score: number; color: string }) => {
         className='absolute inset-0 flex flex-col items-center justify-center'
       >
         <span className='text-[11px] font-bold tracking-[0.08em] text-text-subtle'>
-          AI 독서 케미
+          AI 독서 궁합
         </span>
         <span
           className='text-5xl leading-none font-extrabold'
@@ -782,7 +784,7 @@ const ShareActions = ({
   };
 
   return (
-    <div className='mt-6'>
+    <div className='mt-4'>
       {/* 좁은 화면(<sm)은 버튼을 한 줄에 하나씩 — 이름이 …로 잘리지 않게(12/5 HJ) */}
       <div className='flex flex-col gap-2 sm:flex-row sm:items-start'>
         <ShareSheetButton
@@ -790,13 +792,14 @@ const ShareActions = ({
           path={`/${username}/compatibility`}
           imagePath={`/${username}/compatibility/story-image`}
           fileName={`page0127-chemistry-${username}.png`}
-          title={`${targetName}님과의 독서 케미`}
-          sheetTitle='케미 공유하기'
-          triggerLabel='케미 공유하기'
+          title={`${targetName}님과의 독서 궁합`}
+          sheetTitle='독서 궁합 공유하기'
+          triggerLabel='독서 궁합 공유하기'
           // 흰 바탕·회색 테두리·살짝 그림자 — 회색 면 칩·말풍선과 헷갈리지 않게(12/5 HJ)
           triggerClassName='w-full min-w-0 border sm:flex-1 border-line bg-card whitespace-nowrap shadow-sm hover:bg-sunken'
           prominent
           loadingMessages={CHEMISTRY_LOADING}
+          description={`링크를 받은 친구는 ${targetName}님과의 독서 궁합을 볼 수 있어요.`}
         />
         {state === 'can-share' && (
           // 말풍선은 이 버튼 바로 아래에만 — 위쪽 꼬리가 버튼 가운데를 가리킨다(12/5 HJ "작게, 해당 버튼에만")

@@ -145,13 +145,13 @@ export const EVENT_GROUPS: {
   },
   {
     key: 'home',
-    label: '홈 책·케미',
+    label: '홈 책·독서 궁합',
     events: [
       { name: 'home_page_turn', label: '홈 책 넘김' },
       { name: 'home_book_jump', label: '목차·건너뛰기' },
       { name: 'home_sound_toggle', label: '넘김 소리' },
-      { name: 'chemistry_run', label: '케미 분석' },
-      { name: 'chemistry_notify', label: '케미 알리기' },
+      { name: 'chemistry_run', label: '독서 궁합 분석' },
+      { name: 'chemistry_notify', label: '독서 궁합 알리기' },
     ],
   },
   {
@@ -180,7 +180,7 @@ export const EVENT_GROUPS: {
       },
       {
         name: 'cta_click',
-        label: '서재 케미 버튼',
+        label: '서재 독서 궁합 버튼',
         locations: ['library_chemi'],
       },
       {

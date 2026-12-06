@@ -371,11 +371,10 @@ test('피드 추가 조회 실패 시 기존 기록을 유지하고 실패한 �
   expect(firstPageRequests).toBe(1);
 });
 
-test('온보딩을 완료하면 빈 서재에 도착하고 공유 주소를 복사할 수 있다', async ({
+test('온보딩을 완료하면 공유할 책이 없는 빈 서재에 도착한다', async ({
   page,
   context,
   reader,
-  baseURL,
 }) => {
   const reset = await reader.admin
     .from('profiles')
@@ -405,24 +404,9 @@ test('온보딩을 완료하면 빈 서재에 도착하고 공유 주소를 복�
   await expect(page).toHaveURL(new RegExp(`/${reader.username}(\\?|$)`));
   await expect(page.getByText('첫 책을 기록해 보세요')).toBeVisible();
 
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  // 데스크톱 주소 복사 경로를 고정한다. OS 공유 시트 전송은 별도 실기기 점검.
-  await page.evaluate(() =>
-    Object.defineProperty(navigator, 'share', {
-      value: undefined,
-      configurable: true,
-    })
-  );
-  await page
-    .getByRole('button', { name: '서재 공유하기', exact: true })
-    .click();
-  await page
-    .getByRole('button', { name: '링크 공유하기', exact: true })
-    .click();
-  await expect(page.getByText('주소를 복사했어요.')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `${baseURL}/${reader.username}`
-  );
+  await expect(
+    page.getByRole('button', { name: '서재 이미지 저장' })
+  ).toHaveCount(0);
 
   await context.clearCookies();
   await page.goto(`/${reader.username}`);
@@ -434,111 +418,143 @@ test('온보딩을 완료하면 빈 서재에 도착하고 공유 주소를 복�
   ).toBeVisible();
 });
 
-for (const outcome of ['resolve', 'AbortError', 'NotAllowedError'] as const) {
-  test(`이미지 공유 ${outcome}: 성공·취소·저장 전환을 구분한다`, async ({
-    page,
-    reader,
-  }) => {
-    await page.addInitScript((result) => {
-      Object.defineProperty(navigator, 'canShare', {
-        configurable: true,
-        value: () => true,
+const shareTest = test.extend<{ shareableReader: Reader & { bookId: string } }>(
+  {
+    shareableReader: async ({ reader }, runTest) => {
+      const title = '공유할 책';
+      const isbn = randomUUID();
+      const bookId = randomUUID();
+      // 카탈로그에서 승인된 책이어야 공개 서재에 담긴다.
+      const catalog = await reader.admin.from('global_books').insert({
+        isbn,
+        title,
+        source: 'manual',
+        review_status: 'approved',
       });
+      if (catalog.error) throw catalog.error;
+
+      try {
+        const { error } = await reader.admin.from('books').insert({
+          id: bookId,
+          user_id: reader.id,
+          isbn,
+          title,
+          status: 'reading',
+          is_public: true,
+        });
+        if (error) throw error;
+        await runTest({ ...reader, bookId });
+      } finally {
+        const removed = await reader.admin
+          .from('global_books')
+          .delete()
+          .eq('isbn', isbn);
+        if (removed.error) throw removed.error;
+      }
+    },
+  }
+);
+
+const shareImagePng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7V8AAAAASUVORK5CYII=',
+  'base64'
+);
+
+shareTest(
+  '책 기록 모달은 다운로드와 링크 보내기를 한 줄로 제공한다',
+  async ({ page, shareableReader: reader, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript(() => {
       Object.defineProperty(navigator, 'share', {
         configurable: true,
         value: async (data: ShareData) => {
-          const target = window as Window & {
-            sharedFile?: { type: string; name: string };
-          };
-          const file = data.files?.[0];
-          if (file) target.sharedFile = { type: file.type, name: file.name };
-          if (result !== 'resolve')
-            throw new DOMException('test share', result);
+          (window as Window & { sharedLink?: ShareData }).sharedLink = data;
         },
       });
-    }, outcome);
-    await page.route(`**/${reader.username}/story-image`, (route) =>
-      route.fulfill({
-        contentType: 'image/png',
-        body: Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7V8AAAAASUVORK5CYII=',
-          'base64'
-        ),
-      })
-    );
-    await page.goto(`/${reader.username}`);
-    await page
-      .getByRole('button', { name: '서재 공유하기', exact: true })
-      .click();
-    const share = page.getByRole('button', {
-      name: '이미지 공유하기',
-      exact: true,
     });
-    await expect(share).toBeEnabled();
-    const download = page
-      .waitForEvent('download', {
-        timeout: outcome === 'NotAllowedError' ? 5000 : 1000,
-      })
-      .catch(() => null);
-    await share.click();
-    const file = await download;
-    await expect(share).toBeEnabled();
-    expect(
-      await page.evaluate(
-        () =>
-          (window as Window & { sharedFile?: { type: string; name: string } })
-            .sharedFile
-      )
-    ).toEqual({ type: 'image/png', name: expect.stringMatching(/\.png$/) });
-    if (outcome === 'NotAllowedError') {
-      expect(file).not.toBeNull();
-      expect(file!.suggestedFilename()).toMatch(/\.png$/);
-      await expect(
-        page.getByText('이미지를 저장했어요. 저장한 이미지를 공유해 주세요.')
-      ).toBeVisible();
-    } else {
-      expect(file).toBeNull();
-      await expect(
-        page.getByText(/이미지를 저장했어요|공유하지 못했어요/)
-      ).toHaveCount(0);
-    }
-  });
-}
+    const bookPath = `/${reader.username}/${reader.bookId}`;
+    await page.route(`**${bookPath}/story-image`, (route) =>
+      route.fulfill({ contentType: 'image/png', body: shareImagePng })
+    );
+    await page.goto(bookPath);
+    await page.getByRole('button', { name: '기록 공유', exact: true }).click();
 
-test('이미지 생성이 실패해도 서재 링크는 복사할 수 있다', async ({
-  page,
-  context,
-  reader,
-  baseURL,
-}) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() =>
-    Object.defineProperty(navigator, 'share', {
-      configurable: true,
-      value: undefined,
-    })
-  );
-  await page.route(`**/${reader.username}/story-image`, (route) =>
-    route.fulfill({ status: 500, body: 'test failure' })
-  );
-  await page.goto(`/${reader.username}`);
-  await page
-    .getByRole('button', { name: '서재 공유하기', exact: true })
-    .click();
-  await expect(
-    page.getByText('이미지를 만들지 못했어요.', { exact: false })
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: '이미지 저장하기', exact: true })
-  ).toBeDisabled();
-  await page
-    .getByRole('button', { name: '링크 공유하기', exact: true })
-    .click();
-  await expect(page.getByText('주소를 복사했어요.')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `${baseURL}/${reader.username}`
-  );
-});
+    const dialog = page.getByRole('dialog', { name: '기록 공유하기' });
+    const saveImage = dialog.getByRole('button', { name: '이미지 다운로드' });
+    const sendLink = dialog.getByRole('button', { name: '링크 보내기' });
+    await expect(saveImage).toBeEnabled();
+    await expect(sendLink).toBeInViewport({ ratio: 1 });
+    await expect(saveImage).toBeInViewport({ ratio: 1 });
+    await expect(
+      dialog.getByRole('button', { name: '이미지 공유하기' })
+    ).toHaveCount(0);
+    const imageButton = await saveImage.boundingBox();
+    const linkButton = await sendLink.boundingBox();
+    expect(imageButton).toMatchObject({
+      y: linkButton!.y,
+      width: linkButton!.width,
+      height: linkButton!.height,
+    });
+
+    const download = page.waitForEvent('download');
+    await saveImage.click();
+    expect((await download).suggestedFilename()).toBe(
+      `page0127-${reader.username}-book.png`
+    );
+    const sharedLink = () =>
+      page.evaluate(
+        () => (window as Window & { sharedLink?: ShareData }).sharedLink
+      );
+    expect(await sharedLink()).toBeUndefined();
+    await sendLink.click();
+    const expected = new URL(bookPath, baseURL);
+    expected.searchParams.set('from', 'share');
+    expect(await sharedLink()).toEqual({
+      title: '공유할 책',
+      url: expected.toString(),
+    });
+  }
+);
+
+shareTest(
+  '서재 이미지 생성이 실패하면 같은 창에서 재시도하고 다운로드한다',
+  async ({ page, shareableReader: reader }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async () => {},
+      });
+    });
+    let attempts = 0;
+    await page.route(`**/${reader.username}/story-image`, (route) => {
+      attempts += 1;
+      return attempts === 1
+        ? route.fulfill({ status: 500, body: 'test failure' })
+        : route.fulfill({ contentType: 'image/png', body: shareImagePng });
+    });
+    await page.goto(`/${reader.username}`);
+    await expect(
+      page.getByRole('main').getByRole('link', { name: '설정', exact: true })
+    ).toHaveAttribute('href', '/settings');
+    await page
+      .getByRole('button', { name: '서재 이미지 저장', exact: true })
+      .click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('이미지를 만들지 못했어요.')).toBeVisible();
+    await dialog.getByRole('button', { name: '다시 시도' }).click();
+    await expect(
+      dialog.getByRole('img', { name: '오픈점검님의 서재 미리보기' })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: /이미지 공유하기|링크 보내기/ })
+    ).toHaveCount(0);
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: '이미지 다운로드' }).click();
+    expect((await download).suggestedFilename()).toBe(
+      `page0127-${reader.username}.png`
+    );
+  }
+);
 
 test('검색·등록·수정한 기록은 새로고침 후 유지되고 보관하면 방문자에게 숨겨진다', async ({
   page,

@@ -278,7 +278,7 @@ export const CheerScene = ({
         </div>
       )}
 
-      {/* 버튼 — 열린 뒤에만. 주인은 공유 둘, 친구는 내 서재로 */}
+      {/* 카드를 연 주인은 이미지를 저장하거나 친구 몫의 응원을 보낼 수 있다. */}
       {phase === 'open' && isOwner && (
         <div className='flex flex-col gap-2'>
           <ShareSheetButton
@@ -286,10 +286,10 @@ export const CheerScene = ({
             imagePath={`${cheerPath}/story-image`}
             fileName={`page0127-cheer-${CHEER_YEAR}.png`}
             title={`${CHEER_YEAR}년을 보낸 나에게 온 응원`}
-            sheetTitle='응원 카드 공유하기'
-            description='인스타 스토리에 올리기 좋은 세로 카드예요.'
+            sheetTitle='응원 카드 이미지 저장'
             loadingMessages={CHEER_STORY_LOADING}
-            triggerLabel='인스타 스토리로 공유'
+            triggerLabel='응원 카드 이미지 저장'
+            downloadOnly
             triggerClassName='h-12 w-full rounded-[14px] border-0 bg-[#d64554] text-base font-bold text-white hover:bg-[#c23a49]'
           />
           <ShareButton

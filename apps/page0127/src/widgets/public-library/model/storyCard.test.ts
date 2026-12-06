@@ -122,17 +122,26 @@ describe('toStoryCardProps', () => {
     ]);
   });
 
-  it('완독 표지가 없으면 읽는 중 표지로 세우고 그렇게 말한다', () => {
-    const props = toStoryCardProps(data({ covers: [] }), 'hj', undefined, [
-      'r.jpg',
+  it('완독이 없으면 표지를 가진 책과 제목만 있는 읽는 중 책을 함께 세운다', () => {
+    const props = toStoryCardProps(data(), 'hj', undefined, [
+      { title: '책 한 권', cover_image: 'r.jpg' },
+      { title: '표지 없는 책', cover_image: null },
     ]);
-    expect(props.covers).toEqual(['r.jpg']);
+    expect(props.covers).toEqual([
+      { title: '책 한 권', src: 'r.jpg' },
+      { title: '표지 없는 책', src: null },
+    ]);
     expect(props.coversLabel).toBe('지금 읽는 중인 책');
   });
 
-  it('완독 표지가 있으면 읽는 중 표지는 쓰지 않는다', () => {
-    const props = toStoryCardProps(data(), 'hj', undefined, ['r.jpg']);
-    expect(props.covers).toEqual(['a.jpg']);
+  it('완독 책은 표지가 없어도 제목으로 세운다', () => {
+    const props = toStoryCardProps(
+      data({ books: [book('1', '2026-03-01')] }),
+      'hj',
+      undefined,
+      [{ title: '읽는 중', cover_image: 'r.jpg' }]
+    );
+    expect(props.covers).toEqual([{ title: '책 1', src: null }]);
     expect(props.coversLabel).toBeUndefined();
   });
 });

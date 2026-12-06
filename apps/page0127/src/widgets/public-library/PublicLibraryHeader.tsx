@@ -20,11 +20,11 @@ import {
   ArrowRight,
   BookOpen,
   ChevronRight,
-  ClipboardCheck,
+  Download,
   LibraryBig,
   Loader2,
-  Pencil,
   Quote,
+  Settings,
   Sparkles,
   UserPlus,
 } from 'lucide-react';
@@ -55,7 +55,7 @@ import {
 import { FollowButton, FollowListModal, FollowStats } from '@/features/follow';
 import { coachTarget } from '@/features/onboarding';
 import { toLockedAnalysisMessage } from '@/features/rating-nudge';
-import { ShareButton, ShareSheetButton } from '@/features/share';
+import { ShareSheetButton } from '@/features/share';
 import { TasteAnalysisLoading } from '@/features/taste-analysis/ui/TasteAnalysisLoading';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
@@ -95,7 +95,7 @@ type PublicLibraryHeaderProps = {
   newBooksSinceLastAnalysis: number | null;
   /** 취향 분석 이력 (최신순 최대 10건) — 공개 칸만, 방문자에게도 채워진다 */
   analysisHistory: PublicTasteHistoryItem[];
-  /** 주인이 공개로 둔 성향 테스트 최근 결과 — 숫자 줄의 작은 칩, 없으면 null */
+  /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
   publicTasteTest: PublicTasteTestBadge | null;
   /** 이번 달 취향분석 남은 횟수 (0~3) — 방문자는 항상 0 */
   tasteAnalysisRemaining: number;
@@ -105,7 +105,7 @@ type PublicLibraryHeaderProps = {
   readerCard: ReaderCard;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
   followSnapshot: FollowSnapshot | null;
-  /** 공개된 완독·읽는 중 책이 하나라도 있는지 — 없으면 이미지 없이 링크만 공유한다 */
+  /** 공유 이미지에 담을 공개 완독·읽는 중 책이 하나라도 있는지 */
   hasShareableBooks: boolean;
 };
 
@@ -359,7 +359,7 @@ export const PublicLibraryHeader = ({
                 })
               }
             >
-              둘의 케미 보기
+              둘의 궁합 보기
               <ArrowRight aria-hidden className='h-4 w-4' />
             </IntentPrefetchLink>
           </Button>
@@ -392,7 +392,7 @@ export const PublicLibraryHeader = ({
         <div
           className={`page-width grid items-center gap-8 py-8 md:py-10 ${
             featureBanner
-              ? 'lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16 lg:py-10'
+              ? 'lg:grid-cols-[minmax(0,1fr)_344px] lg:py-10 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-16'
               : ''
           }`}
         >
@@ -522,31 +522,14 @@ export const PublicLibraryHeader = ({
                     “{analysisHistory[0].headline}”
                   </p>
                 )}
-              {identity?.source === 'analysis' && (
-                <TasteEvidenceStrip
-                  topics={analysisHistory[0]?.liked_topics ?? []}
-                />
-              )}
-              {/* 주인이 공개로 둔 성향 테스트 최근 결과(HJ 12/3, 12/4 키워드 아래로) — 책으로 본 성향(위 큰 이름)과 헷갈리지 않게
-                  작은 칩으로만, 누르면 그 타입 설명(/taste-test/{타입}) */}
-              {publicTasteTest && (
-                <div className='mt-3'>
-                  <IntentPrefetchLink
-                    href={`/taste-test/${publicTasteTest.slug}`}
-                    className='inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-card px-2.5 py-1 text-xs text-text-body hover:border-primary'
-                  >
-                    <ClipboardCheck
-                      aria-hidden
-                      className='size-3.5 text-primary'
-                    />
-                    {/* '테스트 결과' 글자는 뺐다(12/4 HJ) — 아이콘이 대신, 스크린리더엔 남긴다 */}
-                    <span className='sr-only'>성향 테스트 결과: </span>
-                    <span className='font-semibold text-text-strong'>
-                      {publicTasteTest.name}
-                    </span>
-                  </IntentPrefetchLink>
-                </div>
-              )}
+              <TasteEvidenceStrip
+                topics={
+                  identity?.source === 'analysis'
+                    ? (analysisHistory[0]?.liked_topics ?? [])
+                    : []
+                }
+                testResult={publicTasteTest}
+              />
               <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (
@@ -600,44 +583,44 @@ export const PublicLibraryHeader = ({
 
               {isOwnProfile && (
                 <div className='mt-4 flex flex-wrap items-center gap-2'>
-                  {isOwnProfile && (
-                    <Button asChild variant='outline' className='shadow-none'>
-                      <IntentPrefetchLink href='/settings'>
-                        <Pencil aria-hidden className='h-4 w-4' />
-                        프로필 수정
-                      </IntentPrefetchLink>
-                    </Button>
+                  {hasShareableBooks && (
+                    <ShareSheetButton
+                      location='library'
+                      path={`/${username}`}
+                      imagePath={`/${username}/story-image`}
+                      fileName={`page0127-${username}.png`}
+                      title={`${displayName}님의 서재`}
+                      sheetTitle='서재 이미지 저장'
+                      downloadOnly
+                      renderTrigger={(openShare) => (
+                        <Button
+                          type='button'
+                          aria-haspopup='dialog'
+                          onClick={openShare}
+                        >
+                          <Download aria-hidden />
+                          서재 이미지 저장
+                        </Button>
+                      )}
+                    />
                   )}
-
-                  {isOwnProfile && (
+                  <div className='flex items-center gap-2'>
                     <Button asChild variant='outline'>
                       <IntentPrefetchLink href='/library/manage'>
                         <LibraryBig aria-hidden className='h-4 w-4' />
                         서재 관리
                       </IntentPrefetchLink>
                     </Button>
-                  )}
-
-                  {/* 공유 버튼 하나 → 시트에서 스토리 이미지 또는 링크 (인스타·카톡 구분은 휴대폰 공유 시트가 한다).
-                    주인에게만 — 스토리 이미지는 "내 서재"를 자랑하는 그림이라 남의 서재에서 뜨면 어색하다.
-                    책이 하나도 없으면 이미지에 그릴 것이 없다 → 시트 없이 링크만 공유한다 */}
-                  {isOwnProfile &&
-                    (hasShareableBooks ? (
-                      <ShareSheetButton
-                        location='library'
-                        path={`/${username}`}
-                        imagePath={`/${username}/story-image`}
-                        fileName={`page0127-${username}.png`}
-                        title={`${displayName}님의 서재`}
-                        sheetTitle='서재 공유하기'
-                      />
-                    ) : (
-                      <ShareButton
-                        location='library'
-                        path={`/${username}`}
-                        title={`${displayName}님의 서재`}
-                      />
-                    ))}
+                    <Button asChild variant='outline' size='icon-md'>
+                      <IntentPrefetchLink
+                        href='/settings'
+                        aria-label='설정'
+                        title='설정'
+                      >
+                        <Settings aria-hidden />
+                      </IntentPrefetchLink>
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

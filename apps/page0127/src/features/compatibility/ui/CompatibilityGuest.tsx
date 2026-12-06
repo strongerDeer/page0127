@@ -42,11 +42,11 @@ export const CompatibilityGuest = ({
             className='mx-auto mb-4 h-9 w-9 text-text-subtle'
           />
           <h1 className='mb-2 heading-2 break-keep'>
-            {targetName}님과 나의 독서 케미
+            {targetName}님과 나의 독서 궁합
           </h1>
           <p className='mb-8 text-sm text-balance break-keep text-text-body'>
             두 사람의 책장을 나란히 놓고, 겹치는 관심사와 서로 다른 결을 찾아
-            드려요. 로그인하면 바로 케미를 볼 수 있어요.
+            드려요. 로그인해서 두 책장의 궁합을 확인해 보세요.
           </p>
 
           <OAuthLoginButtons
