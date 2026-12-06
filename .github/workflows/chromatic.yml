@@ -70,7 +70,7 @@ jobs:
         # 그 Action 이 털리면 CHROMATIC_PROJECT_TOKEN 이 바로 샌다. 커밋 SHA 는 못 바꾼다.
         # Chromatic 공식 예시가 @latest 라 처음엔 그대로 썼다(CLI 를 늘 최신으로 두려는 뜻).
         # 최신 유지는 dependabot(github-actions, 매주)이 PR 로 대신한다. 뒤 주석 버전도 같이 올려 준다.
-        uses: chromaui/action@0a7067e5ffc663a631b14db505d8a94b26e1bf2f # v18.15.3
+        uses: chromaui/action@7a465b13039e8ea0d067a1808b0e364edcfab201 # v18.15.6
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           workingDir: apps/page0127
