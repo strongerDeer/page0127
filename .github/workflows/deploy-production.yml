@@ -22,7 +22,7 @@ name: "2. 운영 배포"
 #
 # 필요한 저장소 Secrets (Settings → Secrets and variables → Actions):
 #   VERCEL_TOKEN                   — Vercel 계정 토큰 (필수)
-#   NEXT_PUBLIC_SUPABASE_ANON_KEY  — 운영 Supabase anon(공개) 키 (필수)
+#   PRODUCTION_SUPABASE_ANON_KEY   — 운영 Supabase anon(공개) 키 (필수). NEXT_PUBLIC_SUPABASE_ANON_KEY 는 ci.yml E2E 의 dev 키라 쓰면 안 된다(12/6 E2E 401)
 #   SENTRY_AUTH_TOKEN              — 소스맵 업로드용 (없으면 업로드만 건너뛴다)
 #
 # 실행: GitHub → Actions → "2. 운영 배포" → Run workflow
@@ -102,11 +102,11 @@ jobs:
         if: steps.pick.outputs.skip == 'false'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
         run: |
           missing=""
           [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
-          [ -n "$ANON_KEY" ] || missing="$missing NEXT_PUBLIC_SUPABASE_ANON_KEY"
+          [ -n "$ANON_KEY" ] || missing="$missing PRODUCTION_SUPABASE_ANON_KEY"
           if [ -n "$missing" ]; then
             echo "::error::저장소 Secrets 에 없다:${missing} — Settings → Secrets and variables → Actions 에 넣는다"
             exit 1
@@ -133,7 +133,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://sjngwxtykqhlsvxcyqah.supabase.co
           NEXT_PUBLIC_GA_ID: G-KZQ5TQTPZH
           NEXT_PUBLIC_SENTRY_DSN: https://136a87e4c6262335a3595fa14aee2415@o4511780176986112.ingest.us.sentry.io/4511780178886656
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           COMMIT_SHA: ${{ steps.pick.outputs.sha }}
         run: |
@@ -163,7 +163,7 @@ jobs:
       - name: 빌드 결과 확인 (공개 값이 화면 JS 에 들어갔나)
         if: steps.pick.outputs.skip == 'false'
         env:
-          ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
         run: |
           # 값이 빠진 채 빌드되면 로그인·서재가 통째로 안 된다. 올리기 전에 멈춘다.
           for v in "https://sjngwxtykqhlsvxcyqah.supabase.co" "$ANON_KEY"; do
