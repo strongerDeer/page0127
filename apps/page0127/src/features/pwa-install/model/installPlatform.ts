@@ -19,7 +19,7 @@ export type InstallPlatform =
   | 'android'
   /** PC 크롬·엣지 — 설치 버튼 또는 주소창 설치 아이콘 */
   | 'desktop-chromium'
-  /** 맥 사파리(17+) — 파일 메뉴 → Dock에 추가 */
+  /** 맥 사파리(17+) — 공유 버튼 → Dock에 추가 */
   | 'desktop-safari'
   /** 그 밖(PC 파이어폭스 등) — 크롬·엣지로 안내한다 */
   | 'unsupported';
