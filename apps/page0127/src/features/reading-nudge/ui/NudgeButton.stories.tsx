@@ -30,7 +30,7 @@ const meta = {
     recipientName: '지수',
     context: 'ahead',
     iconOnly: true,
-    loadSent: fn(async () => [] as string[]),
+    loadSent: fn<NonNullable<Props['loadSent']>>(async () => [] as string[]),
     loadEligible: fn(async () => ['jisu', 'minho']),
     send: fn<NonNullable<Props['send']>>(async () => 'sent-id'),
   },

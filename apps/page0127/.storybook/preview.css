@@ -21,3 +21,15 @@
    packages/ui 의 컴포넌트 소스는 패키지 CSS 가 스스로 잡지만(@source),
    그 옆의 스토리 파일은 앱 쪽 진입점인 여기서만 보인다. */
 @source "../../../packages/ui/src/**/*.stories.tsx";
+
+/*
+  색 전환(transition)을 꺼서 a11y 검사가 "색이 바뀌는 중간"에 걸리지 않게 한다.
+  Storybook 11 의 addon-vitest 는 렌더 직후 axe 를 더 일찍 돌려서, 전환 중간색
+  (예: #8a94a7, 대비 3.05)을 읽고 가끔 실패했다. 앱 CSS 는 건드리지 않고
+  Storybook 안에서만 끈다. animation 은 건드리지 않는다(눈 내리는 테마 등 스토리 보존).
+*/
+*,
+*::before,
+*::after {
+  transition: none !important;
+}
