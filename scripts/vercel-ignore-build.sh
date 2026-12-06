@@ -34,6 +34,17 @@ if [[ "$BRANCH" == dependabot/* ]]; then
   exit 0
 fi
 
+# staging·release 는 Vercel 이 빌드하지 않는다 (2026-12-06):
+#   Pro 는 빌드 시간을 따로 받아서, 11/12~28 사용 요금의 84%가 빌드였다.
+#   운영은 Actions "2. 운영 배포"가 GitHub 러너에서 빌드해 결과물만 올린다(vercel deploy --prebuilt).
+#   스테이징 미리보기는 만들지 않고, 확인은 맥의 운영 모드 미리보기(scripts/preview-prod.sh, pv)로 한다.
+#   [preview] 예외보다 먼저 본다 — 머지된 커밋 메시지에 [preview] 가 섞여 있어도 건너뛴다.
+#   여기서 빌드하면 같은 커밋을 두 번 빌드하게 된다. 환경 변수 반영은 "2. 운영 배포"의 rebuild 로 한다.
+if [[ "$BRANCH" == "staging" || "$BRANCH" == "release" ]]; then
+  echo "${BRANCH} 는 GitHub Actions 에서 빌드한다 — Vercel 빌드를 건너뛴다"
+  exit 0
+fi
+
 # 커밋 메시지에 [preview] 가 있으면 미리보기를 만든다 (2026-12-01):
 #   평소 화면 확인은 맥의 운영 모드 미리보기(scripts/preview-prod.sh)로 빌드비 없이 한다.
 #   다만 아이폰 공유 시트·사진첩 저장처럼 https 에서만 되는 기능은 맥(http)으로 못 본다.

@@ -1,20 +1,40 @@
 name: "2. 운영 배포"
 
-# "1. 스테이징 배포"로 확인한 staging 을 그대로 운영(release 브랜치)에 내보낸다.
-# Vercel 운영 브랜치가 release 라서 이 push 한 번이 운영 배포 한 번이다.
+# "1. 스테이징 배포"로 확인한 staging 을 그대로 운영에 내보낸다.
+#
+# 빌드는 GitHub Actions 에서 한다 (2026-12-06~):
+#   Vercel Pro 는 빌드 시간(Build CPU)을 따로 받는다. 11/12~28 사용 요금의 84%가 빌드였다
+#   (운영 빌드 1번 ≈ 20 CPU분 ≈ $0.07, 1→2 한 번에 스테이징·운영 2번).
+#   저장소가 public 이라 Actions 러너는 무료다. 그래서 여기서 `vercel build` 로 결과물을 만들고
+#   `vercel deploy --prebuilt --prod` 로 결과물만 올린다. Vercel 은 빌드하지 않는다
+#   (scripts/vercel-ignore-build.sh 가 staging·release 의 Git 빌드를 건너뛴다).
+#   함수가 실행될 때 쓰는 비밀 값(서비스 키 등)은 지금처럼 Vercel 환경 변수에서 들어간다.
+#
+# 순서: 검사 → 빌드 → Vercel 운영 배포 → release 브랜치·버전 태그·Release
+#   빌드나 배포가 실패하면 release·태그는 그대로다. 고친 뒤 다시 누르면 된다.
 #
 # - 미리보기에서 본 커밋 그대로 나간다. 그 사이 main 이 움직여도 섞이지 않는다.
 # - release 는 앞으로만 간다(fast-forward). release 에 main 에 없는 커밋이 있으면 멈춘다.
 #   급한 수정(핫픽스)도 main 에 PR 로 머지한 뒤 1 → 2 를 바로 누른다.
 # - 버전 태그(v2026.11.03, 같은 날 두 번째는 v2026.11.03-2)와 GitHub Release 를 만든다.
-#   Release 본문은 지난 태그 이후 머지된 PR 목록으로 자동 작성된다.
 #
 # ⚠️ 마이그레이션이 들어 있으면 이걸 누르기 전에 운영 Supabase 에 db push 를 끝낸다(DB 먼저, 코드 나중).
 #
+# 필요한 저장소 Secrets (Settings → Secrets and variables → Actions):
+#   VERCEL_TOKEN                   — Vercel 계정 토큰 (필수)
+#   NEXT_PUBLIC_SUPABASE_ANON_KEY  — 운영 Supabase anon(공개) 키 (필수)
+#   SENTRY_AUTH_TOKEN              — 소스맵 업로드용 (없으면 업로드만 건너뛴다)
+#
 # 실행: GitHub → Actions → "2. 운영 배포" → Run workflow
+#   Vercel 환경 변수를 바꾼 뒤에는 대시보드 Redeploy 대신 rebuild 를 켜고 실행한다.
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      rebuild:
+        description: "지금 운영 커밋을 다시 빌드·배포만 (Vercel 환경 변수를 바꾼 뒤 반영할 때)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,21 +43,36 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+env:
+  # Vercel 프로젝트 (비밀 아님 — 토큰 없이는 아무것도 못 한다)
+  VERCEL_ORG_ID: team_wFXS6hdqkdBpf7Wa1jEudIst
+  VERCEL_PROJECT_ID: prj_l598rVISb17KDxe76azYBAFNGPw2
+  VERCEL_CLI: vercel@66.5.0
+
 jobs:
   ship:
-    name: staging → release
+    name: staging → 빌드 → 운영
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: release 로 내보내기 + 버전 태그
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: 내보낼 커밋 고르기
+        id: pick
         run: |
           set -euo pipefail
+
+          # 다시 빌드만: 대시보드 Redeploy 대신 쓴다(Vercel 은 release 를 빌드하지 않으므로).
+          if [ "${{ inputs.rebuild }}" = "true" ]; then
+            SHA=$(git rev-parse origin/release)
+            echo "운영 커밋(${SHA:0:7})을 다시 빌드·배포한다 — release·태그는 그대로" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            git checkout -q --detach "$SHA"
+            exit 0
+          fi
 
           if ! git rev-parse -q --verify origin/staging >/dev/null; then
             echo "::error::staging 이 없다 — 먼저 '1. 스테이징 배포'를 실행한다"
@@ -49,6 +84,7 @@ jobs:
             RELEASE_SHA=$(git rev-parse origin/release)
             if [ "$RELEASE_SHA" = "$NEXT_SHA" ]; then
               echo "운영과 같은 커밋(${NEXT_SHA:0:7})이다 — 내보낼 것이 없다" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             if ! git merge-base --is-ancestor "$RELEASE_SHA" "$NEXT_SHA"; then
@@ -56,6 +92,107 @@ jobs:
               exit 1
             fi
           fi
+
+          echo "sha=${NEXT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          # 빌드는 staging 커밋 그대로 한다
+          git checkout -q --detach "$NEXT_SHA"
+
+      - name: 필요한 Secrets 확인
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN"
+          [ -n "$ANON_KEY" ] || missing="$missing NEXT_PUBLIC_SUPABASE_ANON_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::저장소 Secrets 에 없다:${missing} — Settings → Secrets and variables → Actions 에 넣는다"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.pick.outputs.skip == 'false'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Vercel 운영 설정 받기
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: 빌드 때 들어가는 값 채우기
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          # NEXT_PUBLIC_* 는 빌드 때 화면 JS 에 그대로 박힌다(누구나 볼 수 있는 값).
+          # Vercel 에는 "sensitive" 로 저장돼 있어 vercel pull 로 못 읽으니 여기서 넣는다.
+          NEXT_PUBLIC_SITE_URL: https://page0127.com
+          NEXT_PUBLIC_SUPABASE_URL: https://sjngwxtykqhlsvxcyqah.supabase.co
+          NEXT_PUBLIC_GA_ID: G-KZQ5TQTPZH
+          NEXT_PUBLIC_SENTRY_DSN: https://136a87e4c6262335a3595fa14aee2415@o4511780176986112.ingest.us.sentry.io/4511780178886656
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          COMMIT_SHA: ${{ steps.pick.outputs.sha }}
+        run: |
+          set -euo pipefail
+          FILE=.vercel/.env.production.local
+          KEYS="NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_GA_ID NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_SUPABASE_ANON_KEY SENTRY_AUTH_TOKEN VERCEL_GIT_COMMIT_SHA VERCEL_GIT_COMMIT_REF"
+          # pull 이 빈 값으로 써 둔 줄을 지우고 다시 쓴다(같은 키가 두 번 있으면 헷갈린다)
+          for k in $KEYS; do sed -i "/^${k}=/d" "$FILE"; done
+          {
+            echo "NEXT_PUBLIC_SITE_URL=\"${NEXT_PUBLIC_SITE_URL}\""
+            echo "NEXT_PUBLIC_SUPABASE_URL=\"${NEXT_PUBLIC_SUPABASE_URL}\""
+            echo "NEXT_PUBLIC_GA_ID=\"${NEXT_PUBLIC_GA_ID}\""
+            echo "NEXT_PUBLIC_SENTRY_DSN=\"${NEXT_PUBLIC_SENTRY_DSN}\""
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=\"${NEXT_PUBLIC_SUPABASE_ANON_KEY}\""
+            if [ -n "$SENTRY_AUTH_TOKEN" ]; then echo "SENTRY_AUTH_TOKEN=\"${SENTRY_AUTH_TOKEN}\""; fi
+            echo "VERCEL_GIT_COMMIT_SHA=\"${COMMIT_SHA}\""
+            echo "VERCEL_GIT_COMMIT_REF=\"release\""
+          } >> "$FILE"
+          [ -n "$SENTRY_AUTH_TOKEN" ] || echo "::notice::SENTRY_AUTH_TOKEN 이 없어 소스맵 업로드를 건너뛴다(앱 동작과는 무관)"
+
+      - name: 빌드 (vercel build --prod)
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
+
+      - name: 빌드 결과 확인 (공개 값이 화면 JS 에 들어갔나)
+        if: steps.pick.outputs.skip == 'false'
+        env:
+          ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          # 값이 빠진 채 빌드되면 로그인·서재가 통째로 안 된다. 올리기 전에 멈춘다.
+          for v in "https://sjngwxtykqhlsvxcyqah.supabase.co" "$ANON_KEY"; do
+            if ! grep -rqF "$v" .vercel/output/static/_next/static; then
+              echo "::error::빌드 결과물에 Supabase 공개 값이 없다 — 배포하지 않는다"
+              exit 1
+            fi
+          done
+          echo "공개 값 확인됨"
+
+      - name: Vercel 운영 배포 (빌드 결과물만 올린다)
+        if: steps.pick.outputs.skip == 'false'
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          URL=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --archive=tgz --token="$VERCEL_TOKEN")
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+          echo "배포됨: ${URL}"
+
+      - name: release 로 내보내기 + 버전 태그
+        if: steps.pick.outputs.skip == 'false' && !inputs.rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT_SHA: ${{ steps.pick.outputs.sha }}
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
 
           git push origin "${NEXT_SHA}:refs/heads/release"
 
@@ -79,9 +216,10 @@ jobs:
           fi
 
           {
-            echo "## 운영 배포 시작: ${TAG}"
+            echo "## 운영 배포 완료: ${TAG}"
             echo
             echo "- 커밋: \`${NEXT_SHA:0:7}\` → release"
-            echo "- Vercel 빌드 2~3분 뒤 https://page0127.com 에 반영된다."
+            echo "- https://page0127.com 에 반영됨 (배포 주소: ${DEPLOY_URL})"
+            echo "- 빌드는 GitHub Actions 에서 했다 — Vercel 빌드 요금 없음"
             echo "- 변경 목록: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${TAG}"
           } >> "$GITHUB_STEP_SUMMARY"
