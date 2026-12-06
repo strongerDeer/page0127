@@ -96,7 +96,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** 회원 — 하트 누르기 + 댓글 목록 + 맨 아래 입력칸 */
-export const 회원: Story = {};
+export const 회원: Story = {
+  // 하트 수·댓글이 다 뜬 뒤에 a11y 검사가 돌게 기다린다. 기다리지 않으면 검사가
+  // 로딩 직후 색이 바뀌는 중간(#8a94a7, 대비 3.05)에 걸려 가끔 실패한다 — Storybook 11 에서 드러났다.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(COMMENTS[0].content)).toBeVisible();
+    await expect(await canvas.findByText('12')).toBeVisible();
+  },
+};
 
 /** 비회원(검색으로 온 독자) — 하트는 로그인으로, 입력칸 대신 로그인 버튼 */
 export const 비회원: Story = {
