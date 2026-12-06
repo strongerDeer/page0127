@@ -382,7 +382,7 @@ export const CompatibilityStoryCard = ({
                 color: TEXT_SOFT,
               }}
             >
-              AI 독서 케미
+              AI 독서 궁합
             </div>
             <div
               style={{
@@ -529,7 +529,7 @@ export const CompatibilityStoryCard = ({
         )
       )}
 
-      <StoryFooter tone={P.footer} cta='에서 케미 알아보기' />
+      <StoryFooter tone={P.footer} cta='에서 독서 궁합 알아보기' />
     </div>
   );
 };

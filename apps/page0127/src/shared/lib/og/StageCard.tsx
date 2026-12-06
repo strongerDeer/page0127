@@ -205,6 +205,41 @@ export const StageCard = ({
 /** 표지 한 장에 넘기는 값 — 주소만(옛 방식, 2:3 으로 채움) 또는 미리 받아 비율을 읽은 표지(coverFit) */
 export type CoverSource = string | FittedCoverSource;
 
+/** 표지가 없는 책은 판형에 맞춰 제목을 조판한다. */
+export const PlainCover = ({
+  title,
+  width,
+  height,
+}: {
+  title: string;
+  width: number;
+  height: number;
+}) => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      width,
+      height,
+      padding: width >= 320 ? 40 : Math.round(width * 0.1),
+      borderRadius: 8,
+      background: OG_COLORS.ink,
+      color: '#ffffff',
+      fontSize: width >= 320 ? 44 : Math.round(width * 0.11),
+      fontWeight: 800,
+      lineHeight: 1.3,
+      boxShadow: '0 12px 28px rgba(4, 30, 80, 0.35)',
+    }}
+  >
+    {balancedWrap(title, 7, 5).map((line, i) => (
+      <div key={i} style={{ display: 'flex' }}>
+        {line}
+      </div>
+    ))}
+  </div>
+);
+
 /** 원본 비율 표지가 칸보다 넓어도 되는 한도 — 가로로 넓은 판형만 여기서 멈추고 높이가 준다 */
 const COVER_MAX_WIDTH_RATIO = 1.25;
 

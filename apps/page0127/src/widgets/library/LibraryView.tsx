@@ -343,8 +343,9 @@ export const LibraryView = ({
             imagePath={`/${username}/goal-story`}
             fileName={`page0127-${username}-goal.png`}
             title={`${currentYear} 독서 목표 달성`}
-            sheetTitle='목표 달성 공유하기'
-            triggerLabel='달성 공유하기'
+            sheetTitle='목표 달성 이미지 저장'
+            triggerLabel='목표 달성 이미지 저장'
+            downloadOnly
             loadingMessages={GOAL_STORY_LOADING}
           />
         ) : undefined

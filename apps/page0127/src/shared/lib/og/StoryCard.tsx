@@ -5,6 +5,7 @@ import { fitChips } from './fitChips';
 import {
   Cover,
   type CoverSource,
+  PlainCover,
   STAGE_BACKGROUND,
   STAGE_TEXT_SOFT,
 } from './StageCard';
@@ -88,6 +89,8 @@ const PLAIN_SPINES = [
   { bg: '#d6e6fd', fg: OG_COLORS.ink },
 ] as const;
 
+export type StoryCover = { title: string; src: CoverSource | null };
+
 export type StoryCardProps = {
   photoUrl: string | null;
   name: string;
@@ -102,7 +105,7 @@ export type StoryCardProps = {
   topics: string[];
   /** 책장 (최대 2단) — null 이면 covers 를 일렬로 */
   shelf: StoryShelfItem[] | null;
-  covers: CoverSource[];
+  covers: StoryCover[];
   /** 권수 대신 표지 아래 한 줄 — 기본은 "최근에 꽂은 책", 읽는 중 표지면 그렇게 말한다 */
   coversLabel?: string;
   /** 크게 보일 권수 하나 */
@@ -297,8 +300,12 @@ const ShelfBook = ({
     return <img src={item.src} alt='' width={width} height={height} />;
   }
 
-  if (item.kind === 'cover' && item.src) {
-    return <Cover src={item.src} width={width} height={height} />;
+  if (item.kind === 'cover') {
+    return item.src ? (
+      <Cover src={item.src} width={width} height={height} />
+    ) : (
+      <PlainCover title={item.title} width={width} height={height} />
+    );
   }
 
   const palette = PLAIN_SPINES[index % PLAIN_SPINES.length];
@@ -377,14 +384,14 @@ const Shelf = ({ items }: { items: StoryShelfItem[] }) => {
 };
 
 /** 책이 적을 때(5권 미만) — 표지를 앞으로 세운 한 줄. 한두 장이면 키운다 */
-const CoverShelf = ({ covers }: { covers: CoverSource[] }) => {
+const CoverShelf = ({ covers }: { covers: StoryCover[] }) => {
   const size = FEW_COVER_SIZE[covers.length] ?? ROW_COVER;
   return (
     <div
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}
     >
       <div style={{ display: 'flex', justifyContent: 'center' }}>
-        {covers.map((src, i) => (
+        {covers.map(({ src, title }, i) => (
           <div
             key={i}
             style={{
@@ -392,7 +399,11 @@ const CoverShelf = ({ covers }: { covers: CoverSource[] }) => {
               marginLeft: i === 0 ? 0 : ROW_COVER_GAP,
             }}
           >
-            <Cover src={src} {...size} />
+            {src ? (
+              <Cover src={src} {...size} />
+            ) : (
+              <PlainCover title={title} {...size} />
+            )}
           </div>
         ))}
       </div>
@@ -556,7 +567,6 @@ export const StoryCard = ({
         {shelf ? (
           <Shelf items={shelf} />
         ) : (
-          // 책이 하나도 없으면 서재 화면이 이미지 대신 링크 공유만 연다 — 여기 오는 일은 거의 없다
           covers.length > 0 && <CoverShelf covers={covers} />
         )}
 

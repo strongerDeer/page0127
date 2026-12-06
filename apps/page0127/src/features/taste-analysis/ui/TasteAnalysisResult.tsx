@@ -132,7 +132,7 @@ export const TasteAnalysisResult = ({
             height={176}
             unoptimized
             priority
-            className='mx-auto mt-3 size-36 object-contain drop-shadow-[0_10px_18px_rgba(20,41,78,0.16)] sm:size-44'
+            className='mx-auto mt-3 size-28 object-contain drop-shadow-[0_10px_18px_rgba(20,41,78,0.16)] max-[359px]:size-16 sm:size-44'
           />
         )}
         <PersonalityFamilyLine typeName={personality_type} />
@@ -154,6 +154,26 @@ export const TasteAnalysisResult = ({
         <p className='mt-2 text-sm text-text-subtle'>
           지금 기록과 가장 가까운 타입이에요
         </p>
+
+        {!visitorOf && (
+          <div className='mt-5'>
+            <ShareSheetButton
+              location='taste'
+              path={`/${username}`}
+              imagePath={`/dashboard/taste-analysis/${analysis.id}/story-image`}
+              fileName={`page0127-taste-${username}.png`}
+              title={`${personality_type} · AI 독서 성향`}
+              sheetTitle='취향 분석 이미지 저장'
+              triggerLabel='취향 분석 이미지 저장'
+              triggerVariant='default'
+              triggerClassName='h-11 w-full sm:w-auto'
+              prominent
+              downloadOnly
+              loadingMessages={TASTE_LOADING}
+              description='이미지에는 공개한 책만 담겨요.'
+            />
+          </div>
+        )}
 
         {/* 2. 왜 — AI 설명(문단 나눔·강조) */}
         <div className='mt-6 space-y-4 text-[1.0625rem] leading-[1.9] break-keep text-text-body'>
@@ -185,24 +205,6 @@ export const TasteAnalysisResult = ({
               {preference_profile.recent_shift}
             </p>
           </section>
-        )}
-
-        {/* 공유 — 이미지는 성향·설명 첫 문장·공개 근거 책 3권(HJ B안, 2026-11-27).
-            이 화면은 본인만 열리므로 링크는 내 서재로 보낸다 */}
-        {!visitorOf && (
-          <div className='mt-9 flex justify-center'>
-            <ShareSheetButton
-              location='taste'
-              path={`/${username}`}
-              imagePath={`/dashboard/taste-analysis/${analysis.id}/story-image`}
-              fileName={`page0127-taste-${username}.png`}
-              title={`${personality_type} · AI 독서 성향`}
-              sheetTitle='취향 분석 공유하기'
-              triggerLabel='취향 분석 공유하기'
-              loadingMessages={TASTE_LOADING}
-              description='이미지에는 공개한 책만 담겨요. 링크는 내 서재로 가요.'
-            />
-          </div>
         )}
 
         {/* 4. 이 타입이라면 — 성향 테스트와 같은 글(results.ts 단일 출처) */}

@@ -2,15 +2,12 @@ import { OG_COLORS } from '@/shared/lib/og/theme';
 
 import { getCompletedYear } from '@/entities/book';
 
-import { toStoryAddress } from './storyCard';
+import { toStoryAddress, toStoryCovers } from './storyCard';
 import { toStoryShelf } from './storyShelf';
 
 import type { ReaderShareData } from '../api/getReaderShareData';
 import type { PublicShelfBook } from '@/entities/book/api/getPublicShelfSummary';
 import type { StoryCardProps } from '@/shared/lib/og/StoryCard';
-
-/** 책장 대신 표지를 일렬로 세울 때의 장 수 — 서재 스토리(getPublicShelfSummary 의 COVER_LIMIT)와 같다 */
-const ROW_COVER_LIMIT = 5;
 
 /**
  * 목표를 채운 날 ('M월 D일') — 그 해에 완독한 책을 날짜순으로 세워 목표 권수째 책의 완독일.
@@ -69,11 +66,9 @@ export const toGoalStoryProps = (
     topics: [],
     shelf: toStoryShelf(data.books, { year: data.year, onlyThisYear: true }),
     // 책이 적어 책장 대신 표지를 세울 때도 올해 책이어야 숫자와 맞는다
-    covers: data.books
-      .filter((book) => getCompletedYear(book) === data.year)
-      .map((book) => book.cover_image)
-      .filter((src): src is string => Boolean(src))
-      .slice(0, ROW_COVER_LIMIT),
+    covers: toStoryCovers(
+      data.books.filter((book) => getCompletedYear(book) === data.year)
+    ),
     count: { label: `${data.year}년에 완독한 책`, value: data.yearBooks },
     note: reachedOn
       ? `목표 ${goal.target}권 · ${reachedOn} 달성`

@@ -159,7 +159,7 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
                   className='h-2.5 w-2.5 rounded-sm'
                   style={{ backgroundColor: color }}
                 />
-                {f === 'taste' ? '취향 분석' : '케미 분석'}
+                {f === 'taste' ? '취향 분석' : '독서 궁합 분석'}
               </div>
               <div className='mt-1 text-sm text-text-subtle tabular-nums'>
                 {summary.byFeature[f].count}회 · {formatUsd(cents / 100)} · 앱

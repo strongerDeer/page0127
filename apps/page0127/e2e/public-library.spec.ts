@@ -18,7 +18,7 @@ test('비로그인 방문자는 케미 대신 "나는?" 배너로 독서 성향 
 
   await page.getByRole('region', { name: '나도 내 책장 만들기' }).waitFor();
   // 2026-12-03 HJ: 비로그인에겐 오른쪽 배너가 "나는?" 한 장 — 케미 배너는 로그인한 사람에게만
-  await expect(page.getByRole('region', { name: '독서 케미' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '독서 궁합' })).toHaveCount(0);
   const meBanner = page.getByRole('region', { name: '1분 맛보기' });
   await expect(meBanner).toHaveCount(1);
   await expect(
@@ -28,7 +28,7 @@ test('비로그인 방문자는 케미 대신 "나는?" 배너로 독서 성향 
   // 케미 안내 화면 자체는 공유 링크로 바로 들어오는 사람을 위해 그대로 —
   // 로그인 화면을 한 번 더 거치지 않고, 안내 화면에서 바로 소셜 로그인(2026-12-03)
   await page.goto(`${path}/compatibility`);
-  if (await page.getByRole('heading', { name: /나의 독서 케미/ }).count()) {
+  if (await page.getByRole('heading', { name: /나의 독서 궁합/ }).count()) {
     await expect(page.getByRole('button', { name: /구글/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /카카오/ })).toBeVisible();
   }

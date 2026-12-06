@@ -42,7 +42,7 @@ import type { Book } from '@/entities/book';
 // 스트리밍이어도 이 상한은 스트림 전체(답 쓰기 + 저장)에 그대로 걸린다.
 export const maxDuration = 60;
 
-const ANALYSIS_ERROR_MESSAGE = '케미 분석 중 오류가 발생했어요.';
+const ANALYSIS_ERROR_MESSAGE = '독서 궁합을 분석하는 중 오류가 발생했어요.';
 
 /** 상호 추천은 한 사람당 3권 — 진행률이 제목 6개를 센다 */
 const RECOMMENDATIONS_PER_USER = 3;
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
   }
   if (targetUserId === user.id) {
     return NextResponse.json(
-      { error: '자기 자신과는 케미를 볼 수 없어요.' },
+      { error: '독서 궁합은 다른 독자와 확인할 수 있어요.' },
       { status: 400 }
     );
   }
@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
   if (!myBooks || myBooks.length < MIN_BOOKS) {
     return NextResponse.json(
       {
-        error: `케미 분석을 위해 내 완독 책(별점 포함)이 ${MIN_BOOKS}권 이상 필요해요.`,
+        error: `궁합 분석을 위해 내 완독 책(별점 포함)이 ${MIN_BOOKS}권 이상 필요해요.`,
       },
       { status: 400 }
     );

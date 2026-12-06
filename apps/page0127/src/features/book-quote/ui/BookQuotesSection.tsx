@@ -228,7 +228,7 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
         </div>
 
         {/* 문장은 나만 보이니 링크는 없다 — 이미지(문장 카드)만 공유한다. 이미지는 주인만 그릴 수 있다.
-            ShareSheetButton 은 시트(상태)만 맡고, 여는 단추는 renderTrigger 로 ⋯ 메뉴 안의 "공유"가 된다 */}
+            ⋯ 메뉴의 ‘문장 카드 공유’로 시트를 연다. */}
         <ShareSheetButton
           location='quote'
           imagePath={imagePath}
@@ -255,7 +255,7 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
               <DropdownMenuContent align='end'>
                 <DropdownMenuItem onSelect={openShare}>
                   <Share2 aria-hidden />
-                  공유
+                  문장 카드 공유
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onEdit}>
                   <Pencil aria-hidden />

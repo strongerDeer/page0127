@@ -1,7 +1,11 @@
 import { toShortAuthor } from './authorLine';
 import { balancedWrap } from './balanceLines';
-import { PlainCover } from './BookStoryCard';
-import { Cover, type CoverSource, STAGE_BACKGROUND } from './StageCard';
+import {
+  Cover,
+  type CoverSource,
+  PlainCover,
+  STAGE_BACKGROUND,
+} from './StageCard';
 import {
   PANEL_RADIUS,
   STORY_CONTENT_WIDTH,

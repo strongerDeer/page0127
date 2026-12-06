@@ -37,12 +37,12 @@ export const Open: Story = {
     await expect(
       await dialog.findByRole('img', { name: '혜진님의 책장 미리보기' })
     ).toBeInTheDocument();
-    // 이미지 버튼은 하나 — 폰은 공유 시트(사진첩 저장), PC는 다운로드
+    // 파일 공유 지원 여부와 관계없이 이미지를 저장할 수 있다.
     await expect(
-      dialog.getByRole('button', { name: '이미지 저장하기' })
+      dialog.getByRole('button', { name: '이미지 다운로드' })
     ).toBeEnabled();
     await expect(
-      dialog.getByRole('button', { name: '링크 공유' })
+      dialog.getByRole('button', { name: '링크 보내기' })
     ).toBeEnabled();
   },
 };
@@ -58,30 +58,39 @@ export const ImageFailed: Story = {
       await dialog.findByText(/이미지를 만들지 못했어요/)
     ).toBeInTheDocument();
     await expect(
-      dialog.getByRole('button', { name: '이미지 저장하기' })
-    ).toBeDisabled();
+      dialog.getByRole('button', { name: '다시 시도' })
+    ).toBeEnabled();
     await expect(
-      dialog.getByRole('button', { name: '링크 공유' })
+      dialog.getByRole('button', { name: '링크 보내기' })
     ).toBeEnabled();
   },
 };
 
-/** 글자를 붙인 버튼 — 올해 요약 카드의 "달성 공유하기"처럼 무엇을 공유하는지 말해야 하는 자리 */
+/** 올해 요약 카드처럼 이미지 다운로드만 여는 버튼 */
 export const LabeledTrigger: Story = {
   name: '글자 버튼',
   args: {
     imagePath: '/images/no-book.jpg',
     title: '2026 독서 목표 달성',
-    sheetTitle: '목표 달성 공유하기',
-    triggerLabel: '달성 공유하기',
+    sheetTitle: '목표 달성 이미지 저장',
+    triggerLabel: '목표 달성 이미지 저장',
+    downloadOnly: true,
   },
   play: async ({ canvasElement }) => {
     await userEvent.click(
-      within(canvasElement).getByRole('button', { name: '달성 공유하기' })
+      within(canvasElement).getByRole('button', {
+        name: '목표 달성 이미지 저장',
+      })
     );
     const dialog = within(await screen.findByRole('dialog'));
     await expect(
-      dialog.getByRole('heading', { name: '목표 달성 공유하기' })
+      dialog.getByRole('heading', { name: '목표 달성 이미지 저장' })
     ).toBeInTheDocument();
+    await expect(
+      dialog.findByRole('button', { name: '이미지 다운로드' })
+    ).resolves.toBeEnabled();
+    await expect(
+      dialog.queryByRole('button', { name: /링크 보내기|이미지 공유하기/ })
+    ).not.toBeInTheDocument();
   },
 };

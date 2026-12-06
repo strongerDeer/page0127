@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const analysisId = body?.analysisId;
   if (typeof analysisId !== 'string' || !UUID.test(analysisId)) {
-    return errorResponse('알릴 케미 결과를 찾지 못했어요.', 400);
+    return errorResponse('알릴 독서 궁합 결과를 찾지 못했어요.', 400);
   }
 
   const admin = createAdminClient();
@@ -34,8 +34,9 @@ export async function POST(request: NextRequest) {
     .select('id, user_id_1, user_id_2, requested_by, shared_at')
     .eq('id', analysisId)
     .maybeSingle();
-  if (error) return errorResponse('케미 결과를 불러오지 못했어요.');
-  if (!analysis) return errorResponse('알릴 케미 결과를 찾지 못했어요.', 404);
+  if (error) return errorResponse('독서 궁합 결과를 불러오지 못했어요.');
+  if (!analysis)
+    return errorResponse('알릴 독서 궁합 결과를 찾지 못했어요.', 404);
 
   const decision = decideShare(analysis, user!.id);
   if (decision.kind === 'forbidden') {

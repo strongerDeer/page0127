@@ -524,10 +524,48 @@
   text-decoration: underline;
 }
 .dialogButtons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 8px;
+}
+.dialogButtons > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.dialogButtons > button svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.dialogButtons .btnMain {
+  grid-column: 2;
+}
+.nextShortcut {
+  display: none;
+}
+@media (max-width: 359px) {
+  .dialogButtons > button {
+    gap: 4px;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .dialogButtons > button svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+@media (min-width: 640px) {
+  .nextShortcut {
+    display: inline;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -626,9 +664,6 @@
 .btnSmall:disabled {
   cursor: default;
   opacity: 0.6;
-}
-.btnQuit {
-  margin-right: auto;
 }
 /* 안내 칸 안 링크 밑줄 규칙이 버튼 모양 링크까지 덮지 않게 */
 .saveNote a.btn {

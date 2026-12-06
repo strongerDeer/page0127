@@ -615,11 +615,12 @@ export const SentenceBook = ({
                     renderTrigger={(openSheet) => (
                       <button
                         type='button'
+                        aria-haspopup='dialog'
                         className={styles.pill}
                         onClick={openSheet}
                       >
                         <Share2 aria-hidden className='size-3.5' />
-                        공유
+                        문장 카드 공유
                       </button>
                     )}
                   />

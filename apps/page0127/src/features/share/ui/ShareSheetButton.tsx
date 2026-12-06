@@ -11,23 +11,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@repo/ui';
-import { Download, Loader2, Share2 } from 'lucide-react';
+import { Download, Loader2, RotateCw, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
-import { isIosDevice } from '../lib/iosDevice';
 import { ShareButton } from './ShareButton';
 
 import type { ShareLocation } from '@/shared/lib/analytics/trackEvent';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 type ShareSheetButtonProps = {
-  /**
-   * 공유할 페이지 경로 — 링크 공유에 쓴다.
-   * 없으면 링크 공유 버튼을 그리지 않는다 — 문장 카드처럼 남이 열 수 있는 페이지가 없는 것
-   */
+  /** 공유할 페이지 경로. 링크 공유와 share_click 집계에 쓴다. */
   path?: string;
+  /** 링크를 받은 사람이 할 수 있는 일이 분명할 때 기본 버튼 문구를 바꾼다. */
+  linkLabel?: string;
+  /** 이미지 다운로드만 제공한다. path 는 집계에 사용한다. */
+  downloadOnly?: boolean;
   /** 어느 공유 버튼인지 — GA share_click 의 location(어드민이 기능별로 나눠 센다) */
   location: ShareLocation;
   /** 공유 이미지를 그리는 경로 (같은 origin) */
@@ -44,11 +44,13 @@ type ShareSheetButtonProps = {
   triggerLabel?: string;
   /** 글자 버튼의 모양을 바꿀 때 — 파란 무대 위 연말 응원 카드처럼 배경이 다른 곳 */
   triggerClassName?: string;
-  /** true면 글자 버튼을 큰 보조 버튼으로 — 홈 첫 화면처럼 큰 버튼 옆에 나란히 설 때 */
+  /** 글자 버튼의 시각적 위계. 생략하면 prominent 에 따라 secondary 또는 outline. */
+  triggerVariant?: ComponentProps<typeof Button>['variant'];
+  /** true면 큰 글자 버튼으로 표시한다. */
   prominent?: boolean;
   /** true면 아이콘 버튼을 작은 고스트 버튼으로 — 문장 한 줄 옆의 수정·삭제 버튼과 나란히 설 때 */
   compact?: boolean;
-  /** 시트 설명 — 기본은 이미지·링크 둘 다 있을 때의 문구 */
+  /** 공유 이미지의 용도나 내용에 대한 설명 */
   description?: string;
   /**
    * 버튼을 직접 그릴 때 — 오늘의 문장처럼 화면만의 버튼 모양(종이 위 알약)이 따로 있는 곳.
@@ -106,27 +108,17 @@ const ImageLoading = ({ messages }: { messages: LoadingMessages }) => {
 
 type ImageState =
   | { status: 'loading' }
-  | { status: 'ready'; url: string; file: File }
+  | { status: 'ready'; url: string }
   | { status: 'error' };
 
-/**
- * 공유 버튼 하나 → 작은 공유 시트(미리보기 · 이미지 저장 · 링크 공유).
- *
- * 학습 포인트:
- * - 플랫폼별 버튼(인스타·카톡)을 두지 않는다. 링크는 휴대폰 공유 시트가 보낼 앱을 정한다.
- * - 이미지 저장은 기기에 따라 길이 다르다.
- *   · PC·맥: a[download] 로 다운로드 폴더에 저장. 맥에서 공유 시트를 쓰면 저장할 길이 없었다(2026-11-28 HJ).
- *   · 폰: iOS 사파리는 a[download] 를 "파일 받기"로만 처리해 사진첩에 들어가지 않는다(2026-11-29 HJ).
- *     웹이 사진첩에 바로 쓰는 API는 없어서, 공유 시트(navigator.share)의 "이미지 저장"으로 보낸다.
- *   · 안드로이드: 다운로드가 갤러리에 바로 보이고 공유 시트엔 저장 항목이 없는 경우가 많아 다운로드(2026-11-30).
- *   그래서 iOS + 파일 공유 가능일 때만 공유 시트, 나머지는 다운로드.
- * - 공유 시트엔 **파일만** 넣는다. title·text·url 을 같이 넣으면 앱에 따라 글이 따로 붙어 두 개로 들어간다.
- * - 이미지는 **시트가 열릴 때 미리 받는다.** 미리보기도 보여 주고, 누르면 기다림 없이 바로 저장된다.
- *   iOS 는 navigator.share 를 "누른 직후"에만 허락한다(transient activation).
- *   누른 뒤에 await 로 이미지를 받으면 허락이 사라져 NotAllowedError 가 나므로, 파일은 미리 손에 있어야 한다.
- */
+const actionClassName =
+  'h-11 min-w-0 gap-1.5 px-1.5 break-keep whitespace-normal has-[>svg]:px-1.5 max-[359px]:text-xs';
+
+/** 시트를 열 때 미리보기와 다운로드에 쓸 이미지를 한 번 받아 둔다. */
 export const ShareSheetButton = ({
   path,
+  linkLabel = '링크 보내기',
+  downloadOnly = false,
   location,
   imagePath,
   fileName,
@@ -135,15 +127,23 @@ export const ShareSheetButton = ({
   loadingMessages = SHELF_LOADING,
   triggerLabel,
   triggerClassName,
+  triggerVariant,
   prominent = false,
   compact = false,
-  description = '이미지는 저장해서 스토리·게시물에, 링크는 메시지로 보내기 좋아요.',
+  description = '스토리나 게시물에 올릴 수 있는 세로 이미지예요.',
   renderTrigger,
 }: ShareSheetButtonProps) => {
-  // 지표의 path — 링크가 없는 공유(문장 카드)는 이미지 경로로 센다
+  const linkPath = downloadOnly ? undefined : path;
   const trackPath = path ?? imagePath;
+  const TriggerIcon = downloadOnly ? Download : Share2;
   const [open, setOpen] = useState(false);
   const [image, setImage] = useState<ImageState>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  const openSheet = () => {
+    setImage({ status: 'loading' });
+    setOpen(true);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -157,12 +157,10 @@ export const ShareSheetButton = ({
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         const blob = await res.blob();
+        if (controller.signal.aborted) return;
+
         objectUrl = URL.createObjectURL(blob);
-        setImage({
-          status: 'ready',
-          url: objectUrl,
-          file: new File([blob], fileName, { type: blob.type || 'image/png' }),
-        });
+        setImage({ status: 'ready', url: objectUrl });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -175,23 +173,13 @@ export const ShareSheetButton = ({
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [open, imagePath, fileName]);
+  }, [open, imagePath, attempt]);
 
-  /**
-   * 아이폰·아이패드이고 파일 공유를 지원하면 true.
-   * 맥 사파리도 canShare({ files }) 가 true 라 기능 감지만으론 못 거르고, 안드로이드는 다운로드가 낫다(isIosDevice).
-   */
-  const shouldShareFile = (file: File) =>
-    typeof window !== 'undefined' &&
-    isIosDevice(navigator.userAgent, navigator.maxTouchPoints) &&
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [file] });
-
-  /** 받아 둔 이미지를 파일로 내려받는다 — PC·맥은 다운로드 폴더로 */
-  const downloadImage = (url: string) => {
+  const downloadImage = () => {
+    if (image.status !== 'ready') return;
     try {
       const link = document.createElement('a');
-      link.href = url;
+      link.href = image.url;
       link.download = fileName;
       document.body.appendChild(link);
       try {
@@ -206,51 +194,24 @@ export const ShareSheetButton = ({
       });
       toast.success('이미지를 저장했어요.');
     } catch {
-      toast.error('이미지를 저장하지 못했어요. 링크로 공유해 주세요.');
+      toast.error('이미지를 저장하지 못했어요. 다시 시도해 주세요.');
     }
-  };
-
-  /** 이미지 저장 버튼 — 아이폰·아이패드는 공유 시트("이미지 저장" → 사진첩), 그 밖(맥·PC·안드로이드)은 다운로드 */
-  const saveImage = () => {
-    if (image.status !== 'ready') return;
-    const { file, url } = image;
-
-    if (!shouldShareFile(file)) {
-      downloadImage(url);
-      return;
-    }
-
-    // await 없이 바로 부른다 — 누른 직후여야 iOS 가 공유 시트를 허락한다
-    navigator
-      .share({ files: [file] })
-      .then(() => {
-        // 공유 시트에서 무엇을 골랐는지(저장·인스타·카톡)는 알 수 없어서 토스트는 띄우지 않는다
-        trackEvent('share_click', {
-          method: 'image_share',
-          path: trackPath,
-          location,
-        });
-      })
-      .catch((error: unknown) => {
-        // 사용자가 닫은 건 존중한다. 그 밖의 실패(권한·플랫폼)만 다운로드로 이어 간다
-        if (error instanceof DOMException && error.name === 'AbortError')
-          return;
-        downloadImage(url);
-      });
   };
 
   return (
     <>
       {renderTrigger ? (
-        renderTrigger(() => setOpen(true))
+        renderTrigger(openSheet)
       ) : triggerLabel ? (
         <Button
-          variant={prominent ? 'secondary' : 'outline'}
+          type='button'
+          aria-haspopup='dialog'
+          variant={triggerVariant ?? (prominent ? 'secondary' : 'outline')}
           size={prominent ? 'lg' : 'sm'}
           className={cn('gap-1.5 shadow-none', triggerClassName)}
-          onClick={() => setOpen(true)}
+          onClick={openSheet}
         >
-          <Share2
+          <TriggerIcon
             aria-hidden='true'
             className={prominent ? 'size-4' : 'size-3.5'}
           />
@@ -258,83 +219,103 @@ export const ShareSheetButton = ({
         </Button>
       ) : (
         <Button
+          type='button'
+          aria-haspopup='dialog'
           variant={compact ? 'ghost' : 'outline'}
           size={compact ? 'icon-sm' : 'icon-md'}
           className='shadow-none'
-          onClick={() => setOpen(true)}
+          onClick={openSheet}
           title={sheetTitle}
         >
           {/* 아이콘만 있는 버튼은 스크린리더가 읽을 이름이 없다 */}
           <span className='sr-only'>{sheetTitle}</span>
-          <Share2 className={compact ? 'size-3.5' : 'h-4 w-4'} />
+          <TriggerIcon
+            aria-hidden='true'
+            className={compact ? 'size-3.5' : 'h-4 w-4'}
+          />
         </Button>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className='sm:max-w-sm'>
-          <DialogHeader>
+        <DialogContent className='max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto rounded-xl p-4 sm:max-w-sm sm:gap-4 sm:p-5'>
+          <DialogHeader className='pr-7 text-left'>
             <DialogTitle>{sheetTitle}</DialogTitle>
             <DialogDescription className='break-keep'>
               {description}
             </DialogDescription>
           </DialogHeader>
 
-          {/* 9:16 미리보기 — 높이를 정하고 폭은 비율로. 작은 폰에서도 버튼이 화면 안에 남는다 */}
-          <div className='mx-auto flex aspect-9/16 h-[min(50vh,480px)] items-center justify-center overflow-hidden rounded-xl bg-sunken'>
-            {image.status === 'ready' ? (
-              // 받아 둔 blob 주소라 next/image 최적화를 거칠 수 없다
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={image.url}
-                alt={`${title} 미리보기`}
-                className='h-full w-full animate-in object-contain fade-in duration-300 motion-reduce:animate-none'
-              />
-            ) : image.status === 'error' ? (
-              <p className='break-keep px-4 text-center text-sm text-text-subtle'>
-                이미지를 만들지 못했어요.
-                <br />
-                {/* 링크 버튼이 없는 시트(간직한 문장·연말 응원)에서는 링크를 권하지 않는다 */}
-                {path
-                  ? '링크로는 공유할 수 있어요.'
-                  : '잠시 뒤 다시 열어 주세요.'}
-              </p>
-            ) : (
-              <ImageLoading messages={loadingMessages} />
-            )}
+          <div className='grid place-items-center rounded-lg bg-sunken p-3'>
+            <div className='flex aspect-9/16 h-[min(48dvh,480px)] max-w-full items-center justify-center'>
+              {image.status === 'ready' ? (
+                // 받아 둔 blob 주소라 next/image 최적화를 거칠 수 없다
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={image.url}
+                  alt={`${title} 미리보기`}
+                  className='h-full w-full animate-in object-contain fade-in duration-300 motion-reduce:animate-none'
+                />
+              ) : image.status === 'error' ? (
+                <p
+                  role='status'
+                  className='break-keep text-center text-sm text-text-body'
+                >
+                  이미지를 만들지 못했어요.
+                </p>
+              ) : (
+                <ImageLoading messages={loadingMessages} />
+              )}
+            </div>
           </div>
 
-          {/* 한 줄에 반반 — 링크가 없는 공유(문장 카드)는 저장 버튼 하나가 꽉 찬다.
-              이미지 저장이 이 시트의 주 동작이라 오른쪽(사이트 규칙: 주 버튼 오른쪽) */}
-          <div className={cn('grid gap-2', path && 'grid-cols-2')}>
-            {path && (
+          <div className={cn('grid gap-2', linkPath && 'grid-cols-2')}>
+            {image.status === 'error' ? (
+              <Button
+                type='button'
+                size='lg'
+                className={actionClassName}
+                onClick={() => setAttempt((previous) => previous + 1)}
+              >
+                <RotateCw aria-hidden='true' />
+                다시 시도
+              </Button>
+            ) : (
+              <Button
+                type='button'
+                size='lg'
+                className={actionClassName}
+                disabled={image.status !== 'ready'}
+                onClick={downloadImage}
+              >
+                {image.status === 'loading' ? (
+                  <>
+                    <Loader2
+                      aria-hidden='true'
+                      className='animate-spin motion-reduce:animate-none'
+                    />
+                    준비 중…
+                  </>
+                ) : (
+                  <>
+                    <Download aria-hidden='true' />
+                    이미지 다운로드
+                  </>
+                )}
+              </Button>
+            )}
+            {linkPath && (
               <ShareButton
-                path={path}
+                path={linkPath}
                 title={title}
                 location={location}
-                label='링크 공유'
-                className='w-full'
+                label={linkLabel}
+                variant='ghost'
+                className={cn(
+                  actionClassName,
+                  'border border-line-soft hover:bg-sunken'
+                )}
               />
             )}
-            <Button
-              onClick={saveImage}
-              disabled={image.status !== 'ready'}
-              className='w-full gap-2'
-            >
-              {image.status === 'loading' ? (
-                <>
-                  <Loader2
-                    aria-hidden='true'
-                    className='h-4 w-4 animate-spin motion-reduce:animate-none'
-                  />
-                  준비 중…
-                </>
-              ) : (
-                <>
-                  <Download aria-hidden='true' className='h-4 w-4' />
-                  이미지 저장하기
-                </>
-              )}
-            </Button>
           </div>
         </DialogContent>
       </Dialog>

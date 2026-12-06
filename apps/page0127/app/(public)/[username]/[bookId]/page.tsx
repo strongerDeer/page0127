@@ -172,9 +172,8 @@ const BookDetailPage = async ({ params }: PageProps) => {
           <Link href={`/${username}`}>← {username}님의 서재로</Link>
         </Button>
 
-        <div className='flex gap-2'>
-          {/* 공개된 기록만 공유한다 — 비공개 링크는 남이 열면 404 라 공유해도 소용없다.
-              버튼 하나 → 시트에서 스토리 이미지(한줄평) 또는 링크 (서재 공유와 같은 시트) */}
+        <div className='flex flex-wrap gap-2'>
+          {/* 공개된 기록의 한줄평 이미지와 원본 링크를 공유한다. */}
           {book.is_public && (
             <ShareSheetButton
               location='book'
@@ -183,6 +182,7 @@ const BookDetailPage = async ({ params }: PageProps) => {
               fileName={`page0127-${username}-book.png`}
               title={book.title}
               sheetTitle='기록 공유하기'
+              triggerLabel='기록 공유'
               loadingMessages={BOOK_STORY_LOADING}
             />
           )}

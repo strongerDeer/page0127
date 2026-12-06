@@ -8,6 +8,7 @@ import { loadCover } from '@/shared/lib/og/coverFit';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
+import { normalizeCompatibilityWording } from '@/entities/compatibility/lib/normalizeCompatibilityWording';
 import { replaceUserLabels } from '@/entities/compatibility/lib/replaceUserLabels';
 import {
   getCompatibilityMatchType,
@@ -49,7 +50,7 @@ export const GET = async (_request: Request, { params }: Context) => {
     ]);
     if (!user) return privateResponse('로그인 필요', 401);
     if (!target || target.id === user.id) {
-      return privateResponse('없는 케미', 404);
+      return privateResponse('없는 독서 궁합', 404);
     }
 
     // 정렬된 쌍 — DB 제약(user_id_1 < user_id_2)·케미 화면(page.tsx)과 같은 기준
@@ -78,7 +79,7 @@ export const GET = async (_request: Request, { params }: Context) => {
         .maybeSingle(),
     ]);
     // 아직 분석하지 않았으면 그릴 것이 없다 — 화면도 결과가 있을 때만 공유 버튼을 그린다
-    if (!analysis || !me) return privateResponse('없는 케미', 404);
+    if (!analysis || !me) return privateResponse('없는 독서 궁합', 404);
 
     // 타입 이름·설명은 점수 구간에서 다시 고른다 — 화면(CompatibilityView)과 같은 출처
     const matchType = getCompatibilityMatchType(
@@ -94,7 +95,7 @@ export const GET = async (_request: Request, { params }: Context) => {
     // AI 문장 속 익명 라벨(user1/user2) → 이름. 이미지는 남에게 보이니 "나" 대신 둘 다 이름으로
     const isMeFirst = user.id === userId1;
     const label = (text: string) =>
-      replaceUserLabels(text, {
+      replaceUserLabels(normalizeCompatibilityWording(text), {
         first: `${isMeFirst ? myName : targetName}님`,
         second: `${isMeFirst ? targetName : myName}님`,
       });

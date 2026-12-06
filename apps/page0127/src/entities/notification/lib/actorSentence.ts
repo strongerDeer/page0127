@@ -28,7 +28,7 @@ export const toActorSentence = (
     case 'reading_nudge':
       return '님이 같이 읽자고 콕 찔렀어요';
     case 'chemistry':
-      return '님이 나와의 독서 케미 결과를 보냈어요';
+      return '님이 나와의 독서 궁합 결과를 보냈어요';
     case 'follow':
       return '님이 나를 팔로우했어요';
     case 'comment':

@@ -33,7 +33,7 @@ const WHY: ChapterSeed = { id: 'why', title: '왜 page0127.인가요' };
 const FEATURES: readonly ChapterSeed[] = [
   { id: 'sentence', title: '간직한 문장' },
   { id: 'share', title: '공개 서재와 공유' },
-  { id: 'chem', title: '독서 케미' },
+  { id: 'chem', title: '독서 궁합' },
   { id: 'badge', title: '배지' },
   { id: 'lounge', title: '라운지' },
 ];

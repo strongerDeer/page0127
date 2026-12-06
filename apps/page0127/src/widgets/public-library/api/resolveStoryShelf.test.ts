@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { resolveStoryShelf } from './resolveStoryShelf';
+import { resolveStoryCovers, resolveStoryShelf } from './resolveStoryShelf';
 
 import type { StoryShelfItem } from '@/shared/lib/og/StoryCard';
 
@@ -43,13 +43,30 @@ describe('resolveStoryShelf', () => {
     });
   });
 
-  it('표지·글자 책등은 그대로 둔다', async () => {
+  it('받지 못한 앞표지는 제목 판형이 된다', async () => {
     const cover: StoryShelfItem = {
       kind: 'cover',
       key: 'c',
       title: '책',
       src: 'c',
     };
-    expect(await resolveStoryShelf([cover])).toEqual([cover]);
+    expect(await resolveStoryShelf([cover])).toEqual([
+      { ...cover, src: null, ratio: null },
+    ]);
+  });
+});
+
+describe('resolveStoryCovers', () => {
+  it('표지를 받지 못해도 제목을 보존한다', async () => {
+    const covers = await resolveStoryCovers([
+      { title: '책 1', src: 'ok' },
+      { title: '책 2', src: 'broken' },
+      { title: '책 3', src: null },
+    ]);
+    expect(covers).toEqual([
+      { title: '책 1', src: { src: 'data:image/png;base64,AA', ratio: 0.05 } },
+      { title: '책 2', src: null },
+      { title: '책 3', src: null },
+    ]);
   });
 });

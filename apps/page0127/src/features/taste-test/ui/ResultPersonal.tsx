@@ -5,8 +5,8 @@ import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-import { Button, cn, CoverImage } from '@repo/ui';
-import { ArrowRight, RotateCcw, Share2 } from 'lucide-react';
+import { Button, CoverImage } from '@repo/ui';
+import { ArrowRight, RotateCcw } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
@@ -198,18 +198,12 @@ const ShareResultButton = ({
       fileName={`page0127-taste-test-${slug}.png`}
       title={`나는 ‘${name}’래. 너는? | page0127.`}
       sheetTitle='결과 공유하기'
+      triggerLabel='결과 공유하기'
+      triggerVariant='default'
+      triggerClassName={className}
+      prominent
       loadingMessages={TASTE_TEST_LOADING}
       description='이미지는 스토리·게시물에, 링크는 친구에게 “너는?” 하고 보내기 좋아요.'
-      renderTrigger={(open) => (
-        <Button
-          variant='outline'
-          className={cn('gap-1.5 shadow-none', className)}
-          onClick={open}
-        >
-          <Share2 aria-hidden className='size-4' />
-          결과 공유하기
-        </Button>
-      )}
     />
   );
 };
@@ -243,12 +237,8 @@ export const ResultTopActions = ({
 
   return (
     <div className='mt-4 flex gap-2'>
-      <ShareResultButton slug={slug} name={name} className='h-10 flex-1' />
-      <Button
-        asChild
-        variant='outline'
-        className='h-10 shrink-0 gap-1.5 shadow-none'
-      >
+      <ShareResultButton slug={slug} name={name} className='flex-1' />
+      <Button asChild variant='ghost' className='h-10 shrink-0 gap-1.5'>
         <Link href='/taste-test'>
           <RotateCcw aria-hidden className='size-4' />
           다시 하기
@@ -295,7 +285,7 @@ export const ResultActions = ({
         테스트는 맛보기예요. 읽은 책을 꽂으면 내 책장이 진짜 성향을 말해 줘요.
       </p>
       {/* 버튼 문구는 상태에 맞게(2026-12-04 리뷰): 비회원은 가입하고 결과 저장, 회원은 결과가 이미 저장되니 책 기록으로 */}
-      <Button asChild size='lg' className='w-full gap-2'>
+      <Button asChild size='lg' variant='outline' className='w-full gap-2'>
         {isLoggedIn ? (
           <Link
             href='/books/add'
@@ -327,7 +317,7 @@ export const ResultActions = ({
           </Link>
         )}
       </Button>
-      <ShareResultButton slug={slug} name={name} className='h-10 w-full' />
+      <ShareResultButton slug={slug} name={name} className='w-full' />
       <Button asChild variant='ghost' size='lg' className='w-full gap-2'>
         <Link href='/taste-test'>
           <RotateCcw aria-hidden className='size-4' />

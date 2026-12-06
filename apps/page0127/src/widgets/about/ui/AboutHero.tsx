@@ -21,7 +21,7 @@ type AboutHeroProps = {
   startHref?: string;
   /** "어떻게 쓰나요?"가 갈 곳 */
   guideHref?: string;
-  /** 로그인 사용자 — 있으면 버튼이 "내 서재로·서재 공유하기"로 바뀐다 */
+  /** 로그인 사용자 — 있으면 버튼이 "내 서재로·서재 이미지 저장"으로 바뀐다 */
   member?: HomeMember | null;
   /**
    * 어드민 배너 띠지(직접 띠지만) — 있으면 띠지 문구를 갈아 끼운다(제목=큰 문장, 설명=아랫줄, 띠지 전체가 링크).
@@ -195,8 +195,9 @@ export const AboutHero = ({
                   imagePath={`/${member.username}/story-image`}
                   fileName={`page0127-${member.username}.png`}
                   title={`${member.displayName}님의 서재`}
-                  sheetTitle='서재 공유하기'
-                  triggerLabel='서재 공유하기'
+                  sheetTitle='서재 이미지 저장'
+                  triggerLabel='서재 이미지 저장'
+                  downloadOnly
                   prominent
                 />
               </>

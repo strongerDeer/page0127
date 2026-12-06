@@ -25,7 +25,12 @@ const history = [
     personality_type: '일의 기술을 모으는 사람',
     created_at: '2026-11-29T00:00:00Z',
     analyzed_books_count: 12,
-    liked_topics: ['일하는 방식', '글쓰기', '습관', '돈과 태도'],
+    liked_topics: [
+      'UX·프로덕트 디자인',
+      '프런트엔드·개발 실무',
+      '개발자 커리어와 협업',
+      '돈과 태도',
+    ],
     headline: '책을 내일 바꿀 한 가지로 읽는 사람',
     // 표지는 비워 둔다 — BookCover 가 제목을 조판한다
     evidence: [
@@ -82,8 +87,8 @@ const meta = {
     newBooksSinceLastAnalysis: 1,
     analysisHistory: history,
     publicTasteTest: {
-      slug: 'how-world',
-      name: '세상의 작동 원리를 묻는 사람',
+      slug: 'habit',
+      name: '읽기가 습관이 된 사람',
     },
     tasteAnalysisRemaining: 3,
     ratingNudge: null,

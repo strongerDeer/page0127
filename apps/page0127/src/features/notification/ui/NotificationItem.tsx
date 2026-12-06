@@ -36,7 +36,7 @@ const notificationPresentation = {
   reading_nudge: { Icon: Mail, label: '책 봉투' },
   reading_reminder: { Icon: BookOpen, label: '독서 리마인더' },
   weekly_recap: { Icon: Sparkles, label: '주간 회상' },
-  chemistry: { Icon: Handshake, label: '독서 케미' },
+  chemistry: { Icon: Handshake, label: '독서 궁합' },
   on_this_day: { Icon: CalendarHeart, label: 'N년 전 오늘' },
   story_published: { Icon: Newspaper, label: '책 이야기' },
   dormant_story: { Icon: Newspaper, label: '책 이야기' },
