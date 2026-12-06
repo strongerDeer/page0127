@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { hasAuthCookie } from '../auth/hasAuthCookie';
 import {
-  hasAuthCookie,
   isForcedPickEntry,
   isHeroAbOn,
   LIBRARY_TASTE_HOME_PATH,

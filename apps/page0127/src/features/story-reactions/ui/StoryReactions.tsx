@@ -1,5 +1,7 @@
 'use client';
 
+import { useRef } from 'react';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -9,6 +11,7 @@ import { Heart } from 'lucide-react';
 
 import { toastApiError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { useNearViewport } from '@/shared/lib/hooks/useNearViewport';
 import { cn } from '@/shared/lib/utils';
 
 import { useCurrentUserContext } from '@/entities/user';
@@ -29,17 +32,20 @@ type StoryReactionsProps = {
  *
  * 학습 포인트:
  * - 이 페이지는 ISR(미리 만든 HTML)이라 서버에서 로그인을 읽지 않는다. 좋아요 수·내 상태·
- *   댓글은 전부 브라우저에서 따로 받는다 — 책 정보 페이지 댓글과 같은 방식.
+ *   댓글은 브라우저가 반응 영역에 가까워졌을 때 받는다.
  * - 좋아요는 낙관적 업데이트: 누르는 순간 숫자를 바꾸고, 실패하면 되돌린다.
  *   서버 응답이 "지금 상태"를 통째로 주므로 성공하면 그 값으로 덮어 어긋남을 없앤다.
  * - 비회원이 하트를 누르면 로그인으로 보낸다(돌아올 주소 포함). 검색으로 온 독자가 대부분이다.
  */
 export const StoryReactions = ({ storyId }: StoryReactionsProps) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const near = useNearViewport(sectionRef);
   const target: CommentTarget = { type: 'story', id: storyId };
   const commentCount = useCommentCount(target, 0);
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby='story-talk'
       className='flex scroll-mt-20 flex-col gap-5 border-t border-line pt-8'
       id='talk'
@@ -53,10 +59,11 @@ export const StoryReactions = ({ storyId }: StoryReactionsProps) => {
             </span>
           )}
         </h2>
-        <StoryLikeButton storyId={storyId} />
+        <StoryLikeButton storyId={storyId} fetchEnabled={near} />
       </div>
       <CommentThread
         target={target}
+        fetchEnabled={near}
         placeholder='이 글에 대해 남기기…'
         emptyText='아직 이 글에 남긴 말이 없어요.'
       />
@@ -64,17 +71,23 @@ export const StoryReactions = ({ storyId }: StoryReactionsProps) => {
   );
 };
 
-const StoryLikeButton = ({ storyId }: { storyId: string }) => {
+const StoryLikeButton = ({
+  storyId,
+  fetchEnabled,
+}: {
+  storyId: string;
+  fetchEnabled: boolean;
+}) => {
   const { currentUser, isLoading: isUserLoading } = useCurrentUserContext();
   const queryClient = useQueryClient();
   const pathname = usePathname();
   const queryKey = storyLikeKeys.byStory(storyId);
 
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey,
     queryFn: () => storyLikeApi.get(storyId),
     // 로그인 상태가 정해진 뒤에 받는다 — 비회원 값으로 받았다가 다시 받지 않게
-    enabled: !isUserLoading,
+    enabled: fetchEnabled && !isUserLoading,
   });
   const count = data?.count ?? 0;
   const isLiked = data?.isLiked ?? false;
@@ -131,7 +144,7 @@ const StoryLikeButton = ({ storyId }: { storyId: string }) => {
       size='sm'
       className='gap-2 rounded-full'
       aria-pressed={isLiked}
-      disabled={isUserLoading || mutation.isPending}
+      disabled={isUserLoading || isPending || mutation.isPending}
       onClick={() => mutation.mutate(isLiked)}
     >
       {content}
