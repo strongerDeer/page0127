@@ -616,7 +616,7 @@ export const SentenceBook = ({
                       <button
                         type='button'
                         aria-haspopup='dialog'
-                        className={styles.pill}
+                        className={`${styles.pill} max-sm:h-11`}
                         onClick={openSheet}
                       >
                         <Share2 aria-hidden className='size-3.5' />

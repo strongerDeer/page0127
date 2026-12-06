@@ -224,7 +224,8 @@ export const ResultTopActions = ({
 }) => {
   const viewer = useResultViewer(slug);
 
-  if (viewer === 'pending') return <div aria-hidden className='mt-4 h-10' />;
+  if (viewer === 'pending')
+    return <div aria-hidden className='mt-4 h-10 max-sm:h-11' />;
   if (viewer !== 'own') {
     return (
       <div className='mt-4 grid gap-1.5'>
@@ -238,7 +239,11 @@ export const ResultTopActions = ({
   return (
     <div className='mt-4 flex gap-2'>
       <ShareResultButton slug={slug} name={name} className='flex-1' />
-      <Button asChild variant='ghost' className='h-10 shrink-0 gap-1.5'>
+      <Button
+        asChild
+        variant='ghost'
+        className='h-10 shrink-0 gap-1.5 max-sm:h-11'
+      >
         <Link href='/taste-test'>
           <RotateCcw aria-hidden className='size-4' />
           다시 하기

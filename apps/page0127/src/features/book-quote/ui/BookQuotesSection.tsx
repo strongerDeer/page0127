@@ -27,11 +27,11 @@ import {
 } from '@repo/ui';
 import {
   ClipboardPaste,
+  Download,
   Lock,
   MoreHorizontal,
   Pencil,
   Plus,
-  Share2,
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -214,7 +214,7 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
 
   return (
     <li className='border-l-2 border-line pl-4'>
-      {/* 문장은 왼쪽에 끊김 없이 흐르고, 할 일(공유·수정·삭제)은 오른쪽 ⋯ 하나로 접는다 */}
+      {/* 문장은 왼쪽에 끊김 없이 흐르고, 할 일(저장·수정·삭제)은 오른쪽 ⋯ 하나로 접는다 */}
       <div className='flex items-start gap-2'>
         <div className='min-w-0 flex-1'>
           <blockquote className='whitespace-pre-wrap break-keep text-foreground'>
@@ -227,16 +227,16 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
           )}
         </div>
 
-        {/* 문장은 나만 보이니 링크는 없다 — 이미지(문장 카드)만 공유한다. 이미지는 주인만 그릴 수 있다.
-            ⋯ 메뉴의 ‘문장 카드 공유’로 시트를 연다. */}
+        {/* 주인은 ⋯ 메뉴에서 문장 카드 이미지를 저장할 수 있다. */}
         <ShareSheetButton
           location='quote'
           imagePath={imagePath}
           fileName={`page0127-quote-${quote.id.slice(0, 8)}.png`}
           title='책 속 한 문장'
-          sheetTitle='문장 카드 공유하기'
+          sheetTitle='문장 카드 이미지 저장'
           description='스토리·게시물에 올리기 좋은 문장 카드예요.'
           loadingMessages={QUOTE_STORY_LOADING}
+          downloadOnly
           renderTrigger={(openShare) => (
             // modal={false}: 메뉴를 닫으며 곧바로 다이얼로그를 열 때
             // 메뉴의 포커스 잠금·pointer-events 잠금이 다이얼로그와 겹쳐 화면이 안 눌리는 일을 막는다
@@ -247,15 +247,19 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
                   size='icon-sm'
                   aria-label='문장 더보기'
                   disabled={pending}
-                  className='-mr-2 shrink-0 text-muted-foreground'
+                  className='-mr-2 shrink-0 text-muted-foreground max-sm:size-11'
                 >
                   <MoreHorizontal aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align='end'>
-                <DropdownMenuItem onSelect={openShare}>
-                  <Share2 aria-hidden />
-                  문장 카드 공유
+                <DropdownMenuItem
+                  aria-haspopup='dialog'
+                  className='max-sm:h-11'
+                  onSelect={openShare}
+                >
+                  <Download aria-hidden />
+                  문장 카드 이미지 저장
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={onEdit}>
                   <Pencil aria-hidden />

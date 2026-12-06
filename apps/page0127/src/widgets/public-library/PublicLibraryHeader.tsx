@@ -596,6 +596,7 @@ export const PublicLibraryHeader = ({
                         <Button
                           type='button'
                           aria-haspopup='dialog'
+                          className='max-sm:h-11'
                           onClick={openShare}
                         >
                           <Download aria-hidden />

@@ -24,7 +24,6 @@ import type { ComponentProps, ReactNode } from 'react';
 type ShareSheetButtonProps = {
   /** 공유할 페이지 경로. 링크 공유와 share_click 집계에 쓴다. */
   path?: string;
-  /** 링크를 받은 사람이 할 수 있는 일이 분명할 때 기본 버튼 문구를 바꾼다. */
   /** 이미지 다운로드만 제공한다. path 는 집계에 사용한다. */
   downloadOnly?: boolean;
   /** 어느 공유 버튼인지 — GA share_click 의 location(어드민이 기능별로 나눠 센다) */
@@ -206,7 +205,7 @@ export const ShareSheetButton = ({
           aria-haspopup='dialog'
           variant={triggerVariant ?? (prominent ? 'secondary' : 'outline')}
           size={prominent ? 'lg' : 'sm'}
-          className={cn('gap-1.5 shadow-none', triggerClassName)}
+          className={cn('gap-1.5 shadow-none max-sm:h-11', triggerClassName)}
           onClick={openSheet}
         >
           <TriggerIcon
@@ -221,7 +220,7 @@ export const ShareSheetButton = ({
           aria-haspopup='dialog'
           variant={compact ? 'ghost' : 'outline'}
           size={compact ? 'icon-sm' : 'icon-md'}
-          className='shadow-none'
+          className='shadow-none max-sm:size-11'
           onClick={openSheet}
           title={sheetTitle}
         >
