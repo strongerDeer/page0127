@@ -25,7 +25,6 @@ type ShareSheetButtonProps = {
   /** 공유할 페이지 경로. 링크 공유와 share_click 집계에 쓴다. */
   path?: string;
   /** 링크를 받은 사람이 할 수 있는 일이 분명할 때 기본 버튼 문구를 바꾼다. */
-  linkLabel?: string;
   /** 이미지 다운로드만 제공한다. path 는 집계에 사용한다. */
   downloadOnly?: boolean;
   /** 어느 공유 버튼인지 — GA share_click 의 location(어드민이 기능별로 나눠 센다) */
@@ -117,7 +116,6 @@ const actionClassName =
 /** 시트를 열 때 미리보기와 다운로드에 쓸 이미지를 한 번 받아 둔다. */
 export const ShareSheetButton = ({
   path,
-  linkLabel = '링크 보내기',
   downloadOnly = false,
   location,
   imagePath,
@@ -308,7 +306,7 @@ export const ShareSheetButton = ({
                 path={linkPath}
                 title={title}
                 location={location}
-                label={linkLabel}
+                label='링크 보내기'
                 variant='ghost'
                 className={cn(
                   actionClassName,

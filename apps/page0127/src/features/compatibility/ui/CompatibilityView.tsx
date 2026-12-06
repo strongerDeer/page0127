@@ -790,7 +790,6 @@ const ShareActions = ({
         <ShareSheetButton
           location='chemistry'
           path={`/${username}/compatibility`}
-          linkLabel='궁합 링크 보내기'
           imagePath={`/${username}/compatibility/story-image`}
           fileName={`page0127-chemistry-${username}.png`}
           title={`${targetName}님과의 독서 궁합`}
