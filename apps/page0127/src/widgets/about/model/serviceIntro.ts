@@ -101,6 +101,11 @@ export const SERVICE_FEATURES: ServiceFeature[] = [
 export type ServiceFaq = {
   question: string;
   answer: string;
+  /**
+   * 답 아래 화면에만 붙는 도움 — 글(answer)은 FAQPage JSON-LD·llms.txt 와 같은 원문이고,
+   * 그림 안내처럼 글로 못 옮기는 것은 여기로 따로 둔다. 'install-guide' = 기기별 설치 캡처 창
+   */
+  action?: 'install-guide';
 };
 
 /** 자주 묻는 질문 — 화면과 FAQPage JSON-LD가 같은 글을 쓴다 */
@@ -116,7 +121,13 @@ export const SERVICE_FAQ: ServiceFaq[] = [
   {
     question: '앱을 설치해야 하나요?',
     answer:
-      '아니요. 웹 브라우저에서 바로 쓰는 서비스예요. 모바일에서 홈 화면에 추가하면 앱처럼 열리고 알림도 받을 수 있어요.',
+      '아니요. 웹 브라우저에서 바로 쓰는 서비스예요. 폰 홈 화면이나 컴퓨터에 추가하면 앱처럼 열리고 알림도 받을 수 있어요. 아이폰은 홈 화면에 추가해야 알림을 받을 수 있어요.',
+  },
+  {
+    question: '홈 화면이나 컴퓨터에 어떻게 추가하나요?',
+    answer:
+      '아이폰 사파리는 주소창 왼쪽 ≡ → 공유 → 더 보기 → 홈 화면에 추가, 아이폰 크롬은 주소창 공유 → 더 보기 → 홈 화면에 추가를 눌러요. 안드로이드와 PC 크롬·엣지는 주소창의 설치 아이콘이나 메뉴의 "앱 설치"를, 맥 사파리는 오른쪽 위 공유 버튼 → Dock에 추가를 누르면 돼요.',
+    action: 'install-guide',
   },
   {
     question: 'AI 독서 취향 분석은 언제 볼 수 있나요?',

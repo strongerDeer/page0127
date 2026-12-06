@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@repo/ui';
-import { Download, EllipsisVertical, Link2, MonitorDown } from 'lucide-react';
+import { Download, EllipsisVertical, Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
@@ -36,6 +36,8 @@ const subscribeNothing = () => () => {};
 
 type InstallGuideLinkProps = {
   className?: string;
+  /** 링크 글자 — 기본 "설치 방법". FAQ 처럼 문장 밖에 홀로 설 때는 "설치 방법 보기" 등으로 */
+  label?: string;
 };
 
 /**
@@ -45,7 +47,10 @@ type InstallGuideLinkProps = {
  * 아이폰은 실제 화면 캡처를 단계별로 세로로 보여 주고(사파리·크롬 탭), 안드로이드·PC 크롬은 브라우저가 주는
  * 설치 창을 버튼으로 바로 띄운다. 다른 기기 방법까지 늘어놓으면 내 것을 찾다 지친다.
  */
-export const InstallGuideLink = ({ className = '' }: InstallGuideLinkProps) => {
+export const InstallGuideLink = ({
+  className = '',
+  label = '설치 방법',
+}: InstallGuideLinkProps) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -61,23 +66,24 @@ export const InstallGuideLink = ({ className = '' }: InstallGuideLinkProps) => {
           type='button'
           className={`font-medium text-primary underline underline-offset-4 hover:no-underline ${className}`}
         >
-          설치 방법
+          {label}
         </button>
       </DialogTrigger>
-      <DialogContent className='sm:max-w-sm break-keep'>
+      {/* 캡처 그림이 읽히도록 PC 에선 조금 넓게(md) — 폰은 화면 폭 그대로 */}
+      <DialogContent className='sm:max-w-md break-keep'>
         <InstallGuideBody onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
 };
 
+/** 이 기기의 설치 길 — 서버 렌더·첫 하이드레이션에선 null(기기를 모른다) */
+export const useInstallPlatform = () =>
+  useSyncExternalStore(subscribeNothing, readPlatform, () => null);
+
 const InstallGuideBody = ({ onDone }: { onDone: () => void }) => {
-  // 서버 렌더에선 null — 창은 누른 뒤에만 열리므로 실제로는 늘 브라우저 값이다
-  const platform = useSyncExternalStore(
-    subscribeNothing,
-    readPlatform,
-    () => null
-  );
+  // 창은 누른 뒤에만 열리므로 실제로는 늘 브라우저 값이다
+  const platform = useInstallPlatform();
   const promptInstall = useInstallPrompt();
 
   if (!platform) return null;
@@ -104,8 +110,12 @@ const InstallGuideBody = ({ onDone }: { onDone: () => void }) => {
     case 'ios-safari':
     case 'ios-chrome':
       return (
-        <IosGuide
-          initialBrowser={platform === 'ios-chrome' ? 'chrome' : 'safari'}
+        <StepsGuide
+          title='아이폰 홈 화면에 추가하기'
+          description='추가하면 page0127.을 앱처럼 열고, 폰 알림도 받을 수 있어요.'
+          tabs={IOS_TABS}
+          initialTab={platform === 'ios-chrome' ? 'chrome' : 'safari'}
+          doneText='홈 화면에 생긴 page0127. 아이콘으로 열면, 설정 → 푸시 알림을 켤 수 있어요.'
         />
       );
 
@@ -140,23 +150,26 @@ const InstallGuideBody = ({ onDone }: { onDone: () => void }) => {
           <InstallButton onClick={handleInstall} />
         </Guide>
       ) : (
-        <Guide
+        // 설치 창 이벤트가 안 온 경우(이미 거절함·조건 미충족 등) — 주소창 설치 버튼을 캡처로 안내
+        <StepsGuide
           title='PC에 설치하기'
-          description='주소창 오른쪽 끝의 설치 아이콘을 눌러 주세요.'
-          footnote='아이콘이 안 보이면 ⋮ 메뉴 → 전송, 저장, 공유 → "페이지를 앱으로 설치"에 있어요.'
-        >
-          <DesktopAddressBar />
-        </Guide>
+          description='주소창의 설치 버튼으로 독립된 창으로 열리는 앱을 만들어요.'
+          tabs={DESKTOP_CHROME_TABS}
+          initialTab='chrome'
+          doneText='Dock(윈도우는 시작 메뉴)에 생긴 page0127. 아이콘으로 바로 열 수 있어요.'
+          footnote='설치 버튼이 안 보이면 ⋮ 메뉴 → 전송, 저장, 공유 → "페이지를 앱으로 설치"에 있어요.'
+        />
       );
 
     case 'desktop-safari':
       return (
-        <Guide
+        <StepsGuide
           title='맥에 설치하기'
-          description='사파리 메뉴 막대에서 Dock에 추가하면 앱처럼 열려요.'
-        >
-          <MenuPath steps={['파일', 'Dock에 추가']} />
-        </Guide>
+          description='사파리에서 Dock에 추가하면 page0127.을 앱처럼 열 수 있어요.'
+          tabs={MAC_SAFARI_TABS}
+          initialTab='safari'
+          doneText='Dock에 생긴 page0127. 아이콘으로 바로 열 수 있어요.'
+        />
       );
 
     case 'in-app':
@@ -259,117 +272,206 @@ const MenuPath = ({
   </p>
 );
 
-/* ── 그림 ── */
+/* ── 실제 화면 캡처를 단계별로 (2026-12, iOS 26·macOS 사파리·맥 크롬) ── */
 
-/** PC 크롬 주소창 오른쪽 끝의 설치 아이콘 */
-const DesktopAddressBar = () => (
-  <div aria-hidden className='rounded-xl bg-sunken p-3'>
-    <div className='flex items-center gap-2 rounded-full bg-card py-1.5 pr-1.5 pl-4 shadow-sm'>
-      <span className='flex-1 truncate text-xs text-text-subtle'>
-        page0127.com
-      </span>
-      <span className='grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-primary/20'>
-        <MonitorDown className='size-3.5' />
-      </span>
-    </div>
-  </div>
-);
-
-/* ── 아이폰: 실제 화면 캡처를 단계별로 ── */
-
-type IosBrowser = 'safari' | 'chrome';
-
-type IosStep = {
-  /** public/images/install-guide 아래 파일 이름 — 720px 로 미리 줄이고 누를 곳 파란 테두리까지 그려 둔 WebP */
+type GuideStep = {
+  /**
+   * public/images/install-guide 아래 파일 이름 — 720px 이하로 미리 줄이고
+   * 누를 곳 파란 테두리까지 그려 둔 WebP(원본 자르기·테두리: /mnt/project-files/design/install-guide)
+   */
   file: string;
   /** 원본 크기 — width/height 를 주어야 이미지가 늦게 떠도 목록이 밀리지 않는다(CLS) */
+  width: number;
   height: number;
   caption: string;
 };
 
-const IOS_IMAGE_WIDTH = 720;
+type GuideTab = { id: string; label: string; steps: GuideStep[] };
 
 /**
- * iOS 26 기준 실제 순서(2026-12 캡처). 두 브라우저 모두 마지막 창의 "웹 앱으로 열기"가 켜져 있어야
+ * iOS 26 기준 실제 순서. 두 브라우저 모두 마지막 창의 "웹 앱으로 열기"가 켜져 있어야
  * 앱처럼 열리고 푸시를 받는다 — 기본값이 켜짐이라 끄지만 않으면 된다.
  */
-const IOS_STEPS: Record<IosBrowser, IosStep[]> = {
-  safari: [
-    { file: 'ios-safari-1', height: 127, caption: '주소창 왼쪽 ≡ 버튼을 눌러요' },
-    { file: 'ios-safari-2', height: 480, caption: '메뉴에서 공유를 눌러요' },
-    { file: 'ios-safari-3', height: 255, caption: '오른쪽 끝 더 보기를 눌러요' },
-    {
-      file: 'ios-safari-4',
-      height: 497,
-      caption: '아래로 내려 홈 화면에 추가를 눌러요',
-    },
-    {
-      file: 'ios-safari-5',
-      height: 589,
-      caption: '웹 앱으로 열기가 켜진 채로 추가를 눌러요',
-    },
-  ],
-  chrome: [
-    {
-      file: 'ios-chrome-1',
-      height: 103,
-      caption: '주소창 오른쪽 공유 버튼을 눌러요',
-    },
-    { file: 'ios-chrome-2', height: 236, caption: '오른쪽 끝 더 보기를 눌러요' },
-    { file: 'ios-chrome-3', height: 510, caption: '홈 화면에 추가를 눌러요' },
-    {
-      file: 'ios-chrome-4',
-      height: 589,
-      caption: '웹 앱으로 열기가 켜진 채로 추가를 눌러요',
-    },
-  ],
-};
+const IOS_TABS: GuideTab[] = [
+  {
+    id: 'safari',
+    label: '사파리',
+    steps: [
+      {
+        file: 'ios-safari-1',
+        width: 720,
+        height: 127,
+        caption: '주소창 왼쪽 ≡ 버튼을 눌러요',
+      },
+      {
+        file: 'ios-safari-2',
+        width: 720,
+        height: 480,
+        caption: '메뉴에서 공유를 눌러요',
+      },
+      {
+        file: 'ios-safari-3',
+        width: 720,
+        height: 255,
+        caption: '오른쪽 끝 더 보기를 눌러요',
+      },
+      {
+        file: 'ios-safari-4',
+        width: 720,
+        height: 497,
+        caption: '아래로 내려 홈 화면에 추가를 눌러요',
+      },
+      {
+        file: 'ios-safari-5',
+        width: 720,
+        height: 589,
+        caption: '웹 앱으로 열기가 켜진 채로 추가를 눌러요',
+      },
+    ],
+  },
+  {
+    id: 'chrome',
+    label: '크롬',
+    steps: [
+      {
+        file: 'ios-chrome-1',
+        width: 720,
+        height: 103,
+        caption: '주소창 오른쪽 공유 버튼을 눌러요',
+      },
+      {
+        file: 'ios-chrome-2',
+        width: 720,
+        height: 236,
+        caption: '오른쪽 끝 더 보기를 눌러요',
+      },
+      {
+        file: 'ios-chrome-3',
+        width: 720,
+        height: 510,
+        caption: '홈 화면에 추가를 눌러요',
+      },
+      {
+        file: 'ios-chrome-4',
+        width: 720,
+        height: 589,
+        caption: '웹 앱으로 열기가 켜진 채로 추가를 눌러요',
+      },
+    ],
+  },
+];
 
-const BROWSER_LABEL: Record<IosBrowser, string> = {
-  safari: '사파리',
-  chrome: '크롬',
+/** 맥 크롬 캡처 — 윈도우 크롬·엣지도 주소창 설치 버튼 → 설치 창 순서는 같다 */
+const DESKTOP_CHROME_TABS: GuideTab[] = [
+  {
+    id: 'chrome',
+    label: '크롬',
+    steps: [
+      {
+        file: 'desktop-chrome-1',
+        width: 650,
+        height: 88,
+        caption: '주소창 오른쪽 설치 버튼을 눌러요',
+      },
+      {
+        file: 'desktop-chrome-2',
+        width: 720,
+        height: 516,
+        caption: '앱 설치 창에서 다음을 눌러요',
+      },
+      {
+        file: 'desktop-chrome-3',
+        width: 720,
+        height: 444,
+        caption: '설치를 누르면 끝이에요',
+      },
+    ],
+  },
+];
+
+/** 맥 사파리 — 메뉴 막대 "파일"이 아니라 오른쪽 위 공유 버튼에서 연다(macOS 26) */
+const MAC_SAFARI_TABS: GuideTab[] = [
+  {
+    id: 'safari',
+    label: '사파리',
+    steps: [
+      {
+        file: 'mac-safari-1',
+        width: 720,
+        height: 94,
+        caption: '오른쪽 위 공유 버튼을 눌러요',
+      },
+      {
+        file: 'mac-safari-2',
+        width: 488,
+        height: 610,
+        caption: '목록에서 Dock에 추가를 눌러요',
+      },
+      {
+        file: 'mac-safari-3',
+        width: 720,
+        height: 272,
+        caption: '이름을 확인하고 추가를 눌러요',
+      },
+    ],
+  },
+];
+
+type StepsGuideProps = {
+  title: string;
+  description: string;
+  tabs: GuideTab[];
+  initialTab: string;
+  doneText: string;
+  footnote?: string;
 };
 
 /**
- * 아이폰 안내 — 시안 B(한 번에 세로로). 단계를 모두 펼쳐 두고 안쪽만 스크롤한다.
+ * 캡처 안내 — 시안 B(한 번에 세로로). 단계를 모두 펼쳐 두고 안쪽만 스크롤한다.
  *
- * 처음 탭은 UA 로 고르지만(크롬=CriOS), 판별이 틀려도 사용자가 탭으로 바꿀 수 있게 둔다.
+ * 탭이 둘 이상이면(아이폰 사파리·크롬) 처음 탭은 UA 로 고르되, 판별이 틀려도 사용자가 바꿀 수 있게 둔다.
  * 제목·탭은 고정하고 단계 목록만 스크롤 — 창 전체가 스크롤되면 닫기 버튼이 위로 사라진다.
  */
-const IosGuide = ({ initialBrowser }: { initialBrowser: IosBrowser }) => {
-  const [browser, setBrowser] = useState<IosBrowser>(initialBrowser);
-  const steps = IOS_STEPS[browser];
+const StepsGuide = ({
+  title,
+  description,
+  tabs,
+  initialTab,
+  doneText,
+  footnote,
+}: StepsGuideProps) => {
+  const [tabId, setTabId] = useState(initialTab);
+  const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
 
   return (
-    <Guide
-      title='아이폰 홈 화면에 추가하기'
-      description='추가하면 page0127.을 앱처럼 열고, 폰 알림도 받을 수 있어요.'
-    >
-      <div className='grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1'>
-        {(['safari', 'chrome'] as const).map((b) => (
-          <button
-            key={b}
-            type='button'
-            aria-pressed={browser === b}
-            onClick={() => setBrowser(b)}
-            className={`h-10 rounded-lg text-sm transition-colors ${
-              browser === b
-                ? 'bg-card font-bold text-text-strong shadow-sm'
-                : 'font-medium text-text-subtle hover:text-text-strong'
-            }`}
-          >
-            {BROWSER_LABEL[b]}
-          </button>
-        ))}
-      </div>
+    <Guide title={title} description={description} footnote={footnote}>
+      {tabs.length > 1 && (
+        <div className='grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1'>
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type='button'
+              aria-pressed={tab.id === t.id}
+              onClick={() => setTabId(t.id)}
+              className={`h-10 rounded-lg text-sm transition-colors ${
+                tab.id === t.id
+                  ? 'bg-card font-bold text-text-strong shadow-sm'
+                  : 'font-medium text-text-subtle hover:text-text-strong'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <ol
         // 탭이 바뀌면 목록 맨 위로 — key 로 새로 그려 스크롤 위치를 버린다
-        key={browser}
-        aria-label={`${BROWSER_LABEL[browser]}에서 추가하는 순서`}
+        key={tab.id}
+        aria-label={`${tab.label}에서 추가하는 순서`}
         className='-mx-1 max-h-[55dvh] space-y-5 overflow-y-auto overscroll-contain px-1 pb-1'
       >
-        {steps.map((step, i) => (
+        {tab.steps.map((step, i) => (
           <li key={step.file} className='space-y-2'>
             <p className='flex items-center gap-2 text-sm font-medium text-text-strong'>
               <span className='grid size-6 shrink-0 place-items-center rounded-full bg-text-strong text-xs font-bold text-background'>
@@ -377,22 +479,24 @@ const IosGuide = ({ initialBrowser }: { initialBrowser: IosBrowser }) => {
               </span>
               {step.caption}
             </p>
-            {/* eslint-disable-next-line @next/next/no-img-element -- 720px WebP 로 미리 줄여 둠. next/image 최적화(Vercel 사용량)를 거칠 이득이 없다 */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- 720px 이하 WebP 로 미리 줄여 둠. next/image 최적화(Vercel 사용량)를 거칠 이득이 없다 */}
             <img
               src={`/images/install-guide/${step.file}.webp`}
               alt={`${i + 1}단계: ${step.caption}`}
-              width={IOS_IMAGE_WIDTH}
+              width={step.width}
               height={step.height}
               loading='lazy'
               decoding='async'
-              className='h-auto w-full rounded-xl border border-line'
+              // 세로로 긴 캡처(맥 공유 목록)가 창을 다 차지하지 않게 원본 폭 이하로만 키운다
+              className='mx-auto h-auto w-full rounded-xl border border-line'
+              style={{ maxWidth: step.width }}
             />
           </li>
         ))}
         <li className='flex items-center gap-3 rounded-xl bg-sunken p-3'>
           {/* eslint-disable-next-line @next/next/no-img-element -- 위와 같은 이유 */}
           <img
-            src='/images/install-guide/ios-done.webp'
+            src='/images/install-guide/install-done.webp'
             alt=''
             width={160}
             height={166}
@@ -400,10 +504,7 @@ const IosGuide = ({ initialBrowser }: { initialBrowser: IosBrowser }) => {
             decoding='async'
             className='size-12 shrink-0 rounded-xl object-cover'
           />
-          <p className='text-sm text-text-strong'>
-            홈 화면에 생긴 page0127. 아이콘으로 열면, 설정 → 푸시 알림을 켤 수
-            있어요.
-          </p>
+          <p className='text-sm text-text-strong'>{doneText}</p>
         </li>
       </ol>
     </Guide>
