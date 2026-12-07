@@ -2,9 +2,13 @@ import { NextRequest } from 'next/server';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
+import { isValidIsbn13 } from '@/shared/lib/isbn';
 import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
 
-import { ensureProviderCatalog } from '@/entities/book/api/ensureProviderCatalog';
+import {
+  ensureProviderCatalog,
+  tryProviderCatalog,
+} from '@/entities/book/api/ensureProviderCatalog';
 
 import { validateManualBook } from '@/features/book-review/model/review';
 
@@ -132,25 +136,48 @@ export async function POST(request: NextRequest) {
             400
           );
         }
-        // 사용자 세션으로 저장한다. DB가 출처·검수 상태·표지를 강제로 제한한다.
+        // ① 서점에 있는 ISBN 이면 직접 등록 대신 서점 원본으로 넣는다.
         //
-        // 표지 주소를 꼭 함께 넘긴다. 여기서 카탈로그 행을 먼저 만들면 books 트리거
-        // (apply_book_catalog_review)는 이 행을 찾아 표지를 **카탈로그 값으로 덮어쓴다**.
-        // 예전엔 validateManualBook 결과(제목·저자 등)만 넣어 올린 표지가 기록과 검수 화면
-        // 모두에서 "표지 없음"이 됐다(2026-11-03, 파일은 Storage 에 남아 있었다).
-        // 주소가 정말 제출자가 올린 파일인지는 DB 가드(is_own_manual_cover)가 다시 본다.
-        const { error } = await supabase.from('global_books').insert({
-          ...manual,
-          cover_image:
-            typeof body.cover_image === 'string' && body.cover_image
-              ? body.cover_image
-              : null,
-          source: 'manual',
-          review_status: 'pending',
-          submitted_by: user.id,
-        });
-        if (error && error.code !== '23505')
-          return errorResponse('등록 요청 저장에 실패했어요.', 500);
+        // 왜: isbn 은 UNIQUE 라 진짜 서점 ISBN 이 직접 등록(검수 대기)으로 먼저 들어가면
+        // 그 자리를 차지해, 이후 그 책을 담는 모든 사람이 검수 대기·비공개로 묶인다
+        // (ISBN 선점). 검색이 안 돼서 진짜 ISBN 을 손으로 넣은 사용자만 있어도 생긴다(2026-12-07).
+        // 서점 조회가 실패하면(일시 장애) 등록을 막지 않고 직접 등록으로 넘어간다.
+        let foundAtProvider = false;
+        if (isValidIsbn13(manual.isbn)) {
+          try {
+            foundAtProvider = await tryProviderCatalog(manual.isbn);
+          } catch (error) {
+            console.warn(
+              '직접 등록 서점 확인 실패 — 직접 등록으로 진행:',
+              error
+            );
+          }
+        }
+        if (!foundAtProvider) {
+          // ② 서버(관리자 키)가 직접 등록 행을 넣는다.
+          //
+          // 사용자 세션의 global_books INSERT 권한은 없앴다(20261207020000). 관리자 키는
+          // DB 가드(guard_catalog_submission)의 강제 덮어쓰기를 건너뛰므로, 출처·검수 상태·
+          // 제출자를 여기서 직접 정한다. 입력은 validateManualBook 결과만 쓴다(본문 통째 X).
+          //
+          // 표지 주소를 꼭 함께 넘긴다. 여기서 카탈로그 행을 먼저 만들면 books 트리거
+          // (apply_book_catalog_review)는 이 행을 찾아 표지를 **카탈로그 값으로 덮어쓴다**.
+          // 예전엔 validateManualBook 결과(제목·저자 등)만 넣어 올린 표지가 기록과 검수 화면
+          // 모두에서 "표지 없음"이 됐다(2026-11-03, 파일은 Storage 에 남아 있었다).
+          // 주소가 정말 제출자가 올린 파일인지는 DB 가드(is_own_manual_cover)가 다시 본다.
+          const { error } = await admin.from('global_books').insert({
+            ...manual,
+            cover_image:
+              typeof body.cover_image === 'string' && body.cover_image
+                ? body.cover_image
+                : null,
+            source: 'manual',
+            review_status: 'pending',
+            submitted_by: user.id,
+          });
+          if (error && error.code !== '23505')
+            return errorResponse('등록 요청 저장에 실패했어요.', 500);
+        }
       } else {
         // 브라우저의 source/제목/표지를 신뢰하지 않고 공급자에서 직접 확인한다.
         await ensureProviderCatalog(body.isbn);
