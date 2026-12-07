@@ -89,7 +89,7 @@ export const WindowWeather = ({ season }: { season: BackgroundSeason }) => {
   const { kind } = SEASON_WEATHER[season];
   const fall = WINDOW_VIEW.h + 24;
   return (
-    <g data-layer='window-weather' data-weather={kind}>
+    <g data-layer='window-weather' data-weather={kind} className='gl-season-in'>
       <style>{`
         @keyframes gl-fall-rain { from { transform: translate(0, 0) } to { transform: translate(-14px, ${fall}px) } }
         @keyframes gl-fall-snow { 0% { transform: translate(0, 0) } 50% { transform: translate(6px, ${fall / 2}px) } 100% { transform: translate(-2px, ${fall}px) } }
@@ -122,7 +122,7 @@ export const WinterLights = ({ glow }: { glow: number }) => {
     y: top + sag * 4 * t * (1 - t),
   });
   return (
-    <g data-layer='winter-lights'>
+    <g data-layer='winter-lights' className='gl-season-in'>
       <defs>
         <radialGradient id='gl-bulb-glow'>
           <stop offset='0' stopColor='#fff2c8' stopOpacity={0.9} />
@@ -160,10 +160,11 @@ export const WinterLights = ({ glow }: { glow: number }) => {
 };
 
 /**
- * 계절 소품(HJ C안, 2026-12-07) — 방 안에서도 계절이 한눈에 보이게, 왼쪽 앞 바닥에 계절마다 다른 소품을 둔다.
+ * 계절 소품(HJ C안, 2026-12-07) — 방 안에서도 계절이 한눈에 보이게, 오른쪽 앞 바닥에 계절마다 다른 소품을 둔다.
+ * 고양이가 다니지 않는 오른쪽 앞 빈 바닥이다(12/8 HJ "비율 고려해서 배치" — 왼쪽은 고양이집·고양이와 겹쳤다).
  * 재미나이·GPT 그림이 오기 전까지 코드로 그린 임시 그림이다. 모두 "바닥 가운데 (cx, bottom)" 기준.
  */
-const SEASON_PROP_SPOT = { cx: 58, bottom: 790 } as const;
+const SEASON_PROP_SPOT = { cx: 452, bottom: 840 } as const;
 
 const SpringBranches = ({ cx, bottom }: { cx: number; bottom: number }) => (
   <g data-season-prop='spring'>
@@ -204,7 +205,7 @@ const AutumnBasket = ({ cx, bottom }: { cx: number; bottom: number }) => (
     {[
       [30, -2, 20, '#d9813f'], [48, 6, -30, '#c9612f'], [-26, 8, 60, '#e3a441'], [70, 18, 10, '#d9813f'], [110, 4, -50, '#e3a441'],
     ].map(([dx, dy, r, color], i) => (
-      <path key={i} d={`M${cx + Number(dx)} ${bottom + Number(dy)} q2.6 -2 4.4 0 q-1.8 2.2 -4.4 0Z`} fill={String(color)} transform={`rotate(${r} ${cx + Number(dx) + 2} ${bottom + Number(dy)})`} />
+      <path key={i} d={`M${cx - Number(dx)} ${bottom + Number(dy)} q2.6 -2 4.4 0 q-1.8 2.2 -4.4 0Z`} fill={String(color)} transform={`rotate(${r} ${cx - Number(dx) + 2} ${bottom + Number(dy)})`} />
     ))}
   </g>
 );
@@ -231,8 +232,17 @@ const WinterTree = ({ cx, bottom }: { cx: number; bottom: number }) => (
   </g>
 );
 
-/** 앞 바닥이라 크게 — 그림은 작은 판에 그리고 발밑 기준으로 키운다 */
-const SEASON_PROP_SCALE = 1.7;
+/**
+ * 실제 크기에 맞춰 키운다(HJ 12/8 "너무 쪼그맣다"). 앉은 사람(머리~발 약 170, 약 1.25m)을 기준으로
+ * 앞 바닥은 1m ≈ 150 쯤: 트리 약 1.4m, 스탠드 선풍기 약 1.1m, 꽃가지 화병 약 0.8m, 담요 바구니 약 0.45m.
+ * 그림은 작은 판(높이 27~78)에 그리고 발밑 기준으로 키운다.
+ */
+const SEASON_PROP_SCALE: Record<BackgroundSeason, number> = {
+  spring: 1.6,
+  summer: 2.5,
+  autumn: 2.4,
+  winter: 2.9,
+};
 
 const SEASON_PROPS = {
   spring: SpringBranches,
@@ -246,7 +256,9 @@ export const SeasonProp = ({ season }: { season: BackgroundSeason }) => {
   const Prop = SEASON_PROPS[season];
   return (
     <g
-      transform={`translate(${cx} ${bottom}) scale(${SEASON_PROP_SCALE}) translate(${-cx} ${-bottom})`}
+      key={season}
+      className='gl-season-in'
+      transform={`translate(${cx} ${bottom}) scale(${SEASON_PROP_SCALE[season]}) translate(${-cx} ${-bottom})`}
     >
       <Prop cx={cx} bottom={bottom} />
     </g>
@@ -263,7 +275,7 @@ export const ChairBlanket = ({ x, y, w }: { x: number; y: number; w: number }) =
   const r = l + 40;
   const outline = `M${l} ${rail + 1} Q${l + 1} ${rail - 4.5} ${l + 8} ${rail - 4.5} H${r - 8} Q${r - 1} ${rail - 4.5} ${r} ${rail + 1} C${r + 1} ${rail + 14} ${r + 2} ${rail + 26} ${r + 1} ${rail + 37} Q${r - 4} ${rail + 34} ${r - 8} ${rail + 38} Q${r - 13} ${rail + 33} ${r - 18} ${rail + 37} Q${r - 21} ${rail + 26} ${l + 9} ${rail + 18} Q${l + 2} ${rail + 13} ${l} ${rail + 1} Z`;
   return (
-    <g data-season-prop='winter-blanket' pointerEvents='none'>
+    <g data-season-prop='winter-blanket' className='gl-season-in' pointerEvents='none'>
       <defs>
         <clipPath id='gl-blanket-clip'>
           <path d={outline} />
@@ -329,9 +341,13 @@ export const SeasonTint = ({
       y={0}
       width={viewW}
       height={height}
-      fill={tint.color}
-      opacity={tint.opacity}
-      style={{ mixBlendMode: 'soft-light' }}
+      style={{
+        fill: tint.color,
+        opacity: tint.opacity,
+        mixBlendMode: 'soft-light',
+        // 계절이 바뀌면 빛 색이 서서히 넘어간다
+        transition: 'fill 1.2s ease, opacity 1.2s ease',
+      }}
     />
   );
 };

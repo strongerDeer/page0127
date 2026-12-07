@@ -168,6 +168,34 @@ const ImagePart = ({
 );
 
 /**
+ * 창밖 그림 — 계절·시간대가 바뀌면 새 그림이 옛 그림 위로 서서히 겹쳐 나타난다(HJ 12/8 "전환 자연스럽게").
+ * 옛 그림을 state 로 잠깐 들고 있다가, 새 그림이 다 나타나면(animationend) 치운다.
+ */
+const CrossfadeWindow = ({ src }: { src: string }) => {
+  const [layers, setLayers] = useState<string[]>([src]);
+  // 렌더 중에 이전 값을 기억하는 패턴(useEffect 없이 props 변화에 맞춰 state 를 고친다)
+  if (layers[layers.length - 1] !== src) {
+    setLayers([layers[layers.length - 1], src]);
+  }
+  return (
+    <>
+      {layers.map((layer, i) => (
+        <g
+          key={layer}
+          className={i > 0 ? 'gl-season-in' : undefined}
+          onAnimationEnd={i > 0 ? () => setLayers([layer]) : undefined}
+        >
+          <ImagePart
+            part={{ src: layer, ...WINDOW_VIEW }}
+            preserve='xMidYMid slice'
+          />
+        </g>
+      ))}
+    </>
+  );
+};
+
+/**
  * 접촉 그림자 — 물건이 바닥·책상·벽에 닿는 자리에 흐린 타원.
  * 바닥(floor)·책상(desk)·벽(wall)마다 색이 다른 그라디언트를 쓴다(나무 책상은 갈색, 바닥은 푸른 회색).
  */
@@ -1580,10 +1608,7 @@ export const LibraryScene = ({
           </g>
         </g>
         <g clipPath='url(#gl-window-panes)'>
-          <ImagePart
-            part={{ src: background, ...WINDOW_VIEW }}
-            preserve='xMidYMid slice'
-          />
+          <CrossfadeWindow src={background} />
           {light.windowShade && !backgroundTimed && (
             <rect
               x={WINDOW_VIEW.x}
@@ -1595,7 +1620,7 @@ export const LibraryScene = ({
               style={{ mixBlendMode: 'multiply' }}
             />
           )}
-          {season && <WindowWeather season={season} />}
+          {season && <WindowWeather key={season} season={season} />}
         </g>
       </g>
       {wings &&
@@ -1620,7 +1645,9 @@ export const LibraryScene = ({
           .gl-book-fresh { animation: gl-book-in 0.7s ease-out both; }
           @keyframes gl-cat-in { from { opacity: 0 } to { opacity: 1 } }
           [data-prop='cat'] { animation: gl-cat-in 0.9s ease-out both; }
-          @media (prefers-reduced-motion: reduce) { .gl-book-fresh, [data-prop='cat'] { animation: none; } }
+          @keyframes gl-season-fade { from { opacity: 0 } to { opacity: 1 } }
+          .gl-season-in { animation: gl-season-fade 1s ease-out both; }
+          @media (prefers-reduced-motion: reduce) { .gl-book-fresh, [data-prop='cat'], .gl-season-in { animation: none; } }
         `}</style>
         {[...plan.wall, ...plan.upper].map((row) => (
           <Volumes key={row.label} row={row} freshBookIds={freshBookIds} />
