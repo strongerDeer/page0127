@@ -24,6 +24,16 @@ describe('책상 모드', () => {
   });
 });
 
+describe('읽는 방식', () => {
+  it('전자책이면 독서대·아이맥을 끄고 리더만 켠다', () => {
+    const props = { ...DEFAULT_PROPS, ...DESK_SETUPS.ebook };
+    expect(currentDeskSetup(props)).toBe('ebook');
+    expect(isPropVisible(part('reading-stand'), props)).toBe(false);
+    expect(isPropVisible(part('computer'), props)).toBe(false);
+    expect(props.ereader).toBe(true);
+  });
+});
+
 describe('소품 토글', () => {
   it('독서대를 켜면 아이맥·키보드·마우스가 꺼진다', () => {
     const props = toggleProp(

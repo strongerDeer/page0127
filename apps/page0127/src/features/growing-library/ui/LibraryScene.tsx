@@ -326,6 +326,35 @@ const WallCd = ({ src }: { src: string }) => {
 };
 
 /**
+ * 전자책 리더(HJ 12/8 읽는 방식 C안) — 책상 위 작은 거치대에 세운 리더. 사람 머리에 가리지 않게
+ * 오른쪽 어깨 쪽으로 비켜 둔다. GPT 그림이 오기 전까지 쓰는 코드 그림이다.
+ */
+const EReader = () => {
+  const deskTop = 605;
+  const w = 30;
+  const h = 40;
+  const cx = 296;
+  const x = cx - w / 2;
+  const y = deskTop - h - 6;
+  return (
+    <g data-prop='ereader' pointerEvents='none'>
+      <ellipse cx={cx} cy={deskTop - 0.4} rx={17} ry={1.6} fill='#5a4632' opacity={0.22} />
+      {/* 거치대 다리 */}
+      <path d={`M${cx - 9} ${deskTop} L${cx - 4} ${y + h - 2} M${cx + 9} ${deskTop} L${cx + 4} ${y + h - 2}`} stroke='#c9c2b8' strokeWidth={1.6} strokeLinecap='round' />
+      <rect x={x - 2} y={y + h - 3} width={w + 4} height={4} rx={1} fill='#d8d1c6' />
+      {/* 본체와 e-ink 화면 */}
+      <rect x={x} y={y} width={w} height={h} rx={2.6} fill='#2e3138' />
+      <rect x={x + 2.6} y={y + 3} width={w - 5.2} height={h - 8.5} rx={0.6} fill='#ecebe4' />
+      {[0, 1, 2, 3, 4, 5, 6].map((line) => (
+        <rect key={line} x={x + 4.6} y={y + 6 + line * 3.6} width={line === 6 ? 10 : w - 9.2} height={1} fill='#9a9a94' />
+      ))}
+      <rect x={x + w / 2 - 3} y={y + h - 4.2} width={6} height={1.2} rx={0.6} fill='#4a4e57' />
+      <path d={`M${x + 2.6} ${y + 9} L${x + 9} ${y + 3} H${x + 13} L${x + 2.6} ${y + 13} Z`} fill='#fff' opacity={0.25} />
+    </g>
+  );
+};
+
+/**
  * 접촉 그림자 — 물건이 바닥·책상·벽에 닿는 자리에 흐린 타원.
  * 바닥(floor)·책상(desk)·벽(wall)마다 색이 다른 그라디언트를 쓴다(나무 책상은 갈색, 바닥은 푸른 회색).
  */
@@ -1873,6 +1902,7 @@ export const LibraryScene = ({
         />
       )}
       {children}
+      {props.ereader && deskVisible && <EReader />}
       {/* 아바타 스웨터도 테마 색을 따른다(HJ, 2026-12-07) — 머리·헤드폰·바지는 파랗지 않아 그대로 */}
       <g data-layer='avatar' filter={tint}>
         {avatarPart && <ImagePart part={avatarPart} />}

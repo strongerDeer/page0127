@@ -1073,8 +1073,9 @@ export const GrowingLibraryPreview = ({
           <Options>
             {(
               [
-                ['reading', '독서 모드'],
-                ['computer', '작업 모드'],
+                ['reading', '종이책'],
+                ['ebook', '전자책'],
+                ['computer', '오디오북·작업'],
               ] as const
             ).map(([value, label]) => (
               <Toggle
