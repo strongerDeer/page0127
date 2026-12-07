@@ -198,6 +198,47 @@ const CrossfadeWindow = ({ src }: { src: string }) => {
   );
 };
 
+/** 독서등 빛 — 갓 둘레 작은 빛 + 의자 쪽으로 퍼지는 빛줄기 + 바닥의 동그란 빛 */
+const FloorLampGlow = ({
+  lamp,
+  strength,
+}: {
+  lamp: Pick<ScenePart, 'x' | 'y' | 'w' | 'h'>;
+  strength: number;
+}) => {
+  const sx = lamp.x + lamp.w / 2;
+  const sy = lamp.y + lamp.h * 0.13;
+  // 의자(아바타) 왼쪽 어깨~무릎 쪽
+  const beam = `M${sx - 3} ${sy} L${sx + 6} ${sy} L${sx + 150} ${sy + 170} L${sx + 60} ${sy + 190} Z`;
+  return (
+    <g data-layer='floor-lamp-glow' style={{ mixBlendMode: 'screen' }} opacity={strength}>
+      <defs>
+        <radialGradient id='gl-floor-lamp' fy='0.3'>
+          <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.8} />
+          <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
+        </radialGradient>
+        <linearGradient
+          id='gl-floor-lamp-beam'
+          gradientUnits='userSpaceOnUse'
+          x1={sx}
+          y1={sy}
+          x2={sx + 105}
+          y2={sy + 180}
+        >
+          <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.7} />
+          <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
+        </linearGradient>
+        <filter id='gl-floor-lamp-blur' x='-20%' y='-20%' width='140%' height='140%'>
+          <feGaussianBlur stdDeviation={6} />
+        </filter>
+      </defs>
+      <ellipse cx={sx} cy={sy - 2} rx={lamp.w * 1.3} ry={lamp.w * 0.9} fill='url(#gl-floor-lamp)' />
+      <path d={beam} fill='url(#gl-floor-lamp-beam)' filter='url(#gl-floor-lamp-blur)' />
+      <ellipse cx={sx + 110} cy={lamp.y + lamp.h + 36} rx={58} ry={9} fill='url(#gl-floor-lamp)' opacity={0.6} />
+    </g>
+  );
+};
+
 /**
  * 접촉 그림자 — 물건이 바닥·책상·벽에 닿는 자리에 흐린 타원.
  * 바닥(floor)·책상(desk)·벽(wall)마다 색이 다른 그라디언트를 쓴다(나무 책상은 갈색, 바닥은 푸른 회색).
@@ -1758,23 +1799,9 @@ export const LibraryScene = ({
         lampOn={lampOn}
       />
       {light.shade && floorLamp && (
-        // 플로어 램프 — 저녁·밤엔 갓 아래로 따뜻한 빛이 번진다(색 막 위에 그려 어두울수록 또렷)
-        <g data-layer='floor-lamp-glow' style={{ mixBlendMode: 'screen' }}>
-          <defs>
-            <radialGradient id='gl-floor-lamp' fy='0.2'>
-              <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.75} />
-              <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
-            </radialGradient>
-          </defs>
-          <ellipse
-            cx={floorLamp.x + floorLamp.w / 2}
-            cy={floorLamp.y + floorLamp.h * 0.2}
-            rx={floorLamp.w * 2.4}
-            ry={floorLamp.h * 0.42}
-            fill='url(#gl-floor-lamp)'
-            opacity={0.55 + 0.4 * light.lampGlow}
-          />
-        </g>
+        // 플로어 램프 = 독서등(HJ 12/8) — 저녁·밤엔 갓에서 의자·사람 쪽으로 비스듬히 빛이 떨어진다.
+        // 아치형 독서등 그림이 오기 전까지 빛만 코드로 기울인다(색 막 위에 그려 어두울수록 또렷).
+        <FloorLampGlow lamp={floorLamp} strength={0.55 + 0.4 * light.lampGlow} />
       )}
       {season === 'winter' && (
         <WinterLights glow={light.shade ? 0.5 + 0.5 * light.lampGlow : 0} />
