@@ -23,7 +23,7 @@ export const Yes24AddonLink = ({
       location={location}
       prefetch={false}
       target='_blank'
-      rel='sponsored noopener noreferrer'
+      rel='nofollow sponsored noopener noreferrer'
       className='inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3.5 text-sm font-medium whitespace-nowrap text-slate-900 transition-colors hover:bg-slate-50'
     >
       <Image
