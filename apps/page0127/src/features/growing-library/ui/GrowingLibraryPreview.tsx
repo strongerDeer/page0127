@@ -26,7 +26,11 @@ import {
   isPropVisible,
   toggleProp,
 } from '../model/props';
-import { ROOM_THEMES, type RoomTheme } from '../model/roomTheme';
+import {
+  ORIGINAL_HUE,
+  ROOM_THEME_PRESETS,
+  type RoomTheme,
+} from '../model/roomTheme';
 import {
   ROOM_STAGES,
   roomPlan,
@@ -95,7 +99,12 @@ export const GrowingLibraryPreview = ({
   const [demoEarlyCount, setDemoEarlyCount] = useState(1);
   const [fillSamples, setFillSamples] = useState(true);
   const [avatar, setAvatar] = useState<AvatarChoice>('woman');
-  const [theme, setTheme] = useState<RoomTheme>('blue');
+  const [themeId, setThemeId] = useState('blue');
+  const [customHue, setCustomHue] = useState(ORIGINAL_HUE);
+  const theme: RoomTheme =
+    themeId === 'custom'
+      ? { hue: customHue - ORIGINAL_HUE, saturate: 1, brightness: 1 }
+      : ROOM_THEME_PRESETS.find((preset) => preset.id === themeId)!.theme;
   const [props, setProps] = useState(DEFAULT_PROPS);
   const [place, setPlace] = useState<BackgroundPlace>('coast');
   const [season, setSeason] = useState<BackgroundSeason>('spring');
@@ -432,16 +441,39 @@ export const GrowingLibraryPreview = ({
 
         <Section title='테마 색(테스트)'>
           <Options>
-            {ROOM_THEMES.map(({ value, label }) => (
+            {ROOM_THEME_PRESETS.map(({ id, label }) => (
               <Toggle
-                key={value}
-                pressed={theme === value}
-                onClick={() => setTheme(value)}
+                key={id}
+                pressed={themeId === id}
+                onClick={() => setThemeId(id)}
               >
                 {label}
               </Toggle>
             ))}
           </Options>
+          <label className='grid grid-cols-[1fr_auto] gap-1'>
+            직접 고르기<output>{customHue}°</output>
+            <input
+              type='range'
+              min={0}
+              max={359}
+              value={customHue}
+              aria-label='테마 색상'
+              className='col-span-2'
+              onChange={(event) => {
+                setCustomHue(Number(event.target.value));
+                setThemeId('custom');
+              }}
+              style={{
+                accentColor: `hsl(${customHue} 70% 50%)`,
+                background:
+                  'linear-gradient(to right, hsl(0 70% 55%), hsl(60 70% 55%), hsl(120 70% 55%), hsl(180 70% 55%), hsl(240 70% 55%), hsl(300 70% 55%), hsl(360 70% 55%))',
+                height: 8,
+                borderRadius: 4,
+                appearance: 'none',
+              }}
+            />
+          </label>
         </Section>
 
         <Section title='아바타'>

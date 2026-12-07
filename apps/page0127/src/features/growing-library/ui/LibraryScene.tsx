@@ -11,9 +11,9 @@ import {
 import { isPropVisible, type PropVisibility } from '../model/props';
 import {
   bluenessMatrix,
+  isOriginalTheme,
+  ORIGINAL_THEME,
   type RoomTheme,
-  THEME_RECOLOR,
-  themeFilterId,
 } from '../model/roomTheme';
 import {
   allocate,
@@ -369,13 +369,12 @@ const ShadowDefs = () => {
  * color-interpolation-filters='sRGB': 기본값(linearRGB)이면 "파란 정도" 계산이 그림에서 보는 색과 어긋난다.
  */
 const ThemeDefs = ({ theme }: { theme: RoomTheme }) => {
-  const id = themeFilterId(theme);
-  if (!id || theme === 'blue') return null;
-  const recolor = THEME_RECOLOR[theme];
+  if (isOriginalTheme(theme)) return null;
+  const lift = theme.lift ?? 0;
   return (
     <defs>
       <filter
-        id={id}
+        id='gl-theme'
         x='0'
         y='0'
         width='100%'
@@ -396,10 +395,25 @@ const ThemeDefs = ({ theme }: { theme: RoomTheme }) => {
         />
         <feColorMatrix
           in='SourceGraphic'
-          type={recolor.type}
-          values={recolor.values}
-          result='recolored'
+          type='hueRotate'
+          values={String(theme.hue)}
+          result='turned'
         />
+        <feColorMatrix
+          in='turned'
+          type='saturate'
+          values={String(theme.saturate)}
+          result='saturated'
+        />
+        <feComponentTransfer in='saturated' result='recolored'>
+          <feFuncR type='linear' slope={theme.brightness} intercept={lift} />
+          <feFuncG type='linear' slope={theme.brightness} intercept={lift} />
+          <feFuncB
+            type='linear'
+            slope={theme.brightness}
+            intercept={lift * 1.15}
+          />
+        </feComponentTransfer>
         <feComposite in='recolored' in2='mask' operator='in' result='tinted' />
         <feMerge>
           <feMergeNode in='SourceGraphic' />
@@ -861,10 +875,9 @@ export const LibraryScene = ({
   label,
   minutes,
   showClock,
-  theme = 'blue',
+  theme = ORIGINAL_THEME,
 }: LibrarySceneProps) => {
-  const themeFilter = themeFilterId(theme);
-  const tint = themeFilter ? `url(#${themeFilter})` : undefined;
+  const tint = isOriginalTheme(theme) ? undefined : 'url(#gl-theme)';
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
   const unsun = light.sunPatches > 0 ? 'url(#gl-sun-patches)' : undefined;
   const { stage } = plan;
