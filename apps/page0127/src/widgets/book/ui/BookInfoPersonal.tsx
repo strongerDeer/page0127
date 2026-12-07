@@ -85,7 +85,9 @@ export const BookInfoReaders = ({
     <ReaderProfiles
       items={connected?.items ?? []}
       total={Math.max(publicTotal, connected?.total ?? 0)}
-      isLoggedIn={currentUser !== null}
+      // 확인 중(undefined)은 손님 모양으로 — 서버 HTML 과 손님 화면이 같아야 링크·안내 줄이
+      // 하이드레이션 뒤에 바뀌며 밀리지 않는다(2026-12-07 CLS, BookReviewWriteCta 참고)
+      isLoggedIn={!!currentUser}
     />
   );
 };
@@ -97,10 +99,10 @@ export const BookInfoMyMemo = ({ isbn }: { isbn: string }) => {
   return <MyBookMemo myBook={data.myBook} />;
 };
 
-/** 비로그인 방문자 — 여기서 서비스를 처음 만난다 (확인 중엔 그리지 않는다) */
+/** 비로그인 방문자 — 여기서 서비스를 처음 만난다 (확인 중에도 손님 모양으로 먼저 그린다, 2026-12-07 CLS) */
 export const BookInfoGuestCta = () => {
   const { currentUser } = useCurrentUserContext();
-  if (currentUser !== null) return null;
+  if (currentUser) return null;
 
   return (
     <div className='flex flex-col items-center gap-3 rounded-2xl bg-sunken px-6 py-8 text-center'>

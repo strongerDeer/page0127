@@ -2,7 +2,7 @@ import { Star } from 'lucide-react';
 
 import { RATING_MAX } from '@/entities/book';
 
-import { BookReviewGuestCta } from './BookReviewGuestCta';
+import { BookReviewWriteCta } from './BookReviewWriteCta';
 
 import type { GlobalBook } from '@/entities/book';
 import type { PublicReview } from '@/entities/book/model/publicReviews';
@@ -141,8 +141,8 @@ export const BookReaderReviews = ({
         </p>
       )}
 
-      {/* 비로그인만 — 로그인 사용자는 상단 "읽은 책 기록하기"가 같은 일을 한다 */}
-      <BookReviewGuestCta book={book} />
+      {/* 손님·로그인 모두 — 로그인 여부로 늦게 생기거나 접히면 아래 책 소개가 밀린다(2026-12-07 CLS) */}
+      <BookReviewWriteCta book={book} />
     </section>
   );
 };
