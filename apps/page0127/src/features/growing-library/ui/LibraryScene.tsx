@@ -247,7 +247,7 @@ const FloorLampGlow = ({
  * 내 프로필 사진 액자(HJ 12/8 "프로필 이미지도 어디 걸려있음 좋겠다") — 왼쪽 빈 벽, 못에 끈으로 건 나무 액자.
  * 방 빛(색 막)보다 먼저 그려서 밤엔 같이 어두워진다.
  */
-const WALL_PHOTO = { x: 14, y: 420, w: 42, h: 52, frame: 3.2, mat: 3.5 } as const;
+const WALL_PHOTO = { x: 13, y: 428, w: 44, h: 44, frame: 3.2, mat: 3.5 } as const;
 
 const WallPhoto = ({ src }: { src: string }) => {
   const { x, y, w, h, frame, mat } = WALL_PHOTO;
