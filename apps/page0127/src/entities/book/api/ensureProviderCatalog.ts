@@ -34,11 +34,21 @@ const verifiedSpine = async (book: {
     : null;
 };
 
-/** 새 등록과 '책 다시 선택' 모두 서버가 공급자의 원본 서지 정보를 확인한다. */
-export async function ensureProviderCatalog(
+/**
+ * 공용 도서(global_books)에 이 ISBN 이 없으면 서점 원본으로 넣는다.
+ *
+ * - 이미 있으면 true (아무것도 안 함)
+ * - 서점에서 찾아 넣었으면 true
+ * - 서점에 없는 책이면 false — 호출하는 쪽이 직접 등록으로 넘어갈지 정한다
+ *
+ * 직접 등록(/api/books manual)이 이 함수를 먼저 부르는 이유: 서점에 있는 진짜 ISBN 이
+ * 직접 등록(검수 대기)으로 먼저 들어가면 isbn UNIQUE 때문에 그 자리를 차지해,
+ * 이후 그 책을 담는 모든 사람이 검수 대기·비공개로 묶인다(ISBN 선점, 2026-12-07).
+ */
+export async function tryProviderCatalog(
   isbn: string,
   { withSpine = false }: EnsureOptions = {}
-): Promise<void> {
+): Promise<boolean> {
   const client = createAdminClient();
   const { data, error } = await client
     .from('global_books')
@@ -46,10 +56,9 @@ export async function ensureProviderCatalog(
     .eq('isbn', isbn)
     .maybeSingle();
   if (error) throw new Error('도서 정보를 확인하지 못했어요.');
-  if (data) return;
+  if (data) return true;
   const verified = await getBookProvider().getByIsbn(isbn);
-  if (!verified)
-    throw new Error('도서 정보를 찾지 못했어요. 직접 등록을 이용해 주세요.');
+  if (!verified) return false;
   const spineImage = withSpine ? await verifiedSpine(verified) : null;
   const { error: insertError } = await client.from('global_books').insert({
     isbn: verified.isbn,
@@ -71,4 +80,14 @@ export async function ensureProviderCatalog(
   });
   if (insertError && insertError.code !== '23505')
     throw new Error('도서 정보 저장에 실패했어요.');
+  return true;
+}
+
+/** 새 등록과 '책 다시 선택' 모두 서버가 공급자의 원본 서지 정보를 확인한다. */
+export async function ensureProviderCatalog(
+  isbn: string,
+  options: EnsureOptions = {}
+): Promise<void> {
+  if (!(await tryProviderCatalog(isbn, options)))
+    throw new Error('도서 정보를 찾지 못했어요. 직접 등록을 이용해 주세요.');
 }
