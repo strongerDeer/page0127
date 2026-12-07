@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 /**
  * follows RLS — "누가 누구를" 명단은 내가 낀 행만 보인다 (20261123000100).
- * 숫자는 user_follow_stats 뷰가 따로 내보내므로 여기서는 명단만 확인한다.
+ * 숫자는 get_follow_counts 함수가 따로 내보내므로 여기서는 명단만 확인한다.
  */
 const db = new PGlite();
 const me = '00000000-0000-0000-0000-000000000001';

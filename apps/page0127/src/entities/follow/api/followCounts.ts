@@ -14,7 +14,7 @@ type FollowStatsRow = {
 const ZERO: FollowCounts = { followers_count: 0, following_count: 0 };
 
 /**
- * user_follow_stats 뷰 행 → user_id 별 숫자 맵.
+ * get_follow_counts 함수 행 → user_id 별 숫자 맵.
  * COUNT(*) 는 bigint 라 문자열로 올 수도 있어 Number 로 맞춘다.
  */
 export const toFollowCountMap = (
@@ -44,9 +44,33 @@ export async function getFollowCountMap(
   userIds: string[]
 ): Promise<Map<string, FollowCounts>> {
   if (userIds.length === 0) return new Map();
-  const { data } = await supabase
-    .from('user_follow_stats')
-    .select('user_id, followers_count, following_count')
-    .in('user_id', userIds);
+  const { data } = await supabase.rpc('get_follow_counts', {
+    p_user_ids: userIds,
+  });
   return toFollowCountMap(data as FollowStatsRow[] | null);
+}
+
+/**
+ * 한 사람의 팔로워/팔로잉 수 (서재 첫 화면·/api/follows/:id/stats 용).
+ *
+ * 숫자는 SECURITY DEFINER 함수 get_follow_counts 로만 읽는다.
+ * follows 를 직접 세면 RLS(내가 낀 행만, 2026-11-23) 때문에 남의 숫자가 0 이 되고,
+ * 예전 user_follow_stats 뷰는 auth.users 를 통째로 노출해서 2026-12-07 에 교체했다.
+ * 실패는 error 로 돌려 호출하는 쪽이 처리 방식을 고르게 한다.
+ */
+export async function getFollowCounts(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<{ data: FollowCounts | null; error: unknown }> {
+  const { data, error } = await supabase.rpc('get_follow_counts', {
+    p_user_ids: [userId],
+  });
+  if (error) return { data: null, error };
+  return {
+    data: pickFollowCounts(
+      toFollowCountMap(data as FollowStatsRow[] | null),
+      userId
+    ),
+    error: null,
+  };
 }

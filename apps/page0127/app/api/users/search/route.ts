@@ -2,11 +2,12 @@ import { NextRequest } from 'next/server';
 
 import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
 
-import { getCurrentUser, getSupabaseClient } from '../../_helpers/auth';
 import {
   getFollowCountMap,
   pickFollowCounts,
-} from '../../_helpers/followCounts';
+} from '@/entities/follow/api/followCounts';
+
+import { getCurrentUser, getSupabaseClient } from '../../_helpers/auth';
 import { errorResponse, successResponse } from '../../_helpers/response';
 
 /**
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
       followMap = new Map(follows?.map((f) => [f.following_id, true]) || []);
     }
 
-    // 팔로워/팔로잉 수 — user_follow_stats 뷰에서 일괄 조회.
+    // 팔로워/팔로잉 수 — get_follow_counts 함수로 일괄 조회.
     // follows 를 직접 세면 RLS(내가 낀 행만, 2026-11-23) 때문에 남의 숫자가 0 으로 나온다
     const countMap = await getFollowCountMap(
       supabase,

@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server';
 
-import { getCurrentUser, getSupabaseClient } from '../../../_helpers/auth';
 import {
   getFollowCountMap,
   pickFollowCounts,
-} from '../../../_helpers/followCounts';
+} from '@/entities/follow/api/followCounts';
+
+import { getCurrentUser, getSupabaseClient } from '../../../_helpers/auth';
 import { checkFollowListAccess } from '../../../_helpers/followListAccess';
 import {
   errorResponse,
@@ -51,7 +52,7 @@ export async function GET(
     // 팔로워 ID 목록
     const followerIds = followers.map((f) => f.follower_id);
 
-    // 프로필·팔로워/팔로잉 수 일괄 조회 (숫자는 user_follow_stats 뷰)
+    // 프로필·팔로워/팔로잉 수 일괄 조회 (숫자는 get_follow_counts 함수)
     const [{ data: profiles }, countMap] = await Promise.all([
       supabase
         .from('profiles')
