@@ -21,7 +21,7 @@ describe('기록 따라 열리는 소품', () => {
 
   it('안 열린 소품만 끈다', () => {
     expect(lockedProps(10)).toEqual({
-      print: false,
+      'print-olive': false,
       'cat-house': false,
       cat: false,
       vase: false,

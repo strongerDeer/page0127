@@ -195,21 +195,7 @@ export const sceneAssets: SceneAssets = {
         contacts: [[0, -1.05, 168, 4.4, 0.47]],
       },
     },
-    {
-      id: 'print',
-      label: '액자(파란 반원)',
-      src: '/images/library-preview/props/print.webp',
-      x: 489,
-      y: 353,
-      w: 41,
-      h: 155,
-      shadow: {
-        surface: 'wall',
-        contacts: [[2, 0.6, 20, 3.4, 0.42]],
-      },
-      exclusiveGroup: 'wall-frame',
-    },
-    // HJ 가 GPT 로 만든 소품(2026-12-07) — 같은 벽 자리에 거는 다른 액자
+    // HJ 가 GPT 로 만든 액자(2026-12-07). 파란 반원 액자는 원근이 어색해 뺐다(HJ 12/8)
     {
       id: 'print-olive',
       label: '액자(올리브)',
@@ -222,7 +208,6 @@ export const sceneAssets: SceneAssets = {
         surface: 'wall',
         contacts: [[2, 0.6, 24, 3.2, 0.4]],
       },
-      defaultVisible: false,
       exclusiveGroup: 'wall-frame',
     },
     // HJ GPT 소품(2026-12-07) — 고양이집과 책상 사이 바닥에 서는 조명. 밤엔 갓 아래가 빛난다

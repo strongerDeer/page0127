@@ -13,7 +13,7 @@ export const PROP_MILESTONES: { id: string; count: number }[] = [
   { id: 'desk-lamp', count: 3 },
   { id: 'mug', count: 5 },
   { id: 'plant', count: 10 },
-  { id: 'print', count: 20 },
+  { id: 'print-olive', count: 20 },
   { id: 'cat-house', count: 30 },
   { id: 'cat', count: 50 },
   { id: 'vase', count: 100 },

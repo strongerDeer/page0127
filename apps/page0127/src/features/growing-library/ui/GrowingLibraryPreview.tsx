@@ -448,7 +448,7 @@ export const GrowingLibraryPreview = ({
             props={
               view === 'wide'
                 ? // 책장 밖 벽이 없어서 액자는 걸 자리가 없다
-                  { ...shownProps, vase: false, print: false, 'print-olive': false }
+                  { ...shownProps, vase: false, 'print-olive': false }
                 : shownProps
             }
             background={timedView ?? backgroundUrl(place, shownSeason)}
