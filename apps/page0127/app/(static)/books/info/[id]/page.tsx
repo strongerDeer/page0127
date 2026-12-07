@@ -512,12 +512,14 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
             aria-label='책 저장과 구매'
             className='flex flex-wrap items-center gap-x-2 gap-y-3'
           >
-            {/* 담기 상태는 사람마다 다르다 → 브라우저에서 */}
-            <BookInfoActions book={book} />
+            {/* 예스24 버튼을 앞에 둔다 — 담기 버튼은 로그인 확인 뒤 폭이 바뀌어(빈 자리 256px → 140~280px)
+                뒤에 있으면 예스24 버튼이 좌우로 밀렸다(2026-12-07) */}
             <Yes24AddonLink
               href={purchaseLink}
               location='book_info_yes24_addon'
             />
+            {/* 담기 상태는 사람마다 다르다 → 브라우저에서 */}
+            <BookInfoActions book={book} />
           </div>
 
           {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
