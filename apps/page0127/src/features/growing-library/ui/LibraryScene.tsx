@@ -27,6 +27,8 @@ import {
 } from '../model/shelfLayout';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 
+import type { ShareCardInfo } from '../model/shareCard';
+
 /**
  * 자라는 서재 한 장면(SVG).
  *
@@ -57,6 +59,8 @@ export type LibrarySceneProps = {
   showClock: boolean;
   /** 방 테마 색(파란 부분만 바꾼다). 기본 블루 = 원본 그림 */
   theme?: RoomTheme;
+  /** 공유 카드 글자(이름·권수·올해의 책)를 장면 위에 얹는다 — 방 보기에서만 */
+  card?: ShareCardInfo;
 };
 
 /** 확장 모드에서 장면 양옆으로 늘리는 폭(장면 좌표) */
@@ -1202,6 +1206,95 @@ const AvatarRim = ({
   );
 };
 
+const CARD_FONT =
+  "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+
+/**
+ * 공유 카드 글자 층 — 바닥 쪽에 어두운 띠를 깔고 이름·숫자·올해의 책을 얹는다.
+ * SVG 안에 그려서 "이미지로 저장"할 때 장면과 함께 한 장으로 나간다.
+ * 띠를 바닥 쪽에 둔 이유: 책장과 사람(장면의 주인공)을 가리지 않는 유일한 빈 곳이다.
+ */
+const ShareCard = ({ card }: { card: ShareCardInfo }) => {
+  const title =
+    card.yearBook && card.yearBook.title.length > 14
+      ? `${card.yearBook.title.slice(0, 13)}…`
+      : card.yearBook?.title;
+  return (
+    <g data-layer='share-card' fontFamily={CARD_FONT}>
+      <defs>
+        <linearGradient id='gl-card-band' x1='0' y1='0' x2='0' y2='1'>
+          <stop stopColor='#141c30' stopOpacity={0} />
+          <stop offset='.35' stopColor='#141c30' stopOpacity={0.55} />
+          <stop offset='1' stopColor='#141c30' stopOpacity={0.82} />
+        </linearGradient>
+      </defs>
+      <text
+        x={20}
+        y={36}
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontSize={15}
+        fontWeight={700}
+        fill='#2b3550'
+        opacity={0.75}
+      >
+        page0127.
+      </text>
+      <rect x={0} y={780} width={540} height={180} fill='url(#gl-card-band)' />
+      <text
+        x={24}
+        y={884}
+        fontSize={27}
+        fontWeight={800}
+        fill='#fff'
+        letterSpacing={-0.5}
+      >
+        {card.ownerName}의 서재
+      </text>
+      <text x={24} y={912} fontSize={14} fill='#fff' opacity={0.88}>
+        {card.year}년 {card.yearCount}권 · 지금까지 {card.totalCount}권 다 읽음
+      </text>
+      {card.yearBook && (
+        <g data-card-book>
+          <text
+            x={492}
+            y={826}
+            textAnchor='middle'
+            fontSize={10.5}
+            fontWeight={700}
+            fill='#fff'
+            opacity={0.9}
+          >
+            올해의 책
+          </text>
+          <rect x={460} y={833} width={64} height={94} rx={2} fill='#fff' />
+          {card.yearBook.cover ? (
+            <image
+              href={card.yearBook.cover}
+              x={462}
+              y={835}
+              width={60}
+              height={90}
+              preserveAspectRatio='xMidYMid slice'
+            />
+          ) : (
+            <rect x={462} y={835} width={60} height={90} fill='#cbbfae' />
+          )}
+          <text
+            x={492}
+            y={942}
+            textAnchor='middle'
+            fontSize={9.5}
+            fill='#fff'
+            opacity={0.85}
+          >
+            {title}
+          </text>
+        </g>
+      )}
+    </g>
+  );
+};
+
 export const LibraryScene = ({
   plan,
   avatar,
@@ -1213,6 +1306,7 @@ export const LibraryScene = ({
   minutes,
   showClock,
   theme = ORIGINAL_THEME,
+  card,
 }: LibrarySceneProps) => {
   const tint = isOriginalTheme(theme) ? undefined : 'url(#gl-theme)';
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
@@ -1420,6 +1514,7 @@ export const LibraryScene = ({
           <ClockDigits minutes={minutes} />
         </g>
       )}
+      {card && !wide && <ShareCard card={card} />}
     </svg>
   );
 };

@@ -18,6 +18,7 @@ import {
   nextSeason,
 } from '../config/backgrounds';
 import { sceneAssets } from '../config/sceneAssets';
+import { exportSceneImage } from '../lib/exportSceneImage';
 import {
   isUnlocked,
   lockedProps,
@@ -58,6 +59,8 @@ import {
   SCENE_WIDTH,
 } from './LibraryScene';
 
+import type { ShareCardInfo } from '../model/shareCard';
+
 type GrowingLibraryPreviewProps = {
   /** 선반에 꽂을 실제 책(먼저 다 읽은 책부터). 공개 범위 규칙은 서버에서 이미 적용됐다 */
   books: ShelfBook[];
@@ -70,6 +73,8 @@ type GrowingLibraryPreviewProps = {
   initialMinutes: number;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
   visitorView: boolean;
+  /** 공유 카드 글자(이름·올해 권수·올해의 책) — 서버가 실제 책으로 계산한다 */
+  card: ShareCardInfo;
 };
 
 type Source = 'mine' | 'demo';
@@ -94,7 +99,24 @@ export const GrowingLibraryPreview = ({
   ownerName,
   visitorView,
   initialMinutes,
+  card,
 }: GrowingLibraryPreviewProps) => {
+  const figureRef = useRef<HTMLElement>(null);
+  const [showCard, setShowCard] = useState(false);
+  const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle');
+  const saveImage = async () => {
+    const svg = figureRef.current?.querySelector('svg');
+    if (!svg) return;
+    setSaving('saving');
+    try {
+      await exportSceneImage(svg, {
+        filename: `page0127-${card.ownerName}-서재.png`,
+      });
+      setSaving('idle');
+    } catch {
+      setSaving('failed');
+    }
+  };
   const [source, setSource] = useState<Source>('mine');
   const [view, setView] = useState<View>('room');
   const [demoBooks, setDemoBooks] = useState<ShelfBook[] | null>(null);
@@ -223,7 +245,10 @@ export const GrowingLibraryPreview = ({
 
   return (
     <div className='mx-auto grid w-full max-w-[880px] gap-4 px-4 pb-10 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:items-start'>
-      <figure className='m-0 grid justify-items-center gap-2 rounded-lg border border-line bg-card p-2'>
+      <figure
+        ref={figureRef}
+        className='m-0 grid justify-items-center gap-2 rounded-lg border border-line bg-card p-2'
+      >
         <Panorama wide={view === 'wide'} label={sceneLabel}>
           <LibraryScene
             plan={scene.plan}
@@ -240,6 +265,7 @@ export const GrowingLibraryPreview = ({
             minutes={minutes}
             showClock={showClock}
             theme={theme}
+            card={showCard && source === 'mine' ? card : undefined}
           />
         </Panorama>
         <figcaption
@@ -460,6 +486,38 @@ export const GrowingLibraryPreview = ({
             />
             탁상 시계
           </label>
+        </Section>
+
+        <Section title='공유 카드'>
+          <label className='flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              checked={showCard}
+              disabled={source !== 'mine'}
+              onChange={(event) => setShowCard(event.target.checked)}
+            />
+            이름·올해 권수·올해의 책 얹기
+            {card.yearBook ? ` (올해의 책: ${card.yearBook.title})` : ''}
+          </label>
+          <Options>
+            <Toggle
+              pressed={false}
+              disabled={view !== 'room' || saving === 'saving'}
+              onClick={() => void saveImage()}
+            >
+              {saving === 'saving' ? '만드는 중…' : '이미지로 저장(1080×1920)'}
+            </Toggle>
+          </Options>
+          {view !== 'room' && (
+            <p className='text-[12px] text-text-subtle'>
+              카드는 방 보기(9:16)에서만 저장해요.
+            </p>
+          )}
+          {saving === 'failed' && (
+            <p className='text-[12px] text-red-600 dark:text-red-400'>
+              이미지를 만들지 못했어요. 다시 눌러 주세요.
+            </p>
+          )}
         </Section>
 
         <Section title='테마 색(테스트)'>

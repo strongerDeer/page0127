@@ -13,6 +13,8 @@ import {
   compareShelfOrder,
   GrowingLibraryPreview,
   seoulMinutes,
+  seoulYear,
+  toShareCardInfo,
   toShelfBook,
 } from '@/features/growing-library';
 
@@ -98,6 +100,11 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         ownerName={toDisplayName(profile)}
         visitorView={!isOwnLibrary}
         initialMinutes={seoulMinutes(new Date())}
+        card={toShareCardInfo(
+          toDisplayName(profile),
+          completed,
+          seoulYear(new Date())
+        )}
       />
     </main>
   );
