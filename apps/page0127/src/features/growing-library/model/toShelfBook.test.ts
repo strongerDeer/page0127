@@ -6,6 +6,7 @@ import { SPINE_TONE_COLORS } from '@/entities/book/model/spineTone';
 
 import {
   compareShelfOrder,
+  COVER_WIDTH_MM,
   DEFAULT_HEIGHT_MM,
   DEFAULT_THICKNESS_MM,
   PRIVATE_BOOK_COLOR,
@@ -68,6 +69,31 @@ describe('toShelfBook', () => {
     expect(shelf.art).toBeNull();
     expect(shelf.color).toBe(PRIVATE_BOOK_COLOR);
     expect(shelf.id).not.toContain('9788936439651');
+  });
+});
+
+describe('표지로 세우기(공개 서재와 같은 isTopRated)', () => {
+  it('5점이면 표지가 앞을 보고, YES24 표지는 가장 작은 사본(M)을 쓴다', () => {
+    const shelf = toShelfBook(
+      createTestBook({
+        rating: 5,
+        cover_image: 'https://image.yes24.com/goods/12345/XL',
+      })
+    );
+    expect(shelf.kind).toBe('cover');
+    expect(shelf.w).toBe(COVER_WIDTH_MM);
+    expect(shelf.art).toBe('https://image.yes24.com/goods/12345/M');
+  });
+
+  it('인생책이면 별점이 낮아도 표지', () => {
+    expect(
+      toShelfBook(createTestBook({ rating: 3, is_life_book: true })).kind
+    ).toBe('cover');
+  });
+
+  it('4점 이하·미평가는 책등', () => {
+    expect(toShelfBook(createTestBook({ rating: 4 })).kind).toBe('spine');
+    expect(toShelfBook(createTestBook({ rating: null })).kind).toBe('spine');
   });
 });
 

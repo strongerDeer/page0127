@@ -12,6 +12,7 @@ import { toDisplayName } from '@/entities/profile/model/displayName';
 import {
   compareShelfOrder,
   GrowingLibraryPreview,
+  seoulMinutes,
   toShelfBook,
 } from '@/features/growing-library';
 
@@ -96,6 +97,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         books={shelfBooks}
         ownerName={toDisplayName(profile)}
         visitorView={!isOwnLibrary}
+        initialMinutes={seoulMinutes(new Date())}
       />
     </main>
   );

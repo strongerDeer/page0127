@@ -18,6 +18,7 @@ import {
   type Side,
   wingFrames,
 } from '../model/shelfLayout';
+import { clockHands, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 
 /**
  * 자라는 서재 한 장면(SVG).
@@ -43,6 +44,12 @@ export type LibrarySceneProps = {
   /** 확장 모드에서 옮겨 둔 소품 자리 */
   propPositions?: Record<string, { x: number }>;
   label: string;
+  /** 서울 기준 자정부터 몇 분 — 빛(새벽·낮·저녁·밤)과 시계 바늘이 여기서 정해진다 */
+  minutes: number;
+  /** 벽시계를 걸지 */
+  showClock: boolean;
+  /** 확장 모드에서 시계를 옮길 자리(액자와 같이 오른쪽 벽으로) */
+  clockX?: number;
 };
 
 /** 확장 모드에서 장면 양옆으로 늘리는 폭(장면 좌표) */
@@ -329,6 +336,144 @@ const SideWalls = () => {
   );
 };
 
+/** 오른쪽 옆벽 액자 위 — 옆벽이라 가로로 살짝 눌러(원근) 그린다 */
+export const CLOCK = { cx: 509, cy: 300, r: 17 } as const;
+
+/**
+ * 벽시계 — 시계판과 바늘을 코드로 그린다.
+ * 그림 파일(시계판)이 오면 원판 부분만 <image> 로 바꾸고 바늘은 그대로 둔다.
+ * 바늘을 그림에 넣지 않는 이유: 시각마다 그림이 필요해지기 때문이다. 회전(rotate)이면 한 장으로 끝난다.
+ */
+const WallClock = ({ minutes, cx }: { minutes: number; cx: number }) => {
+  const { cy, r } = CLOCK;
+  const { hour, minute } = clockHands(minutes);
+  return (
+    <g data-prop='clock' transform={`translate(${cx} ${cy}) scale(0.84 1)`}>
+      <ellipse
+        cx={1.5}
+        cy={r + 2.2}
+        rx={r * 0.9}
+        ry={2.6}
+        fill='url(#gl-contact-wall)'
+        opacity={0.5}
+      />
+      <circle r={r} fill='#f7efe1' stroke='#b89a74' strokeWidth={2.4} />
+      <circle r={r - 2.4} fill='none' stroke='#e7d8c0' strokeWidth={0.6} />
+      {Array.from({ length: 12 }, (_, i) => (
+        <line
+          key={i}
+          y1={-(r - 3.6)}
+          y2={-(r - (i % 3 === 0 ? 6.4 : 5))}
+          stroke='#53647e'
+          strokeWidth={i % 3 === 0 ? 1.1 : 0.6}
+          strokeLinecap='round'
+          transform={`rotate(${i * 30})`}
+        />
+      ))}
+      <line
+        data-hand='hour'
+        y1={1.6}
+        y2={-r * 0.48}
+        stroke='#2f3f58'
+        strokeWidth={1.7}
+        strokeLinecap='round'
+        transform={`rotate(${hour})`}
+      />
+      <line
+        data-hand='minute'
+        y1={2}
+        y2={-r * 0.72}
+        stroke='#2f3f58'
+        strokeWidth={1.05}
+        strokeLinecap='round'
+        transform={`rotate(${minute})`}
+      />
+      <circle r={1.3} fill='#c8573e' />
+    </g>
+  );
+};
+
+/** 천장등 세 개(방 그림 속 자리) — 해가 지면 빛이 번진다 */
+const CEILING_LIGHTS = [
+  [269.5, 25],
+  [269.5, 110],
+  [269.5, 172.5],
+] as const;
+
+/**
+ * 시간대 빛 — 방 전체에 색 막(multiply)을 덮고, 그 위에 조명 빛(screen)을 얹는다.
+ * multiply 는 밝은 곳은 그 색으로 물들이고 어두운 곳은 그대로 두어 "그림이 어두워진" 느낌이 나고,
+ * screen 은 반대로 밝게만 더해서 막 위에서도 등불이 켜진 것처럼 보인다.
+ */
+const RoomLightLayer = ({
+  minutes,
+  viewX,
+  viewW,
+  lampOn,
+}: {
+  minutes: number;
+  viewX: number;
+  viewW: number;
+  lampOn: boolean;
+}) => {
+  const light = ROOM_LIGHT[timeOfDayAt(minutes)];
+  if (!light.shade) return null;
+  const glow = light.lampGlow;
+  const lamp = sceneAssets.props.find((part) => part.id === 'desk-lamp');
+  return (
+    <g data-layer='light' data-time={timeOfDayAt(minutes)} pointerEvents='none'>
+      <defs>
+        <radialGradient id='gl-warm-glow'>
+          <stop stopColor='#ffd9a0' stopOpacity={0.9} />
+          <stop offset='.45' stopColor='#ffc982' stopOpacity={0.35} />
+          <stop offset='1' stopColor='#ffc982' stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <rect
+        x={viewX}
+        y={0}
+        width={viewW}
+        height={SCENE_HEIGHT}
+        fill={light.shade.color}
+        opacity={light.shade.opacity}
+        style={{ mixBlendMode: 'multiply' }}
+      />
+      <g style={{ mixBlendMode: 'screen' }} opacity={glow}>
+        {CEILING_LIGHTS.map(([cx, cy]) => (
+          <ellipse
+            key={cy}
+            cx={cx}
+            cy={cy + 6}
+            rx={46}
+            ry={26}
+            fill='url(#gl-warm-glow)'
+          />
+        ))}
+        {lampOn && lamp && (
+          <>
+            <ellipse
+              cx={lamp.x + lamp.w / 2}
+              cy={lamp.y + 14}
+              rx={20}
+              ry={14}
+              fill='url(#gl-warm-glow)'
+            />
+            {/* 갓 아래로 책상 위에 떨어지는 빛 */}
+            <ellipse
+              cx={lamp.x + lamp.w / 2 + 14}
+              cy={lamp.y + lamp.h}
+              rx={62}
+              ry={16}
+              fill='url(#gl-warm-glow)'
+              opacity={0.85}
+            />
+          </>
+        )}
+      </g>
+    </g>
+  );
+};
+
 export const LibraryScene = ({
   plan,
   avatar,
@@ -337,7 +482,11 @@ export const LibraryScene = ({
   wings,
   propPositions,
   label,
+  minutes,
+  showClock,
+  clockX = CLOCK.cx,
 }: LibrarySceneProps) => {
+  const light = ROOM_LIGHT[timeOfDayAt(minutes)];
   const { stage } = plan;
   const wide = Boolean(wings);
   const parts = sceneAssets;
@@ -398,6 +547,17 @@ export const LibraryScene = ({
             part={{ src: background, ...WINDOW_VIEW }}
             preserve='xMidYMid slice'
           />
+          {light.windowShade && (
+            <rect
+              x={WINDOW_VIEW.x}
+              y={WINDOW_VIEW.y}
+              width={WINDOW_VIEW.w}
+              height={WINDOW_VIEW.h}
+              fill={light.windowShade.color}
+              opacity={light.windowShade.opacity}
+              style={{ mixBlendMode: 'multiply' }}
+            />
+          )}
         </g>
       </g>
       {wings &&
@@ -450,7 +610,16 @@ export const LibraryScene = ({
           </g>
         ))}
       </g>
+      <g data-layer='clock'>
+        {showClock && <WallClock minutes={minutes} cx={clockX} />}
+      </g>
       <g data-layer='avatar'>{avatarPart && <ImagePart part={avatarPart} />}</g>
+      <RoomLightLayer
+        minutes={minutes}
+        viewX={viewX}
+        viewW={viewW}
+        lampOn={visibleProps.some((part) => part.id === 'desk-lamp')}
+      />
     </svg>
   );
 };

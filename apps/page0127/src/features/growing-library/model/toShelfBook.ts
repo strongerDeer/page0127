@@ -1,4 +1,11 @@
-import { PRIVATE_BOOK_TITLE, toSpineSource } from '@/entities/book';
+import { parseYes24CoverItemId, yes24CoverLoader } from '@repo/ui';
+
+import {
+  isTopRated,
+  PRIVATE_BOOK_TITLE,
+  toCoverSource,
+  toSpineSource,
+} from '@/entities/book';
 import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 
 import type { ShelfBook } from './shelfLayout';
@@ -9,6 +16,12 @@ export const DEFAULT_HEIGHT_MM = 210;
 
 /** 두께도 쪽수도 모르는 책 — 운영 중앙값(20mm) */
 export const DEFAULT_THICKNESS_MM = 20;
+
+/**
+ * 표지가 앞을 보게 세운 책의 폭 — 국내 단행본 표지 비율(가로:세로 ≈ 2:3).
+ * 시안의 표지 책(125~129mm × 182~197mm)과 같은 비율이다.
+ */
+export const COVER_WIDTH_MM = 140;
 
 /** 북커버 씌운 비공개 책의 바탕색 — 무슨 책인지 드러나지 않게 모두 같은 색 */
 export const PRIVATE_BOOK_COLOR = '#cbbfae';
@@ -37,9 +50,40 @@ export const thicknessMm = (
  * 그림이 없으면 spineTone 의 여덟 색 중 책 id 로 고정한 색 — 새로고침해도, 서버와 브라우저가
  * 그려도 같은 색이어야 hydration 경고가 나지 않는다.
  * 방문자에게 가린 비공개 책(PRIVATE_BOOK_TITLE)은 그림 없이 같은 색 한 가지로만 꽂는다.
+ *
+ * 5점이거나 인생책이면 표지가 앞을 보게 세운다 — 공개 서재 책장(PublicBookShelf)과 같은
+ * isTopRated 규칙이다(HJ A안, 2026-12-07). 서재 화면과 규칙이 다르면 "왜 여기선 책등이지?"가 된다.
+ * 가린 비공개 책은 별점이 지워져 있어(maskPrivateBooks) 저절로 책등으로 남는다.
  */
+/**
+ * 장면 속 표지는 화면에서 폭 20~40px 이다 — YES24 가장 작은 사본(M, 151px · 14KB)이면 2배 화면도 덮는다.
+ * 크기 없는 YES24 주소를 그대로 쓰면 원본(XL, 249KB)이 온다.
+ */
+const smallCover = (src: string | null): string | null =>
+  src && parseYes24CoverItemId(src)
+    ? yes24CoverLoader({ src, width: 150 })
+    : src;
+
 export const toShelfBook = (book: Book): ShelfBook => {
   const isPrivate = book.title === PRIVATE_BOOK_TITLE && !book.spine_image;
+  const color = isPrivate
+    ? PRIVATE_BOOK_COLOR
+    : SPINE_TONE_COLORS[spineTone(book.id)];
+
+  if (!isPrivate && isTopRated(book.rating, book.is_life_book)) {
+    const { src, fallbackSrc } = toCoverSource(book);
+    return {
+      id: book.id,
+      title: book.title,
+      kind: 'cover',
+      w: COVER_WIDTH_MM,
+      h: DEFAULT_HEIGHT_MM,
+      color,
+      art: smallCover(src),
+      fallbackArt: fallbackSrc,
+    };
+  }
+
   const { src, fallbackSrc } = isPrivate
     ? { src: null, fallbackSrc: null }
     : toSpineSource(book);
@@ -50,9 +94,7 @@ export const toShelfBook = (book: Book): ShelfBook => {
     kind: 'spine',
     w: thicknessMm(book),
     h: DEFAULT_HEIGHT_MM,
-    color: isPrivate
-      ? PRIVATE_BOOK_COLOR
-      : SPINE_TONE_COLORS[spineTone(book.id)],
+    color,
     art: src,
     fallbackArt: fallbackSrc,
   };

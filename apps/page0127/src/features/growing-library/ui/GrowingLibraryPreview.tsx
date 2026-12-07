@@ -33,9 +33,16 @@ import {
   stageForCount,
   widePlan,
 } from '../model/shelfLayout';
+import {
+  formatClock,
+  seoulMinutes,
+  TIME_OF_DAY_LABEL,
+  timeOfDayAt,
+} from '../model/timeOfDay';
 import { type DemoBookJson, toDemoShelfBook } from '../model/toShelfBook';
 import {
   type AvatarChoice,
+  CLOCK,
   LibraryScene,
   PANORAMA_MARGIN,
   SCENE_WIDTH,
@@ -46,6 +53,11 @@ type GrowingLibraryPreviewProps = {
   books: ShelfBook[];
   /** 누구 서재인지 — "○○님의 책 12권" */
   ownerName: string;
+  /**
+   * 서버가 잰 서울 시각(자정부터 분). 첫 화면을 서버 HTML 과 같게 그리려고 받는다 —
+   * 브라우저에서 new Date() 로 시작하면 서버와 몇 초~몇 분 어긋나 hydration 경고가 난다.
+   */
+  initialMinutes: number;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
   visitorView: boolean;
 };
@@ -73,6 +85,7 @@ export const GrowingLibraryPreview = ({
   books,
   ownerName,
   visitorView,
+  initialMinutes,
 }: GrowingLibraryPreviewProps) => {
   const [source, setSource] = useState<Source>('mine');
   const [view, setView] = useState<View>('room');
@@ -86,6 +99,18 @@ export const GrowingLibraryPreview = ({
   const [place, setPlace] = useState<BackgroundPlace>('coast');
   const [season, setSeason] = useState<BackgroundSeason>('spring');
   const [playing, setPlaying] = useState(false);
+  const [followNow, setFollowNow] = useState(true);
+  const [minutes, setMinutes] = useState(initialMinutes);
+  const [showClock, setShowClock] = useState(true);
+
+  // 지금 시각 따라가기 — 30초마다 다시 잰다(분침이 1분 안에 따라온다)
+  useEffect(() => {
+    if (!followNow) return;
+    const tick = () => setMinutes(seoulMinutes(new Date()));
+    tick();
+    const timer = setInterval(tick, 30_000);
+    return () => clearInterval(timer);
+  }, [followNow]);
 
   // 데모 책(시안 169권, 책등 그림 포함 460KB)은 필요할 때 한 번만 받는다.
   // 번들에 넣으면 실제 책만 보는 사람도 매번 받게 된다
@@ -184,6 +209,11 @@ export const GrowingLibraryPreview = ({
             propPositions={view === 'wide' ? WIDE_PROP_POSITIONS : undefined}
             background={backgroundUrl(place, season)}
             label={sceneLabel}
+            minutes={minutes}
+            showClock={showClock}
+            clockX={
+              view === 'wide' ? WIDE_PROP_POSITIONS.print.x + 20 : CLOCK.cx
+            }
           />
         </Panorama>
         <figcaption
@@ -338,6 +368,67 @@ export const GrowingLibraryPreview = ({
               {playing ? '계절 일시정지' : '계절 재생'}
             </Toggle>
           </div>
+        </Section>
+
+        <Section title='시간'>
+          <div className='flex items-center justify-between gap-2'>
+            <p className='text-[13px] text-text-body' data-testid='time-label'>
+              <strong className='text-base text-text-strong'>
+                {formatClock(minutes)}
+              </strong>{' '}
+              {TIME_OF_DAY_LABEL[timeOfDayAt(minutes)]}
+            </p>
+            <Toggle
+              pressed={followNow}
+              onClick={() => setFollowNow((value) => !value)}
+            >
+              지금 시각 따라가기
+            </Toggle>
+          </div>
+          <input
+            type='range'
+            aria-label='시각'
+            min={0}
+            max={1425}
+            step={15}
+            value={minutes - (minutes % 15)}
+            onChange={(event) => {
+              setFollowNow(false);
+              setMinutes(Number(event.target.value));
+            }}
+            className='mt-2 w-full'
+          />
+          <div className='mt-1 grid grid-cols-4 gap-1.5'>
+            {(
+              [
+                [300, '새벽'],
+                [720, '낮'],
+                [1110, '저녁'],
+                [1380, '밤'],
+              ] as const
+            ).map(([value, label]) => (
+              <Toggle
+                key={value}
+                pressed={
+                  !followNow && timeOfDayAt(minutes) === timeOfDayAt(value)
+                }
+                onClick={() => {
+                  setFollowNow(false);
+                  setMinutes(value);
+                }}
+              >
+                {label}
+              </Toggle>
+            ))}
+          </div>
+          <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              checked={showClock}
+              onChange={(event) => setShowClock(event.target.checked)}
+            />
+            벽시계
+          </label>
         </Section>
 
         <Section title='아바타'>
