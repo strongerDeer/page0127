@@ -15,6 +15,8 @@ import {
   ownCardAlt,
   SPOILER_CLOSE,
   SPOILER_OPEN,
+  STORY_KIND_LABEL,
+  STORY_KINDS,
   StoryMarkdown,
   storyPath,
 } from '@/entities/story';
@@ -34,7 +36,7 @@ import { uploadStoryImageFile } from './uploadStoryImageFile';
 
 import type { AdminStory } from '../api/getAdminStories';
 import type { StoryInput } from '../model/storyForm';
-import type { StoryImage } from '@/entities/story';
+import type { StoryImage, StoryKind } from '@/entities/story';
 import type { PickedBook } from '@/features/admin-sentences/ui/BookPicker';
 
 const INPUT =
@@ -149,14 +151,15 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
   const [coverPosition, setCoverPosition] = useState(
     story?.coverPosition ?? DEFAULT_COVER_POSITION
   );
-  const [isReview, setIsReview] = useState(story?.isReview ?? true);
+  // 새 글은 책 후기부터 — 책을 안 고르면 저장할 때 독서 정보·만든 이야기를 골라야 한다
+  const [kind, setKind] = useState<StoryKind>(story?.kind ?? 'review');
 
   const bookTitle =
     book?.kind === 'linked' ? book.title : (book?.book.book_title ?? '');
   const slugError = slug ? validateSlug(slug) : null;
   const busy = isPending || uploading;
-  // 공개 페이지와 같은 규칙 — 책이 있고 독후감으로 고른 글만 "독후감" h2 아래(h3)
-  const showsReviewHeading = Boolean(book) && isReview;
+  // 공개 페이지와 같은 규칙(isBookReview) — 책이 있는 책 후기만 "독후감" h2 아래(h3)
+  const showsReviewHeading = Boolean(book) && kind === 'review';
 
   const onUpload = async (
     files: FileList | null,
@@ -254,7 +257,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
       coverImage,
       shareImage: coverImage ? shareImage : null,
       coverPosition,
-      isReview,
+      kind,
       charactersText,
       isPublished,
     };
@@ -338,39 +341,35 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
         />
         <p className={HINT}>
           고른 책의 책 정보 페이지에 이 글로 가는 카드가 생겨요. 독서 통계처럼
-          책과 상관없는 글이면 고르지 않아도 돼요(목록에 &quot;독서
-          이야기&quot;로 나와요).
+          책과 상관없는 글이면 고르지 않아도 돼요.
         </p>
-        {book && (
-          <fieldset className='flex flex-col gap-1.5'>
-            <legend className='text-sm'>글 종류</legend>
-            <div className='flex flex-wrap gap-4 text-sm'>
-              <label className='flex items-center gap-2'>
+        <fieldset className='flex flex-col gap-1.5'>
+          <legend className='text-sm'>글 종류</legend>
+          <div className='flex flex-wrap gap-4 text-sm'>
+            {STORY_KINDS.map((value) => (
+              <label key={value} className='flex items-center gap-2'>
                 <input
                   type='radio'
                   name='story-kind'
-                  checked={isReview}
-                  onChange={() => setIsReview(true)}
+                  checked={kind === value}
+                  onChange={() => setKind(value)}
                 />
-                독후감
+                {STORY_KIND_LABEL[value]}
               </label>
-              <label className='flex items-center gap-2'>
-                <input
-                  type='radio'
-                  name='story-kind'
-                  checked={!isReview}
-                  onChange={() => setIsReview(false)}
-                />
-                독서 이야기
-              </label>
-            </div>
-            <p className={HINT}>
-              독서 이야기를 고르면 책 카드는 그대로 두고 &quot;독후감&quot;
-              제목만 빠져요. 본문 ## 소제목이 페이지의 큰 제목이 돼요(필사 소개
-              글처럼 책은 있지만 독후감이 아닌 글).
+            ))}
+          </div>
+          <p className={HINT}>
+            목록 꼬리표로 나와요. 책 후기만 책이 꼭 있어야 하고 본문 위에
+            &quot;독후감&quot; 제목이 붙어요. 독서 정보(통계·책 속 장소)·만든
+            이야기(page0127. 제작기)는 책을 골라도 책 카드만 두고 본문 ##
+            소제목이 페이지의 큰 제목이 돼요.
+          </p>
+          {kind === 'review' && !book && (
+            <p className='text-xs text-destructive'>
+              책 후기는 책을 골라야 저장돼요.
             </p>
-          </fieldset>
-        )}
+          )}
+        </fieldset>
       </section>
 
       {/* 기본 정보 */}

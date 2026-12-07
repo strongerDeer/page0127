@@ -12,7 +12,7 @@ import type { StorySummary } from '@/entities/story';
 const storyChips = (story: StorySummary): string[] => {
   const chips: string[] = [];
   if (mapThumb(story)) chips.push('인물관계도');
-  if (story.isReview) chips.push('완독 후기');
+  if (story.kind === 'review') chips.push('완독 후기');
   if (story.leadStat) chips.push('숫자로 보는 이야기');
   return chips;
 };

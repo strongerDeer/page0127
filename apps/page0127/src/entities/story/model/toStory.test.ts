@@ -69,7 +69,26 @@ describe('toStory', () => {
     const story = toStory({ ...row, map_image: null });
     expect(story.coverImage).toBeNull();
     expect(story.coverPosition).toBe('50% 50%');
-    expect(story.isReview).toBe(true);
+    expect(story.kind).toBe('review');
+  });
+
+  it('글 종류 — kind 를 믿고, 없거나 모르는 값이면 옛 칸으로 짐작', () => {
+    expect(toStory({ ...row, map_image: null, kind: 'making' }).kind).toBe(
+      'making'
+    );
+    expect(toStory({ ...row, map_image: null, kind: 'info' }).kind).toBe(
+      'info'
+    );
+    expect(
+      toStory({ ...row, map_image: null, kind: 'x', is_review: false }).kind
+    ).toBe('info');
+    expect(toStory({ ...row, map_image: null, is_review: true }).kind).toBe(
+      'review'
+    );
+    // 책 후기인데 책이 없으면 독서 정보 — 책 카드·"독후감" 제목이 책을 전제로 한다
+    expect(
+      toStory({ ...row, map_image: null, book_id: null, kind: 'review' }).kind
+    ).toBe('info');
   });
 
   it('대표 이미지·위치를 읽고, 틀린 위치는 가운데로', () => {
@@ -88,7 +107,7 @@ describe('toStory', () => {
     });
     expect(story.coverImage).toEqual(cover);
     expect(story.coverPosition).toBe('20% 0%');
-    expect(story.isReview).toBe(false);
+    expect(story.kind).toBe('info');
     expect(
       toStory({ ...row, map_image: null, cover_position: 'left; color: red' })
         .coverPosition

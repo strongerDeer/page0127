@@ -8,6 +8,8 @@ export {
   formatStoryShortDate,
   isBookReview,
   LITTLE_PRINCE_TYPING_STORY_SLUG,
+  STORY_KIND_LABEL,
+  STORY_KINDS,
   storyKindLabel,
   storyPath,
   storyShareImagePath,
@@ -18,11 +20,13 @@ export {
   toCharacterGroups,
   toCoverPosition,
   toStoryImage,
+  toStoryKind,
 } from './model/toStory';
 export type {
   Story,
   StoryCharacterGroup,
   StoryImage,
+  StoryKind,
   StoryLeadStat,
   StorySummary,
 } from './model/types';
