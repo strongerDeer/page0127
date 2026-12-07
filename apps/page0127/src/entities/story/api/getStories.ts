@@ -55,8 +55,9 @@ const loadPublishedStories = async (): Promise<StorySummary[]> => {
  * Vercel 데이터 캐시는 배포를 넘어 살아남아서, 열쇠가 같으면 새 코드가 옛 모양(필드 없음)을 받는다.
  * 2026-12-01: #638 이 mapCards 를 더했는데 옛 캐시엔 없어서 sitemap.xml 이
  * "mapCards is not iterable" 로 500 이 났다 → v2.
+ * 2026-12-07: isReview → kind(글 종류 3가지). 옛 캐시엔 kind 가 없어 꼬리표가 빈다 → v3.
  */
-const STORY_CACHE_SHAPE = 'v2-map-cards';
+const STORY_CACHE_SHAPE = 'v3-kind';
 
 const cachedPublishedStories = unstable_cache(
   loadPublishedStories,

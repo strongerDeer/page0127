@@ -23,7 +23,7 @@ const input = (over: Partial<StoryInput> = {}): StoryInput => ({
   mapCards: [],
   coverImage: null,
   coverPosition: '50% 50%',
-  isReview: true,
+  kind: 'review',
   charactersText: '',
   isPublished: false,
   ...over,
@@ -156,6 +156,7 @@ describe('validateStoryInput', () => {
     const result = validateStoryInput(
       input({
         title: '한국 독서 통계',
+        kind: 'info',
         rating: 5,
         mapImage: { src: BUCKET_SRC, width: 10, height: 10, alt: '' },
       }),
@@ -170,7 +171,7 @@ describe('validateStoryInput', () => {
 
   it('본문 차트: 틀린 블록은 저장을 막고, 첫 숫자는 lead_stat 으로', () => {
     const broken = validateStoryInput(
-      input({ body: '```chart\ntype: number\nvalue: 38.5\n```' }),
+      input({ kind: 'info', body: '```chart\ntype: number\nvalue: 38.5\n```' }),
       SUPABASE,
       ''
     );
@@ -181,6 +182,7 @@ describe('validateStoryInput', () => {
 
     const ok = validateStoryInput(
       input({
+        kind: 'info',
         body: '```chart\ntype: number\nvalue: 38.5\nunit: %\nlabel: 성인\nsource: 문체부\n```',
       }),
       SUPABASE,
@@ -225,15 +227,30 @@ describe('대표 이미지·위치·글 종류', () => {
       ).toBe(false);
   });
 
-  it('책 글은 독후감 여부를 그대로, 책 없는 글은 늘 true', () => {
-    const essay = validateStoryInput(
-      input({ isReview: false }),
+  it('글 종류를 저장하고, 옛 칸 is_review 는 책 후기일 때만 true', () => {
+    const review = validateStoryInput(input(), SUPABASE, '책');
+    expect(review.ok && review.value.kind).toBe('review');
+    expect(review.ok && review.value.is_review).toBe(true);
+    const making = validateStoryInput(
+      input({ kind: 'making' }),
       SUPABASE,
       '책'
     );
-    expect(essay.ok && essay.value.is_review).toBe(false);
-    const noBook = validateStoryInput(input({ isReview: false }), SUPABASE, '');
-    expect(noBook.ok && noBook.value.is_review).toBe(true);
+    expect(making.ok && making.value.kind).toBe('making');
+    expect(making.ok && making.value.is_review).toBe(false);
+    const info = validateStoryInput(input({ kind: 'info' }), SUPABASE, '');
+    expect(info.ok && info.value.kind).toBe('info');
+  });
+
+  it('책 후기는 책이 있어야 하고, 모르는 종류는 받지 않는다', () => {
+    expect(validateStoryInput(input(), SUPABASE, '').ok).toBe(false);
+    expect(
+      validateStoryInput(
+        input({ kind: 'essay' as StoryInput['kind'] }),
+        SUPABASE,
+        '책'
+      ).ok
+    ).toBe(false);
   });
 });
 

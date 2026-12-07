@@ -1,3 +1,5 @@
+import type { StoryKind } from './types';
+
 export const LITTLE_PRINCE_TYPING_STORY_SLUG = 'little-prince-online-typing';
 
 export const storyPath = (slug: string) => `/blog/${slug}`;
@@ -48,16 +50,22 @@ export const formatStoryShortDate = (iso: string) => {
 };
 
 /**
- * 책 한 권의 독후감인가 — 책이 연결됐고, 독후감으로 고른 글(HJ 2026-11-27).
- * 책을 연결해도 필사 소개처럼 독후감이 아닌 글은 "독서 이야기"다.
+ * 책 후기인가 — 글 안에 "독후감" 제목을 다는 글(HJ 2026-11-27 → 12/7 kind 로).
+ * 책을 연결해도 대온실(책 속 장소)·필사 제작기처럼 후기가 아닌 글은 제목 없이 본문만.
  */
 export const isBookReview = (story: {
   bookId: string | null;
-  isReview: boolean;
-}) => Boolean(story.bookId) && story.isReview;
+  kind: StoryKind;
+}) => Boolean(story.bookId) && story.kind === 'review';
 
-/** 목록·공유 카드의 글 종류 */
-export const storyKindLabel = (story: {
-  bookId: string | null;
-  isReview: boolean;
-}) => (isBookReview(story) ? '책 한 권' : '독서 이야기');
+/** 목록 꼬리표·어드민 라디오의 글 종류 이름(HJ 2026-12-07 B안) */
+export const STORY_KIND_LABEL: Record<StoryKind, string> = {
+  review: '책 후기',
+  info: '독서 정보',
+  making: '만든 이야기',
+};
+
+export const STORY_KINDS = Object.keys(STORY_KIND_LABEL) as StoryKind[];
+
+export const storyKindLabel = (story: { kind: StoryKind }) =>
+  STORY_KIND_LABEL[story.kind];

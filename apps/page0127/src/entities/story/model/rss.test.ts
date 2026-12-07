@@ -18,7 +18,7 @@ const story = (over: Partial<StorySummary> = {}): StorySummary => ({
   coverImage: null,
   shareImage: null,
   coverPosition: '50% 50%',
-  isReview: true,
+  kind: 'review',
   leadStat: null,
   publishedAt: '2026-11-28T03:00:00Z',
   updatedAt: '2026-11-29T03:00:00Z',

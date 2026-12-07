@@ -1,7 +1,10 @@
+import { STORY_KINDS } from './paths';
+
 import type {
   Story,
   StoryCharacterGroup,
   StoryImage,
+  StoryKind,
   StoryLeadStat,
   StorySummary,
 } from './types';
@@ -29,6 +32,8 @@ export type StoryRow = {
   cover_image?: unknown;
   cover_position?: string | null;
   is_review?: boolean | null;
+  /** 20261207050000 — 없으면 옛 칸(book_id·is_review)으로 짐작 */
+  kind?: string | null;
   published_at: string | null;
   updated_at: string;
   created_at?: string;
@@ -38,7 +43,7 @@ export type StoryRow = {
 };
 
 export const STORY_SUMMARY_COLUMNS =
-  'id, slug, book_id, book_title, book_author, title, description, rating, map_image, map_cards, lead_stat, cover_image, cover_position, is_review, published_at, updated_at';
+  'id, slug, book_id, book_title, book_author, title, description, rating, map_image, map_cards, lead_stat, cover_image, cover_position, kind, published_at, updated_at';
 export const STORY_COLUMNS = `${STORY_SUMMARY_COLUMNS}, body, characters`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -99,6 +104,18 @@ export const toCharacterGroups = (value: unknown): StoryCharacterGroup[] => {
   });
 };
 
+/**
+ * 글 종류 — kind 칸을 믿되, 모르는 값·칸 없는 행은 옛 규칙(책 + 독후감 = 책 후기)으로 짐작한다.
+ * 책 후기인데 책이 없는 행(손으로 고친 경우)은 독서 정보로 — 책 카드·"독후감" 제목이 책을 전제로 한다
+ */
+export const toStoryKind = (
+  row: Pick<StoryRow, 'kind' | 'book_id' | 'is_review'>
+): StoryKind => {
+  const kind = STORY_KINDS.find((k) => k === row.kind);
+  const guessed = kind ?? (row.is_review === false ? 'info' : 'review');
+  return guessed === 'review' && !row.book_id ? 'info' : guessed;
+};
+
 export const toStorySummary = (row: StoryRow): StorySummary => ({
   id: row.id,
   slug: row.slug,
@@ -116,7 +133,7 @@ export const toStorySummary = (row: StoryRow): StorySummary => ({
     ? toStoryImage(row.cover_image.share)
     : null,
   coverPosition: toCoverPosition(row.cover_position),
-  isReview: row.is_review ?? true,
+  kind: toStoryKind(row),
   leadStat: toLeadStat(row.lead_stat),
   publishedAt: row.published_at ?? row.created_at ?? row.updated_at,
   updatedAt: row.updated_at,

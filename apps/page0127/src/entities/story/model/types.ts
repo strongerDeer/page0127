@@ -6,6 +6,9 @@
  *
  * 어드민(/admin/stories)에서 쓰고 저장하면 바로 /blog 에 보인다(HJ 2026-11-23 C안).
  */
+/** 책 후기 / 독서 정보 / 만든 이야기 — stories.kind(20261207050000) */
+export type StoryKind = 'review' | 'info' | 'making';
+
 export type StoryImage = {
   /** story-images 버킷 공개 URL 또는 public/ 기준 경로(/images/stories/...). 업로드 때 미리 줄인 WEBP */
   src: string;
@@ -66,10 +69,10 @@ export type StorySummary = {
   /** 목록 정사각형 썸네일에서 보일 곳 — CSS object-position("가로% 세로%") */
   coverPosition: string;
   /**
-   * 책을 연결한 글이 독후감인가. false 면 책 카드는 두고 "독후감" 제목만 뺀다(필사 소개 글 등).
-   * 책 없는 글은 보지 않는다
+   * 글 종류(HJ 2026-12-07) — 목록 꼬리표, "독후감" 제목(책 후기만).
+   * 책 후기는 늘 책이 있다(DB CHECK). 독서 정보·만든 이야기는 책이 있어도 책 카드만 두고 "독후감" 제목은 없다
    */
-  isReview: boolean;
+  kind: StoryKind;
   /**
    * 본문의 첫 숫자 차트(```chart) 요약 — 목록 오른쪽 작은 그림·공유 이미지에 쓴다.
    * 목록은 본문을 읽지 않으므로(캐시 크기) 어드민이 저장할 때 본문에서 뽑아 stories.lead_stat 에 둔다.

@@ -42,21 +42,16 @@ describe('storyShareImagePath', () => {
 });
 
 describe('글 종류', () => {
-  it('책을 연결한 독후감만 "책 한 권"', () => {
-    expect(storyKindLabel({ bookId: 'b', isReview: true })).toBe('책 한 권');
-    expect(isBookReview({ bookId: 'b', isReview: true })).toBe(true);
+  it('꼬리표 이름 3가지', () => {
+    expect(storyKindLabel({ kind: 'review' })).toBe('책 후기');
+    expect(storyKindLabel({ kind: 'info' })).toBe('독서 정보');
+    expect(storyKindLabel({ kind: 'making' })).toBe('만든 이야기');
   });
 
-  it('책을 연결해도 독후감이 아니면 "독서 이야기"(필사 소개 글)', () => {
-    expect(storyKindLabel({ bookId: 'b', isReview: false })).toBe(
-      '독서 이야기'
-    );
-    expect(isBookReview({ bookId: 'b', isReview: false })).toBe(false);
-  });
-
-  it('책 없는 글은 늘 "독서 이야기"', () => {
-    expect(storyKindLabel({ bookId: null, isReview: true })).toBe(
-      '독서 이야기'
-    );
+  it('"독후감" 제목은 책이 있는 책 후기만', () => {
+    expect(isBookReview({ bookId: 'b', kind: 'review' })).toBe(true);
+    expect(isBookReview({ bookId: 'b', kind: 'info' })).toBe(false);
+    expect(isBookReview({ bookId: 'b', kind: 'making' })).toBe(false);
+    expect(isBookReview({ bookId: null, kind: 'review' })).toBe(false);
   });
 });

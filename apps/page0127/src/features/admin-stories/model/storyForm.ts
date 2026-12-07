@@ -7,10 +7,12 @@ import {
   findLeadStat,
   parseChartBlock,
 } from '@/entities/story/model/chartBlock';
+import { STORY_KINDS } from '@/entities/story/model/paths';
 
 import type {
   StoryCharacterGroup,
   StoryImage,
+  StoryKind,
   StoryLeadStat,
 } from '@/entities/story';
 
@@ -48,8 +50,8 @@ export type StoryInput = {
   shareImage?: StoryImage | null;
   /** 목록 정사각형 썸네일에서 보일 곳 "가로% 세로%" */
   coverPosition: string;
-  /** 책을 연결한 글이 독후감인가 — 책 없는 글은 저장할 때 true 로 둔다(뜻 없음) */
-  isReview: boolean;
+  /** 글 종류 — 책 후기는 책이 있어야 한다 */
+  kind: StoryKind;
   /** 등장인물 — 사람이 쓰기 쉬운 글자 형식(parseCharactersText) */
   charactersText: string;
   isPublished: boolean;
@@ -66,6 +68,8 @@ export type ValidStory = {
   /** 대표 이미지 + 공유 그림(share) — 새 DB 칸 없이 jsonb 안에 함께 둔다 */
   cover_image: (StoryImage & { share?: StoryImage }) | null;
   cover_position: string;
+  kind: StoryKind;
+  /** 옛 칸 — kind 로 대체, 정리 전까지 kind = review 와 같게 둔다(배포 전 옛 코드용) */
   is_review: boolean;
   characters: StoryCharacterGroup[];
   /** 본문 첫 숫자 차트 — 목록·공유 이미지용(서버가 계산) */
@@ -272,6 +276,15 @@ export const validateStoryInput = (
   if (!COVER_POSITION.test(coverPosition))
     return { ok: false, message: '대표 이미지 위치를 다시 골라 주세요.' };
 
+  const kind = STORY_KINDS.find((k) => k === input.kind);
+  if (!kind) return { ok: false, message: '글 종류를 골라 주세요.' };
+  if (kind === 'review' && !bookTitle)
+    return {
+      ok: false,
+      message:
+        '책 후기는 책을 골라야 해요. 책 없는 글이면 다른 종류를 골라 주세요.',
+    };
+
   if (input.isPublished && !body && !mapImage && mapCards.length === 0)
     return {
       ok: false,
@@ -292,8 +305,8 @@ export const validateStoryInput = (
         ? { ...coverImage, ...(shareImage ? { share: shareImage } : {}) }
         : null,
       cover_position: coverPosition,
-      // 책 없는 글은 종류를 고르지 않는다 — 기본값(true)으로 둬서 나중에 책을 붙이면 독후감부터
-      is_review: bookTitle ? input.isReview !== false : true,
+      kind,
+      is_review: kind === 'review',
       characters: parseCharactersText(input.charactersText),
       lead_stat: findLeadStat(body),
       is_published: Boolean(input.isPublished),
