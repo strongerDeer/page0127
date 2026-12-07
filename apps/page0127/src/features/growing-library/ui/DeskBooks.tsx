@@ -4,7 +4,8 @@ import { SHELF_UNIT, type ShelfBook } from '../model/shelfLayout';
  * 책상 위·옆 책 더미(HJ, 2026-12-07) — "읽는 중 책은 쌓여 있고, 읽는 책은 펼쳐져 있고,
  * 읽고 싶어요 책도 옆에 쌓여 있고".
  *
- * - 책상 오른쪽(컵 옆): 읽는 중인 책을 눕혀 쌓고, 맨 위에 지금 읽는 책을 펼쳐 둔다.
+ * - 책상 오른쪽 컵 자리: 읽는 중인 책을 눕혀 쌓고 그 위에 컵을 올린다(HJ 12/8 — 책상 끝에 걸쳐
+ *   떨어질 것 같던 더미를 안쪽으로). 지금 읽는 책은 독서대·리더가 보여 주므로 펼친 책은 두지 않는다.
  * - 책상 오른쪽 바닥: 읽고 싶어요 책을 눕혀 쌓는다.
  * 눕힌 책은 책등 그림을 90° 돌려 그린다 — 실제로 쌓인 책은 책등이 옆으로 보인다.
  * 너무 높이 쌓이면 장면을 가리니 보이는 권수에 상한을 둔다(나머지는 캡션 숫자로).
@@ -63,7 +64,7 @@ const LyingBook = ({
   );
 };
 
-const stackHeight = (books: ShelfBook[]) =>
+export const stackHeight = (books: ShelfBook[]) =>
   books.reduce((sum, book) => sum + thickness(book), 0);
 
 const Stack = ({
@@ -76,9 +77,7 @@ const Stack = ({
   bottom: number;
 }) => {
   // 아래 책부터 쌓는다 — i 번째 책의 바닥 = 아래 책들 두께를 뺀 높이
-  const bottoms = books.map(
-    (_, i) => bottom - stackHeight(books.slice(0, i))
-  );
+  const bottoms = books.map((_, i) => bottom - stackHeight(books.slice(0, i)));
   return (
     <>
       <ellipse
@@ -96,47 +95,12 @@ const Stack = ({
   );
 };
 
-/** 펼친 책 — 앞에서 본 모습이라 얇은 쐐기 두 장(양쪽 쪽)이 가운데로 모인다 */
-const OpenBook = ({
-  book,
-  cx,
-  bottom,
-}: {
-  book: ShelfBook;
-  cx: number;
-  bottom: number;
-}) => {
-  const half = LENGTH * 0.55;
-  return (
-    <g data-open-book={book.id}>
-      <rect
-        x={cx - half - 0.6}
-        y={bottom - 1.1}
-        width={half * 2 + 1.2}
-        height={1.1}
-        rx={0.4}
-        fill={book.color}
-      />
-      <path
-        d={`M${cx} ${bottom - 1.1} Q${cx - half * 0.45} ${bottom - 4.6} ${cx - half} ${bottom - 3} L${cx - half} ${bottom - 1.1} Z`}
-        fill='#fbf7ee'
-        stroke='#ddd3c2'
-        strokeWidth={0.25}
-      />
-      <path
-        d={`M${cx} ${bottom - 1.1} Q${cx + half * 0.45} ${bottom - 4.6} ${cx + half} ${bottom - 3} L${cx + half} ${bottom - 1.1} Z`}
-        fill='#f6f0e4'
-        stroke='#ddd3c2'
-        strokeWidth={0.25}
-      />
-      <path
-        d={`M${cx} ${bottom - 1.1} L${cx} ${bottom - 3.4}`}
-        stroke='#cfc3ae'
-        strokeWidth={0.3}
-      />
-    </g>
-  );
-};
+/** 책상 위 더미의 가운데 — 컵(줄인 뒤 344~362) 자리. 책상 끝(389)보다 안쪽이다 */
+export const DESK_STACK_CX = 359;
+
+/** 책상 위에 쌓이는 읽는 중 책 */
+export const deskStackOf = (reading: ShelfBook[]) =>
+  reading.slice(0, DESK_STACK_MAX);
 
 export const DeskBooks = ({
   reading,
@@ -147,11 +111,8 @@ export const DeskBooks = ({
   wanted: ShelfBook[];
   deskVisible: boolean;
 }) => {
-  const [open, ...readingRest] = reading;
-  const deskStack = readingRest.slice(0, DESK_STACK_MAX - 1);
+  const deskStack = deskStackOf(reading);
   const floorStack = wanted.slice(0, FLOOR_STACK_MAX);
-  // 컵(341~365) 오른쪽, 책상 끝에 살짝 걸치게 — 실제로도 책 더미는 책상 모서리에 쌓는다
-  const deskCx = 381;
   return (
     <g data-layer='desk-books'>
       <defs>
@@ -162,15 +123,8 @@ export const DeskBooks = ({
           <stop offset='1' stopColor='#1f2f45' stopOpacity={0.35} />
         </linearGradient>
       </defs>
-      {deskVisible && open && (
-        <>
-          <Stack books={deskStack} cx={deskCx} bottom={DESK_TOP} />
-          <OpenBook
-            book={open}
-            cx={deskCx}
-            bottom={DESK_TOP - stackHeight(deskStack)}
-          />
-        </>
+      {deskVisible && deskStack.length > 0 && (
+        <Stack books={deskStack} cx={DESK_STACK_CX} bottom={DESK_TOP} />
       )}
       {floorStack.length > 0 && (
         <Stack books={floorStack} cx={420} bottom={FLOOR} />

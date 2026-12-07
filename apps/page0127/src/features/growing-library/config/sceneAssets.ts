@@ -345,13 +345,14 @@ export const sceneAssets: SceneAssets = {
       id: 'mug',
       label: '파란 컵',
       src: '/images/library-preview/props/mug.webp',
-      x: 341,
-      y: 582.5,
-      w: 24,
-      h: 23,
+      // 실제 비율로 0.75배(HJ 12/8 "컵이 너무 큰가") — 손잡이 포함 약 12cm, 책 길이(약 22cm)와 맞춘다
+      x: 344,
+      y: 588.25,
+      w: 18,
+      h: 17.25,
       shadow: {
         surface: 'desk',
-        contacts: [[0.6, -0.1, 11.6, 2.3, 0.95]],
+        contacts: [[0.45, -0.1, 8.7, 1.7, 0.95]],
       },
     },
     {

@@ -31,7 +31,12 @@ import {
   wingFrames,
 } from '../model/shelfLayout';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
-import { DeskBooks } from './DeskBooks';
+import {
+  DESK_STACK_CX,
+  DeskBooks,
+  deskStackOf,
+  stackHeight,
+} from './DeskBooks';
 import {
   ChairBlanket,
   NewYearWriting,
@@ -218,7 +223,11 @@ const FloorLampGlow = ({
   // 의자(아바타) 왼쪽 어깨~무릎 쪽
   const beam = `M${sx - 3} ${sy} L${sx + 6} ${sy} L${sx + 150} ${sy + 170} L${sx + 60} ${sy + 190} Z`;
   return (
-    <g data-layer='floor-lamp-glow' style={{ mixBlendMode: 'screen' }} opacity={strength}>
+    <g
+      data-layer='floor-lamp-glow'
+      style={{ mixBlendMode: 'screen' }}
+      opacity={strength}
+    >
       <defs>
         <radialGradient id='gl-floor-lamp' fy='0.3'>
           <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.8} />
@@ -235,13 +244,36 @@ const FloorLampGlow = ({
           <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.7} />
           <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
         </linearGradient>
-        <filter id='gl-floor-lamp-blur' x='-20%' y='-20%' width='140%' height='140%'>
+        <filter
+          id='gl-floor-lamp-blur'
+          x='-20%'
+          y='-20%'
+          width='140%'
+          height='140%'
+        >
           <feGaussianBlur stdDeviation={6} />
         </filter>
       </defs>
-      <ellipse cx={sx} cy={sy - 2} rx={lamp.w * 1.3} ry={lamp.w * 0.9} fill='url(#gl-floor-lamp)' />
-      <path d={beam} fill='url(#gl-floor-lamp-beam)' filter='url(#gl-floor-lamp-blur)' />
-      <ellipse cx={sx + 110} cy={lamp.y + lamp.h + 36} rx={58} ry={9} fill='url(#gl-floor-lamp)' opacity={0.6} />
+      <ellipse
+        cx={sx}
+        cy={sy - 2}
+        rx={lamp.w * 1.3}
+        ry={lamp.w * 0.9}
+        fill='url(#gl-floor-lamp)'
+      />
+      <path
+        d={beam}
+        fill='url(#gl-floor-lamp-beam)'
+        filter='url(#gl-floor-lamp-blur)'
+      />
+      <ellipse
+        cx={sx + 110}
+        cy={lamp.y + lamp.h + 36}
+        rx={58}
+        ry={9}
+        fill='url(#gl-floor-lamp)'
+        opacity={0.6}
+      />
     </g>
   );
 };
@@ -250,12 +282,24 @@ const FloorLampGlow = ({
  * 내 프로필 사진 액자(HJ 12/8 "프로필 이미지도 어디 걸려있음 좋겠다") — 왼쪽 빈 벽, 못에 끈으로 건 나무 액자.
  * 방 빛(색 막)보다 먼저 그려서 밤엔 같이 어두워진다.
  */
-const WALL_PHOTO = { x: 13, y: 428, w: 44, h: 44, frame: 3.2, mat: 3.5 } as const;
+const WALL_PHOTO = {
+  x: 13,
+  y: 428,
+  w: 44,
+  h: 44,
+  frame: 3.2,
+  mat: 3.5,
+} as const;
 
 const WallPhoto = ({ src }: { src: string }) => {
   const { x, y, w, h, frame, mat } = WALL_PHOTO;
   const nail = { x: x + w / 2, y: y - 12 };
-  const inner = { x: x + frame + mat, y: y + frame + mat, w: w - 2 * (frame + mat), h: h - 2 * (frame + mat) };
+  const inner = {
+    x: x + frame + mat,
+    y: y + frame + mat,
+    w: w - 2 * (frame + mat),
+    h: h - 2 * (frame + mat),
+  };
   return (
     <g data-layer='wall-photo' pointerEvents='none'>
       <defs>
@@ -263,12 +307,31 @@ const WallPhoto = ({ src }: { src: string }) => {
           <rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} />
         </clipPath>
       </defs>
-      <path d={`M${x + 8} ${y + 1} L${nail.x} ${nail.y} L${x + w - 8} ${y + 1}`} fill='none' stroke='#8a7660' strokeWidth={0.6} />
+      <path
+        d={`M${x + 8} ${y + 1} L${nail.x} ${nail.y} L${x + w - 8} ${y + 1}`}
+        fill='none'
+        stroke='#8a7660'
+        strokeWidth={0.6}
+      />
       <circle cx={nail.x} cy={nail.y} r={1.2} fill='#b8a58c' />
       {/* 벽에 떨어지는 그림자 */}
-      <rect x={x + 1.5} y={y + 2.5} width={w} height={h} rx={1} fill='#2c3e55' opacity={0.18} />
+      <rect
+        x={x + 1.5}
+        y={y + 2.5}
+        width={w}
+        height={h}
+        rx={1}
+        fill='#2c3e55'
+        opacity={0.18}
+      />
       <rect x={x} y={y} width={w} height={h} rx={1} fill='#c9a77c' />
-      <rect x={x + frame} y={y + frame} width={w - 2 * frame} height={h - 2 * frame} fill='#fbf7ef' />
+      <rect
+        x={x + frame}
+        y={y + frame}
+        width={w - 2 * frame}
+        height={h - 2 * frame}
+        fill='#fbf7ef'
+      />
       <image
         href={src}
         x={inner.x}
@@ -278,9 +341,22 @@ const WallPhoto = ({ src }: { src: string }) => {
         preserveAspectRatio='xMidYMid slice'
         clipPath='url(#gl-wall-photo-clip)'
       />
-      <rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} fill='none' stroke='#000' strokeOpacity={0.08} strokeWidth={0.5} />
+      <rect
+        x={inner.x}
+        y={inner.y}
+        width={inner.w}
+        height={inner.h}
+        fill='none'
+        stroke='#000'
+        strokeOpacity={0.08}
+        strokeWidth={0.5}
+      />
       {/* 유리 반사 */}
-      <path d={`M${x + frame} ${y + frame + 10} L${x + frame + 12} ${y + frame} H${x + frame + 18} L${x + frame} ${y + frame + 17} Z`} fill='#fff' opacity={0.18} />
+      <path
+        d={`M${x + frame} ${y + frame + 10} L${x + frame + 12} ${y + frame} H${x + frame + 18} L${x + frame} ${y + frame + 17} Z`}
+        fill='#fff'
+        opacity={0.18}
+      />
     </g>
   );
 };
@@ -299,7 +375,12 @@ const WallCd = ({ src }: { src: string }) => {
     <g data-layer='wall-cd' pointerEvents='none'>
       <defs>
         <clipPath id='gl-wall-cd-clip'>
-          <rect x={x + 3.5} y={y + 0.8} width={size - 4.3} height={size - 1.6} />
+          <rect
+            x={x + 3.5}
+            y={y + 0.8}
+            width={size - 4.3}
+            height={size - 1.6}
+          />
         </clipPath>
         <radialGradient id='gl-cd-shine'>
           <stop offset='0.2' stopColor='#e8eef5' />
@@ -310,20 +391,89 @@ const WallCd = ({ src }: { src: string }) => {
         </radialGradient>
       </defs>
       {/* 작은 벽 선반 */}
-      <rect x={x - 3} y={shelfY + 2.6} width={size + 8} height={2.4} rx={0.6} fill='#2c3e55' opacity={0.15} />
-      <rect x={x - 4} y={shelfY} width={size + 8} height={3} rx={0.6} fill='#e9dfcf' />
+      <rect
+        x={x - 3}
+        y={shelfY + 2.6}
+        width={size + 8}
+        height={2.4}
+        rx={0.6}
+        fill='#2c3e55'
+        opacity={0.15}
+      />
+      <rect
+        x={x - 4}
+        y={shelfY}
+        width={size + 8}
+        height={3}
+        rx={0.6}
+        fill='#e9dfcf'
+      />
       {/* 반쯤 나온 CD */}
-      <circle cx={disc.cx} cy={disc.cy} r={disc.r} fill='url(#gl-cd-shine)' stroke='#aab4c0' strokeWidth={0.4} />
-      <circle cx={disc.cx} cy={disc.cy} r={disc.r * 0.32} fill='none' stroke='#fff' strokeWidth={1.2} opacity={0.7} />
-      <circle cx={disc.cx} cy={disc.cy} r={disc.r * 0.12} fill='#f4f1ec' stroke='#aab4c0' strokeWidth={0.3} />
+      <circle
+        cx={disc.cx}
+        cy={disc.cy}
+        r={disc.r}
+        fill='url(#gl-cd-shine)'
+        stroke='#aab4c0'
+        strokeWidth={0.4}
+      />
+      <circle
+        cx={disc.cx}
+        cy={disc.cy}
+        r={disc.r * 0.32}
+        fill='none'
+        stroke='#fff'
+        strokeWidth={1.2}
+        opacity={0.7}
+      />
+      <circle
+        cx={disc.cx}
+        cy={disc.cy}
+        r={disc.r * 0.12}
+        fill='#f4f1ec'
+        stroke='#aab4c0'
+        strokeWidth={0.3}
+      />
       {/* 케이스: 그림자, 경첩, 표지, 투명 덮개 반사 */}
-      <rect x={x + 1.4} y={y + 1.8} width={size} height={size} fill='#2c3e55' opacity={0.18} />
+      <rect
+        x={x + 1.4}
+        y={y + 1.8}
+        width={size}
+        height={size}
+        fill='#2c3e55'
+        opacity={0.18}
+      />
       <rect x={x} y={y} width={size} height={size} fill='#20242b' />
-      <image href={src} x={x + 3.5} y={y + 0.8} width={size - 4.3} height={size - 1.6} preserveAspectRatio='xMidYMid slice' clipPath='url(#gl-wall-cd-clip)' />
+      <image
+        href={src}
+        x={x + 3.5}
+        y={y + 0.8}
+        width={size - 4.3}
+        height={size - 1.6}
+        preserveAspectRatio='xMidYMid slice'
+        clipPath='url(#gl-wall-cd-clip)'
+      />
       <rect x={x} y={y} width={3.5} height={size} fill='#3a3f48' />
-      <path d={`M${x + 1} ${y + 3} V${y + size - 3}`} stroke='#5d6470' strokeWidth={0.5} />
-      <path d={`M${x + 3.5} ${y + 12} L${x + 15} ${y + 0.8} H${x + 22} L${x + 3.5} ${y + 19} Z`} fill='#fff' opacity={0.22} />
-      <rect x={x} y={y} width={size} height={size} fill='none' stroke='#fff' strokeOpacity={0.35} strokeWidth={0.5} />
+      <path
+        d={`M${x + 1} ${y + 3} V${y + size - 3}`}
+        stroke='#5d6470'
+        strokeWidth={0.5}
+      />
+      <path
+        d={`M${x + 3.5} ${y + 12} L${x + 15} ${y + 0.8} H${x + 22} L${x + 3.5} ${y + 19} Z`}
+        fill='#fff'
+        opacity={0.22}
+      />
+      <rect
+        x={x}
+        y={y}
+        width={size}
+        height={size}
+        fill='none'
+        stroke='#fff'
+        strokeOpacity={0.35}
+        strokeWidth={0.5}
+      />
     </g>
   );
 };
@@ -341,18 +491,62 @@ const EReader = () => {
   const y = deskTop - h - 6;
   return (
     <g data-prop='ereader' pointerEvents='none'>
-      <ellipse cx={cx} cy={deskTop - 0.4} rx={17} ry={1.6} fill='#5a4632' opacity={0.22} />
+      <ellipse
+        cx={cx}
+        cy={deskTop - 0.4}
+        rx={17}
+        ry={1.6}
+        fill='#5a4632'
+        opacity={0.22}
+      />
       {/* 거치대 다리 */}
-      <path d={`M${cx - 9} ${deskTop} L${cx - 4} ${y + h - 2} M${cx + 9} ${deskTop} L${cx + 4} ${y + h - 2}`} stroke='#c9c2b8' strokeWidth={1.6} strokeLinecap='round' />
-      <rect x={x - 2} y={y + h - 3} width={w + 4} height={4} rx={1} fill='#d8d1c6' />
+      <path
+        d={`M${cx - 9} ${deskTop} L${cx - 4} ${y + h - 2} M${cx + 9} ${deskTop} L${cx + 4} ${y + h - 2}`}
+        stroke='#c9c2b8'
+        strokeWidth={1.6}
+        strokeLinecap='round'
+      />
+      <rect
+        x={x - 2}
+        y={y + h - 3}
+        width={w + 4}
+        height={4}
+        rx={1}
+        fill='#d8d1c6'
+      />
       {/* 본체와 e-ink 화면 */}
       <rect x={x} y={y} width={w} height={h} rx={2.6} fill='#2e3138' />
-      <rect x={x + 2.6} y={y + 3} width={w - 5.2} height={h - 8.5} rx={0.6} fill='#ecebe4' />
+      <rect
+        x={x + 2.6}
+        y={y + 3}
+        width={w - 5.2}
+        height={h - 8.5}
+        rx={0.6}
+        fill='#ecebe4'
+      />
       {[0, 1, 2, 3, 4, 5, 6].map((line) => (
-        <rect key={line} x={x + 4.6} y={y + 6 + line * 3.6} width={line === 6 ? 10 : w - 9.2} height={1} fill='#9a9a94' />
+        <rect
+          key={line}
+          x={x + 4.6}
+          y={y + 6 + line * 3.6}
+          width={line === 6 ? 10 : w - 9.2}
+          height={1}
+          fill='#9a9a94'
+        />
       ))}
-      <rect x={x + w / 2 - 3} y={y + h - 4.2} width={6} height={1.2} rx={0.6} fill='#4a4e57' />
-      <path d={`M${x + 2.6} ${y + 9} L${x + 9} ${y + 3} H${x + 13} L${x + 2.6} ${y + 13} Z`} fill='#fff' opacity={0.25} />
+      <rect
+        x={x + w / 2 - 3}
+        y={y + h - 4.2}
+        width={6}
+        height={1.2}
+        rx={0.6}
+        fill='#4a4e57'
+      />
+      <path
+        d={`M${x + 2.6} ${y + 9} L${x + 9} ${y + 3} H${x + 13} L${x + 2.6} ${y + 13} Z`}
+        fill='#fff'
+        opacity={0.25}
+      />
     </g>
   );
 };
@@ -1088,7 +1282,7 @@ const SideWalls = () => {
  * 숫자는 컵 왼쪽 가장자리(x ≈ 341.3) 앞에서 끝난다.
  */
 /** 그림 속 컵 몸통의 왼쪽 가장자리(장면 좌표) — 시계 화면이 여기서 컵에 가린다 */
-const MUG_LEFT_EDGE = 341.3;
+const MUG_LEFT_EDGE = 344.2; // 컵을 0.75배로 줄인 뒤(HJ 12/8)
 
 export const DESK_CLOCK = { x: 320.5, y: 592.4, w: 22.5, h: 12 } as const;
 
@@ -1695,9 +1889,7 @@ export const LibraryScene = ({
         };
   const visibleProps = parts.props
     .filter((part) => isPropVisible(part, props))
-    .map((part) =>
-      placeProp(part, propPositions?.[part.id])
-    );
+    .map((part) => placeProp(part, propPositions?.[part.id]));
   const rug = visibleProps.find((part) => part.id === 'rug');
   const standing = visibleProps.filter((part) => part !== rug);
   const deskVisible = props.desk !== false;
@@ -1706,6 +1898,13 @@ export const LibraryScene = ({
   const lampOn = standing.some((part) => part.id === 'desk-lamp');
   const floorLamp = standing.find((part) => part.id === 'floor-lamp');
   const mugVisible = !!mugPart;
+  // 책상 위에 읽는 중 책이 쌓이면 컵은 그 더미 맨 위로 올라간다(HJ 12/8)
+  const mugLift =
+    deskBooks && deskVisible ? stackHeight(deskStackOf(deskBooks.reading)) : 0;
+  const liftedMug =
+    mugPart && mugLift > 0
+      ? { ...mugPart, x: DESK_STACK_CX - 8, y: mugPart.y - mugLift + 1 }
+      : undefined;
   const clockOnDesk = showClock && deskVisible;
   const floorShadowParts: (ScenePart | undefined)[] = [
     ...storageParts,
@@ -1882,23 +2081,27 @@ export const LibraryScene = ({
             {part.id === 'mug' && clockOnDesk && (
               <DeskClock minutes={minutes} glow={light.lampGlow} />
             )}
-            <ContactShadow part={part} surface='wall' />
-            {deskVisible && part.shadow?.surface === 'desk' && (
-              <g clipPath='url(#gl-desk-surface)'>
-                <ContactShadow part={part} surface='desk' />
-              </g>
+            {part.id === 'mug' && liftedMug ? null : (
+              <>
+                <ContactShadow part={part} surface='wall' />
+                {deskVisible && part.shadow?.surface === 'desk' && (
+                  <g clipPath='url(#gl-desk-surface)'>
+                    <ContactShadow part={part} surface='desk' />
+                  </g>
+                )}
+                <g filter={tintOf(part.id)}>
+                  <g
+                    transform={
+                      part.flip
+                        ? `translate(${2 * part.x + part.w} 0) scale(-1 1)`
+                        : undefined
+                    }
+                  >
+                    <ImagePart part={part} />
+                  </g>
+                </g>
+              </>
             )}
-            <g filter={tintOf(part.id)}>
-              <g
-                transform={
-                  part.flip
-                    ? `translate(${2 * part.x + part.w} 0) scale(-1 1)`
-                    : undefined
-                }
-              >
-                <ImagePart part={part} />
-              </g>
-            </g>
           </g>
         ))}
       </g>
@@ -1915,6 +2118,21 @@ export const LibraryScene = ({
           wanted={deskBooks.wanted}
           deskVisible={deskVisible}
         />
+      )}
+      {liftedMug && (
+        <g data-prop='mug' data-on-books='true'>
+          <ellipse
+            cx={liftedMug.x + 8}
+            cy={liftedMug.y + liftedMug.h - 0.3}
+            rx={9}
+            ry={1.4}
+            fill='#2c3e55'
+            opacity={0.4}
+          />
+          <g filter={tintOf('mug')}>
+            <ImagePart part={liftedMug} />
+          </g>
+        </g>
       )}
       {children}
       {props.ereader && deskVisible && <EReader />}
@@ -1941,7 +2159,10 @@ export const LibraryScene = ({
       {light.shade && floorLamp && (
         // 플로어 램프 = 독서등(HJ 12/8) — 저녁·밤엔 갓에서 의자·사람 쪽으로 비스듬히 빛이 떨어진다.
         // 아치형 독서등 그림이 오기 전까지 빛만 코드로 기울인다(색 막 위에 그려 어두울수록 또렷).
-        <FloorLampGlow lamp={floorLamp} strength={0.55 + 0.4 * light.lampGlow} />
+        <FloorLampGlow
+          lamp={floorLamp}
+          strength={0.55 + 0.4 * light.lampGlow}
+        />
       )}
       {season === 'winter' && (
         <WinterLights glow={light.shade ? 0.5 + 0.5 * light.lampGlow : 0} />
