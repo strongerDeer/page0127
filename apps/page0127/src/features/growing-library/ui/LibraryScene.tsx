@@ -872,6 +872,82 @@ const RoomLightLayer = ({
   );
 };
 
+/**
+ * 아이맥 화면 자리(장면 좌표) — 그림 속 파란 바탕화면 영역을 재서 옮겼다(이미지 1094×922 중 x 28~1066, y 26~610).
+ */
+const IMAC_SCREEN = { x: 232.4, y: 527, w: 86.3, h: 48.5 } as const;
+
+/**
+ * 밤의 아이맥 화면 빛(HJ, 2026-12-07) — 화면은 스스로 빛나서 방 색 막을 받지 않아야 한다.
+ * 1. 색 막 위에 화면 부분만 다시 그린다. 아바타 머리·어깨가 화면 앞에 있으므로
+ *    아바타 실루엣을 검게 만든 마스크로 그 부분은 빼서, 사람은 여전히 화면 "앞"에 있다.
+ * 2. 화면 둘레 벽과 책상에 차가운 빛이 번진다(screen 합성).
+ */
+const ImacGlow = ({
+  computer,
+  avatarPart,
+  glow,
+}: {
+  computer: ScenePart;
+  avatarPart: ScenePart | undefined;
+  glow: number;
+}) => {
+  const { x, y, w, h } = IMAC_SCREEN;
+  return (
+    <g data-layer='imac-glow' pointerEvents='none'>
+      <defs>
+        <clipPath id='gl-imac-screen'>
+          <rect x={x} y={y} width={w} height={h} rx={0.8} />
+        </clipPath>
+        <filter id='gl-silhouette'>
+          <feFlood floodColor='#000' />
+          <feComposite in2='SourceAlpha' operator='in' />
+        </filter>
+        <mask
+          id='gl-imac-not-avatar'
+          maskUnits='userSpaceOnUse'
+          x={x - 60}
+          y={y - 60}
+          width={w + 120}
+          height={h + 160}
+        >
+          <rect
+            x={x - 60}
+            y={y - 60}
+            width={w + 120}
+            height={h + 160}
+            fill='#fff'
+          />
+          {avatarPart && (
+            <g filter='url(#gl-silhouette)'>
+              <ImagePart part={avatarPart} />
+            </g>
+          )}
+        </mask>
+        <radialGradient id='gl-screen-glow'>
+          <stop stopColor='#dceaff' stopOpacity={0.75} />
+          <stop offset='.5' stopColor='#b9d2ff' stopOpacity={0.25} />
+          <stop offset='1' stopColor='#b9d2ff' stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <g mask='url(#gl-imac-not-avatar)'>
+        <g style={{ mixBlendMode: 'screen' }} opacity={0.55 * glow}>
+          <ellipse
+            cx={x + w / 2}
+            cy={y + h / 2}
+            rx={w * 0.95}
+            ry={h * 1.05}
+            fill='url(#gl-screen-glow)'
+          />
+        </g>
+        <g clipPath='url(#gl-imac-screen)' opacity={0.35 + 0.55 * glow}>
+          <ImagePart part={computer} />
+        </g>
+      </g>
+    </g>
+  );
+};
+
 export const LibraryScene = ({
   plan,
   avatar,
@@ -907,6 +983,7 @@ export const LibraryScene = ({
   const standing = visibleProps.filter((part) => part !== rug);
   const deskVisible = props.desk !== false;
   const mugPart = standing.find((part) => part.id === 'mug');
+  const computerPart = standing.find((part) => part.id === 'computer');
   const mugVisible = !!mugPart;
   const clockOnDesk = showClock && deskVisible;
   const floorShadowParts: (ScenePart | undefined)[] = [
@@ -1056,6 +1133,13 @@ export const LibraryScene = ({
         viewW={viewW}
         lampOn={visibleProps.some((part) => part.id === 'desk-lamp')}
       />
+      {light.shade && computerPart && (
+        <ImacGlow
+          computer={computerPart}
+          avatarPart={avatarPart}
+          glow={light.lampGlow}
+        />
+      )}
       {showClock && deskVisible && light.shade && (
         // 컵을 다시 그리면 컵만 밤빛을 안 받아 튀므로, 숫자를 컵 왼쪽 가장자리에서 잘라 "컵 뒤" 를 지킨다
         <g
