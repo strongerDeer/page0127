@@ -10,6 +10,12 @@ import {
 } from '../config/sceneAssets';
 import { isPropVisible, type PropVisibility } from '../model/props';
 import {
+  bluenessMatrix,
+  type RoomTheme,
+  THEME_RECOLOR,
+  themeFilterId,
+} from '../model/roomTheme';
+import {
   allocate,
   type RoomPlan,
   type ShelfBook,
@@ -48,6 +54,8 @@ export type LibrarySceneProps = {
   minutes: number;
   /** 책상 위 탁상 디지털 시계를 놓을지(책상을 끄면 같이 사라진다) */
   showClock: boolean;
+  /** 방 테마 색(파란 부분만 바꾼다). 기본 블루 = 원본 그림 */
+  theme?: RoomTheme;
 };
 
 /** 확장 모드에서 장면 양옆으로 늘리는 폭(장면 좌표) */
@@ -261,7 +269,61 @@ const ShadowDefs = () => {
  * 양옆 확장 책장 한 쪽. 가운데 책장 그림을 그대로 쓰고 offset 만큼 옮긴다.
  * 맨 위 칸은 창 위 3칸 그림의 한쪽 끝을 잘라(viewBox) 책장 폭에 맞춰 늘린다.
  */
-const Wing = ({ side, books }: { side: Side; books: ShelfBook[] }) => {
+/**
+ * 테마 색 필터(model/roomTheme 참고) — 파란 부분만 골라 다른 색으로 바꾼다.
+ * color-interpolation-filters='sRGB': 기본값(linearRGB)이면 "파란 정도" 계산이 그림에서 보는 색과 어긋난다.
+ */
+const ThemeDefs = ({ theme }: { theme: RoomTheme }) => {
+  const id = themeFilterId(theme);
+  if (!id || theme === 'blue') return null;
+  const recolor = THEME_RECOLOR[theme];
+  return (
+    <defs>
+      <filter
+        id={id}
+        x='0'
+        y='0'
+        width='100%'
+        height='100%'
+        colorInterpolationFilters='sRGB'
+      >
+        <feColorMatrix
+          in='SourceGraphic'
+          type='matrix'
+          values={bluenessMatrix()}
+          result='blueness'
+        />
+        <feComposite
+          in='blueness'
+          in2='SourceAlpha'
+          operator='in'
+          result='mask'
+        />
+        <feColorMatrix
+          in='SourceGraphic'
+          type={recolor.type}
+          values={recolor.values}
+          result='recolored'
+        />
+        <feComposite in='recolored' in2='mask' operator='in' result='tinted' />
+        <feMerge>
+          <feMergeNode in='SourceGraphic' />
+          <feMergeNode in='tinted' />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+};
+
+const Wing = ({
+  side,
+  books,
+  tint,
+}: {
+  side: Side;
+  books: ShelfBook[];
+  tint?: string;
+}) => {
   const cabinet = sceneAssets.cabinets[side];
   const crop = side === 'left' ? { x: 60, w: 138 } : { x: 334, w: 143 };
   const top = sceneAssets.upper;
@@ -269,7 +331,7 @@ const Wing = ({ side, books }: { side: Side; books: ShelfBook[] }) => {
   const { rows } = allocate(wingFrames(side, { x, w }), books);
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
-      <g data-wing-shelves>
+      <g data-wing-shelves filter={tint}>
         {cabinet.rows.map((row) => (
           <ImagePart key={row.src} part={row} />
         ))}
@@ -285,7 +347,9 @@ const Wing = ({ side, books }: { side: Side; books: ShelfBook[] }) => {
           <ImagePart part={top} />
         </svg>
       </g>
-      <ImagePart part={cabinet.base} />
+      <g filter={tint}>
+        <ImagePart part={cabinet.base} />
+      </g>
       <g data-wing-books>
         {rows.map((row, i) => (
           <Volumes key={i} row={row} />
@@ -642,7 +706,10 @@ export const LibraryScene = ({
   label,
   minutes,
   showClock,
+  theme = 'blue',
 }: LibrarySceneProps) => {
+  const themeFilter = themeFilterId(theme);
+  const tint = themeFilter ? `url(#${themeFilter})` : undefined;
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
   const { stage } = plan;
   const wide = Boolean(wings);
@@ -694,14 +761,21 @@ export const LibraryScene = ({
       style={{ display: 'block', width: '100%', height: '100%' }}
     >
       <ShadowDefs />
+      <ThemeDefs theme={theme} />
       <defs>
         <clipPath id='gl-room-floor'>
           <rect x={viewX} y={695} width={viewW} height={265} />
         </clipPath>
       </defs>
-      {wide && <SideWalls />}
+      {wide && (
+        <g filter={tint}>
+          <SideWalls />
+        </g>
+      )}
       <g data-layer='room'>
-        <ImagePart part={parts.room} />
+        <g filter={tint}>
+          <ImagePart part={parts.room} />
+        </g>
         <g clipPath='url(#gl-window-panes)'>
           <ImagePart
             part={{ src: background, ...WINDOW_VIEW }}
@@ -722,14 +796,14 @@ export const LibraryScene = ({
       </g>
       {wings &&
         sides.map((side) => (
-          <Wing key={side} side={side} books={wings[side]} />
+          <Wing key={side} side={side} books={wings[side]} tint={tint} />
         ))}
-      <g data-layer='storage'>
+      <g data-layer='storage' filter={tint}>
         {storageParts.map((part) => (
           <ImagePart key={part.id} part={part} />
         ))}
       </g>
-      <g data-layer='shelves'>
+      <g data-layer='shelves' filter={tint}>
         {shelfRows.map((part) => (
           <ImagePart key={part.src} part={part} />
         ))}
@@ -748,7 +822,9 @@ export const LibraryScene = ({
         {rug && (
           <g data-prop='rug' clipPath='url(#gl-room-floor)'>
             <ContactShadow part={rug} surface='floor' />
-            <ImagePart part={rug} />
+            <g filter={tint}>
+              <ImagePart part={rug} />
+            </g>
           </g>
         )}
       </g>
@@ -770,7 +846,9 @@ export const LibraryScene = ({
                 <ContactShadow part={part} surface='desk' />
               </g>
             )}
-            <ImagePart part={part} />
+            <g filter={tint}>
+              <ImagePart part={part} />
+            </g>
           </g>
         ))}
       </g>

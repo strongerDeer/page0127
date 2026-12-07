@@ -26,6 +26,7 @@ import {
   isPropVisible,
   toggleProp,
 } from '../model/props';
+import { ROOM_THEMES, type RoomTheme } from '../model/roomTheme';
 import {
   ROOM_STAGES,
   roomPlan,
@@ -94,6 +95,7 @@ export const GrowingLibraryPreview = ({
   const [demoEarlyCount, setDemoEarlyCount] = useState(1);
   const [fillSamples, setFillSamples] = useState(true);
   const [avatar, setAvatar] = useState<AvatarChoice>('woman');
+  const [theme, setTheme] = useState<RoomTheme>('blue');
   const [props, setProps] = useState(DEFAULT_PROPS);
   const [place, setPlace] = useState<BackgroundPlace>('coast');
   const [season, setSeason] = useState<BackgroundSeason>('spring');
@@ -210,6 +212,7 @@ export const GrowingLibraryPreview = ({
             label={sceneLabel}
             minutes={minutes}
             showClock={showClock}
+            theme={theme}
           />
         </Panorama>
         <figcaption
@@ -425,6 +428,20 @@ export const GrowingLibraryPreview = ({
             />
             탁상 시계
           </label>
+        </Section>
+
+        <Section title='테마 색(테스트)'>
+          <Options>
+            {ROOM_THEMES.map(({ value, label }) => (
+              <Toggle
+                key={value}
+                pressed={theme === value}
+                onClick={() => setTheme(value)}
+              >
+                {label}
+              </Toggle>
+            ))}
+          </Options>
         </Section>
 
         <Section title='아바타'>
