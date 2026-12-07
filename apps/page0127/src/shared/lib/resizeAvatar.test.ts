@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AVATAR_MAX_EDGE,
   calcResizedSize,
+  shouldKeepOriginal,
   shouldSkipResize,
 } from './resizeAvatar';
 
@@ -67,5 +68,37 @@ describe('shouldSkipResize', () => {
 
   it('기준을 0 으로 줘도 GIF 는 건너뛴다', () => {
     expect(shouldSkipResize(makeFile('image/gif', 250 * 1024), 0)).toBe(true);
+  });
+});
+
+describe('shouldKeepOriginal', () => {
+  it('같은 형식이고 변환 결과가 더 크면 원본을 쓴다', () => {
+    expect(
+      shouldKeepOriginal(
+        { size: 10, type: 'image/jpeg' },
+        { size: 12 },
+        'image/jpeg'
+      )
+    ).toBe(true);
+  });
+
+  it('형식이 다르면 더 커져도 변환 결과를 쓴다 — 작은 WebP 프로필 사진도 JPEG 로', () => {
+    expect(
+      shouldKeepOriginal(
+        { size: 4_000, type: 'image/webp' },
+        { size: 6_000 },
+        'image/jpeg'
+      )
+    ).toBe(false);
+  });
+
+  it('같은 형식이라도 변환 결과가 작으면 변환 결과를 쓴다', () => {
+    expect(
+      shouldKeepOriginal(
+        { size: 12, type: 'image/jpeg' },
+        { size: 10 },
+        'image/jpeg'
+      )
+    ).toBe(false);
   });
 });

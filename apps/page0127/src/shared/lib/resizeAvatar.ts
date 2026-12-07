@@ -55,6 +55,20 @@ export const shouldSkipResize = (
   skipBelowBytes: number = SKIP_RESIZE_BYTES
 ): boolean => file.type === 'image/gif' || file.size <= skipBelowBytes;
 
+/**
+ * 줄인 결과 대신 원본을 그대로 쓸지 판정한다.
+ *
+ * 원본이 **이미 원하는 형식**이고 줄인 결과가 더 크면 원본이 낫다(작고 잘 압축된 그림).
+ * 형식이 다르면 크기와 상관없이 변환 결과를 쓴다 — 형식이 요구사항이기 때문이다.
+ * 2026-12-07: 작은 WebP 프로필 사진은 JPEG 로 바꾸면 오히려 커서 원본 WebP 가 그대로
+ * 저장됐고, 공유 이미지(satori)가 WebP 를 못 그려 사진 대신 이니셜이 나왔다.
+ */
+export const shouldKeepOriginal = (
+  original: { size: number; type: string },
+  converted: { size: number },
+  type: string
+): boolean => original.type === type && converted.size >= original.size;
+
 const loadImage = (file: File): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
@@ -90,7 +104,7 @@ const toBlob = (
  * 검증이 아니다 — 여기서 막으면 사용자는 이유를 알 수 없는 채로 프로필 사진을
  * 못 바꾸게 된다. 크기 상한은 서버가 따로 확인한다.
  *
- * 줄인 결과가 원본보다 크면(작고 잘 압축된 PNG 등) 원본을 쓴다.
+ * 줄인 결과가 원본보다 크면 원본을 쓴다 — 단, 원본이 이미 같은 형식일 때만(shouldKeepOriginal).
  *
  * `type`: 결과 형식(기본 WebP). 책 이야기 대표·공유 그림은 JPEG(uploadStoryImageFile).
  *
@@ -140,7 +154,7 @@ export const resizeAvatarFile = async (
     context.drawImage(image, 0, 0, width, height);
 
     const blob = await toBlob(canvas, type);
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob || shouldKeepOriginal(file, blob, type)) return file;
 
     // 확장자는 서버가 MIME 으로 정한다(updateProfileAction). 이름만 맞춰 둔다.
     return new File([blob], name, {
