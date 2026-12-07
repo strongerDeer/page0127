@@ -233,7 +233,11 @@ export const analyze = (history: QualityRecord[]): Analysis => {
     );
   }
 
-  if (prev.bundle.totalFirstLoadKb > 0) {
+  // 첫 로드 JS 를 재는 기준이 바뀐 주(2026-12-07 압축 전→gzip)는 비교하지 않는다 —
+  // 562→약 290KB 가 "개선"으로, 반대로 바뀌면 "회귀"로 잘못 잡힌다.
+  const sameBundleBasis = prev.bundle.basis === current.bundle.basis;
+
+  if (sameBundleBasis && prev.bundle.totalFirstLoadKb > 0) {
     const ratio =
       (current.bundle.totalFirstLoadKb - prev.bundle.totalFirstLoadKb) /
       prev.bundle.totalFirstLoadKb;
@@ -274,11 +278,13 @@ export const analyze = (history: QualityRecord[]): Analysis => {
         avgPerformance(current, common),
         true
       ),
-      bundle: labelTrend(
-        prev.bundle.totalFirstLoadKb,
-        current.bundle.totalFirstLoadKb,
-        false
-      ),
+      bundle: sameBundleBasis
+        ? labelTrend(
+            prev.bundle.totalFirstLoadKb,
+            current.bundle.totalFirstLoadKb,
+            false
+          )
+        : 'unmeasured',
       weight: labelTrend(
         avgTotalKb(prev, common),
         avgTotalKb(current, common),
