@@ -1,6 +1,12 @@
 import { BookCheck, CalendarDays, Clock3, FileText, Star } from 'lucide-react';
 
-import type { ReadingJourney } from '@/entities/book';
+import {
+  lifeBookCopy,
+  pageLengthCopy,
+  type ReadingJourney,
+  readingSpanCopy,
+  stackHeightCopy,
+} from '@/entities/book';
 
 type Props = {
   data: ReadingJourney;
@@ -64,28 +70,40 @@ export const ReadingJourneyCard = ({ data }: Props) => {
           value={data.totalBooks.toLocaleString()}
           unit='권'
           // 첫 완독 전엔 "기록 시작 전부터"처럼 어색해지므로 날짜가 있을 때만
-          description={readingSince ? `${readingSince}부터` : '기록 시작 전'}
+          description={
+            stackHeightCopy(data.totalBooks) ??
+            (readingSince ? `${readingSince}부터` : '기록 시작 전')
+          }
         />
         <JourneyStat
           icon={<FileText className='size-4' />}
           label='읽은 쪽수'
           value={data.totalPages.toLocaleString()}
           unit='쪽'
-          description={`하루 평균 ${data.averagePagesPerDay}쪽`}
+          description={
+            pageLengthCopy(data.totalPages) ??
+            `하루 평균 ${data.averagePagesPerDay}쪽`
+          }
         />
         <JourneyStat
           icon={<Star className='size-4' />}
           label='인생책'
           value={data.lifeBookCount.toLocaleString()}
           unit='권'
-          description={`전체 기록의 ${data.lifeBookRate}%`}
+          description={
+            lifeBookCopy(data.totalBooks, data.lifeBookCount) ??
+            `전체 기록의 ${data.lifeBookRate}%`
+          }
         />
         <JourneyStat
           icon={<Clock3 className='size-4' />}
           label='예상 독서 시간'
           value={data.estimatedHours.toLocaleString()}
           unit='시간'
-          description={`약 ${data.estimatedDays}일의 독서`}
+          description={
+            readingSpanCopy(data.totalPages) ??
+            `약 ${data.estimatedDays}일의 독서`
+          }
         />
       </div>
 

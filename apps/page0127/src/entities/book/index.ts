@@ -62,6 +62,12 @@ export {
   getInitialCalendarMonth,
   MAX_LANES,
 } from './model/calendarMonth';
+export {
+  lifeBookCopy,
+  pageLengthCopy,
+  readingSpanCopy,
+  stackHeightCopy,
+} from './model/journeyCopy';
 export type { DueReminder, ReminderCandidate } from './model/readingReminder';
 export {
   isLongReading,
