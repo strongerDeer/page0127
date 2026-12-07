@@ -32,7 +32,7 @@ export type StoryRow = {
   cover_image?: unknown;
   cover_position?: string | null;
   is_review?: boolean | null;
-  /** 20261207040000 — 없으면 옛 칸(book_id·is_review)으로 짐작 */
+  /** 20261207050000 — 없으면 옛 칸(book_id·is_review)으로 짐작 */
   kind?: string | null;
   published_at: string | null;
   updated_at: string;

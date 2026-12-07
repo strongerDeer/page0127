@@ -6,7 +6,7 @@
  *
  * 어드민(/admin/stories)에서 쓰고 저장하면 바로 /blog 에 보인다(HJ 2026-11-23 C안).
  */
-/** 책 후기 / 독서 정보 / 만든 이야기 — stories.kind(20261207040000) */
+/** 책 후기 / 독서 정보 / 만든 이야기 — stories.kind(20261207050000) */
 export type StoryKind = 'review' | 'info' | 'making';
 
 export type StoryImage = {

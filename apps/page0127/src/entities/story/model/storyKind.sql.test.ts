@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 /**
- * 글 종류 3가지(20261207040000_story_kind.sql)를 실제 SQL 로 확인한다.
+ * 글 종류 3가지(20261207050000_story_kind.sql)를 실제 SQL 로 확인한다.
  * 운영 글 6편이 마이그레이션 직후 맞는 꼬리표로 채워지는지가 가장 중요하다.
  */
 const db = new PGlite();
@@ -40,7 +40,7 @@ beforeAll(async () => {
     INSERT INTO public.stories (slug, book_id, title) VALUES
       ('korea-reading-stats', NULL, '독서량 통계');
   `);
-  await db.exec(read('20261207040000_story_kind.sql'));
+  await db.exec(read('20261207050000_story_kind.sql'));
 });
 
 afterAll(async () => {
