@@ -10,12 +10,6 @@ import { Yes24AddonTooltip } from './Yes24AddonTooltip';
 const YES24_ICON_SRC =
   'https://image.yes24.com/sysimage/renew/gnb/favicon_n.ico';
 
-export const Yes24BlogAffiliateNotice = () => (
-  <p className='text-sm text-text-subtle'>
-    예스24 제휴 링크를 통한 구매 시 수수료를 받을 수 있어요.
-  </p>
-);
-
 export const Yes24AddonLink = ({
   href,
   location,

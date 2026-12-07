@@ -9,7 +9,6 @@ import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildStoryArticleJsonLd } from '@/shared/lib/seo/structuredData';
 
 import { toYes24PurchaseHref } from '@/entities/book/model/bookSource';
-import { Yes24BlogAffiliateNotice } from '@/entities/book/ui/Yes24AddonLink';
 import {
   absoluteImageUrl,
   formatStoryDate,
@@ -237,7 +236,6 @@ export default async function StoryPage({ params }: PageProps) {
               {formatStoryDate(story.publishedAt)}
             </time>
           </p>
-          {purchaseLink && <Yes24BlogAffiliateNotice />}
         </header>
 
         {bookId && (

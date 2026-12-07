@@ -45,14 +45,42 @@ const useBookInfoMe = (isbn: string) => {
   return { currentUser, ...query };
 };
 
-/** 담기 버튼 — 로그인 확인·내 상태를 받기 전엔 같은 크기의 빈 자리만 둔다(화면이 밀리지 않게) */
+/**
+ * 담기 버튼 — 로그인 확인·내 상태를 받기 전에도 화면이 밀리지 않게 한다.
+ * - 확인 중(undefined): 손님 버튼을 먼저 그린다(data-guest-only — 로그인 쿠키가 있으면 첫 페인트부터
+ *   숨김). 쿠키가 있는 사람에게는 같은 크기의 스켈레톤(깜빡이는 자리)을 보인다 — 빈칸으로 두지 않는다(HJ). #754 와 같은 방식(2026-12-07)
+ * - 로그인 확인됐지만 내 상태 대기 중: 스켈레톤
+ */
 export const BookInfoActions = ({ book }: { book: GlobalBook }) => {
   const queryClient = useQueryClient();
   const { currentUser, data, isPending } = useBookInfoMe(book.isbn);
 
-  const loading = currentUser === undefined || (!!currentUser && isPending);
-  if (loading) {
-    return <div aria-hidden='true' className='h-10 w-64 max-w-full' />;
+  if (currentUser === undefined) {
+    return (
+      <>
+        <div data-guest-only>
+          <AddToLibraryButton
+            book={book}
+            isLoggedIn={false}
+            isInLibrary={false}
+          />
+        </div>
+        {/* 손님에겐 숨기고(기본 hidden), 로그인 쿠키가 있을 때만 자리를 잡는다 */}
+        <div
+          aria-hidden='true'
+          className="hidden h-10 w-64 max-w-full animate-pulse rounded-lg bg-muted [html[data-auth='1']_&]:block"
+        />
+      </>
+    );
+  }
+
+  if (!!currentUser && isPending) {
+    return (
+      <div
+        aria-hidden='true'
+        className='h-10 w-64 max-w-full animate-pulse rounded-lg bg-muted'
+      />
+    );
   }
 
   return (
