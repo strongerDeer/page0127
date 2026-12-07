@@ -50,7 +50,6 @@ const useBookInfoMe = (isbn: string) => {
  * - 확인 중(undefined): 손님 버튼을 먼저 그린다(data-guest-only — 로그인 쿠키가 있으면 첫 페인트부터
  *   숨김). 쿠키가 있는 사람에게는 같은 크기의 빈 자리만 보인다. #754 와 같은 방식(2026-12-07)
  * - 로그인 확인됐지만 내 상태 대기 중: 빈 자리
- * 예스24 버튼은 페이지에서 이 버튼 앞에 둬서, 담기 쪽 폭이 바뀌어도 위치가 고정이다.
  */
 export const BookInfoActions = ({ book }: { book: GlobalBook }) => {
   const queryClient = useQueryClient();
