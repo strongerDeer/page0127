@@ -184,6 +184,19 @@ export const GrowingLibraryPreview = ({
     : null;
   const [showClock, setShowClock] = useState(true);
   const [showDeskBooks, setShowDeskBooks] = useState(true);
+  // 소품 색 — 카펫·컵을 방 테마와 따로 고른다(고르지 않으면 'room' = 방 테마 따라가기)
+  const [propColors, setPropColors] = useState<Record<string, string>>({
+    rug: 'room',
+    mug: 'room',
+  });
+  const propThemes = Object.fromEntries(
+    Object.entries(propColors)
+      .filter(([, id]) => id !== 'room')
+      .map(([part, id]) => [
+        part,
+        ROOM_THEME_PRESETS.find((preset) => preset.id === id)!.theme,
+      ])
+  );
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   // 1년 돌려보기 — null 이면 지금 서재, 0~12 면 그해 그달까지의 서재
   const [timelapseStep, setTimelapseStep] = useState<number | null>(null);
@@ -386,9 +399,15 @@ export const GrowingLibraryPreview = ({
     if (!text) return;
     setNotes((current) =>
       [
-        { id: `${Date.now()}`, name: noteName.trim() || '익명', text },
+        {
+          id: `${Date.now()}`,
+          name: noteName.trim() || '익명',
+          text,
+          // 창에 자리가 남아 있으면 바로 붙인다
+          attached: current.filter((note) => note.attached).length < NOTE_MAX,
+        },
         ...current,
-      ].slice(0, NOTE_MAX)
+      ]
     );
     setNoteText('');
   };
@@ -407,7 +426,7 @@ export const GrowingLibraryPreview = ({
             props={
               view === 'wide'
                 ? // 책장 밖 벽이 없어서 액자는 걸 자리가 없다
-                  { ...shownProps, vase: false, print: false }
+                  { ...shownProps, vase: false, print: false, 'print-olive': false }
                 : shownProps
             }
             background={timedView ?? backgroundUrl(place, season)}
@@ -428,6 +447,7 @@ export const GrowingLibraryPreview = ({
                 : undefined
             }
             tastes={tastes.map((taste) => taste.id)}
+            propThemes={propThemes}
             season={season}
             freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
@@ -795,7 +815,7 @@ export const GrowingLibraryPreview = ({
 
         <Section title='방명록(미리보기)'>
           <p className='mb-2 text-[12px] text-text-subtle'>
-            친구 서재 책상에 쪽지를 붙여요. 지금은 저장되지 않는 미리보기예요.
+            친구 서재 창문에 쪽지를 붙여요. 주인은 쪽지마다 떼거나 다시 붙일 수 있어요. 지금은 저장되지 않는 미리보기예요.
           </p>
           <div className='grid gap-1.5'>
             <input
@@ -824,12 +844,34 @@ export const GrowingLibraryPreview = ({
             </Options>
           </div>
           {notes.length > 0 && (
-            <ul className='mt-2 grid gap-1 text-[13px]' data-testid='notes'>
-              {notes.map((note) => (
-                <li key={note.id}>
-                  <strong>{note.name}</strong> {note.text}
-                </li>
-              ))}
+            <ul className='mt-2 grid gap-1.5 text-[13px]' data-testid='notes'>
+              {notes.map((note) => {
+                const full =
+                  !note.attached &&
+                  notes.filter((item) => item.attached).length >= NOTE_MAX;
+                return (
+                  <li key={note.id} className='flex items-center gap-2'>
+                    <span className='min-w-0 flex-1'>
+                      <strong>{note.name}</strong> {note.text}
+                    </span>
+                    <Toggle
+                      pressed={note.attached}
+                      disabled={full}
+                      onClick={() =>
+                        setNotes((current) =>
+                          current.map((item) =>
+                            item.id === note.id
+                              ? { ...item, attached: !item.attached }
+                              : item
+                          )
+                        )
+                      }
+                    >
+                      {note.attached ? '떼기' : full ? '창이 꽉 찼어요' : '붙이기'}
+                    </Toggle>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Section>
@@ -864,6 +906,40 @@ export const GrowingLibraryPreview = ({
               이미지를 만들지 못했어요. 다시 눌러 주세요.
             </p>
           )}
+        </Section>
+
+        <Section title='소품 색'>
+          {(
+            [
+              ['rug', '카펫'],
+              ['mug', '컵'],
+            ] as const
+          ).map(([part, label]) => (
+            <div key={part} className='mb-2'>
+              <p className='mb-1 text-[13px] text-text-body'>{label}</p>
+              <Options>
+                <Toggle
+                  pressed={propColors[part] === 'room'}
+                  onClick={() =>
+                    setPropColors((current) => ({ ...current, [part]: 'room' }))
+                  }
+                >
+                  방 색 따라가기
+                </Toggle>
+                {ROOM_THEME_PRESETS.map(({ id, label: colorLabel }) => (
+                  <Toggle
+                    key={id}
+                    pressed={propColors[part] === id}
+                    onClick={() =>
+                      setPropColors((current) => ({ ...current, [part]: id }))
+                    }
+                  >
+                    {colorLabel}
+                  </Toggle>
+                ))}
+              </Options>
+            </div>
+          ))}
         </Section>
 
         <Section title='테마 색(테스트)'>

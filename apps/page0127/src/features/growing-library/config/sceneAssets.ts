@@ -197,7 +197,7 @@ export const sceneAssets: SceneAssets = {
     },
     {
       id: 'print',
-      label: '액자',
+      label: '액자(파란 반원)',
       src: '/images/library-preview/props/print.webp',
       x: 489,
       y: 353,
@@ -207,6 +207,38 @@ export const sceneAssets: SceneAssets = {
         surface: 'wall',
         contacts: [[2, 0.6, 20, 3.4, 0.42]],
       },
+      exclusiveGroup: 'wall-frame',
+    },
+    // HJ 가 GPT 로 만든 소품(2026-12-07) — 같은 벽 자리에 거는 다른 액자
+    {
+      id: 'print-olive',
+      label: '액자(올리브)',
+      src: '/images/library-preview/props/print-olive.webp',
+      x: 485,
+      y: 392,
+      w: 50,
+      h: 63,
+      shadow: {
+        surface: 'wall',
+        contacts: [[2, 0.6, 24, 3.2, 0.4]],
+      },
+      defaultVisible: false,
+      exclusiveGroup: 'wall-frame',
+    },
+    // HJ GPT 소품(2026-12-07) — 고양이집과 책상 사이 바닥에 서는 조명. 밤엔 갓 아래가 빛난다
+    {
+      id: 'floor-lamp',
+      label: '플로어 램프',
+      src: '/images/library-preview/props/floor-lamp.webp',
+      x: 106,
+      y: 556,
+      w: 22,
+      h: 150,
+      shadow: {
+        surface: 'floor',
+        contacts: [[0, -1.2, 12, 2.4, 0.5]],
+      },
+      defaultVisible: false,
     },
     {
       id: 'desk',
@@ -307,6 +339,22 @@ export const sceneAssets: SceneAssets = {
         contacts: [[1.4, 0, 13.2, 1.65, 0.57]],
       },
       src: '/images/library-preview/props/desk-lamp.webp',
+    },
+    // HJ GPT 소품(2026-12-07) — 책상 왼쪽 자리(조명·항아리와 셋 중 하나)
+    {
+      id: 'radio',
+      label: '라디오',
+      src: '/images/library-preview/props/radio.webp',
+      x: 179,
+      y: 586.6,
+      w: 30,
+      h: 18.2,
+      shadow: {
+        surface: 'desk',
+        contacts: [[0, -0.3, 14, 1.6, 0.6]],
+      },
+      defaultVisible: false,
+      exclusiveGroup: 'desk-left',
     },
     {
       id: 'mug',

@@ -5,7 +5,12 @@
 export const BACKGROUND_PLACES = [
   { id: 'coast', name: '해안 도시' },
   { id: 'garden', name: '정원' },
+  // HJ GPT 그림(2026-12-07) — 아파트·빌딩이 보이는 도시. 아직 계절별 그림이 없어 한 장을 모든 계절에 쓴다
+  { id: 'city', name: '도시' },
 ] as const;
+
+/** 계절별 그림이 없는 장소 — 한 장(<place>.webp)을 모든 계절에 쓴다 */
+const SINGLE_VIEW_PLACES: ReadonlySet<string> = new Set(['city']);
 
 export const BACKGROUND_SEASONS = [
   { id: 'spring', name: '봄' },
@@ -20,7 +25,10 @@ export type BackgroundSeason = (typeof BACKGROUND_SEASONS)[number]['id'];
 export const backgroundUrl = (
   place: BackgroundPlace,
   season: BackgroundSeason
-) => `/images/library-preview/backgrounds/${place}-${season}.webp`;
+) =>
+  SINGLE_VIEW_PLACES.has(place)
+    ? `/images/library-preview/backgrounds/${place}.webp`
+    : `/images/library-preview/backgrounds/${place}-${season}.webp`;
 
 /**
  * 시간대별 창밖 그림(재미나이 테스트, 2026-12-07) — 같은 구도로 새벽·낮·저녁·밤 4장.

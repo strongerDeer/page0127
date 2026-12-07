@@ -2,30 +2,42 @@
  * 장면 위에 얹는 작은 그림들 — 방명록 쪽지, 1년 돌려보기 달 표시.
  */
 
-export type GuestNote = { id: string; name: string; text: string };
+/** attached: 창에 붙여 둘지(주인이 떼면 목록에만 남는다 — HJ, 2026-12-07 "붙여 놓고 뗄 수도 있게") */
+export type GuestNote = {
+  id: string;
+  name: string;
+  text: string;
+  attached: boolean;
+};
 
 const NOTE_COLORS = ['#fbe7a1', '#f9c6cf', '#c9e7c9', '#c8ddf4', '#f6d2a8'];
-/** 쪽지 붙일 자리 — 책상 앞 모서리. 가운데(아바타·의자)는 비워 둔다 */
+/**
+ * 쪽지 붙일 자리 — 창문 유리(HJ C안, 2026-12-07). 아바타 머리(창 아래 가운데)에 가리지 않게
+ * 유리 두 칸의 가운데쯤에 엇갈려 붙인다. 창밖 풍경을 다 덮지 않도록 여섯 장까지만.
+ */
 const NOTE_SPOTS = [
-  { x: 160, r: -6 },
-  { x: 336, r: 5 },
-  { x: 172, r: 4 },
-  { x: 350, r: -4 },
-  { x: 184, r: -3 },
-  { x: 364, r: 6 },
+  { x: 216, y: 432, r: -5 },
+  { x: 300, y: 444, r: 4 },
+  { x: 236, y: 462, r: 3 },
+  { x: 314, y: 418, r: -4 },
+  { x: 222, y: 396, r: 6 },
+  { x: 290, y: 476, r: -3 },
 ];
 export const NOTE_MAX = NOTE_SPOTS.length;
 
 /**
- * 방명록 쪽지(HJ, 2026-12-07) — 친구 서재에 놀러 가서 책상에 포스트잇을 붙이고 온다.
- * 최근 쪽지부터 책상 앞 모서리에 붙는다. 글은 장면에서 읽기엔 작아서, 장면엔 쪽지만 보이고 글은 아래 목록에서 읽는다.
+ * 방명록 쪽지(HJ, 2026-12-07) — 친구 서재에 놀러 가서 창문에 포스트잇을 붙이고 온다.
+ * 붙여 둔 쪽지만, 최근 쪽지부터 창문 유리에 붙는다. 글은 장면에서 읽기엔 작아서, 장면엔 쪽지만 보이고 글은 아래 목록에서 읽는다.
  */
 export const GuestNotes = ({ notes }: { notes: GuestNote[] }) => (
   <g data-layer='guest-notes'>
-    {notes.slice(0, NOTE_MAX).map((note, i) => {
+    {notes
+      .filter((note) => note.attached)
+      .slice(0, NOTE_MAX)
+      .map((note, i) => {
       const spot = NOTE_SPOTS[i];
-      const size = 9.5;
-      const y = 607;
+      const size = 12;
+      const y = spot.y;
       return (
         <g
           key={note.id}

@@ -114,6 +114,11 @@ export type LibrarySceneProps = {
   tastes?: TasteId[];
   /** 소품 위·아바타 아래에 더 그릴 것(책상 위 책 더미, 방명록 쪽지, 돌려보기 달 표시) */
   children?: React.ReactNode;
+  /**
+   * 소품마다 따로 고른 색(HJ, 2026-12-07 "카펫이나 컵… 커스텀") — 방 테마와 같은 필터를 그 소품에만 씌운다.
+   * 고르지 않은 소품은 방 테마 색을 따른다.
+   */
+  propThemes?: Record<string, RoomTheme>;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
   /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
@@ -648,13 +653,19 @@ const ShadowDefs = () => {
  * 테마 색 필터(model/roomTheme 참고) — 파란 부분만 골라 다른 색으로 바꾼다.
  * color-interpolation-filters='sRGB': 기본값(linearRGB)이면 "파란 정도" 계산이 그림에서 보는 색과 어긋난다.
  */
-const ThemeDefs = ({ theme }: { theme: RoomTheme }) => {
+const ThemeDefs = ({
+  theme,
+  id = 'gl-theme',
+}: {
+  theme: RoomTheme;
+  id?: string;
+}) => {
   if (isOriginalTheme(theme)) return null;
   const lift = theme.lift ?? 0;
   return (
     <defs>
       <filter
-        id='gl-theme'
+        id={id}
         x='0'
         y='0'
         width='100%'
@@ -1447,6 +1458,7 @@ export const LibraryScene = ({
   theme = ORIGINAL_THEME,
   card,
   tastes = [],
+  propThemes,
   season,
   freshBookIds,
   deskBooks,
@@ -1454,6 +1466,11 @@ export const LibraryScene = ({
   onBookClick,
 }: LibrarySceneProps) => {
   const tint = isOriginalTheme(theme) ? undefined : 'url(#gl-theme)';
+  const tintOf = (id: string) => {
+    const own = propThemes?.[id];
+    if (!own) return tint;
+    return isOriginalTheme(own) ? undefined : `url(#gl-theme-${id})`;
+  };
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
   const unsun = light.sunPatches > 0 ? 'url(#gl-sun-patches)' : undefined;
   const { stage } = plan;
@@ -1484,6 +1501,7 @@ export const LibraryScene = ({
   const mugPart = standing.find((part) => part.id === 'mug');
   const computerPart = standing.find((part) => part.id === 'computer');
   const lampOn = standing.some((part) => part.id === 'desk-lamp');
+  const floorLamp = standing.find((part) => part.id === 'floor-lamp');
   const mugVisible = !!mugPart;
   const clockOnDesk = showClock && deskVisible;
   const floorShadowParts: (ScenePart | undefined)[] = [
@@ -1533,6 +1551,9 @@ export const LibraryScene = ({
     >
       <ShadowDefs />
       <ThemeDefs theme={theme} />
+      {Object.entries(propThemes ?? {}).map(([id, propTheme]) => (
+        <ThemeDefs key={id} theme={propTheme} id={`gl-theme-${id}`} />
+      ))}
       <SunPatchDefs strength={light.sunPatches} />
       <defs>
         <clipPath id='gl-room-floor'>
@@ -1622,7 +1643,7 @@ export const LibraryScene = ({
         {rug && (
           <g data-prop='rug' clipPath='url(#gl-room-floor)'>
             <ContactShadow part={rug} surface='floor' />
-            <g filter={tint}>
+            <g filter={tintOf('rug')}>
               <ImagePart part={rug} />
             </g>
           </g>
@@ -1650,7 +1671,7 @@ export const LibraryScene = ({
                 <ContactShadow part={part} surface='desk' />
               </g>
             )}
-            <g filter={tint}>
+            <g filter={tintOf(part.id)}>
               <g
                 transform={
                   part.flip
@@ -1688,6 +1709,25 @@ export const LibraryScene = ({
         viewW={viewW}
         lampOn={lampOn}
       />
+      {light.shade && floorLamp && (
+        // 플로어 램프 — 저녁·밤엔 갓 아래로 따뜻한 빛이 번진다(색 막 위에 그려 어두울수록 또렷)
+        <g data-layer='floor-lamp-glow' style={{ mixBlendMode: 'screen' }}>
+          <defs>
+            <radialGradient id='gl-floor-lamp' fy='0.2'>
+              <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.75} />
+              <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          <ellipse
+            cx={floorLamp.x + floorLamp.w / 2}
+            cy={floorLamp.y + floorLamp.h * 0.2}
+            rx={floorLamp.w * 2.4}
+            ry={floorLamp.h * 0.42}
+            fill='url(#gl-floor-lamp)'
+            opacity={0.55 + 0.4 * light.lampGlow}
+          />
+        </g>
+      )}
       {season === 'winter' && (
         <WinterLights glow={light.shade ? 0.5 + 0.5 * light.lampGlow : 0} />
       )}
