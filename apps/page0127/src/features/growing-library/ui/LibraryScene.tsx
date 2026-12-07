@@ -228,7 +228,7 @@ const ShadowDefs = () => {
       </filter>
       {/* 컵 왼쪽 가장자리(그림 속 컵 몸통 x ≈ 341.3)까지만 — 밤에 다시 그린 시계 숫자가 컵 위로 나오지 않게 */}
       <clipPath id='gl-clock-behind-mug'>
-        <rect x={0} y={0} width={341.3} height={960} />
+        <rect x={0} y={0} width={MUG_LEFT_EDGE} height={960} />
       </clipPath>
       <clipPath id='gl-window-panes'>
         {WINDOW_PANES.map((pane) => (
@@ -354,6 +354,9 @@ const SideWalls = () => {
  * 컵 뒤에 두라는 HJ 요청(2026-12-07)으로, 오른쪽 테두리만 컵에 가리고 바닥을 컵보다 조금 위(=더 뒤)로 올렸다.
  * 숫자는 컵 왼쪽 가장자리(x ≈ 341.3) 앞에서 끝난다.
  */
+/** 그림 속 컵 몸통의 왼쪽 가장자리(장면 좌표) — 시계 화면이 여기서 컵에 가린다 */
+const MUG_LEFT_EDGE = 341.3;
+
 export const DESK_CLOCK = { x: 320.5, y: 592.4, w: 22.5, h: 12 } as const;
 
 /**
@@ -416,7 +419,12 @@ const ClockDigits = ({
   const text = formatClock(minutes);
   const total = DIGIT.w * 4 + DIGIT.gap * 2 + DIGIT.colon;
   const screenH = h - 4.2;
-  const left = x + (w - total) / 2 - 0.6;
+  // 화면 중 컵에 가리지 않고 보이는 부분의 가운데에 맞춘다(HJ, 2026-12-07).
+  // 기울임(skewX -6°)은 숫자 아래쪽을 왼쪽으로 밀어서, 평균 밀림(높이 절반만큼)을 되돌려 준다.
+  const screenLeft = x + 1.6;
+  const screenRight = Math.min(x + w - 1.6, MUG_LEFT_EDGE);
+  const slant = Math.tan((6 * Math.PI) / 180) * (DIGIT.h / 2);
+  const left = (screenLeft + screenRight) / 2 - total / 2 + slant;
   const top = y + 1.6 + (screenH - DIGIT.h) / 2;
   const starts = [
     left,
