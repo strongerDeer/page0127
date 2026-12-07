@@ -217,6 +217,19 @@ const ShadowDefs = () => {
           d={`M${x(0.06)} ${top}H${x(0.94)}L${x(0.99)} ${front}H${x(0.005)}Z`}
         />
       </clipPath>
+      {/* 시계 숫자의 흰 빛 — 숫자를 흐리게 한 겹 깔고 그 위에 또렷한 숫자 */}
+      <filter id='gl-clock-glow' x='-20%' y='-60%' width='140%' height='220%'>
+        <feGaussianBlur in='SourceGraphic' stdDeviation='0.55' result='blur' />
+        <feMerge>
+          <feMergeNode in='blur' />
+          <feMergeNode in='blur' />
+          <feMergeNode in='SourceGraphic' />
+        </feMerge>
+      </filter>
+      {/* 컵 왼쪽 가장자리(그림 속 컵 몸통 x ≈ 341.3)까지만 — 밤에 다시 그린 시계 숫자가 컵 위로 나오지 않게 */}
+      <clipPath id='gl-clock-behind-mug'>
+        <rect x={0} y={0} width={341.3} height={960} />
+      </clipPath>
       <clipPath id='gl-window-panes'>
         {WINDOW_PANES.map((pane) => (
           <rect
@@ -335,13 +348,63 @@ const SideWalls = () => {
 };
 
 /**
- * 탁상 디지털 시계 자리 — 책상 오른쪽, 컵 왼쪽(장면 좌표).
+ * 탁상 디지털 시계 자리 — 책상 오른쪽, 컵 바로 뒤(장면 좌표).
  * 처음엔 옆벽에 둥근 벽시계를 걸었는데, 옆벽은 비스듬해서 정면 시계를 눌러 그린 게 어색했다(HJ, 2026-12-07).
  * 책상 위는 정면이라 원근을 흉내 낼 필요가 없다.
+ * 컵 뒤에 두라는 HJ 요청(2026-12-07)으로, 오른쪽 테두리만 컵에 가리고 바닥을 컵보다 조금 위(=더 뒤)로 올렸다.
+ * 숫자는 컵 왼쪽 가장자리(x ≈ 341.3) 앞에서 끝난다.
  */
-export const DESK_CLOCK = { x: 319.5, y: 593.6, w: 22.5, h: 12 } as const;
+export const DESK_CLOCK = { x: 320.5, y: 592.4, w: 22.5, h: 12 } as const;
 
-/** 시계 숫자 — 밤에는 색 막 위에 한 번 더 그려 LED 처럼 빛나 보이게 한다 */
+/**
+ * 7세그먼트 숫자 — 0~9 마다 켜지는 조각(a 위, b 오른쪽 위, c 오른쪽 아래, d 아래, e 왼쪽 아래, f 왼쪽 위, g 가운데).
+ * 글꼴 파일 대신 조각을 직접 그린다. 디지털 글꼴(웹폰트)을 받으면 시계 네 글자 때문에
+ * 글꼴 요청이 하나 늘고, 기기마다 글꼴이 늦게 오면 잠깐 다른 글꼴로 보인다.
+ */
+const SEGMENTS_ON = [
+  'abcdef',
+  'bc',
+  'abdeg',
+  'abcdg',
+  'bcfg',
+  'acdfg',
+  'acdefg',
+  'abc',
+  'abcdefg',
+  'abcdfg',
+] as const;
+
+const DIGIT = { w: 3, h: 5.6, t: 0.62, gap: 0.75, colon: 1.5 } as const;
+
+const segmentRects = (x: number, y: number) => {
+  const { w, h, t } = DIGIT;
+  const half = h / 2;
+  const edge = t * 0.55;
+  const across = { width: w - edge * 2, height: t };
+  const upright = (top: number) => ({
+    width: t,
+    height: half - edge * 1.5,
+    y: top,
+  });
+  return {
+    a: { x: x + edge, y, ...across },
+    g: { x: x + edge, y: y + half - t / 2, ...across },
+    d: { x: x + edge, y: y + h - t, ...across },
+    f: { x, ...upright(y + edge) },
+    b: { x: x + w - t, ...upright(y + edge) },
+    e: { x, ...upright(y + half + edge / 2) },
+    c: { x: x + w - t, ...upright(y + half + edge / 2) },
+  };
+};
+
+/** 시계 숫자 색 — 흰색에 살짝 빛(HJ, 2026-12-07) */
+const CLOCK_DIGIT_COLOR = '#f5f8ff';
+
+/**
+ * 시계 숫자(HH:MM) — 7세그먼트로 그리고 흰 빛을 살짝 번지게 한다.
+ * 꺼진 조각도 아주 옅게 그려 LCD 처럼 보이게 했다.
+ * 밤에는 색 막 위에 한 번 더 그려(clock-glow 층) 어두워지지 않고 빛나 보이게 한다.
+ */
 const ClockDigits = ({
   minutes,
   testId,
@@ -350,21 +413,59 @@ const ClockDigits = ({
   testId?: string;
 }) => {
   const { x, y, w, h } = DESK_CLOCK;
+  const text = formatClock(minutes);
+  const total = DIGIT.w * 4 + DIGIT.gap * 2 + DIGIT.colon;
+  const screenH = h - 4.2;
+  const left = x + (w - total) / 2 - 0.6;
+  const top = y + 1.6 + (screenH - DIGIT.h) / 2;
+  const starts = [
+    left,
+    left + DIGIT.w + DIGIT.gap,
+    left + DIGIT.w * 2 + DIGIT.gap + DIGIT.colon,
+    left + DIGIT.w * 3 + DIGIT.gap * 2 + DIGIT.colon,
+  ];
+  const digits = text.replace(':', '').split('').map(Number);
+  const colonX = left + DIGIT.w * 2 + DIGIT.gap + DIGIT.colon / 2 - 0.3;
+
   return (
-    <text
+    <g
       data-testid={testId}
-      x={x + w / 2}
-      y={y + h / 2 + 0.2}
-      textAnchor='middle'
-      dominantBaseline='middle'
-      fontFamily='ui-monospace, SFMono-Regular, Menlo, monospace'
-      fontSize={5.6}
-      fontWeight={600}
-      letterSpacing={0.15}
-      fill='#ffb46b'
+      data-time={text}
+      role='img'
+      aria-label={`시계 ${text}`}
+      filter='url(#gl-clock-glow)'
+      fill={CLOCK_DIGIT_COLOR}
     >
-      {formatClock(minutes)}
-    </text>
+      {digits.map((digit, i) => {
+        const rects = segmentRects(starts[i], top);
+        return (
+          <g key={i} transform={`skewX(-6) translate(${top * 0.105} 0)`}>
+            {(Object.keys(rects) as (keyof typeof rects)[]).map((name) => (
+              <rect
+                key={name}
+                {...rects[name]}
+                rx={DIGIT.t / 2}
+                opacity={SEGMENTS_ON[digit].includes(name) ? 1 : 0.08}
+              />
+            ))}
+          </g>
+        );
+      })}
+      <rect
+        x={colonX}
+        y={top + DIGIT.h * 0.28}
+        width={0.6}
+        height={0.6}
+        rx={0.3}
+      />
+      <rect
+        x={colonX}
+        y={top + DIGIT.h * 0.64}
+        width={0.6}
+        height={0.6}
+        rx={0.3}
+      />
+    </g>
   );
 };
 
@@ -411,8 +512,8 @@ const DeskClock = ({ minutes, glow }: { minutes: number; glow: number }) => {
           width={w + 6}
           height={h + 4}
           rx={5}
-          fill='#ffb46b'
-          opacity={0.18 * glow}
+          fill='#dfe8ff'
+          opacity={0.16 * glow}
           style={{ mixBlendMode: 'screen' }}
         />
       )}
@@ -542,6 +643,9 @@ export const LibraryScene = ({
   const rug = visibleProps.find((part) => part.id === 'rug');
   const standing = visibleProps.filter((part) => part !== rug);
   const deskVisible = props.desk !== false;
+  const mugPart = standing.find((part) => part.id === 'mug');
+  const mugVisible = !!mugPart;
+  const clockOnDesk = showClock && deskVisible;
   const floorShadowParts: (ScenePart | undefined)[] = [
     ...storageParts,
     ...standing,
@@ -636,6 +740,10 @@ export const LibraryScene = ({
       <g data-layer='props'>
         {standing.map((part) => (
           <g key={part.id} data-prop={part.id}>
+            {/* 시계는 컵 바로 뒤 — 컵보다 먼저 그려야 컵이 시계 오른쪽 끝을 가린다 */}
+            {part.id === 'mug' && clockOnDesk && (
+              <DeskClock minutes={minutes} glow={light.lampGlow} />
+            )}
             <ContactShadow part={part} surface='wall' />
             {deskVisible && part.shadow?.surface === 'desk' && (
               <g clipPath='url(#gl-desk-surface)'>
@@ -646,11 +754,12 @@ export const LibraryScene = ({
           </g>
         ))}
       </g>
-      <g data-layer='clock'>
-        {showClock && deskVisible && (
+      {/* 컵을 끈 작업 모드 등에서는 컵 자리 없이 시계만 */}
+      {showClock && deskVisible && !mugVisible && (
+        <g data-layer='clock'>
           <DeskClock minutes={minutes} glow={light.lampGlow} />
-        )}
-      </g>
+        </g>
+      )}
       <g data-layer='avatar'>{avatarPart && <ImagePart part={avatarPart} />}</g>
       <RoomLightLayer
         minutes={minutes}
@@ -659,7 +768,11 @@ export const LibraryScene = ({
         lampOn={visibleProps.some((part) => part.id === 'desk-lamp')}
       />
       {showClock && deskVisible && light.shade && (
-        <g data-layer='clock-glow'>
+        // 컵을 다시 그리면 컵만 밤빛을 안 받아 튀므로, 숫자를 컵 왼쪽 가장자리에서 잘라 "컵 뒤" 를 지킨다
+        <g
+          data-layer='clock-glow'
+          clipPath={mugPart ? 'url(#gl-clock-behind-mug)' : undefined}
+        >
           <ClockDigits minutes={minutes} />
         </g>
       )}
