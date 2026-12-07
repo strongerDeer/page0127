@@ -53,3 +53,38 @@ export const newYearOf = (date: Date): number | null => {
   if (month === 1 && day <= NEW_YEAR_LAST_DAY) return year;
   return null;
 };
+
+/**
+ * 여름 날씨(HJ 12/8 C안) — 실제 한국 여름처럼 장마철(6월 20일~7월 31일)만 흐리고 비,
+ * 나머지 여름(6월 초·8월)은 맑고 밤엔 반딧불. 나중에 기상청 날씨를 붙이면 이 값을 덮어쓴다.
+ */
+export const isRainySeason = (month: number, day = 1): boolean =>
+  (month === 6 && day >= 20) || month === 7;
+
+export const seoulMonthDay = (date: Date): { month: number; day: number } => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Seoul',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(date);
+  const get = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  return { month: get('month'), day: get('day') };
+};
+
+/** 창밖에 실제로 보이는 것 — 맑은 여름엔 비 대신 반딧불(저녁·밤에만 보인다) */
+export type WindowWeatherKind = 'petal' | 'rain' | 'leaf' | 'snow' | 'firefly';
+
+export const weatherKind = (
+  season: BackgroundSeason,
+  rainy: boolean
+): WindowWeatherKind =>
+  season === 'summer' && !rainy ? 'firefly' : SEASON_WEATHER[season].kind;
+
+export const WEATHER_LABEL: Record<WindowWeatherKind, string> = {
+  petal: '벚꽃잎이 날려요',
+  rain: '장맛비가 내려요',
+  leaf: '낙엽이 떨어져요',
+  snow: '눈이 내려요',
+  firefly: '맑은 여름이에요(밤엔 반딧불)',
+};

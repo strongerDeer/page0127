@@ -45,7 +45,7 @@ import {
   ROOM_THEME_PRESETS,
   type RoomTheme,
 } from '../model/roomTheme';
-import { SEASON_WEATHER, seasonOfMonth } from '../model/season';
+import { seasonOfMonth, WEATHER_LABEL, weatherKind } from '../model/season';
 import {
   ROOM_STAGES,
   roomPlan,
@@ -102,6 +102,8 @@ type GrowingLibraryPreviewProps = {
   initialSeason: BackgroundSeason;
   /** 서버가 정한 새해 기간(서울 12/31~1/7)이면 맞이하는 해, 아니면 null */
   initialNewYear: number | null;
+  /** 서버가 정한 장마철 여부(서울 6/20~7/31) */
+  initialRainy: boolean;
   /** 서재 주인 프로필 사진 — 왼쪽 벽 액자 */
   profilePhoto: string | null;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
@@ -136,6 +138,7 @@ export const GrowingLibraryPreview = ({
   initialMinutes,
   initialSeason,
   initialNewYear,
+  initialRainy,
   profilePhoto,
   card,
   deskBooks,
@@ -185,6 +188,8 @@ export const GrowingLibraryPreview = ({
   // 새해 창문 글씨 — 새해 기간엔 켜진 채로 시작, 미리보기에선 언제든 켜 볼 수 있다
   const [showNewYear, setShowNewYear] = useState(initialNewYear !== null);
   const [showPhoto, setShowPhoto] = useState(true);
+  // 여름 날씨 — 장마(흐림·비) / 맑음(밤 반딧불). 미리보기에선 여름일 때 직접 바꿔 볼 수 있다
+  const [summerRain, setSummerRain] = useState(initialRainy);
   const [photoStyle, setPhotoStyle] = useState<'frame' | 'cd'>('frame');
   const [roamStep, setRoamStep] = useState(0);
   const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
@@ -383,6 +388,8 @@ export const GrowingLibraryPreview = ({
   const shownSeason = timelapseActive
     ? seasonOfMonth(Math.max(timelapseStep, 1))
     : season;
+  // 돌려보기에선 7월만 장마
+  const shownRainy = timelapseActive ? timelapseStep === 7 : summerRain;
   // 돌려보기 1월엔 그해 새해 글씨가 창에 적혀 있다
   const shownNewYear = timelapseActive
     ? timelapseStep === 1
@@ -471,6 +478,7 @@ export const GrowingLibraryPreview = ({
             tastes={tastes.map((taste) => taste.id)}
             propThemes={propThemes}
             season={shownSeason}
+            rainy={shownRainy}
             newYear={shownNewYear}
             profilePhoto={showPhoto ? profilePhoto : null}
             profilePhotoStyle={photoStyle}
@@ -509,7 +517,7 @@ export const GrowingLibraryPreview = ({
             </span>
           )}
           <span className='block' data-testid='weather'>
-            창밖엔 {SEASON_WEATHER[shownSeason].label}
+            창밖엔 {WEATHER_LABEL[weatherKind(shownSeason, shownRainy)]}
             {shownSeason === 'winter' ? ', 창 위엔 겨울 전구를 달았어요' : ''}.
           </span>
           {tastes.length > 0 && (
@@ -695,6 +703,24 @@ export const GrowingLibraryPreview = ({
               </Toggle>
             ))}
           </div>
+          {season === 'summer' && (
+            <div className='mt-2 grid grid-cols-2 gap-1.5'>
+              {(
+                [
+                  [true, '장마(흐림·비)'],
+                  [false, '맑음(밤 반딧불)'],
+                ] as const
+              ).map(([value, label]) => (
+                <Toggle
+                  key={label}
+                  pressed={summerRain === value}
+                  onClick={() => setSummerRain(value)}
+                >
+                  {label}
+                </Toggle>
+              ))}
+            </div>
+          )}
           <div className='mt-2'>
             <Toggle
               pressed={playing}

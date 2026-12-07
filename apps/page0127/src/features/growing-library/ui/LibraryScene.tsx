@@ -35,6 +35,7 @@ import { DeskBooks } from './DeskBooks';
 import {
   ChairBlanket,
   NewYearWriting,
+  RainyWindowHaze,
   SeasonProp,
   SeasonTint,
   WindowWeather,
@@ -132,6 +133,8 @@ export type LibrarySceneProps = {
   profilePhoto?: string | null;
   /** 프로필 사진을 거는 모양 — 나무 액자 또는 CD 케이스(앨범 표지처럼) */
   profilePhotoStyle?: 'frame' | 'cd';
+  /** 여름 장마철 — 흐린 창밖·비·햇빛 무늬 없음·회색빛(HJ 12/8 C안) */
+  rainy?: boolean;
   /** 새해 기간이면 맞이하는 해 — 창 유리에 흰 마커 글씨 */
   newYear?: number | null;
   /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
@@ -1653,6 +1656,7 @@ export const LibraryScene = ({
   tastes = [],
   propThemes,
   season,
+  rainy = false,
   newYear,
   profilePhoto,
   profilePhotoStyle = 'frame',
@@ -1668,7 +1672,10 @@ export const LibraryScene = ({
     return isOriginalTheme(own) ? undefined : `url(#gl-theme-${id})`;
   };
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
-  const unsun = light.sunPatches > 0 ? 'url(#gl-sun-patches)' : undefined;
+  const overcast = season === 'summer' && rainy;
+  // 장마철엔 해가 없으니 낮에도 햇빛 무늬를 다 지운다
+  const sunErase = overcast ? 1 : light.sunPatches;
+  const unsun = sunErase > 0 ? 'url(#gl-sun-patches)' : undefined;
   const { stage } = plan;
   const wide = Boolean(wings);
   const parts = sceneAssets;
@@ -1750,7 +1757,7 @@ export const LibraryScene = ({
       {Object.entries(propThemes ?? {}).map(([id, propTheme]) => (
         <ThemeDefs key={id} theme={propTheme} id={`gl-theme-${id}`} />
       ))}
-      <SunPatchDefs strength={light.sunPatches} />
+      <SunPatchDefs strength={sunErase} />
       <defs>
         <clipPath id='gl-room-floor'>
           <rect x={viewX} y={695} width={viewW} height={265} />
@@ -1782,7 +1789,15 @@ export const LibraryScene = ({
               style={{ mixBlendMode: 'multiply' }}
             />
           )}
-          {season && <WindowWeather key={season} season={season} />}
+          {overcast && <RainyWindowHaze />}
+          {season && (
+            <WindowWeather
+              key={`${season}-${overcast}`}
+              season={season}
+              rainy={overcast}
+              dark={Boolean(light.shade)}
+            />
+          )}
           {newYear && <NewYearWriting year={newYear} />}
         </g>
       </g>
@@ -1911,6 +1926,7 @@ export const LibraryScene = ({
       {season && (
         <SeasonTint
           season={season}
+          rainy={overcast}
           viewX={viewX}
           viewW={viewW}
           height={SCENE_HEIGHT}

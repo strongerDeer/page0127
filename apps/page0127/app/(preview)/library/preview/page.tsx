@@ -12,10 +12,12 @@ import { toDisplayName } from '@/entities/profile/model/displayName';
 import {
   compareShelfOrder,
   GrowingLibraryPreview,
+  isRainySeason,
   newYearOf,
   seasonOfMonth,
   seoulMinutes,
   seoulMonth,
+  seoulMonthDay,
   seoulYear,
   toShareCardInfo,
   toShelfBook,
@@ -117,6 +119,10 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         initialMinutes={seoulMinutes(new Date())}
         initialSeason={seasonOfMonth(seoulMonth(new Date()))}
         initialNewYear={newYearOf(new Date())}
+        initialRainy={isRainySeason(
+          seoulMonthDay(new Date()).month,
+          seoulMonthDay(new Date()).day
+        )}
         profilePhoto={profile.photo_url ?? null}
         deskBooks={{ reading, wanted }}
         card={toShareCardInfo(
