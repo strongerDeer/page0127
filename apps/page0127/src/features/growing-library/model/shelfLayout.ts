@@ -1,0 +1,323 @@
+/**
+ * 자라는 서재 — 책을 어느 선반 어느 자리에 꽂을지 계산한다.
+ *
+ * 시안 scene.js 의 roomSizes·allocate·roomPlan 을 순수 함수로 옮겼다.
+ * 그림(SVG)과 떼어 둔 이유: "첫 책은 벽 선반 1단", "48권까지는 권수로 나눈다" 같은 규칙은
+ * 화면을 띄우지 않고 테스트로 지켜야 해서다. 그리는 쪽(ui/LibraryScene)은 결과 좌표만 받는다.
+ *
+ * 좌표 단위는 540 × 960 장면 좌표다. 책 크기는 mm 로 들고 있다가 SHELF_UNIT 을 곱해 장면 좌표로 바꾼다.
+ */
+
+/** 선반에 꽂을 책 한 권 — 실제 책·가린 책·데모 책이 모두 이 모양이 된다 */
+export type ShelfBook = {
+  id: string;
+  title: string;
+  /** spine = 책등이 보이게 꽂음, cover = 표지가 보이게 세움(데모 책 일부) */
+  kind: 'spine' | 'cover';
+  /** 가로(책등 두께 또는 표지 폭), mm */
+  w: number;
+  /** 세로(책 높이), mm */
+  h: number;
+  /** 그림이 늦게 오거나 없을 때 보이는 바탕색 */
+  color: string;
+  /** 책등·표지 그림. 없으면 바탕색만 칠한다 */
+  art: string | null;
+  /** 그림이 깨졌을 때 다시 시도할 주소(YES24 작은 사본 → Storage 사본) */
+  fallbackArt?: string | null;
+  /** 데모 책이면 true — 화면에 "예시"로 알린다 */
+  demo?: boolean;
+};
+
+export type ShelfFrame = {
+  /** 선반 안쪽 왼쪽·위·오른쪽·아래(책이 서는 바닥) */
+  l: number;
+  t: number;
+  r: number;
+  b: number;
+  label: string;
+};
+
+export type ShelfSlot = {
+  book: ShelfBook;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type ShelfRow = ShelfFrame & { slots: ShelfSlot[] };
+
+/** mm → 장면 좌표. 210mm 책이 38 정도 — 창가 구도에서 선반 한 칸 높이에 맞춘 값이다 */
+export const SHELF_UNIT = 0.18;
+
+/** 책 사이 틈(장면 좌표) */
+const BOOK_GAP = 0.2;
+
+export type RoomStage = {
+  name: string;
+  /** 이 단계가 담는 권수 */
+  count: number;
+  /** 창가 벽 선반 단수(1~2단 단계) */
+  ledges?: number;
+  /** 왼쪽·오른쪽 책장 단수 */
+  left?: number;
+  right?: number;
+  /** 첫 단계만: 1권부터 count 권까지 권수에 따라 채운다 */
+  range?: boolean;
+  /** 창 위 3칸까지 연 11칸 벽장 */
+  upper?: boolean;
+};
+
+/**
+ * 성장 단계. 책이 늘수록 벽 선반 → 책꽂이 → 양쪽 책장 → 창 위 3칸(11칸 벽장)으로 자란다.
+ * 왼쪽 4단 + 오른쪽 4단 + 창 위 3칸 = 11칸.
+ */
+export const ROOM_STAGES: RoomStage[] = [
+  { name: '벽 선반 1단', count: 8, ledges: 1, range: true },
+  { name: '벽 선반 2단', count: 16, ledges: 2 },
+  { name: '책꽂이 1단', count: 24, left: 1 },
+  { name: '책꽂이 2단', count: 48, left: 2 },
+  { name: '2단 | 2단', count: 100, left: 2, right: 2 },
+  { name: '3단 | 3단', count: 136, left: 3, right: 3 },
+  { name: '4단 | 4단', count: 169, left: 4, right: 4 },
+  { name: '벽장 서재 11칸', count: 169, left: 4, right: 4, upper: true },
+];
+
+export const LAST_STAGE = ROOM_STAGES.length;
+
+/** 창가 벽 선반(아래 1단, 위 2단) */
+export const WALL_LEDGES: ShelfFrame[] = [552, 484].map((b, i) => ({
+  l: 99,
+  t: b - 53,
+  r: 152,
+  b,
+  label: `벽 선반 ${i + 1}`,
+}));
+
+const CABINET_OPENINGS = {
+  left: [
+    [73, 495, 190, 558],
+    [74, 429, 190, 487],
+    [75, 363, 190, 420],
+    [75, 290, 190, 354],
+  ],
+  right: [
+    [352, 495, 461, 558],
+    [352, 429, 461, 487],
+    [352, 363, 461, 420],
+    [352, 290, 461, 354],
+  ],
+} as const;
+
+export type Side = 'left' | 'right';
+
+/** 양쪽 책장의 칸(아래 1단부터) */
+export const CABINET_SHELVES: Record<Side, ShelfFrame[]> = {
+  left: CABINET_OPENINGS.left.map(([l, t, r, b], i) => ({
+    l,
+    t,
+    r,
+    b,
+    label: `왼쪽 ${i + 1}단`,
+  })),
+  right: CABINET_OPENINGS.right.map(([l, t, r, b], i) => ({
+    l,
+    t,
+    r,
+    b,
+    label: `오른쪽 ${i + 1}단`,
+  })),
+};
+
+/** 창 위 3칸 */
+export const UPPER_SHELVES: ShelfFrame[] = [
+  [76, 192],
+  [203, 330],
+  [341, 459],
+].map(([l, r], i) => ({ l, t: 218, r, b: 274, label: `상단 ${i + 1}칸` }));
+
+/**
+ * 실제 권수로 성장 단계를 고른다(1부터).
+ * 0권이어도 벽 선반 1단 — 빈 선반이 "첫 책이 꽂힐 자리"다.
+ * 169권을 넘으면 창 위 3칸까지 연다.
+ */
+export const stageForCount = (count: number): number => {
+  if (count > ROOM_STAGES[LAST_STAGE - 2].count) return LAST_STAGE;
+  const index = ROOM_STAGES.findIndex((stage) => count <= stage.count);
+  return index === -1 ? LAST_STAGE : index + 1;
+};
+
+/**
+ * 책을 선반들에 앞에서부터 꽂는다.
+ *
+ * 한 칸에 몰지 않고 칸마다 고르게 나눈다. 남은 칸 수로 나눈 "몫"을 넘으면 다음 칸으로 간다.
+ * - balanceByCount = true(48권 이하): 권수로 나눈다. 책이 적을 때 폭으로 나누면
+ *   두꺼운 책 한 권이 한 칸을 차지해 칸마다 권수가 들쭉날쭉해 보였다.
+ * - false: 실제 폭의 합으로 나눈다. 책이 많을 때는 칸이 꽉 차 보여야 해서다.
+ * 칸 폭이나 높이를 넘는 책은 다음 칸으로, 다 못 꽂은 책은 remainder 로 돌려준다.
+ */
+export const allocate = (
+  frames: ShelfFrame[],
+  books: ShelfBook[],
+  balanceByCount = false
+): { rows: ShelfRow[]; remainder: ShelfBook[] } => {
+  let cursor = 0;
+
+  const rows = frames.map((frame, rowIndex) => {
+    const { l, t, r, b } = frame;
+    let x = l + 1.4;
+    const slots: ShelfSlot[] = [];
+    const rowsLeft = frames.length - rowIndex;
+    const rowCap = Math.ceil((books.length - cursor) / rowsLeft);
+    const targetWidth =
+      books
+        .slice(cursor)
+        .reduce((total, book) => total + book.w * SHELF_UNIT + BOOK_GAP, 0) /
+      rowsLeft;
+
+    while (cursor < books.length) {
+      const book = books[cursor];
+      const width = book.w * SHELF_UNIT;
+      const height = book.h * SHELF_UNIT;
+      const occupied = x - l - 1.4;
+      if (x + width > r - 1.1 || height > b - t - 1) break;
+      if (
+        rowsLeft > 1 &&
+        (balanceByCount
+          ? slots.length >= rowCap
+          : slots.length > 0 && occupied + width / 2 > targetWidth)
+      ) {
+        break;
+      }
+      slots.push({ book, x, y: b - height, w: width, h: height });
+      cursor += 1;
+      x += width + BOOK_GAP;
+    }
+
+    return { ...frame, slots };
+  });
+
+  return { rows, remainder: books.slice(cursor) };
+};
+
+export type RoomPlan = {
+  stage: RoomStage;
+  /** 벽 선반 또는 양쪽 책장 칸 */
+  wall: ShelfRow[];
+  /** 창 위 3칸(11칸 단계에서만) */
+  upper: ShelfRow[];
+  /** 자리가 없어 못 꽂은 책 */
+  remainder: ShelfBook[];
+};
+
+/**
+ * 단계에 맞춰 방 전체 배치를 만든다.
+ * 창 위 3칸은 11칸 단계에서만 열고, 아래 칸에 다 못 꽂은 책이 이어서 올라간다.
+ */
+export const roomPlan = (stage: number, books: ShelfBook[]): RoomPlan => {
+  const size = ROOM_STAGES[stage - 1];
+  const shown = books.slice(0, Math.min(books.length, size.count));
+  const frames = size.ledges
+    ? WALL_LEDGES.slice(0, size.ledges)
+    : [
+        ...CABINET_SHELVES.left.slice(0, size.left ?? 0),
+        ...CABINET_SHELVES.right.slice(0, size.right ?? 0),
+      ];
+  const onWall = allocate(frames, shown, shown.length <= 48);
+  const rest = [...onWall.remainder, ...books.slice(shown.length)];
+
+  if (!size.upper) {
+    return { stage: size, wall: onWall.rows, upper: [], remainder: rest };
+  }
+  const onTop = allocate(UPPER_SHELVES, rest);
+  return {
+    stage: size,
+    wall: onWall.rows,
+    upper: onTop.rows,
+    remainder: onTop.remainder,
+  };
+};
+
+/** 양옆 확장 책장 한 쪽이 담는 권수(시안 wide-shelf.js 의 116권) */
+export const WING_CAPACITY = 116;
+
+/**
+ * 양옆 확장 책장의 칸 — 가운데 책장 칸을 offset 만큼 옮기고, 창 위 칸 하나를 이어 붙인다.
+ * 창 위 칸은 가운데 책장 폭에 맞게 눌러 그려지므로(그림을 잘라 늘림) 칸 좌표도 같은 비율로 바꾼다.
+ */
+export const wingFrames = (
+  side: Side,
+  cabinetRow: { x: number; w: number }
+): ShelfFrame[] => {
+  const crop = side === 'left' ? { x: 60, w: 138 } : { x: 334, w: 143 };
+  const fromTop = UPPER_SHELVES[side === 'left' ? 0 : 2];
+  const mapX = (value: number) =>
+    cabinetRow.x + ((value - crop.x) * cabinetRow.w) / crop.w;
+  return [
+    ...CABINET_SHELVES[side],
+    { ...fromTop, l: mapX(fromTop.l), r: mapX(fromTop.r), label: '' },
+  ];
+};
+
+/** 데모 책을 offset 부터 count 권 돌려 쓴다(시안처럼 169권을 돌려가며 채운다) */
+export const cycleBooks = (
+  books: ShelfBook[],
+  start: number,
+  count: number
+): ShelfBook[] =>
+  books.length === 0
+    ? []
+    : Array.from(
+        { length: count },
+        (_, i) => books[(start + i) % books.length]
+      );
+
+export type WidePlan = {
+  center: RoomPlan;
+  /** 양옆 확장 책장에 꽂을 책(실제 책이 먼저, 빈자리는 예시 책) */
+  wings: Record<Side, ShelfBook[]>;
+  /** 실제 책도 예시 책도 자리가 없어 못 꽂은 실제 책 권수 */
+  overflow: number;
+};
+
+/**
+ * 11칸 벽장 + 양옆 확장 배치.
+ *
+ * 실제 책은 가운데 11칸 → 왼쪽 확장 → 오른쪽 확장 순으로 이어 꽂는다.
+ * 실제 책이 모자라 빈 "추가 칸"(창 위 3칸·양옆)은 fillSamples 일 때만 예시 책으로 채운다
+ * — 예시 책은 데모일 뿐 사용자 기록이 아니다(HJ, 2026-12-07).
+ * 칸을 넘는 책(1,000권 자동 배치)은 후속 범위라 overflow 로 권수만 알린다.
+ */
+export const widePlan = (
+  books: ShelfBook[],
+  samples: ShelfBook[],
+  fillSamples: boolean
+): WidePlan => {
+  const center = roomPlan(LAST_STAGE, books);
+  const hasRealOnTop = center.upper.some((row) => row.slots.length > 0);
+  const upper =
+    hasRealOnTop || !fillSamples
+      ? center.upper
+      : allocate(UPPER_SHELVES, cycleBooks(samples, 5, 76)).rows;
+
+  const rest = center.remainder;
+  const pad = (real: ShelfBook[], start: number) =>
+    fillSamples
+      ? [
+          ...real,
+          ...cycleBooks(
+            samples,
+            start + real.length,
+            WING_CAPACITY - real.length
+          ),
+        ]
+      : real;
+  const left = rest.slice(0, WING_CAPACITY);
+  const right = rest.slice(WING_CAPACITY, WING_CAPACITY * 2);
+
+  return {
+    center: { ...center, upper, remainder: [] },
+    wings: { left: pad(left, 19), right: pad(right, 77) },
+    overflow: Math.max(0, rest.length - WING_CAPACITY * 2),
+  };
+};

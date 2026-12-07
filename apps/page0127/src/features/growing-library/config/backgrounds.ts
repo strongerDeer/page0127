@@ -1,0 +1,38 @@
+/**
+ * 창밖 계절 배경 — 장소 2곳 × 계절 4개 = 8장(public/images/library-preview/backgrounds).
+ * 창 유리 두 칸(SVG clipPath) 안에만 그린다. 방 그림 자체는 그대로라 계절이 바뀌어도 서재는 같다.
+ */
+export const BACKGROUND_PLACES = [
+  { id: 'coast', name: '해안 도시' },
+  { id: 'garden', name: '정원' },
+] as const;
+
+export const BACKGROUND_SEASONS = [
+  { id: 'spring', name: '봄' },
+  { id: 'summer', name: '여름' },
+  { id: 'autumn', name: '가을' },
+  { id: 'winter', name: '겨울' },
+] as const;
+
+export type BackgroundPlace = (typeof BACKGROUND_PLACES)[number]['id'];
+export type BackgroundSeason = (typeof BACKGROUND_SEASONS)[number]['id'];
+
+export const backgroundUrl = (
+  place: BackgroundPlace,
+  season: BackgroundSeason
+) => `/images/library-preview/backgrounds/${place}-${season}.webp`;
+
+/** 계절 재생 — 다음 계절(겨울 다음은 봄) */
+export const nextSeason = (season: BackgroundSeason): BackgroundSeason => {
+  const index = BACKGROUND_SEASONS.findIndex((item) => item.id === season);
+  return BACKGROUND_SEASONS[(index + 1) % BACKGROUND_SEASONS.length].id;
+};
+
+/** 창 유리 두 칸(장면 좌표) */
+export const WINDOW_PANES = [
+  { x: 208.7, y: 294.6, w: 54.7, h: 244.3 },
+  { x: 278.5, y: 294.6, w: 53.9, h: 244.3 },
+] as const;
+
+/** 두 칸을 덮는 배경 그림 상자 — 한 장을 두 칸에 걸쳐 보이게 한다 */
+export const WINDOW_VIEW = { x: 208.7, y: 294.6, w: 123.7, h: 244.3 } as const;

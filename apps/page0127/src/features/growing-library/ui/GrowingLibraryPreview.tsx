@@ -1,0 +1,570 @@
+'use client';
+
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import {
+  BACKGROUND_PLACES,
+  BACKGROUND_SEASONS,
+  type BackgroundPlace,
+  type BackgroundSeason,
+  backgroundUrl,
+  nextSeason,
+} from '../config/backgrounds';
+import { sceneAssets } from '../config/sceneAssets';
+import {
+  currentDeskSetup,
+  DEFAULT_PROPS,
+  DESK_SETUPS,
+  type DeskSetup,
+  isPropVisible,
+  toggleProp,
+} from '../model/props';
+import {
+  ROOM_STAGES,
+  roomPlan,
+  type ShelfBook,
+  stageForCount,
+  widePlan,
+} from '../model/shelfLayout';
+import { type DemoBookJson, toDemoShelfBook } from '../model/toShelfBook';
+import {
+  type AvatarChoice,
+  LibraryScene,
+  PANORAMA_MARGIN,
+  SCENE_WIDTH,
+} from './LibraryScene';
+
+type GrowingLibraryPreviewProps = {
+  /** 선반에 꽂을 실제 책(먼저 다 읽은 책부터). 공개 범위 규칙은 서버에서 이미 적용됐다 */
+  books: ShelfBook[];
+  /** 누구 서재인지 — "○○님의 책 12권" */
+  ownerName: string;
+  /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
+  visitorView: boolean;
+};
+
+type Source = 'mine' | 'demo';
+type View = 'room' | 'wide';
+
+const DEMO_URL = '/images/library-preview/demo-books.json';
+const SEASON_INTERVAL_MS = 2200;
+/** 확장 모드에서 시안처럼 액자는 오른쪽 벽으로, 고양이집은 왼쪽 확장 책장 앞으로 옮긴다 */
+const WIDE_PROP_POSITIONS = { print: { x: 626 }, 'cat-house': { x: -151 } };
+const VIEWPOINTS = [
+  { value: 0, label: '왼쪽 책장' },
+  { value: 0.5, label: '창가' },
+  { value: 1, label: '오른쪽 책장' },
+] as const;
+
+/**
+ * 자라는 서재 미리보기 — 장면 + 조작 패널.
+ *
+ * 상태는 전부 이 화면 안(useState)에만 둔다. 설정 저장(배경·소품을 다음 방문에도 유지)은 후속 범위라
+ * 새로고침하면 처음으로 돌아간다(HJ, 2026-12-07).
+ */
+export const GrowingLibraryPreview = ({
+  books,
+  ownerName,
+  visitorView,
+}: GrowingLibraryPreviewProps) => {
+  const [source, setSource] = useState<Source>('mine');
+  const [view, setView] = useState<View>('room');
+  const [demoBooks, setDemoBooks] = useState<ShelfBook[] | null>(null);
+  const [demoError, setDemoError] = useState(false);
+  const [demoStage, setDemoStage] = useState(1);
+  const [demoEarlyCount, setDemoEarlyCount] = useState(1);
+  const [fillSamples, setFillSamples] = useState(true);
+  const [avatar, setAvatar] = useState<AvatarChoice>('woman');
+  const [props, setProps] = useState(DEFAULT_PROPS);
+  const [place, setPlace] = useState<BackgroundPlace>('coast');
+  const [season, setSeason] = useState<BackgroundSeason>('spring');
+  const [playing, setPlaying] = useState(false);
+
+  // 데모 책(시안 169권, 책등 그림 포함 460KB)은 필요할 때 한 번만 받는다.
+  // 번들에 넣으면 실제 책만 보는 사람도 매번 받게 된다
+  useEffect(() => {
+    let cancelled = false;
+    fetch(DEMO_URL)
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json() as Promise<DemoBookJson[]>;
+      })
+      .then((json) => {
+        if (!cancelled) setDemoBooks(json.map(toDemoShelfBook));
+      })
+      .catch(() => {
+        if (!cancelled) setDemoError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // 계절 재생 — 2.2초마다 다음 계절. 화면을 떠나면 타이머도 멈춘다(cleanup)
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(
+      () => setSeason((current) => nextSeason(current)),
+      SEASON_INTERVAL_MS
+    );
+    return () => clearInterval(timer);
+  }, [playing]);
+
+  const samples = useMemo(() => demoBooks ?? [], [demoBooks]);
+  const shelfBooks = source === 'mine' ? books : samples;
+
+  const scene = useMemo(() => {
+    if (view === 'wide') {
+      // 데모로 볼 때는 시안처럼 가운데 169권 + 추가 칸 예시 책
+      const plan = widePlan(
+        shelfBooks.slice(0, source === 'demo' ? 169 : undefined),
+        samples,
+        fillSamples
+      );
+      return { plan: plan.center, wings: plan.wings, overflow: plan.overflow };
+    }
+    if (source === 'demo') {
+      const stage = ROOM_STAGES[demoStage - 1];
+      const count = stage.range ? demoEarlyCount : stage.count;
+      return {
+        plan: roomPlan(demoStage, samples.slice(0, count)),
+        wings: undefined,
+        overflow: 0,
+      };
+    }
+    const plan = roomPlan(stageForCount(books.length), books);
+    return { plan, wings: undefined, overflow: plan.remainder.length };
+  }, [
+    view,
+    source,
+    shelfBooks,
+    samples,
+    fillSamples,
+    demoStage,
+    demoEarlyCount,
+    books,
+  ]);
+
+  const realCount = books.length;
+  const placedReal = [...scene.plan.wall, ...scene.plan.upper].reduce(
+    (total, row) => total + row.slots.filter((slot) => !slot.book.demo).length,
+    0
+  );
+  const caption =
+    source === 'demo'
+      ? view === 'wide'
+        ? '데모 169권 · 창가 11칸과 양옆 확장'
+        : `데모 ${scene.plan.wall.reduce((n, row) => n + row.slots.length, 0)}권 · ${scene.plan.stage.name}`
+      : realCount === 0
+        ? `${ownerName}님은 아직 다 읽은 책이 없어요 · 첫 책이 벽 선반 1단에 꽂혀요`
+        : `${ownerName}님의 책 ${realCount}권 · ${view === 'wide' ? '창가 11칸과 양옆 확장' : scene.plan.stage.name}`;
+  const sceneLabel = `창가 서재 일러스트 — ${caption}`;
+  const deskSetup = currentDeskSetup(props);
+
+  return (
+    <div className='mx-auto grid w-full max-w-[880px] gap-4 px-4 pb-10 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:items-start'>
+      <figure className='m-0 grid justify-items-center gap-2 rounded-lg border border-line bg-card p-2'>
+        <Panorama wide={view === 'wide'} label={sceneLabel}>
+          <LibraryScene
+            plan={scene.plan}
+            wings={scene.wings}
+            avatar={avatar}
+            props={
+              view === 'wide'
+                ? { ...props, vase: false, 'cat-house': true }
+                : props
+            }
+            propPositions={view === 'wide' ? WIDE_PROP_POSITIONS : undefined}
+            background={backgroundUrl(place, season)}
+            label={sceneLabel}
+          />
+        </Panorama>
+        <figcaption
+          className='w-full max-w-[390px] text-[13px] text-text-subtle'
+          data-testid='library-caption'
+        >
+          {caption}
+          {source === 'mine' && visitorView && realCount > 0 && (
+            <span className='block'>
+              방문자 규칙으로 봤어요. 비공개 책은 북커버를 씌워 권수만 보여요.
+            </span>
+          )}
+          {source === 'mine' && scene.overflow > 0 && (
+            <span className='block'>
+              {scene.overflow}권은 아직 자리가 없어요.{' '}
+              {view === 'room' && placedReal > 0
+                ? '양옆 확장에서 더 꽂혀요. '
+                : ''}
+              1,000권 자동 배치는 다음 작업이에요.
+            </span>
+          )}
+        </figcaption>
+      </figure>
+
+      <aside
+        aria-label='서재 미리보기 설정'
+        className='grid gap-4 rounded-lg border border-line bg-card p-4 text-sm'
+      >
+        <Section title='책'>
+          <Options>
+            <Toggle
+              pressed={source === 'mine'}
+              onClick={() => setSource('mine')}
+            >
+              실제 책 {realCount}권
+            </Toggle>
+            <Toggle
+              pressed={source === 'demo'}
+              onClick={() => setSource('demo')}
+              disabled={!demoBooks}
+            >
+              데모 169권
+            </Toggle>
+          </Options>
+          {demoError && (
+            <p className='mt-2 text-text-subtle'>
+              데모 책을 불러오지 못했어요.
+            </p>
+          )}
+          {source === 'demo' && view === 'room' && (
+            <div className='mt-3 grid gap-2'>
+              <div className='grid grid-cols-2 gap-1.5'>
+                {ROOM_STAGES.map((stage, i) => (
+                  <Toggle
+                    key={stage.name}
+                    pressed={demoStage === i + 1}
+                    onClick={() => setDemoStage(i + 1)}
+                    align='left'
+                  >
+                    <strong className='block'>{stage.name}</strong>
+                    <small className='block text-text-subtle'>
+                      {stage.upper
+                        ? '창 위 3칸까지'
+                        : stage.range
+                          ? `1–${stage.count}권`
+                          : `${stage.count}권`}
+                    </small>
+                  </Toggle>
+                ))}
+              </div>
+              {ROOM_STAGES[demoStage - 1].range && (
+                <label className='grid grid-cols-[1fr_auto] gap-1'>
+                  첫 선반 책 수<output>{demoEarlyCount}권</output>
+                  <input
+                    type='range'
+                    min={1}
+                    max={ROOM_STAGES[0].count}
+                    value={demoEarlyCount}
+                    onChange={(event) =>
+                      setDemoEarlyCount(Number(event.target.value))
+                    }
+                    className='col-span-2 w-full'
+                  />
+                </label>
+              )}
+            </div>
+          )}
+        </Section>
+
+        <Section title='책장 구성'>
+          <Options>
+            <Toggle pressed={view === 'room'} onClick={() => setView('room')}>
+              {source === 'demo' ? '성장 단계' : '지금 내 서재'}
+            </Toggle>
+            <Toggle pressed={view === 'wide'} onClick={() => setView('wide')}>
+              11칸 + 양옆 확장
+            </Toggle>
+          </Options>
+          {view === 'wide' && (
+            <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
+              <input
+                type='checkbox'
+                checked={fillSamples}
+                onChange={(event) => setFillSamples(event.target.checked)}
+              />
+              빈 추가 칸에 예시 책 채우기
+            </label>
+          )}
+        </Section>
+
+        <Section title='창밖 배경'>
+          <Options>
+            {BACKGROUND_PLACES.map((item) => (
+              <Toggle
+                key={item.id}
+                pressed={place === item.id}
+                onClick={() => setPlace(item.id)}
+              >
+                {item.name}
+              </Toggle>
+            ))}
+          </Options>
+          <div className='mt-2 grid grid-cols-4 gap-1.5'>
+            {BACKGROUND_SEASONS.map((item) => (
+              <Toggle
+                key={item.id}
+                pressed={season === item.id}
+                onClick={() => {
+                  setPlaying(false);
+                  setSeason(item.id);
+                }}
+                align='left'
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- 55px 썸네일, 같은 그림을 장면이 이미 받는다 */}
+                <img
+                  src={backgroundUrl(place, item.id)}
+                  alt=''
+                  className='block h-[55px] w-full rounded-sm object-cover'
+                  style={{ objectPosition: '50% 54%' }}
+                />
+                <span className='mt-1 block text-[13px] font-semibold'>
+                  {item.name}
+                </span>
+              </Toggle>
+            ))}
+          </div>
+          <div className='mt-2'>
+            <Toggle
+              pressed={playing}
+              onClick={() => setPlaying((value) => !value)}
+            >
+              {playing ? '계절 일시정지' : '계절 재생'}
+            </Toggle>
+          </div>
+        </Section>
+
+        <Section title='아바타'>
+          <Options>
+            {(
+              [
+                ['woman', '여성'],
+                ['man', '남성'],
+                ['none', '아바타 숨기기'],
+              ] as const
+            ).map(([value, label]) => (
+              <Toggle
+                key={value}
+                pressed={avatar === value}
+                onClick={() => setAvatar(value)}
+              >
+                {label}
+              </Toggle>
+            ))}
+          </Options>
+        </Section>
+
+        <Section title='책상과 소품'>
+          <Options>
+            {(
+              [
+                ['reading', '독서 모드'],
+                ['computer', '작업 모드'],
+              ] as const
+            ).map(([value, label]) => (
+              <Toggle
+                key={value}
+                pressed={deskSetup === value}
+                onClick={() =>
+                  setProps((current) => ({
+                    ...current,
+                    ...DESK_SETUPS[value as DeskSetup],
+                  }))
+                }
+              >
+                {label}
+              </Toggle>
+            ))}
+          </Options>
+          <div className='mt-2 grid grid-cols-2 gap-x-2 sm:grid-cols-3'>
+            {sceneAssets.props.map((part) => (
+              <label
+                key={part.id}
+                className='flex items-center gap-1.5 py-1 text-[13px]'
+              >
+                <input
+                  type='checkbox'
+                  data-prop-option={part.id}
+                  checked={isPropVisible(part, props)}
+                  onChange={(event) =>
+                    setProps((current) =>
+                      toggleProp(current, part.id, event.target.checked)
+                    )
+                  }
+                />
+                {part.label}
+              </label>
+            ))}
+          </div>
+        </Section>
+      </aside>
+    </div>
+  );
+};
+
+/**
+ * 9:16 창 — 확장 모드면 장면이 창보다 넓어지고 가로로 민다.
+ *
+ * 폰: 브라우저 기본 가로 스크롤(overflow-x)을 그대로 쓴다. 손가락으로 밀면 관성까지 브라우저가 처리한다.
+ * PC: 마우스로는 가로 스크롤이 어려워 끌어서 옮기기(pointer capture)와 위치 버튼을 더했다.
+ */
+const Panorama = ({
+  wide,
+  label,
+  children,
+}: {
+  wide: boolean;
+  label: string;
+  children: ReactNode;
+}) => {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ id: number; start: number; left: number } | null>(
+    null
+  );
+  const [position, setPosition] = useState(0.5);
+  const [dragging, setDragging] = useState(false);
+  const widthRatio = wide
+    ? (SCENE_WIDTH + 2 * PANORAMA_MARGIN) / SCENE_WIDTH
+    : 1;
+
+  const goTo = useCallback((next: number, smooth = false) => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const left = next * (frame.scrollWidth - frame.clientWidth);
+    const reduce = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    frame.scrollTo({ left, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+    setPosition(next);
+  }, []);
+
+  // 확장하면 창가(가운데)부터 보여 준다
+  useEffect(() => {
+    goTo(0.5);
+  }, [wide, goTo]);
+
+  const selected = position < 0.25 ? 0 : position > 0.75 ? 1 : 0.5;
+
+  return (
+    <>
+      <div
+        ref={frameRef}
+        tabIndex={wide ? 0 : -1}
+        role='region'
+        aria-label={wide ? '가로로 이어진 서재 — 옆으로 밀어서 보세요' : label}
+        data-testid='library-frame'
+        data-expanded={wide}
+        className='aspect-[9/16] w-full max-w-[390px] overflow-x-auto overflow-y-hidden rounded-[5px] bg-[#d7e7f6] [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-scrollbar]:hidden'
+        style={{
+          overscrollBehaviorX: 'none',
+          touchAction: 'pan-x pan-y',
+          cursor: wide ? (dragging ? 'grabbing' : 'grab') : undefined,
+        }}
+        onScroll={(event) => {
+          const frame = event.currentTarget;
+          const travel = frame.scrollWidth - frame.clientWidth;
+          if (wide && travel > 0)
+            setPosition(Math.min(1, Math.max(0, frame.scrollLeft / travel)));
+        }}
+        onPointerDown={(event) => {
+          if (!wide || event.pointerType !== 'mouse' || event.button !== 0)
+            return;
+          dragRef.current = {
+            id: event.pointerId,
+            start: event.clientX,
+            left: event.currentTarget.scrollLeft,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setDragging(true);
+        }}
+        onPointerMove={(event) => {
+          const drag = dragRef.current;
+          if (drag?.id === event.pointerId) {
+            event.currentTarget.scrollLeft =
+              drag.left + drag.start - event.clientX;
+          }
+        }}
+        onLostPointerCapture={() => {
+          dragRef.current = null;
+          setDragging(false);
+        }}
+      >
+        <div
+          className='pointer-events-none h-full select-none'
+          style={{ width: `${widthRatio * 100}%` }}
+        >
+          {children}
+        </div>
+      </div>
+      {wide && (
+        <nav
+          aria-label='서재 위치'
+          className='grid w-full max-w-[390px] grid-cols-[1fr_.8fr_1fr] gap-1.5'
+        >
+          {VIEWPOINTS.map((item) => (
+            <Toggle
+              key={item.value}
+              pressed={selected === item.value}
+              onClick={() => goTo(item.value, true)}
+            >
+              {item.label}
+            </Toggle>
+          ))}
+        </nav>
+      )}
+    </>
+  );
+};
+
+const Section = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) => (
+  <section className='border-t border-line pt-3 first:border-t-0 first:pt-0'>
+    <h2 className='mb-2 text-base font-semibold text-text-strong'>{title}</h2>
+    {children}
+  </section>
+);
+
+const Options = ({ children }: { children: ReactNode }) => (
+  <div className='flex flex-wrap gap-1.5'>{children}</div>
+);
+
+const Toggle = ({
+  pressed,
+  onClick,
+  disabled,
+  align = 'center',
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  align?: 'center' | 'left';
+  children: ReactNode;
+}) => (
+  <button
+    type='button'
+    aria-pressed={pressed}
+    disabled={disabled}
+    onClick={onClick}
+    className={`min-w-0 rounded-md border px-2.5 py-2 text-[13px] transition-colors disabled:cursor-default disabled:opacity-55 ${
+      align === 'left' ? 'text-left' : 'text-center'
+    } ${
+      pressed
+        ? 'border-primary bg-primary/10 font-semibold text-text-strong'
+        : 'border-line bg-sunken text-text-body hover:border-primary/50'
+    }`}
+  >
+    {children}
+  </button>
+);
