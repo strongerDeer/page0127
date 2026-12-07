@@ -48,7 +48,7 @@ const Particle = ({
           y2={top + 9}
           stroke='#dbe8f5'
           strokeWidth={0.5}
-          opacity={0.7}
+          opacity={0.45}
           style={style}
         />
       );
@@ -59,7 +59,7 @@ const Particle = ({
           cy={top}
           r={0.8 + seeded(i, 4) * 1.1}
           fill='#fff'
-          opacity={0.9}
+          opacity={0.55 + seeded(i, 6) * 0.25}
           style={style}
         />
       );
@@ -71,6 +71,7 @@ const Particle = ({
           rx={1.4}
           ry={0.8}
           fill={seeded(i, 5) > 0.5 ? '#f7c6d3' : '#fbdbe3'}
+          opacity={0.75}
           style={style}
         />
       );
@@ -79,6 +80,7 @@ const Particle = ({
         <path
           d={`M${x} ${top} q2 -1.6 3.4 0 q-1.4 1.8 -3.4 0Z`}
           fill={['#d9813f', '#c9612f', '#e3a441'][i % 3]}
+          opacity={0.8}
           style={style}
         />
       );
@@ -98,9 +100,32 @@ export const WindowWeather = ({ season }: { season: BackgroundSeason }) => {
         [data-layer='window-weather'] * { transform-box: fill-box; transform-origin: center; }
         @media (prefers-reduced-motion: reduce) { [data-layer='window-weather'] * { animation: none !important; } }
       `}</style>
-      {Array.from({ length: COUNT[kind] }, (_, i) => (
-        <Particle key={i} kind={kind} i={i} />
-      ))}
+      {/*
+        유리 너머라 또렷하지 않게(HJ 12/8 "너무 선명해, 뿌옇게") — 멀리 것(짝수)은 더 흐리게,
+        가까운 것(홀수)은 살짝만 흐리게 해서 깊이감도 낸다.
+      */}
+      <defs>
+        <filter id='gl-weather-far' x='-200%' y='-200%' width='500%' height='500%'>
+          <feGaussianBlur stdDeviation={0.75} />
+        </filter>
+        <filter id='gl-weather-near' x='-200%' y='-200%' width='500%' height='500%'>
+          <feGaussianBlur stdDeviation={0.4} />
+        </filter>
+      </defs>
+      <g filter='url(#gl-weather-far)' opacity={0.8}>
+        {Array.from({ length: COUNT[kind] }, (_, i) => i)
+          .filter((i) => i % 2 === 0)
+          .map((i) => (
+            <Particle key={i} kind={kind} i={i} />
+          ))}
+      </g>
+      <g filter='url(#gl-weather-near)'>
+        {Array.from({ length: COUNT[kind] }, (_, i) => i)
+          .filter((i) => i % 2 === 1)
+          .map((i) => (
+            <Particle key={i} kind={kind} i={i} />
+          ))}
+      </g>
     </g>
   );
 };
