@@ -948,6 +948,127 @@ const ImacGlow = ({
   );
 };
 
+/**
+ * 사람 테두리 빛(림 라이트, HJ A안 2026-12-07).
+ * 사람은 화면 쪽을 보고 있어 우리에게는 등이 보인다 — 밤에 등이 어두운 건 자연스럽고,
+ * 대신 앞쪽 빛(아이맥 화면·책상 조명)이 머리·헤드폰·어깨 테두리를 넘어와 밝힌다(역광).
+ * 1. 아바타 실루엣(알파)에서 조금 깎아 낸(erode) 실루엣을 빼면 테두리 띠만 남는다.
+ * 2. 띠를 살짝 흐려 빛 색을 입히고 screen 합성으로 얹는다.
+ * 3. 의자까지 빛나면 어색해서 위쪽(머리~어깨)만 남기는 세로 마스크를 씌운다.
+ * 책상 조명(왼쪽)은 따뜻한 빛을 왼쪽 어깨에 넓게 살짝 더한다.
+ */
+const AvatarRim = ({
+  avatarPart,
+  screenOn,
+  lampOn,
+  glow,
+}: {
+  avatarPart: ScenePart;
+  screenOn: boolean;
+  lampOn: boolean;
+  glow: number;
+}) => {
+  const { x, y, w } = avatarPart;
+  const fadeTop = y;
+  const fadeBottom = y + 95;
+  return (
+    <g data-layer='avatar-rim' pointerEvents='none'>
+      <defs>
+        <filter id='gl-rim-edge' x='-5%' y='-5%' width='110%' height='110%'>
+          <feMorphology
+            in='SourceAlpha'
+            operator='erode'
+            radius='1.4'
+            result='inner'
+          />
+          <feComposite
+            in='SourceAlpha'
+            in2='inner'
+            operator='out'
+            result='edge'
+          />
+          <feGaussianBlur in='edge' stdDeviation='0.45' result='soft' />
+          <feFlood floodColor='#e4efff' />
+          <feComposite in2='soft' operator='in' />
+        </filter>
+        <filter id='gl-rim-fill'>
+          <feFlood floodColor='#ffcf94' />
+          <feComposite in2='SourceAlpha' operator='in' />
+        </filter>
+        <linearGradient
+          id='gl-rim-fade'
+          gradientUnits='userSpaceOnUse'
+          x1='0'
+          y1={fadeTop}
+          x2='0'
+          y2={fadeBottom}
+        >
+          <stop stopColor='#fff' />
+          <stop offset='.7' stopColor='#fff' stopOpacity={0.6} />
+          <stop offset='1' stopColor='#fff' stopOpacity={0} />
+        </linearGradient>
+        <linearGradient
+          id='gl-rim-lamp-side'
+          gradientUnits='userSpaceOnUse'
+          x1={x + w * 0.2}
+          y1='0'
+          x2={x + w * 0.55}
+          y2='0'
+        >
+          <stop stopColor='#fff' />
+          <stop offset='1' stopColor='#fff' stopOpacity={0} />
+        </linearGradient>
+        <mask
+          id='gl-rim-mask'
+          maskUnits='userSpaceOnUse'
+          x={x - 5}
+          y={fadeTop - 5}
+          width={w + 10}
+          height={fadeBottom - fadeTop + 10}
+        >
+          <rect
+            x={x - 5}
+            y={fadeTop - 5}
+            width={w + 10}
+            height={fadeBottom - fadeTop + 10}
+            fill='url(#gl-rim-fade)'
+          />
+        </mask>
+        <mask
+          id='gl-rim-lamp-mask'
+          maskUnits='userSpaceOnUse'
+          x={x - 5}
+          y={fadeTop - 5}
+          width={w + 10}
+          height={fadeBottom - fadeTop + 10}
+        >
+          <rect
+            x={x - 5}
+            y={fadeTop - 5}
+            width={w + 10}
+            height={fadeBottom - fadeTop + 10}
+            fill='url(#gl-rim-lamp-side)'
+          />
+        </mask>
+      </defs>
+      <g mask='url(#gl-rim-mask)' style={{ mixBlendMode: 'screen' }}>
+        {screenOn && (
+          <g filter='url(#gl-rim-edge)' opacity={glow}>
+            <ImagePart part={avatarPart} />
+          </g>
+        )}
+        {lampOn && (
+          <g mask='url(#gl-rim-lamp-mask)'>
+            <g filter='url(#gl-rim-fill)' opacity={0.32 * glow}>
+              <ImagePart part={avatarPart} />
+            </g>
+          </g>
+        )}
+      </g>
+    </g>
+  );
+};
+
 export const LibraryScene = ({
   plan,
   avatar,
@@ -984,6 +1105,7 @@ export const LibraryScene = ({
   const deskVisible = props.desk !== false;
   const mugPart = standing.find((part) => part.id === 'mug');
   const computerPart = standing.find((part) => part.id === 'computer');
+  const lampOn = standing.some((part) => part.id === 'desk-lamp');
   const mugVisible = !!mugPart;
   const clockOnDesk = showClock && deskVisible;
   const floorShadowParts: (ScenePart | undefined)[] = [
@@ -1131,8 +1253,16 @@ export const LibraryScene = ({
         minutes={minutes}
         viewX={viewX}
         viewW={viewW}
-        lampOn={visibleProps.some((part) => part.id === 'desk-lamp')}
+        lampOn={lampOn}
       />
+      {light.shade && avatarPart && (
+        <AvatarRim
+          avatarPart={avatarPart}
+          screenOn={!!computerPart}
+          lampOn={lampOn}
+          glow={light.lampGlow}
+        />
+      )}
       {light.shade && computerPart && (
         <ImacGlow
           computer={computerPart}
