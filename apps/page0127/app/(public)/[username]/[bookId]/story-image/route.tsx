@@ -1,6 +1,7 @@
 import { getDemoOwnerClient } from '@/shared/lib/demo/demoOwnerClient';
 import { BookStoryCard } from '@/shared/lib/og/BookStoryCard';
 import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
+import { loadAvatarSrc } from '@/shared/lib/og/loadImage';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
@@ -48,7 +49,7 @@ export const GET = async (_request: Request, { params }: Context) => {
 
   return renderOg(
     <BookStoryCard
-      photoUrl={photoUrl}
+      photoUrl={await loadAvatarSrc(photoUrl)}
       name={name}
       address={toStoryAddress(process.env.NEXT_PUBLIC_SITE_URL, username)}
       // 부제(' - ' 뒤)는 뗀다 — 페이지 제목(page.tsx generateMetadata)과 같은 규칙

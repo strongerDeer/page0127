@@ -1,4 +1,5 @@
 import { getDemoOwnerClient } from '@/shared/lib/demo/demoOwnerClient';
+import { loadAvatarSrc } from '@/shared/lib/og/loadImage';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { StoryCard } from '@/shared/lib/og/StoryCard';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
@@ -55,6 +56,8 @@ export const GET = async (_request: Request, { params }: Context) => {
   return renderOg(
     <StoryCard
       {...props}
+      // WebP·죽은 주소면 null → 이름 첫 글자(loadAvatarSrc 주석)
+      photoUrl={await loadAvatarSrc(props.photoUrl)}
       shelf={shelf}
       covers={shelf ? [] : await resolveStoryCovers(props.covers)}
     />,
