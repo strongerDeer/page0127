@@ -23,6 +23,9 @@ const seeded = (i: number, k: number) => {
   return ((h >>> 0) % 1000) / 1000;
 };
 
+const leafPath = (x: number, y: number, k: number) =>
+  `M${x} ${y} q${2 * k} ${-1.6 * k} ${3.4 * k} 0 q${-1.4 * k} ${1.8 * k} ${-3.4 * k} 0Z`;
+
 const Particle = ({
   kind,
   i,
@@ -68,8 +71,8 @@ const Particle = ({
         <ellipse
           cx={x}
           cy={top}
-          rx={1.4}
-          ry={0.8}
+          rx={1.4 * (0.7 + seeded(i, 7) * 0.6)}
+          ry={0.8 * (0.7 + seeded(i, 7) * 0.6)}
           fill={seeded(i, 5) > 0.5 ? '#f7c6d3' : '#fbdbe3'}
           opacity={0.75}
           style={style}
@@ -78,7 +81,8 @@ const Particle = ({
     case 'leaf':
       return (
         <path
-          d={`M${x} ${top} q2 -1.6 3.4 0 q-1.4 1.8 -3.4 0Z`}
+          // 낙엽 크기는 제각각(HJ 12/8) — 0.6~1.8배
+          d={leafPath(x, top, 0.6 + seeded(i, 7) * 1.2)}
           fill={['#d9813f', '#c9612f', '#e3a441'][i % 3]}
           opacity={0.8}
           style={style}
