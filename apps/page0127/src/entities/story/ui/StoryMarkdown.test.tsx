@@ -171,3 +171,37 @@ describe('StoryMarkdown 결말 접기', () => {
     expect(render('평범한 글')).not.toContain('<details');
   });
 });
+
+describe('StoryMarkdown 그림 묶음 슬라이드', () => {
+  const pair =
+    '## 읽기 노트\n![카드 1](/images/stories/a.webp#1080x1350)\n![카드 2](/images/stories/b.webp#1080x1350)\n\n뒤 문단';
+
+  it('빈 줄 없이 붙인 그림은 넘겨받은 슬라이드로, 소제목 아래 그 자리에 그린다', () => {
+    const html = render(pair, {
+      renderImageSlider: (images) => (
+        <section id='slider'>{images.map((i) => i.alt).join('|')}</section>
+      ),
+    });
+    expect(html).toContain('카드 1|카드 2');
+    expect(html.indexOf('읽기 노트')).toBeLessThan(html.indexOf('slider'));
+    expect(html.indexOf('slider')).toBeLessThan(html.indexOf('뒤 문단'));
+    // 문단을 통째로 바꿔 <p> 안에 <section> 이 들어가지 않는다
+    expect(html).not.toMatch(/<p[^>]*><div/);
+    expect(html).not.toContain('<img');
+  });
+
+  it('빈 줄로 띄운 그림은 예전처럼 한 장씩 그린다', () => {
+    const html = render(
+      '![카드 1](/images/stories/a.webp#10x10)\n\n![카드 2](/images/stories/b.webp#10x10)',
+      { renderImageSlider: () => <section id='slider' /> }
+    );
+    expect(html).not.toContain('slider');
+    expect(html.match(/<img/g)).toHaveLength(2);
+  });
+
+  it('슬라이드를 안 넘기면(미리보기) 한 장씩 그리고 슬라이드로 나온다고 알려 준다', () => {
+    const html = render(pair, { preview: true });
+    expect(html.match(/<img/g)).toHaveLength(2);
+    expect(html).toContain('슬라이드로 나와요');
+  });
+});
