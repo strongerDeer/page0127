@@ -185,6 +185,7 @@ export const GrowingLibraryPreview = ({
   // 새해 창문 글씨 — 새해 기간엔 켜진 채로 시작, 미리보기에선 언제든 켜 볼 수 있다
   const [showNewYear, setShowNewYear] = useState(initialNewYear !== null);
   const [showPhoto, setShowPhoto] = useState(true);
+  const [photoStyle, setPhotoStyle] = useState<'frame' | 'cd'>('frame');
   const [roamStep, setRoamStep] = useState(0);
   const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
   const catSpot = roamSpots[catRoam ? roamStep % roamSpots.length : 0];
@@ -472,6 +473,7 @@ export const GrowingLibraryPreview = ({
             season={shownSeason}
             newYear={shownNewYear}
             profilePhoto={showPhoto ? profilePhoto : null}
+            profilePhotoStyle={photoStyle}
             freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
@@ -785,8 +787,26 @@ export const GrowingLibraryPreview = ({
                 checked={showPhoto}
                 onChange={(event) => setShowPhoto(event.target.checked)}
               />
-              벽에 프로필 사진 액자
+              벽에 프로필 사진
             </label>
+          )}
+          {profilePhoto && showPhoto && (
+            <div className='mt-1.5 grid grid-cols-2 gap-1.5'>
+              {(
+                [
+                  ['frame', '나무 액자'],
+                  ['cd', 'CD 케이스'],
+                ] as const
+              ).map(([id, name]) => (
+                <Toggle
+                  key={id}
+                  pressed={photoStyle === id}
+                  onClick={() => setPhotoStyle(id)}
+                >
+                  {name}
+                </Toggle>
+              ))}
+            </div>
           )}
         </Section>
 

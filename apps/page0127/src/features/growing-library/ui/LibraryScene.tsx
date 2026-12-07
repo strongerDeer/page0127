@@ -130,6 +130,8 @@ export type LibrarySceneProps = {
   season?: BackgroundSeason;
   /** 프로필 사진 — 왼쪽 벽에 액자로 건다(HJ 12/8) */
   profilePhoto?: string | null;
+  /** 프로필 사진을 거는 모양 — 나무 액자 또는 CD 케이스(앨범 표지처럼) */
+  profilePhotoStyle?: 'frame' | 'cd';
   /** 새해 기간이면 맞이하는 해 — 창 유리에 흰 마커 글씨 */
   newYear?: number | null;
   /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
@@ -276,6 +278,49 @@ const WallPhoto = ({ src }: { src: string }) => {
       <rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} fill='none' stroke='#000' strokeOpacity={0.08} strokeWidth={0.5} />
       {/* 유리 반사 */}
       <path d={`M${x + frame} ${y + frame + 10} L${x + frame + 12} ${y + frame} H${x + frame + 18} L${x + frame} ${y + frame + 17} Z`} fill='#fff' opacity={0.18} />
+    </g>
+  );
+};
+
+/**
+ * CD 케이스 모양(HJ 12/8 "액자나.. cd?") — 프로필 사진이 앨범 표지가 된다.
+ * 작은 벽 선반에 세운 투명 케이스, 위로 CD 가 반쯤 빠져나와 있다(오른쪽은 책장에 가려서 위로).
+ */
+const WallCd = ({ src }: { src: string }) => {
+  const size = 40;
+  const x = 12;
+  const y = 432;
+  const shelfY = y + size;
+  const disc = { cx: x + size * 0.55, cy: y + size * 0.12, r: size * 0.44 };
+  return (
+    <g data-layer='wall-cd' pointerEvents='none'>
+      <defs>
+        <clipPath id='gl-wall-cd-clip'>
+          <rect x={x + 3.5} y={y + 0.8} width={size - 4.3} height={size - 1.6} />
+        </clipPath>
+        <radialGradient id='gl-cd-shine'>
+          <stop offset='0.2' stopColor='#e8eef5' />
+          <stop offset='0.55' stopColor='#c8d6f0' />
+          <stop offset='0.7' stopColor='#f3d9ec' />
+          <stop offset='0.85' stopColor='#d9f0e6' />
+          <stop offset='1' stopColor='#b9c4d2' />
+        </radialGradient>
+      </defs>
+      {/* 작은 벽 선반 */}
+      <rect x={x - 3} y={shelfY + 2.6} width={size + 8} height={2.4} rx={0.6} fill='#2c3e55' opacity={0.15} />
+      <rect x={x - 4} y={shelfY} width={size + 8} height={3} rx={0.6} fill='#e9dfcf' />
+      {/* 반쯤 나온 CD */}
+      <circle cx={disc.cx} cy={disc.cy} r={disc.r} fill='url(#gl-cd-shine)' stroke='#aab4c0' strokeWidth={0.4} />
+      <circle cx={disc.cx} cy={disc.cy} r={disc.r * 0.32} fill='none' stroke='#fff' strokeWidth={1.2} opacity={0.7} />
+      <circle cx={disc.cx} cy={disc.cy} r={disc.r * 0.12} fill='#f4f1ec' stroke='#aab4c0' strokeWidth={0.3} />
+      {/* 케이스: 그림자, 경첩, 표지, 투명 덮개 반사 */}
+      <rect x={x + 1.4} y={y + 1.8} width={size} height={size} fill='#2c3e55' opacity={0.18} />
+      <rect x={x} y={y} width={size} height={size} fill='#20242b' />
+      <image href={src} x={x + 3.5} y={y + 0.8} width={size - 4.3} height={size - 1.6} preserveAspectRatio='xMidYMid slice' clipPath='url(#gl-wall-cd-clip)' />
+      <rect x={x} y={y} width={3.5} height={size} fill='#3a3f48' />
+      <path d={`M${x + 1} ${y + 3} V${y + size - 3}`} stroke='#5d6470' strokeWidth={0.5} />
+      <path d={`M${x + 3.5} ${y + 12} L${x + 15} ${y + 0.8} H${x + 22} L${x + 3.5} ${y + 19} Z`} fill='#fff' opacity={0.22} />
+      <rect x={x} y={y} width={size} height={size} fill='none' stroke='#fff' strokeOpacity={0.35} strokeWidth={0.5} />
     </g>
   );
 };
@@ -1581,6 +1626,7 @@ export const LibraryScene = ({
   season,
   newYear,
   profilePhoto,
+  profilePhotoStyle = 'frame',
   freshBookIds,
   deskBooks,
   children,
@@ -1711,7 +1757,12 @@ export const LibraryScene = ({
           {newYear && <NewYearWriting year={newYear} />}
         </g>
       </g>
-      {profilePhoto && <WallPhoto src={profilePhoto} />}
+      {profilePhoto &&
+        (profilePhotoStyle === 'cd' ? (
+          <WallCd src={profilePhoto} />
+        ) : (
+          <WallPhoto src={profilePhoto} />
+        ))}
       {wings &&
         sides.map((side) => (
           <Wing key={side} side={side} books={wings[side]} tint={tint} />
