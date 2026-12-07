@@ -61,6 +61,7 @@ import {
 } from '../model/tasteProps';
 import {
   isOnShelfBy,
+  stepHold,
   stepLabel,
   TIMELAPSE_STEPS,
 } from '../model/timelapse';
@@ -268,18 +269,16 @@ export const GrowingLibraryPreview = ({
     return () => clearInterval(timer);
   }, [playing]);
 
-  // 1년 돌려보기 재생 — 0.8초마다 다음 달, 12월에서 멈춘다
+  // 1년 돌려보기 재생 — 0.8초마다 다음 달, 12월에서 멈춘다. 1월(새해 글씨)은 더 오래 머문다(stepHold)
   useEffect(() => {
-    if (!timelapsePlaying) return;
-    const timer = setInterval(() => {
-      setTimelapseStep((step) => {
-        const next = (step ?? -1) + 1;
-        if (next >= TIMELAPSE_STEPS - 1) setTimelapsePlaying(false);
-        return Math.min(next, TIMELAPSE_STEPS - 1);
-      });
-    }, 800);
-    return () => clearInterval(timer);
-  }, [timelapsePlaying]);
+    if (!timelapsePlaying || timelapseStep === null) return;
+    const timer = setTimeout(() => {
+      const next = timelapseStep + 1;
+      if (next >= TIMELAPSE_STEPS - 1) setTimelapsePlaying(false);
+      setTimelapseStep(Math.min(next, TIMELAPSE_STEPS - 1));
+    }, 800 * stepHold(timelapseStep));
+    return () => clearTimeout(timer);
+  }, [timelapsePlaying, timelapseStep]);
 
   const samples = useMemo(() => demoBooks ?? [], [demoBooks]);
   // 돌려보기 중이면 그달 말까지 다 읽은 책만 — 단계(방 크기)도 그 권수에 맞춰 자란다
@@ -416,6 +415,7 @@ export const GrowingLibraryPreview = ({
         getSvg: () => figureRef.current?.querySelector('svg'),
         steps: TIMELAPSE_STEPS,
         showStep: setTimelapseStep,
+        holdFor: stepHold,
         filename: `page0127-${card.ownerName}-${card.year}`,
       });
       setRecording('idle');

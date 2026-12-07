@@ -25,6 +25,7 @@ export const recordTimelapse = async ({
   showStep,
   width = 720,
   frameMs = 700,
+  holdFor = () => 1,
   filename,
 }: {
   getSvg: () => SVGSVGElement | null | undefined;
@@ -34,6 +35,8 @@ export const recordTimelapse = async ({
   showStep: (step: number) => void;
   width?: number;
   frameMs?: number;
+  /** 장면마다 frameMs 의 몇 배 머물지 */
+  holdFor?: (step: number) => number;
   filename: string;
 }): Promise<void> => {
   const mimeType = pickMimeType();
@@ -61,8 +64,7 @@ export const recordTimelapse = async ({
     } else {
       context.drawImage(image, 0, 0, width, height);
     }
-    // 마지막 달은 조금 더 오래 보여 준다
-    await wait(step === steps - 1 ? frameMs * 2.5 : frameMs);
+    await wait(frameMs * holdFor(step));
   }
 
   if (!recorder) return;

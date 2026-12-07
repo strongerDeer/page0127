@@ -22,3 +22,13 @@ export const isOnShelfBy = (
 
 export const stepLabel = (year: number, step: number) =>
   step === 0 ? `${year}년 1월 1일` : `${year}년 ${step}월`;
+
+/**
+ * 장면마다 머무는 배수 — 1월(새해 창문 글씨)은 3배로 길게(HJ 12/8), 마지막 달은 2.5배.
+ * 재생과 영상 저장이 같은 규칙을 쓴다.
+ */
+export const stepHold = (step: number): number => {
+  if (step === 1) return 3;
+  if (step === TIMELAPSE_STEPS - 1) return 2.5;
+  return 1;
+};
