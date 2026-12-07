@@ -87,6 +87,10 @@ export type LibrarySceneProps = {
   props: PropVisibility;
   /** 창밖 배경 그림 주소 */
   background: string;
+  /** 창밖 그림이 이미 그 시간대 그림이면 색 막을 씌우지 않는다 */
+  backgroundTimed?: boolean;
+  /** 아바타 그림을 바꿔 끼우기(재미나이 고해상도 테스트) */
+  avatarSrc?: string;
   /** 양옆 확장(가로로 밀어 보는 서재) — 각 쪽에 꽂을 책 */
   wings?: Record<Side, ShelfBook[]>;
   /** 확장 모드에서 옮겨 둔 소품 자리 */
@@ -1339,6 +1343,8 @@ export const LibraryScene = ({
   avatar,
   props,
   background,
+  backgroundTimed = false,
+  avatarSrc,
   wings,
   propPositions,
   label,
@@ -1360,7 +1366,13 @@ export const LibraryScene = ({
   const shelfRows = sides.flatMap((side) =>
     parts.cabinets[side].rows.slice(0, stage[side] ?? 0)
   );
-  const avatarPart = avatar === 'none' ? undefined : parts.avatars[avatar];
+  const avatarPart =
+    avatar === 'none'
+      ? undefined
+      : {
+          ...parts.avatars[avatar],
+          src: avatarSrc ?? parts.avatars[avatar].src,
+        };
   const visibleProps = parts.props
     .filter((part) => isPropVisible(part, props))
     .map((part) =>
@@ -1427,7 +1439,7 @@ export const LibraryScene = ({
             part={{ src: background, ...WINDOW_VIEW }}
             preserve='xMidYMid slice'
           />
-          {light.windowShade && (
+          {light.windowShade && !backgroundTimed && (
             <rect
               x={WINDOW_VIEW.x}
               y={WINDOW_VIEW.y}

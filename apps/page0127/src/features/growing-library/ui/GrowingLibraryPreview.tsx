@@ -16,6 +16,7 @@ import {
   type BackgroundSeason,
   backgroundUrl,
   nextSeason,
+  timedBackgroundUrl,
 } from '../config/backgrounds';
 import { sceneAssets } from '../config/sceneAssets';
 import { exportSceneImage } from '../lib/exportSceneImage';
@@ -126,6 +127,8 @@ export const GrowingLibraryPreview = ({
   const [demoEarlyCount, setDemoEarlyCount] = useState(1);
   const [fillSamples, setFillSamples] = useState(true);
   const [avatar, setAvatar] = useState<AvatarChoice>('woman');
+  // 재미나이로 받은 그림(창밖 시간대 4장·여성 아바타 고해상도) 비교용 스위치
+  const [geminiArt, setGeminiArt] = useState(true);
   const [themeId, setThemeId] = useState('blue');
   const [customHue, setCustomHue] = useState(ORIGINAL_HUE);
   const theme: RoomTheme =
@@ -142,6 +145,9 @@ export const GrowingLibraryPreview = ({
   const [minutes, setMinutes] = useState(initialMinutes);
   // 고양이는 시간대마다 자리와 자세가 바뀐다
   const catSpot = CAT_SPOTS[timeOfDayAt(minutes)];
+  const timedView = geminiArt
+    ? timedBackgroundUrl(place, season, timeOfDayAt(minutes))
+    : null;
   const [showClock, setShowClock] = useState(true);
 
   // 지금 시각 따라가기 — 30초마다 다시 잰다(분침이 1분 안에 따라온다)
@@ -265,7 +271,13 @@ export const GrowingLibraryPreview = ({
                   { ...shownProps, vase: false, print: false }
                 : shownProps
             }
-            background={backgroundUrl(place, season)}
+            background={timedView ?? backgroundUrl(place, season)}
+            backgroundTimed={!!timedView}
+            avatarSrc={
+              geminiArt && avatar === 'woman'
+                ? '/images/library-preview/avatar-woman-hd.webp'
+                : undefined
+            }
             label={sceneLabel}
             minutes={minutes}
             propPositions={{ cat: catPlacement(catSpot) }}
@@ -569,6 +581,15 @@ export const GrowingLibraryPreview = ({
         </Section>
 
         <Section title='아바타'>
+          <label className='mb-2 flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              data-testid='gemini-art'
+              checked={geminiArt}
+              onChange={(event) => setGeminiArt(event.target.checked)}
+            />
+            재미나이 그림 쓰기(테스트: 여성 아바타·해안 봄 창밖 시간대)
+          </label>
           <Options>
             {(
               [

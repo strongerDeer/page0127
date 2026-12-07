@@ -22,6 +22,21 @@ export const backgroundUrl = (
   season: BackgroundSeason
 ) => `/images/library-preview/backgrounds/${place}-${season}.webp`;
 
+/**
+ * 시간대별 창밖 그림(재미나이 테스트, 2026-12-07) — 같은 구도로 새벽·낮·저녁·밤 4장.
+ * 있으면 색 막(windowShade)을 씌우지 않고 이 그림을 그대로 쓴다. 지금은 해안 도시 봄만 있다.
+ */
+const TIMED_BACKGROUNDS: ReadonlySet<string> = new Set(['coast-spring']);
+
+export const timedBackgroundUrl = (
+  place: BackgroundPlace,
+  season: BackgroundSeason,
+  time: 'dawn' | 'day' | 'dusk' | 'night'
+): string | null =>
+  TIMED_BACKGROUNDS.has(`${place}-${season}`)
+    ? `/images/library-preview/backgrounds/${place}-${season}-${time}.webp`
+    : null;
+
 /** 계절 재생 — 다음 계절(겨울 다음은 봄) */
 export const nextSeason = (season: BackgroundSeason): BackgroundSeason => {
   const index = BACKGROUND_SEASONS.findIndex((item) => item.id === season);
