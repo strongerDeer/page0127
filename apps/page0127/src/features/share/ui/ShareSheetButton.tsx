@@ -16,6 +16,11 @@ import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
+import {
+  fetchShareImage,
+  takeWarmedShareImage,
+  warmShareImage,
+} from '../lib/warmShareImage';
 import { ShareButton } from './ShareButton';
 
 import type { ShareLocation } from '@/shared/lib/analytics/trackEvent';
@@ -55,6 +60,16 @@ type ShareSheetButtonProps = {
    * 받은 open 을 누를 때 부르면 같은 시트가 열린다. 주면 triggerLabel·prominent·compact 는 쓰지 않는다.
    */
   renderTrigger?: (open: () => void) => ReactNode;
+  /**
+   * 있으면 그림을 부르기 전에 여기서 버전을 받아 imagePath?v= 로 부른다 — 데이터가 바뀔 때만
+   * 주소가 바뀌어 CDN 캐시를 오래 쓴다(warmShareImage resolveShareImageUrl).
+   */
+  versionPath?: string;
+  /**
+   * true 면 화면이 한가해질 때 이미지를 미리 받아 둔다 — 시트를 열 때 기다림이 준다(warmShareImage).
+   * 서버가 한 번 더 그릴 수 있으니, 누를 가능성이 높은 곳(내 서재 주인)에만 켠다.
+   */
+  prefetchOnIdle?: boolean;
 };
 
 type LoadingMessages = {
@@ -129,6 +144,8 @@ export const ShareSheetButton = ({
   compact = false,
   description = '스토리나 게시물에 올릴 수 있는 세로 이미지예요.',
   renderTrigger,
+  versionPath,
+  prefetchOnIdle = false,
 }: ShareSheetButtonProps) => {
   const linkPath = downloadOnly ? undefined : path;
   const trackPath = path ?? imagePath;
@@ -142,6 +159,18 @@ export const ShareSheetButton = ({
     setOpen(true);
   };
 
+  // 첫 화면 그리기·데이터 받기를 방해하지 않게 브라우저가 한가할 때 시작한다
+  useEffect(() => {
+    if (!prefetchOnIdle) return;
+    const warm = () => warmShareImage({ imagePath, versionPath });
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(warm, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(warm, 1500);
+    return () => clearTimeout(timer);
+  }, [prefetchOnIdle, imagePath, versionPath]);
+
   useEffect(() => {
     if (!open) return;
 
@@ -150,10 +179,12 @@ export const ShareSheetButton = ({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 열 때마다 새로 받는다(서재가 바뀌었을 수 있다)
     setImage({ status: 'loading' });
 
-    fetch(imagePath, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(String(res.status));
-        const blob = await res.blob();
+    // 미리 받아 둔 것(또는 받는 중인 것)이 있으면 이어받는다 — 서버가 두 번 그리지 않게
+    (
+      takeWarmedShareImage(imagePath) ??
+      fetchShareImage({ imagePath, versionPath }, controller.signal)
+    )
+      .then((blob) => {
         if (controller.signal.aborted) return;
 
         objectUrl = URL.createObjectURL(blob);
@@ -170,7 +201,7 @@ export const ShareSheetButton = ({
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [open, imagePath, attempt]);
+  }, [open, imagePath, versionPath, attempt]);
 
   const downloadImage = () => {
     if (image.status !== 'ready') return;
