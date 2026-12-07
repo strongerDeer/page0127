@@ -1,6 +1,7 @@
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
+import { loadAvatarSrc } from '@/shared/lib/og/loadImage';
 import { QuoteStoryCard } from '@/shared/lib/og/QuoteStoryCard';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
@@ -61,7 +62,7 @@ export const GET = async (_request: Request, { params }: Context) => {
 
     return renderOg(
       <QuoteStoryCard
-        photoUrl={profile.photo_url}
+        photoUrl={await loadAvatarSrc(profile.photo_url)}
         name={toDisplayName(profile)}
         address={toStoryAddress(process.env.NEXT_PUBLIC_SITE_URL, username)}
         text={quote.text}

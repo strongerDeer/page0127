@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURES } from './imageSize.fixtures';
-import { loadImage } from './loadImage';
+import { loadAvatarSrc, loadImage } from './loadImage';
 
 const respond = (body: BodyInit | null, init: ResponseInit) =>
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body, init));
@@ -40,5 +40,26 @@ describe('loadImage', () => {
       headers: { 'content-type': 'image/png' },
     });
     expect(await loadImage('https://img/cover.png')).toBeNull();
+  });
+});
+
+describe('loadAvatarSrc', () => {
+  it('그릴 수 있는 사진은 data URI', async () => {
+    respond(Buffer.from(FIXTURES.PNG, 'base64'), {
+      headers: { 'content-type': 'image/png' },
+    });
+    const src = await loadAvatarSrc('https://img/avatar.png');
+    expect(src?.startsWith('data:image/png;base64,')).toBe(true);
+  });
+
+  it('주소 없음·WebP 는 null — 빈 동그라미 대신 이름 첫 글자로', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    expect(await loadAvatarSrc(null)).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    respond(Buffer.from(FIXTURES.WEBP, 'base64'), {
+      headers: { 'content-type': 'image/webp' },
+    });
+    expect(await loadAvatarSrc('https://img/avatar.webp')).toBeNull();
   });
 });

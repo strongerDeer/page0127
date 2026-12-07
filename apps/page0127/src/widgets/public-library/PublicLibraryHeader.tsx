@@ -588,6 +588,9 @@ export const PublicLibraryHeader = ({
                       location='library'
                       path={`/${username}`}
                       imagePath={`/${username}/story-image`}
+                      versionPath={`/${username}/story-image/version`}
+                      // 처음 그리기 9~10초 — 주인이 서재를 보는 동안 미리 그려 둔다
+                      prefetchOnIdle
                       fileName={`page0127-${username}.png`}
                       title={`${displayName}님의 서재`}
                       sheetTitle='서재 이미지 저장'

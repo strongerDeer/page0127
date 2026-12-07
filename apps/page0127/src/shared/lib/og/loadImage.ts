@@ -47,3 +47,19 @@ export const loadImage = async (url: string): Promise<LoadedImage | null> => {
     return null;
   }
 };
+
+/**
+ * 공유 이미지의 프로필 사진 — 미리 받아 data URI 로 준다. 못 그리면 null.
+ *
+ * 왜 주소를 <img src> 에 그대로 넘기지 않는가:
+ * satori 가 직접 받으면 WebP·죽은 주소도 에러 없이 **빈 동그라미**로 그린다.
+ * 2026-12-07 운영: 프로필 사진이 WebP 로 저장돼 서재 공유 이미지 사진 칸이 비었다
+ * (업로드는 #763 부터 JPEG 지만, 그 전에 저장된 WebP 사진이 남아 있다).
+ * null 을 주면 카드가 이름 첫 글자 동그라미로 대신한다.
+ */
+export const loadAvatarSrc = async (
+  url: string | null | undefined
+): Promise<string | null> => {
+  if (!url) return null;
+  return (await loadImage(url))?.src ?? null;
+};

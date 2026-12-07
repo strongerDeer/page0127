@@ -525,13 +525,16 @@ shareTest(
         value: async () => {},
       });
     });
-    let attempts = 0;
-    await page.route(`**/${reader.username}/story-image`, (route) => {
-      attempts += 1;
-      return attempts === 1
-        ? route.fulfill({ status: 500, body: 'test failure' })
-        : route.fulfill({ contentType: 'image/png', body: shareImagePng });
-    });
+    // 서재는 화면이 한가할 때 이미지를 미리 받고(prefetchOnIdle), ?v= 를 붙여 부른다(versionPath).
+    // 그래서 "몇 번째 요청" 대신 실패 스위치로 — 오류를 본 뒤에 켜서 다시 시도가 성공하게
+    let failing = true;
+    await page.route(
+      new RegExp(`/${reader.username}/story-image(\\?|$)`),
+      (route) =>
+        failing
+          ? route.fulfill({ status: 500, body: 'test failure' })
+          : route.fulfill({ contentType: 'image/png', body: shareImagePng })
+    );
     await page.goto(`/${reader.username}`);
     await expect(
       page.getByRole('main').getByRole('link', { name: '설정', exact: true })
@@ -541,6 +544,7 @@ shareTest(
       .click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('이미지를 만들지 못했어요.')).toBeVisible();
+    failing = false;
     await dialog.getByRole('button', { name: '다시 시도' }).click();
     await expect(
       dialog.getByRole('img', { name: '오픈점검님의 서재 미리보기' })

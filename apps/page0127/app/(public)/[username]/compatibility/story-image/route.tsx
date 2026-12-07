@@ -5,6 +5,7 @@ import {
   CompatibilityStoryCard,
 } from '@/shared/lib/og/CompatibilityStoryCard';
 import { loadCover } from '@/shared/lib/og/coverFit';
+import { loadAvatarSrc } from '@/shared/lib/og/loadImage';
 import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
@@ -144,10 +145,15 @@ export const GET = async (_request: Request, { params }: Context) => {
       reason: label(rec.reason),
     }));
 
+    // 두 사람 사진을 함께 받는다 — WebP·죽은 주소면 null(이름 첫 글자), loadAvatarSrc 주석
+    const [myPhoto, targetPhoto] = await Promise.all([
+      loadAvatarSrc(me.photo_url),
+      loadAvatarSrc(target.photo_url),
+    ]);
     return renderOg(
       <CompatibilityStoryCard
-        me={{ name: myName, photoUrl: me.photo_url }}
-        target={{ name: targetName, photoUrl: target.photo_url }}
+        me={{ name: myName, photoUrl: myPhoto }}
+        target={{ name: targetName, photoUrl: targetPhoto }}
         score={analysis.compatibility_score}
         typeName={band.name}
         tagline={band.tagline}
