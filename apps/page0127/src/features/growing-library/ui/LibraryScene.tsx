@@ -32,7 +32,12 @@ import {
 } from '../model/shelfLayout';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 import { DeskBooks } from './DeskBooks';
-import { WindowWeather, WinterLights } from './SeasonEffects';
+import {
+  SeasonProp,
+  SeasonTint,
+  WindowWeather,
+  WinterLights,
+} from './SeasonEffects';
 import { TasteProp } from './TasteProp';
 
 import type { ShareCardInfo } from '../model/shareCard';
@@ -1691,6 +1696,7 @@ export const LibraryScene = ({
           <DeskClock minutes={minutes} glow={light.lampGlow} />
         </g>
       )}
+      {season && <SeasonProp season={season} />}
       {deskBooks && (
         <DeskBooks
           reading={deskBooks.reading}
@@ -1703,6 +1709,14 @@ export const LibraryScene = ({
       <g data-layer='avatar' filter={tint}>
         {avatarPart && <ImagePart part={avatarPart} />}
       </g>
+      {season && (
+        <SeasonTint
+          season={season}
+          viewX={viewX}
+          viewW={viewW}
+          height={SCENE_HEIGHT}
+        />
+      )}
       <RoomLightLayer
         minutes={minutes}
         viewX={viewX}

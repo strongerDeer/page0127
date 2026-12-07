@@ -45,7 +45,7 @@ import {
   ROOM_THEME_PRESETS,
   type RoomTheme,
 } from '../model/roomTheme';
-import { SEASON_WEATHER } from '../model/season';
+import { SEASON_WEATHER, seasonOfMonth } from '../model/season';
 import {
   ROOM_STAGES,
   roomPlan,
@@ -179,9 +179,6 @@ export const GrowingLibraryPreview = ({
   const [roamStep, setRoamStep] = useState(0);
   const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
   const catSpot = roamSpots[catRoam ? roamStep % roamSpots.length : 0];
-  const timedView = geminiArt
-    ? timedBackgroundUrl(place, season, timeOfDayAt(minutes))
-    : null;
   const [showClock, setShowClock] = useState(true);
   const [showDeskBooks, setShowDeskBooks] = useState(true);
   // 소품 색 — 카펫·컵을 방 테마와 따로 고른다(고르지 않으면 'room' = 방 테마 따라가기)
@@ -372,6 +369,13 @@ export const GrowingLibraryPreview = ({
     ? shelfBooks.find((book) => book.id === selectedBookId)
     : undefined;
   const timelapseActive = timelapseStep !== null && source === 'mine';
+  // 돌려보기 중엔 그달의 계절 — 1월 겨울 → 봄 → 여름 → 가을 → 12월 겨울(영상에도 그대로 남는다)
+  const shownSeason = timelapseActive
+    ? seasonOfMonth(Math.max(timelapseStep, 1))
+    : season;
+  const timedView = geminiArt
+    ? timedBackgroundUrl(place, shownSeason, timeOfDayAt(minutes))
+    : null;
   const playTimelapse = () => {
     setView('room');
     setSelectedBookId(null);
@@ -429,7 +433,7 @@ export const GrowingLibraryPreview = ({
                   { ...shownProps, vase: false, print: false, 'print-olive': false }
                 : shownProps
             }
-            background={timedView ?? backgroundUrl(place, season)}
+            background={timedView ?? backgroundUrl(place, shownSeason)}
             backgroundTimed={!!timedView}
             avatarSrc={
               geminiArt && avatar === 'woman'
@@ -448,7 +452,7 @@ export const GrowingLibraryPreview = ({
             }
             tastes={tastes.map((taste) => taste.id)}
             propThemes={propThemes}
-            season={season}
+            season={shownSeason}
             freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
@@ -484,8 +488,8 @@ export const GrowingLibraryPreview = ({
             </span>
           )}
           <span className='block' data-testid='weather'>
-            창밖엔 {SEASON_WEATHER[season].label}
-            {season === 'winter' ? ', 창 위엔 겨울 전구를 달았어요' : ''}.
+            창밖엔 {SEASON_WEATHER[shownSeason].label}
+            {shownSeason === 'winter' ? ', 창 위엔 겨울 전구를 달았어요' : ''}.
           </span>
           {tastes.length > 0 && (
             <span className='block' data-testid='tastes'>

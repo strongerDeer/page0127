@@ -158,3 +158,134 @@ export const WinterLights = ({ glow }: { glow: number }) => {
     </g>
   );
 };
+
+/**
+ * 계절 소품(HJ C안, 2026-12-07) — 방 안에서도 계절이 한눈에 보이게, 왼쪽 앞 바닥에 계절마다 다른 소품을 둔다.
+ * 재미나이·GPT 그림이 오기 전까지 코드로 그린 임시 그림이다. 모두 "바닥 가운데 (cx, bottom)" 기준.
+ */
+const SEASON_PROP_SPOT = { cx: 58, bottom: 790 } as const;
+
+const SpringBranches = ({ cx, bottom }: { cx: number; bottom: number }) => (
+  <g data-season-prop='spring'>
+    <ellipse cx={cx} cy={bottom - 0.6} rx={13} ry={2.4} fill='#2c3e55' opacity={0.2} />
+    <path d={`M${cx - 8} ${bottom - 22} Q${cx - 11} ${bottom - 8} ${cx - 6} ${bottom} H${cx + 6} Q${cx + 11} ${bottom - 8} ${cx + 8} ${bottom - 22} Z`} fill='#f1ece4' stroke='#d6ccbf' strokeWidth={0.4} />
+    <path d={`M${cx - 2} ${bottom - 22} Q${cx - 14} ${bottom - 48} ${cx - 22} ${bottom - 66} M${cx} ${bottom - 22} Q${cx + 4} ${bottom - 52} ${cx + 2} ${bottom - 74} M${cx + 2} ${bottom - 22} Q${cx + 16} ${bottom - 42} ${cx + 24} ${bottom - 58}`} fill='none' stroke='#7a5b45' strokeWidth={1} />
+    {[
+      [-22, -66], [-18, -58], [-12, -48], [-8, -40], [2, -74], [3, -64], [1, -54], [4, -44], [24, -58], [19, -50], [13, -42], [-15, -62], [8, -68],
+    ].map(([dx, dy], i) => (
+      <circle key={i} cx={cx + dx} cy={bottom + dy} r={2.6 + (i % 3) * 0.5} fill={i % 2 ? '#f8c9d6' : '#fbdde5'} />
+    ))}
+  </g>
+);
+
+const SummerFan = ({ cx, bottom }: { cx: number; bottom: number }) => (
+  <g data-season-prop='summer'>
+    <ellipse cx={cx} cy={bottom - 0.6} rx={12} ry={2.2} fill='#2c3e55' opacity={0.2} />
+    <ellipse cx={cx} cy={bottom - 2} rx={10} ry={2.6} fill='#e9eef2' stroke='#c9d3db' strokeWidth={0.4} />
+    <rect x={cx - 1.1} y={bottom - 38} width={2.2} height={36} fill='#d7dee4' />
+    <circle cx={cx} cy={bottom - 50} r={15} fill='#f4f7f9' stroke='#c9d3db' strokeWidth={0.6} />
+    <circle cx={cx} cy={bottom - 50} r={13.5} fill='none' stroke='#d7dee4' strokeWidth={0.4} />
+    {[0, 120, 240].map((angle) => (
+      <ellipse key={angle} cx={cx} cy={bottom - 57} rx={3.4} ry={7} fill='#9fd0e8' opacity={0.85} transform={`rotate(${angle} ${cx} ${bottom - 50})`} />
+    ))}
+    <circle cx={cx} cy={bottom - 50} r={2.2} fill='#7fb8d6' />
+  </g>
+);
+
+const AutumnBasket = ({ cx, bottom }: { cx: number; bottom: number }) => (
+  <g data-season-prop='autumn'>
+    <ellipse cx={cx} cy={bottom - 0.6} rx={16} ry={2.6} fill='#2c3e55' opacity={0.2} />
+    {/* 담요를 걸친 바구니 */}
+    <path d={`M${cx - 14} ${bottom - 18} H${cx + 14} L${cx + 12} ${bottom} H${cx - 12} Z`} fill='#c9a36f' />
+    <path d={`M${cx - 13} ${bottom - 12} H${cx + 13} M${cx - 12.5} ${bottom - 6} H${cx + 12.5}`} stroke='#a9824f' strokeWidth={0.6} />
+    <path d={`M${cx - 15} ${bottom - 20} Q${cx - 4} ${bottom - 27} ${cx + 15} ${bottom - 20} L${cx + 13} ${bottom - 9} Q${cx + 8} ${bottom - 16} ${cx + 3} ${bottom - 15} L${cx - 15} ${bottom - 17} Z`} fill='#d9744a' />
+    <path d={`M${cx - 12} ${bottom - 21} V${bottom - 17} M${cx - 6} ${bottom - 22.5} V${bottom - 16.5} M${cx} ${bottom - 23} V${bottom - 16} M${cx + 6} ${bottom - 22.5} V${bottom - 15.5}`} stroke='#f0c9a0' strokeWidth={0.6} />
+    {/* 바닥에 떨어진 낙엽 */}
+    {[
+      [30, -2, 20, '#d9813f'], [48, 6, -30, '#c9612f'], [-26, 8, 60, '#e3a441'], [70, 18, 10, '#d9813f'], [110, 4, -50, '#e3a441'],
+    ].map(([dx, dy, r, color], i) => (
+      <path key={i} d={`M${cx + Number(dx)} ${bottom + Number(dy)} q2.6 -2 4.4 0 q-1.8 2.2 -4.4 0Z`} fill={String(color)} transform={`rotate(${r} ${cx + Number(dx) + 2} ${bottom + Number(dy)})`} />
+    ))}
+  </g>
+);
+
+const WinterTree = ({ cx, bottom }: { cx: number; bottom: number }) => (
+  <g data-season-prop='winter'>
+    <ellipse cx={cx} cy={bottom - 0.6} rx={14} ry={2.4} fill='#2c3e55' opacity={0.2} />
+    <path d={`M${cx - 7} ${bottom - 10} H${cx + 7} L${cx + 6} ${bottom} H${cx - 6} Z`} fill='#c79a63' />
+    <rect x={cx - 1.6} y={bottom - 14} width={3.2} height={5} fill='#7a5b45' />
+    {[
+      [0, 30, 13],
+      [10, 24, 11],
+      [20, 18, 8.5],
+      [29, 12, 6],
+    ].map(([lift, half, h], i) => (
+      <path key={i} d={`M${cx - half / 2 - 4} ${bottom - 13 - lift} L${cx} ${bottom - 13 - lift - h - 6} L${cx + half / 2 + 4} ${bottom - 13 - lift} Z`} fill={i % 2 ? '#4f8a5f' : '#5d9a6c'} />
+    ))}
+    <path d={`M${cx} ${bottom - 69} l1.4 2.9 3.1 .4 -2.3 2.1 .6 3.1 -2.8 -1.5 -2.8 1.5 .6 -3.1 -2.3 -2.1 3.1 -.4Z`} fill='#f6d36b' />
+    {[
+      [-10, -18, '#e2675b'], [8, -22, '#f6d36b'], [-4, -32, '#9fd6ff'], [6, -40, '#e2675b'], [-6, -48, '#f6d36b'], [2, -56, '#9fd6ff'],
+    ].map(([dx, dy, color], i) => (
+      <circle key={i} cx={cx + Number(dx)} cy={bottom + Number(dy)} r={1.5} fill={String(color)} />
+    ))}
+  </g>
+);
+
+/** 앞 바닥이라 크게 — 그림은 작은 판에 그리고 발밑 기준으로 키운다 */
+const SEASON_PROP_SCALE = 1.7;
+
+const SEASON_PROPS = {
+  spring: SpringBranches,
+  summer: SummerFan,
+  autumn: AutumnBasket,
+  winter: WinterTree,
+} as const;
+
+export const SeasonProp = ({ season }: { season: BackgroundSeason }) => {
+  const { cx, bottom } = SEASON_PROP_SPOT;
+  const Prop = SEASON_PROPS[season];
+  return (
+    <g
+      transform={`translate(${cx} ${bottom}) scale(${SEASON_PROP_SCALE}) translate(${-cx} ${-bottom})`}
+    >
+      <Prop cx={cx} bottom={bottom} />
+    </g>
+  );
+};
+
+/**
+ * 계절 빛(HJ C안) — 방 전체에 아주 옅은 계절 색을 얹는다. 시간대 빛 위에 soft-light 로 섞어
+ * 밝기는 거의 그대로 두고 색 기운만 바꾼다(봄 분홍·여름 밝음·가을 주황·겨울 푸름).
+ */
+const SEASON_TINT: Record<BackgroundSeason, { color: string; opacity: number }> = {
+  spring: { color: '#ff9fc0', opacity: 0.45 },
+  summer: { color: '#fff0a0', opacity: 0.4 },
+  autumn: { color: '#ff8a3d', opacity: 0.5 },
+  winter: { color: '#8fb4ff', opacity: 0.5 },
+};
+
+export const SeasonTint = ({
+  season,
+  viewX,
+  viewW,
+  height,
+}: {
+  season: BackgroundSeason;
+  viewX: number;
+  viewW: number;
+  height: number;
+}) => {
+  const tint = SEASON_TINT[season];
+  return (
+    <rect
+      data-layer='season-tint'
+      x={viewX}
+      y={0}
+      width={viewW}
+      height={height}
+      fill={tint.color}
+      opacity={tint.opacity}
+      style={{ mixBlendMode: 'soft-light' }}
+    />
+  );
+};
