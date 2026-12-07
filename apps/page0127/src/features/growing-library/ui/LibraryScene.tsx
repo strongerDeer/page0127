@@ -104,6 +104,18 @@ const ContactShadow = ({
 };
 
 /** 책 그림. 깨지면 대체 주소로 한 번 더, 그것도 깨지면 바탕색만 남긴다 */
+/**
+ * 그림을 칸에 꽉 채우는 방식(HJ A안, 2026-12-07).
+ * 칸 크기는 추정값(책등 폭 = 쪽수로 어림, 표지 = 140×210mm)이라 그림의 실제 비율과 다르다.
+ * 'meet'(다 보이게 줄임)로 넣으면 좌우에 바탕색 띠가 드러났다.
+ * - 책등: 'none' — 몇 픽셀 늘리는 정도라 티가 안 나고, 책등 글씨가 잘리지 않는다.
+ * - 표지: 'slice' — 비율은 지키고 칸을 덮은 뒤 넘치는 위아래(또는 좌우)만 조금 자른다. 얼굴이 늘어나 보이면 안 돼서다.
+ */
+const FIT: Record<ShelfSlot['book']['kind'], string> = {
+  spine: 'none',
+  cover: 'xMidYMid slice',
+};
+
 const BookArt = ({ slot }: { slot: ShelfSlot }) => {
   const { book } = slot;
   const [src, setSrc] = useState(book.art);
@@ -115,7 +127,7 @@ const BookArt = ({ slot }: { slot: ShelfSlot }) => {
       y={slot.y}
       width={slot.w}
       height={slot.h}
-      preserveAspectRatio='xMidYMax meet'
+      preserveAspectRatio={FIT[book.kind]}
       onError={() =>
         setSrc((current) =>
           current !== book.fallbackArt ? (book.fallbackArt ?? null) : null
