@@ -19,6 +19,12 @@ import {
 } from '../config/backgrounds';
 import { sceneAssets } from '../config/sceneAssets';
 import {
+  isUnlocked,
+  lockedProps,
+  nextMilestone,
+  unlockCount,
+} from '../model/milestones';
+import {
   currentDeskSetup,
   DEFAULT_PROPS,
   DESK_SETUPS,
@@ -104,6 +110,8 @@ export const GrowingLibraryPreview = ({
       ? { hue: customHue - ORIGINAL_HUE, saturate: 1, brightness: 1 }
       : ROOM_THEME_PRESETS.find((preset) => preset.id === themeId)!.theme;
   const [props, setProps] = useState(DEFAULT_PROPS);
+  /** 기록 따라 소품 열기 — 끄면 모든 소품을 마음대로 켜 볼 수 있다(미리보기용) */
+  const [unlockByRecord, setUnlockByRecord] = useState(true);
   const [place, setPlace] = useState<BackgroundPlace>('coast');
   const [season, setSeason] = useState<BackgroundSeason>('spring');
   const [playing, setPlaying] = useState(false);
@@ -200,6 +208,18 @@ export const GrowingLibraryPreview = ({
         : `${ownerName}님의 책 ${realCount}권 · ${view === 'wide' ? '창가 11칸과 양옆 확장' : scene.plan.stage.name}`;
   const sceneLabel = `창가 서재 일러스트 — ${caption}`;
   const deskSetup = currentDeskSetup(props);
+  const recordCount =
+    source === 'mine'
+      ? realCount
+      : scene.plan.wall.reduce((n, row) => n + row.slots.length, 0) +
+        scene.plan.upper.reduce((n, row) => n + row.slots.length, 0);
+  const shownProps = unlockByRecord
+    ? { ...props, ...lockedProps(recordCount) }
+    : props;
+  const next = nextMilestone(recordCount);
+  const nextLabel = next
+    ? sceneAssets.props.find((part) => part.id === next.id)?.label
+    : undefined;
 
   return (
     <div className='mx-auto grid w-full max-w-[880px] gap-4 px-4 pb-10 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:items-start'>
@@ -212,8 +232,8 @@ export const GrowingLibraryPreview = ({
             props={
               view === 'wide'
                 ? // 책장 밖 벽이 없어서 액자는 걸 자리가 없다
-                  { ...props, vase: false, print: false }
-                : props
+                  { ...shownProps, vase: false, print: false }
+                : shownProps
             }
             background={backgroundUrl(place, season)}
             label={sceneLabel}
@@ -227,6 +247,11 @@ export const GrowingLibraryPreview = ({
           data-testid='library-caption'
         >
           {caption}
+          {unlockByRecord && next && nextLabel && (
+            <span className='block' data-testid='next-milestone'>
+              {next.left}권 더 읽으면 {withSubject(nextLabel)} 생겨요.
+            </span>
+          )}
           {source === 'mine' && visitorView && realCount > 0 && (
             <span className='block'>
               방문자 규칙으로 봤어요. 비공개 책은 북커버를 씌워 권수만 보여요.
@@ -516,25 +541,43 @@ export const GrowingLibraryPreview = ({
               </Toggle>
             ))}
           </Options>
+          <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              checked={unlockByRecord}
+              onChange={(event) => setUnlockByRecord(event.target.checked)}
+            />
+            기록 따라 소품 열기(다 읽은 책 {recordCount}권)
+          </label>
           <div className='mt-2 grid grid-cols-2 gap-x-2 sm:grid-cols-3'>
-            {sceneAssets.props.map((part) => (
-              <label
-                key={part.id}
-                className='flex items-center gap-1.5 py-1 text-[13px]'
-              >
-                <input
-                  type='checkbox'
-                  data-prop-option={part.id}
-                  checked={isPropVisible(part, props)}
-                  onChange={(event) =>
-                    setProps((current) =>
-                      toggleProp(current, part.id, event.target.checked)
-                    )
-                  }
-                />
-                {part.label}
-              </label>
-            ))}
+            {sceneAssets.props.map((part) => {
+              const locked =
+                unlockByRecord && !isUnlocked(part.id, recordCount);
+              return (
+                <label
+                  key={part.id}
+                  className={`flex items-center gap-1.5 py-1 text-[13px] ${locked ? 'text-text-subtle' : ''}`}
+                >
+                  <input
+                    type='checkbox'
+                    data-prop-option={part.id}
+                    disabled={locked}
+                    checked={!locked && isPropVisible(part, props)}
+                    onChange={(event) =>
+                      setProps((current) =>
+                        toggleProp(current, part.id, event.target.checked)
+                      )
+                    }
+                  />
+                  {part.label}
+                  {locked && (
+                    <span className='text-[11px]'>
+                      🔒 {unlockCount(part.id)}권
+                    </span>
+                  )}
+                </label>
+              );
+            })}
           </div>
         </Section>
       </aside>
@@ -670,6 +713,13 @@ const Section = ({
 const Options = ({ children }: { children: ReactNode }) => (
   <div className='flex flex-wrap gap-1.5'>{children}</div>
 );
+
+/** 받침 따라 이/가 — "고양이가", "화분이" */
+const withSubject = (word: string) => {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  const hasFinal = code >= 0 && code <= 11171 && code % 28 !== 0;
+  return `${word}${hasFinal ? '이' : '가'}`;
+};
 
 const Toggle = ({
   pressed,

@@ -225,6 +225,126 @@ const Volumes = ({ row }: { row: ShelfRow }) => {
 };
 
 /**
+ * 빈 칸 소품(HJ, 2026-12-07) — 책이 없는 칸에 화분·고양이·항아리·액자를 하나씩 놓는다.
+ * 책이 적은 서재는 빈 칸이 대부분이라 쓸쓸해 보였다. 소품이 있으면 "덜 찬 책장"이 아니라 "꾸민 책장"이 된다.
+ * 지금은 방에 쓰는 소품 그림을 줄여 재사용한다(12일 GPT 그림이 오면 선반용 소품으로 바꾼다).
+ * 칸 순서로 소품을 정해서 새로고침해도 같은 자리에 같은 소품이 있다.
+ */
+const SHELF_DECOR = [
+  { id: 'plant', ratio: 0.86, aspect: 69 / 162, at: 0.5 },
+  { id: 'cat', ratio: 0.5, aspect: 68 / 36, at: 0.45 },
+  { id: 'vase', ratio: 0.62, aspect: 30 / 41, at: 0.38 },
+  { id: 'print', ratio: 0.9, aspect: 41 / 155, at: 0.62 },
+] as const;
+
+const ShelfDecor = ({
+  row,
+  index,
+  tint,
+}: {
+  row: ShelfFrame;
+  index: number;
+  tint?: string;
+}) => {
+  const decor = SHELF_DECOR[index % SHELF_DECOR.length];
+  const part = sceneAssets.props.find((prop) => prop.id === decor.id);
+  if (!part) return null;
+  const h = (row.b - row.t) * decor.ratio;
+  const w = h * decor.aspect;
+  const x = row.l + (row.r - row.l) * decor.at - w / 2;
+  const y = row.b - h;
+  return (
+    <g data-decor={decor.id}>
+      <ellipse
+        cx={x + w / 2}
+        cy={row.b - 0.3}
+        rx={w * 0.55}
+        ry={1.4}
+        fill='url(#gl-contact-wall)'
+      />
+      <g filter={tint}>
+        <ImagePart part={{ src: part.src, x, y, w, h }} />
+      </g>
+    </g>
+  );
+};
+
+/** 책이 한 권도 없는 칸에만 소품을 놓는다 */
+const EmptyShelfDecor = ({
+  rows,
+  tint,
+}: {
+  rows: ShelfRow[];
+  tint?: string;
+}) => (
+  <g data-layer='shelf-decor'>
+    {rows.map((row, i) =>
+      row.slots.length === 0 ? (
+        <ShelfDecor key={`${row.label}-${i}`} row={row} index={i} tint={tint} />
+      ) : null
+    )}
+  </g>
+);
+
+/**
+ * 인생책 강조(HJ, 2026-12-07) — 표지가 앞을 보는 책(5점·인생책) 위에 그림 조명을 달고 빛을 내린다.
+ * 조명 기구는 방 빛(색 막)을 함께 받고, 빛 번짐은 색 막 위에 그려 밤에 더 또렷하다.
+ */
+const coverSlots = (rows: ShelfRow[]) =>
+  rows.flatMap((row) =>
+    row.slots
+      .filter((slot) => slot.book.kind === 'cover')
+      .map((slot) => ({ row, slot }))
+  );
+
+const PictureLights = ({ rows }: { rows: ShelfRow[] }) => (
+  <g data-layer='picture-lights' pointerEvents='none'>
+    {coverSlots(rows).map(({ row, slot }) => {
+      const cx = slot.x + slot.w / 2;
+      return (
+        <g key={`${slot.book.id}-${slot.x}`}>
+          <rect x={cx - 0.5} y={row.t} width={1} height={2.2} fill='#8a6a3c' />
+          <rect
+            x={cx - slot.w * 0.32}
+            y={row.t + 2}
+            width={slot.w * 0.64}
+            height={1.5}
+            rx={0.75}
+            fill='#c9a466'
+          />
+        </g>
+      );
+    })}
+  </g>
+);
+
+const PictureLightGlow = ({
+  rows,
+  strength,
+}: {
+  rows: ShelfRow[];
+  strength: number;
+}) => (
+  <g
+    data-layer='picture-light-glow'
+    pointerEvents='none'
+    style={{ mixBlendMode: 'screen' }}
+    opacity={strength}
+  >
+    {coverSlots(rows).map(({ row, slot }) => (
+      <ellipse
+        key={`${slot.book.id}-${slot.x}`}
+        cx={slot.x + slot.w / 2}
+        cy={row.t + 3 + slot.h * 0.42}
+        rx={slot.w * 0.78}
+        ry={slot.h * 0.62}
+        fill='url(#gl-picture-light)'
+      />
+    ))}
+  </g>
+);
+
+/**
  * 책장 칸 안쪽 그늘 — 위 판 아래, 양옆 모서리, 안쪽 바닥.
  * 칸 그림이 평평한 파랑이라 책이 벽에 붙은 스티커처럼 보였다(HJ, 2026-12-07).
  * 책 위에 그려서 위 칸 판 그늘이 키 큰 책 윗부분에도 진다.
@@ -307,6 +427,18 @@ const ShadowDefs = () => {
           d={`M${x(0.06)} ${top}H${x(0.94)}L${x(0.99)} ${front}H${x(0.005)}Z`}
         />
       </clipPath>
+      <radialGradient
+        id='gl-picture-light'
+        cx='0.5'
+        cy='0.5'
+        r='0.5'
+        fx='0.5'
+        fy='0.12'
+      >
+        <stop stopColor='#ffe3b0' stopOpacity={0.6} />
+        <stop offset='.5' stopColor='#ffd59a' stopOpacity={0.25} />
+        <stop offset='1' stopColor='#ffd59a' stopOpacity={0} />
+      </radialGradient>
       {/* 책장 칸 안쪽 그늘(CompartmentShade) */}
       <linearGradient id='gl-shade-top' x1='0' y1='0' x2='0' y2='1'>
         <stop stopColor='#0f2236' stopOpacity={0.55} />
@@ -527,6 +659,7 @@ const Wing = ({
         {rows.map((row, i) => (
           <Volumes key={i} row={row} />
         ))}
+        <EmptyShelfDecor rows={rows} tint={tint} />
         {rows.map((row, i) => (
           <CompartmentShade key={i} row={row} />
         ))}
@@ -1195,6 +1328,10 @@ export const LibraryScene = ({
         ))}
       </g>
       {!stage.ledges && (
+        <EmptyShelfDecor rows={[...plan.wall, ...plan.upper]} tint={tint} />
+      )}
+      <PictureLights rows={[...plan.wall, ...plan.upper]} />
+      {!stage.ledges && (
         <g data-layer='compartment-shade'>
           {[...plan.wall, ...plan.upper].map((row) => (
             <CompartmentShade key={row.label} row={row} />
@@ -1254,6 +1391,10 @@ export const LibraryScene = ({
         viewX={viewX}
         viewW={viewW}
         lampOn={lampOn}
+      />
+      <PictureLightGlow
+        rows={[...plan.wall, ...plan.upper]}
+        strength={light.shade ? 0.45 + 0.5 * light.lampGlow : 0.3}
       />
       {light.shade && avatarPart && (
         <AvatarRim
