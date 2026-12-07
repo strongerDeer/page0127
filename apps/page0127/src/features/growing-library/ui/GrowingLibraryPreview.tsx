@@ -19,6 +19,7 @@ import {
 } from '../config/backgrounds';
 import { sceneAssets } from '../config/sceneAssets';
 import { exportSceneImage } from '../lib/exportSceneImage';
+import { CAT_SPOTS } from '../model/catSpot';
 import {
   isUnlocked,
   lockedProps,
@@ -139,6 +140,8 @@ export const GrowingLibraryPreview = ({
   const [playing, setPlaying] = useState(false);
   const [followNow, setFollowNow] = useState(true);
   const [minutes, setMinutes] = useState(initialMinutes);
+  // 고양이는 시간대마다 자리를 옮긴다(그림은 한 장, 자리·크기·방향만)
+  const catSpot = CAT_SPOTS[timeOfDayAt(minutes)];
   const [showClock, setShowClock] = useState(true);
 
   // 지금 시각 따라가기 — 30초마다 다시 잰다(분침이 1분 안에 따라온다)
@@ -238,6 +241,8 @@ export const GrowingLibraryPreview = ({
   const shownProps = unlockByRecord
     ? { ...props, ...lockedProps(recordCount) }
     : props;
+  const catPart = sceneAssets.props.find((part) => part.id === 'cat');
+  const catVisible = !!catPart && isPropVisible(catPart, shownProps);
   const next = nextMilestone(recordCount);
   const nextLabel = next
     ? sceneAssets.props.find((part) => part.id === next.id)?.label
@@ -263,6 +268,7 @@ export const GrowingLibraryPreview = ({
             background={backgroundUrl(place, season)}
             label={sceneLabel}
             minutes={minutes}
+            propPositions={{ cat: catSpot }}
             showClock={showClock}
             theme={theme}
             card={showCard && source === 'mine' ? card : undefined}
@@ -273,6 +279,11 @@ export const GrowingLibraryPreview = ({
           data-testid='library-caption'
         >
           {caption}
+          {catVisible && (
+            <span className='block' data-testid='cat-spot'>
+              고양이는 {catSpot.label}.
+            </span>
+          )}
           {unlockByRecord && next && nextLabel && (
             <span className='block' data-testid='next-milestone'>
               {next.left}권 더 읽으면 {withSubject(nextLabel)} 생겨요.

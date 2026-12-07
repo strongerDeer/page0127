@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { WINDOW_PANES, WINDOW_VIEW } from '../config/backgrounds';
 import {
+  type PropPart,
   sceneAssets,
   type ScenePart,
   type ShadowSurface,
@@ -40,6 +41,40 @@ import type { ShareCardInfo } from '../model/shareCard';
  *   방 → (확장) 양옆 책장 → 수납장 → 책장 → 책 → 벽 선반 판 → 러그 → 바닥 그림자 → 소품 → 아바타
  */
 
+/** 소품을 옮겨 놓기 — 자리(x·y), 크기 배율, 좌우 뒤집기 */
+export type PropPlacement = {
+  x?: number;
+  y?: number;
+  scale?: number;
+  flip?: boolean;
+};
+
+const placeProp = (
+  part: PropPart,
+  placement: PropPlacement | undefined
+): PropPart & { flip?: boolean } => {
+  if (!placement) return part;
+  const scale = placement.scale ?? 1;
+  return {
+    ...part,
+    x: placement.x ?? part.x,
+    y: placement.y ?? part.y,
+    w: part.w * scale,
+    h: part.h * scale,
+    flip: placement.flip,
+    shadow: part.shadow && {
+      ...part.shadow,
+      contacts: part.shadow.contacts.map(([dx, dy, rx, ry, opacity]) => [
+        (placement.flip ? -dx : dx) * scale,
+        dy * scale,
+        rx * scale,
+        ry * scale,
+        opacity,
+      ]),
+    },
+  };
+};
+
 export type AvatarChoice = 'woman' | 'man' | 'none';
 
 export type LibrarySceneProps = {
@@ -51,7 +86,7 @@ export type LibrarySceneProps = {
   /** 양옆 확장(가로로 밀어 보는 서재) — 각 쪽에 꽂을 책 */
   wings?: Record<Side, ShelfBook[]>;
   /** 확장 모드에서 옮겨 둔 소품 자리 */
-  propPositions?: Record<string, { x: number }>;
+  propPositions?: Record<string, PropPlacement>;
   label: string;
   /** 서울 기준 자정부터 몇 분 — 빛(새벽·낮·저녁·밤)과 시계 바늘이 여기서 정해진다 */
   minutes: number;
@@ -1325,7 +1360,7 @@ export const LibraryScene = ({
   const visibleProps = parts.props
     .filter((part) => isPropVisible(part, props))
     .map((part) =>
-      propPositions?.[part.id] ? { ...part, ...propPositions[part.id] } : part
+      placeProp(part, propPositions?.[part.id])
     );
   const rug = visibleProps.find((part) => part.id === 'rug');
   const standing = visibleProps.filter((part) => part !== rug);
@@ -1465,7 +1500,15 @@ export const LibraryScene = ({
               </g>
             )}
             <g filter={tint}>
-              <ImagePart part={part} />
+              <g
+                transform={
+                  part.flip
+                    ? `translate(${2 * part.x + part.w} 0) scale(-1 1)`
+                    : undefined
+                }
+              >
+                <ImagePart part={part} />
+              </g>
             </g>
           </g>
         ))}
