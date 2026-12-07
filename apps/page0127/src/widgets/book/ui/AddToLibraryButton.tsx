@@ -20,6 +20,8 @@ import {
   writePendingShelf,
 } from '@/features/shelf-preview/model/pendingShelf';
 
+import { toRecordBookPath } from '../model/recordBookPath';
+
 import type { PendingBook } from '@/features/shelf-preview/model/types';
 
 type AddToLibraryButtonProps = {
@@ -35,15 +37,6 @@ type AddToLibraryButtonProps = {
   className?: string;
 };
 
-/**
- * 읽은 책 기록 화면 주소 — 도서 추가에서 검색을 건너뛰고 이 책의 등록 폼을 바로 연다.
- *
- * title 은 상세 조회가 실패했을 때(직접 등록 책처럼 서점에 없는 책) 검색창을 채우는 데 쓴다.
- * 비로그인이면 미들웨어가 로그인으로 보내면서 이 주소를 redirect 로 남기므로,
- * 로그인 뒤 같은 등록 폼으로 돌아온다.
- */
-export const toRecordBookPath = (book: Pick<GlobalBook, 'isbn' | 'title'>) =>
-  `/books/add?${new URLSearchParams({ isbn: book.isbn, title: book.title })}`;
 
 /**
  * 비로그인 방문자의 "담기" — API를 호출하면 401로 실패한다. 맛보기 책장에 넣고 로그인으로 보낸다.

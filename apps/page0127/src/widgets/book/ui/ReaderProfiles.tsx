@@ -119,11 +119,16 @@ export const ReaderProfiles = ({
       )}
 
       {others > 0 && (
-        <p className='text-sm text-text-subtle'>
-          {othersText}
-          {/* 비로그인에게는 왜 이름이 없는지 한 줄로 알린다 */}
-          {!isLoggedIn && ' · 로그인하면 팔로우하는 리더가 보여요'}
-        </p>
+        <div className='text-sm text-text-subtle'>
+          <p>{othersText}</p>
+          {/* 왜 이름이 없는지 한 줄로 알린다. 손님·로그인 모두 비슷한 길이의 한 줄을 둔다 —
+              손님에게만 붙이면 로그인 확인 뒤 줄이 사라지며 아래 링크가 당겨진다(2026-12-07 CLS) */}
+          <p>
+            {isLoggedIn
+              ? '팔로우하는 리더는 얼굴로 보여요'
+              : '로그인하면 팔로우하는 리더가 보여요'}
+          </p>
+        </div>
       )}
 
       {/* 책에서 만난 리더 → 더 많은 리더로.
