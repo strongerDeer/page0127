@@ -254,6 +254,52 @@ export const SeasonProp = ({ season }: { season: BackgroundSeason }) => {
 };
 
 /**
+ * 겨울엔 의자 등받이에 담요(HJ, 2026-12-08) — 트리와 함께 겨울 소품 두 개.
+ * 아바타 그림의 등받이 윗살에 맞춰, 아바타 위치(x·y·w)를 기준으로 놓는다.
+ */
+export const ChairBlanket = ({ x, y, w }: { x: number; y: number; w: number }) => {
+  const rail = y + 101;
+  const l = x + w / 2 - 6;
+  const r = l + 40;
+  const outline = `M${l} ${rail + 1} Q${l + 1} ${rail - 4.5} ${l + 8} ${rail - 4.5} H${r - 8} Q${r - 1} ${rail - 4.5} ${r} ${rail + 1} C${r + 1} ${rail + 14} ${r + 2} ${rail + 26} ${r + 1} ${rail + 37} Q${r - 4} ${rail + 34} ${r - 8} ${rail + 38} Q${r - 13} ${rail + 33} ${r - 18} ${rail + 37} Q${r - 21} ${rail + 26} ${l + 9} ${rail + 18} Q${l + 2} ${rail + 13} ${l} ${rail + 1} Z`;
+  return (
+    <g data-season-prop='winter-blanket' pointerEvents='none'>
+      <defs>
+        <clipPath id='gl-blanket-clip'>
+          <path d={outline} />
+        </clipPath>
+        <linearGradient id='gl-blanket-shade' x1='0' y1='0' x2='1' y2='0'>
+          <stop offset='0' stopColor='#000' stopOpacity={0.22} />
+          <stop offset='0.35' stopColor='#000' stopOpacity={0} />
+          <stop offset='0.7' stopColor='#000' stopOpacity={0.08} />
+          <stop offset='1' stopColor='#000' stopOpacity={0.25} />
+        </linearGradient>
+      </defs>
+      <ellipse cx={(l + r) / 2 + 2} cy={rail + 39} rx={16} ry={1.6} fill='#2c3e55' opacity={0.12} />
+      <g clipPath='url(#gl-blanket-clip)'>
+        <rect x={l - 2} y={rail - 6} width={46} height={48} fill='#c9534b' />
+        {[5, 13, 21, 29, 37].map((d) => (
+          <rect key={`v${d}`} x={l + d} y={rail - 6} width={2.2} height={48} fill='#f3e6d4' opacity={0.75} />
+        ))}
+        {[3, 12, 21, 30].map((d) => (
+          <rect key={`h${d}`} x={l - 2} y={rail + d} width={46} height={1.8} fill='#f3e6d4' opacity={0.6} />
+        ))}
+        <rect x={l - 2} y={rail - 6} width={46} height={48} fill='url(#gl-blanket-shade)' />
+        {/* 등받이 윗살에 걸쳐 둥글게 접힌 자리 */}
+        <path d={`M${l} ${rail - 1} Q${(l + r) / 2} ${rail - 7} ${r} ${rail - 1}`} stroke='#fff' strokeWidth={1.6} fill='none' opacity={0.28} />
+        <path d={`M${l} ${rail + 4} Q${(l + r) / 2} ${rail + 7} ${r} ${rail + 4}`} stroke='#5e211e' strokeWidth={2} fill='none' opacity={0.28} />
+        {/* 늘어진 주름 */}
+        <path d={`M${l + 16} ${rail + 8} Q${l + 18} ${rail + 20} ${l + 22} ${rail + 34} M${l + 28} ${rail + 7} Q${l + 30} ${rail + 22} ${l + 31} ${rail + 36}`} stroke='#5e211e' strokeWidth={1.3} fill='none' opacity={0.22} />
+      </g>
+      {/* 술 장식 */}
+      {[r - 17, r - 12, r - 7, r - 2].map((tx, i) => (
+        <path key={i} d={`M${tx} ${rail + 36.5 - (i % 2) * 2} v3`} stroke='#f3e6d4' strokeWidth={0.8} strokeLinecap='round' />
+      ))}
+    </g>
+  );
+};
+
+/**
  * 계절 빛(HJ C안) — 방 전체에 아주 옅은 계절 색을 얹는다. 시간대 빛 위에 soft-light 로 섞어
  * 밝기는 거의 그대로 두고 색 기운만 바꾼다(봄 분홍·여름 밝음·가을 주황·겨울 푸름).
  */

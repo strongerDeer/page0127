@@ -33,6 +33,7 @@ import {
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 import { DeskBooks } from './DeskBooks';
 import {
+  ChairBlanket,
   SeasonProp,
   SeasonTint,
   WindowWeather,
@@ -1709,6 +1710,7 @@ export const LibraryScene = ({
       <g data-layer='avatar' filter={tint}>
         {avatarPart && <ImagePart part={avatarPart} />}
       </g>
+      {season === 'winter' && avatarPart && <ChairBlanket {...avatarPart} />}
       {season && (
         <SeasonTint
           season={season}
