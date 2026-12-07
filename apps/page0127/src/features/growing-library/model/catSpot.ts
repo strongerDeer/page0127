@@ -89,3 +89,43 @@ export const catPlacement = (spot: CatSpot) => {
     flip: spot.flip,
   };
 };
+
+/**
+ * 고양이 산책(HJ, 2026-12-07 "고양이도 다양하게 움직이고") — 한 시간대 안에서도 몇십 초마다 자리를 옮긴다.
+ * 첫 자리는 그 시간대 대표 자리(CAT_SPOTS), 나머지는 그 시간에 어울리는 곳.
+ * 걷는 그림이 아직 없어서 옮길 때는 서서히 나타난다(걷기 그림 4장이 오면 걸어가게 바꾼다).
+ */
+const spot = (
+  pose: CatPose,
+  cx: number,
+  bottom: number,
+  depth: number,
+  flip: boolean,
+  label: string
+): CatSpot => ({ pose, cx, bottom, depth, flip, label });
+
+export const CAT_ROAMS: Record<TimeOfDay, CatSpot[]> = {
+  dawn: [
+    CAT_SPOTS.dawn,
+    spot('sit', 300, 712, 0.9, true, '창가 아래 앉아 밖을 봐요'),
+    spot('groom', 200, 760, 1.05, false, '러그 위에서 세수해요'),
+  ],
+  day: [
+    CAT_SPOTS.day,
+    spot('stretch', 300, 800, 1.15, false, '햇볕 속에서 기지개를 켜요'),
+    spot('sit', 445, 716, 0.95, true, '화분 옆에 앉아 있어요'),
+  ],
+  dusk: [
+    CAT_SPOTS.dusk,
+    spot('sit', 118, 722, 0.88, false, '고양이집 옆에 앉아 있어요'),
+    spot('sleep', 330, 790, 1.1, true, '노을빛 바닥에서 졸아요'),
+  ],
+  night: [
+    CAT_SPOTS.night,
+    spot('sleep', 128, 722, 0.82, false, '고양이집 앞에서 자요'),
+    spot('groom', 250, 770, 1.05, false, '러그 위에서 그루밍해요'),
+  ],
+};
+
+/** 몇 초마다 자리를 옮기나 */
+export const CAT_ROAM_SECONDS = 20;

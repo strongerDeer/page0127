@@ -21,7 +21,11 @@ import {
 import { sceneAssets } from '../config/sceneAssets';
 import { exportSceneImage } from '../lib/exportSceneImage';
 import { recordTimelapse } from '../lib/recordTimelapse';
-import { CAT_SPOTS, catPlacement } from '../model/catSpot';
+import {
+  CAT_ROAM_SECONDS,
+  CAT_ROAMS,
+  catPlacement,
+} from '../model/catSpot';
 import {
   isUnlocked,
   lockedProps,
@@ -41,6 +45,7 @@ import {
   ROOM_THEME_PRESETS,
   type RoomTheme,
 } from '../model/roomTheme';
+import { SEASON_WEATHER } from '../model/season';
 import {
   ROOM_STAGES,
   roomPlan,
@@ -93,6 +98,8 @@ type GrowingLibraryPreviewProps = {
    * 브라우저에서 new Date() 로 시작하면 서버와 몇 초~몇 분 어긋나 hydration 경고가 난다.
    */
   initialMinutes: number;
+  /** 서버가 정한 지금 계절(서울 날짜) — 첫 화면부터 지금 계절로 */
+  initialSeason: BackgroundSeason;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
   visitorView: boolean;
   /** 공유 카드 글자(이름·올해 권수·올해의 책) — 서버가 실제 책으로 계산한다 */
@@ -123,6 +130,7 @@ export const GrowingLibraryPreview = ({
   ownerName,
   visitorView,
   initialMinutes,
+  initialSeason,
   card,
   deskBooks,
 }: GrowingLibraryPreviewProps) => {
@@ -162,12 +170,15 @@ export const GrowingLibraryPreview = ({
   /** 기록 따라 소품 열기 — 끄면 모든 소품을 마음대로 켜 볼 수 있다(미리보기용) */
   const [unlockByRecord, setUnlockByRecord] = useState(true);
   const [place, setPlace] = useState<BackgroundPlace>('coast');
-  const [season, setSeason] = useState<BackgroundSeason>('spring');
+  const [season, setSeason] = useState<BackgroundSeason>(initialSeason);
   const [playing, setPlaying] = useState(false);
   const [followNow, setFollowNow] = useState(true);
   const [minutes, setMinutes] = useState(initialMinutes);
-  // 고양이는 시간대마다 자리와 자세가 바뀐다
-  const catSpot = CAT_SPOTS[timeOfDayAt(minutes)];
+  // 고양이는 시간대마다 자리와 자세가 바뀌고, 그 안에서도 몇십 초마다 산책한다
+  const [catRoam, setCatRoam] = useState(true);
+  const [roamStep, setRoamStep] = useState(0);
+  const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
+  const catSpot = roamSpots[catRoam ? roamStep % roamSpots.length : 0];
   const timedView = geminiArt
     ? timedBackgroundUrl(place, season, timeOfDayAt(minutes))
     : null;
@@ -192,6 +203,15 @@ export const GrowingLibraryPreview = ({
     const timer = setInterval(tick, 30_000);
     return () => clearInterval(timer);
   }, [followNow]);
+
+  useEffect(() => {
+    if (!catRoam) return;
+    const timer = setInterval(
+      () => setRoamStep((step) => step + 1),
+      CAT_ROAM_SECONDS * 1000
+    );
+    return () => clearInterval(timer);
+  }, [catRoam]);
 
   // 데모 책(시안 169권, 책등 그림 포함 460KB)은 필요할 때 한 번만 받는다.
   // 번들에 넣으면 실제 책만 보는 사람도 매번 받게 된다
@@ -248,6 +268,26 @@ export const GrowingLibraryPreview = ({
     [books, timelapseStep, card.year]
   );
   const shelfBooks = source === 'mine' ? timelapseBooks : samples;
+  // 지난달까지 꽂혀 있던 책 — 이번 달에 새로 꽂힌 책(내려오는 움직임)과 책장이 는 순간을 찾는다
+  const previousBooks = useMemo(
+    () =>
+      timelapseStep === null || timelapseStep === 0
+        ? null
+        : books.filter((book) =>
+            isOnShelfBy(book.completedOn, card.year, timelapseStep - 1)
+          ),
+    [books, timelapseStep, card.year]
+  );
+  const freshBookIds = useMemo(() => {
+    if (!previousBooks) return undefined;
+    const before = new Set(previousBooks.map((book) => book.id));
+    return new Set(
+      timelapseBooks.filter((book) => !before.has(book.id)).map((b) => b.id)
+    );
+  }, [previousBooks, timelapseBooks]);
+  const stageGrew =
+    !!previousBooks &&
+    stageForBooks(previousBooks) !== stageForBooks(timelapseBooks);
 
   const scene = useMemo(() => {
     if (view === 'wide') {
@@ -388,6 +428,8 @@ export const GrowingLibraryPreview = ({
                 : undefined
             }
             tastes={tastes.map((taste) => taste.id)}
+            season={season}
+            freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
                 ? deskBooks
@@ -400,6 +442,13 @@ export const GrowingLibraryPreview = ({
               <TimelapseBadge
                 label={stepLabel(card.year, timelapseStep)}
                 count={shelfBooks.length}
+                note={
+                  stageGrew
+                    ? '책장이 늘었어요!'
+                    : freshBookIds?.size
+                      ? `이번 달 +${freshBookIds.size}권`
+                      : undefined
+                }
               />
             )}
           </LibraryScene>
@@ -414,6 +463,10 @@ export const GrowingLibraryPreview = ({
               고양이는 {catSpot.label}.
             </span>
           )}
+          <span className='block' data-testid='weather'>
+            창밖엔 {SEASON_WEATHER[season].label}
+            {season === 'winter' ? ', 창 위엔 겨울 전구를 달았어요' : ''}.
+          </span>
           {tastes.length > 0 && (
             <span className='block' data-testid='tastes'>
               취향 소품:{' '}
@@ -665,6 +718,14 @@ export const GrowingLibraryPreview = ({
               onChange={(event) => setShowClock(event.target.checked)}
             />
             탁상 시계
+          </label>
+          <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              checked={catRoam}
+              onChange={(event) => setCatRoam(event.target.checked)}
+            />
+            고양이 산책({CAT_ROAM_SECONDS}초마다 자리 옮기기)
           </label>
         </Section>
 

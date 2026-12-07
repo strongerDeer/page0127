@@ -2,7 +2,11 @@
 
 import { useState } from 'react';
 
-import { WINDOW_PANES, WINDOW_VIEW } from '../config/backgrounds';
+import {
+  type BackgroundSeason,
+  WINDOW_PANES,
+  WINDOW_VIEW,
+} from '../config/backgrounds';
 import {
   type PropPart,
   sceneAssets,
@@ -28,6 +32,7 @@ import {
 } from '../model/shelfLayout';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 import { DeskBooks } from './DeskBooks';
+import { WindowWeather, WinterLights } from './SeasonEffects';
 import { TasteProp } from './TasteProp';
 
 import type { ShareCardInfo } from '../model/shareCard';
@@ -109,6 +114,10 @@ export type LibrarySceneProps = {
   tastes?: TasteId[];
   /** 소품 위·아바타 아래에 더 그릴 것(책상 위 책 더미, 방명록 쪽지, 돌려보기 달 표시) */
   children?: React.ReactNode;
+  /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
+  season?: BackgroundSeason;
+  /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
+  freshBookIds?: ReadonlySet<string>;
   /** 책상 위(읽는 중)·옆 바닥(읽고 싶어요) 책 더미 */
   deskBooks?: { reading: ShelfBook[]; wanted: ShelfBook[] };
   /** 책장의 책을 눌렀을 때 — 책 id */
@@ -211,8 +220,9 @@ const BookArt = ({ slot }: { slot: ShelfSlot }) => {
   );
 };
 
-const Volume = ({ slot }: { slot: ShelfSlot }) => (
+const Volume = ({ slot, fresh }: { slot: ShelfSlot; fresh?: boolean }) => (
   <g
+    className={fresh ? 'gl-book-fresh' : undefined}
     data-book={slot.book.demo ? 'demo' : 'real'}
     data-book-id={slot.book.detail ? slot.book.id : undefined}
     style={
@@ -257,7 +267,13 @@ const Volume = ({ slot }: { slot: ShelfSlot }) => (
   </g>
 );
 
-const Volumes = ({ row }: { row: ShelfRow }) => {
+const Volumes = ({
+  row,
+  freshBookIds,
+}: {
+  row: ShelfRow;
+  freshBookIds?: ReadonlySet<string>;
+}) => {
   if (!row.slots.length) return null;
   return (
     <g data-shelf={row.label}>
@@ -271,7 +287,11 @@ const Volumes = ({ row }: { row: ShelfRow }) => {
         opacity={0.2}
       />
       {row.slots.map((slot, i) => (
-        <Volume key={`${slot.book.id}-${i}`} slot={slot} />
+        <Volume
+          key={`${slot.book.id}-${i}`}
+          slot={slot}
+          fresh={freshBookIds?.has(slot.book.id)}
+        />
       ))}
       {/* 책 밑동 그늘 — 선반 바닥에 닿는 곳이 가장 어둡다 */}
       <rect
@@ -1427,6 +1447,8 @@ export const LibraryScene = ({
   theme = ORIGINAL_THEME,
   card,
   tastes = [],
+  season,
+  freshBookIds,
   deskBooks,
   children,
   onBookClick,
@@ -1546,6 +1568,7 @@ export const LibraryScene = ({
               style={{ mixBlendMode: 'multiply' }}
             />
           )}
+          {season && <WindowWeather season={season} />}
         </g>
       </g>
       {wings &&
@@ -1564,8 +1587,16 @@ export const LibraryScene = ({
         {stage.upper && <ImagePart part={parts.upper} />}
       </g>
       <g data-layer='wall-books'>
+        {/* 새로 꽂힌 책은 위에서 내려와 꽂힌다(1년 돌려보기). 움직임 줄이기 설정이면 그냥 나타난다 */}
+        <style>{`
+          @keyframes gl-book-in { 0% { transform: translateY(-34px); opacity: 0 } 60% { opacity: 1 } 85% { transform: translateY(1.5px) } 100% { transform: translateY(0) } }
+          .gl-book-fresh { animation: gl-book-in 0.7s ease-out both; }
+          @keyframes gl-cat-in { from { opacity: 0 } to { opacity: 1 } }
+          [data-prop='cat'] { animation: gl-cat-in 0.9s ease-out both; }
+          @media (prefers-reduced-motion: reduce) { .gl-book-fresh, [data-prop='cat'] { animation: none; } }
+        `}</style>
         {[...plan.wall, ...plan.upper].map((row) => (
-          <Volumes key={row.label} row={row} />
+          <Volumes key={row.label} row={row} freshBookIds={freshBookIds} />
         ))}
       </g>
       {!stage.ledges && (
@@ -1604,7 +1635,11 @@ export const LibraryScene = ({
       </g>
       <g data-layer='props'>
         {standing.map((part) => (
-          <g key={part.id} data-prop={part.id}>
+          // 고양이는 자리를 옮기면 새로 그려(key 가 바뀜) 서서히 나타난다
+          <g
+            key={part.id === 'cat' ? `cat-${part.src}-${part.x}` : part.id}
+            data-prop={part.id}
+          >
             {/* 시계는 컵 바로 뒤 — 컵보다 먼저 그려야 컵이 시계 오른쪽 끝을 가린다 */}
             {part.id === 'mug' && clockOnDesk && (
               <DeskClock minutes={minutes} glow={light.lampGlow} />
@@ -1653,6 +1688,9 @@ export const LibraryScene = ({
         viewW={viewW}
         lampOn={lampOn}
       />
+      {season === 'winter' && (
+        <WinterLights glow={light.shade ? 0.5 + 0.5 * light.lampGlow : 0} />
+      )}
       <PictureLightGlow
         rows={[...plan.wall, ...plan.upper]}
         strength={light.shade ? 0.45 + 0.5 * light.lampGlow : 0.3}

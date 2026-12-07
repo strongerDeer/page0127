@@ -66,15 +66,18 @@ export const GuestNotes = ({ notes }: { notes: GuestNote[] }) => (
 export const TimelapseBadge = ({
   label,
   count,
+  note,
 }: {
   label: string;
   count: number;
+  /** "이번 달 +3권", "책장이 늘었어요!" */
+  note?: string;
 }) => (
   <g data-layer='timelapse-badge'>
     <rect
-      x={170}
+      x={150}
       y={34}
-      width={200}
+      width={240}
       height={46}
       rx={23}
       fill='#fffdf8'
@@ -91,7 +94,7 @@ export const TimelapseBadge = ({
       {label}
     </text>
     <text x={270} y={73} textAnchor='middle' fontSize={11} fill='#5c6a80'>
-      {`다 읽은 책 ${count}권`}
+      {`다 읽은 책 ${count}권${note ? ` · ${note}` : ''}`}
     </text>
   </g>
 );
