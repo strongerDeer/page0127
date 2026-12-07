@@ -105,7 +105,9 @@ const formatToday = (date: Date) =>
  *
  * 언제 보이나: 비로그인 + 서버가 "공개 한 줄평 0개"라고 넘긴 책(show).
  * 로그인 여부는 브라우저에서 판단한다 — 페이지가 ISR(CDN 캐시)이라 서버에서 쿠키를 읽지 않는다.
- * 확인 중(undefined)엔 그리지 않는다: 로그인 사용자에게 카드가 번쩍 보였다 사라지면 안 된다.
+ * 확인 중(undefined)에도 그린다(2026-12-07 CLS) — 예전엔 손님으로 확인된 뒤에 끼워 넣어 책 소개가
+ * 480px 밀렸다. 로그인 쿠키가 있으면 data-guest-only 라 첫 페인트부터 CSS 로 숨겨져(hasAuthCookie.ts
+ * AUTH_HINT_SCRIPT) 로그인 사용자에게도 번쩍이거나 당겨지지 않는다.
  *
  * 버튼 두 개 (HJ B안 2026-12-04) — 견본은 별점·완독일인데 버튼이 '읽고 싶어요' 담기 하나라 어긋났다.
  * - 읽은 책이에요 → 기록 폼(/books/add). 로그인이 필요하면 미들웨어가 로그인 뒤 같은 폼으로 돌려보낸다
@@ -123,7 +125,7 @@ export const BookInfoRecordPreview = ({
   // 렌더 중 new Date() 를 부르지 않는다 — 처음 그릴 때 한 번만
   const [today] = useState(() => formatToday(new Date()));
 
-  if (!show || currentUser !== null) return null;
+  if (!show || currentUser) return null;
 
   const thisSpine = (
     <li key='this-book' className='h-full shrink-0'>
@@ -133,6 +135,7 @@ export const BookInfoRecordPreview = ({
 
   return (
     <section
+      data-guest-only
       aria-labelledby='record-preview-heading'
       className='rounded-2xl border border-line bg-sunken p-4 sm:p-5'
     >

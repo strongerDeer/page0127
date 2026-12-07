@@ -6,6 +6,7 @@ import { GoogleAnalytics } from '@/shared/lib/analytics/GoogleAnalytics';
 import { MicrosoftClarity } from '@/shared/lib/analytics/MicrosoftClarity';
 import { NaverAnalytics } from '@/shared/lib/analytics/NaverAnalytics';
 import { PushOpenTracker } from '@/shared/lib/analytics/PushOpenTracker';
+import { AUTH_HINT_SCRIPT } from '@/shared/lib/auth/hasAuthCookie';
 import { ServiceWorkerRegistrar } from '@/shared/lib/pwa/ServiceWorkerRegistrar';
 import { WebVitalsReporter } from '@/shared/lib/rum/WebVitalsReporter';
 import { QueryProvider } from '@/shared/providers/QueryProvider';
@@ -154,8 +155,12 @@ const RootLayout = ({
   children: React.ReactNode;
 }>) => {
   return (
-    <html lang='ko-KR'>
+    // suppressHydrationWarning: 아래 AUTH_HINT_SCRIPT 가 하이드레이션 전에 data-auth 를 붙인다(다크 모드 표시와 같은 방식)
+    <html lang='ko-KR' suppressHydrationWarning>
       <head>
+        {/* 첫 페인트 전에 로그인 쿠키 유무만 보고 <html data-auth> 표시 — 손님 전용 블록이
+            그린 뒤에 생기거나 접히며 화면을 밀지 않게(2026-12-07 책 정보 CLS). hasAuthCookie.ts 참고 */}
+        <script dangerouslySetInnerHTML={{ __html: AUTH_HINT_SCRIPT }} />
         {/* 폰트 CDN — 미리 연결해 두어야 첫 글자가 늦게 뜨지 않는다 */}
         <link
           rel='preconnect'
