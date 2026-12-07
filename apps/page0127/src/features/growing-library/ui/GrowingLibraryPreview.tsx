@@ -42,7 +42,6 @@ import {
 import { type DemoBookJson, toDemoShelfBook } from '../model/toShelfBook';
 import {
   type AvatarChoice,
-  CLOCK,
   LibraryScene,
   PANORAMA_MARGIN,
   SCENE_WIDTH,
@@ -211,9 +210,6 @@ export const GrowingLibraryPreview = ({
             label={sceneLabel}
             minutes={minutes}
             showClock={showClock}
-            clockX={
-              view === 'wide' ? WIDE_PROP_POSITIONS.print.x + 20 : CLOCK.cx
-            }
           />
         </Panorama>
         <figcaption
@@ -427,7 +423,7 @@ export const GrowingLibraryPreview = ({
               checked={showClock}
               onChange={(event) => setShowClock(event.target.checked)}
             />
-            벽시계
+            탁상 시계
           </label>
         </Section>
 

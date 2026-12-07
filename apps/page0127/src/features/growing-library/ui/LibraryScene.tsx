@@ -18,7 +18,7 @@ import {
   type Side,
   wingFrames,
 } from '../model/shelfLayout';
-import { clockHands, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
+import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 
 /**
  * 자라는 서재 한 장면(SVG).
@@ -46,10 +46,8 @@ export type LibrarySceneProps = {
   label: string;
   /** 서울 기준 자정부터 몇 분 — 빛(새벽·낮·저녁·밤)과 시계 바늘이 여기서 정해진다 */
   minutes: number;
-  /** 벽시계를 걸지 */
+  /** 책상 위 탁상 디지털 시계를 놓을지(책상을 끄면 같이 사라진다) */
   showClock: boolean;
-  /** 확장 모드에서 시계를 옮길 자리(액자와 같이 오른쪽 벽으로) */
-  clockX?: number;
 };
 
 /** 확장 모드에서 장면 양옆으로 늘리는 폭(장면 좌표) */
@@ -336,59 +334,98 @@ const SideWalls = () => {
   );
 };
 
-/** 오른쪽 옆벽 액자 위 — 옆벽이라 가로로 살짝 눌러(원근) 그린다 */
-export const CLOCK = { cx: 509, cy: 300, r: 17 } as const;
+/**
+ * 탁상 디지털 시계 자리 — 책상 오른쪽, 컵 왼쪽(장면 좌표).
+ * 처음엔 옆벽에 둥근 벽시계를 걸었는데, 옆벽은 비스듬해서 정면 시계를 눌러 그린 게 어색했다(HJ, 2026-12-07).
+ * 책상 위는 정면이라 원근을 흉내 낼 필요가 없다.
+ */
+export const DESK_CLOCK = { x: 319.5, y: 593.6, w: 22.5, h: 12 } as const;
+
+/** 시계 숫자 — 밤에는 색 막 위에 한 번 더 그려 LED 처럼 빛나 보이게 한다 */
+const ClockDigits = ({
+  minutes,
+  testId,
+}: {
+  minutes: number;
+  testId?: string;
+}) => {
+  const { x, y, w, h } = DESK_CLOCK;
+  return (
+    <text
+      data-testid={testId}
+      x={x + w / 2}
+      y={y + h / 2 + 0.2}
+      textAnchor='middle'
+      dominantBaseline='middle'
+      fontFamily='ui-monospace, SFMono-Regular, Menlo, monospace'
+      fontSize={5.6}
+      fontWeight={600}
+      letterSpacing={0.15}
+      fill='#ffb46b'
+    >
+      {formatClock(minutes)}
+    </text>
+  );
+};
 
 /**
- * 벽시계 — 시계판과 바늘을 코드로 그린다.
- * 그림 파일(시계판)이 오면 원판 부분만 <image> 로 바꾸고 바늘은 그대로 둔다.
- * 바늘을 그림에 넣지 않는 이유: 시각마다 그림이 필요해지기 때문이다. 회전(rotate)이면 한 장으로 끝난다.
+ * 탁상 디지털 시계 — 몸통·화면·숫자를 코드로 그린다(그림 파일 없음).
+ * 숫자는 SVG <text> 라 시각이 바뀌면 글자만 바뀐다. 밤에는 화면 빛이 조금 번진다.
  */
-const WallClock = ({ minutes, cx }: { minutes: number; cx: number }) => {
-  const { cy, r } = CLOCK;
-  const { hour, minute } = clockHands(minutes);
+const DeskClock = ({ minutes, glow }: { minutes: number; glow: number }) => {
+  const { x, y, w, h } = DESK_CLOCK;
   return (
-    <g data-prop='clock' transform={`translate(${cx} ${cy}) scale(0.84 1)`}>
-      <ellipse
-        cx={1.5}
-        cy={r + 2.2}
-        rx={r * 0.9}
-        ry={2.6}
-        fill='url(#gl-contact-wall)'
-        opacity={0.5}
-      />
-      <circle r={r} fill='#f7efe1' stroke='#b89a74' strokeWidth={2.4} />
-      <circle r={r - 2.4} fill='none' stroke='#e7d8c0' strokeWidth={0.6} />
-      {Array.from({ length: 12 }, (_, i) => (
-        <line
-          key={i}
-          y1={-(r - 3.6)}
-          y2={-(r - (i % 3 === 0 ? 6.4 : 5))}
-          stroke='#53647e'
-          strokeWidth={i % 3 === 0 ? 1.1 : 0.6}
-          strokeLinecap='round'
-          transform={`rotate(${i * 30})`}
+    <g data-prop='clock'>
+      <g clipPath='url(#gl-desk-surface)'>
+        <ellipse
+          cx={x + w / 2}
+          cy={y + h + 0.6}
+          rx={w * 0.62}
+          ry={1.8}
+          fill='url(#gl-contact-desk)'
+          opacity={0.7}
         />
-      ))}
-      <line
-        data-hand='hour'
-        y1={1.6}
-        y2={-r * 0.48}
-        stroke='#2f3f58'
-        strokeWidth={1.7}
-        strokeLinecap='round'
-        transform={`rotate(${hour})`}
+      </g>
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={2.2}
+        fill='#f4ede2'
+        stroke='#d6c7b1'
+        strokeWidth={0.5}
       />
-      <line
-        data-hand='minute'
-        y1={2}
-        y2={-r * 0.72}
-        stroke='#2f3f58'
-        strokeWidth={1.05}
-        strokeLinecap='round'
-        transform={`rotate(${minute})`}
+      <rect
+        x={x + 1.6}
+        y={y + 1.6}
+        width={w - 3.2}
+        height={h - 4.2}
+        rx={1.1}
+        fill='#263041'
       />
-      <circle r={1.3} fill='#c8573e' />
+      {glow > 0 && (
+        <rect
+          x={x - 3}
+          y={y - 3}
+          width={w + 6}
+          height={h + 4}
+          rx={5}
+          fill='#ffb46b'
+          opacity={0.18 * glow}
+          style={{ mixBlendMode: 'screen' }}
+        />
+      )}
+      <ClockDigits minutes={minutes} testId='desk-clock-time' />
+      {/* 다리 두 개 */}
+      <rect x={x + 3} y={y + h - 0.4} width={2.2} height={0.9} fill='#c9b89f' />
+      <rect
+        x={x + w - 5.2}
+        y={y + h - 0.4}
+        width={2.2}
+        height={0.9}
+        fill='#c9b89f'
+      />
     </g>
   );
 };
@@ -484,7 +521,6 @@ export const LibraryScene = ({
   label,
   minutes,
   showClock,
-  clockX = CLOCK.cx,
 }: LibrarySceneProps) => {
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
   const { stage } = plan;
@@ -611,7 +647,9 @@ export const LibraryScene = ({
         ))}
       </g>
       <g data-layer='clock'>
-        {showClock && <WallClock minutes={minutes} cx={clockX} />}
+        {showClock && deskVisible && (
+          <DeskClock minutes={minutes} glow={light.lampGlow} />
+        )}
       </g>
       <g data-layer='avatar'>{avatarPart && <ImagePart part={avatarPart} />}</g>
       <RoomLightLayer
@@ -620,6 +658,11 @@ export const LibraryScene = ({
         viewW={viewW}
         lampOn={visibleProps.some((part) => part.id === 'desk-lamp')}
       />
+      {showClock && deskVisible && light.shade && (
+        <g data-layer='clock-glow'>
+          <ClockDigits minutes={minutes} />
+        </g>
+      )}
     </svg>
   );
 };

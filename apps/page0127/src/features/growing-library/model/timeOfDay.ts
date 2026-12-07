@@ -86,12 +86,3 @@ export const ROOM_LIGHT: Record<TimeOfDay, RoomLight> = {
     lampGlow: 1,
   },
 };
-
-/** 시계 바늘 각도(도, 12시 방향 0·시계 방향) */
-export const clockHands = (minutes: number) => {
-  const m = normalizeMinutes(minutes);
-  return {
-    hour: ((m % 720) / 720) * 360,
-    minute: ((m % 60) / 60) * 360,
-  };
-};
