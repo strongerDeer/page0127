@@ -48,7 +48,7 @@ import { type DemoBookJson, toDemoShelfBook } from '../model/toShelfBook';
 import {
   type AvatarChoice,
   LibraryScene,
-  PANORAMA_MARGIN,
+  PANORAMA_WIDTH,
   SCENE_WIDTH,
 } from './LibraryScene';
 
@@ -71,8 +71,6 @@ type View = 'room' | 'wide';
 
 const DEMO_URL = '/images/library-preview/demo-books.json';
 const SEASON_INTERVAL_MS = 2200;
-/** 확장 모드에서 시안처럼 액자는 오른쪽 벽으로, 고양이집은 왼쪽 확장 책장 앞으로 옮긴다 */
-const WIDE_PROP_POSITIONS = { print: { x: 626 }, 'cat-house': { x: -151 } };
 const VIEWPOINTS = [
   { value: 0, label: '왼쪽 책장' },
   { value: 0.5, label: '창가' },
@@ -213,10 +211,10 @@ export const GrowingLibraryPreview = ({
             avatar={avatar}
             props={
               view === 'wide'
-                ? { ...props, vase: false, 'cat-house': true }
+                ? // 책장 밖 벽이 없어서 액자는 걸 자리가 없다
+                  { ...props, vase: false, print: false }
                 : props
             }
-            propPositions={view === 'wide' ? WIDE_PROP_POSITIONS : undefined}
             background={backgroundUrl(place, season)}
             label={sceneLabel}
             minutes={minutes}
@@ -565,9 +563,7 @@ const Panorama = ({
   );
   const [position, setPosition] = useState(0.5);
   const [dragging, setDragging] = useState(false);
-  const widthRatio = wide
-    ? (SCENE_WIDTH + 2 * PANORAMA_MARGIN) / SCENE_WIDTH
-    : 1;
+  const widthRatio = wide ? PANORAMA_WIDTH / SCENE_WIDTH : 1;
 
   const goTo = useCallback((next: number, smooth = false) => {
     const frame = frameRef.current;

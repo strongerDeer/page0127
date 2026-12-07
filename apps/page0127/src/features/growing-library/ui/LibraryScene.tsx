@@ -60,7 +60,14 @@ export type LibrarySceneProps = {
 };
 
 /** 확장 모드에서 장면 양옆으로 늘리는 폭(장면 좌표) */
-export const PANORAMA_MARGIN = 170;
+/**
+ * 확장 모드에서 장면 양옆으로 늘리는 폭(장면 좌표).
+ * 양옆 책장 바깥 끝에서 장면을 끊는다 — 책장 밖으로 벽·바닥이 더 이어지면 방이 끝없이 늘어난 것처럼 어색했다(HJ, 2026-12-07).
+ * 왼쪽 책장은 x = 60 − 130 = −70, 오른쪽 책장은 347 + 130 + 128 = 605 에서 끝난다.
+ */
+export const PANORAMA_MARGIN = { left: 70, right: 65 } as const;
+export const PANORAMA_WIDTH =
+  PANORAMA_MARGIN.left + 540 + PANORAMA_MARGIN.right;
 export const SCENE_WIDTH = 540;
 export const SCENE_HEIGHT = 960;
 const WING_OFFSETS: Record<Side, number> = { left: -130, right: 128 };
@@ -531,7 +538,7 @@ const Wing = ({
 /** 확장 모드의 양옆 벽·바닥 — 방 그림을 좌우로 뒤집어 잇고, 바닥 이음매는 그라디언트로 흐린다 */
 const SideWalls = () => {
   const room = sceneAssets.room;
-  const m = PANORAMA_MARGIN;
+  const m = Math.max(PANORAMA_MARGIN.left, PANORAMA_MARGIN.right);
   return (
     <g data-layer='side-walls'>
       <g transform='scale(-1 1)'>
@@ -918,8 +925,8 @@ export const LibraryScene = ({
       : []),
   ];
 
-  const viewX = wide ? -PANORAMA_MARGIN : 0;
-  const viewW = wide ? SCENE_WIDTH + 2 * PANORAMA_MARGIN : SCENE_WIDTH;
+  const viewX = wide ? -PANORAMA_MARGIN.left : 0;
+  const viewW = wide ? PANORAMA_WIDTH : SCENE_WIDTH;
 
   return (
     <svg
