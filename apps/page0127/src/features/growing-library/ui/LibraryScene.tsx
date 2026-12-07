@@ -128,6 +128,8 @@ export type LibrarySceneProps = {
   propThemes?: Record<string, RoomTheme>;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
+  /** 프로필 사진 — 왼쪽 벽에 액자로 건다(HJ 12/8) */
+  profilePhoto?: string | null;
   /** 새해 기간이면 맞이하는 해 — 창 유리에 흰 마커 글씨 */
   newYear?: number | null;
   /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
@@ -235,6 +237,45 @@ const FloorLampGlow = ({
       <ellipse cx={sx} cy={sy - 2} rx={lamp.w * 1.3} ry={lamp.w * 0.9} fill='url(#gl-floor-lamp)' />
       <path d={beam} fill='url(#gl-floor-lamp-beam)' filter='url(#gl-floor-lamp-blur)' />
       <ellipse cx={sx + 110} cy={lamp.y + lamp.h + 36} rx={58} ry={9} fill='url(#gl-floor-lamp)' opacity={0.6} />
+    </g>
+  );
+};
+
+/**
+ * 내 프로필 사진 액자(HJ 12/8 "프로필 이미지도 어디 걸려있음 좋겠다") — 왼쪽 빈 벽, 못에 끈으로 건 나무 액자.
+ * 방 빛(색 막)보다 먼저 그려서 밤엔 같이 어두워진다.
+ */
+const WALL_PHOTO = { x: 14, y: 420, w: 42, h: 52, frame: 3.2, mat: 3.5 } as const;
+
+const WallPhoto = ({ src }: { src: string }) => {
+  const { x, y, w, h, frame, mat } = WALL_PHOTO;
+  const nail = { x: x + w / 2, y: y - 12 };
+  const inner = { x: x + frame + mat, y: y + frame + mat, w: w - 2 * (frame + mat), h: h - 2 * (frame + mat) };
+  return (
+    <g data-layer='wall-photo' pointerEvents='none'>
+      <defs>
+        <clipPath id='gl-wall-photo-clip'>
+          <rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} />
+        </clipPath>
+      </defs>
+      <path d={`M${x + 8} ${y + 1} L${nail.x} ${nail.y} L${x + w - 8} ${y + 1}`} fill='none' stroke='#8a7660' strokeWidth={0.6} />
+      <circle cx={nail.x} cy={nail.y} r={1.2} fill='#b8a58c' />
+      {/* 벽에 떨어지는 그림자 */}
+      <rect x={x + 1.5} y={y + 2.5} width={w} height={h} rx={1} fill='#2c3e55' opacity={0.18} />
+      <rect x={x} y={y} width={w} height={h} rx={1} fill='#c9a77c' />
+      <rect x={x + frame} y={y + frame} width={w - 2 * frame} height={h - 2 * frame} fill='#fbf7ef' />
+      <image
+        href={src}
+        x={inner.x}
+        y={inner.y}
+        width={inner.w}
+        height={inner.h}
+        preserveAspectRatio='xMidYMid slice'
+        clipPath='url(#gl-wall-photo-clip)'
+      />
+      <rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} fill='none' stroke='#000' strokeOpacity={0.08} strokeWidth={0.5} />
+      {/* 유리 반사 */}
+      <path d={`M${x + frame} ${y + frame + 10} L${x + frame + 12} ${y + frame} H${x + frame + 18} L${x + frame} ${y + frame + 17} Z`} fill='#fff' opacity={0.18} />
     </g>
   );
 };
@@ -1539,6 +1580,7 @@ export const LibraryScene = ({
   propThemes,
   season,
   newYear,
+  profilePhoto,
   freshBookIds,
   deskBooks,
   children,
@@ -1669,6 +1711,7 @@ export const LibraryScene = ({
           {newYear && <NewYearWriting year={newYear} />}
         </g>
       </g>
+      {profilePhoto && <WallPhoto src={profilePhoto} />}
       {wings &&
         sides.map((side) => (
           <Wing key={side} side={side} books={wings[side]} tint={tint} />

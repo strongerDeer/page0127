@@ -117,6 +117,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         initialMinutes={seoulMinutes(new Date())}
         initialSeason={seasonOfMonth(seoulMonth(new Date()))}
         initialNewYear={newYearOf(new Date())}
+        profilePhoto={profile.photo_url ?? null}
         deskBooks={{ reading, wanted }}
         card={toShareCardInfo(
           toDisplayName(profile),

@@ -102,6 +102,8 @@ type GrowingLibraryPreviewProps = {
   initialSeason: BackgroundSeason;
   /** 서버가 정한 새해 기간(서울 12/31~1/7)이면 맞이하는 해, 아니면 null */
   initialNewYear: number | null;
+  /** 서재 주인 프로필 사진 — 왼쪽 벽 액자 */
+  profilePhoto: string | null;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
   visitorView: boolean;
   /** 공유 카드 글자(이름·올해 권수·올해의 책) — 서버가 실제 책으로 계산한다 */
@@ -134,6 +136,7 @@ export const GrowingLibraryPreview = ({
   initialMinutes,
   initialSeason,
   initialNewYear,
+  profilePhoto,
   card,
   deskBooks,
 }: GrowingLibraryPreviewProps) => {
@@ -181,6 +184,7 @@ export const GrowingLibraryPreview = ({
   const [catRoam, setCatRoam] = useState(true);
   // 새해 창문 글씨 — 새해 기간엔 켜진 채로 시작, 미리보기에선 언제든 켜 볼 수 있다
   const [showNewYear, setShowNewYear] = useState(initialNewYear !== null);
+  const [showPhoto, setShowPhoto] = useState(true);
   const [roamStep, setRoamStep] = useState(0);
   const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
   const catSpot = roamSpots[catRoam ? roamStep % roamSpots.length : 0];
@@ -467,6 +471,7 @@ export const GrowingLibraryPreview = ({
             propThemes={propThemes}
             season={shownSeason}
             newYear={shownNewYear}
+            profilePhoto={showPhoto ? profilePhoto : null}
             freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
@@ -773,6 +778,16 @@ export const GrowingLibraryPreview = ({
             />
             새해 창문 글씨(12/31~1/7엔 저절로)
           </label>
+          {profilePhoto && (
+            <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
+              <input
+                type='checkbox'
+                checked={showPhoto}
+                onChange={(event) => setShowPhoto(event.target.checked)}
+              />
+              벽에 프로필 사진 액자
+            </label>
+          )}
         </Section>
 
         <Section title='1년 돌려보기'>
