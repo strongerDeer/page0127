@@ -22,6 +22,20 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
+    # 의존성·DB·문서만 바뀐 머지는 건너뛴다 (2026-12 HJ 결정).
+    # package-lock.json 이 바뀌면 TurboSnap 이 꺼져 스토리 전체(260개, 약 517 스냅샷)를
+    # 다시 찍는데, 12/5~12/7 에 main push 39번 중 27번이 이 이유로 전체 재촬영이었다.
+    # 건너뛴 의존성 변경은 다음 UI 머지 때 한 번에 반영된다. 급하면 Actions 에서 수동 실행.
+    paths-ignore:
+      - 'package-lock.json'
+      - '**/package.json'
+      - 'supabase/**'
+      - '00_docs/**'
+      - '00_react_study/**'
+      - 'docs/**'
+      - '**/*.md'
+  # 수동 실행 — 의존성 업그레이드 직후 baseline 을 갱신하고 싶을 때
+  workflow_dispatch:
 
 concurrency:
   group: chromatic-${{ github.ref }}
@@ -42,6 +56,7 @@ jobs:
     # ci.yml 의 E2E job 이 이미 같은 이유로 dependabot 을 명시적으로 거른다.
     if: >
       github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
        github.event.pull_request.user.login != 'dependabot[bot]' &&
        contains(github.event.pull_request.labels.*.name, 'visual'))
