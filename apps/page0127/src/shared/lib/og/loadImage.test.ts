@@ -52,14 +52,29 @@ describe('loadAvatarSrc', () => {
     expect(src?.startsWith('data:image/png;base64,')).toBe(true);
   });
 
-  it('주소 없음·WebP 는 null — 빈 동그라미 대신 이름 첫 글자로', async () => {
+  it('주소 없음은 받지 않고 null', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     expect(await loadAvatarSrc(null)).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
 
-    respond(Buffer.from(FIXTURES.WEBP, 'base64'), {
+  it('WebP 는 PNG 로 바꿔 준다 — 어떤 형식으로 올려도 공유 이미지에 사진이 나오게', async () => {
+    for (const webp of [FIXTURES.WEBP, FIXTURES.WEBP_LL]) {
+      respond(Buffer.from(webp, 'base64'), {
+        headers: { 'content-type': 'image/webp' },
+      });
+      const src = await loadAvatarSrc('https://img/avatar.webp');
+      expect(src?.startsWith('data:image/png;base64,')).toBe(true);
+      // PNG 시그니처로 진짜 PNG 인지 확인
+      const bytes = Buffer.from(src!.split(',')[1], 'base64');
+      expect(bytes.subarray(1, 4).toString('ascii')).toBe('PNG');
+    }
+  });
+
+  it('바꿀 수 없는 WebP(깨진 바이트)는 null — 이름 첫 글자로', async () => {
+    respond(Buffer.from('RIFF\0\0\0\0WEBPbroken'), {
       headers: { 'content-type': 'image/webp' },
     });
-    expect(await loadAvatarSrc('https://img/avatar.webp')).toBeNull();
+    expect(await loadAvatarSrc('https://img/broken.webp')).toBeNull();
   });
 });
