@@ -351,3 +351,62 @@ export const SeasonTint = ({
     />
   );
 };
+
+/**
+ * 새해 창문 글씨(HJ, 2026-12-08) — 창 유리 위쪽에 흰 마커로 적은 "Happy New Year 2027".
+ * 손글씨 글꼴은 기기에 있는 것을 쓴다(웹 글꼴은 이미지 저장 때 따라가지 않는다).
+ * 쪽지(유리 아래쪽)와 겹치지 않게 유리 위 1/3 에만 쓴다.
+ */
+const MARKER_FONT =
+  "'Bradley Hand', 'Segoe Print', 'Chalkboard SE', 'Comic Sans MS', cursive";
+
+export const NewYearWriting = ({ year }: { year: number }) => {
+  // 창은 가운데 창살로 두 장이 나뉜다 — 글씨가 창살에 잘리지 않게 유리마다 따로 쓴다
+  const mid = WINDOW_VIEW.x + WINDOW_VIEW.w / 2;
+  const left = mid - 33;
+  const right = mid + 32;
+  const top = WINDOW_VIEW.y;
+  const star = (x: number, y: number, r: number) =>
+    `M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`;
+  return (
+    <g
+      data-layer='new-year-writing'
+      className='gl-season-in'
+      fill='#fff'
+      stroke='#fff'
+      strokeLinejoin='round'
+      fontWeight={700}
+      textAnchor='middle'
+      opacity={0.92}
+      style={{ fontFamily: MARKER_FONT }}
+      pointerEvents='none'
+    >
+      <g transform={`rotate(-6 ${left} ${top + 55})`}>
+        <text x={left} y={top + 42} fontSize={14} strokeWidth={0.45}>
+          Happy
+        </text>
+        <text x={left - 1} y={top + 70} fontSize={18} strokeWidth={0.6}>
+          {year}
+        </text>
+      </g>
+      <g transform={`rotate(-4 ${right} ${top + 50})`}>
+        <text x={right} y={top + 40} fontSize={14} strokeWidth={0.45}>
+          New
+        </text>
+        <text x={right + 2} y={top + 58} fontSize={14} strokeWidth={0.45}>
+          Year
+        </text>
+        <path
+          d={`M${right - 18} ${top + 65} Q${right} ${top + 69} ${right + 20} ${top + 63}`}
+          fill='none'
+          strokeWidth={1.2}
+          strokeLinecap='round'
+        />
+      </g>
+      <path d={star(left - 18, top + 22, 3.5)} strokeWidth={0.4} />
+      <path d={star(right + 20, top + 28, 3)} strokeWidth={0.4} />
+      <path d={star(right - 16, top + 80, 2.5)} strokeWidth={0.4} />
+      <path d={star(left + 19, top + 84, 2.2)} strokeWidth={0.4} />
+    </g>
+  );
+};

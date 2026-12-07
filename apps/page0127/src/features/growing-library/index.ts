@@ -1,4 +1,4 @@
-export { seasonOfMonth, seoulMonth } from './model/season';
+export { newYearOf, seasonOfMonth, seoulMonth } from './model/season';
 export { seoulYear, toShareCardInfo } from './model/shareCard';
 export { seoulMinutes } from './model/timeOfDay';
 export { compareShelfOrder, toShelfBook } from './model/toShelfBook';

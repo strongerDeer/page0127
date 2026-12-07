@@ -34,6 +34,7 @@ import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 import { DeskBooks } from './DeskBooks';
 import {
   ChairBlanket,
+  NewYearWriting,
   SeasonProp,
   SeasonTint,
   WindowWeather,
@@ -127,6 +128,8 @@ export type LibrarySceneProps = {
   propThemes?: Record<string, RoomTheme>;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
+  /** 새해 기간이면 맞이하는 해 — 창 유리에 흰 마커 글씨 */
+  newYear?: number | null;
   /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
   freshBookIds?: ReadonlySet<string>;
   /** 책상 위(읽는 중)·옆 바닥(읽고 싶어요) 책 더미 */
@@ -1494,6 +1497,7 @@ export const LibraryScene = ({
   tastes = [],
   propThemes,
   season,
+  newYear,
   freshBookIds,
   deskBooks,
   children,
@@ -1621,6 +1625,7 @@ export const LibraryScene = ({
             />
           )}
           {season && <WindowWeather key={season} season={season} />}
+          {newYear && <NewYearWriting year={newYear} />}
         </g>
       </g>
       {wings &&

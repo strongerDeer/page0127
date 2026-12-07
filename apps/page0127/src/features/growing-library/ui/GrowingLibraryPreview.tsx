@@ -100,6 +100,8 @@ type GrowingLibraryPreviewProps = {
   initialMinutes: number;
   /** 서버가 정한 지금 계절(서울 날짜) — 첫 화면부터 지금 계절로 */
   initialSeason: BackgroundSeason;
+  /** 서버가 정한 새해 기간(서울 12/31~1/7)이면 맞이하는 해, 아니면 null */
+  initialNewYear: number | null;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
   visitorView: boolean;
   /** 공유 카드 글자(이름·올해 권수·올해의 책) — 서버가 실제 책으로 계산한다 */
@@ -131,6 +133,7 @@ export const GrowingLibraryPreview = ({
   visitorView,
   initialMinutes,
   initialSeason,
+  initialNewYear,
   card,
   deskBooks,
 }: GrowingLibraryPreviewProps) => {
@@ -176,6 +179,8 @@ export const GrowingLibraryPreview = ({
   const [minutes, setMinutes] = useState(initialMinutes);
   // 고양이는 시간대마다 자리와 자세가 바뀌고, 그 안에서도 몇십 초마다 산책한다
   const [catRoam, setCatRoam] = useState(true);
+  // 새해 창문 글씨 — 새해 기간엔 켜진 채로 시작, 미리보기에선 언제든 켜 볼 수 있다
+  const [showNewYear, setShowNewYear] = useState(initialNewYear !== null);
   const [roamStep, setRoamStep] = useState(0);
   const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
   const catSpot = roamSpots[catRoam ? roamStep % roamSpots.length : 0];
@@ -373,6 +378,14 @@ export const GrowingLibraryPreview = ({
   const shownSeason = timelapseActive
     ? seasonOfMonth(Math.max(timelapseStep, 1))
     : season;
+  // 돌려보기 1월엔 그해 새해 글씨가 창에 적혀 있다
+  const shownNewYear = timelapseActive
+    ? timelapseStep === 1
+      ? card.year
+      : null
+    : showNewYear
+      ? (initialNewYear ?? card.year + 1)
+      : null;
   const timedView = geminiArt
     ? timedBackgroundUrl(place, shownSeason, timeOfDayAt(minutes))
     : null;
@@ -453,6 +466,7 @@ export const GrowingLibraryPreview = ({
             tastes={tastes.map((taste) => taste.id)}
             propThemes={propThemes}
             season={shownSeason}
+            newYear={shownNewYear}
             freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
@@ -750,6 +764,14 @@ export const GrowingLibraryPreview = ({
               onChange={(event) => setCatRoam(event.target.checked)}
             />
             고양이 산책({CAT_ROAM_SECONDS}초마다 자리 옮기기)
+          </label>
+          <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              checked={showNewYear}
+              onChange={(event) => setShowNewYear(event.target.checked)}
+            />
+            새해 창문 글씨(12/31~1/7엔 저절로)
           </label>
         </Section>
 

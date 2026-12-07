@@ -30,3 +30,26 @@ export const SEASON_WEATHER: Record<
   autumn: { kind: 'leaf', label: '낙엽이 떨어져요' },
   winter: { kind: 'snow', label: '눈이 내려요' },
 };
+
+/**
+ * 새해 창문 글씨(HJ, 2026-12-08) — 12월 31일부터 1월 7일까지 창문 유리에 흰 마커로
+ * "Happy New Year 2027" 처럼 적어 둔다. 맞이하는 해를 돌려주고, 그 기간이 아니면 null.
+ */
+const NEW_YEAR_LAST_DAY = 7;
+
+export const newYearOf = (date: Date): number | null => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(date);
+  const get = (type: string) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  const year = get('year');
+  const month = get('month');
+  const day = get('day');
+  if (month === 12 && day === 31) return year + 1;
+  if (month === 1 && day <= NEW_YEAR_LAST_DAY) return year;
+  return null;
+};
