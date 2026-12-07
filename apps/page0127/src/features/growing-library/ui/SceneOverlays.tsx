@@ -90,38 +90,123 @@ export const GuestNotes = ({
 );
 
 /** 1년 돌려보기 — 장면 위쪽에 "2026년 3월 · 24권" */
+/**
+ * 1년 돌려보기 달 표시(HJ 12/8) — 위에 "○○님의 서재", 그달 이름, 권수.
+ * 아래엔 그달 다 읽은 책 표지가 나란히 놓인다(영상으로 저장해도 누구 서재인지, 무슨 책을 읽었는지 보인다).
+ */
+const COVER = { w: 26, h: 38, gap: 6, max: 5 } as const;
+
 export const TimelapseBadge = ({
+  owner,
   label,
   count,
   note,
+  covers = [],
 }: {
+  owner: string;
   label: string;
   count: number;
   /** "이번 달 +3권", "책장이 늘었어요!" */
   note?: string;
-}) => (
-  <g data-layer='timelapse-badge'>
-    <rect
-      x={150}
-      y={34}
-      width={240}
-      height={46}
-      rx={23}
-      fill='#fffdf8'
-      opacity={0.92}
-    />
-    <text
-      x={270}
-      y={56}
-      textAnchor='middle'
-      fontSize={17}
-      fontWeight={700}
-      fill='#2d3b52'
-    >
-      {label}
-    </text>
-    <text x={270} y={73} textAnchor='middle' fontSize={11} fill='#5c6a80'>
-      {`다 읽은 책 ${count}권${note ? ` · ${note}` : ''}`}
-    </text>
-  </g>
-);
+  /** 그달 다 읽은 책 표지 주소 */
+  covers?: string[];
+}) => {
+  const shown = covers.slice(0, COVER.max);
+  const more = covers.length - shown.length;
+  const rowW = shown.length * COVER.w + (shown.length - 1) * COVER.gap;
+  const rowX = 270 - rowW / 2;
+  const rowY = 104;
+  return (
+    <g data-layer='timelapse-badge'>
+      <rect
+        x={140}
+        y={28}
+        width={260}
+        height={64}
+        rx={24}
+        fill='#fffdf8'
+        opacity={0.94}
+      />
+      <text
+        x={270}
+        y={46}
+        textAnchor='middle'
+        fontSize={10}
+        fontWeight={600}
+        fill='#7a8699'
+      >
+        {`${owner}님의 서재`}
+      </text>
+      <text
+        x={270}
+        y={66}
+        textAnchor='middle'
+        fontSize={17}
+        fontWeight={700}
+        fill='#2d3b52'
+      >
+        {label}
+      </text>
+      <text x={270} y={83} textAnchor='middle' fontSize={11} fill='#5c6a80'>
+        {`다 읽은 책 ${count}권${note ? ` · ${note}` : ''}`}
+      </text>
+      {shown.length > 0 && (
+        <g key={label} className='gl-season-in' data-layer='timelapse-covers'>
+          {shown.map((src, i) => {
+            const x = rowX + i * (COVER.w + COVER.gap);
+            return (
+              <g key={`${src}-${i}`}>
+                <rect
+                  x={x + 1}
+                  y={rowY + 1.6}
+                  width={COVER.w}
+                  height={COVER.h}
+                  rx={1.2}
+                  fill='#1f2f45'
+                  opacity={0.28}
+                />
+                <rect
+                  x={x}
+                  y={rowY}
+                  width={COVER.w}
+                  height={COVER.h}
+                  rx={1.2}
+                  fill='#fff'
+                />
+                <image
+                  href={src}
+                  x={x}
+                  y={rowY}
+                  width={COVER.w}
+                  height={COVER.h}
+                  preserveAspectRatio='xMidYMid slice'
+                />
+                <rect
+                  x={x}
+                  y={rowY}
+                  width={COVER.w}
+                  height={COVER.h}
+                  rx={1.2}
+                  fill='none'
+                  stroke='#fff'
+                  strokeWidth={0.8}
+                />
+              </g>
+            );
+          })}
+          {more > 0 && (
+            <text
+              x={rowX + rowW + 6}
+              y={rowY + COVER.h / 2 + 4}
+              fontSize={11}
+              fontWeight={700}
+              fill='#fffdf8'
+            >
+              {`+${more}`}
+            </text>
+          )}
+        </g>
+      )}
+    </g>
+  );
+};

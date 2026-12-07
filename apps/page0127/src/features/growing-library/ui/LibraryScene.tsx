@@ -1923,8 +1923,11 @@ export const LibraryScene = ({
     deskBooks && deskVisible ? stackHeight(deskStackOf(deskBooks.reading)) : 0;
   const liftedMug =
     mugPart && mugLift > 0
-      ? { ...mugPart, x: DESK_STACK_CX - 8, y: mugPart.y - mugLift + 1 }
+      ? // 컵 그림의 둥근 밑면이 책 위에 떠 보여서(HJ 12/8) 2만큼 내려 앉히고 책 윗면 아래는 잘라 낸다
+        { ...mugPart, x: DESK_STACK_CX - 8, y: mugPart.y - mugLift + 2 }
       : undefined;
+  // 책 더미 윗면 — 컵 그림은 여기까지만 보인다
+  const stackTopY = mugPart ? mugPart.y + mugPart.h - mugLift : 0;
   const clockOnDesk = showClock && deskVisible;
   const floorShadowParts: (ScenePart | undefined)[] = [
     ...storageParts,
@@ -2142,19 +2145,30 @@ export const LibraryScene = ({
       )}
       {liftedMug && (
         <g data-prop='mug' data-on-books='true'>
+          <defs>
+            <clipPath id='gl-mug-on-books'>
+              <rect
+                x={liftedMug.x - 4}
+                y={liftedMug.y - 4}
+                width={liftedMug.w + 8}
+                height={stackTopY + 0.4 - (liftedMug.y - 4)}
+              />
+            </clipPath>
+          </defs>
           <ellipse
-            cx={liftedMug.x + 8}
-            cy={liftedMug.y + liftedMug.h - 0.3}
-            rx={9}
-            ry={1.4}
+            cx={liftedMug.x + 7.5}
+            cy={stackTopY + 0.2}
+            rx={8.5}
+            ry={1.1}
             fill='#2c3e55'
-            opacity={0.4}
+            opacity={0.35}
           />
-          <g filter={tintOf('mug')}>
+          <g filter={tintOf('mug')} clipPath='url(#gl-mug-on-books)'>
             <ImagePart part={liftedMug} />
           </g>
         </g>
       )}
+
       {children}
       {props.ereader && deskVisible && <EReader />}
       {/* 아바타 스웨터도 테마 색을 따른다(HJ, 2026-12-07) — 머리·헤드폰·바지는 파랗지 않아 그대로 */}

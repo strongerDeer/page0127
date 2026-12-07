@@ -523,6 +523,11 @@ export const GrowingLibraryPreview = ({
               timelapseActive &&
               view === 'room' && (
                 <TimelapseBadge
+                  owner={card.ownerName}
+                  covers={timelapseBooks
+                    .filter((book) => freshBookIds?.has(book.id))
+                    .map((book) => book.detail?.cover)
+                    .filter((cover): cover is string => !!cover)}
                   label={stepLabel(card.year, timelapseStep)}
                   count={shelfBooks.length}
                   note={
