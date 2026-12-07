@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { CAT_SPOTS } from './catSpot';
+import { CAT_SPOTS, catPlacement } from './catSpot';
 
 describe('시간대별 고양이 자리', () => {
-  it('네 시간대 모두 자리가 다르다', () => {
-    const spots = Object.values(CAT_SPOTS).map((spot) => `${spot.x},${spot.y}`);
-    expect(new Set(spots).size).toBe(4);
+  it('네 시간대 모두 자리와 자세가 다르다', () => {
+    const spots = Object.values(CAT_SPOTS);
+    expect(new Set(spots.map((s) => `${s.cx},${s.bottom}`)).size).toBe(4);
+    expect(new Set(spots.map((s) => s.pose)).size).toBe(4);
   });
 
-  it('앞(아래)에 있을수록 크다 — 바닥 원근', () => {
-    const sorted = Object.values(CAT_SPOTS).sort((a, b) => a.y - b.y);
-    expect(sorted[0].scale).toBeLessThan(sorted[sorted.length - 1].scale);
+  it('자세가 달라도 발은 정한 바닥에 닿는다', () => {
+    for (const spot of Object.values(CAT_SPOTS)) {
+      const placed = catPlacement(spot);
+      expect(placed.y + placed.h).toBeCloseTo(spot.bottom);
+      expect(placed.x + placed.w / 2).toBeCloseTo(spot.cx);
+    }
   });
 });

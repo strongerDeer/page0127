@@ -19,7 +19,7 @@ import {
 } from '../config/backgrounds';
 import { sceneAssets } from '../config/sceneAssets';
 import { exportSceneImage } from '../lib/exportSceneImage';
-import { CAT_SPOTS } from '../model/catSpot';
+import { CAT_SPOTS, catPlacement } from '../model/catSpot';
 import {
   isUnlocked,
   lockedProps,
@@ -140,7 +140,7 @@ export const GrowingLibraryPreview = ({
   const [playing, setPlaying] = useState(false);
   const [followNow, setFollowNow] = useState(true);
   const [minutes, setMinutes] = useState(initialMinutes);
-  // 고양이는 시간대마다 자리를 옮긴다(그림은 한 장, 자리·크기·방향만)
+  // 고양이는 시간대마다 자리와 자세가 바뀐다
   const catSpot = CAT_SPOTS[timeOfDayAt(minutes)];
   const [showClock, setShowClock] = useState(true);
 
@@ -268,7 +268,7 @@ export const GrowingLibraryPreview = ({
             background={backgroundUrl(place, season)}
             label={sceneLabel}
             minutes={minutes}
-            propPositions={{ cat: catSpot }}
+            propPositions={{ cat: catPlacement(catSpot) }}
             showClock={showClock}
             theme={theme}
             card={showCard && source === 'mine' ? card : undefined}

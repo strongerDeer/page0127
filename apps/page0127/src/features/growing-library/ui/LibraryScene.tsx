@@ -41,11 +41,13 @@ import type { ShareCardInfo } from '../model/shareCard';
  *   방 → (확장) 양옆 책장 → 수납장 → 책장 → 책 → 벽 선반 판 → 러그 → 바닥 그림자 → 소품 → 아바타
  */
 
-/** 소품을 옮겨 놓기 — 자리(x·y), 크기 배율, 좌우 뒤집기 */
+/** 소품을 옮겨 놓기 — 자리·크기·그림(고양이 자세)·좌우 뒤집기. 그림자도 크기에 맞춰 따라간다 */
 export type PropPlacement = {
   x?: number;
   y?: number;
-  scale?: number;
+  w?: number;
+  h?: number;
+  src?: string;
   flip?: boolean;
 };
 
@@ -54,13 +56,15 @@ const placeProp = (
   placement: PropPlacement | undefined
 ): PropPart & { flip?: boolean } => {
   if (!placement) return part;
-  const scale = placement.scale ?? 1;
+  const w = placement.w ?? part.w;
+  const scale = w / part.w;
   return {
     ...part,
+    src: placement.src ?? part.src,
     x: placement.x ?? part.x,
     y: placement.y ?? part.y,
-    w: part.w * scale,
-    h: part.h * scale,
+    w,
+    h: placement.h ?? part.h,
     flip: placement.flip,
     shadow: part.shadow && {
       ...part.shadow,
