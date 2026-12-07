@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 
+import { getFollowCounts } from '@/entities/follow/api/followCounts';
+
 import { getSupabaseClient } from '../../../_helpers/auth';
 import { errorResponse, successResponse } from '../../../_helpers/response';
 
@@ -8,7 +10,7 @@ import { errorResponse, successResponse } from '../../../_helpers/response';
  * 팔로우 통계 조회
  *
  * 학습 포인트:
- * - user_follow_stats 뷰 활용 (성능 최적화)
+ * - get_follow_counts 함수(SECURITY DEFINER)로 숫자만 조회 — 명단은 RLS 로 비공개
  * - 인증 불필요 (공개 정보)
  */
 export async function GET(
@@ -19,15 +21,10 @@ export async function GET(
     const supabase = await getSupabaseClient();
     const { userId } = await params;
 
-    // 통계 뷰에서 조회
-    const { data, error } = await supabase
-      .from('user_follow_stats')
-      .select('followers_count, following_count')
-      .eq('user_id', userId)
-      .single();
+    const { data, error } = await getFollowCounts(supabase, userId);
 
-    if (error) {
-      // 사용자가 없는 경우 0으로 반환
+    if (error || !data) {
+      // 조회 실패 시에도 화면이 깨지지 않게 0으로 반환
       return successResponse({
         followers_count: 0,
         following_count: 0,

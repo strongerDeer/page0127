@@ -1,3 +1,5 @@
+import { getFollowCounts } from './followCounts';
+
 import type { FollowStats } from '../types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -24,11 +26,7 @@ export const getFollowSnapshot = async (
   const checkFollowing = viewerId !== null && viewerId !== userId;
 
   const [statsResult, followingResult] = await Promise.all([
-    supabase
-      .from('user_follow_stats')
-      .select('followers_count, following_count')
-      .eq('user_id', userId)
-      .maybeSingle(),
+    getFollowCounts(supabase, userId),
     checkFollowing
       ? supabase
           .from('follows')
@@ -42,7 +40,7 @@ export const getFollowSnapshot = async (
   if (statsResult.error || followingResult.error) return null;
 
   return {
-    // 팔로우가 한 번도 없으면 뷰에 행이 없다 — API 라우트와 같이 0 으로 본다
+    // 함수는 없는 id·팔로우 0 건도 0 으로 돌려준다 — 혹시 비면 API 라우트와 같이 0
     stats: statsResult.data ?? { followers_count: 0, following_count: 0 },
     isFollowing: Boolean(followingResult.data),
   };
