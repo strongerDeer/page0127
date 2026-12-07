@@ -17,6 +17,16 @@ type CharacterMapProps = {
   cards: StoryImage[];
   /** 책 제목(없으면 글 제목) — 그림 설명이 비었을 때 "{title} 인물관계도" */
   title: string;
+  /**
+   * 칸 이름 — 크게 보기 창·슬라이드 묶음의 이름(스크린 리더)과 빈 그림 설명에 쓴다.
+   * 기본 "{title} 인물관계도". 본문 그림 묶음 슬라이드(HJ 2026-12-07 A안)는 관계도가 아니라 따로 넘긴다.
+   */
+  label?: string;
+  /**
+   * 첫 그림을 바로 받을지(priority). 기본 true — 관계도는 글 위쪽의 큰 그림이라서.
+   * 본문 중간의 그림 묶음은 화면 밖에서 시작하니 false 로 넘겨 첫 화면 그림과 다투지 않게 한다.
+   */
+  priority?: boolean;
 };
 
 // 확대 창 안쪽은 열 때 불러온다(ssr:false — 서버 HTML 에는 필요 없는 부분)
@@ -43,7 +53,13 @@ const CharacterMapViewer = dynamic(
  * - 확대·이동(핀치·+/−·두 번 탭)은 CharacterMapViewer 가 맡는다. 연 그림(전체 또는 보던 카드)만 넘긴다
  * - 이미지는 미리 줄인 webp 를 그대로 쓴다(unoptimized) — Vercel 이미지 변환 한도를 쓰지 않는다
  */
-export const CharacterMap = ({ full, cards, title }: CharacterMapProps) => {
+export const CharacterMap = ({
+  full,
+  cards,
+  title,
+  label = `${title} 인물관계도`,
+  priority = true,
+}: CharacterMapProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   // 크게 보기로 연 그림. null 이면 닫힘
   const [zoomed, setZoomed] = useState<StoryImage | null>(null);
@@ -55,7 +71,7 @@ export const CharacterMap = ({ full, cards, title }: CharacterMapProps) => {
   const close = () => dialogRef.current?.close();
 
   const hasCards = cards.length > 0;
-  const fullAlt = full?.alt.trim() || `${title} 인물관계도`;
+  const fullAlt = full?.alt.trim() || label;
 
   return (
     <>
@@ -65,7 +81,7 @@ export const CharacterMap = ({ full, cards, title }: CharacterMapProps) => {
           type='button'
           onClick={() => open(full)}
           className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${hasCards ? 'max-md:hidden' : ''}`}
-          aria-label='인물관계도 크게 보기'
+          aria-label={`${label} 크게 보기`}
         >
           <Image
             src={full.src}
@@ -75,7 +91,7 @@ export const CharacterMap = ({ full, cards, title }: CharacterMapProps) => {
             sizes='(min-width: 768px) 720px, 100vw'
             className='h-auto w-full'
             unoptimized
-            priority
+            priority={priority}
           />
           <span className='absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-text-strong/80 px-3 py-1.5 text-xs text-background'>
             <Maximize2 aria-hidden='true' className='size-3.5' />
@@ -90,7 +106,8 @@ export const CharacterMap = ({ full, cards, title }: CharacterMapProps) => {
           <MapCardSlider
             cards={cards}
             fullAlt={fullAlt}
-            label={`${title} 인물관계도 카드`}
+            label={`${label} 카드`}
+            priority={priority}
             onZoom={open}
             onOpenFull={full ? () => open(full) : undefined}
           />
@@ -99,7 +116,7 @@ export const CharacterMap = ({ full, cards, title }: CharacterMapProps) => {
 
       <dialog
         ref={dialogRef}
-        aria-label='인물관계도 크게 보기'
+        aria-label={`${label} 크게 보기`}
         onClose={() => setZoomed(null)}
         className='m-auto h-dvh max-h-dvh w-screen max-w-none bg-background p-0 text-text-strong backdrop:bg-black/70 md:h-[90dvh] md:w-[min(1200px,95vw)] md:rounded-xl'
         // 배경(창 바깥)을 누르면 닫는다 — dialog 자신이 클릭 대상일 때가 바깥이다

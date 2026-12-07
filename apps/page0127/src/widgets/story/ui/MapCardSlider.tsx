@@ -19,6 +19,8 @@ type MapCardSliderProps = {
   onZoom: (card: StoryImage, alt: string) => void;
   /** 전체 그림이 따로 있으면 "한 장으로 전체 보기" 버튼을 단다(대온실 폰 화면) */
   onOpenFull?: () => void;
+  /** 첫 카드를 바로 받을지 — 본문 중간 슬라이드는 false(CharacterMap priority) */
+  priority?: boolean;
 };
 
 /**
@@ -40,6 +42,7 @@ export const MapCardSlider = ({
   label,
   onZoom,
   onOpenFull,
+  priority = true,
 }: MapCardSliderProps) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: 'center',
@@ -130,7 +133,7 @@ export const MapCardSlider = ({
                     // 미리 줄인 webp 를 그대로 쓴다 — Vercel 이미지 변환 한도를 쓰지 않는다
                     unoptimized
                     // 첫 카드만 바로 받는다. 나머지는 넘길 때 받는다(lazy)
-                    priority={index === 0}
+                    priority={priority && index === 0}
                     draggable={false}
                   />
                   <span className='sr-only'>

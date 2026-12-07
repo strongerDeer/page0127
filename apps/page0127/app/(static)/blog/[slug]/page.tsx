@@ -278,6 +278,16 @@ export default async function StoryPage({ params }: PageProps) {
                 ? () => renderMapSection(isReview ? 'h3' : 'h2')
                 : undefined
             }
+            // 빈 줄 없이 연달아 넣은 그림 → 카드 슬라이드(HJ 2026-12-07 A안). 제목은 위의 본문 소제목이 맡는다
+            renderImageSlider={(images) => (
+              <CharacterMap
+                full={null}
+                cards={images}
+                title={mapTitle}
+                label={mapTitle}
+                priority={false}
+              />
+            )}
           />
         </section>
 

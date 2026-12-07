@@ -8,6 +8,7 @@ import { ChevronDown } from 'lucide-react';
 import { isAllowedImageSrc, readImageSize } from '../model/bodyImage';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
+import { readImageGroup } from '../model/imageGroup';
 import { isMapMarkerText } from '../model/mapMarker';
 import { splitSpoilers } from '../model/spoilerBlock';
 import {
@@ -21,6 +22,7 @@ import {
 } from './StoryChart';
 
 import type { MyRecordChart } from '../model/chartBlock';
+import type { StoryImage as StoryImageData } from '../model/types';
 import type { ReactNode } from 'react';
 
 /** 문단 속 글자 조각에서 『』 붙은 어절을 nowrap 으로 감싼다(이유: model/bracketTokens) */
@@ -208,6 +210,13 @@ type StoryMarkdownProps = {
    * (글자 "[[인물관계도]]"가 그대로 보이지 않게).
    */
   renderCharacterMap?: () => ReactNode;
+  /**
+   * 빈 줄 없이 연달아 적은 그림 묶음 자리에 그릴 카드 슬라이드(HJ 2026-12-07 A안, model/imageGroup).
+   *
+   * 같은 이유로 밖에서 받는다 — 슬라이드(embla·크게 보기)는 widgets 층 클라이언트 컴포넌트다.
+   * 안 넘기면(어드민 미리보기) 그림을 한 장씩 세로로 그리고 "공개 페이지에서는 슬라이드"라고 알려 준다.
+   */
+  renderImageSlider?: (images: StoryImageData[]) => ReactNode;
 };
 
 /**
@@ -223,17 +232,38 @@ export const StoryMarkdown = ({
   renderMyRecord,
   headingLevel = 3,
   renderCharacterMap,
+  renderImageSlider,
 }: StoryMarkdownProps) => {
   const withCharts: Components = {
     ...components,
     ...headingComponents(headingLevel),
     // `[[인물관계도]]` 만 있는 문단 → 그 자리에 관계도. <p> 를 통째로 바꿔 끼우므로
     // 관계도의 <section>·<div> 가 <p> 안에 들어가지 않는다(하이드레이션 경고 X).
-    p: ({ children }) => {
+    p: ({ node, children }) => {
       if (typeof children === 'string' && isMapMarkerText(children))
         return renderCharacterMap ? (
           <div className='mt-10 first:mt-0'>{renderCharacterMap()}</div>
         ) : null;
+      // 그림만 2장 이상 붙어 있는 문단 → 카드 슬라이드. 관계도처럼 <p> 를 통째로 바꿔 끼운다
+      const group = readImageGroup(node, SUPABASE_URL);
+      if (group) {
+        if (renderImageSlider)
+          return (
+            <div className='mt-8 mb-2 first:mt-0'>
+              {renderImageSlider(group)}
+            </div>
+          );
+        if (preview)
+          return (
+            <div className='mt-8 first:mt-0'>
+              <p className='rounded-lg border border-dashed border-line p-3 text-sm text-text-subtle'>
+                공개 페이지에서는 아래 그림 {group.length}장이 넘겨 보는
+                슬라이드로 나와요.
+              </p>
+              <Paragraph>{children}</Paragraph>
+            </div>
+          );
+      }
       return <Paragraph>{children}</Paragraph>;
     },
     img: ({ src, alt, title }) => (
