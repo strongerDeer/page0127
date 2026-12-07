@@ -136,6 +136,8 @@ export type LibrarySceneProps = {
   propThemes?: Record<string, RoomTheme>;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
+  /** 방 빛(밤 색 막)보다 위에 얹는 것 — 1년 돌려보기 달 표시처럼 시간대와 상관없이 또렷해야 하는 것 */
+  overlay?: React.ReactNode;
   /** 벽걸이 달력 — 그달 다 읽은 날에 도장 */
   calendar?: CalendarMonth | null;
   /** 프로필 사진 — 왼쪽 벽에 액자로 건다(HJ 12/8) */
@@ -1870,6 +1872,7 @@ export const LibraryScene = ({
   newYear,
   profilePhoto,
   calendar,
+  overlay,
   profilePhotoStyle = 'frame',
   freshBookIds,
   deskBooks,
@@ -2213,6 +2216,7 @@ export const LibraryScene = ({
           <ClockDigits minutes={minutes} />
         </g>
       )}
+      {overlay}
       {card && !wide && <ShareCard card={card} />}
     </svg>
   );

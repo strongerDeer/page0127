@@ -131,6 +131,16 @@ const VIEWPOINTS = [
  * 상태는 전부 이 화면 안(useState)에만 둔다. 설정 저장(배경·소품을 다음 방문에도 유지)은 후속 범위라
  * 새로고침하면 처음으로 돌아간다(HJ, 2026-12-07).
  */
+/** 미리보기용 1년치 예시 쪽지 — 돌려보기에서 달마다 쌓이는 모습을 보려고(저장되지 않는다) */
+const SAMPLE_NOTES: GuestNote[] = [
+  { id: 's1', name: '지은', text: '새해 첫 책 뭐야?', month: 1 },
+  { id: 's2', name: '민수', text: '책장 예쁘다!', month: 3 },
+  { id: 's3', name: '하나', text: '이 책 나도 읽었어', month: 5 },
+  { id: 's4', name: '도윤', text: '여름에 읽기 좋은 책 추천해 줘', month: 7 },
+  { id: 's5', name: '서연', text: '고양이 너무 귀여워', month: 9 },
+  { id: 's6', name: '익명', text: '올해도 수고했어요', month: 11 },
+].map((note) => ({ ...note, attached: true }));
+
 export const GrowingLibraryPreview = ({
   books,
   ownerName,
@@ -451,6 +461,7 @@ export const GrowingLibraryPreview = ({
         id: `${Date.now()}`,
         name: noteName.trim() || '익명',
         text,
+        month: initialDate.month,
         // 창에 자리가 남아 있으면 바로 붙인다
         attached: current.filter((note) => note.attached).length < NOTE_MAX,
       },
@@ -508,21 +519,27 @@ export const GrowingLibraryPreview = ({
                 : undefined
             }
             onBookClick={source === 'mine' ? setSelectedBookId : undefined}
+            overlay={
+              timelapseActive &&
+              view === 'room' && (
+                <TimelapseBadge
+                  label={stepLabel(card.year, timelapseStep)}
+                  count={shelfBooks.length}
+                  note={
+                    stageGrew
+                      ? '책장이 늘었어요!'
+                      : freshBookIds?.size
+                        ? `이번 달 +${freshBookIds.size}권`
+                        : undefined
+                  }
+                />
+              )
+            }
           >
-            <GuestNotes notes={notes} />
-            {timelapseActive && view === 'room' && (
-              <TimelapseBadge
-                label={stepLabel(card.year, timelapseStep)}
-                count={shelfBooks.length}
-                note={
-                  stageGrew
-                    ? '책장이 늘었어요!'
-                    : freshBookIds?.size
-                      ? `이번 달 +${freshBookIds.size}권`
-                      : undefined
-                }
-              />
-            )}
+            <GuestNotes
+              notes={notes}
+              upToMonth={timelapseActive ? calendarMonth : undefined}
+            />
           </LibraryScene>
         </Panorama>
         <figcaption
@@ -955,6 +972,9 @@ export const GrowingLibraryPreview = ({
                 onClick={addNote}
               >
                 쪽지 붙이기
+              </Toggle>
+              <Toggle pressed={false} onClick={() => setNotes(SAMPLE_NOTES)}>
+                예시 쪽지(1년치)
               </Toggle>
             </Options>
           </div>
