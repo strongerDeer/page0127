@@ -47,7 +47,9 @@ import {
   WinterLights,
 } from './SeasonEffects';
 import { TasteProp } from './TasteProp';
+import { WallCalendar } from './WallCalendar';
 
+import type { CalendarMonth } from '../model/calendar';
 import type { ShareCardInfo } from '../model/shareCard';
 import type { TasteId } from '../model/tasteProps';
 
@@ -134,6 +136,8 @@ export type LibrarySceneProps = {
   propThemes?: Record<string, RoomTheme>;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
+  /** 벽걸이 달력 — 그달 다 읽은 날에 도장 */
+  calendar?: CalendarMonth | null;
   /** 프로필 사진 — 왼쪽 벽에 액자로 건다(HJ 12/8) */
   profilePhoto?: string | null;
   /** 프로필 사진을 거는 모양 — 나무 액자 또는 CD 케이스(앨범 표지처럼) */
@@ -1853,6 +1857,7 @@ export const LibraryScene = ({
   rainy = false,
   newYear,
   profilePhoto,
+  calendar,
   profilePhotoStyle = 'frame',
   freshBookIds,
   deskBooks,
@@ -2000,6 +2005,7 @@ export const LibraryScene = ({
           {newYear && <NewYearWriting year={newYear} />}
         </g>
       </g>
+      {calendar && <WallCalendar calendar={calendar} />}
       {profilePhoto &&
         (profilePhotoStyle === 'cd' ? (
           <WallCd src={profilePhoto} />

@@ -119,6 +119,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         initialMinutes={seoulMinutes(new Date())}
         initialSeason={seasonOfMonth(seoulMonth(new Date()))}
         initialNewYear={newYearOf(new Date())}
+        initialDate={seoulMonthDay(new Date())}
         initialRainy={isRainySeason(
           seoulMonthDay(new Date()).month,
           seoulMonthDay(new Date()).day

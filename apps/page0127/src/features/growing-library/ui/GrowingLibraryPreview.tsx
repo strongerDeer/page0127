@@ -21,11 +21,8 @@ import {
 import { sceneAssets } from '../config/sceneAssets';
 import { exportSceneImage } from '../lib/exportSceneImage';
 import { recordTimelapse } from '../lib/recordTimelapse';
-import {
-  CAT_ROAM_SECONDS,
-  CAT_ROAMS,
-  catPlacement,
-} from '../model/catSpot';
+import { doneDaysIn } from '../model/calendar';
+import { CAT_ROAM_SECONDS, CAT_ROAMS, catPlacement } from '../model/catSpot';
 import {
   isUnlocked,
   lockedProps,
@@ -105,6 +102,8 @@ type GrowingLibraryPreviewProps = {
   initialNewYear: number | null;
   /** 서버가 정한 장마철 여부(서울 6/20~7/31) */
   initialRainy: boolean;
+  /** 서버가 정한 오늘(서울) — 벽걸이 달력 */
+  initialDate: { month: number; day: number };
   /** 서재 주인 프로필 사진 — 왼쪽 벽 액자 */
   profilePhoto: string | null;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
@@ -140,6 +139,7 @@ export const GrowingLibraryPreview = ({
   initialSeason,
   initialNewYear,
   initialRainy,
+  initialDate,
   profilePhoto,
   card,
   deskBooks,
@@ -191,6 +191,7 @@ export const GrowingLibraryPreview = ({
   const [showPhoto, setShowPhoto] = useState(true);
   // 여름 날씨 — 장마(흐림·비) / 맑음(밤 반딧불). 미리보기에선 여름일 때 직접 바꿔 볼 수 있다
   const [summerRain, setSummerRain] = useState(initialRainy);
+  const [showCalendar, setShowCalendar] = useState(true);
   const [photoStyle, setPhotoStyle] = useState<'frame' | 'cd'>('frame');
   const [roamStep, setRoamStep] = useState(0);
   const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
@@ -272,11 +273,14 @@ export const GrowingLibraryPreview = ({
   // 1년 돌려보기 재생 — 0.8초마다 다음 달, 12월에서 멈춘다. 1월(새해 글씨)은 더 오래 머문다(stepHold)
   useEffect(() => {
     if (!timelapsePlaying || timelapseStep === null) return;
-    const timer = setTimeout(() => {
-      const next = timelapseStep + 1;
-      if (next >= TIMELAPSE_STEPS - 1) setTimelapsePlaying(false);
-      setTimelapseStep(Math.min(next, TIMELAPSE_STEPS - 1));
-    }, 800 * stepHold(timelapseStep));
+    const timer = setTimeout(
+      () => {
+        const next = timelapseStep + 1;
+        if (next >= TIMELAPSE_STEPS - 1) setTimelapsePlaying(false);
+        setTimelapseStep(Math.min(next, TIMELAPSE_STEPS - 1));
+      },
+      800 * stepHold(timelapseStep)
+    );
     return () => clearTimeout(timer);
   }, [timelapsePlaying, timelapseStep]);
 
@@ -387,6 +391,22 @@ export const GrowingLibraryPreview = ({
   const shownSeason = timelapseActive
     ? seasonOfMonth(Math.max(timelapseStep, 1))
     : season;
+  // 벽걸이 달력 — 돌려보기 중엔 그달, 평소엔 이번 달(오늘 표시). 다 읽은 날에 도장
+  const calendarMonth = timelapseActive
+    ? Math.max(timelapseStep, 1)
+    : initialDate.month;
+  const calendar = showCalendar
+    ? {
+        year: card.year,
+        month: calendarMonth,
+        today: timelapseActive ? null : initialDate.day,
+        doneDays: doneDaysIn(
+          books.map((book) => book.completedOn),
+          card.year,
+          calendarMonth
+        ),
+      }
+    : null;
   // 돌려보기에선 7월만 장마
   const shownRainy = timelapseActive ? timelapseStep === 7 : summerRain;
   // 돌려보기 1월엔 그해 새해 글씨가 창에 적혀 있다
@@ -426,18 +446,16 @@ export const GrowingLibraryPreview = ({
   const addNote = () => {
     const text = noteText.trim();
     if (!text) return;
-    setNotes((current) =>
-      [
-        {
-          id: `${Date.now()}`,
-          name: noteName.trim() || '익명',
-          text,
-          // 창에 자리가 남아 있으면 바로 붙인다
-          attached: current.filter((note) => note.attached).length < NOTE_MAX,
-        },
-        ...current,
-      ]
-    );
+    setNotes((current) => [
+      {
+        id: `${Date.now()}`,
+        name: noteName.trim() || '익명',
+        text,
+        // 창에 자리가 남아 있으면 바로 붙인다
+        attached: current.filter((note) => note.attached).length < NOTE_MAX,
+      },
+      ...current,
+    ]);
     setNoteText('');
   };
 
@@ -481,6 +499,7 @@ export const GrowingLibraryPreview = ({
             rainy={shownRainy}
             newYear={shownNewYear}
             profilePhoto={showPhoto ? profilePhoto : null}
+            calendar={source === 'mine' ? calendar : null}
             profilePhotoStyle={photoStyle}
             freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
@@ -806,6 +825,14 @@ export const GrowingLibraryPreview = ({
             />
             새해 창문 글씨(12/31~1/7엔 저절로)
           </label>
+          <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              checked={showCalendar}
+              onChange={(event) => setShowCalendar(event.target.checked)}
+            />
+            벽걸이 달력(다 읽은 날에 도장)
+          </label>
           {profilePhoto && (
             <label className='mt-2 flex items-center gap-1.5 text-[13px]'>
               <input
@@ -902,7 +929,8 @@ export const GrowingLibraryPreview = ({
 
         <Section title='방명록(미리보기)'>
           <p className='mb-2 text-[12px] text-text-subtle'>
-            친구 서재 창문에 쪽지를 붙여요. 주인은 쪽지마다 떼거나 다시 붙일 수 있어요. 지금은 저장되지 않는 미리보기예요.
+            친구 서재 창문에 쪽지를 붙여요. 주인은 쪽지마다 떼거나 다시 붙일 수
+            있어요. 지금은 저장되지 않는 미리보기예요.
           </p>
           <div className='grid gap-1.5'>
             <input
@@ -954,7 +982,11 @@ export const GrowingLibraryPreview = ({
                         )
                       }
                     >
-                      {note.attached ? '떼기' : full ? '창이 꽉 찼어요' : '붙이기'}
+                      {note.attached
+                        ? '떼기'
+                        : full
+                          ? '창이 꽉 찼어요'
+                          : '붙이기'}
                     </Toggle>
                   </li>
                 );
