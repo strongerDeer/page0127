@@ -30,7 +30,7 @@ import {
   ROOM_STAGES,
   roomPlan,
   type ShelfBook,
-  stageForCount,
+  stageForBooks,
   widePlan,
 } from '../model/shelfLayout';
 import {
@@ -163,7 +163,7 @@ export const GrowingLibraryPreview = ({
         overflow: 0,
       };
     }
-    const plan = roomPlan(stageForCount(books.length), books);
+    const plan = roomPlan(stageForBooks(books), books, { pack: true });
     return { plan, wings: undefined, overflow: plan.remainder.length };
   }, [
     view,
