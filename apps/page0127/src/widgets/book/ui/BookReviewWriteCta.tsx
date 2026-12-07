@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Button } from '@repo/ui';
 import { PenLine } from 'lucide-react';
 
-import { toRecordBookPath } from './AddToLibraryButton';
+import { toRecordBookPath } from '../model/recordBookPath';
 
 import type { GlobalBook } from '@/entities/book';
 
