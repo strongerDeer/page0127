@@ -105,7 +105,9 @@ export const BookInfoGuestCta = () => {
   if (currentUser) return null;
 
   return (
-    <div className='flex flex-col items-center gap-3 rounded-2xl bg-sunken px-6 py-8 text-center'>
+    <div
+      data-guest-only
+      className='flex flex-col items-center gap-3 rounded-2xl bg-sunken px-6 py-8 text-center'>
       <p className='font-medium text-text-strong'>
         이 책도 내 책장에 꽂아둘까요?
       </p>

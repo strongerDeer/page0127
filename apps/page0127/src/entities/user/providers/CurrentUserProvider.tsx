@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 
 import { useCurrentUser } from '../hooks/useCurrentUser';
 
@@ -31,6 +31,14 @@ type CurrentUserProviderProps = {
 // FSD: 사용자 도메인의 컨텍스트이므로 entities/user에 위치
 export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
   const { data: currentUser, isLoading } = useCurrentUser();
+
+  // 쿠키는 있었지만 세션이 만료된 경우 — 첫 페인트 전 표시(data-auth)를 지워 손님 블록을 되살린다.
+  // 로그인 확인 결과와 표시를 맞추는 외부(DOM) 동기화라 effect 에서 한다. AUTH_HINT_SCRIPT 참고
+  useEffect(() => {
+    if (currentUser === null) {
+      document.documentElement.removeAttribute('data-auth');
+    }
+  }, [currentUser]);
 
   return (
     // React 19: <Context>를 그대로 Provider로 사용 (.Provider 생략)
