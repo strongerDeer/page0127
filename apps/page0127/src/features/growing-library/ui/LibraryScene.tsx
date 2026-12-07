@@ -19,6 +19,7 @@ import {
   allocate,
   type RoomPlan,
   type ShelfBook,
+  type ShelfFrame,
   type ShelfRow,
   type ShelfSlot,
   type Side,
@@ -167,6 +168,19 @@ const Volume = ({ slot }: { slot: ShelfSlot }) => (
       fill={slot.book.color}
     />
     <BookArt key={slot.book.art ?? slot.book.id} slot={slot} />
+    {/* 입체감 — 책등은 둥근 등처럼 양 끝이 어둡고, 표지는 오른쪽 모서리만 살짝 어둡다.
+        책 사이 틈도 이 어두운 끝이 만든다 */}
+    <rect
+      x={slot.x}
+      y={slot.y}
+      width={slot.w}
+      height={slot.h}
+      fill={
+        slot.book.kind === 'cover'
+          ? 'url(#gl-book-cover-edge)'
+          : 'url(#gl-book-spine-round)'
+      }
+    />
   </g>
 );
 
@@ -186,6 +200,55 @@ const Volumes = ({ row }: { row: ShelfRow }) => {
       {row.slots.map((slot, i) => (
         <Volume key={`${slot.book.id}-${i}`} slot={slot} />
       ))}
+      {/* 책 밑동 그늘 — 선반 바닥에 닿는 곳이 가장 어둡다 */}
+      <rect
+        x={row.slots[0].x - 0.3}
+        y={row.b - 3.2}
+        width={
+          row.slots[row.slots.length - 1].x +
+          row.slots[row.slots.length - 1].w -
+          row.slots[0].x +
+          0.8
+        }
+        height={3.2}
+        fill='url(#gl-book-foot)'
+      />
+    </g>
+  );
+};
+
+/**
+ * 책장 칸 안쪽 그늘 — 위 판 아래, 양옆 모서리, 안쪽 바닥.
+ * 칸 그림이 평평한 파랑이라 책이 벽에 붙은 스티커처럼 보였다(HJ, 2026-12-07).
+ * 책 위에 그려서 위 칸 판 그늘이 키 큰 책 윗부분에도 진다.
+ */
+const CompartmentShade = ({ row }: { row: ShelfFrame }) => {
+  const height = row.b - row.t;
+  const top = Math.min(20, height * 0.4);
+  const side = Math.min(8, (row.r - row.l) * 0.07);
+  return (
+    <g data-shade={row.label} pointerEvents='none'>
+      <rect
+        x={row.l}
+        y={row.t}
+        width={row.r - row.l}
+        height={top}
+        fill='url(#gl-shade-top)'
+      />
+      <rect
+        x={row.l}
+        y={row.t}
+        width={side}
+        height={height}
+        fill='url(#gl-shade-left)'
+      />
+      <rect
+        x={row.r - side}
+        y={row.t}
+        width={side}
+        height={height}
+        fill='url(#gl-shade-right)'
+      />
     </g>
   );
 };
@@ -237,6 +300,38 @@ const ShadowDefs = () => {
           d={`M${x(0.06)} ${top}H${x(0.94)}L${x(0.99)} ${front}H${x(0.005)}Z`}
         />
       </clipPath>
+      {/* 책장 칸 안쪽 그늘(CompartmentShade) */}
+      <linearGradient id='gl-shade-top' x1='0' y1='0' x2='0' y2='1'>
+        <stop stopColor='#0f2236' stopOpacity={0.55} />
+        <stop offset='0.35' stopColor='#0f2236' stopOpacity={0.22} />
+        <stop offset='1' stopColor='#0f2236' stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id='gl-shade-left' x1='0' y1='0' x2='1' y2='0'>
+        <stop stopColor='#0f2236' stopOpacity={0.36} />
+        <stop offset='1' stopColor='#0f2236' stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id='gl-shade-right' x1='1' y1='0' x2='0' y2='0'>
+        <stop stopColor='#0f2236' stopOpacity={0.3} />
+        <stop offset='1' stopColor='#0f2236' stopOpacity={0} />
+      </linearGradient>
+      {/* 책 한 권의 입체감(Volume) */}
+      <linearGradient id='gl-book-spine-round' x1='0' y1='0' x2='1' y2='0'>
+        <stop stopColor='#000' stopOpacity={0.26} />
+        <stop offset='0.18' stopColor='#000' stopOpacity={0.04} />
+        <stop offset='0.45' stopColor='#fff' stopOpacity={0.06} />
+        <stop offset='0.8' stopColor='#000' stopOpacity={0.04} />
+        <stop offset='1' stopColor='#000' stopOpacity={0.3} />
+      </linearGradient>
+      <linearGradient id='gl-book-cover-edge' x1='0' y1='0' x2='1' y2='0'>
+        <stop stopColor='#000' stopOpacity={0.12} />
+        <stop offset='0.04' stopColor='#000' stopOpacity={0} />
+        <stop offset='0.93' stopColor='#000' stopOpacity={0} />
+        <stop offset='1' stopColor='#000' stopOpacity={0.2} />
+      </linearGradient>
+      <linearGradient id='gl-book-foot' x1='0' y1='0' x2='0' y2='1'>
+        <stop stopColor='#0f2236' stopOpacity={0} />
+        <stop offset='1' stopColor='#0f2236' stopOpacity={0.3} />
+      </linearGradient>
       {/* 시계 숫자의 흰 빛 — 숫자를 흐리게 한 겹 깔고 그 위에 또렷한 숫자 */}
       <filter id='gl-clock-glow' x='-20%' y='-60%' width='140%' height='220%'>
         <feGaussianBlur in='SourceGraphic' stdDeviation='0.55' result='blur' />
@@ -315,6 +410,63 @@ const ThemeDefs = ({ theme }: { theme: RoomTheme }) => {
   );
 };
 
+/**
+ * 낮 햇빛 무늬 지우개 — 방 그림에 구워진 노란 햇빛 무늬를 주변 색으로 메운다(HJ 그림자 A안, 2026-12-07).
+ * 1. "얼마나 노란가"((R+G)/2 − B)로 무늬 마스크를 만든다. 하늘빛 바닥·연보라 벽은 음수라 빠지고,
+ *    크림색 벽(약 0.08)은 반쯤 걸리지만 주변도 크림색이라 메워도 같은 색이다. 무늬 가장자리가 남지 않게 마스크를 조금 부풀린다.
+ * 2. 무늬를 뺀 그림을 크게 흐린다. SVG 필터는 미리 곱한 알파(premultiplied)로 흐리므로,
+ *    흐린 결과의 색은 "무늬를 뺀 주변 색의 평균"이 된다(정규화 합성곱). 알파만 1로 되돌린다.
+ * 3. 그 주변 색을 마스크 모양으로 얹는다. 세기(strength)로 시간대마다 얼마나 지울지 정한다.
+ * 결 무늬는 사라지지만 밤 색 막 아래라 티가 거의 안 난다. 밤용 방 그림을 받으면 이 필터를 뺀다.
+ */
+const SunPatchDefs = ({ strength }: { strength: number }) => {
+  if (strength <= 0) return null;
+  return (
+    <defs>
+      <filter
+        id='gl-sun-patches'
+        x='0'
+        y='0'
+        width='100%'
+        height='100%'
+        colorInterpolationFilters='sRGB'
+      >
+        <feColorMatrix
+          in='SourceGraphic'
+          type='matrix'
+          values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5 5 -10 0 -0.35'
+          result='yellowness'
+        />
+        <feMorphology
+          in='yellowness'
+          operator='dilate'
+          radius='2'
+          result='grown'
+        />
+        <feGaussianBlur in='grown' stdDeviation='1' result='soft' />
+        <feComponentTransfer in='soft' result='mask'>
+          <feFuncA type='linear' slope={strength} />
+        </feComponentTransfer>
+        <feComposite
+          in='SourceGraphic'
+          in2='yellowness'
+          operator='out'
+          result='without'
+        />
+        <feGaussianBlur in='without' stdDeviation='9' result='spread' />
+        <feComponentTransfer in='spread' result='surround'>
+          <feFuncA type='linear' slope='0' intercept='1' />
+        </feComponentTransfer>
+        <feComposite in='surround' in2='mask' operator='in' result='fill' />
+        <feMerge>
+          <feMergeNode in='SourceGraphic' />
+          <feMergeNode in='fill' />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+};
+
 const Wing = ({
   side,
   books,
@@ -353,6 +505,9 @@ const Wing = ({
       <g data-wing-books>
         {rows.map((row, i) => (
           <Volumes key={i} row={row} />
+        ))}
+        {rows.map((row, i) => (
+          <CompartmentShade key={i} row={row} />
         ))}
       </g>
     </g>
@@ -711,6 +866,7 @@ export const LibraryScene = ({
   const themeFilter = themeFilterId(theme);
   const tint = themeFilter ? `url(#${themeFilter})` : undefined;
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
+  const unsun = light.sunPatches > 0 ? 'url(#gl-sun-patches)' : undefined;
   const { stage } = plan;
   const wide = Boolean(wings);
   const parts = sceneAssets;
@@ -762,6 +918,7 @@ export const LibraryScene = ({
     >
       <ShadowDefs />
       <ThemeDefs theme={theme} />
+      <SunPatchDefs strength={light.sunPatches} />
       <defs>
         <clipPath id='gl-room-floor'>
           <rect x={viewX} y={695} width={viewW} height={265} />
@@ -769,12 +926,16 @@ export const LibraryScene = ({
       </defs>
       {wide && (
         <g filter={tint}>
-          <SideWalls />
+          <g filter={unsun}>
+            <SideWalls />
+          </g>
         </g>
       )}
       <g data-layer='room'>
         <g filter={tint}>
-          <ImagePart part={parts.room} />
+          <g filter={unsun}>
+            <ImagePart part={parts.room} />
+          </g>
         </g>
         <g clipPath='url(#gl-window-panes)'>
           <ImagePart
@@ -814,6 +975,13 @@ export const LibraryScene = ({
           <Volumes key={row.label} row={row} />
         ))}
       </g>
+      {!stage.ledges && (
+        <g data-layer='compartment-shade'>
+          {[...plan.wall, ...plan.upper].map((row) => (
+            <CompartmentShade key={row.label} row={row} />
+          ))}
+        </g>
+      )}
       <g data-layer='ledges'>
         {stage.ledges &&
           plan.wall.map((row) => <Ledge key={row.label} row={row} />)}

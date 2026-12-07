@@ -318,7 +318,7 @@ export const sceneAssets: SceneAssets = {
       h: 23,
       shadow: {
         surface: 'desk',
-        contacts: [[0, -0.2, 10.7, 1.85, 0.63]],
+        contacts: [[0.6, -0.1, 11.6, 2.3, 0.95]],
       },
     },
     {

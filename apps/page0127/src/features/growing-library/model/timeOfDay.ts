@@ -61,6 +61,11 @@ export type RoomLight = {
   windowShade: { color: string; opacity: number } | null;
   /** 조명 빛 번짐 세기(0 = 끔). 밤에 가장 세다 */
   lampGlow: number;
+  /**
+   * 방 그림에 구워진 낮 햇빛 무늬를 얼마나 지울지(0 = 그대로, 1 = 다 지움).
+   * 방 그림이 낮 한 장뿐이라 밤에도 햇빛 무늬가 남았다 — 밤용 그림을 받기 전까지 필터로 메운다(HJ A안).
+   */
+  sunPatches: number;
 };
 
 /**
@@ -69,20 +74,23 @@ export type RoomLight = {
  * 막을 너무 진하게 하면 책등 글씨가 안 보여 책장이 죽는다. 밤도 책이 알아볼 만큼만 어둡게.
  */
 export const ROOM_LIGHT: Record<TimeOfDay, RoomLight> = {
-  day: { shade: null, windowShade: null, lampGlow: 0 },
+  day: { shade: null, windowShade: null, lampGlow: 0, sunPatches: 0 },
   dawn: {
     shade: { color: '#a9b6e6', opacity: 0.42 },
     windowShade: { color: '#e9b7c8', opacity: 0.35 },
     lampGlow: 0.45,
+    sunPatches: 0.6,
   },
   dusk: {
     shade: { color: '#f0a979', opacity: 0.38 },
     windowShade: { color: '#ef8f6a', opacity: 0.4 },
     lampGlow: 0.6,
+    sunPatches: 0.5,
   },
   night: {
     shade: { color: '#27386e', opacity: 0.62 },
     windowShade: { color: '#101a3d', opacity: 0.55 },
     lampGlow: 1,
+    sunPatches: 1,
   },
 };
