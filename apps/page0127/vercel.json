@@ -1,5 +1,6 @@
 {
   "regions": ["icn1"],
+  "github": { "silent": true },
   "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh",
   "crons": [
     {
