@@ -366,117 +366,129 @@ const WallPhoto = ({ src }: { src: string }) => {
 };
 
 /**
- * CD 케이스 모양(HJ 12/8 "액자나.. cd?") — 프로필 사진이 앨범 표지가 된다.
- * 작은 벽 선반에 세운 투명 케이스, 위로 CD 가 반쯤 빠져나와 있다(오른쪽은 책장에 가려서 위로).
+ * 벽걸이 CD 플레이어(HJ 12/8 "프로필을 이렇게 해서 재생되는 것처럼") — 하얀 사각 본체에
+ * 투명 덮개, 그 안에서 프로필 사진이 CD 라벨이 되어 천천히 돈다. 아래로 전원 줄이 늘어진다.
+ * 움직임 줄이기 설정이면 멈춰 있다. 이미지 저장·영상엔 멈춘 한 장면으로 남는다.
  */
+const WALL_CD = { x: 12, y: 424, size: 46 } as const;
+
 const WallCd = ({ src }: { src: string }) => {
-  const size = 40;
-  const x = 12;
-  const y = 432;
-  const shelfY = y + size;
-  const disc = { cx: x + size * 0.55, cy: y + size * 0.12, r: size * 0.44 };
+  const { x, y, size } = WALL_CD;
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const disc = size * 0.4;
+  const label = disc * 0.62;
   return (
     <g data-layer='wall-cd' pointerEvents='none'>
+      <style>{`
+        @keyframes gl-cd-spin { to { transform: rotate(360deg) } }
+        .gl-cd-disc { transform-box: fill-box; transform-origin: center; animation: gl-cd-spin 7s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { .gl-cd-disc { animation: none; } }
+      `}</style>
       <defs>
-        <clipPath id='gl-wall-cd-clip'>
-          <rect
-            x={x + 3.5}
-            y={y + 0.8}
-            width={size - 4.3}
-            height={size - 1.6}
-          />
+        <clipPath id='gl-wall-cd-label'>
+          <circle cx={cx} cy={cy} r={label} />
         </clipPath>
         <radialGradient id='gl-cd-shine'>
-          <stop offset='0.2' stopColor='#e8eef5' />
-          <stop offset='0.55' stopColor='#c8d6f0' />
-          <stop offset='0.7' stopColor='#f3d9ec' />
-          <stop offset='0.85' stopColor='#d9f0e6' />
-          <stop offset='1' stopColor='#b9c4d2' />
+          <stop offset='0.55' stopColor='#e9eef5' />
+          <stop offset='0.7' stopColor='#cbd8f0' />
+          <stop offset='0.82' stopColor='#f2d8ea' />
+          <stop offset='0.92' stopColor='#d7efe4' />
+          <stop offset='1' stopColor='#c2ccd8' />
         </radialGradient>
       </defs>
-      {/* 작은 벽 선반 */}
-      <rect
-        x={x - 3}
-        y={shelfY + 2.6}
-        width={size + 8}
-        height={2.4}
-        rx={0.6}
-        fill='#2c3e55'
-        opacity={0.15}
+      {/* 전원 줄 — 바닥 쪽으로 곧게 */}
+      <path
+        d={`M${cx} ${y + size} V${y + size + 120}`}
+        stroke='#e6e2db'
+        strokeWidth={1.4}
       />
-      <rect
-        x={x - 4}
-        y={shelfY}
-        width={size + 8}
-        height={3}
-        rx={0.6}
-        fill='#e9dfcf'
+      <path
+        d={`M${cx + 0.5} ${y + size} V${y + size + 120}`}
+        stroke='#2c3e55'
+        strokeOpacity={0.08}
+        strokeWidth={0.6}
       />
-      {/* 반쯤 나온 CD */}
-      <circle
-        cx={disc.cx}
-        cy={disc.cy}
-        r={disc.r}
-        fill='url(#gl-cd-shine)'
-        stroke='#aab4c0'
-        strokeWidth={0.4}
-      />
-      <circle
-        cx={disc.cx}
-        cy={disc.cy}
-        r={disc.r * 0.32}
-        fill='none'
-        stroke='#fff'
-        strokeWidth={1.2}
-        opacity={0.7}
-      />
-      <circle
-        cx={disc.cx}
-        cy={disc.cy}
-        r={disc.r * 0.12}
-        fill='#f4f1ec'
-        stroke='#aab4c0'
-        strokeWidth={0.3}
-      />
-      {/* 케이스: 그림자, 경첩, 표지, 투명 덮개 반사 */}
+      {/* 본체 */}
       <rect
         x={x + 1.4}
-        y={y + 1.8}
+        y={y + 2.2}
         width={size}
         height={size}
+        rx={3}
         fill='#2c3e55'
-        opacity={0.18}
+        opacity={0.16}
       />
-      <rect x={x} y={y} width={size} height={size} fill='#20242b' />
-      <image
-        href={src}
-        x={x + 3.5}
-        y={y + 0.8}
-        width={size - 4.3}
-        height={size - 1.6}
-        preserveAspectRatio='xMidYMid slice'
-        clipPath='url(#gl-wall-cd-clip)'
-      />
-      <rect x={x} y={y} width={3.5} height={size} fill='#3a3f48' />
-      <path
-        d={`M${x + 1} ${y + 3} V${y + size - 3}`}
-        stroke='#5d6470'
-        strokeWidth={0.5}
-      />
-      <path
-        d={`M${x + 3.5} ${y + 12} L${x + 15} ${y + 0.8} H${x + 22} L${x + 3.5} ${y + 19} Z`}
-        fill='#fff'
-        opacity={0.22}
-      />
+      <rect x={x} y={y} width={size} height={size} rx={3} fill='#f7f5f0' />
       <rect
         x={x}
         y={y}
         width={size}
         height={size}
+        rx={3}
+        fill='none'
+        stroke='#ddd8cf'
+        strokeWidth={0.5}
+      />
+      {/* 스피커 구멍 */}
+      {[0, 1, 2].map((row) =>
+        [0, 1, 2].map((col) => (
+          <circle
+            key={`${row}-${col}`}
+            cx={x + 4.5 + col * 1.8}
+            cy={y + size - 8.5 + row * 1.8}
+            r={0.45}
+            fill='#cfc9bf'
+          />
+        ))
+      )}
+      {/* 돌아가는 CD: 무지개빛 판 + 가운데 프로필 라벨 */}
+      <g className='gl-cd-disc'>
+        <circle cx={cx} cy={cy} r={disc} fill='url(#gl-cd-shine)' />
+        <image
+          href={src}
+          x={cx - label}
+          y={cy - label}
+          width={label * 2}
+          height={label * 2}
+          preserveAspectRatio='xMidYMid slice'
+          clipPath='url(#gl-wall-cd-label)'
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={label}
+          fill='none'
+          stroke='#fff'
+          strokeOpacity={0.6}
+          strokeWidth={0.5}
+        />
+      </g>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={2.2}
+        fill='#f7f5f0'
+        stroke='#cfc9bf'
+        strokeWidth={0.4}
+      />
+      {/* 투명 덮개 반사 */}
+      <circle
+        cx={cx}
+        cy={cy}
+        r={disc + 1.5}
         fill='none'
         stroke='#fff'
-        strokeOpacity={0.35}
-        strokeWidth={0.5}
+        strokeOpacity={0.7}
+        strokeWidth={0.6}
+      />
+      <path
+        d={`M${cx - disc * 0.75} ${cy - disc * 0.2} A${disc} ${disc} 0 0 1 ${cx - disc * 0.1} ${cy - disc * 0.78}`}
+        fill='none'
+        stroke='#fff'
+        strokeOpacity={0.55}
+        strokeWidth={1.4}
+        strokeLinecap='round'
       />
     </g>
   );

@@ -192,7 +192,7 @@ export const GrowingLibraryPreview = ({
   // 여름 날씨 — 장마(흐림·비) / 맑음(밤 반딧불). 미리보기에선 여름일 때 직접 바꿔 볼 수 있다
   const [summerRain, setSummerRain] = useState(initialRainy);
   const [showCalendar, setShowCalendar] = useState(true);
-  const [photoStyle, setPhotoStyle] = useState<'frame' | 'cd'>('frame');
+  const [photoStyle, setPhotoStyle] = useState<'frame' | 'cd'>('cd');
   const [roamStep, setRoamStep] = useState(0);
   const roamSpots = CAT_ROAMS[timeOfDayAt(minutes)];
   const catSpot = roamSpots[catRoam ? roamStep % roamSpots.length : 0];
@@ -848,7 +848,7 @@ export const GrowingLibraryPreview = ({
               {(
                 [
                   ['frame', '나무 액자'],
-                  ['cd', 'CD 케이스'],
+                  ['cd', 'CD 플레이어'],
                 ] as const
               ).map(([id, name]) => (
                 <Toggle
