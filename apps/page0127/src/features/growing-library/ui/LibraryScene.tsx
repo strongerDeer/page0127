@@ -27,8 +27,11 @@ import {
   wingFrames,
 } from '../model/shelfLayout';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
+import { DeskBooks } from './DeskBooks';
+import { TasteProp } from './TasteProp';
 
 import type { ShareCardInfo } from '../model/shareCard';
+import type { TasteId } from '../model/tasteProps';
 
 /**
  * 자라는 서재 한 장면(SVG).
@@ -102,6 +105,14 @@ export type LibrarySceneProps = {
   showClock: boolean;
   /** 방 테마 색(파란 부분만 바꾼다). 기본 블루 = 원본 그림 */
   theme?: RoomTheme;
+  /** 읽은 장르로 생긴 취향 소품(많이 읽은 순) — 책장 틈·빈 칸에 놓는다 */
+  tastes?: TasteId[];
+  /** 소품 위·아바타 아래에 더 그릴 것(책상 위 책 더미, 방명록 쪽지, 돌려보기 달 표시) */
+  children?: React.ReactNode;
+  /** 책상 위(읽는 중)·옆 바닥(읽고 싶어요) 책 더미 */
+  deskBooks?: { reading: ShelfBook[]; wanted: ShelfBook[] };
+  /** 책장의 책을 눌렀을 때 — 책 id */
+  onBookClick?: (id: string) => void;
   /** 공유 카드 글자(이름·권수·올해의 책)를 장면 위에 얹는다 — 방 보기에서만 */
   card?: ShareCardInfo;
 };
@@ -201,7 +212,15 @@ const BookArt = ({ slot }: { slot: ShelfSlot }) => {
 };
 
 const Volume = ({ slot }: { slot: ShelfSlot }) => (
-  <g data-book={slot.book.demo ? 'demo' : 'real'}>
+  <g
+    data-book={slot.book.demo ? 'demo' : 'real'}
+    data-book-id={slot.book.detail ? slot.book.id : undefined}
+    style={
+      slot.book.detail
+        ? { cursor: 'pointer', pointerEvents: 'visiblePainted' }
+        : undefined
+    }
+  >
     <title>
       {slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
     </title>
@@ -315,22 +334,78 @@ const ShelfDecor = ({
   );
 };
 
-/** 책이 한 권도 없는 칸에만 소품을 놓는다 */
+/**
+ * 취향 소품 자리 — 책 줄 끝에 남은 틈(폭 12 이상)이 먼저, 그다음 빈 칸.
+ * 책 옆에 소품을 세워 두는 게 실제 책장 꾸미기와 같아서, 책이 많은 서재에서도 취향이 보인다.
+ */
+const TASTE_GAP = 12;
+
+type TasteSpot = { cx: number; bottom: number; size: number; rowIndex: number };
+
+const tasteSpots = (rows: ShelfRow[]): TasteSpot[] => {
+  const gaps: TasteSpot[] = [];
+  const empties: TasteSpot[] = [];
+  rows.forEach((row, rowIndex) => {
+    const height = row.b - row.t;
+    if (!row.slots.length) {
+      empties.push({
+        cx: (row.l + row.r) / 2,
+        bottom: row.b,
+        size: Math.min(height * 0.62, 26),
+        rowIndex,
+      });
+      return;
+    }
+    const last = row.slots[row.slots.length - 1];
+    const gap = row.r - (last.x + last.w);
+    if (gap >= TASTE_GAP) {
+      gaps.push({
+        cx: last.x + last.w + gap / 2,
+        bottom: row.b,
+        size: Math.min(gap * 0.95, height * 0.7, 26),
+        rowIndex,
+      });
+    }
+  });
+  return [...gaps, ...empties];
+};
+
+/** 책이 한 권도 없는 칸에는 소품을 — 취향 소품이 먼저, 남는 칸은 화분·항아리 */
 const EmptyShelfDecor = ({
   rows,
+  tastes,
   tint,
 }: {
   rows: ShelfRow[];
+  tastes: TasteId[];
   tint?: string;
-}) => (
-  <g data-layer='shelf-decor'>
-    {rows.map((row, i) =>
-      row.slots.length === 0 ? (
-        <ShelfDecor key={`${row.label}-${i}`} row={row} index={i} tint={tint} />
-      ) : null
-    )}
-  </g>
-);
+}) => {
+  const spots = tasteSpots(rows).slice(0, tastes.length);
+  const tasteRows = new Set(spots.map((spot) => spot.rowIndex));
+  return (
+    <g data-layer='shelf-decor'>
+      {rows.map((row, i) =>
+        row.slots.length === 0 && !tasteRows.has(i) ? (
+          <ShelfDecor
+            key={`${row.label}-${i}`}
+            row={row}
+            index={i}
+            tint={tint}
+          />
+        ) : null
+      )}
+      {spots.map((spot, i) => (
+        <TasteProp
+          key={tastes[i]}
+          id={tastes[i]}
+          cx={spot.cx}
+          bottom={spot.bottom}
+          size={spot.size}
+        />
+      ))}
+    </g>
+  );
+};
 
 /**
  * 인생책 강조(HJ, 2026-12-07) — 표지가 앞을 보는 책(5점·인생책) 위에 그림 조명을 달고 빛을 내린다.
@@ -705,7 +780,7 @@ const Wing = ({
         {rows.map((row, i) => (
           <Volumes key={i} row={row} />
         ))}
-        <EmptyShelfDecor rows={rows} tint={tint} />
+        <EmptyShelfDecor rows={rows} tastes={[]} tint={tint} />
         {rows.map((row, i) => (
           <CompartmentShade key={i} row={row} />
         ))}
@@ -1351,6 +1426,10 @@ export const LibraryScene = ({
   showClock,
   theme = ORIGINAL_THEME,
   card,
+  tastes = [],
+  deskBooks,
+  children,
+  onBookClick,
 }: LibrarySceneProps) => {
   const tint = isOriginalTheme(theme) ? undefined : 'url(#gl-theme)';
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
@@ -1410,7 +1489,25 @@ export const LibraryScene = ({
       viewBox={`${viewX} 0 ${viewW} ${SCENE_HEIGHT}`}
       role='img'
       aria-label={label}
-      style={{ display: 'block', width: '100%', height: '100%' }}
+      // 그늘·빛 막이 책 위에 덮여 있어서, 장면 전체는 눌리지 않게 하고 책(data-book-id)만 다시 눌리게 한다
+      style={{
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        pointerEvents: onBookClick ? 'none' : undefined,
+      }}
+      onClick={
+        onBookClick
+          ? (event) => {
+              // 책마다 핸들러를 달지 않고 한곳에서 받는다(이벤트 위임) — 책이 수백 권이어도 함수는 하나
+              const target = (event.target as Element).closest(
+                '[data-book-id]'
+              );
+              const id = target?.getAttribute('data-book-id');
+              if (id) onBookClick(id);
+            }
+          : undefined
+      }
     >
       <ShadowDefs />
       <ThemeDefs theme={theme} />
@@ -1472,7 +1569,11 @@ export const LibraryScene = ({
         ))}
       </g>
       {!stage.ledges && (
-        <EmptyShelfDecor rows={[...plan.wall, ...plan.upper]} tint={tint} />
+        <EmptyShelfDecor
+          rows={[...plan.wall, ...plan.upper]}
+          tastes={tastes}
+          tint={tint}
+        />
       )}
       <PictureLights rows={[...plan.wall, ...plan.upper]} />
       {!stage.ledges && (
@@ -1534,6 +1635,14 @@ export const LibraryScene = ({
           <DeskClock minutes={minutes} glow={light.lampGlow} />
         </g>
       )}
+      {deskBooks && (
+        <DeskBooks
+          reading={deskBooks.reading}
+          wanted={deskBooks.wanted}
+          deskVisible={deskVisible}
+        />
+      )}
+      {children}
       {/* 아바타 스웨터도 테마 색을 따른다(HJ, 2026-12-07) — 머리·헤드폰·바지는 파랗지 않아 그대로 */}
       <g data-layer='avatar' filter={tint}>
         {avatarPart && <ImagePart part={avatarPart} />}

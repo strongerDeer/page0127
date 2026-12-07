@@ -20,6 +20,7 @@ import {
 } from '../config/backgrounds';
 import { sceneAssets } from '../config/sceneAssets';
 import { exportSceneImage } from '../lib/exportSceneImage';
+import { recordTimelapse } from '../lib/recordTimelapse';
 import { CAT_SPOTS, catPlacement } from '../model/catSpot';
 import {
   isUnlocked,
@@ -48,18 +49,37 @@ import {
   widePlan,
 } from '../model/shelfLayout';
 import {
+  nextTaste,
+  TASTE_GENRE,
+  TASTE_LABEL,
+  unlockedTastes,
+} from '../model/tasteProps';
+import {
+  isOnShelfBy,
+  stepLabel,
+  TIMELAPSE_STEPS,
+} from '../model/timelapse';
+import {
   formatClock,
   seoulMinutes,
   TIME_OF_DAY_LABEL,
   timeOfDayAt,
 } from '../model/timeOfDay';
 import { type DemoBookJson, toDemoShelfBook } from '../model/toShelfBook';
+import { BookDetailCard } from './BookDetailCard';
+import { DESK_STACK_MAX, FLOOR_STACK_MAX } from './DeskBooks';
 import {
   type AvatarChoice,
   LibraryScene,
   PANORAMA_WIDTH,
   SCENE_WIDTH,
 } from './LibraryScene';
+import {
+  type GuestNote,
+  GuestNotes,
+  NOTE_MAX,
+  TimelapseBadge,
+} from './SceneOverlays';
 
 import type { ShareCardInfo } from '../model/shareCard';
 
@@ -77,6 +97,8 @@ type GrowingLibraryPreviewProps = {
   visitorView: boolean;
   /** 공유 카드 글자(이름·올해 권수·올해의 책) — 서버가 실제 책으로 계산한다 */
   card: ShareCardInfo;
+  /** 읽는 중(먼저 시작한 책부터)·읽고 싶어요 책 — 책상 위·옆 더미 */
+  deskBooks: { reading: ShelfBook[]; wanted: ShelfBook[] };
 };
 
 type Source = 'mine' | 'demo';
@@ -102,6 +124,7 @@ export const GrowingLibraryPreview = ({
   visitorView,
   initialMinutes,
   card,
+  deskBooks,
 }: GrowingLibraryPreviewProps) => {
   const figureRef = useRef<HTMLElement>(null);
   const [showCard, setShowCard] = useState(false);
@@ -149,6 +172,17 @@ export const GrowingLibraryPreview = ({
     ? timedBackgroundUrl(place, season, timeOfDayAt(minutes))
     : null;
   const [showClock, setShowClock] = useState(true);
+  const [showDeskBooks, setShowDeskBooks] = useState(true);
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  // 1년 돌려보기 — null 이면 지금 서재, 0~12 면 그해 그달까지의 서재
+  const [timelapseStep, setTimelapseStep] = useState<number | null>(null);
+  const [timelapsePlaying, setTimelapsePlaying] = useState(false);
+  const [recording, setRecording] = useState<'idle' | 'recording' | 'failed'>(
+    'idle'
+  );
+  const [notes, setNotes] = useState<GuestNote[]>([]);
+  const [noteName, setNoteName] = useState('');
+  const [noteText, setNoteText] = useState('');
 
   // 지금 시각 따라가기 — 30초마다 다시 잰다(분침이 1분 안에 따라온다)
   useEffect(() => {
@@ -189,8 +223,31 @@ export const GrowingLibraryPreview = ({
     return () => clearInterval(timer);
   }, [playing]);
 
+  // 1년 돌려보기 재생 — 0.8초마다 다음 달, 12월에서 멈춘다
+  useEffect(() => {
+    if (!timelapsePlaying) return;
+    const timer = setInterval(() => {
+      setTimelapseStep((step) => {
+        const next = (step ?? -1) + 1;
+        if (next >= TIMELAPSE_STEPS - 1) setTimelapsePlaying(false);
+        return Math.min(next, TIMELAPSE_STEPS - 1);
+      });
+    }, 800);
+    return () => clearInterval(timer);
+  }, [timelapsePlaying]);
+
   const samples = useMemo(() => demoBooks ?? [], [demoBooks]);
-  const shelfBooks = source === 'mine' ? books : samples;
+  // 돌려보기 중이면 그달 말까지 다 읽은 책만 — 단계(방 크기)도 그 권수에 맞춰 자란다
+  const timelapseBooks = useMemo(
+    () =>
+      timelapseStep === null
+        ? books
+        : books.filter((book) =>
+            isOnShelfBy(book.completedOn, card.year, timelapseStep)
+          ),
+    [books, timelapseStep, card.year]
+  );
+  const shelfBooks = source === 'mine' ? timelapseBooks : samples;
 
   const scene = useMemo(() => {
     if (view === 'wide') {
@@ -211,7 +268,9 @@ export const GrowingLibraryPreview = ({
         overflow: 0,
       };
     }
-    const plan = roomPlan(stageForBooks(books), books, { pack: true });
+    const plan = roomPlan(stageForBooks(shelfBooks), shelfBooks, {
+      pack: true,
+    });
     return { plan, wings: undefined, overflow: plan.remainder.length };
   }, [
     view,
@@ -221,7 +280,6 @@ export const GrowingLibraryPreview = ({
     fillSamples,
     demoStage,
     demoEarlyCount,
-    books,
   ]);
 
   const realCount = books.length;
@@ -253,6 +311,47 @@ export const GrowingLibraryPreview = ({
   const nextLabel = next
     ? sceneAssets.props.find((part) => part.id === next.id)?.label
     : undefined;
+  // 취향 소품 — 내 책으로 볼 때만(데모 책엔 분류가 없다)
+  const tasteBooks = source === 'mine' ? shelfBooks : [];
+  const tastes = unlockedTastes(tasteBooks);
+  const upcomingTaste = nextTaste(tasteBooks);
+  const selectedBook = selectedBookId
+    ? shelfBooks.find((book) => book.id === selectedBookId)
+    : undefined;
+  const timelapseActive = timelapseStep !== null && source === 'mine';
+  const playTimelapse = () => {
+    setView('room');
+    setSelectedBookId(null);
+    setTimelapseStep(0);
+    setTimelapsePlaying(true);
+  };
+  const saveTimelapse = async () => {
+    setView('room');
+    setTimelapsePlaying(false);
+    setRecording('recording');
+    try {
+      await recordTimelapse({
+        getSvg: () => figureRef.current?.querySelector('svg'),
+        steps: TIMELAPSE_STEPS,
+        showStep: setTimelapseStep,
+        filename: `page0127-${card.ownerName}-${card.year}`,
+      });
+      setRecording('idle');
+    } catch {
+      setRecording('failed');
+    }
+  };
+  const addNote = () => {
+    const text = noteText.trim();
+    if (!text) return;
+    setNotes((current) =>
+      [
+        { id: `${Date.now()}`, name: noteName.trim() || '익명', text },
+        ...current,
+      ].slice(0, NOTE_MAX)
+    );
+    setNoteText('');
+  };
 
   return (
     <div className='mx-auto grid w-full max-w-[880px] gap-4 px-4 pb-10 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:items-start'>
@@ -283,8 +382,27 @@ export const GrowingLibraryPreview = ({
             propPositions={{ cat: catPlacement(catSpot) }}
             showClock={showClock}
             theme={theme}
-            card={showCard && source === 'mine' ? card : undefined}
-          />
+            card={
+              showCard && source === 'mine' && !timelapseActive
+                ? card
+                : undefined
+            }
+            tastes={tastes.map((taste) => taste.id)}
+            deskBooks={
+              showDeskBooks && source === 'mine' && !timelapseActive
+                ? deskBooks
+                : undefined
+            }
+            onBookClick={source === 'mine' ? setSelectedBookId : undefined}
+          >
+            <GuestNotes notes={notes} />
+            {timelapseActive && view === 'room' && (
+              <TimelapseBadge
+                label={stepLabel(card.year, timelapseStep)}
+                count={shelfBooks.length}
+              />
+            )}
+          </LibraryScene>
         </Panorama>
         <figcaption
           className='w-full max-w-[390px] text-[13px] text-text-subtle'
@@ -295,6 +413,39 @@ export const GrowingLibraryPreview = ({
             <span className='block' data-testid='cat-spot'>
               고양이는 {catSpot.label}.
             </span>
+          )}
+          {tastes.length > 0 && (
+            <span className='block' data-testid='tastes'>
+              취향 소품:{' '}
+              {tastes
+                .map(
+                  (taste) =>
+                    `${TASTE_LABEL[taste.id]}(${TASTE_GENRE[taste.id]} ${taste.count}권)`
+                )
+                .join(', ')}
+            </span>
+          )}
+          {upcomingTaste && (
+            <span className='block' data-testid='next-taste'>
+              {TASTE_GENRE[upcomingTaste.id]} 책을 {upcomingTaste.left}권 더
+              읽으면 {withSubject(TASTE_LABEL[upcomingTaste.id])} 생겨요.
+            </span>
+          )}
+          {source === 'mine' && showDeskBooks && !timelapseActive && (
+            <span className='block' data-testid='desk-books'>
+              읽는 중 {deskBooks.reading.length}권은 책상 위에
+              {deskBooks.reading.length > DESK_STACK_MAX
+                ? `(${DESK_STACK_MAX}권만 보여요)`
+                : ''}
+              , 읽고 싶어요 {deskBooks.wanted.length}권은 책상 옆에
+              {deskBooks.wanted.length > FLOOR_STACK_MAX
+                ? `(${FLOOR_STACK_MAX}권만 보여요)`
+                : ''}{' '}
+              있어요.
+            </span>
+          )}
+          {source === 'mine' && !timelapseActive && (
+            <span className='block'>책장의 책을 누르면 기록이 보여요.</span>
           )}
           {unlockByRecord && next && nextLabel && (
             <span className='block' data-testid='next-milestone'>
@@ -316,6 +467,12 @@ export const GrowingLibraryPreview = ({
             </span>
           )}
         </figcaption>
+        {selectedBook && (
+          <BookDetailCard
+            book={selectedBook}
+            onClose={() => setSelectedBookId(null)}
+          />
+        )}
       </figure>
 
       <aside
@@ -509,6 +666,111 @@ export const GrowingLibraryPreview = ({
             />
             탁상 시계
           </label>
+        </Section>
+
+        <Section title='1년 돌려보기'>
+          <Options>
+            <Toggle
+              pressed={timelapsePlaying}
+              disabled={source !== 'mine' || recording === 'recording'}
+              onClick={() =>
+                timelapsePlaying ? setTimelapsePlaying(false) : playTimelapse()
+              }
+            >
+              {timelapsePlaying ? '멈추기' : `${card.year}년 돌려보기`}
+            </Toggle>
+            <Toggle
+              pressed={false}
+              disabled={source !== 'mine' || recording === 'recording'}
+              onClick={() => void saveTimelapse()}
+            >
+              {recording === 'recording' ? '영상 만드는 중…' : '영상으로 저장'}
+            </Toggle>
+            {timelapseStep !== null && (
+              <Toggle
+                pressed={false}
+                disabled={recording === 'recording'}
+                onClick={() => {
+                  setTimelapsePlaying(false);
+                  setTimelapseStep(null);
+                }}
+              >
+                지금 서재로
+              </Toggle>
+            )}
+          </Options>
+          {timelapseStep !== null && (
+            <input
+              type='range'
+              min={0}
+              max={TIMELAPSE_STEPS - 1}
+              value={timelapseStep}
+              aria-label='돌려볼 달'
+              className='mt-2 w-full'
+              onChange={(event) => {
+                setTimelapsePlaying(false);
+                setTimelapseStep(Number(event.target.value));
+              }}
+            />
+          )}
+          {recording === 'failed' && (
+            <p className='text-[12px] text-red-600 dark:text-red-400'>
+              영상을 만들지 못했어요. 다시 눌러 주세요.
+            </p>
+          )}
+        </Section>
+
+        <Section title='책상 위 책'>
+          <label className='flex items-center gap-1.5 text-[13px]'>
+            <input
+              type='checkbox'
+              checked={showDeskBooks}
+              disabled={source !== 'mine'}
+              onChange={(event) => setShowDeskBooks(event.target.checked)}
+            />
+            읽는 중·읽고 싶어요 책 쌓아 두기
+          </label>
+        </Section>
+
+        <Section title='방명록(미리보기)'>
+          <p className='mb-2 text-[12px] text-text-subtle'>
+            친구 서재 책상에 쪽지를 붙여요. 지금은 저장되지 않는 미리보기예요.
+          </p>
+          <div className='grid gap-1.5'>
+            <input
+              value={noteName}
+              onChange={(event) => setNoteName(event.target.value)}
+              placeholder='이름'
+              maxLength={12}
+              className='rounded-md border border-line bg-sunken px-2 py-1.5 text-[13px]'
+            />
+            <textarea
+              value={noteText}
+              onChange={(event) => setNoteText(event.target.value)}
+              placeholder='남길 말(40자)'
+              maxLength={40}
+              rows={2}
+              className='rounded-md border border-line bg-sunken px-2 py-1.5 text-[13px]'
+            />
+            <Options>
+              <Toggle
+                pressed={false}
+                disabled={!noteText.trim()}
+                onClick={addNote}
+              >
+                쪽지 붙이기
+              </Toggle>
+            </Options>
+          </div>
+          {notes.length > 0 && (
+            <ul className='mt-2 grid gap-1 text-[13px]' data-testid='notes'>
+              {notes.map((note) => (
+                <li key={note.id}>
+                  <strong>{note.name}</strong> {note.text}
+                </li>
+              ))}
+            </ul>
+          )}
         </Section>
 
         <Section title='공유 카드'>

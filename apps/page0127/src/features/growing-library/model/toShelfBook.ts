@@ -64,11 +64,30 @@ const smallCover = (src: string | null): string | null =>
     ? yes24CoverLoader({ src, width: 150 })
     : src;
 
+/** 다 읽은 날 — 날짜를 알면 날짜, 해만 알면 해 */
+const completedOnOf = (book: Book): string | null =>
+  book.completed_date ??
+  (book.completed_year ? String(book.completed_year) : null);
+
 export const toShelfBook = (book: Book): ShelfBook => {
   const isPrivate = book.title === PRIVATE_BOOK_TITLE && !book.spine_image;
   const color = isPrivate
     ? PRIVATE_BOOK_COLOR
     : SPINE_TONE_COLORS[spineTone(book.id)];
+  const record = {
+    category: isPrivate ? null : book.category,
+    completedOn: completedOnOf(book),
+    detail: isPrivate
+      ? null
+      : {
+          author: book.author,
+          cover: smallCover(toCoverSource(book).src),
+          rating: book.rating,
+          lifeBook: book.is_life_book,
+          review: book.one_line_review,
+          completedOn: completedOnOf(book),
+        },
+  };
 
   if (!isPrivate && isTopRated(book.rating, book.is_life_book)) {
     const { src, fallbackSrc } = toCoverSource(book);
@@ -81,6 +100,7 @@ export const toShelfBook = (book: Book): ShelfBook => {
       color,
       art: smallCover(src),
       fallbackArt: fallbackSrc,
+      ...record,
     };
   }
 
@@ -97,6 +117,7 @@ export const toShelfBook = (book: Book): ShelfBook => {
     color,
     art: src,
     fallbackArt: fallbackSrc,
+    ...record,
   };
 };
 

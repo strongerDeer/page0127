@@ -26,6 +26,21 @@ export type ShelfBook = {
   fallbackArt?: string | null;
   /** 데모 책이면 true — 화면에 "예시"로 알린다 */
   demo?: boolean;
+  /** 도서 분류 경로(예: 국내도서>소설/시/희곡>한국소설) — 취향 소품을 고른다 */
+  category?: string | null;
+  /** 다 읽은 날(YYYY-MM-DD) 또는 해(YYYY) — 1년 돌려보기에서 언제 꽂힐지 */
+  completedOn?: string | null;
+  /** 책을 눌렀을 때 보여 줄 기록. 가린 비공개 책·데모 책은 없다 */
+  detail?: ShelfBookDetail | null;
+};
+
+export type ShelfBookDetail = {
+  author: string | null;
+  cover: string | null;
+  rating: number | null;
+  lifeBook: boolean;
+  review: string | null;
+  completedOn: string | null;
 };
 
 export type ShelfFrame = {

@@ -68,6 +68,18 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
     )
   );
   const shelfBooks = [...completed].sort(compareShelfOrder).map(toShelfBook);
+  // 책상 위: 읽는 중 — 가장 최근에 시작한 책을 펼쳐 두고 나머지는 쌓는다.
+  // 책상 옆: 읽고 싶어요 — 오래 담아 둔 책이 아래, 최근에 담은 책이 맨 위.
+  const reading = books
+    .filter((book) => book.status === 'reading')
+    .sort((a, b) =>
+      (b.start_date ?? b.created_at).localeCompare(a.start_date ?? a.created_at)
+    )
+    .map(toShelfBook);
+  const wanted = books
+    .filter((book) => book.status === 'want_to_read')
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map(toShelfBook);
 
   return (
     <main className='min-h-screen bg-background'>
@@ -100,6 +112,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         ownerName={toDisplayName(profile)}
         visitorView={!isOwnLibrary}
         initialMinutes={seoulMinutes(new Date())}
+        deskBooks={{ reading, wanted }}
         card={toShareCardInfo(
           toDisplayName(profile),
           completed,
