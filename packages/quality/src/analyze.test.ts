@@ -137,6 +137,22 @@ describe('analyze', () => {
     expect(analyze([base, curr]).trend.bundle).toBe('unmeasured');
   });
 
+  it('첫 로드 JS 기준(basis)이 바뀐 주는 비교하지 않는다 — 압축 전 562→gzip 211 을 개선으로, 반대를 회귀로 보지 않는다', () => {
+    const curr = nextDeploy();
+    curr.bundle = { totalFirstLoadKb: 900, routes: [], basis: 'gzip-common-v2' };
+    const result = analyze([base, curr]);
+    expect(result.trend.bundle).toBe('unmeasured');
+    expect(result.regressions.some((r) => r.metric === 'bundle')).toBe(false);
+  });
+
+  it('기준이 같으면 예전처럼 번들 증가를 회귀로 잡는다', () => {
+    const prev = structuredClone(base);
+    prev.bundle = { totalFirstLoadKb: 200, routes: [], basis: 'gzip-common-v2' };
+    const curr = nextDeploy();
+    curr.bundle = { totalFirstLoadKb: 260, routes: [], basis: 'gzip-common-v2' };
+    expect(analyze([prev, curr]).regressions.some((r) => r.metric === 'bundle')).toBe(true);
+  });
+
   it('CLS 임계(0.1) 초과를 회귀로 잡는다', () => {
     const curr = nextDeploy();
     curr.pages[0].cwv.cls = 0.2;

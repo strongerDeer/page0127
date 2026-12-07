@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   computeFirstLoadKb,
+  findCommonChunks,
+  labelChunk,
   parseEslintCount,
   parseTscCount,
   tailLines,
@@ -12,6 +14,28 @@ describe('build parsers', () => {
     const sizeOf = (f: string): number =>
       ({ 'a.js': 1024, 'b.js': 2048 })[f] ?? 0;
     expect(computeFirstLoadKb(['a.js', 'b.js', 'a.js'], sizeOf)).toBe(3); // 3072B → 3KB
+  });
+
+  it('findCommonChunks가 모든 HTML에 실린 청크만 남긴다(첫 HTML 순서)', () => {
+    const page = (...c: string[]) =>
+      c.map((x) => `<script src="/_next/static/chunks/${x}" async=""></script>`).join('');
+    const htmls = [
+      page('webpack-1.js', '1720-a.js', 'app/blog/page-b.js'),
+      page('1720-a.js', 'webpack-1.js', 'app/about/page-c.js'),
+      page('webpack-1.js', '1720-a.js'),
+    ];
+    expect(findCommonChunks(htmls)).toEqual([
+      'static/chunks/webpack-1.js',
+      'static/chunks/1720-a.js',
+    ]);
+    expect(findCommonChunks([])).toEqual([]);
+  });
+
+  it('labelChunk가 내용으로 라이브러리를 짐작하고, 모르면 파일 이름을 쓴다', () => {
+    expect(labelChunk('static/chunks/1720-a.js', 'x.xsrfHeaderName="X"')).toBe(
+      'axios (1720-a.js)',
+    );
+    expect(labelChunk('static/chunks/2483-b.js', 'nothing')).toBe('2483-b.js');
   });
 
   it('tsc --noEmit 출력 줄 수에서 에러 개수를 센다', () => {

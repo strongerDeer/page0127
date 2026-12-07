@@ -13,6 +13,9 @@ import {
 } from '@/shared/lib/profileStorage';
 import { resizeAvatarFile } from '@/shared/lib/resizeAvatar';
 
+/** 저장할 프로필 사진 최대 변(px) — handleFileChange 2단계 주석 참고 */
+const AVATAR_UPLOAD_MAX_EDGE = 256;
+
 type AvatarUploadProps = {
   currentPhotoUrl: string | null;
   onFileSelect: (file: File | null) => void;
@@ -61,7 +64,17 @@ export const AvatarUpload = ({
 
     // 2. 저장 전에 줄인다 — 프로필 사진은 화면에서 아무리 커도 96px 인데
     //    지금까지는 원본이 그대로 저장됐다. 실패하면 원본을 그대로 쓴다.
-    const uploadFile = await resizeAvatarFile(file);
+    //    - 크기와 상관없이 **항상** 줄인다(skipBelowBytes 0). 2026-12-07: 300KB 기준
+    //      아래라 그대로 저장된 375px JPG 96KB 가 80px 칸에 그려져, 내 서재에서
+    //      가장 무거운 이미지였다.
+    //    - 최대 256px: 화면 96px 의 2배(레티나) + 공유 카드 아바타 112px 의 2배 남짓.
+    //    - JPEG: 공유 이미지(satori)는 WebP 를 못 그려 아바타가 빈칸이 된다(og/loadImage).
+    const uploadFile = await resizeAvatarFile(file, {
+      maxEdge: AVATAR_UPLOAD_MAX_EDGE,
+      name: 'avatar.jpg',
+      skipBelowBytes: 0,
+      type: 'image/jpeg',
+    });
 
     // 3. FileReader로 미리보기 생성
     //    줄인 결과로 미리 보여 준다 — 실제 저장될 그림과 같아야 한다.

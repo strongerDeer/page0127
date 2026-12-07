@@ -114,6 +114,14 @@
   height: 100%;
 }
 
+/* 가로로 긴 표지(일력·달력 등)는 칸 폭(max-width: 100%)에 막혀 가로로 눌려 그려졌다
+   (2026-12-07 「나태주의 매일 첫날 일력」 400x299 → 180x190, Lighthouse image-aspect-ratio).
+   contain 이면 비율을 지키고 남는 칸은 아래의 종이 바탕이 채운다. 보통 표지(세로)는
+   상자가 이미 원본 비율이라 달라지는 게 없다. */
+.bookImg > img {
+  object-fit: contain;
+}
+
 /* 앞표지 — 왼쪽이 책등이라 각지고 오른쪽 모서리만 둥글다 */
 .bookImg > img,
 .bookImg > .fallback {

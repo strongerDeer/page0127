@@ -167,8 +167,15 @@ export type CodeHealthMetrics = {
 };
 
 export type BundleMetrics = {
+  /** 모든 페이지가 받는 JS(gzip KB). 기준은 basis 참고 */
   totalFirstLoadKb: number;
+  /** 'shared' 합계 + 무거운 공통 청크(route 칸에 청크 이름). 옛 기록은 라우트별 값 */
   routes: { route: string; firstLoadKb: number }[];
+  /**
+   * 잰 기준. 없음 = 옛 기준(rootMainFiles+폴리필, 압축 전). 'gzip-common-v2' = 폴리필 빼고
+   * 루트 레이아웃 공통 청크까지 gzip(2026-12-07). 기준이 다르면 서로 비교하지 않는다.
+   */
+  basis?: string;
 };
 
 // 랩 측정을 돌린 환경. 이게 바뀌면 코드와 무관하게 점수가 계단처럼 움직인다 —
