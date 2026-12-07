@@ -270,7 +270,7 @@ export const WinterLights = ({ glow }: { glow: number }) => {
  * 고양이가 다니지 않는 오른쪽 앞 빈 바닥이다(12/8 HJ "비율 고려해서 배치" — 왼쪽은 고양이집·고양이와 겹쳤다).
  * 재미나이·GPT 그림이 오기 전까지 코드로 그린 임시 그림이다. 모두 "바닥 가운데 (cx, bottom)" 기준.
  */
-const SEASON_PROP_SPOT = { cx: 452, bottom: 840 } as const;
+const SEASON_PROP_SPOT = { cx: 462, bottom: 905 } as const;
 
 const SpringBranches = ({ cx, bottom }: { cx: number; bottom: number }) => (
   <g data-season-prop='spring'>
