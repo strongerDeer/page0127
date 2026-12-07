@@ -3,8 +3,9 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      # 매주 → 매월 (2026-12-07): 메일·PR 이 너무 많아서 한 달에 한 번 모아서 받는다.
+      # monthly 는 day 를 못 쓴다(day 는 weekly 전용) — 매월 1일 기준으로 열린다.
+      interval: monthly
       time: "00:30"
       timezone: Asia/Seoul
     open-pull-requests-limit: 5
@@ -43,19 +44,26 @@ updates:
     # package-lock.json 을 통째로 다시 써서 하나를 머지하면 나머지가 반드시 충돌했다
     # (PR #184 머지 → #185 충돌). lockfile 이 하나인 이상 그룹도 하나로 둔다.
     groups:
+      # Storybook 은 core·프레임워크·애드온 버전이 같이 올라야 한다. 메이저가 패키지별 PR 로
+      # 따로 열리면(#743~#746) core 가 옛 버전에 남아 CI 가 깨졌다(#749 에서 한 번에 올림).
+      # update-types 를 안 걸어 메이저까지 한 PR 로 묶는다. 그룹은 위에서부터 먼저 맞는 쪽이 가져가므로
+      # minor-patch 보다 앞에 둔다.
+      storybook:
+        patterns:
+          - "storybook"
+          - "@storybook/*"
       minor-patch:
         update-types:
           - minor
           - patch
 
-  # GitHub Actions 도 매주 올린다. chromaui/action 처럼 커밋 SHA 로 고정한 Action 은
+  # GitHub Actions 도 매월 올린다. chromaui/action 처럼 커밋 SHA 로 고정한 Action 은
   # 사람이 손으로 올리지 않으면 영영 옛 버전에 머문다 — dependabot 이 SHA·버전 주석을 같이 바꿔 준다.
   # (2026-11-30 React2STEAL·wfx-loot 계기로 SHA 고정 도입)
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "00:30"
       timezone: Asia/Seoul
     open-pull-requests-limit: 3
