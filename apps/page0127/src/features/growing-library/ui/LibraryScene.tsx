@@ -1039,7 +1039,10 @@ export const LibraryScene = ({
           <DeskClock minutes={minutes} glow={light.lampGlow} />
         </g>
       )}
-      <g data-layer='avatar'>{avatarPart && <ImagePart part={avatarPart} />}</g>
+      {/* 아바타 스웨터도 테마 색을 따른다(HJ, 2026-12-07) — 머리·헤드폰·바지는 파랗지 않아 그대로 */}
+      <g data-layer='avatar' filter={tint}>
+        {avatarPart && <ImagePart part={avatarPart} />}
+      </g>
       <RoomLightLayer
         minutes={minutes}
         viewX={viewX}
