@@ -1512,7 +1512,6 @@ const RoomLightLayer = ({
   glow: number;
 }) => {
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
-  if (!light.shade) return null;
   const lamp = sceneAssets.props.find((part) => part.id === 'desk-lamp');
   return (
     <g data-layer='light' data-time={timeOfDayAt(minutes)} pointerEvents='none'>
@@ -1528,11 +1527,16 @@ const RoomLightLayer = ({
         y={0}
         width={viewW}
         height={SCENE_HEIGHT}
-        fill={light.shade.color}
-        opacity={light.shade.opacity}
+        className='gl-fade'
+        fill={light.shade?.color ?? '#ffffff'}
+        opacity={light.shade?.opacity ?? 0}
         style={{ mixBlendMode: 'multiply' }}
       />
-      <g style={{ mixBlendMode: 'screen' }} opacity={glow}>
+      <g
+        className='gl-fade'
+        style={{ mixBlendMode: 'screen' }}
+        opacity={light.shade ? glow : 0}
+      >
         {CEILING_LIGHTS.map(([cx, cy]) => (
           <ellipse
             key={cy}
@@ -2023,14 +2027,16 @@ export const LibraryScene = ({
         </g>
         <g clipPath='url(#gl-window-panes)'>
           <CrossfadeWindow src={background} />
-          {light.windowShade && !backgroundTimed && (
+          {!backgroundTimed && (
+            // 낮엔 투명하게 두고 늘 그려 둔다 — 시간대가 바뀌면 색·짙기가 서서히 바뀐다
             <rect
+              className='gl-fade'
               x={WINDOW_VIEW.x}
               y={WINDOW_VIEW.y}
               width={WINDOW_VIEW.w}
               height={WINDOW_VIEW.h}
-              fill={light.windowShade.color}
-              opacity={light.windowShade.opacity}
+              fill={light.windowShade?.color ?? '#ffffff'}
+              opacity={light.windowShade?.opacity ?? 0}
               style={{ mixBlendMode: 'multiply' }}
             />
           )}
@@ -2043,7 +2049,11 @@ export const LibraryScene = ({
               dark={Boolean(light.shade)}
             />
           )}
-          {newYear && <NewYearWriting year={newYear} />}
+          {newYear && (
+            <g className='gl-season-in'>
+              <NewYearWriting year={newYear} />
+            </g>
+          )}
         </g>
       </g>
       {calendar && <WallCalendar calendar={calendar} />}
@@ -2059,25 +2069,37 @@ export const LibraryScene = ({
         ))}
       <g data-layer='storage' filter={tint}>
         {storageParts.map((part) => (
-          <ImagePart key={part.id} part={part} />
+          <g key={part.id} className={freshBookIds ? 'gl-appear' : undefined}>
+            <ImagePart part={part} />
+          </g>
         ))}
       </g>
       <g data-layer='shelves' filter={tint}>
+        {/* 돌려보기 중 책장이 자라면 새 칸이 서서히 나타난다 */}
         {shelfRows.map((part) => (
-          <ImagePart key={part.src} part={part} />
+          <g key={part.src} className={freshBookIds ? 'gl-appear' : undefined}>
+            <ImagePart part={part} />
+          </g>
         ))}
-        {stage.upper && <ImagePart part={parts.upper} />}
+        {stage.upper && (
+          <g className={freshBookIds ? 'gl-appear' : undefined}>
+            <ImagePart part={parts.upper} />
+          </g>
+        )}
       </g>
       <g data-layer='wall-books'>
-        {/* 새로 꽂힌 책은 위에서 내려와 꽂힌다(1년 돌려보기). 움직임 줄이기 설정이면 그냥 나타난다 */}
+        {/* 새로 꽂힌 책은 앞에서 살짝 크게 빛나며 나타났다가 칸 안으로 쏙 들어간다(1년 돌려보기, HJ 12/8 자연스럽게).
+            움직임 줄이기 설정이면 그냥 나타난다 */}
         <style>{`
-          @keyframes gl-book-in { 0% { transform: translateY(-34px); opacity: 0 } 60% { opacity: 1 } 85% { transform: translateY(1.5px) } 100% { transform: translateY(0) } }
-          .gl-book-fresh { animation: gl-book-in 0.7s ease-out both; }
+          @keyframes gl-book-in { 0% { transform: translateY(-2px) scale(1.14); opacity: 0; filter: brightness(1.3) } 45% { opacity: 1 } 100% { transform: none; opacity: 1; filter: none } }
+          .gl-book-fresh { transform-box: fill-box; transform-origin: 50% 100%; animation: gl-book-in 0.9s cubic-bezier(.2,.8,.2,1) both; }
+          .gl-appear { animation: gl-season-fade 0.9s ease-out both; }
+          .gl-fade { transition: opacity 1.2s ease, fill 1.2s ease; }
           @keyframes gl-cat-in { from { opacity: 0 } to { opacity: 1 } }
           [data-prop='cat'] { animation: gl-cat-in 0.9s ease-out both; }
           @keyframes gl-season-fade { from { opacity: 0 } to { opacity: 1 } }
           .gl-season-in { animation: gl-season-fade 1s ease-out both; }
-          @media (prefers-reduced-motion: reduce) { .gl-book-fresh, [data-prop='cat'], .gl-season-in { animation: none; } }
+          @media (prefers-reduced-motion: reduce) { .gl-book-fresh, [data-prop='cat'], .gl-season-in, .gl-appear { animation: none; } .gl-fade { transition: none; } }
         `}</style>
         {[...plan.wall, ...plan.upper].map((row) => (
           <Volumes key={row.label} row={row} freshBookIds={freshBookIds} />
@@ -2215,13 +2237,16 @@ export const LibraryScene = ({
         lampOn={lampOn}
         glow={lampGlow}
       />
-      {light.shade && floorLamp && lampLevel > 0 && (
+      {floorLamp && (
         // 플로어 램프 = 독서등(HJ 12/8) — 저녁·밤엔 갓에서 의자·사람 쪽으로 비스듬히 빛이 떨어진다.
         // 아치형 독서등 그림이 오기 전까지 빛만 코드로 기울인다(색 막 위에 그려 어두울수록 또렷).
-        <FloorLampGlow
-          lamp={floorLamp}
-          strength={(0.55 + 0.4 * light.lampGlow) * lampLevel}
-        />
+        // 늘 그려 두고 낮엔 투명하게 — 밤이 되면 서서히 켜진다
+        <g className='gl-fade' opacity={light.shade ? 1 : 0}>
+          <FloorLampGlow
+            lamp={floorLamp}
+            strength={(0.55 + 0.4 * light.lampGlow) * lampLevel}
+          />
+        </g>
       )}
       {season === 'winter' && (
         <WinterLights glow={light.shade ? 0.5 + 0.5 * light.lampGlow : 0} />
@@ -2230,31 +2255,34 @@ export const LibraryScene = ({
         rows={[...plan.wall, ...plan.upper]}
         strength={light.shade ? (0.45 + 0.5 * light.lampGlow) * lampLevel : 0.3}
       />
-      {light.shade && avatarPart && (
-        <AvatarRim
-          avatarPart={avatarPart}
-          screenOn={!!computerPart}
-          lampOn={lampOn}
-          glow={lampGlow}
-        />
-      )}
-      {light.shade && computerPart && (
-        <ImacGlow
-          computer={computerPart}
-          avatarPart={avatarPart}
-          glow={lampGlow}
-          level={lampLevel}
-        />
-      )}
-      {showClock && deskVisible && light.shade && (
-        // 컵을 다시 그리면 컵만 밤빛을 안 받아 튀므로, 숫자를 컵 왼쪽 가장자리에서 잘라 "컵 뒤" 를 지킨다
-        <g
-          data-layer='clock-glow'
-          clipPath={mugPart ? 'url(#gl-clock-behind-mug)' : undefined}
-        >
-          <ClockDigits minutes={minutes} />
-        </g>
-      )}
+      {/* 밤빛(사람 테두리·아이맥 화면·시계 숫자) — 늘 그려 두고 낮엔 투명하게, 시간대가 바뀌면 서서히 */}
+      <g className='gl-fade' opacity={light.shade ? 1 : 0}>
+        {avatarPart && (
+          <AvatarRim
+            avatarPart={avatarPart}
+            screenOn={!!computerPart}
+            lampOn={lampOn}
+            glow={lampGlow}
+          />
+        )}
+        {computerPart && (
+          <ImacGlow
+            computer={computerPart}
+            avatarPart={avatarPart}
+            glow={lampGlow}
+            level={lampLevel}
+          />
+        )}
+        {showClock && deskVisible && (
+          // 컵을 다시 그리면 컵만 밤빛을 안 받아 튀므로, 숫자를 컵 왼쪽 가장자리에서 잘라 "컵 뒤" 를 지킨다
+          <g
+            data-layer='clock-glow'
+            clipPath={mugPart ? 'url(#gl-clock-behind-mug)' : undefined}
+          >
+            <ClockDigits minutes={minutes} />
+          </g>
+        )}
+      </g>
       {overlay}
       {card && !wide && <ShareCard card={card} />}
     </svg>

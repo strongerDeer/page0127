@@ -122,7 +122,11 @@ export const TimelapseBadge = ({
   const top = 838;
   const firstX = right - COVER.w - (shown.length - 1) * COVER.step;
   return (
-    <g data-layer='timelapse-badge' fontFamily={CARD_FONT}>
+    <g
+      data-layer='timelapse-badge'
+      className='gl-season-in'
+      fontFamily={CARD_FONT}
+    >
       <defs>
         <linearGradient id='gl-timelapse-band' x1='0' y1='0' x2='0' y2='1'>
           <stop stopColor='#141c30' stopOpacity={0} />
