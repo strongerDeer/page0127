@@ -253,7 +253,6 @@ export const TimelapseBadge = ({
 export const YearRecap = ({
   owner,
   year,
-  yearCount,
   totalCount,
   bestMonth,
   bestMonthCount,
@@ -261,6 +260,7 @@ export const YearRecap = ({
   shelfFrom,
   shelfTo,
   newProps = [],
+  startCount,
 }: {
   owner: string;
   year: number;
@@ -274,6 +274,8 @@ export const YearRecap = ({
   shelfTo: string;
   /** 올해 새로 생긴 소품 이름 */
   newProps?: string[];
+  /** 1월 1일에 꽂혀 있던 책 수 */
+  startCount: number;
 }) => {
   const box = { x: 456, y: 826, w: 64, h: 94 };
   const props =
@@ -320,7 +322,11 @@ export const YearRecap = ({
           {`${owner}님의 ${year}년`}
         </text>
         <text x={24} y={850} fontSize={14} fill='#fff' opacity={0.92}>
-          {`올해 다 읽은 책 ${yearCount}권 · 지금까지 ${totalCount}권`}
+          {`책 ${startCount}권 → ${totalCount}권 `}
+          <tspan fontWeight={800} fill='#ffd98a'>
+            {`+${totalCount - startCount}권`}
+          </tspan>
+          {' 늘었어요'}
         </text>
         {bestMonth !== null && (
           <text x={24} y={872} fontSize={13} fill='#fff' opacity={0.75}>

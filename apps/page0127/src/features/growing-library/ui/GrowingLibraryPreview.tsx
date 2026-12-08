@@ -426,6 +426,7 @@ export const GrowingLibraryPreview = ({
       isOnShelfBy(book.completedOn, card.year, TIMELAPSE_STEPS - 1)
     );
     return {
+      startCount: start.length,
       from: ROOM_STAGES[stageForBooks(start) - 1].name,
       to: ROOM_STAGES[stageForBooks(end) - 1].name,
       props: unlockedBetween(start.length, end.length).map(
@@ -584,6 +585,7 @@ export const GrowingLibraryPreview = ({
                   shelfFrom={recapGrowth.from}
                   shelfTo={recapGrowth.to}
                   newProps={recapGrowth.props}
+                  startCount={recapGrowth.startCount}
                   {...recap}
                 />
               ) : (
