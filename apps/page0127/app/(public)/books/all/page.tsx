@@ -23,6 +23,7 @@ import {
 import { toCatalogCacheKey } from '@/entities/book/model/catalogPageCache';
 
 import { BookListItem } from '@/widgets/book/ui/BookListItem';
+import { BookstoreSearchSection } from '@/widgets/book/ui/BookstoreSearchSection';
 
 import { getBooksAllCanonical } from './canonical';
 
@@ -204,10 +205,10 @@ export default async function GlobalBooksPage(props: {
         </div>
       </div>
 
-      {/* 검색 결과 없음 — 빈 화면은 다음 행동을 안내한다 */}
+      {/* 검색 결과 없음 — 막다른 길이 아니라 아래 서점 결과로 이어진다 */}
       {q && books.length === 0 && (
-        <p className='rounded-lg border border-line bg-card px-6 py-16 text-center text-sm text-text-subtle [overflow-wrap:anywhere]'>
-          {`'${q}'와 겹치는 제목이나 저자가 없어요. 다른 검색어로 다시 찾아보세요.`}
+        <p className='rounded-lg border border-line bg-card px-6 py-8 text-center text-sm text-text-subtle [overflow-wrap:anywhere]'>
+          {`page0127.에 기록된 '${q}' 책은 아직 없어요.`}
         </p>
       )}
 
@@ -266,6 +267,15 @@ export default async function GlobalBooksPage(props: {
             </PaginationContent>
           </Pagination>
         </div>
+      )}
+
+      {/* 우리 서재에 없어도 서점에서 찾아 바로 기록할 수 있게 — 첫 페이지에서만 */}
+      {q && page === 1 && (
+        <BookstoreSearchSection
+          key={q}
+          query={q}
+          excludeIsbns={books.map((book) => book.isbn)}
+        />
       )}
     </PageContainer>
   );
