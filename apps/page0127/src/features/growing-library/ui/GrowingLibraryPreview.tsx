@@ -48,6 +48,7 @@ import {
   ROOM_STAGES,
   roomPlan,
   type ShelfBook,
+  shelfCount,
   stageForBooks,
   widePlan,
 } from '../model/shelfLayout';
@@ -427,8 +428,8 @@ export const GrowingLibraryPreview = ({
     );
     return {
       startCount: start.length,
-      from: ROOM_STAGES[stageForBooks(start) - 1].name,
-      to: ROOM_STAGES[stageForBooks(end) - 1].name,
+      from: shelfCount(stageForBooks(start)),
+      to: shelfCount(stageForBooks(end)),
       props: unlockedBetween(start.length, end.length).map(
         (id) => sceneAssets.props.find((part) => part.id === id)?.label ?? id
       ),

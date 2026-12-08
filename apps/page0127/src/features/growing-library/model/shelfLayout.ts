@@ -361,3 +361,14 @@ export const widePlan = (
     overflow: Math.max(0, rest.length - WING_CAPACITY * 2),
   };
 };
+
+/**
+ * 단계의 선반 칸 수 — "2단 | 2단"보다 "4단"이 한눈에 들어와서(HJ 12/8) 한 해 결산에 쓴다.
+ * 벽 선반은 선반 수, 책장은 왼쪽 + 오른쪽 + 창 위 3칸.
+ */
+export const shelfCount = (stage: number): number => {
+  const size = ROOM_STAGES[stage - 1];
+  return (
+    size.ledges ?? (size.left ?? 0) + (size.right ?? 0) + (size.upper ? 3 : 0)
+  );
+};

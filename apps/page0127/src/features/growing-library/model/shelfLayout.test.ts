@@ -7,6 +7,7 @@ import {
   LAST_STAGE,
   roomPlan,
   type ShelfBook,
+  shelfCount,
   stageForBooks,
   UPPER_SHELVES,
   WALL_LEDGES,
@@ -201,5 +202,11 @@ describe('cycleBooks', () => {
       'b2',
     ]);
     expect(cycleBooks([], 0, 3)).toEqual([]);
+  });
+
+  it('단계마다 선반 칸 수를 센다(결산의 "N단")', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(shelfCount)).toEqual([
+      1, 2, 1, 2, 4, 6, 8, 11,
+    ]);
   });
 });

@@ -269,9 +269,9 @@ export const YearRecap = ({
   bestMonth: number | null;
   bestMonthCount: number;
   yearBook: { title: string; cover: string | null } | null;
-  /** 1월 1일과 12월의 책장 단계 이름 */
-  shelfFrom: string;
-  shelfTo: string;
+  /** 1월 1일과 12월의 선반 칸 수 */
+  shelfFrom: number;
+  shelfTo: number;
   /** 올해 새로 생긴 소품 이름 */
   newProps?: string[];
   /** 1월 1일에 꽂혀 있던 책 수 */
@@ -346,8 +346,8 @@ export const YearRecap = ({
             책장
           </tspan>
           {shelfFrom === shelfTo
-            ? `  ${shelfTo} 그대로`
-            : `  ${shelfFrom} → ${shelfTo}`}
+            ? `  ${shelfTo}단 그대로`
+            : `  ${shelfFrom}단 → ${shelfTo}단 (+${shelfTo - shelfFrom}단)`}
         </text>
         <text x={24} y={932} fontSize={13} fill='#fff' opacity={0.92}>
           <tspan fontWeight={700} fill='#ffd98a'>
