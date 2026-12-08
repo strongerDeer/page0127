@@ -13,15 +13,13 @@ export type CatPose = 'sleep' | 'sit' | 'stretch' | 'groom';
 const PROPS_DIR = '/images/library-preview/props';
 
 /** 자세별 그림과 기본 크기(depth 1 일 때, 장면 좌표) */
-export const CAT_POSES: Record<
-  CatPose,
-  { src: string; w: number; h: number }
-> = {
-  sleep: { src: `${PROPS_DIR}/cat.webp`, w: 68, h: 36 },
-  sit: { src: `${PROPS_DIR}/cat-sit.webp`, w: 36, h: 60 },
-  stretch: { src: `${PROPS_DIR}/cat-stretch.webp`, w: 64, h: 70 },
-  groom: { src: `${PROPS_DIR}/cat-groom.webp`, w: 44, h: 52 },
-};
+export const CAT_POSES: Record<CatPose, { src: string; w: number; h: number }> =
+  {
+    sleep: { src: `${PROPS_DIR}/cat.webp`, w: 68, h: 36 },
+    sit: { src: `${PROPS_DIR}/cat-sit.webp`, w: 36, h: 60 },
+    stretch: { src: `${PROPS_DIR}/cat-stretch.webp`, w: 64, h: 70 },
+    groom: { src: `${PROPS_DIR}/cat-groom.webp`, w: 44, h: 52 },
+  };
 
 export type CatSpot = {
   pose: CatPose;
@@ -113,7 +111,8 @@ export const CAT_ROAMS: Record<TimeOfDay, CatSpot[]> = {
   day: [
     CAT_SPOTS.day,
     spot('stretch', 300, 800, 1.15, false, '햇볕 속에서 기지개를 켜요'),
-    spot('sit', 445, 716, 0.95, true, '화분 옆에 앉아 있어요'),
+    // 바닥 책 더미(cx 420) 와 화분을 피해 책상 오른쪽 옆에 앉는다(HJ 12/8 겹침)
+    spot('sit', 372, 716, 0.95, true, '책상 옆에 앉아 있어요'),
   ],
   dusk: [
     CAT_SPOTS.dusk,

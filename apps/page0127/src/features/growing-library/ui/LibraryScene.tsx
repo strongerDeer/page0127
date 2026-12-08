@@ -121,6 +121,8 @@ export type LibrarySceneProps = {
   label: string;
   /** 서울 기준 자정부터 몇 분 — 빛(새벽·낮·저녁·밤)과 시계 바늘이 여기서 정해진다 */
   minutes: number;
+  /** 조명이 켜진 정도(0 = 끔, 1 = 그 시간대만큼) — 돌려보기 시작에 불이 서서히 켜진다 */
+  lampLevel?: number;
   /** 책상 위 탁상 디지털 시계를 놓을지(책상을 끄면 같이 사라진다) */
   showClock: boolean;
   /** 방 테마 색(파란 부분만 바꾼다). 기본 블루 = 원본 그림 */
@@ -1501,15 +1503,16 @@ const RoomLightLayer = ({
   viewX,
   viewW,
   lampOn,
+  glow,
 }: {
   minutes: number;
   viewX: number;
   viewW: number;
   lampOn: boolean;
+  glow: number;
 }) => {
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
   if (!light.shade) return null;
-  const glow = light.lampGlow;
   const lamp = sceneAssets.props.find((part) => part.id === 'desk-lamp');
   return (
     <g data-layer='light' data-time={timeOfDayAt(minutes)} pointerEvents='none'>
@@ -1580,10 +1583,13 @@ const ImacGlow = ({
   computer,
   avatarPart,
   glow,
+  level = 1,
 }: {
   computer: ScenePart;
   avatarPart: ScenePart | undefined;
   glow: number;
+  /** 화면이 켜진 정도(0~1) — 돌려보기 시작에 서서히 켜진다 */
+  level?: number;
 }) => {
   const { x, y, w, h } = IMAC_SCREEN;
   return (
@@ -1633,9 +1639,24 @@ const ImacGlow = ({
             fill='url(#gl-screen-glow)'
           />
         </g>
-        <g clipPath='url(#gl-imac-screen)' opacity={0.35 + 0.55 * glow}>
+        <g
+          clipPath='url(#gl-imac-screen)'
+          opacity={(0.35 + 0.55 * glow) * level}
+        >
           <ImagePart part={computer} />
         </g>
+        {level < 1 && (
+          // 꺼진 화면 — 그림 속 파란 바탕화면을 검게 덮는다(켜질수록 옅어진다)
+          <rect
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            rx={0.8}
+            fill='#0b1022'
+            opacity={0.92 * (1 - level)}
+          />
+        )}
       </g>
     </g>
   );
@@ -1862,6 +1883,7 @@ export const LibraryScene = ({
   propPositions,
   label,
   minutes,
+  lampLevel = 1,
   showClock,
   theme = ORIGINAL_THEME,
   card,
@@ -1886,6 +1908,7 @@ export const LibraryScene = ({
     return isOriginalTheme(own) ? undefined : `url(#gl-theme-${id})`;
   };
   const light = ROOM_LIGHT[timeOfDayAt(minutes)];
+  const lampGlow = light.lampGlow * lampLevel;
   const overcast = season === 'summer' && rainy;
   // 장마철엔 해가 없으니 낮에도 햇빛 무늬를 다 지운다
   const sunErase = overcast ? 1 : light.sunPatches;
@@ -2103,7 +2126,7 @@ export const LibraryScene = ({
           >
             {/* 시계는 컵 바로 뒤 — 컵보다 먼저 그려야 컵이 시계 오른쪽 끝을 가린다 */}
             {part.id === 'mug' && clockOnDesk && (
-              <DeskClock minutes={minutes} glow={light.lampGlow} />
+              <DeskClock minutes={minutes} glow={lampGlow} />
             )}
             {part.id === 'mug' && liftedMug ? null : (
               <>
@@ -2132,7 +2155,7 @@ export const LibraryScene = ({
       {/* 컵을 끈 작업 모드 등에서는 컵 자리 없이 시계만 */}
       {showClock && deskVisible && !mugVisible && (
         <g data-layer='clock'>
-          <DeskClock minutes={minutes} glow={light.lampGlow} />
+          <DeskClock minutes={minutes} glow={lampGlow} />
         </g>
       )}
       {season && <SeasonProp season={season} />}
@@ -2190,13 +2213,14 @@ export const LibraryScene = ({
         viewX={viewX}
         viewW={viewW}
         lampOn={lampOn}
+        glow={lampGlow}
       />
-      {light.shade && floorLamp && (
+      {light.shade && floorLamp && lampLevel > 0 && (
         // 플로어 램프 = 독서등(HJ 12/8) — 저녁·밤엔 갓에서 의자·사람 쪽으로 비스듬히 빛이 떨어진다.
         // 아치형 독서등 그림이 오기 전까지 빛만 코드로 기울인다(색 막 위에 그려 어두울수록 또렷).
         <FloorLampGlow
           lamp={floorLamp}
-          strength={0.55 + 0.4 * light.lampGlow}
+          strength={(0.55 + 0.4 * light.lampGlow) * lampLevel}
         />
       )}
       {season === 'winter' && (
@@ -2204,21 +2228,22 @@ export const LibraryScene = ({
       )}
       <PictureLightGlow
         rows={[...plan.wall, ...plan.upper]}
-        strength={light.shade ? 0.45 + 0.5 * light.lampGlow : 0.3}
+        strength={light.shade ? (0.45 + 0.5 * light.lampGlow) * lampLevel : 0.3}
       />
       {light.shade && avatarPart && (
         <AvatarRim
           avatarPart={avatarPart}
           screenOn={!!computerPart}
           lampOn={lampOn}
-          glow={light.lampGlow}
+          glow={lampGlow}
         />
       )}
       {light.shade && computerPart && (
         <ImacGlow
           computer={computerPart}
           avatarPart={avatarPart}
-          glow={light.lampGlow}
+          glow={lampGlow}
+          level={lampLevel}
         />
       )}
       {showClock && deskVisible && light.shade && (

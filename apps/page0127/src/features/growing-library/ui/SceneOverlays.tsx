@@ -91,10 +91,13 @@ export const GuestNotes = ({
 
 /** 1년 돌려보기 — 장면 위쪽에 "2026년 3월 · 24권" */
 /**
- * 1년 돌려보기 달 표시(HJ 12/8) — 위에 "○○님의 서재", 그달 이름, 권수.
- * 아래엔 그달 다 읽은 책 표지가 나란히 놓인다(영상으로 저장해도 누구 서재인지, 무슨 책을 읽었는지 보인다).
+ * 1년 돌려보기 달 표시(HJ 12/8) — 공유 카드와 같은 모양으로, 바닥 쪽 어두운 띠에
+ * "○○님의 서재"를 크게, 그 아래 그달·권수를 둔다. 오른쪽 아래(공유 카드의 "올해의 책" 자리)엔
+ * 그달 다 읽은 책 표지를 겹쳐 세운다. 영상으로 저장해도 누구 서재인지, 무슨 책을 읽었는지 남는다.
  */
-const COVER = { w: 26, h: 38, gap: 6, max: 5 } as const;
+const CARD_FONT =
+  "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+const COVER = { w: 56, h: 84, step: 16, max: 3 } as const;
 
 export const TimelapseBadge = ({
   owner,
@@ -104,6 +107,7 @@ export const TimelapseBadge = ({
   covers = [],
 }: {
   owner: string;
+  /** "2026년 4월" */
   label: string;
   count: number;
   /** "이번 달 +3권", "책장이 늘었어요!" */
@@ -113,97 +117,123 @@ export const TimelapseBadge = ({
 }) => {
   const shown = covers.slice(0, COVER.max);
   const more = covers.length - shown.length;
-  const rowW = shown.length * COVER.w + (shown.length - 1) * COVER.gap;
-  const rowX = 270 - rowW / 2;
-  const rowY = 104;
+  // 표지는 오른쪽 끝(524)에 맞춰, 앞 장이 오른쪽 위로 오게 겹친다
+  const right = 524;
+  const top = 838;
+  const firstX = right - COVER.w - (shown.length - 1) * COVER.step;
   return (
-    <g data-layer='timelapse-badge'>
+    <g data-layer='timelapse-badge' fontFamily={CARD_FONT}>
+      <defs>
+        <linearGradient id='gl-timelapse-band' x1='0' y1='0' x2='0' y2='1'>
+          <stop stopColor='#141c30' stopOpacity={0} />
+          <stop offset='.35' stopColor='#141c30' stopOpacity={0.55} />
+          <stop offset='1' stopColor='#141c30' stopOpacity={0.82} />
+        </linearGradient>
+      </defs>
+      <text
+        x={20}
+        y={36}
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontSize={15}
+        fontWeight={700}
+        fill='#2b3550'
+        opacity={0.75}
+      >
+        page0127.
+      </text>
       <rect
-        x={140}
-        y={28}
-        width={260}
-        height={64}
-        rx={24}
-        fill='#fffdf8'
-        opacity={0.94}
+        x={0}
+        y={780}
+        width={540}
+        height={180}
+        fill='url(#gl-timelapse-band)'
       />
       <text
-        x={270}
-        y={46}
-        textAnchor='middle'
-        fontSize={10}
-        fontWeight={600}
-        fill='#7a8699'
+        x={24}
+        y={872}
+        fontSize={27}
+        fontWeight={800}
+        fill='#fff'
+        letterSpacing={-0.5}
       >
         {`${owner}님의 서재`}
       </text>
-      <text
-        x={270}
-        y={66}
-        textAnchor='middle'
-        fontSize={17}
-        fontWeight={700}
-        fill='#2d3b52'
-      >
-        {label}
+      <text x={24} y={900} fontSize={14} fill='#fff' opacity={0.88}>
+        {`${label} · 지금까지 ${count}권 다 읽음`}
       </text>
-      <text x={270} y={83} textAnchor='middle' fontSize={11} fill='#5c6a80'>
-        {`다 읽은 책 ${count}권${note ? ` · ${note}` : ''}`}
-      </text>
+      {note && (
+        <text
+          key={note + label}
+          className='gl-season-in'
+          x={24}
+          y={922}
+          fontSize={13}
+          fontWeight={700}
+          fill='#ffd98a'
+        >
+          {note}
+        </text>
+      )}
       {shown.length > 0 && (
         <g key={label} className='gl-season-in' data-layer='timelapse-covers'>
+          <text
+            x={right - (COVER.w + (shown.length - 1) * COVER.step) / 2}
+            y={top - 10}
+            textAnchor='middle'
+            fontSize={10.5}
+            fontWeight={700}
+            fill='#fff'
+            opacity={0.9}
+          >
+            이번 달 읽은 책
+          </text>
           {shown.map((src, i) => {
-            const x = rowX + i * (COVER.w + COVER.gap);
+            const x = firstX + i * COVER.step;
+            const y = top + (shown.length - 1 - i) * 4;
             return (
               <g key={`${src}-${i}`}>
                 <rect
-                  x={x + 1}
-                  y={rowY + 1.6}
+                  x={x + 1.5}
+                  y={y + 2}
                   width={COVER.w}
                   height={COVER.h}
-                  rx={1.2}
-                  fill='#1f2f45'
-                  opacity={0.28}
+                  rx={2}
+                  fill='#000'
+                  opacity={0.3}
                 />
                 <rect
-                  x={x}
-                  y={rowY}
-                  width={COVER.w}
-                  height={COVER.h}
-                  rx={1.2}
+                  x={x - 2}
+                  y={y - 2}
+                  width={COVER.w + 4}
+                  height={COVER.h + 4}
+                  rx={2}
                   fill='#fff'
                 />
                 <image
                   href={src}
                   x={x}
-                  y={rowY}
+                  y={y}
                   width={COVER.w}
                   height={COVER.h}
                   preserveAspectRatio='xMidYMid slice'
-                />
-                <rect
-                  x={x}
-                  y={rowY}
-                  width={COVER.w}
-                  height={COVER.h}
-                  rx={1.2}
-                  fill='none'
-                  stroke='#fff'
-                  strokeWidth={0.8}
                 />
               </g>
             );
           })}
           {more > 0 && (
-            <text
-              x={rowX + rowW + 6}
-              y={rowY + COVER.h / 2 + 4}
-              fontSize={11}
-              fontWeight={700}
-              fill='#fffdf8'
-            >
-              {`+${more}`}
-            </text>
+            <g>
+              <circle cx={right - 2} cy={top + 2} r={11} fill='#ffd98a' />
+              <text
+                x={right - 2}
+                y={top + 6}
+                textAnchor='middle'
+                fontSize={11}
+                fontWeight={800}
+                fill='#2d3b52'
+              >
+                {`+${more}`}
+              </text>
+            </g>
           )}
         </g>
       )}
