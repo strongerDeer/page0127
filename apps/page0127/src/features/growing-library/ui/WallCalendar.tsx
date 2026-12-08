@@ -158,3 +158,110 @@ export const WallCalendar = ({ calendar }: { calendar: CalendarMonth }) => {
     </g>
   );
 };
+
+/**
+ * 탁상 달력(HJ 12/8 "책장이 커지면 달력이 안 보이니 탁상 달력으로 책장에") — 책장 칸 빈자리에 세우는 삼각 달력.
+ * 책장이 3단 이상 자라면 벽걸이 달력 자리가 책장 뒤로 가려져서, 그때부터 이 달력이 책장 소품이 된다.
+ * 작아서 날짜 숫자는 빼고, 달 숫자·영어 달 이름·날짜 칸(다 읽은 날은 주황)만 그린다.
+ */
+export const DESK_CALENDAR = { w: 21, h: 18 } as const;
+
+export const DeskCalendar = ({
+  calendar,
+  cx,
+  bottom,
+}: {
+  calendar: CalendarMonth;
+  cx: number;
+  bottom: number;
+}) => {
+  const { w, h } = DESK_CALENDAR;
+  const x = cx - w / 2;
+  const y = bottom - h;
+  const { year, month, doneDays } = calendar;
+  const { firstWeekday, days } = monthShape(year, month);
+  const done = new Set(doneDays);
+  const headerH = 7;
+  const pad = 1.7;
+  const cellW = (w - pad * 2) / 7;
+  const gridTop = y + headerH + 1.6;
+  const cellH = (h - headerH - 1.6 - pad - 1.4) / 6;
+  return (
+    <g data-layer='desk-calendar' pointerEvents='none'>
+      {/* 뒤 받침(삼각 스탠드) — 살짝 보이는 옆면 */}
+      <path
+        d={`M${x + 1.5} ${bottom} L${x + 3.5} ${y + 1} L${x + w - 3.5} ${y + 1} L${x + w - 1.5} ${bottom} Z`}
+        fill='#cdbfa9'
+      />
+      <ellipse
+        cx={cx}
+        cy={bottom - 0.2}
+        rx={w / 2 + 1}
+        ry={1.1}
+        fill='#1d3346'
+        opacity={0.22}
+      />
+      {/* 앞 장 */}
+      <rect
+        x={x}
+        y={y + 1.4}
+        width={w}
+        height={h - 1.4}
+        rx={0.6}
+        fill='#fffdf8'
+      />
+      <rect x={x} y={y + 1.4} width={w} height={headerH - 1.4} fill='#e46f4b' />
+      {/* 스프링 고리 */}
+      {[0.22, 0.4, 0.6, 0.78].map((t) => (
+        <rect
+          key={t}
+          x={x + w * t - 0.4}
+          y={y}
+          width={0.8}
+          height={2.6}
+          rx={0.4}
+          fill='#6d6a66'
+        />
+      ))}
+      <text
+        x={x + 2}
+        y={y + headerH - 1.3}
+        fontSize={4.6}
+        fontWeight={800}
+        fill='#fff'
+        fontFamily='system-ui, sans-serif'
+      >
+        {month}
+      </text>
+      <text
+        x={x + w - 2}
+        y={y + headerH - 1.6}
+        textAnchor='end'
+        fontSize={2.9}
+        fontWeight={700}
+        fill='#fff'
+        opacity={0.9}
+        fontFamily='system-ui, sans-serif'
+      >
+        {MONTH_NAMES[month - 1]}
+      </text>
+      {Array.from({ length: days }, (_, i) => {
+        const day = i + 1;
+        const index = firstWeekday + i;
+        const isDone = done.has(day);
+        return (
+          <rect
+            key={day}
+            x={x + pad + cellW * (index % 7) + 0.35}
+            y={gridTop + cellH * Math.floor(index / 7) + 0.3}
+            width={cellW - 0.7}
+            height={cellH - 0.6}
+            rx={isDone ? cellW / 2 : 0.2}
+            fill={isDone ? '#f08a4b' : '#d9d3c8'}
+            opacity={isDone ? 1 : 0.7}
+          />
+        );
+      })}
+    </g>
+  );
+};

@@ -47,7 +47,7 @@ import {
   WinterLights,
 } from './SeasonEffects';
 import { TasteProp } from './TasteProp';
-import { WallCalendar } from './WallCalendar';
+import { DESK_CALENDAR, DeskCalendar, WallCalendar } from './WallCalendar';
 
 import type { CalendarMonth } from '../model/calendar';
 import type { ShareCardInfo } from '../model/shareCard';
@@ -805,18 +805,68 @@ const tasteSpots = (rows: ShelfRow[]): TasteSpot[] => {
   return [...gaps, ...empties];
 };
 
-/** 책이 한 권도 없는 칸에는 소품을 — 취향 소품이 먼저, 남는 칸은 화분·항아리 */
+/**
+ * 탁상 달력 자리 — 책 없는 칸(위쪽부터)이 있으면 그 칸 가운데, 없으면 책 옆 빈틈 중 가장 넓은 곳.
+ * 달력이 들어갈 만큼(폭 + 여유 3) 남은 곳이 없으면 null.
+ */
+/** 이보다 아래가 바닥인 칸(맨 아래 단)은 책상 쪽 물건에 가린다 */
+const DESK_HIDES_BELOW = 540;
+
+const calendarSpot = (
+  rows: ShelfRow[]
+): { cx: number; bottom: number; rowIndex: number } | null => {
+  const need = DESK_CALENDAR.w + 3;
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const row = rows[i];
+    if (!row.slots.length && row.b - row.t > DESK_CALENDAR.h + 2) {
+      return { cx: (row.l + row.r) / 2, bottom: row.b, rowIndex: i };
+    }
+  }
+  const gaps = rows
+    .map((row, rowIndex) => {
+      const last = row.slots.at(-1);
+      const start = last ? last.x + last.w : row.l;
+      return { row, rowIndex, start, gap: row.r - start };
+    })
+    .filter(
+      ({ row, gap }) => gap >= need && row.b - row.t > DESK_CALENDAR.h + 2
+    )
+    // 맨 아래 칸은 책상·스탠드·사람에 가려서 뒤로 미룬다
+    .sort(
+      (a, b) =>
+        Number(a.row.b > DESK_HIDES_BELOW) -
+          Number(b.row.b > DESK_HIDES_BELOW) || b.gap - a.gap
+    );
+  const best = gaps[0];
+  return best
+    ? {
+        cx: best.row.r - 2 - DESK_CALENDAR.w / 2,
+        bottom: best.row.b,
+        rowIndex: best.rowIndex,
+      }
+    : null;
+};
+
+/** 책이 한 권도 없는 칸에는 소품을 — 탁상 달력이 먼저 한 자리, 다음 취향 소품, 남는 칸은 화분·항아리 */
 const EmptyShelfDecor = ({
   rows,
   tastes,
   tint,
+  calendar,
+  deskCalendar,
 }: {
   rows: ShelfRow[];
   tastes: TasteId[];
   tint?: string;
+  calendar?: CalendarMonth | null;
+  /** calendarSpot 결과 — 장면에서 한 번 구해 벽걸이 달력을 그릴지도 함께 정한다 */
+  deskCalendar?: ReturnType<typeof calendarSpot>;
 }) => {
-  const spots = tasteSpots(rows).slice(0, tastes.length);
+  const spots = tasteSpots(rows)
+    .filter((spot) => spot.rowIndex !== deskCalendar?.rowIndex)
+    .slice(0, tastes.length);
   const tasteRows = new Set(spots.map((spot) => spot.rowIndex));
+  if (deskCalendar) tasteRows.add(deskCalendar.rowIndex);
   return (
     <g data-layer='shelf-decor'>
       {rows.map((row, i) =>
@@ -828,6 +878,13 @@ const EmptyShelfDecor = ({
             tint={tint}
           />
         ) : null
+      )}
+      {calendar && deskCalendar && (
+        <DeskCalendar
+          calendar={calendar}
+          cx={deskCalendar.cx}
+          bottom={deskCalendar.bottom}
+        />
       )}
       {spots.map((spot, i) => (
         <TasteProp
@@ -1918,6 +1975,13 @@ export const LibraryScene = ({
   const sunErase = overcast ? 1 : light.sunPatches;
   const unsun = sunErase > 0 ? 'url(#gl-sun-patches)' : undefined;
   const { stage } = plan;
+  // 책장 왼쪽이 3단 이상이면 벽걸이 달력 자리(창 왼쪽 벽)가 책장 뒤로 가려진다 → 책장 위 탁상 달력으로
+  // 칸에 자리가 하나도 없으면(책이 꽉 참) 벽걸이 달력을 그대로 둔다
+  const deskCalendar =
+    calendar && (stage.left ?? 0) >= 3
+      ? calendarSpot([...plan.wall, ...plan.upper])
+      : null;
+  const calendarOnShelf = !!deskCalendar;
   const wide = Boolean(wings);
   const parts = sceneAssets;
   const sides: Side[] = ['left', 'right'];
@@ -2056,7 +2120,7 @@ export const LibraryScene = ({
           )}
         </g>
       </g>
-      {calendar && <WallCalendar calendar={calendar} />}
+      {calendar && !calendarOnShelf && <WallCalendar calendar={calendar} />}
       {profilePhoto &&
         (profilePhotoStyle === 'cd' ? (
           <WallCd src={profilePhoto} />
@@ -2110,6 +2174,8 @@ export const LibraryScene = ({
           rows={[...plan.wall, ...plan.upper]}
           tastes={tastes}
           tint={tint}
+          calendar={calendarOnShelf ? calendar : null}
+          deskCalendar={deskCalendar}
         />
       )}
       <PictureLights rows={[...plan.wall, ...plan.upper]} />

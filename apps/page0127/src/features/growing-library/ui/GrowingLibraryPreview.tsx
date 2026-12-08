@@ -565,7 +565,7 @@ export const GrowingLibraryPreview = ({
             rainy={shownRainy}
             newYear={shownNewYear}
             profilePhoto={showPhoto ? profilePhoto : null}
-            calendar={source === 'mine' || timelapseActive ? calendar : null}
+            calendar={calendar}
             profilePhotoStyle={photoStyle}
             freshBookIds={timelapseActive ? freshBookIds : undefined}
             deskBooks={
