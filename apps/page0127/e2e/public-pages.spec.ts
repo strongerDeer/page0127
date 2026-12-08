@@ -48,7 +48,11 @@ test('모바일에서 긴 검색어의 빈 결과가 가로로 넘치지 않는�
   await page.goto(`/books/all?q=${encodeURIComponent(query)}`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(query);
   await expect(page.getByText('0권을 찾았어요.')).toBeVisible();
-  await expect(page.getByText(/다른 검색어로 다시 찾아보세요/)).toBeVisible();
+  // 0건이어도 막다른 화면이 아니다 — 서점(yes24) 결과 섹션이 이어진다
+  await expect(page.getByText(/기록된 .* 책은 아직 없어요/)).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: '서점(yes24)에서 찾은 책' })
+  ).toBeVisible();
   expect(
     await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,

@@ -131,7 +131,7 @@ export const BookstoreSearchSection = ({
       )}
 
       {status === 'done' && shown.length === 0 && (
-        <p className='border-t border-line py-6 text-center text-sm text-text-subtle'>
+        <p className='border-t border-line py-6 text-center text-sm text-text-subtle [overflow-wrap:anywhere]'>
           서점에서도 &lsquo;{query}&rsquo;를 찾지 못했어요.
         </p>
       )}
