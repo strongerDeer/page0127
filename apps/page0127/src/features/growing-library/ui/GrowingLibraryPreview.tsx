@@ -28,6 +28,7 @@ import {
   lockedProps,
   nextMilestone,
   unlockCount,
+  unlockedBetween,
 } from '../model/milestones';
 import {
   currentDeskSetup,
@@ -62,6 +63,7 @@ import {
   stepLabel,
   TIMELAPSE_FRAMES,
   TIMELAPSE_NIGHT_MINUTES,
+  TIMELAPSE_STEPS,
   yearSummary,
 } from '../model/timelapse';
 import {
@@ -415,6 +417,22 @@ export const GrowingLibraryPreview = ({
   const isRecapFrame =
     timelapseFrame !== null && timelapseFrame === TIMELAPSE_FRAMES.length - 1;
   const recap = yearSummary(timelineBooks, card.year);
+  // 책장이 얼마나 자랐는지·올해 생긴 소품 — 1월 1일 책과 12월 책을 비교한다
+  const recapGrowth = useMemo(() => {
+    const start = timelineBooks.filter((book) =>
+      isOnShelfBy(book.completedOn, card.year, 0)
+    );
+    const end = timelineBooks.filter((book) =>
+      isOnShelfBy(book.completedOn, card.year, TIMELAPSE_STEPS - 1)
+    );
+    return {
+      from: ROOM_STAGES[stageForBooks(start) - 1].name,
+      to: ROOM_STAGES[stageForBooks(end) - 1].name,
+      props: unlockedBetween(start.length, end.length).map(
+        (id) => sceneAssets.props.find((part) => part.id === id)?.label ?? id
+      ),
+    };
+  }, [timelineBooks, card.year]);
   // 올해의 책 — 내 책은 공유 카드와 같은 책, 데모는 예시 책 중 표지로 세운 책(앞 100권엔 없어 전체에서 고른다)
   const recapYearBook =
     source === 'mine'
@@ -563,6 +581,9 @@ export const GrowingLibraryPreview = ({
                   year={card.year}
                   totalCount={shelfBooks.length}
                   yearBook={recapYearBook}
+                  shelfFrom={recapGrowth.from}
+                  shelfTo={recapGrowth.to}
+                  newProps={recapGrowth.props}
                   {...recap}
                 />
               ) : (

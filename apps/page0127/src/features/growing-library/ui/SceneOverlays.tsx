@@ -258,6 +258,9 @@ export const YearRecap = ({
   bestMonth,
   bestMonthCount,
   yearBook,
+  shelfFrom,
+  shelfTo,
+  newProps = [],
 }: {
   owner: string;
   year: number;
@@ -266,8 +269,17 @@ export const YearRecap = ({
   bestMonth: number | null;
   bestMonthCount: number;
   yearBook: { title: string; cover: string | null } | null;
+  /** 1월 1일과 12월의 책장 단계 이름 */
+  shelfFrom: string;
+  shelfTo: string;
+  /** 올해 새로 생긴 소품 이름 */
+  newProps?: string[];
 }) => {
   const box = { x: 456, y: 826, w: 64, h: 94 };
+  const props =
+    newProps.length > 4
+      ? `${newProps.slice(0, 4).join('·')} 외 ${newProps.length - 4}개`
+      : newProps.join('·');
   const title =
     yearBook && yearBook.title.length > 12
       ? `${yearBook.title.slice(0, 11)}…`
@@ -292,14 +304,14 @@ export const YearRecap = ({
       >
         page0127.
       </text>
-      <rect x={0} y={780} width={540} height={180} fill='url(#gl-recap-band)' />
+      <rect x={0} y={720} width={540} height={240} fill='url(#gl-recap-band)' />
       <g className='gl-season-in'>
-        <text x={24} y={842} fontSize={13} fontWeight={700} fill='#ffd98a'>
+        <text x={24} y={790} fontSize={13} fontWeight={700} fill='#ffd98a'>
           {`${year} 한 해 결산`}
         </text>
         <text
           x={24}
-          y={874}
+          y={822}
           fontSize={27}
           fontWeight={800}
           fill='#fff'
@@ -307,14 +319,36 @@ export const YearRecap = ({
         >
           {`${owner}님의 ${year}년`}
         </text>
-        <text x={24} y={902} fontSize={14} fill='#fff' opacity={0.92}>
+        <text x={24} y={850} fontSize={14} fill='#fff' opacity={0.92}>
           {`올해 다 읽은 책 ${yearCount}권 · 지금까지 ${totalCount}권`}
         </text>
         {bestMonth !== null && (
-          <text x={24} y={924} fontSize={13} fill='#fff' opacity={0.75}>
+          <text x={24} y={872} fontSize={13} fill='#fff' opacity={0.75}>
             {`가장 많이 읽은 달 ${bestMonth}월(${bestMonthCount}권)`}
           </text>
         )}
+        <line
+          x1={24}
+          x2={424}
+          y1={888}
+          y2={888}
+          stroke='#fff'
+          strokeOpacity={0.18}
+        />
+        <text x={24} y={910} fontSize={13} fill='#fff' opacity={0.92}>
+          <tspan fontWeight={700} fill='#ffd98a'>
+            책장
+          </tspan>
+          {shelfFrom === shelfTo
+            ? `  ${shelfTo} 그대로`
+            : `  ${shelfFrom} → ${shelfTo}`}
+        </text>
+        <text x={24} y={932} fontSize={13} fill='#fff' opacity={0.92}>
+          <tspan fontWeight={700} fill='#ffd98a'>
+            새 소품
+          </tspan>
+          {props ? `  ${props}` : '  올해는 없어요'}
+        </text>
         {yearBook && (
           <g data-layer='recap-year-book'>
             <text

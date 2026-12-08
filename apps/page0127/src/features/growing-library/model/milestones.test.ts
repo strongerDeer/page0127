@@ -6,6 +6,7 @@ import {
   nextMilestone,
   PROP_MILESTONES,
   unlockCount,
+  unlockedBetween,
 } from './milestones';
 
 describe('기록 따라 열리는 소품', () => {
@@ -38,5 +39,16 @@ describe('기록 따라 열리는 소품', () => {
   it('권수는 앞에서부터 커진다', () => {
     const counts = PROP_MILESTONES.map((milestone) => milestone.count);
     expect([...counts].sort((a, b) => a - b)).toEqual(counts);
+  });
+
+  it('그사이 새로 열린 소품만 고른다', () => {
+    expect(unlockedBetween(1, 34)).toEqual([
+      'desk-lamp',
+      'mug',
+      'plant',
+      'print-olive',
+      'cat-house',
+    ]);
+    expect(unlockedBetween(34, 34)).toEqual([]);
   });
 });

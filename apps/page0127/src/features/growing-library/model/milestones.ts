@@ -41,3 +41,9 @@ export const nextMilestone = (
   const next = PROP_MILESTONES.find((milestone) => books < milestone.count);
   return next ? { ...next, left: next.count - books } : null;
 };
+
+/** from 권에서 to 권이 되는 동안 새로 열린 소품(열린 순서) — 한 해 결산에 쓴다 */
+export const unlockedBetween = (from: number, to: number): string[] =>
+  PROP_MILESTONES.filter(
+    (milestone) => milestone.count > from && milestone.count <= to
+  ).map((milestone) => milestone.id);
