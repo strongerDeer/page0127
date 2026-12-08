@@ -6,6 +6,7 @@ import {
   isOnShelfBy,
   TIMELAPSE_FRAMES,
   TIMELAPSE_STEPS,
+  yearSummary,
 } from './timelapse';
 
 describe('1년 돌려보기', () => {
@@ -56,5 +57,26 @@ describe('1년 돌려보기', () => {
     expect(on(12)).toBe(100);
     for (let step = 0; step <= 12; step += 1)
       expect(on(step)).toBe(demoCountAt(step));
+  });
+
+  it('한 해 결산은 올해 권수와 가장 많이 읽은 달을 센다', () => {
+    const books = [
+      '2025-12-01',
+      '2026-03-02',
+      '2026-03-20',
+      '2026-07-01',
+      '2026',
+      null,
+    ].map((completedOn) => ({ completedOn }));
+    expect(yearSummary(books, 2026)).toEqual({
+      yearCount: 4,
+      bestMonth: 3,
+      bestMonthCount: 2,
+    });
+    expect(yearSummary([], 2026)).toEqual({
+      yearCount: 0,
+      bestMonth: null,
+      bestMonthCount: 0,
+    });
   });
 });

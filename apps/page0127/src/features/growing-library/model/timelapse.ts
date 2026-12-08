@@ -51,8 +51,8 @@ export const TIMELAPSE_FRAMES: TimelapseFrame[] = [
   { step: 0, night: true, lamp: 0.7, hold: 0.35 },
   { step: 0, night: true, lamp: 1, hold: 1.2 },
   ...Array.from({ length: TIMELAPSE_STEPS - 1 }, (_, i) => month(i + 1)),
-  // 12월 밤, 불 켜진 방에서 마무리
-  { step: TIMELAPSE_STEPS - 1, night: true, lamp: 1, hold: 2.5 },
+  // 12월 밤, 불 켜진 방에서 한 해 결산을 보여 주며 마무리
+  { step: TIMELAPSE_STEPS - 1, night: true, lamp: 1, hold: 4 },
 ];
 
 /** 밤 컷에 쓰는 시각(22:00) */
@@ -82,3 +82,38 @@ export const demoYear = <T extends { completedOn?: string | null }>(
     const pad = (n: number) => String(n).padStart(2, '0');
     return { ...book, completedOn: `${year}-${pad(step)}-${pad(day)}` };
   });
+
+export type YearSummary = {
+  yearCount: number;
+  /** 가장 많이 읽은 달(1~12), 올해 읽은 책이 없으면 null */
+  bestMonth: number | null;
+  bestMonthCount: number;
+};
+
+/**
+ * 한 해 결산(HJ 12/8 "마지막엔 한 해 총 결산처럼") — 돌려보기 마지막 컷에 보여 줄 숫자.
+ * 달을 모르는 책(해만 아는 책)은 올해 권수엔 넣고, 가장 많이 읽은 달 계산에선 뺀다.
+ */
+export const yearSummary = (
+  books: { completedOn?: string | null }[],
+  year: number
+): YearSummary => {
+  const thisYear = books.filter((book) =>
+    book.completedOn?.startsWith(String(year))
+  );
+  const perMonth = new Map<number, number>();
+  for (const book of thisYear) {
+    if (!book.completedOn || book.completedOn.length < 7) continue;
+    const month = Number(book.completedOn.slice(5, 7));
+    perMonth.set(month, (perMonth.get(month) ?? 0) + 1);
+  }
+  let bestMonth: number | null = null;
+  let bestMonthCount = 0;
+  for (const [month, count] of perMonth) {
+    if (count > bestMonthCount) {
+      bestMonth = month;
+      bestMonthCount = count;
+    }
+  }
+  return { yearCount: thisYear.length, bestMonth, bestMonthCount };
+};

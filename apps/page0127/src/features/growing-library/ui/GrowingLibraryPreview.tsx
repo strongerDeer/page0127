@@ -62,6 +62,7 @@ import {
   stepLabel,
   TIMELAPSE_FRAMES,
   TIMELAPSE_NIGHT_MINUTES,
+  yearSummary,
 } from '../model/timelapse';
 import {
   formatClock,
@@ -83,6 +84,7 @@ import {
   GuestNotes,
   NOTE_MAX,
   TimelapseBadge,
+  YearRecap,
 } from './SceneOverlays';
 
 import type { ShareCardInfo } from '../model/shareCard';
@@ -409,6 +411,18 @@ export const GrowingLibraryPreview = ({
     ? shelfBooks.find((book) => book.id === selectedBookId)
     : undefined;
   const timelapseActive = timelapseStep !== null;
+  // 마지막 컷(12월 밤) = 한 해 결산
+  const isRecapFrame =
+    timelapseFrame !== null && timelapseFrame === TIMELAPSE_FRAMES.length - 1;
+  const recap = yearSummary(timelineBooks, card.year);
+  // 올해의 책 — 내 책은 공유 카드와 같은 책, 데모는 예시 책 중 표지로 세운 책(앞 100권엔 없어 전체에서 고른다)
+  const recapYearBook =
+    source === 'mine'
+      ? card.yearBook
+      : (() => {
+          const book = samples.find((candidate) => candidate.kind === 'cover');
+          return book ? { title: book.title, cover: book.art } : null;
+        })();
   // 돌려보기 밤 컷은 22시로 — 방이 어두워지고 아이맥·독서등이 lamp 만큼 켜진다
   const sceneMinutes =
     timelapseActive && frame?.night ? TIMELAPSE_NIGHT_MINUTES : minutes;
@@ -542,7 +556,16 @@ export const GrowingLibraryPreview = ({
             onBookClick={source === 'mine' ? setSelectedBookId : undefined}
             overlay={
               timelapseActive &&
-              view === 'room' && (
+              view === 'room' &&
+              (isRecapFrame ? (
+                <YearRecap
+                  owner={card.ownerName}
+                  year={card.year}
+                  totalCount={shelfBooks.length}
+                  yearBook={recapYearBook}
+                  {...recap}
+                />
+              ) : (
                 <TimelapseBadge
                   owner={card.ownerName}
                   covers={timelapseBooks
@@ -563,7 +586,7 @@ export const GrowingLibraryPreview = ({
                         : undefined
                   }
                 />
-              )
+              ))
             }
           >
             <GuestNotes

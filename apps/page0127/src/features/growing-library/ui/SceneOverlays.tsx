@@ -244,3 +244,138 @@ export const TimelapseBadge = ({
     </g>
   );
 };
+
+/**
+ * 한 해 결산(HJ 12/8) — 돌려보기 마지막 컷(12월 밤). 달 표시와 같은 자리·같은 띠에
+ * "○○님의 2026년"과 올해 숫자를, 오른쪽 아래엔 올해의 책 표지 한 권을 둔다.
+ * 띠는 달 표시와 똑같이 그려서 바뀌는 순간 글자만 서서히 바뀌어 보인다.
+ */
+export const YearRecap = ({
+  owner,
+  year,
+  yearCount,
+  totalCount,
+  bestMonth,
+  bestMonthCount,
+  yearBook,
+}: {
+  owner: string;
+  year: number;
+  yearCount: number;
+  totalCount: number;
+  bestMonth: number | null;
+  bestMonthCount: number;
+  yearBook: { title: string; cover: string | null } | null;
+}) => {
+  const box = { x: 456, y: 826, w: 64, h: 94 };
+  const title =
+    yearBook && yearBook.title.length > 12
+      ? `${yearBook.title.slice(0, 11)}…`
+      : yearBook?.title;
+  return (
+    <g data-layer='year-recap' fontFamily={CARD_FONT}>
+      <defs>
+        <linearGradient id='gl-recap-band' x1='0' y1='0' x2='0' y2='1'>
+          <stop stopColor='#141c30' stopOpacity={0} />
+          <stop offset='.35' stopColor='#141c30' stopOpacity={0.55} />
+          <stop offset='1' stopColor='#141c30' stopOpacity={0.82} />
+        </linearGradient>
+      </defs>
+      <text
+        x={20}
+        y={36}
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontSize={15}
+        fontWeight={700}
+        fill='#2b3550'
+        opacity={0.75}
+      >
+        page0127.
+      </text>
+      <rect x={0} y={780} width={540} height={180} fill='url(#gl-recap-band)' />
+      <g className='gl-season-in'>
+        <text x={24} y={842} fontSize={13} fontWeight={700} fill='#ffd98a'>
+          {`${year} 한 해 결산`}
+        </text>
+        <text
+          x={24}
+          y={874}
+          fontSize={27}
+          fontWeight={800}
+          fill='#fff'
+          letterSpacing={-0.5}
+        >
+          {`${owner}님의 ${year}년`}
+        </text>
+        <text x={24} y={902} fontSize={14} fill='#fff' opacity={0.92}>
+          {`올해 다 읽은 책 ${yearCount}권 · 지금까지 ${totalCount}권`}
+        </text>
+        {bestMonth !== null && (
+          <text x={24} y={924} fontSize={13} fill='#fff' opacity={0.75}>
+            {`가장 많이 읽은 달 ${bestMonth}월(${bestMonthCount}권)`}
+          </text>
+        )}
+        {yearBook && (
+          <g data-layer='recap-year-book'>
+            <text
+              x={box.x + box.w / 2}
+              y={box.y - 9}
+              textAnchor='middle'
+              fontSize={11}
+              fontWeight={700}
+              fill='#fff'
+              opacity={0.92}
+            >
+              올해의 책
+            </text>
+            <rect
+              x={box.x + 1.5}
+              y={box.y + 2}
+              width={box.w}
+              height={box.h}
+              rx={2}
+              fill='#000'
+              opacity={0.3}
+            />
+            <rect
+              x={box.x - 2}
+              y={box.y - 2}
+              width={box.w + 4}
+              height={box.h + 4}
+              rx={2}
+              fill='#fff'
+            />
+            {yearBook.cover ? (
+              <image
+                href={yearBook.cover}
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                preserveAspectRatio='xMidYMid slice'
+              />
+            ) : (
+              <rect
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                fill='#5b6f9a'
+              />
+            )}
+            <text
+              x={box.x + box.w / 2}
+              y={box.y + box.h + 16}
+              textAnchor='middle'
+              fontSize={10.5}
+              fill='#fff'
+              opacity={0.85}
+            >
+              {title}
+            </text>
+          </g>
+        )}
+      </g>
+    </g>
+  );
+};
