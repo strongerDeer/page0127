@@ -243,7 +243,11 @@ const AddBookPage = () => {
   // 검색창에 미리 채워 둘 값 — 바코드면 읽은 ISBN, 책 정보에서 왔으면 제목.
   // 비워 두면 책을 불러오는 동안 검색창에 돌아가는 예시 제목(placeholder)이 보여서
   // 다른 책이 찍힌 것처럼 보인다.
-  const [searchPrefill, setSearchPrefill] = useState<string | null>(null);
+  // ?q= 는 전체 도서 검색에서 "서점에서 더 찾기"로 넘어온 검색어 — 채워 두면 검색창이
+  // 400ms 디바운스로 바로 서점 검색을 돌린다(같은 검색어를 다시 치지 않게).
+  const [searchPrefill, setSearchPrefill] = useState<string | null>(
+    () => searchParams.get('q')?.trim().slice(0, 200) || null
+  );
   // ISBN 으로 책을 불러오는 중 — 어디서 왔는지에 따라 안내 문구만 다르다
   const [isbnLookup, setIsbnLookup] = useState<'scan' | 'preset' | null>(null);
   const handleScanned = async (isbn: string, source: 'camera' | 'photo') => {
