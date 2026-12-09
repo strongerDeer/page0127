@@ -4,7 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui';
 import { BookCover, ReadCountBadge } from '@repo/ui';
 import { Globe, Lock, Star } from 'lucide-react';
 
+import { RECORD_SURFACE_CLASS } from '@/shared/ui/recordSurface';
+
 import { formatCompletedWhen, isRated, toCoverSource } from '@/entities/book';
+import { formatBookCategory } from '@/entities/book/model/bookFacts';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 
 import { REVIEW_LABELS } from '@/features/book-review/model/review';
@@ -43,6 +46,11 @@ type BookDetailContentProps = {
    * 여기는 자리만 내준다 — 공개 상세와 같이 쓰는 위젯이 사적 데이터를 직접 읽지 않게.
    */
   quotesSlot?: React.ReactNode;
+  /**
+   * 기록 아래, 책 소개 위에 놓는 "이 책" 칸 — 책 이야기 카드·책 정보 링크(2026-12-09 HJ D안).
+   * 공용 책(global_books)을 찾는 일은 페이지가 하고 여기는 자리만 내준다.
+   */
+  bookInfoSlot?: React.ReactNode;
 };
 
 /**
@@ -58,7 +66,24 @@ export const BookDetailContent = ({
   readCount = book.read_count,
   visitorAction,
   quotesSlot,
+  bookInfoSlot,
 }: BookDetailContentProps) => {
+  // "분야 · 쪽수" — 책 정보 페이지(/books/info)의 같은 줄과 같은 규칙
+  const category = formatBookCategory(book.category);
+  const factLine = [
+    category,
+    book.page_count ? `${book.page_count.toLocaleString('ko-KR')}쪽` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const completedWhen = formatCompletedWhen(book);
+  const readPeriod = [
+    book.start_date && `시작 ${book.start_date}`,
+    completedWhen && `완독 ${completedWhen}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <>
       <Card>
@@ -86,16 +111,31 @@ export const BookDetailContent = ({
             </div>
 
             <div className='w-full min-w-0 flex-1 space-y-4'>
+              {/* 책 정보 줄은 /books/info 와 같은 모양으로(2026-12-09 HJ "쪽수 같은 건 동일하게") —
+                  제목 · 부제 · 저자 · "출판사 · 출간일" · "분야 · 쪽수" · 출처 */}
               <div>
-                <h1 className='heading-1 mb-1'>{book.title}</h1>
+                <h1 className='heading-1'>{book.title}</h1>
                 {/* 부제는 제목보다 작게 — 제목 덩어리로 묶이되 저자 줄과 경쟁하지 않게 */}
                 {book.sub_title && (
-                  <p className='mb-2 text-sm text-muted-foreground'>
+                  <p className='mt-1 text-sm text-text-subtle'>
                     {book.sub_title}
                   </p>
                 )}
-                <p className='text-lg text-foreground'>{book.author}</p>
-                <p className='text-muted-foreground'>{book.publisher}</p>
+                <p className='mt-2 text-text-body'>{book.author}</p>
+                <p className='text-sm text-text-subtle'>
+                  {book.publisher}
+                  {book.pub_date && ` · ${book.pub_date}`}
+                </p>
+                {factLine && (
+                  <p className='text-sm text-text-subtle'>{factLine}</p>
+                )}
+                {/* 출처 표기는 약관상 의무다 — 지우지 말 것 */}
+                <BookSourceCredit
+                  source={book.source}
+                  providerItemId={book.provider_item_id}
+                  isbn={book.isbn}
+                  className='mt-1 text-xs text-text-subtle'
+                />
               </div>
 
               {/* 좁으면 배지가 찌그러지지 않고 다음 줄로 내려간다 */}
@@ -157,21 +197,10 @@ export const BookDetailContent = ({
 
               {visitorAction}
 
-              <div className='space-y-1 text-sm text-muted-foreground'>
-                {book.page_count && <p>쪽수: {book.page_count}쪽</p>}
-                {book.start_date && <p>시작일: {book.start_date}</p>}
-                {formatCompletedWhen(book) && (
-                  <p>완독일: {formatCompletedWhen(book)}</p>
-                )}
-                {book.pub_date && <p>출간일: {book.pub_date}</p>}
-                {/* 출처 표기는 약관상 의무다 — 지우지 말 것 */}
-                <BookSourceCredit
-                  source={book.source}
-                  providerItemId={book.provider_item_id}
-                  isbn={book.isbn}
-                  className='pt-1 text-xs text-muted-foreground'
-                />
-              </div>
+              {/* 이 사람이 읽은 기간 — 책 정보가 아니라 기록이라 배지 아래에 둔다 */}
+              {readPeriod && (
+                <p className='text-sm text-text-subtle'>{readPeriod}</p>
+              )}
 
               {book.tags && book.tags.length > 0 && (
                 <div className='flex flex-wrap gap-2'>
@@ -191,7 +220,7 @@ export const BookDetailContent = ({
       </Card>
 
       {book.one_line_review && (
-        <Card className='mt-6'>
+        <Card className={`mt-6 ${RECORD_SURFACE_CLASS}`}>
           <CardHeader>
             <CardTitle>한줄평</CardTitle>
           </CardHeader>
@@ -203,7 +232,7 @@ export const BookDetailContent = ({
 
       {/* 나만의 메모는 사적 기록 → 소유자에게만 보여준다 */}
       {isOwner && book.personal_memo && (
-        <Card className='mt-6'>
+        <Card className={`mt-6 ${RECORD_SURFACE_CLASS}`}>
           <CardHeader>
             <CardTitle>나만의 메모</CardTitle>
           </CardHeader>
@@ -216,6 +245,8 @@ export const BookDetailContent = ({
       )}
 
       {quotesSlot}
+
+      {bookInfoSlot}
 
       {book.description && (
         <Card className='mt-6'>

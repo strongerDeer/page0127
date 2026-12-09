@@ -1,10 +1,9 @@
-import { cache } from 'react';
+import { cache, Suspense } from 'react';
 
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { BookCover, PageContainer } from '@repo/ui';
-import { ArrowLeft, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { decodeHtmlEntities } from '@/shared/lib/htmlEntities';
@@ -41,6 +40,11 @@ import { getLatestStoryForBook } from '@/entities/story/server';
 
 import { getPublicReaderTotal } from '@/widgets/book/api/getBookReaders';
 import { BookEditorNote } from '@/widgets/book/ui/BookEditorNote';
+import {
+  AllBooksBackLink,
+  BookInfoBackLink,
+  BookInfoOwnerCard,
+} from '@/widgets/book/ui/BookInfoOwnerCard';
 import {
   BookInfoActions,
   BookInfoGuestCta,
@@ -381,13 +385,10 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
     <PageContainer>
       <JsonLd data={bookJsonLd} />
       <div className='mb-6'>
-        <Link
-          href='/books/all'
-          className='inline-flex items-center gap-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
-        >
-          <ArrowLeft aria-hidden='true' className='size-4' />
-          전체 도서
-        </Link>
+        {/* 서재에서 책을 눌러 왔으면(?from=) "← OO님의 서재로" — ?from 은 브라우저에서만 읽는다(ISR 캐시 유지) */}
+        <Suspense fallback={<AllBooksBackLink />}>
+          <BookInfoBackLink isbn={book.isbn} />
+        </Suspense>
       </div>
 
       <div className='grid gap-8 md:grid-cols-[200px_1fr]'>
@@ -506,6 +507,11 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
               )}
             </p>
           </div>
+
+          {/* 남의 서재에서 책을 눌러 왔을 때만 — 그 사람의 기록(공식 서재는 메모·문장까지). 2026-12-09 HJ D안 */}
+          <Suspense fallback={null}>
+            <BookInfoOwnerCard isbn={book.isbn} />
+          </Suspense>
 
           <div
             role='group'

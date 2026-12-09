@@ -220,8 +220,14 @@ export const LibraryView = ({
   const { selectedCategories, selectedRating, searchQuery } = filters;
 
   // 링크 계산은 세 곳(읽는 중 스트립·완독 shelf·위시리스트)이 같은 규칙을 써야 한다
-  const bookHref = (book: Book) =>
-    username ? `/${username}/${book.id}` : `/books/${book.id}`;
+  // 방문자는 책 정보 페이지로 간다(2026-12-09 HJ D안) — /info 가 ISBN 으로 책 정보를 찾아 보내고,
+  // 맨 위에 이 서재 주인의 기록 카드를 붙인다. 직접 등록 책은 책 정보 페이지가 없어 기록 페이지 그대로.
+  // 주인은 수정·메모·문장이 있는 기록 페이지로 간다.
+  const bookHref = (book: Book) => {
+    if (!username) return `/books/${book.id}`;
+    if (isOwner || book.source === 'manual') return `/${username}/${book.id}`;
+    return `/${username}/${book.id}/info`;
+  };
 
   // status로 3분할 — 서재 본문은 완독만, 읽는 중은 상단 스트립, 읽고 싶은은 별도 탭
   const readingBooks = books.filter((book) => book.status === 'reading');
@@ -393,6 +399,7 @@ export const LibraryView = ({
               <PublicBookShelf
                 books={filteredBooks}
                 username={username}
+                bookHref={bookHref}
                 groupBy={groupByCategory ? bookendCategory : undefined}
                 compact
                 // 책이 늘기만 하는 전체 책장은 앞의 몇 단만 그리고 "더 보기"로 펼친다(HJ 2026-11-30)
@@ -407,6 +414,7 @@ export const LibraryView = ({
                 readingBooks={hasActiveShelfFilter(filters) ? [] : readingBooks}
                 plateLabel={String(selectedYear)}
                 username={username}
+                bookHref={bookHref}
                 // 다음 책 자리 — 주인이 올해 책장을 조건 없이 볼 때만.
                 // 지난해 책장에 "추가" 칸이 있으면 어색하고, 조건을 걸면 걸러진 목록이라 끝칸이 아니다
                 trailingSlot={
