@@ -248,9 +248,10 @@ describe('monthGrid · dayEntries — 캘린더형', () => {
 });
 
 describe('weekBars — 이어지는 막대', () => {
+  // 전시는 막대에서 빠졌으므로(아래 따로 검증) 긴 일정은 행사로 시험한다
   const longShow = row({
     id: 'show',
-    kind: 'exhibition',
+    kind: 'event',
     title: '긴 전시',
     starts_on: '2027-04-28',
     ends_on: '2027-07-10',
@@ -293,6 +294,42 @@ describe('weekBars — 이어지는 막대', () => {
     const b = row({ id: 'b', starts_on: '2027-06-03' });
     const bars = weekBars([a, b], monthGrid('2027-06')[0]);
     expect(bars.map((x) => x.lane)).toEqual([0, 0]);
+  });
+});
+
+describe('전시는 막대에서 빠지고 칸에 시작·끝만 표시', () => {
+  const show = row({
+    id: 'ex',
+    kind: 'exhibition',
+    starts_on: '2027-06-01',
+    ends_on: '2027-06-20',
+  });
+
+  it('weekBars 에 전시 기간 막대가 없다', async () => {
+    const { monthGrid, weekBars } = await import('./bookCalendar');
+    expect(weekBars([show], monthGrid('2027-06')[1])).toEqual([]);
+  });
+
+  it('시작일·끝나는 날에만 개수를 센다', async () => {
+    const { exhibitionDayMarks } = await import('./bookCalendar');
+    const other = row({
+      id: 'ex2',
+      kind: 'exhibition',
+      starts_on: '2027-06-01',
+      ends_on: '2027-06-30',
+    });
+    expect(exhibitionDayMarks([show, other], '2027-06-01')).toEqual({
+      starts: 2,
+      ends: 0,
+    });
+    expect(exhibitionDayMarks([show, other], '2027-06-10')).toEqual({
+      starts: 0,
+      ends: 0,
+    });
+    expect(exhibitionDayMarks([show, other], '2027-06-20')).toEqual({
+      starts: 0,
+      ends: 1,
+    });
   });
 });
 

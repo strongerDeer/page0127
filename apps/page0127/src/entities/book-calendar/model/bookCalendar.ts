@@ -403,6 +403,8 @@ export const weekBars = (
 
   const segments = monthEntries(rows, weekStart.slice(0, 7)).flatMap(
     (e): Omit<WeekBar, 'lane'>[] => {
+      // 전시는 몇 달씩 이어져 막대 줄을 다 차지한다 → 막대에서 빼고 칸 표시·패널로 보여 준다(12/9 HJ)
+      if (e.type === 'period' && e.row.kind === 'exhibition') return [];
       const start = e.type === 'period' ? e.occurrence.start : e.date;
       const end = e.type === 'period' ? e.occurrence.end : e.date;
       const segStart = start < weekStart ? weekStart : start;
@@ -440,4 +442,24 @@ export const weekBars = (
     laneEnds[lane] = s.endCol;
     return { ...s, lane };
   });
+};
+
+/**
+ * 하루 칸에 달 "전시 시작/끝" 표시 — 전시는 막대 대신 시작하는 날·끝나는 날에만 작게 (12/9 HJ A+D안)
+ * 하루짜리 전시(시작=끝)는 시작으로만 센다.
+ */
+export const exhibitionDayMarks = (
+  rows: readonly BookEventRow[],
+  day: string
+): { starts: number; ends: number } => {
+  let starts = 0;
+  let ends = 0;
+  for (const row of rows) {
+    if (!row.is_published || row.kind !== 'exhibition') continue;
+    const o = occurrenceOn(row, day);
+    if (!o) continue;
+    if (o.start === day) starts += 1;
+    else if (o.end === day) ends += 1;
+  }
+  return { starts, ends };
 };
