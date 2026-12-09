@@ -23,10 +23,6 @@ const STATUS_TEXT: Record<BookInfoOwner['status'], string> = {
   want_to_read: '읽고 싶은 책',
 };
 
-/** 4줄(line-clamp-4)을 넘길 만한 메모만 "펼치기"를 단다 — 줄 수 또는 대략 글자 수 */
-const isLongMemo = (memo: string) =>
-  memo.split('\n').length > 4 || memo.length > 160;
-
 /** 처음엔 문장 2개만 — 책 정보 페이지의 다른 칸을 밀어내지 않게 */
 const QUOTE_PREVIEW = 2;
 
@@ -98,12 +94,11 @@ const BackLink = ({
  *
  * 남의 서재에서 책을 누르면 얇은 기록 페이지 대신 책 정보 페이지로 오고, 여기서 그 사람의 기록을 본다.
  * - 모두: 상태·완독일·별점·한줄평
- * - 공식 서재(/page0127)만: 메모·모은 문장까지(HJ 결정)
+ * - 공식 서재(/page0127)만: 모은 문장까지(HJ 2026-12-09, 메모는 어느 서재든 본인만)
  * 바탕은 "기록" 표시인 옅은 파랑(RECORD_SURFACE_CLASS) — 내 기록 페이지와 같은 색.
  */
 export const BookInfoOwnerCard = ({ isbn }: { isbn: string }) => {
   const { owner, data, isPending, isError } = useBookInfoOwner(isbn);
-  const [memoOpen, setMemoOpen] = useState(false);
   const [quotesOpen, setQuotesOpen] = useState(false);
 
   if (!owner || isError) return null;
@@ -169,28 +164,6 @@ export const BookInfoOwnerCard = ({ isbn }: { isbn: string }) => {
         <blockquote className='mt-3 rounded-xl bg-card p-3 text-text-body'>
           “{data.oneLineReview}”
         </blockquote>
-      )}
-
-      {data.memo && (
-        <div className='mt-4'>
-          <h3 className='text-sm font-semibold text-primary'>메모</h3>
-          <p
-            className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed text-text-body ${
-              memoOpen ? '' : 'line-clamp-4'
-            }`}
-          >
-            {data.memo}
-          </p>
-          {!memoOpen && isLongMemo(data.memo) && (
-            <button
-              type='button'
-              onClick={() => setMemoOpen(true)}
-              className='mt-1 text-sm text-primary hover:underline'
-            >
-              펼치기
-            </button>
-          )}
-        </div>
       )}
 
       {data.quotes.length > 0 && (

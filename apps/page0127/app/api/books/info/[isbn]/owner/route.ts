@@ -2,14 +2,12 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 
 import { formatCompletedWhen } from '@/entities/book';
-import { readBookMemo } from '@/entities/book/api/bookMemo';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { getBookQuotes } from '@/entities/quote';
 
 import { errorResponse, successResponse } from '../../../../_helpers/response';
 
-import type { BookMemoEmbed } from '@/entities/book/api/bookMemo';
 import type { BookInfoOwner } from '@/widgets/book/model/bookInfoOwner';
 
 type RouteContext = { params: Promise<{ isbn: string }> };
@@ -33,7 +31,8 @@ const respond = (body: BookInfoOwner | null) => {
  *
  * - 공개 기록만: 익명 클라이언트 + is_public 명시. 주소를 손으로 바꿔도 이미 공개된 것 이상은 안 나온다.
  * - rec 가 이 사람·이 ISBN 의 기록이 아니면 null (다른 책 기록을 이 책 페이지에 붙이지 않게).
- * - 메모·모은 문장: 공식 서재일 때만, service_role 로 읽는다(둘 다 본인만 읽는 RLS).
+ * - 모은 문장: 공식 서재일 때만, service_role 로 읽는다(본인만 읽는 RLS).
+ *   메모는 어느 서재든 본인만 — 생각 정리용 글이라 공개 전제가 아니다(2026-12-09 HJ).
  */
 export async function GET(request: Request, { params }: RouteContext) {
   const { isbn } = await params;
@@ -65,22 +64,12 @@ export async function GET(request: Request, { params }: RouteContext) {
     if (error) throw new Error(error.message);
     if (!book) return respond(null);
 
-    let memo: string | null = null;
-    let quotes: BookInfoOwner['quotes'] = [];
-
-    if (isOfficialUsername(profile.username)) {
-      const admin = createAdminClient();
-      const [memoResult, quoteRows] = await Promise.all([
-        admin
-          .from('book_memos')
-          .select('memo')
-          .eq('book_id', book.id)
-          .maybeSingle(),
-        getBookQuotes(admin, profile.id, isbn),
-      ]);
-      memo = readBookMemo(memoResult.data as BookMemoEmbed)?.trim() || null;
-      quotes = quoteRows.map(({ id, text, page }) => ({ id, text, page }));
-    }
+    // 공식 서재만 모은 문장을 보인다(2026-12-09 HJ: 문장만 공개, 메모는 빼기)
+    const quotes: BookInfoOwner['quotes'] = isOfficialUsername(profile.username)
+      ? (await getBookQuotes(createAdminClient(), profile.id, isbn)).map(
+          ({ id, text, page }) => ({ id, text, page })
+        )
+      : [];
 
     return respond({
       username: profile.username,
@@ -92,7 +81,6 @@ export async function GET(request: Request, { params }: RouteContext) {
       isLifeBook: book.is_life_book,
       oneLineReview: book.one_line_review?.trim() || null,
       completedWhen: formatCompletedWhen(book),
-      memo,
       quotes,
     });
   } catch (error) {
