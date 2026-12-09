@@ -65,6 +65,16 @@ if [[ "$BRANCH" == claude/* ]]; then
   exit 0
 fi
 
+# 작업 브랜치(feat/·fix/ 등 어떤 이름이든)는 [preview] 가 없으면 미리보기를 만들지 않는다 (2026-12-09):
+#   claude/ 만 막았더니 feat/growing-library-preview 처럼 다른 이름의 브랜치에서 푸시할 때마다
+#   빌드가 돌았다. 12/7~8 이틀에 미리보기 빌드 51개(약 2분 35초씩) → Pro 크레딧을 넘겨 추가 요금.
+#   화면 확인은 맥의 pv 로 하고, https 가 꼭 필요한 커밋만 [preview] 를 넣는다(위 예외가 먼저 처리한다).
+#   main 은 아래 규칙(VERCEL_ENV)이 따로 다룬다.
+if [[ -n "$BRANCH" && "$BRANCH" != "main" ]]; then
+  echo "작업 브랜치(${BRANCH}) — [preview] 가 없으면 미리보기를 만들지 않는다"
+  exit 0
+fi
+
 # main 은 "모아 두는 곳"이고 운영은 release 브랜치다 (2026-11-03):
 #   PR 을 main 에 머지할 때마다 운영 배포가 하나씩 생겨 하루 10~20번 배포됐다.
 #   이제 Vercel 운영 브랜치는 release 이고, main 은 쌓기만 한다. 내보낼 때는
