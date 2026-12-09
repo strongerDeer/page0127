@@ -445,21 +445,17 @@ export const weekBars = (
 };
 
 /**
- * 하루 칸에 달 "전시 시작/끝" 표시 — 전시는 막대 대신 시작하는 날·끝나는 날에만 작게 (12/9 HJ A+D안)
- * 하루짜리 전시(시작=끝)는 시작으로만 센다.
+ * 하루 칸에 달 "그날 열려 있는 전시 개수" — 시작·끝 구분 없이 기간 안의 모든 날 센다 (12/9 HJ A안)
+ * 상세(끝나는 날 등)는 달력 위 "지금 열리는 전시" 패널과 날짜를 눌렀을 때 목록이 보여 준다.
  */
-export const exhibitionDayMarks = (
+export const exhibitionOpenCount = (
   rows: readonly BookEventRow[],
   day: string
-): { starts: number; ends: number } => {
-  let starts = 0;
-  let ends = 0;
+): number => {
+  let open = 0;
   for (const row of rows) {
     if (!row.is_published || row.kind !== 'exhibition') continue;
-    const o = occurrenceOn(row, day);
-    if (!o) continue;
-    if (o.start === day) starts += 1;
-    else if (o.end === day) ends += 1;
+    if (occurrenceOn(row, day)) open += 1;
   }
-  return { starts, ends };
+  return open;
 };

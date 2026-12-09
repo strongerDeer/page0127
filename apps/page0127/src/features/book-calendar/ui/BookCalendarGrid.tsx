@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/utils';
 import {
   type BookEventRow,
   dayEntries,
-  exhibitionDayMarks,
+  exhibitionOpenCount,
   monthEntries,
   type MonthEntry,
   monthGrid,
@@ -45,23 +45,16 @@ const markKind = (e: MonthEntry) =>
 const markLabel = (e: MonthEntry) =>
   e.type === 'period' ? e.row.title : `예매 · ${e.row.title}`;
 
-/** 칸 안 전시 표시 — 폰은 "시작 ×2"·"끝 ×1", PC 는 끝날 때 "~12/31"도 */
-const ExhibitMark = ({
-  label,
-  count,
-  date,
-}: {
-  label: string;
-  count: number;
-  date?: string;
-}) => {
+/** 칸 안 전시 개수 배지 — 그날 열려 있는 전시 수 (폰은 아이콘 없이 숫자만) */
+const ExhibitBadge = ({ count }: { count: number }) => {
   const Icon = KIND_ICON.exhibition;
   return (
-    <span className='tint-blue inline-flex max-w-full items-center gap-0.5 self-start whitespace-nowrap rounded px-0.5 text-[10px] md:px-1 leading-4 text-text-strong md:text-[11px]'>
+    <span
+      className='tint-blue inline-flex items-center gap-0.5 self-start whitespace-nowrap rounded px-1 text-[10px] leading-4 text-text-strong md:text-[11px]'
+      aria-label={`열린 전시 ${count}개`}
+    >
       <Icon aria-hidden className='hidden size-3 shrink-0 md:block' />
-      {date && <span className='hidden md:inline'>~{date}</span>}
-      {label}
-      <span className='tabular-nums'>×{count}</span>
+      <span className='tabular-nums'>{count}</span>
     </span>
   );
 };
@@ -187,7 +180,7 @@ export const BookCalendarGrid = ({
                         />
                       );
                     const count = dayEntries(events, day).length;
-                    const marks = exhibitionDayMarks(events, day);
+                    const openCount = exhibitionOpenCount(events, day);
                     const isSelected = day === selected;
                     const isToday = day === today;
                     return (
@@ -227,17 +220,8 @@ export const BookCalendarGrid = ({
                               +{hidden[col]}
                             </span>
                           )}
-                          {/* 전시는 막대 대신 시작하는 날·끝나는 날에만 작게 (12/9 HJ) */}
-                          {marks.starts > 0 && (
-                            <ExhibitMark label='시작' count={marks.starts} />
-                          )}
-                          {marks.ends > 0 && (
-                            <ExhibitMark
-                              label='끝'
-                              count={marks.ends}
-                              date={shortDate(day)}
-                            />
-                          )}
+                          {/* 전시는 막대 대신 열려 있는 날마다 개수 배지 (12/9 HJ A안) */}
+                          {openCount > 0 && <ExhibitBadge count={openCount} />}
                         </span>
                       </button>
                     );
