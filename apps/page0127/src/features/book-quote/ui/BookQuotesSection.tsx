@@ -37,6 +37,7 @@ import {
 import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { RECORD_SURFACE_CLASS } from '@/shared/ui/recordSurface';
 
 import {
   countQuoteChars,
@@ -93,7 +94,10 @@ export const BookQuotesSection = ({
 
   return (
     // 문장 서랍의 표지를 누르면 여기로 바로 내려온다(#my-quotes)
-    <Card id='my-quotes' className='mt-6 scroll-mt-20'>
+    <Card
+      id='my-quotes'
+      className={`mt-6 scroll-mt-20 ${RECORD_SURFACE_CLASS}`}
+    >
       <CardHeader className='flex flex-row items-center justify-between gap-3 space-y-0'>
         <CardTitle className='flex items-baseline gap-2'>
           내가 모은 문장

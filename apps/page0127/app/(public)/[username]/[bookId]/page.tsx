@@ -4,12 +4,15 @@ import { notFound } from 'next/navigation';
 import { Button } from '@repo/ui';
 import { PageContainer } from '@repo/ui';
 
+import { createAnonClient } from '@/shared/config/supabase/anon';
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';
 import { getBookReadings } from '@/entities/book/api/getBookReadings';
+import { getCatalogBookId } from '@/entities/book/api/getCatalogBookId';
 import { getPublicBookRecord } from '@/entities/book/api/getPublicBookRecord';
+import { getPublicBookStats } from '@/entities/book/api/getPublicBookStats';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
@@ -23,7 +26,9 @@ import { toPendingBook } from '@/features/shelf-preview/model/toPendingBook';
 import { ReadTooButton } from '@/features/shelf-preview/ui/ReadTooButton';
 
 import { BookDetailContent } from '@/widgets/book/ui/BookDetailContent';
+import { BookInfoLinkCard } from '@/widgets/book/ui/BookInfoLinkCard';
 import { BookReadingList } from '@/widgets/book/ui/BookReadingList';
+import { StoryLinkCard } from '@/widgets/story';
 
 import type { Book } from '@/entities/book';
 import type { Metadata } from 'next';
@@ -154,9 +159,12 @@ const BookDetailPage = async ({ params }: PageProps) => {
   // 여기서 되돌려 준다. 방문자에게는 공개된 회독만 보인다.
   // 내가 모은 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 아예 조회하지 않는다.
   // 회독과 무관하게 내 계정 + ISBN 으로 모으므로 회독 목록과 함께 읽는다.
-  const [readings, quotes] = await Promise.all([
+  // 공용 책 정보(global_books)는 ISBN 으로 찾는다 — 책 이야기 카드·"이 책 정보 보기"(2026-12-09 HJ D안)
+  const [readings, quotes, catalogId, bookStats] = await Promise.all([
     getBookReadings(profile.id, book.isbn, isOwner),
     isOwner ? getBookQuotes(supabase, profile.id, book.isbn) : null,
+    getCatalogBookId(book.isbn),
+    getPublicBookStats(createAnonClient(), book.isbn),
   ]);
 
   // 헤더 배지와 아래 목록이 같은 번호를 말해야 한다 — 저장된 read_count 는
@@ -211,6 +219,19 @@ const BookDetailPage = async ({ params }: PageProps) => {
               username={username}
               bookId={book.id}
             />
+          )
+        }
+        bookInfoSlot={
+          catalogId && (
+            <div className='mt-6 space-y-6'>
+              {/* 블로그 책 이야기 — 공개 글이 있는 책만 그린다 */}
+              <StoryLinkCard bookId={catalogId} />
+              <BookInfoLinkCard
+                href={`/books/info/${catalogId}`}
+                completedCount={bookStats.completedCount}
+                avgRating={bookStats.ratingCount > 0 ? bookStats.avgRating : null}
+              />
+            </div>
           )
         }
         visitorAction={
