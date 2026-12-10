@@ -8,6 +8,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  cn,
   Input,
   Label,
   Select,
@@ -280,10 +281,10 @@ export const toCompletedFields = (
  * - SET_STATUS 액션이 연쇄 초기화를 한 번에 처리 (원자적 상태 전환)
  * - 상태별 조건부 필드 표시 (UX 개선)
  *
- * UX 개선 (완독 기록을 한 문장 중심으로):
+ * 등록 폼 배치:
  * - 필수는 독서 상태 하나다(필수 배지). 나머지는 선택이며 접지 않는다
  *   (예전 '더 남기기' 접힘은 완독일·메모를 찾으려면 한 번 더 눌러야 했다).
- * - 선택 항목 중 한줄평과 평가 점수를 맨 위에 두어 바로 손이 가게 한다.
+ * - 시작일·메모·태그는 완독과 읽는 중에서 같은 순서로 두고, 한줄평과 평가 점수는 완독에만 표시한다.
  * - 완독일은 [날짜 ▾] 선택과 입력칸을 한 줄에 둔다. 비우면 오늘로 채워진다.
  * - 공개 설정은 저장 버튼 바로 위에 둔다: 기본값이 공개(true)라 방금 쓴 문장이
  *   공개 서재에 게시된다. 편리한 기본값과 주의가 필요 없는 결정은 다르다.
@@ -482,221 +483,180 @@ export const BookRegistrationForm = ({
             </div>
           )}
 
-          {/* 필수는 독서 상태 하나뿐이라 여기에만 배지를 단다. 나머지는 표시 없이 선택이다
-              (구분선을 두었다가 뺐다 — 선 하나가 화면을 오히려 빽빽해 보이게 했다) */}
-          <div className='space-y-3'>
-            {/* 같은 폼의 Label·Input·Switch 와 같은 자리에서 나온 컨트롤이라
-                디자인 시스템 Select 를 쓴다. 네이티브 <select> 였을 때는 높이·테두리를
-                손으로 맞췄고 focus-visible 링이 없었다.
-
-                htmlFor 가 그대로 동작한다 — SelectTrigger 는 <button> 이고
-                button 은 labelable 요소다(라벨을 눌러도 포커스가 간다).
-
-                required 는 뺐다. status 는 reducer 초기값이 있어 빈 값이 될 수 없으므로
-                브라우저 검증이 발동할 일이 없고, Radix 에서는 hidden input 을 통해
-                다르게 동작한다. */}
-            <Label htmlFor={ids.status}>
-              <BookOpen className={ICON_CLASS} aria-hidden />
-              독서 상태
-              <RequiredBadge />
-            </Label>
-            <Select
-              value={status}
-              onValueChange={(value) =>
-                dispatch({
-                  type: 'SET_STATUS',
-                  status: value as BookStatus,
-                })
-              }
+          {/* 필수 배지는 독서 상태에만 표시한다. */}
+          <div
+            className={cn(
+              'grid grid-cols-1 gap-y-4 md:gap-y-0',
+              status !== 'want_to_read' && 'md:grid-cols-2',
+              status === 'completed' && 'lg:grid-cols-3'
+            )}
+          >
+            <div
+              className={cn(
+                'space-y-3',
+                status === 'reading' && 'md:pr-3',
+                status === 'completed' &&
+                  'md:col-span-2 md:pb-4 lg:col-span-1 lg:pr-3 lg:pb-0'
+              )}
             >
-              <SelectTrigger id={ids.status} className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='completed'>완독</SelectItem>
-                <SelectItem value='reading'>읽는 중</SelectItem>
-                <SelectItem value='want_to_read'>읽고 싶은 책</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* 이 책을 한 문장으로 — 완독 기록의 핵심이라 선택 항목 중 가장 위에 둔다 */}
-          {status === 'completed' && (
-            <div className='space-y-3'>
-              <Label htmlFor={ids.oneLineReview}>
-                <Quote className={ICON_CLASS} aria-hidden />이 책을 한 문장으로
-                남긴다면?
+              <Label htmlFor={ids.status} className='md:min-h-5'>
+                <BookOpen className={ICON_CLASS} aria-hidden />
+                독서 상태
+                <RequiredBadge />
               </Label>
-              <Input
-                id={ids.oneLineReview}
-                ref={oneLineReviewRef}
-                type='text'
-                value={oneLineReview}
-                onChange={(e) =>
+              <Select
+                value={status}
+                onValueChange={(value) =>
                   dispatch({
-                    type: 'SET_ONE_LINE_REVIEW',
-                    value: e.target.value,
+                    type: 'SET_STATUS',
+                    status: value as BookStatus,
                   })
                 }
-                placeholder='덮고 나서 남은 생각을 그대로 적어도 좋아요'
-                maxLength={100}
-              />
+              >
+                <SelectTrigger id={ids.status} className='w-full'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='completed'>완독</SelectItem>
+                  <SelectItem value='reading'>읽는 중</SelectItem>
+                  <SelectItem value='want_to_read'>읽고 싶은 책</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          )}
 
-          {/* 평가 점수 - 완독일 때만 표시 */}
-          {status === 'completed' && (
-            <div className='space-y-3'>
-              <Label id={ids.rating}>
-                <Star className={ICON_CLASS} aria-hidden />
-                평가 점수
-              </Label>
-              <RatingPicker
-                rating={rating}
-                isLifeBook={isLifeBook}
-                labelledBy={ids.rating}
-                onChange={(score) =>
-                  dispatch({ type: 'SET_RATING', rating: score })
-                }
-              />
-              {/* 인생책은 오래전에 읽은 경우가 많다. 그대로 저장하면 오늘 날짜로 들어간다 —
-                  바로 아래 완독일에서 고칠 수 있다는 걸 여기서 알린다 */}
-              {isLifeBook && completedPrecision === 'date' && !initialData && (
-                <p className='text-sm text-muted-foreground'>
-                  언제 읽었는지 기억나지 않으면 아래 완독일에서
-                  &apos;연도만&apos;이나 &apos;잘 모르겠어요&apos;를 고를 수
-                  있어요.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* 완독일 - 완독 상태일 때만 표시.
-              인생책처럼 오래전에 읽은 책은 날짜를 모른다 → 연도만, 또는 모름.
-              [날짜 ▾] 선택과 입력칸을 한 줄에 둔다 — 고르는 것과 적는 것이 한 동작으로 읽힌다 */}
-          {status === 'completed' && (
-            <div className='space-y-3'>
-              <Label id={ids.completedWhen}>
-                <CalendarCheck className={ICON_CLASS} aria-hidden />
-                완독일
-              </Label>
-              <div className='flex items-center gap-2'>
-                {/* 버튼 3개(날짜·연도만·잘 모르겠어요)는 390px 에서 입력칸과 한 줄에 못 들어가
-                    두 줄로 밀렸다. 고르는 칸을 작은 Select 로 줄여 입력칸 자리를 남긴다 */}
-                <Select
-                  value={completedPrecision}
-                  onValueChange={(value) =>
-                    dispatch({
-                      type: 'SET_COMPLETED_PRECISION',
-                      precision: value as CompletedPrecision,
-                    })
-                  }
-                >
-                  <SelectTrigger
-                    aria-label='완독일 기록 방식'
-                    className='w-auto shrink-0'
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {COMPLETED_PRECISION_OPTIONS.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                {completedPrecision === 'date' && (
+            {(status === 'completed' || status === 'reading') && (
+              <div
+                className={cn(
+                  'space-y-3 border-t border-line pt-4',
+                  status === 'reading'
+                    ? 'md:border-t-0 md:border-l md:pt-0 md:pl-3'
+                    : 'md:pr-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3'
+                )}
+              >
+                <div className='flex items-center gap-3 md:min-h-5'>
+                  <Label htmlFor={ids.showStartDate} className='cursor-pointer'>
+                    <CalendarPlus className={ICON_CLASS} aria-hidden />
+                    시작일
+                  </Label>
+                  <Switch
+                    id={ids.showStartDate}
+                    checked={showStartDate}
+                    onCheckedChange={(checked) =>
+                      dispatch({
+                        type: 'TOGGLE_START_DATE',
+                        checked,
+                        today: toKstDateKey(new Date()),
+                      })
+                    }
+                  />
+                </div>
+                {showStartDate && (
                   <Input
-                    id={ids.completedDate}
                     type='date'
-                    aria-label='완독 날짜'
-                    value={completedDate}
+                    aria-label='시작 날짜'
+                    value={startDate}
                     onChange={(e) =>
                       dispatch({
-                        type: 'SET_COMPLETED_DATE',
+                        type: 'SET_START_DATE',
                         date: e.target.value,
                       })
                     }
-                    className='w-auto min-w-0 flex-1'
-                  />
-                )}
-
-                {completedPrecision === 'year' && (
-                  <Input
-                    id={ids.completedYear}
-                    type='number'
-                    inputMode='numeric'
-                    aria-label='완독 연도'
-                    aria-invalid={!!completedYearError}
-                    aria-describedby={
-                      completedYearError ? ids.completedYearError : undefined
-                    }
-                    min={MIN_COMPLETED_YEAR}
-                    placeholder='예: 2015'
-                    value={completedYear}
-                    onChange={(e) =>
-                      dispatch({
-                        type: 'SET_COMPLETED_YEAR',
-                        year: e.target.value,
-                      })
-                    }
-                    className='w-auto min-w-0 flex-1'
                   />
                 )}
               </div>
+            )}
 
-              {completedYearError && completedPrecision === 'year' ? (
-                <p
-                  id={ids.completedYearError}
-                  className='text-sm text-destructive'
-                >
-                  {completedYearError}
-                </p>
-              ) : (
-                <p className='text-xs text-muted-foreground'>
-                  {COMPLETED_PRECISION_HINT[completedPrecision]}
-                </p>
-              )}
-            </div>
-          )}
+            {/* 완독일 - 완독 상태일 때만 표시.
+              인생책처럼 오래전에 읽은 책은 날짜를 모른다 → 연도만, 또는 모름.
+              [날짜 ▾] 선택과 입력칸을 한 줄에 둔다 — 고르는 것과 적는 것이 한 동작으로 읽힌다 */}
+            {status === 'completed' && (
+              <div className='space-y-3 border-t border-line pt-4 md:border-l md:pl-3 lg:border-t-0 lg:pt-0'>
+                <Label id={ids.completedWhen} className='md:min-h-5'>
+                  <CalendarCheck className={ICON_CLASS} aria-hidden />
+                  완독일
+                </Label>
+                <div className='flex items-center gap-2'>
+                  {/* 버튼 3개(날짜·연도만·잘 모르겠어요)는 390px 에서 입력칸과 한 줄에 못 들어가
+                    두 줄로 밀렸다. 고르는 칸을 작은 Select 로 줄여 입력칸 자리를 남긴다 */}
+                  <Select
+                    value={completedPrecision}
+                    onValueChange={(value) =>
+                      dispatch({
+                        type: 'SET_COMPLETED_PRECISION',
+                        precision: value as CompletedPrecision,
+                      })
+                    }
+                  >
+                    <SelectTrigger
+                      aria-label='완독일 기록 방식'
+                      className='w-auto shrink-0'
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COMPLETED_PRECISION_OPTIONS.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
 
-          {/* 시작일 - 완독 or 읽는중일 때만 표시.
-              라벨·스위치·날짜를 한 줄에 둔다. 체크박스였을 때는 다른 칸과 모양이 달라 튀었다 */}
-          {(status === 'completed' || status === 'reading') && (
-            <div className='flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2'>
-              <Label htmlFor={ids.showStartDate} className='cursor-pointer'>
-                <CalendarPlus className={ICON_CLASS} aria-hidden />
-                시작일
-              </Label>
-              <Switch
-                id={ids.showStartDate}
-                checked={showStartDate}
-                onCheckedChange={(checked) =>
-                  dispatch({
-                    type: 'TOGGLE_START_DATE',
-                    checked,
-                    today: toKstDateKey(new Date()),
-                  })
-                }
-              />
-              {showStartDate && (
-                <Input
-                  type='date'
-                  aria-label='시작 날짜'
-                  value={startDate}
-                  onChange={(e) =>
-                    dispatch({
-                      type: 'SET_START_DATE',
-                      date: e.target.value,
-                    })
-                  }
-                  className='w-auto min-w-[9rem] flex-1'
-                />
-              )}
-            </div>
-          )}
+                  {completedPrecision === 'date' && (
+                    <Input
+                      id={ids.completedDate}
+                      type='date'
+                      aria-label='완독 날짜'
+                      value={completedDate}
+                      onChange={(e) =>
+                        dispatch({
+                          type: 'SET_COMPLETED_DATE',
+                          date: e.target.value,
+                        })
+                      }
+                      className='w-auto min-w-0 flex-1'
+                    />
+                  )}
+
+                  {completedPrecision === 'year' && (
+                    <Input
+                      id={ids.completedYear}
+                      type='number'
+                      inputMode='numeric'
+                      aria-label='완독 연도'
+                      aria-invalid={!!completedYearError}
+                      aria-describedby={
+                        completedYearError ? ids.completedYearError : undefined
+                      }
+                      min={MIN_COMPLETED_YEAR}
+                      placeholder='예: 2015'
+                      value={completedYear}
+                      onChange={(e) =>
+                        dispatch({
+                          type: 'SET_COMPLETED_YEAR',
+                          year: e.target.value,
+                        })
+                      }
+                      className='w-auto min-w-0 flex-1'
+                    />
+                  )}
+                </div>
+
+                {completedYearError && completedPrecision === 'year' ? (
+                  <p
+                    id={ids.completedYearError}
+                    className='text-sm text-destructive'
+                  >
+                    {completedYearError}
+                  </p>
+                ) : (
+                  <p className='text-xs text-muted-foreground'>
+                    {COMPLETED_PRECISION_HINT[completedPrecision]}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* 나만의 메모 */}
           <div className='space-y-3'>
@@ -756,6 +716,57 @@ export const BookRegistrationForm = ({
               </p>
             )}
           </div>
+
+          {/* 한줄평과 평가 점수는 완독 기록에만 표시한다. */}
+          {status === 'completed' && (
+            <>
+              <div className='space-y-3'>
+                <Label htmlFor={ids.oneLineReview}>
+                  <Quote className={ICON_CLASS} aria-hidden />이 책을 한
+                  문장으로 남긴다면?
+                </Label>
+                <Input
+                  id={ids.oneLineReview}
+                  ref={oneLineReviewRef}
+                  type='text'
+                  value={oneLineReview}
+                  onChange={(e) =>
+                    dispatch({
+                      type: 'SET_ONE_LINE_REVIEW',
+                      value: e.target.value,
+                    })
+                  }
+                  placeholder='덮고 나서 남은 생각을 그대로 적어도 좋아요'
+                  maxLength={100}
+                />
+              </div>
+              <div className='space-y-3'>
+                <Label id={ids.rating}>
+                  <Star className={ICON_CLASS} aria-hidden />
+                  평가 점수
+                </Label>
+                <RatingPicker
+                  rating={rating}
+                  isLifeBook={isLifeBook}
+                  labelledBy={ids.rating}
+                  onChange={(score) =>
+                    dispatch({ type: 'SET_RATING', rating: score })
+                  }
+                />
+                {/* 인생책은 오래전에 읽은 경우가 많다. 그대로 저장하면 오늘 날짜로 들어간다 —
+                  완독일의 기록 방식에서 바꿀 수 있다는 걸 알린다 */}
+                {isLifeBook &&
+                  completedPrecision === 'date' &&
+                  !initialData && (
+                    <p className='text-sm text-muted-foreground'>
+                      언제 읽었는지 기억나지 않으면 완독일에서
+                      &apos;연도만&apos;이나 &apos;잘 모르겠어요&apos;를 고를 수
+                      있어요.
+                    </p>
+                  )}
+              </div>
+            </>
+          )}
 
           {/* 공개 설정 — isPublic 기본값이 true 라 저장 버튼 바로 위, 눈에 띄는 카드로 둔다.
               사적인 생각을 적은 사용자가 '공개'라는 단어를 못 본 채 공개 서재에 게시하면 안 된다 */}
