@@ -20,7 +20,10 @@ const MAX_DEPTH = 2;
  * formatBookCategory('국내도서-소설/시/희곡') // '소설/시/희곡'
  * formatBookCategory('국내도서>소설/시/희곡>한국소설>2000년대 이후 한국소설') // '소설/시/희곡 › 한국소설'
  */
-export const formatBookCategory = (category: string | null): string | null => {
+export const formatBookCategory = (
+  category: string | null,
+  depth: 1 | 2 = MAX_DEPTH
+): string | null => {
   if (!category) return null;
 
   let segments = category
@@ -33,14 +36,18 @@ export const formatBookCategory = (category: string | null): string | null => {
   if (segments.length === 1) {
     const [only] = segments;
     const prefix = STORE_PREFIXES.find((p) => only.startsWith(`${p}-`));
-    if (prefix) segments = [prefix, only.slice(prefix.length + 1).trim()];
+    if (prefix) {
+      const path = only.slice(prefix.length + 1).trim();
+      const primary = depth === 1 ? path.split('-', 1)[0].trim() : path;
+      segments = [prefix, primary || path];
+    }
   }
 
   if (segments.length > 0 && STORE_PREFIXES.includes(segments[0])) {
     segments = segments.slice(1);
   }
 
-  const shown = segments.filter(Boolean).slice(0, MAX_DEPTH);
+  const shown = segments.filter(Boolean).slice(0, depth);
   return shown.length > 0 ? shown.join(' › ') : null;
 };
 
