@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { cn } from '@repo/ui';
 
-import { INSTAGRAM_URL } from '@/shared/config/social';
+import { INSTAGRAM_URL, YOUTUBE_URL } from '@/shared/config/social';
 
 /**
  * 사이트 공통 푸터 — **모든 화면**에 붙는다(앱 셸이 렌더한다).
@@ -65,6 +65,27 @@ const InstagramIcon = () => (
   </svg>
 );
 
+const YouTubeIcon = () => (
+  <svg
+    aria-hidden='true'
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth={2}
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    className='size-4'
+  >
+    <rect x='2' y='5' width='20' height='14' rx='4' />
+    <path d='m10 9 5 3-5 3V9Z' />
+  </svg>
+);
+
+const socialLinks = [
+  { href: INSTAGRAM_URL, label: '인스타그램', Icon: InstagramIcon },
+  { href: YOUTUBE_URL, label: '유튜브', Icon: YouTubeIcon },
+];
+
 type SiteFooterProps = {
   /** 모바일 하단 탭바에 가리지 않도록 아래 여백을 더할 때 쓴다 */
   className?: string;
@@ -80,16 +101,20 @@ export const SiteFooter = ({ className }: SiteFooterProps) => {
             <p className='mt-2 text-sm text-text-subtle'>
               읽은 책이 쌓여 책장이 됩니다.
             </p>
-            {/* 외부 링크: 새 탭 + noopener(열린 창이 window.opener로 이 페이지를 조작하지 못하게) */}
-            <a
-              href={INSTAGRAM_URL}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='mt-4 inline-flex items-center gap-1.5 text-sm text-text-subtle transition-colors hover:text-text-strong'
-            >
-              <InstagramIcon />
-              인스타그램
-            </a>
+            <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
+              {socialLinks.map(({ href, label, Icon }) => (
+                <a
+                  key={href}
+                  href={href}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-text-subtle transition-colors hover:text-text-strong'
+                >
+                  <Icon />
+                  {label}
+                </a>
+              ))}
+            </div>
           </div>
 
           {/* aria-label: 여러 nav 중 푸터 링크임을 스크린 리더에 구분 */}

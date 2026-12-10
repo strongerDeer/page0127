@@ -5,8 +5,13 @@
  * 써야 한다. 계정 이름이 바뀌면 이 파일만 고치면 된다.
  */
 export const INSTAGRAM_URL = 'https://www.instagram.com/page0127._/';
+export const YOUTUBE_URL = 'https://www.youtube.com/@page.0127';
 
-/** 스레드 공식 계정(2026-11-26 개설). 지금은 JSON-LD sameAs 에만 쓴다 — 푸터 링크는 인스타 하나 */
+/** 스레드 공식 계정(2026-11-26 개설). JSON-LD sameAs 에서 사용한다. */
 export const THREADS_URL = 'https://www.threads.com/@page0127._';
 
-export const OFFICIAL_SOCIAL_URLS = [INSTAGRAM_URL, THREADS_URL] as const;
+export const OFFICIAL_SOCIAL_URLS = [
+  INSTAGRAM_URL,
+  YOUTUBE_URL,
+  THREADS_URL,
+] as const;
