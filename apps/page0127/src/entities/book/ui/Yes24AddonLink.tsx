@@ -29,7 +29,7 @@ export const Yes24AddonLink = ({
         rel='nofollow sponsored noopener noreferrer'
         className={`inline-flex h-10 items-center rounded-lg border border-line bg-white text-sm font-medium whitespace-nowrap text-slate-900 transition-colors hover:bg-slate-50 dark:bg-card dark:text-text-strong dark:hover:bg-muted ${
           isBookDetail
-            ? 'gap-1.5 px-2.5 sm:gap-2 sm:px-3.5 @max-[16rem]/book-details:px-2'
+            ? 'gap-1.5 px-2.5 sm:gap-2 sm:px-3.5 @max-[18rem]/book-details:gap-1 @max-[18rem]/book-details:px-2'
             : 'gap-2 px-3.5'
         }`}
       >
