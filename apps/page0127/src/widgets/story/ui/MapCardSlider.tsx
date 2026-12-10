@@ -180,8 +180,7 @@ export const MapCardSlider = ({
               onClick={() => emblaApi?.scrollTo(index)}
               aria-label={`${index + 1}번 카드로`}
               aria-current={index === selected ? 'true' : undefined}
-              // 눈에 보이는 점은 작아도 누르는 칸은 넉넉하게(앞뒤 여백 포함 24px)
-              className='grid h-6 place-items-center px-0.5'
+              className='grid min-h-[24px] min-w-[24px] shrink-0 place-items-center'
             >
               <span
                 className={`block h-[7px] rounded-full transition-all ${

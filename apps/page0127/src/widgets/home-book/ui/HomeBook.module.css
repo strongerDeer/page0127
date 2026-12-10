@@ -38,6 +38,9 @@
   min-height: 0;
   /* 쪽은 한 화면에 들어가게 짰다. 아주 작은 화면에서 넘치면 잘리지 않고 그 쪽 안에서만 스크롤된다 */
   overflow: hidden auto;
+}
+
+.book[data-book="on"] .stage > :global([data-book-curling]) {
   will-change: clip-path;
 }
 

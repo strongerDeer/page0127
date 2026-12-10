@@ -34,13 +34,15 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 
+const TITLE = '웹 독서 기록장 소개 | page0127.';
+
 export const metadata: Metadata = {
-  title: '서비스 소개 | page0127.',
+  title: TITLE,
   description: SERVICE_DEFINITION,
   alternates: { canonical: '/about' },
   ...buildShareMetadata({
     path: '/about',
-    title: '서비스 소개 | page0127.',
+    title: TITLE,
     description: SERVICE_DEFINITION,
   }),
 };
