@@ -2,13 +2,13 @@ import Link from 'next/link';
 
 import {
   nameInitials,
+  profileHref,
   toDisplayName,
 } from '@/entities/profile/model/displayName';
-import { ProfileLink } from '@/entities/profile/ui/ProfileLink';
 
 import { ReaderPhoto } from './ReaderPhoto';
 
-import type { ReaderEntry, ReaderProfile } from '../model/bookReaders';
+import type { ReaderEntry } from '../model/bookReaders';
 
 // 처음부터 펼쳐 보여 줄 리더 수 — 나머지는 "N명 더 보기"로 접는다
 const SHOWN_READERS = 5;
@@ -18,54 +18,90 @@ const STATUS_LABEL: Record<ReaderEntry['status'], string> = {
   reading: '읽는 중',
 };
 
-type ReaderItemProps = {
-  profile: ReaderProfile;
-  status: ReaderEntry['status'];
+const LIFE_BOOK_RIM_BLUE =
+  'color-mix(in srgb, var(--primary) 70%, var(--blue-700))';
+const LIFE_BOOK_RIM =
+  'linear-gradient(var(--accent), var(--accent)) padding-box, ' +
+  `conic-gradient(${LIFE_BOOK_RIM_BLUE} 0% 24%, var(--blue-400) 34%, var(--blue-300) 42%, ` +
+  `var(--blue-400) 49%, ${LIFE_BOOK_RIM_BLUE} 57% 67%, var(--blue-400) 76%, ` +
+  `var(--blue-300) 83%, var(--blue-400) 90%, ${LIFE_BOOK_RIM_BLUE} 98%) border-box`;
+
+type ReaderItemProps = ReaderEntry & {
   compact?: boolean;
 };
 
-const ReaderItem = ({ profile, status, compact = false }: ReaderItemProps) => {
+const ReaderItem = ({
+  profile,
+  status,
+  bookId,
+  isLifeBook,
+  compact = false,
+}: ReaderItemProps) => {
   const name = toDisplayName(profile);
+  const profilePath = profileHref(profile.username);
+  const href =
+    profilePath && bookId
+      ? `${profilePath}/${encodeURIComponent(bookId)}`
+      : null;
+  const className = compact
+    ? 'flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary'
+    : 'flex items-center gap-3 rounded-lg py-1.5 transition-colors hover:bg-sunken focus-visible:outline-2 focus-visible:outline-primary';
+  const avatarBorder = isLifeBook
+    ? 'border-2 border-transparent'
+    : compact
+      ? 'border-2 border-background'
+      : '';
+  const item = (
+    <>
+      <span
+        aria-hidden='true'
+        title={isLifeBook ? '인생책' : undefined}
+        style={isLifeBook ? { background: LIFE_BOOK_RIM } : undefined}
+        className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-xs text-accent-foreground ${compact ? 'size-9' : 'size-8'} ${avatarBorder}`}
+      >
+        {nameInitials(name, 2)}
+        {profile.photo_url && <ReaderPhoto src={profile.photo_url} />}
+      </span>
+      <span
+        className={
+          compact
+            ? 'sr-only'
+            : 'min-w-0 flex-1 truncate text-sm text-text-strong'
+        }
+      >
+        {name}
+      </span>
+      {!compact && (
+        <span
+          className={
+            status === 'completed'
+              ? 'shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground'
+              : 'shrink-0 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-text-subtle'
+          }
+        >
+          {STATUS_LABEL[status]}
+        </span>
+      )}
+    </>
+  );
 
   return (
     <li className={compact ? 'relative focus-within:z-10' : undefined}>
-      {/* username 이 없으면 ProfileLink 가 링크 없이 그대로 그린다 */}
-      <ProfileLink
-        username={profile.username}
-        className={
-          compact
-            ? 'flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary'
-            : 'flex items-center gap-3 rounded-lg py-1.5 transition-colors hover:bg-sunken'
-        }
-      >
-        <span
-          aria-hidden='true'
-          className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-xs text-accent-foreground ${compact ? 'size-9 border-2 border-background' : 'size-8'}`}
-        >
-          {nameInitials(name, 2)}
-          {profile.photo_url && <ReaderPhoto src={profile.photo_url} />}
-        </span>
-        <span
-          className={
-            compact
-              ? 'sr-only'
-              : 'min-w-0 flex-1 truncate text-sm text-text-strong'
-          }
-        >
-          {name}
-        </span>
-        {!compact && (
-          <span
-            className={
-              status === 'completed'
-                ? 'shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-primary'
-                : 'shrink-0 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-text-subtle'
-            }
-          >
-            {STATUS_LABEL[status]}
+      {href ? (
+        <Link href={href} prefetch={false} className={className}>
+          {item}
+          <span className='sr-only'>
+            {' · 이 책 독서 기록'}
+            {compact && ` · ${STATUS_LABEL[status]}`}
+            {isLifeBook && ' · 인생책'}
           </span>
-        )}
-      </ProfileLink>
+        </Link>
+      ) : (
+        <span className={className}>
+          {item}
+          {isLifeBook && <span className='sr-only'>인생책</span>}
+        </span>
+      )}
     </li>
   );
 };
@@ -109,13 +145,8 @@ export const ReaderProfiles = ({
         >
           <div className='mx-auto flex w-fit items-start -space-x-4'>
             <ul className='flex -space-x-4'>
-              {shown.map(({ profile, status }) => (
-                <ReaderItem
-                  key={profile.id}
-                  profile={profile}
-                  status={status}
-                  compact
-                />
+              {shown.map((reader) => (
+                <ReaderItem key={reader.profile.id} {...reader} compact />
               ))}
             </ul>
             {folded.length > 0 && (
@@ -130,12 +161,8 @@ export const ReaderProfiles = ({
                   <span className='sr-only'>{folded.length}명 더 보기</span>
                 </summary>
                 <ul className='absolute inset-x-0 top-full z-20 mt-1 max-h-56 space-y-1 overflow-auto overscroll-contain rounded-xl border border-line bg-card p-2 shadow-md'>
-                  {folded.map(({ profile, status }) => (
-                    <ReaderItem
-                      key={profile.id}
-                      profile={profile}
-                      status={status}
-                    />
+                  {folded.map((reader) => (
+                    <ReaderItem key={reader.profile.id} {...reader} />
                   ))}
                 </ul>
               </details>
@@ -153,8 +180,8 @@ export const ReaderProfiles = ({
 
         {shown.length > 0 && (
           <ul className='space-y-1'>
-            {shown.map(({ profile, status }) => (
-              <ReaderItem key={profile.id} profile={profile} status={status} />
+            {shown.map((reader) => (
+              <ReaderItem key={reader.profile.id} {...reader} />
             ))}
           </ul>
         )}
@@ -166,12 +193,8 @@ export const ReaderProfiles = ({
               {folded.length}명 더 보기
             </summary>
             <ul className='mt-1 space-y-1'>
-              {folded.map(({ profile, status }) => (
-                <ReaderItem
-                  key={profile.id}
-                  profile={profile}
-                  status={status}
-                />
+              {folded.map((reader) => (
+                <ReaderItem key={reader.profile.id} {...reader} />
               ))}
             </ul>
           </details>

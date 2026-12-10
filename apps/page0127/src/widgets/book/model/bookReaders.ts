@@ -11,13 +11,17 @@ export type ReaderStatus = 'reading' | 'completed';
 
 /** books 테이블에서 받아 오는 최소 필드 (updated_at 내림차순으로 들어온다고 가정) */
 export type BookReaderRow = {
+  id: string;
   user_id: string;
   status: ReaderStatus | 'want_to_read';
+  is_life_book: boolean | null;
 };
 
 export type BookReader = {
   userId: string;
   status: ReaderStatus;
+  bookId: string;
+  isLifeBook: boolean;
 };
 
 export const pickBookReaders = (
@@ -25,16 +29,24 @@ export const pickBookReaders = (
   max: number
 ): { readers: BookReader[]; total: number } => {
   // Map 은 처음 넣은 순서를 지킨다 → 그 사람의 가장 최근 행 자리에 고정된다
-  const byUser = new Map<string, ReaderStatus>();
+  const byUser = new Map<string, BookReader>();
 
-  for (const { user_id, status } of rows) {
+  for (const { id, user_id, status, is_life_book } of rows) {
     // '읽고 싶은 책'은 아직 읽지 않았다 — "읽은 리더"가 아니다
     if (status === 'want_to_read') continue;
-    if (byUser.get(user_id) === 'completed') continue;
-    byUser.set(user_id, status);
+    const previous = byUser.get(user_id);
+    if (previous && (status === 'reading' || previous.status === 'completed')) {
+      continue;
+    }
+    byUser.set(user_id, {
+      userId: user_id,
+      status,
+      bookId: id,
+      isLifeBook: status === 'completed' && is_life_book === true,
+    });
   }
 
-  const readers = [...byUser].map(([userId, status]) => ({ userId, status }));
+  const readers = [...byUser.values()];
   return { readers: readers.slice(0, max), total: readers.length };
 };
 
@@ -46,7 +58,6 @@ export type ReaderProfile = {
   photo_url: string | null;
 };
 
-export type ReaderEntry = {
+export type ReaderEntry = Omit<BookReader, 'userId'> & {
   profile: ReaderProfile;
-  status: ReaderStatus;
 };
