@@ -193,6 +193,17 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
   ];
   const anchorKey = entries.map((e) => e.anchor).join(' ');
 
+  const warmTocIllustrations = () => {
+    // 목차를 열었을 때 먼 장의 표지만 받기 시작하고, 삽화 레이아웃은 그 장을 펼칠 때까지 미룬다.
+    const images = stageRef.current?.querySelectorAll<HTMLImageElement>(
+      '[data-book-page]:not([data-book-illustrations-ready]) [data-book-illustration] > [aria-hidden="true"] img[loading="lazy"]'
+    );
+    images?.forEach((image) => {
+      image.fetchPriority = 'low';
+      image.loading = 'eager';
+    });
+  };
+
   useEffect(() => {
     const root = rootRef.current;
     const stage = stageRef.current;
@@ -227,8 +238,6 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     const snaps = [...snapBox.children] as HTMLElement[];
     const html = document.documentElement;
     const coarse = matchMedia('(pointer: coarse)').matches;
-
-    root.dataset.book = 'on';
 
     let W = 0;
     let H = 0;
@@ -306,25 +315,30 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       H = vh - gnb - bottom;
       STEP = Math.max(1, Math.round(H * 0.8));
 
+      // 뷰포트와 헤더를 먼저 읽고 책 모드·스냅 위치를 한꺼번에 적용한다.
       root.style.setProperty('--book-gnb', `${gnb}px`);
       root.style.setProperty('--book-h', `${H}px`);
       root.style.setProperty('--book-bottom', `${bottom}px`);
       root.style.setProperty('--book-run', `${TURNS * STEP}px`);
-      start = root.getBoundingClientRect().top + scrollY - gnb;
-      const bookHeight = root.offsetHeight;
+      if (root.dataset.book !== 'on') root.dataset.book = 'on';
       coverTurn = null;
       backTurn = null;
 
-      // 스냅 자리: [0] 문서 맨 위(배너가 있을 때), 쪽마다 하나, 마지막은 책 뒤(푸터) —
-      // 책 뒤 자리가 없으면 뒤표지에서 아래로 밀어도 뒤표지로 되돌아와 푸터에 갈 수 없다
-      // (브라우저가 스크롤 끝 위치로 맞춰 준다)
-      const last = snaps.length - 1;
-      snaps.forEach((s, i) => {
-        s.style.top = `${i === 0 ? -start : i === last ? bookHeight : (i - 1) * STEP}px`;
-        s.hidden = i === 0 && start < 2;
+      // 마지막 스냅은 책 아래(푸터)에 고정한다.
+      // 책 뒤 자리가 없으면 뒤표지 아래로 밀어도 다시 뒤표지로 돌아온다.
+      const [topSnap, ...pageSnaps] = snaps;
+      pageSnaps.forEach((snap, i) => {
+        snap.style.top = i === TURNS + 1 ? '100%' : `${i * STEP}px`;
       });
 
-      draw();
+      // 바뀐 책 영역은 한 번만 읽어 첫 스냅과 그리기에 함께 쓴다.
+      const rect = root.getBoundingClientRect();
+      const y = scrollY;
+      start = rect.top + y - gnb;
+      topSnap.style.top = `${-start}px`;
+      topSnap.hidden = start < 2;
+
+      draw(y, rect);
       scheduleNoise();
     };
 
@@ -434,10 +448,8 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       ctx.globalAlpha = 1;
     };
 
-    const draw = () => {
+    const draw = (y = scrollY, r = root.getBoundingClientRect()) => {
       raf = 0;
-      const y = scrollY;
-      const r = root.getBoundingClientRect();
       // 책 안에서만 스냅한다 — 책이 끝난 뒤(푸터)는 평소처럼 자유롭게 스크롤
       html.style.scrollSnapType = y <= restOf(TURNS) + 2 ? 'y mandatory' : '';
 
@@ -451,6 +463,10 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         foldContext.clearRect(0, 0, cv.width / curlDpr, cv.height / curlDpr);
         curlDrawn = false;
       }
+
+      // 보이는 쪽과 다음 쪽의 삽화는 미리 펼쳐 넘기는 동안 그림이 준비되게 한다.
+      pages[k].toggleAttribute('data-book-illustrations-ready', true);
+      pages[k + 1].toggleAttribute('data-book-illustrations-ready', true);
 
       pages.forEach((pg, i) => {
         pg.style.zIndex = String(closing && i === TURNS ? N + 1 : N - i);
@@ -563,7 +579,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     };
 
     const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(draw);
+      if (!raf) raf = requestAnimationFrame(() => draw());
     };
 
     const jump = (k: number, smooth: boolean) => {
@@ -713,6 +729,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         el.style.clipPath = '';
         el.style.zIndex = '';
         el.removeAttribute('data-book-current');
+        el.removeAttribute('data-book-illustrations-ready');
         el.removeAttribute('data-book-curling');
         el.removeAttribute('data-lit');
       });
@@ -824,6 +841,9 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         ref={tocRef}
         id='book-toc'
         popover='auto'
+        onBeforeToggle={(event) => {
+          if (event.newState === 'open') warmTocIllustrations();
+        }}
         aria-label='목차'
         className={styles.toc}
       >

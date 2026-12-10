@@ -252,6 +252,15 @@
   min-width: 0;
 }
 
+/* 아직 펼칠 차례가 아닌 장은 장식용 삽화의 레이아웃과 그림을 미룬다.
+ * 장의 본문·버튼과 일반 스크롤 모드는 그대로 두고, 넘길 쪽의 삽화부터 준비한다. */
+:global([data-book="on"])
+  .page:global([data-book-page]):not([data-book-illustrations-ready])
+  .vis
+  > [aria-hidden="true"] {
+  content-visibility: hidden;
+}
+
 .center {
   display: flex;
   flex-direction: column;

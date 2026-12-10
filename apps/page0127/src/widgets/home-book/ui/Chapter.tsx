@@ -114,7 +114,9 @@ export const Chapter = ({
                     ))}
                   {aside}
                 </div>
-                <div className={styles.vis}>{children}</div>
+                <div className={styles.vis} data-book-illustration=''>
+                  {children}
+                </div>
               </div>
             )}
           </section>
