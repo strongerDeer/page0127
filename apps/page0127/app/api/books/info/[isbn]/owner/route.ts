@@ -2,6 +2,7 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 
 import { formatCompletedWhen } from '@/entities/book';
+import { getReadingDurationDays } from '@/entities/book/model/bookFacts';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { getBookQuotes } from '@/entities/quote';
@@ -54,7 +55,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     const { data: book, error } = await anon
       .from('books')
       .select(
-        'id, status, rating, is_life_book, one_line_review, completed_date, completed_year'
+        'id, status, rating, is_life_book, one_line_review, start_date, completed_date, completed_year'
       )
       .eq('id', recordId)
       .eq('user_id', profile.id)
@@ -81,6 +82,11 @@ export async function GET(request: Request, { params }: RouteContext) {
       isLifeBook: book.is_life_book,
       oneLineReview: book.one_line_review?.trim() || null,
       completedWhen: formatCompletedWhen(book),
+      startDate: book.start_date,
+      readingDays:
+        book.status === 'completed' && book.start_date && book.completed_date
+          ? getReadingDurationDays(book.start_date, book.completed_date)
+          : null,
       quotes,
     });
   } catch (error) {

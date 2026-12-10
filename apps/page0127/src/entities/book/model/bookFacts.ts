@@ -100,7 +100,10 @@ export type BookFacts = {
 export const MIN_DURATION_SAMPLES = 2;
 
 /** 날짜 문자열 'YYYY-MM-DD' 두 개 사이 일수(당일 완독 = 1일). 순서가 뒤집혔으면 null */
-const daysBetween = (start: string, end: string): number | null => {
+export const getReadingDurationDays = (
+  start: string,
+  end: string
+): number | null => {
   const from = Date.parse(`${start.slice(0, 10)}T00:00:00Z`);
   const to = Date.parse(`${end.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(from) || Number.isNaN(to) || to < from) return null;
@@ -137,7 +140,7 @@ export const summarizeBookFacts = (rows: BookFactRow[]): BookFacts => {
       // 최근 기록이 먼저 들어오므로 처음 본 것만 쓴다
       !durationByUser.has(row.user_id)
     ) {
-      const days = daysBetween(row.start_date, row.completed_date);
+      const days = getReadingDurationDays(row.start_date, row.completed_date);
       if (days !== null) durationByUser.set(row.user_id, days);
     }
   }

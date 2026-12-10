@@ -22,6 +22,12 @@ test('모바일(390px)에서 책 상세 제목이 짓눌리지 않고, 가로로
   const width = (await title.boundingBox())?.width ?? 0;
   expect(width).toBeGreaterThanOrEqual(250);
 
+  const cover = page.locator('.book-cover').first();
+  await expect(cover).toBeVisible();
+  const coverBox = await cover.boundingBox();
+  const titleBox = await title.boundingBox();
+  expect(titleBox!.y + titleBox!.height).toBeLessThan(coverBox!.y);
+
   const { scroll, client } = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
     client: document.documentElement.clientWidth,
@@ -37,7 +43,26 @@ test('비로그인 방문자는 완독 입력을 저장한 뒤에만 책을 보�
   await page.goto(path!);
   await page.evaluate(() => localStorage.removeItem('page0127:pending-shelf'));
 
-  await page.getByRole('button', { name: '나도 읽었어요' }).click();
+  const actions = page.getByRole('group', { name: '책 저장과 구매' });
+  const recordLink = actions.getByRole('link', { name: '읽은 책 기록하기' });
+  const legacyRecordButton = page.getByRole('button', {
+    name: '나도 읽었어요',
+  });
+  await expect(recordLink.or(legacyRecordButton)).toBeVisible();
+  if (await recordLink.isVisible()) {
+    await expect(
+      actions.getByRole('button', { name: '읽고 싶어요' })
+    ).toBeVisible();
+    await expect(recordLink).toHaveAttribute('href', /^\/books\/add\?isbn=/);
+    await recordLink.click();
+    await expect(page).toHaveURL(/\/login/);
+    expect(
+      await page.evaluate(() => localStorage.getItem('page0127:pending-shelf'))
+    ).toBeNull();
+    return;
+  }
+
+  await legacyRecordButton.click();
   const dialog = page.getByRole('dialog', { name: '내 완독 기록' });
   await expect(dialog).toBeVisible();
   await expect(page).not.toHaveURL(/\/login/);

@@ -4,6 +4,7 @@ import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 
 import {
   getYes24AddonLink,
+  getYes24BookExtras,
   mapYes24Book,
   mapYes24ItemList,
   unwrapYes24Response,
@@ -327,6 +328,56 @@ describe('yes24Provider.search', () => {
     await expect(yes24Provider.search('소년이 온다')).rejects.toThrow(
       'YES24 API 오류: 500'
     );
+  });
+});
+
+describe('getYes24BookExtras', () => {
+  const lookup = { isbn: 소년이온다.isbn13, providerItemId: '13137546' };
+
+  const stubDetail = (items: Yes24Item[]) => {
+    vi.stubEnv('YES24_API_KEY', 'test-key');
+    const fetchDetail = vi
+      .fn()
+      .mockResolvedValue(Response.json({ success: true, data: { items } }));
+    vi.stubGlobal('fetch', fetchDetail);
+    return fetchDetail;
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('같은 판본의 10점 평점과 목차를 상세 요청 한 번으로 받는다', async () => {
+    const fetchDetail = stubDetail([
+      { ...소년이온다, itemId: 111, starScore: 8.0 },
+      { ...소년이온다, starScore: 9.4 },
+    ]);
+    await expect(getYes24BookExtras(lookup)).resolves.toEqual({
+      rating: { score: 9.4, href: 소년이온다.link },
+      toc: '1장 어린 새\n2장 검은 숨',
+    });
+    expect(fetchDetail).toHaveBeenCalledTimes(1);
+    expect(fetchDetail.mock.calls[0][0]).toContain('detail=Y');
+  });
+
+  it('평점이 없어도 목차를 보여준다', async () => {
+    stubDetail([{ ...소년이온다, starScore: 0 }]);
+    await expect(getYes24BookExtras(lookup)).resolves.toEqual({
+      rating: null,
+      toc: '1장 어린 새\n2장 검은 숨',
+    });
+  });
+
+  it('ISBN 또는 상품번호가 다른 판본을 사용하지 않는다', async () => {
+    stubDetail([
+      { ...소년이온다, itemId: 111, starScore: 9.4 },
+      { ...소년이온다, isbn13: '9791130646381', starScore: 9.4 },
+    ]);
+    await expect(getYes24BookExtras(lookup)).resolves.toEqual({
+      rating: null,
+      toc: null,
+    });
   });
 });
 

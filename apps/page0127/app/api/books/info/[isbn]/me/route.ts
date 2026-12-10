@@ -13,6 +13,12 @@ export const dynamic = 'force-dynamic';
 
 type RouteContext = { params: Promise<{ isbn: string }> };
 
+const respond = (body: BookInfoMe | null) => {
+  const response = successResponse(body);
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+};
+
 /**
  * GET /api/books/info/[isbn]/me — 책 정보 페이지의 "나만의 부분".
  *
@@ -24,17 +30,29 @@ type RouteContext = { params: Promise<{ isbn: string }> };
  *
  * 비로그인은 부르지 않지만(클라이언트가 막는다), 불러도 200 + null 로 답한다 — /api/auth/me 와 같은 이유.
  */
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
   const { isbn } = await params;
 
   try {
     const supabase = await getSupabaseClient();
     const user = await getVerifiedUser(supabase.auth);
 
-    if (!user) {
-      const response = successResponse<BookInfoMe | null>(null);
-      response.headers.set('Cache-Control', 'private, no-store');
-      return response;
+    if (!user) return respond(null);
+
+    // 서재 기록 페이지는 팔로우 리더를 서버에서 따로 그린다. 버튼에 필요한 포함 여부만 읽는다.
+    if (new URL(request.url).searchParams.get('fields') === 'membership') {
+      const { data, error } = await supabase
+        .from('books')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('isbn', isbn)
+        .limit(1);
+      if (error) throw error;
+      return respond({
+        isInLibrary: Boolean(data?.length),
+        myBook: null,
+        readers: { items: [], total: 0 },
+      });
     }
 
     const [memoResult, readers] = await Promise.all([
@@ -75,9 +93,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
       readers,
     };
 
-    const response = successResponse(body);
-    response.headers.set('Cache-Control', 'private, no-store');
-    return response;
+    return respond(body);
   } catch {
     const response = errorResponse(
       '내 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',

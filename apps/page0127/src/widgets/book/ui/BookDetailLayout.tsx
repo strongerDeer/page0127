@@ -1,0 +1,185 @@
+import Link from 'next/link';
+
+import { BookCover } from '@repo/ui';
+import { ArrowLeft, Star } from 'lucide-react';
+
+import { isRated, RATING_MAX, toCoverSource } from '@/entities/book';
+import { formatBookCategory } from '@/entities/book/model/bookFacts';
+import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
+import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
+
+import type { Book } from '@/entities/book';
+import type { BookStats } from '@/entities/book/model/bookStats';
+import type { ReactNode } from 'react';
+
+type CoverBook = Pick<
+  Book,
+  'title' | 'author' | 'cover_image' | 'provider_item_id'
+>;
+type TitleBook = Pick<
+  Book,
+  | 'title'
+  | 'sub_title'
+  | 'author'
+  | 'publisher'
+  | 'pub_date'
+  | 'category'
+  | 'source'
+  | 'provider_item_id'
+  | 'isbn'
+>;
+
+export const BookDetailBackLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) => (
+  <Link
+    href={href}
+    className='inline-flex items-center gap-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
+  >
+    <ArrowLeft aria-hidden='true' className='size-4' />
+    {children}
+  </Link>
+);
+
+export const BookDetailLayout = ({
+  book,
+  pageCount,
+  readers,
+  children,
+}: {
+  book: CoverBook & TitleBook;
+  pageCount: number | null;
+  readers?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className='grid gap-y-5 md:grid-cols-[200px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8 md:gap-y-4'>
+    <BookDetailTitle book={book} />
+    <div className='min-w-0 md:col-start-1 md:row-span-2 md:row-start-1'>
+      {/* 폭이 좁은 화면에서도 넓은 판형이 화면을 넘지 않게 표지 폭을 묶는다. */}
+      <BookCover
+        {...toCoverSource(book)}
+        title={book.title}
+        author={book.author}
+        size='full'
+        className='mx-auto w-[200px] max-w-full md:w-full'
+        sizes='200px'
+        priority
+        large
+        alt={`${stripSubtitle(book.title)} 표지`}
+      />
+      {readers}
+    </div>
+    <div className='@container/book-details min-w-0 space-y-6 md:col-start-2 md:row-start-2'>
+      <BookDetailFacts book={book} pageCount={pageCount} />
+      {children}
+    </div>
+  </div>
+);
+
+const BookDetailTitle = ({ book }: { book: TitleBook }) => (
+  <header className='grid min-w-0 md:col-start-2 md:row-start-1'>
+    <BookSourceCredit
+      source={book.source}
+      providerItemId={book.provider_item_id}
+      isbn={book.isbn}
+      className='mb-1 justify-self-end text-right text-xs text-text-subtle'
+    />
+    <h1 className='heading-1 min-w-0 wrap-anywhere'>{book.title}</h1>
+    {book.sub_title && (
+      <p className='mt-1 wrap-anywhere text-sm text-text-subtle'>
+        {book.sub_title}
+      </p>
+    )}
+    <p className='mt-2 wrap-anywhere text-text-body'>{book.author}</p>
+  </header>
+);
+
+const BookDetailFacts = ({
+  book,
+  pageCount,
+}: {
+  book: TitleBook;
+  pageCount: number | null;
+}) => {
+  const facts = [
+    { label: '출판사', value: book.publisher },
+    { label: '출간일', value: book.pub_date },
+    { label: '분야', value: formatBookCategory(book.category) },
+    {
+      label: '분량',
+      value: pageCount ? `${pageCount.toLocaleString('ko-KR')}쪽` : null,
+    },
+  ].filter(({ value }) => value);
+
+  if (!facts.length) return null;
+
+  return (
+    <dl className='grid w-full grid-cols-2 gap-x-5 gap-y-2.5 rounded-xl border border-line-soft bg-sunken/60 px-4 py-3 @min-[34rem]/book-details:grid-cols-4'>
+      {facts.map(({ label, value }) => (
+        <div key={label} className='min-w-0'>
+          <dt className='text-xs text-text-subtle'>{label}</dt>
+          <dd className='mt-0.5 text-sm font-medium wrap-anywhere text-text-body'>
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
+export type BookPublicStatsData = Pick<
+  BookStats,
+  'avgRating' | 'ratingCount' | 'completedCount'
+>;
+
+export const BookPublicStats = ({ stats }: { stats: BookPublicStatsData }) => (
+  <p className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
+    {stats.ratingCount > 0 ? (
+      <span className='flex items-center gap-1 font-medium text-text-strong'>
+        <span className='font-normal text-text-subtle'>공개 평균 별점</span>
+        <Star aria-hidden='true' className='size-4 fill-chart-4 text-chart-4' />
+        {stats.avgRating.toFixed(1)}
+        <span className='font-normal text-text-subtle'>
+          / {RATING_MAX} ({stats.ratingCount})
+        </span>
+      </span>
+    ) : (
+      <span className='flex items-center gap-1 text-text-subtle'>
+        <Star aria-hidden='true' className='size-4 text-line' />
+        아직 별점이 없어요
+      </span>
+    )}
+    <span aria-hidden='true' className='text-text-subtle'>
+      ·
+    </span>
+    <span className='text-text-subtle'>
+      <b className='font-medium text-text-strong'>{stats.completedCount}</b>명이
+      완독
+    </span>
+  </p>
+);
+
+export const BookRecordRating = ({
+  rating,
+  label,
+}: {
+  rating: number | null;
+  label: string;
+}) => {
+  if (!isRated(rating)) return null;
+
+  return (
+    <span className='inline-flex flex-wrap items-center gap-x-1.5 text-sm'>
+      <span className='text-text-subtle'>{label}</span>
+      <Star aria-hidden='true' className='size-4 fill-chart-4 text-chart-4' />
+      <span className='font-semibold tabular-nums text-text-strong'>
+        {rating}
+      </span>
+      <span className='text-text-subtle'>/ {RATING_MAX}</span>
+    </span>
+  );
+};

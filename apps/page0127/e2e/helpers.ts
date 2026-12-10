@@ -37,7 +37,7 @@ export const findBookPath = async (page: Page): Promise<string | null> => {
   const library = await findLibraryPath(page);
   if (!library) return null;
   await page.goto(library);
-  const source = `^${library}/[0-9a-f-]{20,}$`;
+  const source = `^${library}/[0-9a-f-]{20,}(?:/info)?$`;
   const pattern = new RegExp(source);
   // 책장은 페이지가 열린 뒤 늦게 그려진다 — 바로 세면 "책 없음"으로 잘못 건너뛴다
   await page
@@ -53,5 +53,5 @@ export const findBookPath = async (page: Page): Promise<string | null> => {
   const hrefs = await page
     .locator(`a[href^="${library}/"]`)
     .evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
-  return hrefs.find((h) => pattern.test(h)) ?? null;
+  return hrefs.find((h) => pattern.test(h))?.replace(/\/info$/, '') ?? null;
 };

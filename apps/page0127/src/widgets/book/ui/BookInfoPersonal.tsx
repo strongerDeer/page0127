@@ -14,7 +14,8 @@ import { MyBookMemo } from './MyBookMemo';
 import { ReaderProfiles } from './ReaderProfiles';
 
 import type { BookInfoMe } from '../model/bookInfoMe';
-import type { GlobalBook } from '@/entities/book';
+import type { LibraryActionBook } from './AddToLibraryButton';
+import type { ReactNode } from 'react';
 
 /**
  * 책 정보 페이지의 "나만의 부분" — 브라우저에서 채우는 섬(island)들.
@@ -27,15 +28,18 @@ import type { GlobalBook } from '@/entities/book';
  * - undefined: 아직 확인 중 → 자리만 잡는다
  * - null: 비로그인 → API 를 부르지 않는다
  */
-const bookInfoMeKey = (isbn: string) => ['books', 'info-me', isbn] as const;
+export const bookInfoMeKey = (isbn: string, viewerId: string | null) =>
+  ['books', 'info-me', isbn, viewerId] as const;
 
-const useBookInfoMe = (isbn: string) => {
+const useBookInfoMe = (isbn: string, membershipOnly = false) => {
   const { currentUser } = useCurrentUserContext();
+  const fullKey = bookInfoMeKey(isbn, currentUser?.id ?? null);
   const query = useQuery({
-    queryKey: bookInfoMeKey(isbn),
+    queryKey: membershipOnly ? [...fullKey, 'membership'] : fullKey,
     queryFn: async () => {
       const { data } = await apiClient.get<BookInfoMe | null>(
-        `/books/info/${encodeURIComponent(isbn)}/me`
+        `/books/info/${encodeURIComponent(isbn)}/me`,
+        membershipOnly ? { params: { fields: 'membership' } } : undefined
       );
       return data;
     },
@@ -51,9 +55,18 @@ const useBookInfoMe = (isbn: string) => {
  *   숨김). 쿠키가 있는 사람에게는 같은 크기의 스켈레톤(깜빡이는 자리)을 보인다 — 빈칸으로 두지 않는다(HJ). #754 와 같은 방식(2026-12-07)
  * - 로그인 확인됐지만 내 상태 대기 중: 스켈레톤
  */
-export const BookInfoActions = ({ book }: { book: GlobalBook }) => {
+export const BookInfoActions = ({
+  book,
+  recordAction,
+  membershipOnly = false,
+}: {
+  book: LibraryActionBook;
+  recordAction?: ReactNode;
+  membershipOnly?: boolean;
+}) => {
   const queryClient = useQueryClient();
-  const { currentUser, data, isPending } = useBookInfoMe(book.isbn);
+  const { currentUser, data, isPending, isError, refetch, isFetching } =
+    useBookInfoMe(book.isbn, membershipOnly);
 
   if (currentUser === undefined) {
     return (
@@ -61,6 +74,7 @@ export const BookInfoActions = ({ book }: { book: GlobalBook }) => {
         <div data-guest-only>
           <AddToLibraryButton
             book={book}
+            recordAction={recordAction}
             isLoggedIn={false}
             isInLibrary={false}
           />
@@ -83,14 +97,32 @@ export const BookInfoActions = ({ book }: { book: GlobalBook }) => {
     );
   }
 
+  if (currentUser && isError && !data) {
+    return (
+      <Button
+        variant='outline'
+        disabled={isFetching}
+        onClick={() => void refetch()}
+      >
+        서재 상태 다시 확인
+      </Button>
+    );
+  }
+
+  const queryKey = bookInfoMeKey(book.isbn, currentUser?.id ?? null);
   return (
     <AddToLibraryButton
       book={book}
+      recordAction={recordAction}
       isLoggedIn={!!currentUser}
       isInLibrary={data?.isInLibrary ?? false}
-      onAdded={() =>
-        queryClient.invalidateQueries({ queryKey: bookInfoMeKey(book.isbn) })
-      }
+      onAdded={() => {
+        queryClient.setQueriesData<BookInfoMe | null>(
+          { queryKey },
+          (current) => (current ? { ...current, isInLibrary: true } : current)
+        );
+        void queryClient.invalidateQueries({ queryKey });
+      }}
     />
   );
 };
@@ -135,7 +167,8 @@ export const BookInfoGuestCta = () => {
   return (
     <div
       data-guest-only
-      className='flex flex-col items-center gap-3 rounded-2xl bg-sunken px-6 py-8 text-center'>
+      className='flex flex-col items-center gap-3 rounded-2xl bg-sunken px-6 py-8 text-center'
+    >
       <p className='font-medium text-text-strong'>
         이 책도 내 책장에 꽂아둘까요?
       </p>

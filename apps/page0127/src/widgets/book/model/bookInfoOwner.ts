@@ -19,6 +19,8 @@ export type BookInfoOwner = {
   oneLineReview: string | null;
   /** 완독일 또는 완독 연도 */
   completedWhen: string | null;
+  startDate: string | null;
+  readingDays: number | null;
   /** 공식 서재일 때만 채운다. 아니면 빈 배열 */
   quotes: { id: string; text: string; page: number | null }[];
 };

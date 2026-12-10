@@ -1,6 +1,7 @@
 import { htmlToPlainText } from '@/shared/lib/htmlEntities';
 import { isValidIsbn13 } from '@/shared/lib/isbn';
 import { normalizePubDate } from '@/shared/lib/pubDate';
+import { YES24_RATING_MAX } from '@/shared/types/yes24';
 
 import {
   buildYes24BackUrl,
@@ -18,6 +19,7 @@ import type {
   Yes24Item,
   Yes24ItemListData,
   Yes24ItemListResponse,
+  Yes24Rating,
   Yes24Response,
 } from '@/shared/types/yes24';
 
@@ -184,6 +186,56 @@ const callYes24 = async (
   return unwrapYes24Response((await response.json()) as Yes24ItemListResponse);
 };
 
+const fetchYes24BookDetail = (isbn: string, signal?: AbortSignal) =>
+  callYes24(
+    DETAIL_URL,
+    new URLSearchParams({ searchType: 'ISBN13', query: isbn, detail: 'Y' }),
+    86400,
+    { notFoundAsNull: true, signal }
+  );
+
+const EMPTY_BOOK_EXTRAS = { rating: null, toc: null };
+
+/** 같은 판본의 서점 리뷰 평균과 목차를 상세 응답 한 번으로 가져온다. */
+export const getYes24BookExtras = async ({
+  isbn,
+  providerItemId,
+}: {
+  isbn: string;
+  providerItemId: string | null;
+}): Promise<{ rating: Yes24Rating | null; toc: string | null }> => {
+  const lookupIsbn = isbn.trim();
+  if (!isValidIsbn13(lookupIsbn)) return EMPTY_BOOK_EXTRAS;
+
+  try {
+    const data = await fetchYes24BookDetail(
+      lookupIsbn,
+      AbortSignal.timeout(2500)
+    );
+    const item = data?.items?.find(
+      (candidate) =>
+        candidate.isbn13?.trim() === lookupIsbn &&
+        (!providerItemId || String(candidate.itemId) === providerItemId)
+    );
+    if (!item || !Number.isSafeInteger(item.itemId) || item.itemId <= 0) {
+      return EMPTY_BOOK_EXTRAS;
+    }
+
+    const score = item.starScore;
+    const rating =
+      typeof score === 'number' && score > 0 && score <= YES24_RATING_MAX
+        ? {
+            score,
+            href: `https://www.yes24.com/product/goods/${item.itemId}`,
+          }
+        : null;
+    const toc = htmlToPlainText(item.contentDetail?.tableOfContents ?? '');
+    return { rating, toc: toc || null };
+  } catch {
+    return EMPTY_BOOK_EXTRAS;
+  }
+};
+
 /** 상품이 일치하는 제휴 링크만 사용한다. 예스24가 응답하지 않으면 일반 링크로 이어진다. */
 export const getYes24AddonLink = async ({
   isbn,
@@ -251,17 +303,7 @@ export const yes24Provider: BookProvider = {
   },
 
   getByIsbn: async (isbn) => {
-    const params = new URLSearchParams({
-      searchType: 'ISBN13',
-      query: isbn,
-      // 쪽수와 판형(책 두께 포함)은 detail=Y 로만 온다
-      detail: 'Y',
-    });
-
-    // 제목·저자·목차는 거의 변하지 않는다 → 24시간 캐시
-    const data = await callYes24(DETAIL_URL, params, 86400, {
-      notFoundAsNull: true,
-    });
+    const data = await fetchYes24BookDetail(isbn);
 
     const first = data?.items?.[0];
 

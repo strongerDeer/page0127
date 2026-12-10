@@ -7,13 +7,14 @@ import { useSearchParams } from 'next/navigation';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Star } from 'lucide-react';
 
 import { apiClient } from '@/shared/api/client';
 import { RECORD_SURFACE_CLASS } from '@/shared/ui/recordSurface';
 
 import { isRated } from '@/entities/book';
 import { toInitial } from '@/entities/profile/model/displayName';
+
+import { BookDetailBackLink, BookRecordRating } from './BookDetailLayout';
 
 import type { BookInfoOwner } from '../model/bookInfoOwner';
 
@@ -63,30 +64,14 @@ export const BookInfoBackLink = ({ isbn }: { isbn: string }) => {
 
   const name = data?.displayName ?? owner.from;
   return (
-    <BackLink href={`/${encodeURIComponent(owner.from)}`}>
+    <BookDetailBackLink href={`/${encodeURIComponent(owner.from)}`}>
       {name}님의 서재로
-    </BackLink>
+    </BookDetailBackLink>
   );
 };
 
 export const AllBooksBackLink = () => (
-  <BackLink href='/books/all'>전체 도서</BackLink>
-);
-
-const BackLink = ({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) => (
-  <Link
-    href={href}
-    className='inline-flex items-center gap-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
-  >
-    <ArrowLeft aria-hidden='true' className='size-4' />
-    {children}
-  </Link>
+  <BookDetailBackLink href='/books/all'>전체 도서</BookDetailBackLink>
 );
 
 /**
@@ -94,7 +79,7 @@ const BackLink = ({
  *
  * 남의 서재에서 책을 누르면 얇은 기록 페이지 대신 책 정보 페이지로 오고, 여기서 그 사람의 기록을 본다.
  * - 모두: 상태·완독일·별점·한줄평
- * - 공식 서재(/page0127)만: 모은 문장까지(HJ 2026-12-09, 메모는 어느 서재든 본인만)
+ * - 공식 서재(/page0127)만: 모은 문장까지. 메모는 본인만 읽는다.
  * 바탕은 "기록" 표시인 옅은 파랑(RECORD_SURFACE_CLASS) — 내 기록 페이지와 같은 색.
  */
 export const BookInfoOwnerCard = ({ isbn }: { isbn: string }) => {
@@ -149,19 +134,31 @@ export const BookInfoOwnerCard = ({ isbn }: { isbn: string }) => {
         {isRated(data.rating) && (
           <>
             <span aria-hidden='true'>·</span>
-            <span className='flex items-center gap-1 font-medium text-text-strong'>
-              <Star
-                aria-hidden='true'
-                className='size-3.5 fill-chart-4 text-chart-4'
-              />
-              {data.isLifeBook ? '인생책' : `${data.rating}점`}
-            </span>
+            <BookRecordRating rating={data.rating} label='서재 주인의 별점' />
+          </>
+        )}
+        {data.isLifeBook && (
+          <>
+            <span aria-hidden='true'>·</span>
+            <span className='font-medium text-primary'>인생책</span>
           </>
         )}
       </p>
 
+      {data.startDate && data.readingDays === 1 && (
+        <p className='mt-1 text-sm text-text-subtle'>1일 걸림</p>
+      )}
+
+      {data.startDate && data.readingDays !== 1 && (
+        <p className='mt-1 text-sm text-text-subtle'>
+          {data.readingDays && data.completedWhen
+            ? `읽은 기간 ${data.startDate} ~ ${data.completedWhen} · ${data.readingDays}일 걸림`
+            : `읽기 시작한 날 ${data.startDate}`}
+        </p>
+      )}
+
       {data.oneLineReview && (
-        <blockquote className='mt-3 rounded-xl bg-card p-3 text-text-body'>
+        <blockquote className='mt-3 rounded-xl bg-card p-3 leading-relaxed whitespace-pre-wrap wrap-anywhere text-text-body'>
           “{data.oneLineReview}”
         </blockquote>
       )}

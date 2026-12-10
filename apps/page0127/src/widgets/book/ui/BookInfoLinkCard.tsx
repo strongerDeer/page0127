@@ -1,13 +1,14 @@
 import Link from 'next/link';
 
-import { ArrowRight, Star } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+
+import { BookPublicStats } from './BookDetailLayout';
+
+import type { BookPublicStatsData } from './BookDetailLayout';
 
 type BookInfoLinkCardProps = {
   href: string;
-  /** 공개 기록 기준 완독한 사람 수(사람 단위) */
-  completedCount: number;
-  /** 평균 별점 — 별점이 하나도 없으면 null */
-  avgRating: number | null;
+  stats: BookPublicStatsData | null;
 };
 
 /**
@@ -16,11 +17,7 @@ type BookInfoLinkCardProps = {
  * 기록 페이지는 "한 사람의 기록", 책 정보는 "책 한 권"(평균 별점·읽은 사람의 한 줄·예스24).
  * 예전엔 두 페이지가 서로 이어지지 않아 같은 책 페이지가 둘인 것처럼 헷갈렸다.
  */
-export const BookInfoLinkCard = ({
-  href,
-  completedCount,
-  avgRating,
-}: BookInfoLinkCardProps) => (
+export const BookInfoLinkCard = ({ href, stats }: BookInfoLinkCardProps) => (
   <Link
     href={href}
     prefetch={false}
@@ -28,27 +25,11 @@ export const BookInfoLinkCard = ({
   >
     <div className='min-w-0 flex-1'>
       <p className='font-semibold text-text-strong'>이 책 정보 보기</p>
-      <p className='mt-1 flex flex-wrap items-center gap-x-2 text-sm text-text-subtle'>
-        {avgRating !== null && (
-          <>
-            <span className='flex items-center gap-1'>
-              <Star
-                aria-hidden='true'
-                className='size-3.5 fill-chart-4 text-chart-4'
-              />
-              평균 {avgRating.toFixed(1)}
-            </span>
-            <span aria-hidden='true'>·</span>
-          </>
-        )}
-        {completedCount > 0 && (
-          <>
-            <span>{completedCount}명이 완독</span>
-            <span aria-hidden='true'>·</span>
-          </>
-        )}
-        <span>읽은 사람의 한 줄</span>
-      </p>
+      {stats && stats.completedCount > 0 ? (
+        <BookPublicStats stats={stats} />
+      ) : (
+        <p className='mt-1 text-sm text-text-subtle'>다른 리더의 한줄평 보기</p>
+      )}
     </div>
     <ArrowRight
       aria-hidden='true'
