@@ -43,26 +43,36 @@
   .root {
     --desk-1: var(--card);
     --desk-2: var(--card);
-    --ink: #f3ebe0;
-    --sub: #c0b6aa;
-    --line: #494238;
+    --ink: var(--gray-200);
+    --sub: color-mix(in srgb, var(--gray-300) 40%, var(--ink-400));
+    --line: var(--ink-600);
     --blue: var(--primary);
-    --page: #282622;
-    --paper: #302c26;
-    --chip: #353028;
-    --cover-paper: #332d25;
-    --cover-ink: #f3ebe0;
-    --endpaper-stripe: #2e2821;
-    --belt-paper: #40362b;
-    --binding: #5c5042;
-    --edges: #80776b;
-    --edge-crease: #594f44;
-    --bubble: #353028;
-    --carrot-ink: #21150b;
+    --page: var(--ink-800);
+    --paper: var(--ink-700);
+    --chip: var(--ink-700);
+    --cover-paper: var(--ink-700);
+    --cover-ink: var(--ink);
+    --endpaper-stripe: var(--ink-800);
+    --belt-paper: color-mix(in srgb, var(--ink-700), var(--ink-600));
+    --binding: var(--ink-600);
+    --edges: color-mix(in srgb, var(--ink-600), var(--ink-400));
+    --edge-crease: var(--ink-600);
+    --bubble: var(--ink-700);
+    --carrot-ink: var(--ink-950);
     --belt-carrot: #ffad68;
-    --cover-date: rgb(243 235 224 / 0.09);
-    --flip-paper: linear-gradient(90deg, #231f1b, #342e27 14%, #2d2823);
-    --flip-shade: linear-gradient(90deg, #201c19, #302a24 30%, #27231f);
+    --cover-date: rgb(255 255 255 / 0.09);
+    --flip-paper: linear-gradient(
+      90deg,
+      var(--card),
+      var(--paper) 14%,
+      var(--page)
+    );
+    --flip-shade: linear-gradient(
+      90deg,
+      var(--background),
+      var(--page) 30%,
+      var(--card)
+    );
   }
 }
 
@@ -1505,7 +1515,7 @@
   }
 
   .root[data-theme="newyear"] .desk:not([data-phase="result"]) {
-    background: #2d271f;
+    background: var(--card);
   }
 
   .root[data-theme="newyear"] .below p,

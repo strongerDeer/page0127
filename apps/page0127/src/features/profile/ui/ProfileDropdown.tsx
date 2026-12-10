@@ -135,6 +135,16 @@ export const ProfileDropdown = ({
           })}
           <DropdownMenuItem asChild>
             <Link
+              href='/notifications'
+              prefetch={false}
+              className='flex cursor-pointer items-center text-[13px] text-text-subtle'
+            >
+              <Bell aria-hidden className='mr-2 h-4 w-4' />
+              <span>알림</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link
               href='/settings'
               className='flex cursor-pointer items-center text-[13px] text-text-subtle'
             >
@@ -145,16 +155,6 @@ export const ProfileDropdown = ({
         </div>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link
-            href='/notifications'
-            prefetch={false}
-            className='flex cursor-pointer items-center'
-          >
-            <Bell aria-hidden className='mr-2 h-4 w-4' />
-            <span>알림</span>
-          </Link>
-        </DropdownMenuItem>
 
         {/* 로그아웃 */}
         <DropdownMenuItem

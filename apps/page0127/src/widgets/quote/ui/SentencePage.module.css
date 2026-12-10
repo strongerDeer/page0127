@@ -1,6 +1,6 @@
 /*
  * 오늘의 문장 = "그날 펼친 책 한 페이지" (HJ, 2026-11-10 — 타로 X, 책 페이지 O).
- * 라이트는 미색 종이, 다크는 제본 그림자를 살린 따뜻한 차콜.
+ * 라이트는 미색 종이, 다크는 오늘의 문장 결과와 같은 차콜.
  */
 .paper {
   background: #fbf7ee;
@@ -19,10 +19,10 @@
 
 @media (prefers-color-scheme: dark) {
   .paper {
-    --paper-meta: #bcb2a3;
-    background: #282622;
-    color: #f3ebe0;
-    border-color: #413a31;
+    --paper-meta: color-mix(in srgb, var(--gray-300) 40%, var(--ink-400));
+    background: var(--ink-800);
+    color: var(--gray-200);
+    border-color: var(--ink-600);
     box-shadow:
       inset 8px 0 10px -8px rgb(0 0 0 / 0.7),
       0 1px 3px rgb(0 0 0 / 0.3);
