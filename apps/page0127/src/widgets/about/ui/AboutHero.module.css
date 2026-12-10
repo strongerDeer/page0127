@@ -753,7 +753,6 @@
   top: auto;
   height: 100%;
   min-height: 0;
-  overflow-y: auto;
 }
 
 :global([data-book="on"]) .book,
@@ -763,8 +762,8 @@
 }
 
 :global([data-book="on"]) .book {
-  /* 화면이 아주 낮으면 글자를 더 줄이는 대신 표지 쪽 안에서 스크롤한다. */
-  min-height: 16rem;
+  /* 서재 버튼에 필요한 높이를 먼저 남기고, 스와이프는 바깥 책에서 받는다. */
+  min-height: 0;
   will-change: transform;
 }
 
@@ -798,7 +797,7 @@
  */
 @media (max-width: 640px) {
   :global([data-book="on"]) .stage {
-    padding-top: 88px;
+    padding-top: calc(2.625rem + 46px);
   }
 
   /* 하단 탭이 있는 로그인 표지는 책 아래 여백을 줄여 높이를 확보한다. */
@@ -809,5 +808,35 @@
 
   :global([data-book="on"]) .desk[data-cover-member] .cta {
     gap: 10px;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 620px) {
+  :global([data-book="on"]) .desk .stage {
+    gap: 14px;
+    padding-bottom: 16px;
+  }
+}
+
+/* 낮은 가로 화면에서는 버튼을 책 옆에 두어 표지와 같은 높이를 나눠 쓴다. */
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 520px) {
+  :global([data-book="on"]) .desk .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 24rem);
+    grid-template-rows: minmax(0, 1fr);
+    justify-items: center;
+    padding-block: calc(3.125rem + 4px) 16px;
+  }
+
+  :global([data-book="on"]) .book {
+    max-height: 100%;
+  }
+
+  :global([data-book="on"]) .bookWithControls {
+    max-height: calc(100% - 26px);
+  }
+
+  :global([data-book="on"]) .cta {
+    min-width: 0;
   }
 }
