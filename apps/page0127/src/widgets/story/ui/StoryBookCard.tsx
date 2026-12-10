@@ -84,10 +84,8 @@ export const StoryBookCard = ({
           {book?.publisher && ` · ${book.publisher}`}
         </p>
         {rating > 0 && (
-          <p
-            className='flex items-center gap-0.5'
-            aria-label={`HJ 별점 ${rating}점 / ${RATING_MAX}점`}
-          >
+          <p className='flex items-center gap-0.5'>
+            <span className='sr-only'>{`HJ 별점 ${rating}점 / ${RATING_MAX}점`}</span>
             {Array.from({ length: RATING_MAX }, (_, i) => (
               <Star
                 key={i}

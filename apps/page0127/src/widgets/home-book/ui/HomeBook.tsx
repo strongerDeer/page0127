@@ -238,6 +238,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     let coverD: Pt = [0, 0];
     let backD: Pt = [0, 0];
     let twin: HTMLElement | null = null;
+    let backTwin: HTMLElement | null = null;
     let cur = 0;
     let lastCur = -1;
     // GA — 이번 방문에서 가장 깊이 넘긴 쪽. 더 깊이 갈 때만 보낸다(앞뒤로 오가며 같은 쪽을 다시 세지 않게)
@@ -252,14 +253,10 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     const restOf = (k: number) => start + clamp(k, 0, TURNS) * STEP;
 
     // 이 요소의 가운데를 무대 가운데로 옮기는 이동량
-    const toCenter = (el: HTMLElement): Pt => {
-      const r = el.getBoundingClientRect();
-      const s = stage.getBoundingClientRect();
-      return [
-        W / 2 - (r.left - s.left + r.width / 2),
-        H / 2 - (r.top - s.top + r.height / 2),
-      ];
-    };
+    const toCenter = (rect: DOMRect, stageRect: DOMRect): Pt => [
+      W / 2 - (rect.left - stageRect.left + rect.width / 2),
+      H / 2 - (rect.top - stageRect.top + rect.height / 2),
+    ];
 
     const measure = () => {
       vh = innerHeight;
@@ -276,32 +273,36 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       root.style.setProperty('--book-h', `${H}px`);
       root.style.setProperty('--book-bottom', `${bottom}px`);
       root.style.setProperty('--book-run', `${TURNS * STEP}px`);
+      if (cover.book) cover.book.style.transform = 'none';
+      if (back.book) back.book.style.transform = 'none';
+
       start = root.getBoundingClientRect().top + scrollY - gnb;
+      const bookHeight = root.offsetHeight;
+      const stageRect = stage.getBoundingClientRect();
+      const coverRect = cover.book?.getBoundingClientRect();
+      const backRect = back.book?.getBoundingClientRect();
 
       // 스냅 자리: [0] 문서 맨 위(배너가 있을 때), 쪽마다 하나, 마지막은 책 뒤(푸터) —
       // 책 뒤 자리가 없으면 뒤표지에서 아래로 밀어도 뒤표지로 되돌아와 푸터에 갈 수 없다
       // (브라우저가 스크롤 끝 위치로 맞춰 준다)
       const last = snaps.length - 1;
       snaps.forEach((s, i) => {
-        s.style.top = `${i === 0 ? -start : i === last ? root.offsetHeight : (i - 1) * STEP}px`;
+        s.style.top = `${i === 0 ? -start : i === last ? bookHeight : (i - 1) * STEP}px`;
         s.hidden = i === 0 && start < 2;
       });
 
       // 표지: 책이 화면을 채우는 배율, 그 안 첫 쪽에 1장 복제본
-      if (cover.book && cover.leaf) {
-        cover.book.style.transform = 'none';
-        const r = cover.book.getBoundingClientRect();
-        S0 = Math.max(W / r.width, H / r.height);
-        coverD = toCenter(cover.book);
+      if (coverRect && cover.leaf) {
+        S0 = Math.max(W / coverRect.width, H / coverRect.height);
+        coverD = toCenter(coverRect, stageRect);
         twin = cloneInto(cover.leaf, pages[1], W, H, S0);
       }
-      // 뒤표지: 마지막 장 복제본을 덮일 책의 앞면에
-      if (back.book && back.front) {
-        back.book.style.transform = 'none';
-        const r = back.book.getBoundingClientRect();
-        S1 = Math.max(W / r.width, H / r.height);
-        backD = toCenter(back.book);
-        cloneInto(back.front, pages[TURNS - 1], W, H, S1);
+      // 뒤표지 복제본은 덮는 순간에만 필요하다. 크기가 바뀌면 다음에 다시 만든다.
+      if (backRect) {
+        S1 = Math.max(W / backRect.width, H / backRect.height);
+        backD = toCenter(backRect, stageRect);
+        backTwin?.remove();
+        backTwin = null;
       }
 
       const dpr = Math.min(2, devicePixelRatio || 1);
@@ -403,6 +404,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     const draw = () => {
       raf = 0;
       const y = scrollY;
+      const r = root.getBoundingClientRect();
       // 책 안에서만 스냅한다 — 책이 끝난 뒤(푸터)는 평소처럼 자유롭게 스크롤
       html.style.scrollSnapType = y <= restOf(TURNS) + 2 ? 'y mandatory' : '';
 
@@ -423,7 +425,9 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         // visibility 대신 opacity 라 목차·Tab·화면 낭독기로는 그대로 닿는다
         const behind = i > k + 1 || (i === k + 1 && t === 0);
         pg.style.opacity = behind ? '0' : '';
-        if (i !== k || closing) pg.style.clipPath = '';
+        const curling = i === k && k > 0 && !closing && t > 0.001;
+        pg.toggleAttribute('data-book-curling', curling);
+        if (!curling) pg.style.clipPath = '';
         pg.toggleAttribute('data-book-current', i === cur);
         // 클릭은 지금 펼친 쪽만 받는다. 쪽은 앞 쪽이 위에 쌓이는 구조(zIndex N - i)라, 다 넘기지 못한
         // 앞 쪽(말린 끝이 몇 px 남은 상태 등)이 보이지 않게 남아 지금 쪽 버튼의 클릭을 가로챌 수 있었다
@@ -440,7 +444,6 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       // 책 위에 배너(체험 계정 안내 등)가 보이는 동안은 숨긴다 — 버튼 자리(top)는 머리글 높이
       // 기준이라, 배너가 머리글을 밀어 내린 동안엔 배너 글자 위에 겹쳤다(2026-11-24 모바일 점검).
       // 배너가 없으면 처음부터 r.top === gnb 라 지금과 똑같이 보인다.
-      const r = root.getBoundingClientRect();
       toolsRef.current?.toggleAttribute(
         'data-show',
         r.top <= gnb + 2 && r.top < vh * 0.5 && r.bottom > vh * 0.5
@@ -493,6 +496,9 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
 
       // 마지막: 마지막 장이 줄어들며 책이 되고, 뒤집혀 뒤표지가 보인다
       if (k === TURNS - 1 && back.book && back.flip) {
+        if (t > 0 && back.front && !backTwin) {
+          backTwin = cloneInto(back.front, pages[TURNS - 1], W, H, S1);
+        }
         const z = ease(seg(t, 0, 0.55));
         const fl = ease(seg(t, 0.4, 1));
         const s = S1 + (1 - S1) * z;
@@ -657,6 +663,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         el.style.clipPath = '';
         el.style.zIndex = '';
         el.removeAttribute('data-book-current');
+        el.removeAttribute('data-book-curling');
         el.removeAttribute('data-lit');
       });
     };

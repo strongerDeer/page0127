@@ -101,9 +101,9 @@ export const BookCalendarMonth = ({
 
   return (
     <div className='page-width mx-auto py-6'>
-      <div className='flex items-baseline justify-between gap-3'>
+      <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2'>
         <h1 className='whitespace-nowrap text-2xl font-bold text-text-strong'>
-          {isCalendar ? `${y}년 ${m}월` : '다가오는 일정'}
+          {isCalendar ? `${y}년 ${m}월 책 달력` : '책 달력'}
         </h1>
         {/* 달 이동은 월 달력에서만 — 다가오는 일정은 달 구분 없이 이어 붙인다. 세 칸을 늘 그려 둔다 — 이번 달엔 '이번 달'을 글자로만 두어 버튼 위치·크기가 달마다 안 흔들리게(2026-12-05 HJ) */}
         {isCalendar && (
@@ -146,7 +146,7 @@ export const BookCalendarMonth = ({
       <p className='mt-1 text-sm text-text-subtle'>
         {isCalendar
           ? '도서전·책 전시·책 기념일을 모았어요. 날짜를 누르면 그날 일정만 보여 드려요.'
-          : '지금 열린 전시부터 앞으로 열릴 행사까지 한 번에 모았어요.'}
+          : '지금 열린 전시부터 다가오는 도서전과 책 기념일까지 한 번에 모았어요.'}
       </p>
 
       <div className='mt-4 flex flex-wrap items-center justify-between gap-2'>

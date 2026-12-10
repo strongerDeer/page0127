@@ -58,9 +58,7 @@ export const LibraryFeatureBanner = ({
     </div>
     {image && (
       // 이미 320px webp 로 줄인 파일 — next/image 변환(비용)은 끄고 크기만 맞춘다. 장식이라 alt 비움
-      // eager: 서재 첫 화면에서 글자보다 커서 LCP 요소로 잡힌다. 기본 lazy 는 본문이 그려진 뒤에야
-      // 요청을 시작해 LCP 가 2.6~5.1초였다 → eager 1.7~2.7초(2026-12-07 같은 조건 4회 비교).
-      // fetchPriority high 는 다음 주간 측정을 보고 정한다.
+      // 공개 서재의 모바일 LCP에 잡히는 그림이라 첫 화면에서 요청 우선순위를 높인다.
       <Image
         src={image}
         alt=''
@@ -69,6 +67,7 @@ export const LibraryFeatureBanner = ({
         height={160}
         unoptimized
         loading='eager'
+        fetchPriority='high'
         className={styles.art}
       />
     )}
