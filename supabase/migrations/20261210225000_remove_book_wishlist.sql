@@ -1,5 +1,5 @@
 -- 북마크 해제는 책 삭제와 달리 메모나 공개 서재의 대화까지 지우면 안 된다.
-create function public.remove_book_wishlist(p_isbn text)
+create or replace function public.remove_book_wishlist(p_isbn text)
 returns uuid[]
 language plpgsql
 -- 발신자가 수신자의 책 메시지를 직접 조회할 수 없어서 함수 안에서 연결 여부만 검사한다.
