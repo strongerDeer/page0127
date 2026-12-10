@@ -107,6 +107,7 @@ const cloneInto = (
     margin: '0',
     zIndex: 'auto',
     visibility: 'inherit',
+    opacity: '',
     clipPath: 'none',
     transform: `translate(-50%, -50%) scale(${1 / scale})`,
     pointerEvents: 'none',
@@ -238,6 +239,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     const snaps = [...snapBox.children] as HTMLElement[];
     const html = document.documentElement;
     const coarse = matchMedia('(pointer: coarse)').matches;
+    const viewport = window.visualViewport;
 
     let W = 0;
     let H = 0;
@@ -245,6 +247,17 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     let gnb = 64;
     let STEP = 1;
     let start = 0;
+    let bookHeight = 0;
+    let drawnAt = 0;
+    let drawnProgress = 0;
+    let coverTarget: 0 | 1 | null = null;
+    let coverTouch: {
+      from: 0 | 1;
+      x: number;
+      y: number;
+      turning: boolean;
+    } | null = null;
+    let lastDrawFrame = 0;
     let raf = 0;
     let coverTurn: BookTurn | null = null;
     let backTurn: BookTurn | null = null;
@@ -304,7 +317,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       }
     };
 
-    const measure = () => {
+    const measure = (keepPage?: number) => {
       vh = innerHeight;
       W = html.clientWidth;
       gnb =
@@ -314,12 +327,14 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
       H = vh - gnb - bottom;
       STEP = Math.max(1, Math.round(H * 0.8));
+      const run = TURNS * STEP;
+      bookHeight = H + run;
 
       // 뷰포트와 헤더를 먼저 읽고 책 모드·스냅 위치를 한꺼번에 적용한다.
       root.style.setProperty('--book-gnb', `${gnb}px`);
       root.style.setProperty('--book-h', `${H}px`);
       root.style.setProperty('--book-bottom', `${bottom}px`);
-      root.style.setProperty('--book-run', `${TURNS * STEP}px`);
+      root.style.setProperty('--book-run', `${run}px`);
       if (root.dataset.book !== 'on') root.dataset.book = 'on';
       coverTurn = null;
       backTurn = null;
@@ -332,13 +347,14 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       });
 
       // 바뀐 책 영역은 한 번만 읽어 첫 스냅과 그리기에 함께 쓴다.
-      const rect = root.getBoundingClientRect();
-      const y = scrollY;
-      start = rect.top + y - gnb;
+      start = root.getBoundingClientRect().top + scrollY - gnb;
       topSnap.style.top = `${-start}px`;
       topSnap.hidden = start < 2;
 
-      draw(y, rect);
+      if (keepPage !== undefined && Math.abs(scrollY - restOf(keepPage)) > 1) {
+        scrollTo({ top: restOf(keepPage), behavior: 'instant' });
+      }
+      draw();
       scheduleNoise();
     };
 
@@ -448,13 +464,52 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       ctx.globalAlpha = 1;
     };
 
-    const draw = (y = scrollY, r = root.getBoundingClientRect()) => {
+    const draw = (frameTime?: number) => {
+      if (frameTime === undefined) {
+        cancelAnimationFrame(raf);
+        coverTarget = null;
+      }
       raf = 0;
+
+      // 표지의 마지막 프레임을 그린 다음에야 문서 스크롤을 옮긴다.
+      // Safari의 주소창·스냅 처리와 표지의 첫 프레임이 겹치지 않게 한다.
+      if (coverTarget !== null && drawnProgress === coverTarget) {
+        if (coverTouch?.turning && touchHeld) return;
+        const next = coverTarget;
+        coverTarget = null;
+        scrollTo({ top: restOf(next), behavior: 'instant' });
+        if (heightPending) measureAfterScroll();
+        return;
+      }
+
+      const y = scrollY;
+      drawnAt = y;
+      const bookTop = start + gnb - y;
+      const bookBottom = bookTop + bookHeight;
       // 책 안에서만 스냅한다 — 책이 끝난 뒤(푸터)는 평소처럼 자유롭게 스크롤
       html.style.scrollSnapType = y <= restOf(TURNS) + 2 ? 'y mandatory' : '';
 
-      let prog = lock ?? clamp((y - start) / STEP, 0, TURNS);
-      if (Math.abs(prog - Math.round(prog)) < 0.004) prog = Math.round(prog);
+      let target = coverTarget ?? lock ?? clamp((y - start) / STEP, 0, TURNS);
+      if (Math.abs(target - Math.round(target)) < 0.004)
+        target = Math.round(target);
+
+      let prog = target;
+      if (
+        frameTime !== undefined &&
+        coarse &&
+        drawnProgress <= 1 &&
+        target <= 1
+      ) {
+        // Safari가 주소창을 접을 때 스크롤 위치가 몇 프레임씩 몰려 올 수 있다.
+        // 표지가 그 위치를 부드럽게 따라가되 최종 스냅 위치는 그대로 쓴다.
+        const step = Math.min(frameTime - lastDrawFrame, 24) / 200;
+        prog = drawnProgress + clamp(target - drawnProgress, -step, step);
+        if (Math.abs(target - prog) > 0.001) requestDraw();
+        else prog = target;
+      }
+      lastDrawFrame = frameTime ?? 0;
+      drawnProgress = prog;
+      if (coverTarget !== null && prog === coverTarget) requestDraw();
       const k = Math.min(TURNS - 1, Math.floor(prog));
       const t = prog >= TURNS ? 1 : prog - k;
       cur = Math.round(prog);
@@ -475,7 +530,10 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         // 아직 드러나지 않은 뒤쪽 쪽(앞 쪽에 완전히 가려짐)은 투명하게 — 보기엔 같지만, 안 그러면
         // 책 모드가 켜지는 순간 가려진 1장 문장까지 "그려진" 것으로 쳐서 LCP 가 늦게 잡힌다.
         // visibility 대신 opacity 라 목차·Tab·화면 낭독기로는 그대로 닿는다
-        const behind = i > k + 1 || (i === k + 1 && t === 0);
+        // 표지가 움직이기 시작할 때 먼저 표지 속 복제본만 그린다.
+        // 실제 첫 장은 표지의 불투명한 배경에 가려져 있어 펼침 중간부터 준비해도 된다.
+        const behindCover = k === 0 && i === 1 && t < 0.45;
+        const behind = behindCover || i > k + 1 || (i === k + 1 && t === 0);
         pg.style.opacity = behind ? '0' : '';
         const curling = i === k && k > 0 && !closing && t > 0.001;
         pg.toggleAttribute('data-book-curling', curling);
@@ -495,10 +553,10 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       // 목차: 책 안에 있을 때만 버튼을 띄우고, 지금 쪽을 표시한다.
       // 책 위에 배너(체험 계정 안내 등)가 보이는 동안은 숨긴다 — 버튼 자리(top)는 머리글 높이
       // 기준이라, 배너가 머리글을 밀어 내린 동안엔 배너 글자 위에 겹쳤다(2026-11-24 모바일 점검).
-      // 배너가 없으면 처음부터 r.top === gnb 라 지금과 똑같이 보인다.
+      // 배너가 없으면 표지에서 바로 보인다.
       toolsRef.current?.toggleAttribute(
         'data-show',
-        r.top <= gnb + 2 && r.top < vh * 0.5 && r.bottom > vh * 0.5
+        bookTop <= gnb + 2 && bookTop < vh * 0.5 && bookBottom > vh * 0.5
       );
       // 남은 쪽 두께 — 책 속에 들어온 뒤 남은 장 수 × 3px, 넘길수록 얇아진다(시안 .edges)
       if (edgesRef.current)
@@ -508,8 +566,8 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       if (cur >= 2) turnedEnough = true;
       hintRef.current?.toggleAttribute(
         'data-show',
-        // 1장에 있으면 무대가 화면에 붙어 있다(책 윗변은 이미 화면 위로 한참 올라가 있어 r.top 은 보지 않는다)
-        r.bottom > vh * 0.5 && cur === 1 && !turnedEnough
+        // 1장에서는 아직 화면 아래에 책이 남아 있는지만 본다.
+        bookBottom > vh * 0.5 && cur === 1 && !turnedEnough
       );
       if (cur !== lastCur) {
         if (cur > deepest) {
@@ -578,14 +636,76 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       if (t > 0.001) curl(pages[k], ease(t));
     };
 
+    const requestDraw = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+
     const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(() => draw());
+      requestDraw();
+      if (heightPending) measureAfterScroll();
+    };
+
+    const turnCover = (next: 0 | 1) => {
+      coverTarget = next;
+      requestDraw();
+    };
+
+    const cancelCoverTurn = () => {
+      if (coverTarget === null) return;
+      coverTarget = null;
+      requestDraw();
+      if (heightPending) measureAfterScroll();
     };
 
     const jump = (k: number, smooth: boolean) => {
+      cancelCoverTurn();
       lock = null;
       scrollTo({ top: restOf(k), behavior: smooth ? 'smooth' : 'instant' });
       if (!smooth) draw();
+    };
+
+    let coverWheelDistance = 0;
+    let coverWheelTimer = 0;
+    const coverWheelThreshold = 60;
+
+    // 아이폰 미러링에서는 트랙패드 제스처가 wheel로 온다. 표지에서 위로 미는 동작은
+    // 한 번만 첫 장으로 옮기고, 주소창과 브라우저 관성에 넘김 프레임을 맡기지 않는다.
+    const onCoverWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) return;
+
+      if (event.deltaY < -Math.abs(event.deltaX)) cancelCoverTurn();
+      if (event.deltaY <= Math.abs(event.deltaX)) return;
+
+      if (!coverWheelTimer && coverTarget === null) {
+        if (
+          !event.cancelable ||
+          Math.abs(scrollY - restOf(0)) > 2 ||
+          !(event.target instanceof Node) ||
+          !pages[0].contains(event.target)
+        )
+          return;
+      }
+
+      if (event.cancelable) event.preventDefault();
+      clearTimeout(coverWheelTimer);
+      coverWheelTimer = window.setTimeout(() => {
+        coverWheelDistance = 0;
+        coverWheelTimer = 0;
+      }, 160);
+
+      if (coverWheelDistance >= coverWheelThreshold) return;
+      const deltaUnit =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? 16
+          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+            ? H
+            : 1;
+      coverWheelDistance += event.deltaY * deltaUnit;
+      // 여러 입력이 이어지는 스와이프에서는 표지가 움직이기 전에 첫 장을 준비할 수 있다.
+      if (coverWheelDistance >= 20 && cover.book && !coverTurn) {
+        coverTurn = prepareTurn(cover.book, cover.leaf, pages[1]);
+      }
+      if (coverWheelDistance >= coverWheelThreshold) turnCover(1);
     };
 
     const indexOfHash = (hash: string) => anchors.indexOf(hash.slice(1));
@@ -662,14 +782,125 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
 
     let mraf = 0;
     let disposed = false;
-    const remeasure = () => {
-      if (!disposed && !mraf)
-        mraf = requestAnimationFrame(() => {
-          mraf = 0;
-          measure();
-        });
+    let heightPending = false;
+    let fontsPending = false;
+    let touchHeld = false;
+    let settleTimer = 0;
+
+    // 모바일 주소창이 움직일 때마다 배율·스냅·첫 쪽 복제본을 다시 만들지 않는다.
+    // 손을 떼고 관성 스크롤이 멈춘 뒤 같은 쪽에 새 높이를 적용한다.
+    const measureAfterScroll = () => {
+      clearTimeout(settleTimer);
+      if (touchHeld || coverTarget !== null) return;
+      const lastScrollY = scrollY;
+      const lastInnerHeight = innerHeight;
+      settleTimer = window.setTimeout(() => {
+        if (disposed) return;
+        const y = scrollY;
+        // Safari가 주소창과 함께 스크롤을 옮길 때 scroll 이벤트가 나중에 올 수 있다.
+        if (y !== lastScrollY || innerHeight !== lastInnerHeight) {
+          if (y !== drawnAt) requestDraw();
+          measureAfterScroll();
+          return;
+        }
+        heightPending = false;
+        if (innerHeight === vh && !fontsPending) return;
+        fontsPending = false;
+        const keepPage =
+          lock === null && y >= start - 2 && y <= restOf(TURNS) + 2
+            ? Math.round((y - start) / STEP)
+            : undefined;
+        measure(keepPage);
+      }, 160);
     };
-    // 창 크기·주소창 높이가 바뀌면 다시 잰다. 쪽 내용이 바뀌어도(맛보기에서 책을 고름) 쪽 크기는 그대로다
+
+    const onTouch = (event: TouchEvent) => {
+      touchHeld = event.touches.length > 0;
+      if (event.touches.length > 1 || event.type === 'touchcancel') {
+        if (coverTouch?.turning) cancelCoverTurn();
+        coverTouch = null;
+      } else if (!touchHeld) {
+        coverTouch = null;
+        if (coverTarget !== null) requestDraw();
+      }
+      if (heightPending) measureAfterScroll();
+    };
+
+    const onCoverTouchStart = (event: TouchEvent) => {
+      if (
+        event.touches.length !== 1 ||
+        coverTarget !== null ||
+        (cur !== 0 && cur !== 1) ||
+        pages[cur] !== event.currentTarget ||
+        Math.abs(scrollY - restOf(cur)) > 12 ||
+        (viewport && viewport.scale > 1.01)
+      )
+        return;
+
+      const page = pages[cur];
+      // 좁은 표지와 읽는 중인 첫 장 안쪽의 스크롤을 그대로 둔다.
+      if (
+        (cur === 0 && page.scrollHeight > page.clientHeight + 1) ||
+        (cur === 1 && page.scrollTop > 1)
+      )
+        return;
+
+      const { screenX, screenY } = event.touches[0];
+      coverTouch = { from: cur, x: screenX, y: screenY, turning: false };
+    };
+
+    const onCoverTouchMove = (event: TouchEvent) => {
+      if (!coverTouch || event.touches.length !== 1) return;
+      if (coverTouch.turning) {
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+
+      // 주소창이 움직여도 손가락의 실제 화면 좌표를 기준으로 삼는다.
+      const { screenX, screenY } = event.touches[0];
+      const sideways = Math.abs(screenX - coverTouch.x);
+      const vertical = screenY - coverTouch.y;
+      const distance = coverTouch.from === 0 ? -vertical : vertical;
+      if (distance <= sideways) {
+        if (Math.max(sideways, Math.abs(vertical)) >= 8) coverTouch = null;
+        return;
+      }
+
+      // 표지를 열 때와 닫을 때 모두 주소창과 관성 스크롤보다 먼저 넘김을 처리한다.
+      if (distance < 3 || !event.cancelable) return;
+      event.preventDefault();
+      if (distance < 24) return;
+      coverTouch.turning = true;
+      turnCover(coverTouch.from === 0 ? 1 : 0);
+    };
+
+    const remeasure = () => {
+      if (disposed || mraf) return;
+      mraf = requestAnimationFrame(() => {
+        mraf = 0;
+        const widthChanged = html.clientWidth !== W;
+        const heightChanged = innerHeight !== vh;
+        if (
+          coarse &&
+          !widthChanged &&
+          lock === null &&
+          (heightChanged || heightPending || coverTarget !== null)
+        ) {
+          heightPending = true;
+          measureAfterScroll();
+          return;
+        }
+        if (!widthChanged && !heightChanged && !fontsPending) return;
+        clearTimeout(settleTimer);
+        heightPending = false;
+        fontsPending = false;
+        measure();
+      });
+    };
+    const onViewportResize = () => {
+      if (coarse && scrollY !== drawnAt) requestDraw();
+      remeasure();
+    };
     const ro = new ResizeObserver(remeasure);
     ro.observe(stage);
 
@@ -677,9 +908,28 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     // 쪽 앵커로 바로 들어온 경우(공유 링크·새로고침): 브라우저는 책 모드가 켜지기 전 평평한 배치 기준으로
     // 스크롤해 뒀으니, 겹친 책 기준의 그 쪽 자리로 다시 맞춘다
     onHash();
-    document.fonts?.ready.then(remeasure);
+    document.fonts?.ready.then(() => {
+      fontsPending = true;
+      remeasure();
+    });
     addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', remeasure);
+    addEventListener('resize', onViewportResize);
+    const coverPages = pages.slice(0, 2);
+    if (coarse) {
+      viewport?.addEventListener('resize', onViewportResize);
+      root.addEventListener('wheel', onCoverWheel, { passive: false });
+      coverPages.forEach((page) => {
+        page.addEventListener('touchstart', onCoverTouchStart, {
+          passive: true,
+        });
+        page.addEventListener('touchmove', onCoverTouchMove, {
+          passive: false,
+        });
+      });
+      addEventListener('touchstart', onTouch, { passive: true });
+      addEventListener('touchend', onTouch, { passive: true });
+      addEventListener('touchcancel', onTouch, { passive: true });
+    }
     addEventListener('keydown', onKey);
     addEventListener('hashchange', onHash);
     // 첫 화면 버튼·목차(popover 는 최상위 층)도 받으려고 문서에서 받는다
@@ -697,11 +947,22 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     return () => {
       disposed = true;
       cancelNoise?.();
+      clearTimeout(settleTimer);
+      clearTimeout(coverWheelTimer);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(mraf);
       ro.disconnect();
       removeEventListener('scroll', onScroll);
-      removeEventListener('resize', remeasure);
+      removeEventListener('resize', onViewportResize);
+      viewport?.removeEventListener('resize', onViewportResize);
+      root.removeEventListener('wheel', onCoverWheel);
+      coverPages.forEach((page) => {
+        page.removeEventListener('touchstart', onCoverTouchStart);
+        page.removeEventListener('touchmove', onCoverTouchMove);
+      });
+      removeEventListener('touchstart', onTouch);
+      removeEventListener('touchend', onTouch);
+      removeEventListener('touchcancel', onTouch);
       removeEventListener('keydown', onKey);
       removeEventListener('hashchange', onHash);
       document.removeEventListener('click', onClick);
