@@ -2,6 +2,11 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 
 import { BOOKS_ALL_CACHE_TAG } from './cacheTags';
 
+/** 전역 도서 ID를 아는 경우 해당 책 상세만 갱신한다. */
+export const revalidateBookInfoPage = (globalBookId: string) => {
+  revalidatePath(`/books/info/${encodeURIComponent(globalBookId)}`);
+};
+
 /**
  * 캐시된 책 정보 페이지(/books/info/[id])를 전부 버린다 — 다음 방문 때 새로 만든다.
  *

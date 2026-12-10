@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
+import { revalidateBookInfoPage } from '@/shared/lib/cache/revalidateBookInfoPages';
 
 import { getCurrentUser, getSupabaseClient } from '../../../_helpers/auth';
 import {
@@ -114,6 +115,9 @@ export async function POST(request: NextRequest, { params }: Params) {
       const { message, status } = classifyBookCommentError(error);
       return errorResponse(message, status);
     }
+
+    // 비회원이 읽는 서버 렌더링 목록도 다음 방문에 갱신한다.
+    revalidateBookInfoPage(id);
 
     const profiles = await fetchProfiles(supabase, [comment as CommentRow]);
     const [node] = buildCommentTree([comment as CommentRow], profiles);
