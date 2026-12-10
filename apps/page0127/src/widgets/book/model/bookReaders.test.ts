@@ -4,8 +4,15 @@ import { type BookReaderRow, pickBookReaders } from './bookReaders';
 
 const row = (
   userId: string,
-  status: BookReaderRow['status']
-): BookReaderRow => ({ user_id: userId, status });
+  status: BookReaderRow['status'],
+  id = `${userId}-${status}`,
+  isLifeBook = false
+): BookReaderRow => ({
+  id,
+  user_id: userId,
+  status,
+  is_life_book: isLifeBook,
+});
 
 describe('pickBookReaders', () => {
   it('들어온 순서(최근 기록 순)를 지킨다', () => {
@@ -23,10 +30,46 @@ describe('pickBookReaders', () => {
       10
     );
     expect(readers).toEqual([
-      { userId: 'a', status: 'completed' },
-      { userId: 'b', status: 'reading' },
+      {
+        userId: 'a',
+        status: 'completed',
+        bookId: 'a-completed',
+        isLifeBook: false,
+      },
+      {
+        userId: 'b',
+        status: 'reading',
+        bookId: 'b-reading',
+        isLifeBook: false,
+      },
     ]);
     expect(total).toBe(2);
+  });
+
+  it('같은 상태는 최근 기록으로 연결하고 선택된 완독의 인생책 상태를 보낸다', () => {
+    const { readers } = pickBookReaders(
+      [
+        row('a', 'reading', 'new-reading'),
+        row('b', 'completed', 'life-book', true),
+        row('a', 'reading', 'old-reading'),
+        row('b', 'completed', 'old-completion'),
+      ],
+      10
+    );
+    expect(readers).toEqual([
+      {
+        userId: 'a',
+        status: 'reading',
+        bookId: 'new-reading',
+        isLifeBook: false,
+      },
+      {
+        userId: 'b',
+        status: 'completed',
+        bookId: 'life-book',
+        isLifeBook: true,
+      },
+    ]);
   });
 
   it('읽고 싶은 책(want_to_read)은 "읽은" 리더가 아니므로 뺀다', () => {

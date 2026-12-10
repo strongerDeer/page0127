@@ -51,24 +51,28 @@ const followingReaders: ReaderEntry[] = [
     profile: {
       id: 'reader-one',
       nickname: '문장수집가',
-      username: null,
+      username: 'reader-munjang',
       photo_url: null,
     },
     status: 'completed',
+    bookId: '8c05dbd1-1750-4ff1-90cd-a1498df40bb1',
+    isLifeBook: true,
   },
   {
     profile: {
       id: 'reader-two',
       nickname: '책갈피',
-      username: null,
+      username: 'reader-bookmark',
       photo_url: null,
     },
     status: 'completed',
+    bookId: '8c05dbd1-1750-4ff1-90cd-a1498df40bb2',
+    isLifeBook: false,
   },
 ];
 
 const manyLifeBookReaders: ReaderEntry[] = [
-  ...followingReaders,
+  ...followingReaders.map((reader) => ({ ...reader, isLifeBook: true })),
   ...[
     '느린독자',
     '연두서재',
@@ -84,12 +88,19 @@ const manyLifeBookReaders: ReaderEntry[] = [
     profile: {
       id: `life-book-reader-${index + 1}`,
       nickname,
-      username: null,
+      username: `example-reader-${index + 1}`,
       photo_url: null,
     },
     status: 'completed',
+    bookId: `8c05dbd1-1750-4ff1-90cd-a1498df40b${String(index + 3).padStart(2, '0')}`,
+    isLifeBook: true,
   })),
 ];
+
+const mixedLifeBookReaders = manyLifeBookReaders.map((reader, index) => ({
+  ...reader,
+  isLifeBook: index % 3 === 0,
+}));
 
 const catalogBook = { ...book, id: '93e3b30f-274e-4081-81ac-f752476cebb5' };
 const catalogHref =
@@ -131,13 +142,13 @@ const Preview = ({
   onViewChange,
   longReview = false,
   showContents = false,
-  manyLifeBooks = false,
+  readerItems = followingReaders,
 }: {
   view: View;
   onViewChange?: (view: View) => void;
   longReview?: boolean;
   showContents?: boolean;
-  manyLifeBooks?: boolean;
+  readerItems?: ReaderEntry[];
 }) => {
   const isOwner = view === 'owner';
   const isCatalog = view === 'catalog';
@@ -154,14 +165,13 @@ const Preview = ({
       ? `짧은 이야기인데도 책을 덮고 나서 한참을 생각하게 됐다.\n\n${'공백없이이어지는긴한줄평'.repeat(5)}`
       : book.one_line_review,
   };
-  const readerItems = manyLifeBooks ? manyLifeBookReaders : followingReaders;
   const readerCount = readerItems.length;
   const ratingStats: BookStats & { lifeBookCount: number } = {
     avgRating: 5,
     ratingCount: readerCount,
     completedCount: readerCount,
     ratingDistribution: [0, 0, 0, 0, readerCount],
-    lifeBookCount: readerCount,
+    lifeBookCount: readerItems.filter((reader) => reader.isLifeBook).length,
   };
   const readers = (
     <ReaderProfiles items={readerItems} total={readerCount} isLoggedIn />
@@ -342,7 +352,12 @@ export const LongReview: Story = {
 
 export const ManyLifeBookReaders: Story = {
   name: '인생책으로 고른 리더 12명 예시',
-  args: { view: 'catalog', manyLifeBooks: true },
+  args: { view: 'catalog', readerItems: manyLifeBookReaders },
+};
+
+export const ReaderLifeBookBadges: Story = {
+  name: '리더 프로필과 인생책 표시',
+  args: { view: 'catalog', readerItems: mixedLifeBookReaders },
 };
 
 export const RatingDistribution: Story = {

@@ -23,16 +23,23 @@ const MAX_READERS = 20;
 const FETCH_LIMIT = 60;
 // UUID 목록이 REST 요청 URL을 지나치게 길게 만들지 않도록 나눈다.
 const FOLLOWING_BATCH_SIZE = 100;
+const READER_COLUMNS = 'id, user_id, status, updated_at, is_life_book';
 
-const queryReaderRows = (
+const queryReaderRows = <Columns extends string>(
   supabase: SupabaseClient,
   isbn: string,
-  onlyUserIds?: string[],
-  statuses: ReaderStatus[] = ['reading', 'completed']
+  columns: Columns,
+  {
+    onlyUserIds,
+    statuses = ['reading', 'completed'],
+  }: {
+    onlyUserIds?: string[];
+    statuses?: ReaderStatus[];
+  } = {}
 ) => {
   let query = supabase
     .from('books')
-    .select('user_id, status, updated_at')
+    .select(columns)
     .eq('isbn', isbn)
     .in('status', statuses)
     // RLS 만 믿으면 로그인 사용자에게는 자기 비공개 기록까지 섞여 방문자와 숫자가 달라진다.
@@ -55,9 +62,11 @@ export const getPublicReaderTotal = async (
   // books.user_id 의 외래키는 auth.users 하나뿐이고 profiles 를 참조하지 않는다.
   // → PostgREST 가 books ↔ profiles 관계를 찾지 못해 중첩 select 조인은 PGRST200 으로 실패한다.
   //   그래서 user_id 를 먼저 모으고 profiles 를 따로 조회하는 2단계 방식을 쓴다.
-  const { data, error } = await queryReaderRows(supabase, isbn).limit(
-    FETCH_LIMIT
-  );
+  const { data, error } = await queryReaderRows(
+    supabase,
+    isbn,
+    'user_id'
+  ).limit(FETCH_LIMIT);
 
   // 에러를 버리면 "리더 없음"과 "쿼리가 깨졌음"이 구분되지 않는다.
   if (error) {
@@ -66,7 +75,7 @@ export const getPublicReaderTotal = async (
     );
     return null;
   }
-  return pickBookReaders((data ?? []) as BookReaderRow[], MAX_READERS).total;
+  return new Set((data ?? []).map((row) => row.user_id)).size;
 };
 
 /**
@@ -83,7 +92,8 @@ export const getConnectedReaders = async (
   const { data: rows, error } = await queryReaderRows(
     supabase,
     isbn,
-    connectionIds
+    READER_COLUMNS,
+    { onlyUserIds: connectionIds }
   ).limit(FETCH_LIMIT);
   if (error) {
     console.warn(
@@ -106,14 +116,17 @@ const getReaderProfiles = async (
   isbn: string
 ): Promise<ReaderEntry[]> => {
   if (readers.length === 0) return [];
-  const { data: profiles, error: profilesError } = await supabase
-    .from('profiles')
-    // email 등 다른 컬럼은 받지 않는다 — 화면에 필요한 것만
-    .select('id, username, nickname, photo_url')
-    .in(
-      'id',
-      readers.map((reader) => reader.userId)
-    );
+  const [{ data: profiles, error: profilesError }, lifeBookIds] =
+    await Promise.all([
+      supabase
+        .from('profiles')
+        .select('id, username, nickname, photo_url')
+        .in(
+          'id',
+          readers.map((reader) => reader.userId)
+        ),
+      getReaderLifeBooks(supabase, isbn, readers),
+    ]);
 
   if (profilesError) {
     console.warn(
@@ -131,8 +144,51 @@ const getReaderProfiles = async (
   );
   return readers.flatMap((reader) => {
     const profile = profileById.get(reader.userId);
-    return profile ? [{ profile, status: reader.status }] : [];
+    if (!profile) return [];
+
+    const lifeBookId = lifeBookIds.get(reader.userId);
+    return [
+      {
+        profile,
+        status: lifeBookId ? 'completed' : reader.status,
+        bookId: lifeBookId ?? reader.bookId,
+        isLifeBook: Boolean(lifeBookId) || reader.isLifeBook,
+      },
+    ];
   });
+};
+
+/** 재독 때 생긴 예전 인생책 기록도 연결한다. 표시할 리더의 공개 완독만 한꺼번에 조회한다. */
+const getReaderLifeBooks = async (
+  supabase: SupabaseClient,
+  isbn: string,
+  readers: BookReader[]
+): Promise<Map<string, string>> => {
+  const ids = readers
+    .filter((reader) => !reader.isLifeBook)
+    .map((reader) => reader.userId);
+  const byUser = new Map<string, string>();
+  if (ids.length === 0) return byUser;
+
+  const rows = await fetchAll<{ id: string; user_id: string }>(
+    (from, to) =>
+      supabase
+        .from('books')
+        .select('id, user_id')
+        .eq('isbn', isbn)
+        .eq('status', 'completed')
+        .eq('is_public', true)
+        .eq('is_life_book', true)
+        .in('user_id', ids)
+        .order('updated_at', { ascending: false })
+        .order('id')
+        .range(from, to),
+    '표시할 리더의 공개 인생책'
+  );
+  for (const { id, user_id } of rows ?? []) {
+    if (!byUser.has(user_id)) byUser.set(user_id, id);
+  }
+  return byUser;
 };
 
 type RecentReaderRow = BookReaderRow & { updated_at: string };
@@ -145,9 +201,12 @@ const getRecentFollowingRows = async (
   const latestByUser = new Map<string, RecentReaderRow>();
   const target = Math.min(ids.length, MAX_READERS);
   for (let offset = 0; latestByUser.size < target; offset += FETCH_LIMIT) {
-    const { data, error } = await queryReaderRows(supabase, isbn, ids, [
-      'completed',
-    ]).range(offset, offset + FETCH_LIMIT - 1);
+    const { data, error } = await queryReaderRows(
+      supabase,
+      isbn,
+      READER_COLUMNS,
+      { onlyUserIds: ids, statuses: ['completed'] }
+    ).range(offset, offset + FETCH_LIMIT - 1);
     if (error) {
       console.warn(
         `[getBookReaders] 팔로우 리더 조회 실패 (isbn=${isbn}): ${error.message}`
