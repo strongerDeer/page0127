@@ -141,10 +141,10 @@ export const ReaderProfiles = ({
       {items.length > 0 && (
         <section
           aria-label='이 책을 읽은 리더'
-          className='relative mt-2 md:hidden'
+          className='relative col-start-3 row-start-1 justify-self-end md:hidden'
         >
-          <div className='mx-auto flex w-fit items-start -space-x-4'>
-            <ul className='flex -space-x-4'>
+          <div className='flex flex-col -space-y-3'>
+            <ul className='flex flex-col -space-y-3'>
               {shown.map((reader) => (
                 <ReaderItem key={reader.profile.id} {...reader} compact />
               ))}
@@ -160,7 +160,7 @@ export const ReaderProfiles = ({
                   </span>
                   <span className='sr-only'>{folded.length}명 더 보기</span>
                 </summary>
-                <ul className='absolute inset-x-0 top-full z-20 mt-1 max-h-56 space-y-1 overflow-auto overscroll-contain rounded-xl border border-line bg-card p-2 shadow-md'>
+                <ul className='absolute top-full right-0 z-20 mt-1 max-h-56 w-[min(16rem,calc(100vw_-_3rem))] space-y-1 overflow-auto overscroll-contain rounded-xl border border-line bg-card p-2 shadow-md'>
                   {folded.map((reader) => (
                     <ReaderItem key={reader.profile.id} {...reader} />
                   ))}
