@@ -93,6 +93,10 @@ export const bookApi = {
     await apiClient.delete(API_ENDPOINTS.books.delete(id));
   },
 
+  removeFromWishlist: async (isbn: string): Promise<void> => {
+    await apiClient.delete(API_ENDPOINTS.books.wishlist(isbn));
+  },
+
   /**
    * 통계 조회
    * GET /api/books/stats

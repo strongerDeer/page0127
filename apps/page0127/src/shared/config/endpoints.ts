@@ -13,6 +13,7 @@ export const API_ENDPOINTS = {
     detail: (id: string) => `/books/${id}`,
     update: (id: string) => `/books/${id}`,
     delete: (id: string) => `/books/${id}`,
+    wishlist: (isbn: string) => `/books/info/${encodeURIComponent(isbn)}/wishlist`,
     stats: '/books/stats', // 통계 조회
     like: '/books/like', // 책 좋아요 토글
     activities: (id: string) => `/books/${id}/activities`, // GET: 책별 활동 타임라인

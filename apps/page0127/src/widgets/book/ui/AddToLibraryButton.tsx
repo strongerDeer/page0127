@@ -9,6 +9,7 @@ import { Bookmark, Check, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
+import { getApiErrorMessage } from '@/shared/api/getApiErrorMessage';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
 
@@ -82,14 +83,19 @@ export const useGuestWish = (book: LibraryActionBook) => {
   };
 };
 
-export const useAddToWishlist = (
+export const useWishlistMutation = (
   book: LibraryActionBook,
-  onAdded?: () => void
+  onChanged?: (isWishlisted: boolean) => void
 ) => {
   const router = useRouter();
   return useMutation({
-    mutationFn: () =>
-      bookApi.createBook({
+    mutationFn: async (action: 'add' | 'remove') => {
+      if (action === 'remove') {
+        await bookApi.removeFromWishlist(book.isbn);
+        return false;
+      }
+
+      const created = await bookApi.createBook({
         isbn: book.isbn,
         provider_item_id: book.provider_item_id,
         source: book.source,
@@ -102,18 +108,26 @@ export const useAddToWishlist = (
         pub_date: book.pub_date ?? undefined,
         category: book.category ?? undefined,
         status: 'want_to_read',
-      }),
-    onSuccess: (created) => {
+      });
       // 전체 도서에 책등이 비어 있으면 그대로 복사돼 들어온다 — 담은 뒤 YES24 에서 확인해 채운다
       void fillMissingSpine(created);
-      toast.success('읽고 싶어요에 담았어요.');
-      if (onAdded) onAdded();
+      return true;
+    },
+    onSuccess: (isWishlisted) => {
+      toast.success(
+        isWishlisted ? '읽고 싶어요에 담았어요.' : '읽고 싶어요에서 뺐어요.'
+      );
+      if (onChanged) onChanged(isWishlisted);
       else router.refresh();
     },
-    onError: (error) => {
+    onError: (error, action) => {
       // 체험 계정이면 인터셉터가 이미 안내했다 — 실패 문구를 겹치지 않는다
       if (isDemoReadOnlyError(error)) return;
-      toast.error('책 담기 중 오류가 발생했어요.');
+      toast.error(
+        action === 'remove'
+          ? getApiErrorMessage(error, '읽고 싶어요에서 빼지 못했어요.')
+          : '책 담기 중 오류가 발생했어요.'
+      );
     },
   });
 };
@@ -137,7 +151,7 @@ export const AddToLibraryButton = ({
 }: AddToLibraryButtonProps) => {
   const handleGuestWish = useGuestWish(book);
 
-  const { mutate, isPending } = useAddToWishlist(book, onAdded);
+  const { mutate, isPending } = useWishlistMutation(book, onAdded);
 
   if (isLoggedIn && isInLibrary) {
     return (
@@ -161,7 +175,7 @@ export const AddToLibraryButton = ({
       <Button
         variant='outline'
         className='h-10 gap-2'
-        onClick={isLoggedIn ? () => mutate() : handleGuestWish}
+        onClick={isLoggedIn ? () => mutate('add') : handleGuestWish}
         disabled={isPending}
       >
         <Bookmark size={16} aria-hidden />
