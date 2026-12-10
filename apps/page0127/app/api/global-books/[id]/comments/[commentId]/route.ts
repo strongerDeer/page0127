@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 
+import { revalidateBookInfoPage } from '@/shared/lib/cache/revalidateBookInfoPages';
+
 import { getCurrentUser, getSupabaseClient } from '../../../../_helpers/auth';
 import {
   buildCommentTree,
@@ -59,6 +61,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     }
     if (!data) return errorResponse('댓글을 찾을 수 없어요.', 404);
 
+    revalidateBookInfoPage(id);
+
     const row = data as CommentRow;
     const { data: profileRows } = await supabase
       .from('profiles')
@@ -95,6 +99,8 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
       const { message, status } = classifyBookCommentError(error);
       return errorResponse(message, status);
     }
+
+    revalidateBookInfoPage(id);
 
     // 이 책에 남은 내 댓글이 없을 때만 댓글 알림을 거둔다.
     // 알림의 target_id 는 댓글이 아니라 책이라, 댓글이 하나라도 남아 있으면

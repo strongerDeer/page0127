@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
+import { revalidateBookInfoPage } from '@/shared/lib/cache/revalidateBookInfoPages';
 
 import type { CommentSource } from './getReports';
 
@@ -12,6 +13,25 @@ const TABLES = {
   book: { table: 'book_comments', reportColumn: 'comment_id' },
   story: { table: 'story_comments', reportColumn: 'story_comment_id' },
 } as const satisfies Record<CommentSource, { table: string; reportColumn: string }>;
+
+const setCommentVisibility = async (
+  supabase: ReturnType<typeof createAdminClient>,
+  source: CommentSource,
+  commentId: string,
+  isHidden: boolean
+) => {
+  const update = supabase
+    .from(TABLES[source].table)
+    .update({ is_hidden: isHidden })
+    .eq('id', commentId);
+
+  if (source === 'story') return (await update).error;
+
+  const { data, error } = await update.select('global_book_id').maybeSingle();
+  // 개인 책 댓글에는 global_book_id가 없다.
+  if (data?.global_book_id) revalidateBookInfoPage(data.global_book_id);
+  return error;
+};
 
 /**
  * 신고 처리 — 숨김/해제와 신고 상태를 함께 쓴다.
@@ -28,12 +48,9 @@ export async function hideComment(
 ): Promise<void> {
   const admin = await assertAdmin();
   const supabase = createAdminClient();
-  const { table, reportColumn } = TABLES[source];
+  const { reportColumn } = TABLES[source];
 
-  const { error: hideError } = await supabase
-    .from(table)
-    .update({ is_hidden: true })
-    .eq('id', commentId);
+  const hideError = await setCommentVisibility(supabase, source, commentId, true);
   if (hideError) throw new Error(`댓글 숨김 실패: ${hideError.message}`);
 
   // 같은 댓글에 달린 다른 신고도 함께 정리한다 — 이미 조치했는데 목록에 남아
@@ -64,10 +81,12 @@ export async function unhideComment(
   const admin = await assertAdmin();
   const supabase = createAdminClient();
 
-  const { error: unhideError } = await supabase
-    .from(TABLES[source].table)
-    .update({ is_hidden: false })
-    .eq('id', commentId);
+  const unhideError = await setCommentVisibility(
+    supabase,
+    source,
+    commentId,
+    false
+  );
   if (unhideError) throw new Error(`숨김 해제 실패: ${unhideError.message}`);
 
   const { error: statusError } = await supabase
