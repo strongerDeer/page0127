@@ -1,0 +1,157 @@
+import type { Book } from '@/entities/book';
+
+type ImageReference = string | [directory: number, path: string] | null;
+
+/** 방문자 서재의 책장·검색·달력·배지가 실제로 읽는 칸. */
+type VisitorBookRow = [
+  id: Book['id'],
+  isbn: Book['isbn'],
+  title: Book['title'],
+  author: Book['author'],
+  category: Book['category'],
+  status: Book['status'],
+  createdAt: Book['created_at'],
+  completedDate: Book['completed_date'],
+  completedYear: Book['completed_year'],
+  startDate: Book['start_date'],
+  rating: Book['rating'],
+  lifeBook: Book['is_life_book'],
+  readCount: Book['read_count'],
+  pageCount: Book['page_count'],
+  thickness: Book['thickness_mm'],
+  publicationDate: Book['pub_date'],
+  review: Book['one_line_review'],
+  providerItemId: Book['provider_item_id'],
+  cover: ImageReference,
+  spine: ImageReference,
+  isPublic: Book['is_public'],
+  isMasked?: Book['is_masked'],
+  source?: Book['source'],
+  reviewStatus?: Book['catalog_review_status'],
+];
+
+export type VisitorLibraryBooks = {
+  imageDirectories: string[];
+  rows: VisitorBookRow[];
+};
+
+// 같은 저장소 또는 YES24 주소의 공통 앞부분은 한 번만 보낸다.
+// 오래된 공급자 주소나 직접 업로드한 주소는 원문으로 보존한다.
+const MEDIA_DIRECTORY =
+  /^https?:\/\/[^/]+\/(?:storage\/v1\/object\/public\/book-covers\/|goods\/)/;
+
+export const packVisitorLibraryBooks = (books: Book[]): VisitorLibraryBooks => {
+  const directories = new Map<string, number>();
+  const imageReference = (url: string | null): ImageReference => {
+    const directory = url?.match(MEDIA_DIRECTORY)?.[0];
+    if (!url || !directory) return url;
+
+    let index = directories.get(directory);
+    if (index === undefined) {
+      index = directories.size;
+      directories.set(directory, index);
+    }
+    return [index, url.slice(directory.length)];
+  };
+
+  const rows = books.map((book): VisitorBookRow => [
+    book.id,
+    book.isbn,
+    book.title,
+    book.author,
+    book.category,
+    book.status,
+    book.created_at,
+    book.completed_date,
+    book.completed_year,
+    book.start_date,
+    book.rating,
+    book.is_life_book,
+    book.read_count,
+    book.page_count,
+    book.thickness_mm,
+    book.pub_date,
+    book.one_line_review,
+    book.provider_item_id,
+    imageReference(book.cover_image),
+    imageReference(book.spine_image),
+    book.is_public,
+    book.is_masked,
+    book.source ?? null,
+    book.catalog_review_status,
+  ]);
+
+  return { imageDirectories: [...directories.keys()], rows };
+};
+
+export const unpackVisitorLibraryBooks = (
+  { imageDirectories, rows }: VisitorLibraryBooks,
+  userId: string
+): Book[] => {
+  const imageUrl = (reference: ImageReference) =>
+    Array.isArray(reference)
+      ? imageDirectories[reference[0]] + reference[1]
+      : reference;
+
+  return rows.map(
+    ([
+      id,
+      isbn,
+      title,
+      author,
+      category,
+      status,
+      createdAt,
+      completedDate,
+      completedYear,
+      startDate,
+      rating,
+      lifeBook,
+      readCount,
+      pageCount,
+      thickness,
+      publicationDate,
+      review,
+      providerItemId,
+      cover,
+      spine,
+      isPublic,
+      isMasked,
+      source,
+      reviewStatus,
+    ]) => ({
+      id,
+      user_id: userId,
+      isbn,
+      title,
+      author,
+      category,
+      status,
+      created_at: createdAt,
+      completed_date: completedDate,
+      completed_year: completedYear,
+      start_date: startDate,
+      rating,
+      is_life_book: lifeBook,
+      read_count: readCount,
+      page_count: pageCount,
+      thickness_mm: thickness,
+      pub_date: publicationDate,
+      one_line_review: review,
+      provider_item_id: providerItemId,
+      cover_image: imageUrl(cover),
+      spine_image: imageUrl(spine),
+      is_public: isPublic,
+      is_masked: isMasked,
+      source: source ?? null,
+      catalog_review_status: reviewStatus ?? undefined,
+      sub_title: null,
+      publisher: null,
+      description: null,
+      toc: null,
+      personal_memo: null,
+      tags: null,
+      updated_at: createdAt,
+    })
+  );
+};
