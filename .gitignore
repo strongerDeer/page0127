@@ -45,11 +45,9 @@ npm-debug.log*
 # Superpowers brainstorm sessions
 .superpowers/
 .agents/skills/study/SKILL.md
-AGENTS.md
 .gstack/
 
-# AI 도구 로컬 파일
-CLAUDE.md
+# AI 도구 로컬 파일 (AGENTS.md·CLAUDE.md는 공유 규칙이라 커밋한다)
 # .claude/ 는 로컬 전용 — 단, 모든 세션(클라우드 포함)에 같이 적용할 settings.json·skills/ 만 올린다
 .claude/*
 !.claude/settings.json
