@@ -135,7 +135,7 @@ const BookDetailFacts = ({
   if (!facts.length) return null;
 
   return (
-    <dl className='grid w-full grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl border border-line-soft bg-sunken/60 px-3 py-2.5 @max-[16rem]/book-details:px-2.5 @min-[24rem]/book-details:grid-cols-2 @min-[24rem]/book-details:gap-y-2 md:gap-x-5 md:gap-y-2.5 md:px-4 md:py-3 @min-[34rem]/book-details:grid-cols-4'>
+    <dl className='grid w-full grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl border border-line-soft bg-sunken/60 px-3 py-2.5 @max-[16rem]/book-details:px-2.5 @min-[24rem]/book-details:grid-cols-2 @min-[24rem]/book-details:gap-y-2 md:gap-x-5 md:gap-y-2.5 md:px-4 md:py-3 md:@min-[34rem]/book-details:grid-cols-4'>
       {facts.map(({ label, value, Icon }) => (
         <div key={label} className='min-w-0'>
           <dt className='sr-only text-xs text-text-subtle md:not-sr-only'>
