@@ -23,18 +23,18 @@ const MAX_READERS = 20;
 const FETCH_LIMIT = 60;
 // UUID 목록이 REST 요청 URL을 지나치게 길게 만들지 않도록 나눈다.
 const FOLLOWING_BATCH_SIZE = 100;
+const READER_COLUMNS = 'id, user_id, status, updated_at, is_life_book';
 
-const queryReaderRows = (
+const queryReaderRows = <Columns extends string>(
   supabase: SupabaseClient,
   isbn: string,
+  columns: Columns,
   {
     onlyUserIds,
     statuses = ['reading', 'completed'],
-    columns = 'id, user_id, status, updated_at, is_life_book',
   }: {
     onlyUserIds?: string[];
     statuses?: ReaderStatus[];
-    columns?: string;
   } = {}
 ) => {
   let query = supabase
@@ -62,9 +62,11 @@ export const getPublicReaderTotal = async (
   // books.user_id 의 외래키는 auth.users 하나뿐이고 profiles 를 참조하지 않는다.
   // → PostgREST 가 books ↔ profiles 관계를 찾지 못해 중첩 select 조인은 PGRST200 으로 실패한다.
   //   그래서 user_id 를 먼저 모으고 profiles 를 따로 조회하는 2단계 방식을 쓴다.
-  const { data, error } = await queryReaderRows(supabase, isbn, {
-    columns: 'user_id',
-  }).limit(FETCH_LIMIT);
+  const { data, error } = await queryReaderRows(
+    supabase,
+    isbn,
+    'user_id'
+  ).limit(FETCH_LIMIT);
 
   // 에러를 버리면 "리더 없음"과 "쿼리가 깨졌음"이 구분되지 않는다.
   if (error) {
@@ -73,9 +75,7 @@ export const getPublicReaderTotal = async (
     );
     return null;
   }
-  return new Set(
-    ((data ?? []) as { user_id: string }[]).map((row) => row.user_id)
-  ).size;
+  return new Set((data ?? []).map((row) => row.user_id)).size;
 };
 
 /**
@@ -89,9 +89,12 @@ export const getConnectedReaders = async (
 ): Promise<{ items: ReaderEntry[]; total: number }> => {
   const connectionIds = await getConnectionIds(userId);
   // 전체 60행 안에 안 든 오래된 기록도 놓치지 않도록 이어진 사람만 따로 다시 받는다
-  const { data: rows, error } = await queryReaderRows(supabase, isbn, {
-    onlyUserIds: connectionIds,
-  }).limit(FETCH_LIMIT);
+  const { data: rows, error } = await queryReaderRows(
+    supabase,
+    isbn,
+    READER_COLUMNS,
+    { onlyUserIds: connectionIds }
+  ).limit(FETCH_LIMIT);
   if (error) {
     console.warn(
       `[getBookReaders] 이어진 리더 조회 실패 (isbn=${isbn}): ${error.message}`
@@ -198,10 +201,12 @@ const getRecentFollowingRows = async (
   const latestByUser = new Map<string, RecentReaderRow>();
   const target = Math.min(ids.length, MAX_READERS);
   for (let offset = 0; latestByUser.size < target; offset += FETCH_LIMIT) {
-    const { data, error } = await queryReaderRows(supabase, isbn, {
-      onlyUserIds: ids,
-      statuses: ['completed'],
-    }).range(offset, offset + FETCH_LIMIT - 1);
+    const { data, error } = await queryReaderRows(
+      supabase,
+      isbn,
+      READER_COLUMNS,
+      { onlyUserIds: ids, statuses: ['completed'] }
+    ).range(offset, offset + FETCH_LIMIT - 1);
     if (error) {
       console.warn(
         `[getBookReaders] 팔로우 리더 조회 실패 (isbn=${isbn}): ${error.message}`
