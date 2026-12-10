@@ -297,7 +297,7 @@ describe('weekBars — 이어지는 막대', () => {
   });
 });
 
-describe('전시는 막대에서 빠지고 칸에 시작·끝만 표시', () => {
+describe('전시는 막대에서 빠지고 칸에 열린 개수만 표시', () => {
   const show = row({
     id: 'ex',
     kind: 'exhibition',
@@ -310,26 +310,19 @@ describe('전시는 막대에서 빠지고 칸에 시작·끝만 표시', () => 
     expect(weekBars([show], monthGrid('2027-06')[1])).toEqual([]);
   });
 
-  it('시작일·끝나는 날에만 개수를 센다', async () => {
-    const { exhibitionDayMarks } = await import('./bookCalendar');
+  it('기간 안의 모든 날 열려 있는 전시 개수를 센다', async () => {
+    const { exhibitionOpenCount } = await import('./bookCalendar');
     const other = row({
       id: 'ex2',
       kind: 'exhibition',
       starts_on: '2027-06-01',
       ends_on: '2027-06-30',
     });
-    expect(exhibitionDayMarks([show, other], '2027-06-01')).toEqual({
-      starts: 2,
-      ends: 0,
-    });
-    expect(exhibitionDayMarks([show, other], '2027-06-10')).toEqual({
-      starts: 0,
-      ends: 0,
-    });
-    expect(exhibitionDayMarks([show, other], '2027-06-20')).toEqual({
-      starts: 0,
-      ends: 1,
-    });
+    expect(exhibitionOpenCount([show, other], '2027-06-01')).toBe(2);
+    expect(exhibitionOpenCount([show, other], '2027-06-10')).toBe(2);
+    expect(exhibitionOpenCount([show, other], '2027-06-20')).toBe(2);
+    expect(exhibitionOpenCount([show, other], '2027-06-25')).toBe(1);
+    expect(exhibitionOpenCount([show, other], '2027-07-01')).toBe(0);
   });
 });
 
