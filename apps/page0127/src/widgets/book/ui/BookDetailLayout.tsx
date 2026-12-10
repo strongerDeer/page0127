@@ -65,14 +65,15 @@ export const BookDetailLayout = ({
 }) => (
   <div className='grid gap-y-5 md:grid-cols-[200px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8 md:gap-y-4'>
     <BookDetailTitle book={book} />
-    <div className='mx-auto grid w-full max-w-[19rem] min-w-0 grid-cols-[3rem_minmax(0,1fr)_3rem] items-center md:col-start-1 md:row-span-2 md:row-start-1 md:block md:max-w-none'>
-      {/* 실제 표지는 열 안에서 원본 비율을 따르고, 대체 표지는 기존 슬롯 비율을 쓴다. */}
+    {/* 모바일에서 표지와 리더 다섯 명·더 보기(204px)가 차지할 높이를 미리 잡는다. */}
+    <div className='mx-auto grid min-h-[12.75rem] w-full max-w-[19rem] min-w-0 grid-cols-[3rem_minmax(0,1fr)_3rem] items-center md:col-start-1 md:row-span-2 md:row-start-1 md:block md:min-h-0 md:max-w-none'>
+      {/* 모바일 이미지는 고정된 슬롯 안에서 원본 비율로 들어간다. PC 슬롯은 실제 이미지 높이를 따른다. */}
       <BookCover
         {...toCoverSource(book)}
         title={book.title}
         author={book.author}
         size='full'
-        className='col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full [&:has(>img)]:aspect-auto [&>img]:h-auto [&>img]:w-full [&>img]:max-w-full'
+        className='relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full [&>img]:h-auto [&>img]:max-w-full max-md:[&>img]:absolute max-md:[&>img]:inset-0 max-md:[&>img]:m-auto max-md:[&>img]:max-h-full md:[&:has(>img)]:aspect-auto md:[&>img]:w-full'
         sizes='200px'
         priority
         large
