@@ -36,13 +36,7 @@
 
 @media (prefers-color-scheme: dark) {
   .desk {
-    background:
-      radial-gradient(
-        55% 45% at 50% 38%,
-        rgb(255 255 255 / 0.06),
-        transparent 70%
-      ),
-      var(--navy-900);
+    background: var(--card);
   }
 }
 

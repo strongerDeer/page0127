@@ -21,3 +21,6 @@ export type BookInfoMe = {
   /** 나와 이어진 리더(나·팔로잉·팔로워) 얼굴과 그 수 */
   readers: { items: ReaderEntry[]; total: number };
 };
+
+export const bookInfoMeKey = (isbn: string, viewerId: string | null) =>
+  ['books', 'info-me', isbn, viewerId] as const;

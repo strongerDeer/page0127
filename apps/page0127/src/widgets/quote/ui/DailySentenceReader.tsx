@@ -113,7 +113,7 @@ export const DailySentenceReader = ({
                   type='button'
                   onClick={() => handleOpenChange(false)}
                   aria-label='닫기'
-                  className={`${styles.meta} -mr-3 inline-flex size-11 items-center justify-center rounded-full hover:bg-black/5`}
+                  className={`${styles.meta} -mr-3 inline-flex size-11 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10`}
                 >
                   <X className='size-5' aria-hidden />
                 </button>

@@ -13,7 +13,7 @@
  */
 
 .root {
-  /* 색 — 크림 표지와 파란 책상. 표지·띠지는 그림이라 테마 토큰 대신 고정 색 */
+  /* 표지와 띠지의 명암은 본문 종이와 따로 정한다. */
   --desk-1: #e8f0fb;
   --desk-2: #d6e3f6;
   --ink: var(--navy-900, #14294e);
@@ -41,14 +41,28 @@
 
 @media (prefers-color-scheme: dark) {
   .root {
-    --desk-1: #121c30;
-    --desk-2: #0d1526;
-    --ink: #eef2fa;
-    --sub: #9aa8c2;
-    --line: #2a3550;
-    --page: #172238;
-    --paper: #1a263d;
-    --chip: #1b2740;
+    --desk-1: var(--card);
+    --desk-2: var(--card);
+    --ink: #f3ebe0;
+    --sub: #c0b6aa;
+    --line: #494238;
+    --blue: var(--primary);
+    --page: #282622;
+    --paper: #302c26;
+    --chip: #353028;
+    --cover-paper: #332d25;
+    --cover-ink: #f3ebe0;
+    --endpaper-stripe: #2e2821;
+    --belt-paper: #40362b;
+    --binding: #5c5042;
+    --edges: #80776b;
+    --edge-crease: #594f44;
+    --bubble: #353028;
+    --carrot-ink: #21150b;
+    --belt-carrot: #ffad68;
+    --cover-date: rgb(243 235 224 / 0.09);
+    --flip-paper: linear-gradient(90deg, #231f1b, #342e27 14%, #2d2823);
+    --flip-shade: linear-gradient(90deg, #201c19, #302a24 30%, #27231f);
   }
 }
 
@@ -109,13 +123,13 @@
   position: absolute;
   inset: 6px -7px -6px 6px;
   border-radius: 4px 10px 10px 4px;
-  background: #fff;
+  background: var(--edges, #fff);
   box-shadow:
-    inset -1px 0 0 #cfd8e6,
-    inset -3px 0 0 #fff,
-    inset -4px 0 0 #dfe5ee,
-    inset -6px 0 0 #fff,
-    inset 0 -1px 0 #cfd8e6,
+    inset -1px 0 0 var(--edge-crease, #cfd8e6),
+    inset -3px 0 0 var(--edges, #fff),
+    inset -4px 0 0 var(--edge-crease, #dfe5ee),
+    inset -6px 0 0 var(--edges, #fff),
+    inset 0 -1px 0 var(--edge-crease, #cfd8e6),
     0 24px 40px -12px rgb(20 41 78 / 0.35);
 }
 
@@ -231,7 +245,7 @@
   z-index: 4;
   right: calc(8% + 18% + 8px);
   top: -9%;
-  background: #14294e;
+  background: var(--bubble, #14294e);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -249,7 +263,7 @@
   margin-top: -5px;
   border: 5px solid transparent;
   border-right: 0;
-  border-left-color: #14294e;
+  border-left-color: var(--bubble, #14294e);
 }
 
 /* 뽑힌 당근 — body 에 portal 로 붙어 화면 맨 앞에서 포물선을 그린다 */
@@ -336,9 +350,9 @@
 
 /* 크림 문고판 — 홈의 파란 표지와 구분(HJ 11/24) */
 .front {
-  background: #fbf3e6;
-  color: #14294e;
-  box-shadow: inset 0 0 0 1px #e6dcc6;
+  background: var(--cover-paper, #fbf3e6);
+  color: var(--cover-ink, #14294e);
+  box-shadow: inset 0 0 0 1px var(--binding, #e6dcc6);
 }
 
 .front::before {
@@ -353,7 +367,11 @@
 .back {
   transform: rotateY(180deg);
   border-radius: 10px 4px 4px 10px;
-  background: repeating-linear-gradient(45deg, #fbf3e6 0 8px, #f4e9d6 8px 9px);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--cover-paper, #fbf3e6) 0 8px,
+    var(--endpaper-stripe, #f4e9d6) 8px 9px
+  );
   box-shadow: inset -14px 0 18px -14px rgb(20 41 78 / 0.35);
 }
 
@@ -379,7 +397,7 @@
 
 .title em {
   font-style: normal;
-  color: var(--blue-500, #2d78db);
+  color: var(--blue);
 }
 
 .rule {
@@ -407,7 +425,7 @@
   font-size: clamp(56px, 19cqw, 92px);
   line-height: 1;
   letter-spacing: -0.04em;
-  color: rgb(20 41 78 / 0.05);
+  color: var(--cover-date, rgb(20 41 78 / 0.05));
 }
 
 .seal {
@@ -427,12 +445,12 @@
   right: 0;
   bottom: 0;
   height: 33%;
-  background: #fffefb;
-  color: #14294e;
+  background: var(--belt-paper, #fffefb);
+  color: var(--cover-ink, #14294e);
   padding: 7% 13% 0;
   box-shadow:
     0 -6px 14px -8px rgb(20 41 78 / 0.28),
-    inset 0 1px 0 #e6dcc6;
+    inset 0 1px 0 var(--binding, #e6dcc6);
 }
 
 .belt::before {
@@ -451,7 +469,7 @@
   left: 7.5%;
   right: 0;
   bottom: 14%;
-  border-top: 1.5px dashed #d8cdb6;
+  border-top: 1.5px dashed var(--binding, #d8cdb6);
 }
 
 .belt small {
@@ -459,7 +477,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--blue-500, #2d78db);
+  color: var(--blue);
   margin-bottom: 8px;
 }
 
@@ -472,7 +490,7 @@
 /* 띠지 글은 남색, '당근'만 당근색(HJ 11/24) */
 .belt b em {
   font-style: normal;
-  color: #ea6f12;
+  color: var(--belt-carrot, #ea6f12);
 }
 
 .belt span {
@@ -503,7 +521,7 @@
   border: 0;
   border-radius: 10px;
   background: var(--carrot);
-  color: #fff;
+  color: var(--carrot-ink, #fff);
   font-size: 15px;
   font-weight: 700;
   padding: 12px 22px;
@@ -553,7 +571,7 @@
   right: 3px;
   transform-origin: left center;
   border-radius: 0 9px 9px 0;
-  background: linear-gradient(90deg, #e7e9ee, #fbfcfe 14%, #f6f7fa);
+  background: var(--flip-paper, linear-gradient(90deg, #e7e9ee, #fbfcfe 14%, #f6f7fa));
   box-shadow: inset 0 0 0 1px rgb(20 41 78 / 0.06);
   visibility: hidden;
 }
@@ -570,7 +588,7 @@
     transform: rotateY(0);
   }
   50% {
-    background: linear-gradient(90deg, #d9dde5, #f3f5f9 30%, #e9ecf2);
+    background: var(--flip-shade, linear-gradient(90deg, #d9dde5, #f3f5f9 30%, #e9ecf2));
   }
   100% {
     transform: rotateY(var(--end));
@@ -1479,6 +1497,35 @@
 
 .root[data-theme="newyear"] .belt small {
   color: #c98a12;
+}
+
+@media (prefers-color-scheme: dark) {
+  .root[data-theme="christmas"] .belt small {
+    color: #f5a3a7;
+  }
+
+  .root[data-theme="newyear"] .desk:not([data-phase="result"]) {
+    background: #2d271f;
+  }
+
+  .root[data-theme="newyear"] .below p,
+  .root[data-theme="newyear"] .tip {
+    color: var(--sub);
+  }
+
+  .root[data-theme="newyear"] .belt small {
+    color: #f0c674;
+  }
+
+  .yearFirst,
+  .mineNote {
+    background: var(--chip);
+    color: #efbd87;
+  }
+
+  .yearFirst {
+    box-shadow: 0 0 0 1px var(--line);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

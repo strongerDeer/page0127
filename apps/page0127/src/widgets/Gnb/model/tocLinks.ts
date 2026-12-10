@@ -19,6 +19,7 @@ import type { MyLibraryLinkKey } from '@/entities/profile/model/myLibraryLinks';
 export type TocIcon =
   | MyLibraryLinkKey
   | 'settings'
+  | 'notifications'
   | 'lounge'
   | 'allBooks'
   | 'stories'
@@ -140,6 +141,7 @@ export const getTocGroups = ({
         ...getMyLibraryLinks(username)
           .filter((link) => link.key !== 'library')
           .map(({ key, href, label }) => ({ href, label, icon: key })),
+        { href: '/notifications', label: '알림', icon: 'notifications' },
         { href: '/settings', label: '설정', icon: 'settings' },
       ]
     : [],

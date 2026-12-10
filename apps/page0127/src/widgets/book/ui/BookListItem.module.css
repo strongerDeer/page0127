@@ -256,16 +256,16 @@
 }
 
 .content {
-  /* 제목·저자는 붙이고, 하트는 카드 바닥으로 민다.
+  /* 제목·저자는 붙이고, 북마크 버튼은 카드 바닥으로 민다.
      예전엔 제목 칸을 두 줄 높이로 고정해 한 줄짜리 제목 아래가 비어 보였다(2026-10-24 점검).
-     하트를 바닥에 붙이면 높이가 달라도 같은 줄 카드끼리 하트 위치가 맞는다. */
+     제목 높이가 달라도 같은 줄의 북마크 버튼이 정렬된다. */
   flex: 1;
   gap: 0.25rem;
   display: flex;
   flex-direction: column;
 }
 
-.like {
+.wishlistAction {
   margin-top: auto;
   padding-top: 0.5rem;
   text-align: center;

@@ -25,6 +25,7 @@ import {
 } from '@repo/ui';
 import {
   Award,
+  Bell,
   BookOpen,
   CalendarDays,
   LogOut,
@@ -144,6 +145,16 @@ export const ProfileDropdown = ({
         </div>
 
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link
+            href='/notifications'
+            prefetch={false}
+            className='flex cursor-pointer items-center'
+          >
+            <Bell aria-hidden className='mr-2 h-4 w-4' />
+            <span>알림</span>
+          </Link>
+        </DropdownMenuItem>
 
         {/* 로그아웃 */}
         <DropdownMenuItem

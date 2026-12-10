@@ -65,7 +65,7 @@ const TasteTestResultPage = async ({ params }: Props) => {
       title='독서 성향 테스트'
       titleHref='/taste-test'
       loginHref={`/login?next=/taste-test/${result.slug}`}
-      bodyClassName='bg-accent'
+      bodyClassName='bg-accent dark:bg-background'
     >
       {/* 바깥은 page-width(사이트 공통 여백), 안쪽은 읽기 좋은 좁은 칸 max-w-xl */}
       <main className='page-width pt-8 pb-16 sm:pt-12'>
