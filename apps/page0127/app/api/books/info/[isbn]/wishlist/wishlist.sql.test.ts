@@ -44,6 +44,7 @@ beforeAll(async () => {
     CREATE TABLE book_comments (book_id uuid REFERENCES books ON DELETE CASCADE);
     CREATE TABLE book_record_likes (book_id uuid REFERENCES books ON DELETE CASCADE);
     CREATE TABLE activities (book_id uuid REFERENCES books ON DELETE CASCADE, activity_type text);
+    CREATE TABLE reading_envelopes (actor_id uuid, source_book_id uuid REFERENCES books ON DELETE SET NULL);
     ALTER TABLE books ENABLE ROW LEVEL SECURITY;
     CREATE POLICY read_books ON books FOR SELECT USING (true);
     CREATE POLICY update_own_books ON books FOR UPDATE USING (user_id = auth.uid());
@@ -92,6 +93,10 @@ it.each([
   [
     '완독 활동',
     `INSERT INTO activities VALUES ('${duplicate}', 'book_completed')`,
+  ],
+  [
+    '보낸 책 메시지',
+    `INSERT INTO reading_envelopes VALUES ('${owner}', '${duplicate}')`,
   ],
   [
     '인생책 표시',

@@ -33,7 +33,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
     }
     if (removedIds === null) {
       return errorResponse(
-        '댓글이나 독서 기록이 있는 책이에요. 내 서재에서 확인해 주세요.',
+        '이 책에 연결된 기록이 있어요. 내 서재에서 확인해 주세요.',
         409
       );
     }

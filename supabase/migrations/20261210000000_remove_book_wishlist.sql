@@ -2,7 +2,9 @@
 create function public.remove_book_wishlist(p_isbn text)
 returns uuid[]
 language plpgsql
-security invoker
+-- 발신자가 수신자의 책 메시지를 직접 조회할 수 없어서 함수 안에서 연결 여부만 검사한다.
+-- 조회·잠금·삭제 대상은 모두 로그인한 사용자 소유의 북마크로 한정한다.
+security definer
 set search_path = ''
 as $$
 declare
@@ -46,6 +48,9 @@ begin
   ) or exists (
     select 1 from public.activities a where a.book_id = any(wish_ids)
       and a.activity_type <> 'book_added'
+  ) or exists (
+    select 1 from public.reading_envelopes e
+    where e.actor_id = viewer and e.source_book_id = any(wish_ids)
   ) then
     return null;
   end if;
@@ -66,3 +71,4 @@ $$;
 
 revoke all on function public.remove_book_wishlist(text) from public, anon;
 grant execute on function public.remove_book_wishlist(text) to authenticated;
+notify pgrst, 'reload schema';
