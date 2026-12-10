@@ -486,14 +486,14 @@ export const BookRegistrationForm = ({
           {/* 필수 배지는 독서 상태에만 표시한다. */}
           <div
             className={cn(
-              'grid grid-cols-1 gap-y-4 md:gap-y-0',
+              'grid grid-cols-1 gap-y-5 md:gap-y-0',
               status !== 'want_to_read' && 'md:grid-cols-2',
               status === 'completed' && 'lg:grid-cols-3'
             )}
           >
             <div
               className={cn(
-                'space-y-3',
+                'flex flex-col gap-3 md:block md:space-y-3',
                 status === 'reading' && 'md:pr-3',
                 status === 'completed' &&
                   'md:col-span-2 md:pb-4 lg:col-span-1 lg:pr-3 lg:pb-0'
@@ -527,10 +527,10 @@ export const BookRegistrationForm = ({
             {(status === 'completed' || status === 'reading') && (
               <div
                 className={cn(
-                  'space-y-3 border-t border-line pt-4',
+                  'space-y-3 md:border-line',
                   status === 'reading'
-                    ? 'md:border-t-0 md:border-l md:pt-0 md:pl-3'
-                    : 'md:pr-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3'
+                    ? 'md:border-l md:pl-3'
+                    : 'md:border-t md:pt-4 md:pr-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3'
                 )}
               >
                 <div className='flex items-center gap-3 md:min-h-5'>
@@ -570,7 +570,7 @@ export const BookRegistrationForm = ({
               인생책처럼 오래전에 읽은 책은 날짜를 모른다 → 연도만, 또는 모름.
               [날짜 ▾] 선택과 입력칸을 한 줄에 둔다 — 고르는 것과 적는 것이 한 동작으로 읽힌다 */}
             {status === 'completed' && (
-              <div className='space-y-3 border-t border-line pt-4 md:border-l md:pl-3 lg:border-t-0 lg:pt-0'>
+              <div className='space-y-3 md:border-t md:border-l md:border-line md:pt-4 md:pl-3 lg:border-t-0 lg:pt-0'>
                 <Label id={ids.completedWhen} className='md:min-h-5'>
                   <CalendarCheck className={ICON_CLASS} aria-hidden />
                   완독일
