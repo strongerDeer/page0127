@@ -40,6 +40,22 @@
   overflow: hidden auto;
 }
 
+/* 표지와 첫 장은 기존 글꼴을 물려받는다. 아직 펼치지 않은 먼 장은
+ * 시스템 글꼴로 먼저 배치하고, 해당 장이 다음 장이 되면 원래 글꼴을 물려받는다.
+ * 글꼴 도착 때 뒤쪽 장까지 다시 배치하는 작업을 피한다. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .stage
+    > :global(
+      [data-book-page]:nth-child(n + 3):not([data-book-illustrations-ready])
+    ) {
+    font-family:
+      Pretendard,
+      -apple-system,
+      "Apple SD Gothic Neo",
+      sans-serif;
+  }
+}
+
 .book[data-book="on"] .stage > :global([data-book-curling]) {
   will-change: clip-path;
 }
