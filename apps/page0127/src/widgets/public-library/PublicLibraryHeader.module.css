@@ -31,6 +31,10 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  .band {
+    background: var(--muted);
+  }
+
   .spark {
     color: var(--mint);
   }

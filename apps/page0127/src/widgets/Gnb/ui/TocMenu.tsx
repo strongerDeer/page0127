@@ -8,6 +8,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui';
 import {
   Award,
+  Bell,
   BookOpen,
   BookText,
   CalendarDays,
@@ -55,6 +56,7 @@ const TOC_ICONS: Record<TocIcon, LucideIcon> = {
   badges: Award,
   taste: Sparkles,
   settings: Settings,
+  notifications: Bell,
   lounge: UsersRound,
   allBooks: LibraryBig,
   stories: BookText,

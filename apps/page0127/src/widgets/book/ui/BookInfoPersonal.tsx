@@ -9,6 +9,7 @@ import { apiClient } from '@/shared/api/client';
 
 import { useCurrentUserContext } from '@/entities/user';
 
+import { bookInfoMeKey } from '../model/bookInfoMe';
 import { AddToLibraryButton } from './AddToLibraryButton';
 import { MyBookMemo } from './MyBookMemo';
 import { ReaderProfiles } from './ReaderProfiles';
@@ -28,9 +29,6 @@ import type { ReactNode } from 'react';
  * - undefined: 아직 확인 중 → 자리만 잡는다
  * - null: 비로그인 → API 를 부르지 않는다
  */
-export const bookInfoMeKey = (isbn: string, viewerId: string | null) =>
-  ['books', 'info-me', isbn, viewerId] as const;
-
 const useBookInfoMe = (isbn: string, membershipOnly = false) => {
   const { currentUser } = useCurrentUserContext();
   const fullKey = bookInfoMeKey(isbn, currentUser?.id ?? null);

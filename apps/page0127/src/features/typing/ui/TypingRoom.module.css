@@ -1,7 +1,7 @@
 /*
   필사 창 — 2000년대 타자 연습 프로그램 느낌(HJ 2026-11-25 시안 v6~v7).
   바깥 페이지는 page0127. 디자인 토큰을 따르고, 이 창 하나만 "옛날 프로그램"이라는 물건으로 둔다.
-  그래서 색을 토큰이 아닌 고정값으로 쓰고, 다크 모드에서도 같은 베이지 창으로 보인다(화면 속 화면).
+  라이트는 베이지, 다크는 어두운 목재 톤을 쓰고 입체 테두리와 초록 LCD를 살린다.
   바깥 창은 각진 입체 테두리, 안쪽 칸은 둥근 모서리(HJ).
 */
 .window {
@@ -35,10 +35,10 @@
   border: 1px solid var(--dk);
   box-shadow:
     inset 0 0 0 1px var(--hi),
-    inset 0 0 0 2px #f3e6c9,
+    inset 0 0 0 2px var(--typing-bevel, #f3e6c9),
     /* 입체: 아래 두께(옆면) + 겹겹이 옅게 깔리는 그림자. 단단한 오프셋 그림자는 X(HJ "은은하게") */
-    0 3px 0 #a98b5f,
-    0 4px 0 #8f7148,
+    0 3px 0 var(--typing-lowlight, #a98b5f),
+    0 4px 0 var(--typing-edge, #8f7148),
     0 10px 16px -6px rgb(60 40 10 / 0.18),
     0 30px 60px -24px rgb(60 40 10 / 0.3);
   color-scheme: light;
@@ -49,7 +49,7 @@
   box-shadow:
     inset 1px 1px 0 var(--hi),
     inset -1px -1px 0 var(--dk),
-    inset 2px 2px 0 #f3e6c9,
+    inset 2px 2px 0 var(--typing-bevel, #f3e6c9),
     inset -2px -2px 0 var(--lo);
 }
 
@@ -59,7 +59,7 @@
   gap: 8px;
   padding: 5px 6px 5px 10px;
   color: #fff;
-  background: linear-gradient(90deg, #7a5a35, #b48c5c);
+  background: var(--typing-titlebar, linear-gradient(90deg, #7a5a35, #b48c5c));
   font-size: 14px;
   font-weight: 700;
   border-radius: 10px 10px 0 0;
@@ -81,7 +81,7 @@
   width: 20px;
   height: 18px;
   place-items: center;
-  color: #000;
+  color: var(--typing-control-ink, #000);
   font: 700 11px/1 var(--font);
 }
 
@@ -108,7 +108,7 @@
   border-radius: 7px 7px 0 0;
   background: var(--win);
   padding: 6px 12px 5px;
-  color: #3a2c1a;
+  color: var(--typing-control-ink, #3a2c1a);
   font: 700 13px var(--font);
   box-shadow:
     inset 1px 1px 0 var(--hi),
@@ -122,7 +122,7 @@
 }
 .tab:focus-visible,
 .btn:focus-visible {
-  outline: 2px dashed var(--navy);
+  outline: 2px dashed var(--typing-focus, var(--navy));
   outline-offset: 2px;
 }
 
@@ -200,7 +200,7 @@
   color: var(--src);
 }
 .src .done {
-  color: #a5a8e0;
+  color: var(--typing-done, #a5a8e0);
 }
 .typed {
   min-height: 1.6em;
@@ -247,7 +247,7 @@
   border-radius: 7px;
   background: var(--paper);
   padding: 10px;
-  box-shadow: inset 0 0 0 1px #d8c8a6;
+  box-shadow: inset 0 0 0 1px var(--typing-inset-line, #d8c8a6);
 }
 .picture img {
   width: auto;
@@ -311,7 +311,7 @@
 }
 .clockLabel {
   margin-bottom: 6px;
-  color: #3a2c1a;
+  color: var(--typing-control-ink, #3a2c1a);
   font-size: 15px;
   font-weight: 800;
 }
@@ -337,7 +337,7 @@
 }
 .counter {
   margin-top: 8px;
-  border: 1px solid #cdb88f;
+  border: 1px solid var(--typing-inset-line, #cdb88f);
   border-left: 4px solid #e0a43a;
   border-radius: 7px;
   background: var(--paper);
@@ -411,13 +411,13 @@
   border-radius: 7px;
   background: var(--win);
   padding: 6px 16px;
-  color: #2b2418;
+  color: var(--typing-control-ink, #2b2418);
   font: 700 14px var(--font);
   letter-spacing: 0.15em;
   box-shadow:
     inset 1px 1px 0 var(--hi),
     inset -1px -1px 0 var(--dk),
-    inset 2px 2px 0 #f3e6c9,
+    inset 2px 2px 0 var(--typing-bevel, #f3e6c9),
     inset -2px -2px 0 var(--lo);
 }
 .btn:active {
@@ -456,7 +456,7 @@
   border: 1px solid var(--dk);
   box-shadow:
     inset 0 0 0 1px var(--hi),
-    inset 0 0 0 2px #f3e6c9,
+    inset 0 0 0 2px var(--typing-bevel, #f3e6c9),
     0 18px 36px -18px rgb(30 20 8 / 0.45);
 }
 .dialog .titlebar {
@@ -477,11 +477,11 @@
 }
 .reportText {
   border-radius: 10px;
-  background: #f6ecd6;
+  background: var(--typing-report, #f6ecd6);
   padding: 12px 14px;
   font-size: 14px;
   line-height: 1.9;
-  box-shadow: inset 0 0 0 1px #cdb88f;
+  box-shadow: inset 0 0 0 1px var(--typing-inset-line, #cdb88f);
 }
 .reportText strong {
   display: block;
@@ -516,10 +516,10 @@
   color: var(--soft);
   font-size: 13px;
   line-height: 1.6;
-  box-shadow: inset 0 0 0 1px #d8c8a6;
+  box-shadow: inset 0 0 0 1px var(--typing-inset-line, #d8c8a6);
 }
 .saveNote a {
-  color: var(--navy);
+  color: var(--typing-focus, var(--navy));
   font-weight: 700;
   text-decoration: underline;
 }
@@ -602,10 +602,10 @@
   width: 460px;
   max-width: 100%;
   box-shadow:
-    inset 1px 1px 0 #fff7e6,
-    inset -1px -1px 0 #6b5233,
-    inset 2px 2px 0 #f3e6c9,
-    inset -2px -2px 0 #a98b5f,
+    inset 1px 1px 0 var(--typing-highlight, #fff7e6),
+    inset -1px -1px 0 var(--typing-shadow, #6b5233),
+    inset 2px 2px 0 var(--typing-bevel, #f3e6c9),
+    inset -2px -2px 0 var(--typing-lowlight, #a98b5f),
     0 18px 36px -18px rgb(60 40 10 / 0.35);
 }
 
@@ -634,7 +634,7 @@
 }
 .noteError {
   margin-top: 6px !important;
-  color: var(--miss);
+  color: var(--typing-error-text, var(--miss));
   font-weight: 700;
 }
 .nickInput {
@@ -643,7 +643,7 @@
   min-width: 0;
   border: 0;
   border-radius: 7px;
-  background: #fff;
+  background: var(--typing-input, #fff);
   padding: 7px 10px;
   color: var(--ink);
   font: 400 15px var(--font);
@@ -653,7 +653,7 @@
     inset 2px 2px 0 var(--dk);
 }
 .nickInput:focus-visible {
-  outline: 2px dashed var(--navy);
+  outline: 2px dashed var(--typing-focus, var(--navy));
   outline-offset: 2px;
 }
 .btnSmall {
@@ -787,5 +787,60 @@
 @media (prefers-reduced-motion: reduce) {
   .candle [data-flame] {
     animation: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .window {
+    --win: #38332d;
+    --face: #2e2a26;
+    --hi: var(--typing-highlight);
+    --lo: var(--typing-lowlight);
+    --dk: var(--typing-shadow);
+    --paper: #22211f;
+    --rule: #39342e;
+    --ink: #f3ebe0;
+    --soft: #c0b6aa;
+    --src: #c1c7ff;
+    --miss: #a62742;
+    --navy: #32456c;
+    --typing-highlight: #655b4e;
+    --typing-lowlight: #4c4339;
+    --typing-shadow: #1b1815;
+    --typing-bevel: #50483e;
+    --typing-edge: #29231d;
+    --typing-inset-line: #51483e;
+    --typing-control-ink: var(--ink);
+    --typing-done: #a1a4bf;
+    --typing-input: var(--paper);
+    --typing-error-text: #ffa8b7;
+    --typing-focus: #bfceff;
+    --typing-report: #24221f;
+    --typing-titlebar: linear-gradient(90deg, #56412e, #705333);
+    color-scheme: dark;
+  }
+
+  .window[data-theme="dickens"] {
+    --win: #343631;
+    --face: #2b2e28;
+    --lo: var(--typing-lowlight);
+    --dk: var(--typing-shadow);
+    --paper: #21231f;
+    --rule: #383d34;
+    --src: #eed0ad;
+    --navy: #284235;
+    --typing-highlight: #596052;
+    --typing-lowlight: #42493e;
+    --typing-shadow: #161914;
+    --typing-bevel: #474d42;
+    --typing-edge: #22261f;
+    --typing-inset-line: #454c40;
+    --typing-done: #b7aa9a;
+    --typing-focus: #dbe69f;
+    --typing-report: #242720;
+  }
+
+  .window[data-theme="dickens"] .titlebar {
+    background: #682a2e;
   }
 }

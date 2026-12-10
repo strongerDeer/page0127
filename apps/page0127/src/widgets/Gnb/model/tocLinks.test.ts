@@ -42,6 +42,7 @@ describe('getTocGroups', () => {
       '/books/recap',
       '/hj/badges',
       '/dashboard/taste-analysis',
+      '/notifications',
       '/settings',
     ]);
   });
@@ -51,6 +52,7 @@ describe('getTocGroups', () => {
     expect(hrefs(account)).toEqual([
       '/books/recap',
       '/dashboard/taste-analysis',
+      '/notifications',
       '/settings',
     ]);
   });

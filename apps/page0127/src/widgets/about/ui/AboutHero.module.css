@@ -36,13 +36,11 @@
 
 @media (prefers-color-scheme: dark) {
   .desk {
-    background:
-      radial-gradient(
-        55% 45% at 50% 38%,
-        rgb(255 255 255 / 0.06),
-        transparent 70%
-      ),
-      var(--navy-900);
+    --cover-page-edge: #9b978f;
+    --cover-page-seam: #75716b;
+    --endpaper-color: var(--muted);
+    --endpaper-ink: rgb(255 255 255 / 0.08);
+    background: var(--card);
   }
 }
 
@@ -103,8 +101,8 @@
   position: absolute;
   background: repeating-linear-gradient(
     var(--dir),
-    #f6f8fb 0 1.5px,
-    rgb(0 0 0 / 0.11) 1.5px 2.2px
+    var(--cover-page-edge, #f6f8fb) 0 1.5px,
+    var(--cover-page-seam, rgb(0 0 0 / 0.11)) 1.5px 2.2px
   );
 }
 
@@ -154,7 +152,7 @@
 
 @media (prefers-color-scheme: dark) {
   .leaf {
-    background: var(--navy-800);
+    background: var(--muted);
     color: var(--gray-0);
   }
 }
@@ -217,10 +215,10 @@
 .endpaper {
   transform: rotateY(180deg);
   border-radius: 8px 3px 3px 8px;
-  background-color: #e6eff9;
+  background-color: var(--endpaper-color, #e6eff9);
   background-image: radial-gradient(
     circle at 1px 1px,
-    rgb(20 41 78 / 0.16) 1px,
+    var(--endpaper-ink, rgb(20 41 78 / 0.16)) 1px,
     transparent 1.2px
   );
   background-size: 14px 14px;

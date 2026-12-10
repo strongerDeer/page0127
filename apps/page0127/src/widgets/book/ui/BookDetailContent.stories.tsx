@@ -10,10 +10,10 @@ import { userKeys } from '@/entities/user/model/queryKeys';
 
 import { StoryLinkBanner } from '@/widgets/story/ui/StoryLinkBanner';
 
+import { bookInfoMeKey } from '../model/bookInfoMe';
 import { BookDetailContent } from './BookDetailContent';
 import { BookDetailBackLink, BookDetailLayout } from './BookDetailLayout';
 import { BookInfoActionRow } from './BookInfoActionRow';
-import { bookInfoMeKey } from './BookInfoPersonal';
 import { BookPublisherDetails } from './BookPublisherDetails';
 import { BookRatingSummary, BookReaderReviews } from './BookReaderReviews';
 import { ReaderProfiles } from './ReaderProfiles';

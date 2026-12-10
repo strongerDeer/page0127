@@ -6,7 +6,6 @@
     var(--text-strong)
   );
   width: 100%;
-  max-width: 42rem;
   color: var(--text-strong);
 }
 

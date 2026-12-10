@@ -8,10 +8,10 @@ import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 
 import { bookInfoHref } from '../model/bookInfoHref';
 import { BookCoverPreview, BookSpineImage } from './BookCoverPreview';
-import { BookLikeButton } from './BookLikeButton';
 import { DeferredCover } from './DeferredCover';
 
 import type { Book, GlobalBook } from '@/entities/book';
+import type { ReactNode } from 'react';
 
 import styles from './BookListItem.module.css';
 
@@ -34,12 +34,7 @@ type BookItemProps = {
   isReadProp?: boolean;
   /** 지금 읽는 중 — 책장(책등 뷰)과 같은 책갈피 리본을 표지에 단다 */
   isReadingProp?: boolean;
-  isLikedProp?: boolean;
-  /**
-   * 책 정보 페이지(/books/info/[id])는 이제 공개다 — 상세 링크는 항상 살아 있다.
-   * 이 값은 좋아요 버튼에만 쓴다(비로그인이면 로그인으로 유도).
-   */
-  isLoggedIn?: boolean;
+  bookmark?: ReactNode;
   variant?: BookItemVariant;
   /**
    * 첫 화면에 보이는 표지만 true — lazy 를 풀고 높은 우선순위로 받는다.
@@ -79,12 +74,10 @@ type BookListItemCoverProps = {
 };
 
 type BookListItemContentProps = {
-  id: string;
   href: string;
   title: string;
   author: string | null;
-  isLiked: boolean;
-  isLoggedIn?: boolean;
+  bookmark?: ReactNode;
 };
 
 const BookListItemCover = ({
@@ -198,12 +191,10 @@ const BookListItemCover = ({
 };
 
 const BookListItemContent = ({
-  id,
   href,
   title,
   author,
-  isLiked,
-  isLoggedIn,
+  bookmark,
 }: BookListItemContentProps) => (
   <div className={styles.content}>
     <h2 className={styles.title}>
@@ -216,13 +207,7 @@ const BookListItemContent = ({
       </Link>
     </h2>
     <p className={styles.author}>{author}</p>
-    <div className={styles.like}>
-      <BookLikeButton
-        bookId={id}
-        initialLiked={isLiked}
-        isLoggedIn={isLoggedIn}
-      />
-    </div>
+    {bookmark && <div className={styles.wishlistAction}>{bookmark}</div>}
   </div>
 );
 
@@ -231,8 +216,7 @@ export const BookListItem = ({
   rank,
   isReadProp,
   isReadingProp,
-  isLikedProp,
-  isLoggedIn = true,
+  bookmark,
   variant = 'default',
   priority = false,
   deferOffscreenCover = false,
@@ -267,12 +251,10 @@ export const BookListItem = ({
         deferOffscreenCover={deferOffscreenCover}
       />
       <BookListItem.Content
-        id={book.id}
         href={href}
         title={book.title}
         author={book.author}
-        isLiked={isLikedProp ?? false}
-        isLoggedIn={isLoggedIn}
+        bookmark={bookmark}
       />
     </article>
   );

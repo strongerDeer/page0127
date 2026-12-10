@@ -24,6 +24,7 @@ import { toCatalogCacheKey } from '@/entities/book/model/catalogPageCache';
 
 import { BookListItem } from '@/widgets/book/ui/BookListItem';
 import { BookstoreSearchSection } from '@/widgets/book/ui/BookstoreSearchSection';
+import { BookWishlistButton } from '@/widgets/book/ui/BookWishlistButton';
 
 import { getBooksAllCanonical } from './canonical';
 
@@ -94,7 +95,7 @@ export default async function GlobalBooksPage(props: {
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
-  // Fetch User Data for UI states (Read/Liked) - Cached per request
+  // 로그인한 사람의 서재 상태도 함께 표시한다.
   const user = await getCurrentUser();
 
   // 비로그인 + 검색 없음 + 앞쪽 페이지 → 캐시된 목록(1시간, 책이 바뀌면 바로 버림).
@@ -109,7 +110,6 @@ export default async function GlobalBooksPage(props: {
     limit,
   });
 
-  // global_books 목록은 user와 무관 → user별 쿼리(로그인 시에만)와 함께 병렬 페치
   let booksQuery = supabase
     .from('global_books')
     .select('*', {
@@ -123,18 +123,6 @@ export default async function GlobalBooksPage(props: {
   booksQuery = booksQuery
     .order(sort, { ascending: order === 'asc' })
     .range(from, to);
-  const myBooksQuery = user
-    ? supabase
-        .from('books')
-        .select('isbn, status')
-        .eq('user_id', user.id)
-        // 완독은 접힘, 읽는 중은 책갈피 — 두 상태를 한 번에 가져온다
-        .in('status', ['completed', 'reading'])
-    : null;
-  const myLikesQuery = user
-    ? supabase.from('book_likes').select('book_id').eq('user_id', user.id)
-    : null;
-
   // 캐시를 못 읽으면(데이터 캐시·DB 일시 오류) 그 요청만 바로 DB 에 묻는다
   const loadBooks = async (): Promise<CatalogPage> => {
     if (cacheKey) {
@@ -151,24 +139,30 @@ export default async function GlobalBooksPage(props: {
     return { books: (data as GlobalBook[] | null) ?? [], count };
   };
 
-  // Promise.all은 null을 그대로 통과시키므로 비로그인 시에도 안전
-  const [booksRes, myBooksRes, myLikesRes] = await Promise.all([
-    loadBooks(),
-    myBooksQuery,
-    myLikesQuery,
-  ]);
+  const booksRes = await loadBooks();
+  const { books } = booksRes;
 
+  // 현재 페이지의 서재 상태만 한 번에 읽는다. 비로그인 방문자는 공용 목록만 읽는다.
+  const myBooks =
+    user && books.length > 0
+      ? await supabase
+          .from('books')
+          .select('isbn, status')
+          .eq('user_id', user.id)
+          .in(
+            'isbn',
+            books.map(({ isbn }) => isbn)
+          )
+      : null;
   const myReadIsbns = new Set<string>();
   const myReadingIsbns = new Set<string>();
-  const myLikedIds = new Set<string>();
-  myBooksRes?.data?.forEach((b: { isbn: string; status: string }) =>
-    (b.status === 'completed' ? myReadIsbns : myReadingIsbns).add(b.isbn)
-  );
-  myLikesRes?.data?.forEach((l: { book_id: string }) =>
-    myLikedIds.add(l.book_id)
-  );
+  const myWishlistIsbns = new Set<string>();
+  for (const { isbn, status } of myBooks?.data ?? []) {
+    if (status === 'completed') myReadIsbns.add(isbn);
+    if (status === 'reading') myReadingIsbns.add(isbn);
+    if (status === 'want_to_read') myWishlistIsbns.add(isbn);
+  }
 
-  const { books } = booksRes;
   const totalPages = booksRes.count ? Math.ceil(booksRes.count / limit) : 0;
 
   return (
@@ -223,7 +217,28 @@ export default async function GlobalBooksPage(props: {
             deferOffscreenCover
             isReadProp={myReadIsbns.has(book.isbn)}
             isReadingProp={myReadingIsbns.has(book.isbn)}
-            isLikedProp={myLikedIds.has(book.id)}
+            bookmark={
+              <BookWishlistButton
+                book={{
+                  isbn: book.isbn,
+                  provider_item_id: book.provider_item_id,
+                  source: book.source,
+                  title: book.title,
+                  author: book.author,
+                  publisher: book.publisher,
+                  cover_image: book.cover_image,
+                  spine_image: book.spine_image,
+                  pub_date: book.pub_date,
+                  category: book.category,
+                }}
+                viewerId={user?.id ?? null}
+                isWishlisted={myWishlistIsbns.has(book.isbn)}
+                isRecorded={
+                  myReadIsbns.has(book.isbn) || myReadingIsbns.has(book.isbn)
+                }
+                isUnavailable={Boolean(myBooks?.error)}
+              />
+            }
           />
         ))}
       </div>

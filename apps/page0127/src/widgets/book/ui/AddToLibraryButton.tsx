@@ -21,7 +21,7 @@ import {
 
 import { toRecordBookPath } from '../model/recordBookPath';
 
-import type { GlobalBook } from '@/entities/book';
+import type { Book, GlobalBook } from '@/entities/book';
 import type { PendingBook } from '@/features/shelf-preview/model/types';
 import type { ReactNode } from 'react';
 
@@ -35,10 +35,10 @@ export type LibraryActionBook = Pick<
   | 'publisher'
   | 'cover_image'
   | 'spine_image'
-  | 'description'
   | 'pub_date'
   | 'category'
->;
+> &
+  Partial<Pick<Book, 'description'>>;
 
 type AddToLibraryButtonProps = {
   book: LibraryActionBook;
@@ -82,27 +82,12 @@ export const useGuestWish = (book: LibraryActionBook) => {
   };
 };
 
-/**
- * 책 정보 화면의 담기 버튼 두 개.
- *
- * 예전엔 "내 서재에 담기" 하나가 말없이 읽고 싶어요로 담았다. 상단 "도서 추가"와 모양이
- * 같아서 읽은 책을 기록하려던 사람이 엉뚱한 상태로 담았다(2026-11-09 HJ).
- * 이 화면에 오는 의도는 둘이라 버튼도 둘로 나눈다.
- * - 읽은 책 기록하기(주 버튼): 별점·완독일을 적는 등록 폼으로 간다 — 서비스의 핵심 기록
- * - 읽고 싶어요(보조 버튼): 지금처럼 그 자리에서 바로 담는다
- */
-export const AddToLibraryButton = ({
-  book,
-  isInLibrary,
-  recordAction,
-  isLoggedIn = true,
-  onAdded,
-  className,
-}: AddToLibraryButtonProps) => {
+export const useAddToWishlist = (
+  book: LibraryActionBook,
+  onAdded?: () => void
+) => {
   const router = useRouter();
-  const handleGuestWish = useGuestWish(book);
-
-  const { mutate, isPending } = useMutation({
+  return useMutation({
     mutationFn: () =>
       bookApi.createBook({
         isbn: book.isbn,
@@ -131,6 +116,28 @@ export const AddToLibraryButton = ({
       toast.error('책 담기 중 오류가 발생했어요.');
     },
   });
+};
+
+/**
+ * 책 정보 화면의 담기 버튼 두 개.
+ *
+ * 예전엔 "내 서재에 담기" 하나가 말없이 읽고 싶어요로 담았다. 상단 "도서 추가"와 모양이
+ * 같아서 읽은 책을 기록하려던 사람이 엉뚱한 상태로 담았다(2026-11-09 HJ).
+ * 이 화면에 오는 의도는 둘이라 버튼도 둘로 나눈다.
+ * - 읽은 책 기록하기(주 버튼): 별점·완독일을 적는 등록 폼으로 간다 — 서비스의 핵심 기록
+ * - 읽고 싶어요(보조 버튼): 지금처럼 그 자리에서 바로 담는다
+ */
+export const AddToLibraryButton = ({
+  book,
+  isInLibrary,
+  recordAction,
+  isLoggedIn = true,
+  onAdded,
+  className,
+}: AddToLibraryButtonProps) => {
+  const handleGuestWish = useGuestWish(book);
+
+  const { mutate, isPending } = useAddToWishlist(book, onAdded);
 
   if (isLoggedIn && isInLibrary) {
     return (

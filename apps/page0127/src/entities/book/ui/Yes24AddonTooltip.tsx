@@ -41,7 +41,7 @@ export const Yes24AddonTooltip = () => {
           }}
           className='group absolute -top-3 -right-3 inline-flex size-8 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring'
         >
-          <span className='inline-flex size-[22px] items-center justify-center rounded-full border border-line bg-white text-slate-600 transition-colors group-hover:bg-slate-50 group-hover:text-slate-900'>
+          <span className='inline-flex size-[22px] items-center justify-center rounded-full border border-line bg-white text-slate-600 transition-colors group-hover:bg-slate-50 group-hover:text-slate-900 dark:bg-card dark:text-text-subtle dark:group-hover:bg-muted dark:group-hover:text-text-strong'>
             <Info aria-hidden='true' className='size-3.5' />
           </span>
         </button>
