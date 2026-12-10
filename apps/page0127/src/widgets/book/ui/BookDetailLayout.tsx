@@ -67,13 +67,13 @@ export const BookDetailLayout = ({
     <BookDetailTitle book={book} />
     {/* 모바일에서 표지와 리더 다섯 명·더 보기(204px)가 차지할 높이를 미리 잡는다. */}
     <div className='mx-auto grid min-h-[12.75rem] w-full max-w-[19rem] min-w-0 grid-cols-[3rem_minmax(0,1fr)_3rem] items-center md:col-start-1 md:row-span-2 md:row-start-1 md:block md:min-h-0 md:max-w-none'>
-      {/* 모바일 이미지는 고정된 슬롯 안에서 원본 비율로 들어간다. PC 슬롯은 실제 이미지 높이를 따른다. */}
+      {/* 모바일에서는 srcset의 고유 크기 대신 예약한 슬롯에 원본 비율로 맞춘다. */}
       <BookCover
         {...toCoverSource(book)}
         title={book.title}
         author={book.author}
         size='full'
-        className='relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full [&>img]:h-auto [&>img]:max-w-full max-md:[&>img]:absolute max-md:[&>img]:inset-0 max-md:[&>img]:m-auto max-md:[&>img]:max-h-full md:[&:has(>img)]:aspect-auto md:[&>img]:w-full'
+        className='relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full max-md:[&>img]:absolute max-md:[&>img]:inset-0 max-md:[&>img]:size-full max-md:[&>img]:bg-transparent max-md:[&>img]:bg-none max-md:[&>img]:object-contain max-md:[&>img]:outline-none md:[&:has(>img)]:aspect-auto md:[&>img]:h-auto md:[&>img]:w-full md:[&>img]:max-w-full'
         sizes='200px'
         priority
         large
