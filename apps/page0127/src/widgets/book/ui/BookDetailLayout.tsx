@@ -1,7 +1,14 @@
 import Link from 'next/link';
 
 import { BookCover } from '@repo/ui';
-import { ArrowLeft, Star } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpenText,
+  Building2,
+  CalendarDays,
+  Shapes,
+  Star,
+} from 'lucide-react';
 
 import { isRated, RATING_MAX, toCoverSource } from '@/entities/book';
 import { formatBookCategory } from '@/entities/book/model/bookFacts';
@@ -58,14 +65,14 @@ export const BookDetailLayout = ({
 }) => (
   <div className='grid gap-y-5 md:grid-cols-[200px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8 md:gap-y-4'>
     <BookDetailTitle book={book} />
-    <div className='min-w-0 md:col-start-1 md:row-span-2 md:row-start-1'>
-      {/* 폭이 좁은 화면에서도 넓은 판형이 화면을 넘지 않게 표지 폭을 묶는다. */}
+    <div className='mx-auto grid w-full max-w-[19rem] min-w-0 grid-cols-[3rem_minmax(0,1fr)_3rem] items-center md:col-start-1 md:row-span-2 md:row-start-1 md:block md:max-w-none'>
+      {/* 실제 표지는 열 안에서 원본 비율을 따르고, 대체 표지는 기존 슬롯 비율을 쓴다. */}
       <BookCover
         {...toCoverSource(book)}
         title={book.title}
         author={book.author}
         size='full'
-        className='mx-auto w-[200px] max-w-full md:w-full'
+        className='col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full [&:has(>img)]:aspect-auto [&>img]:h-auto [&>img]:w-full [&>img]:max-w-full'
         sizes='200px'
         priority
         large
@@ -106,11 +113,12 @@ const BookDetailFacts = ({
   pageCount: number | null;
 }) => {
   const facts = [
-    { label: '출판사', value: book.publisher },
-    { label: '출간일', value: book.pub_date },
-    { label: '분야', value: formatBookCategory(book.category) },
+    { label: '출판사', value: book.publisher, Icon: Building2 },
+    { label: '출간일', value: book.pub_date, Icon: CalendarDays },
+    { label: '분야', value: formatBookCategory(book.category), Icon: Shapes },
     {
       label: '분량',
+      Icon: BookOpenText,
       value: pageCount ? `${pageCount.toLocaleString('ko-KR')}쪽` : null,
     },
   ].filter(({ value }) => value);
@@ -118,12 +126,18 @@ const BookDetailFacts = ({
   if (!facts.length) return null;
 
   return (
-    <dl className='grid w-full grid-cols-2 gap-x-5 gap-y-2.5 rounded-xl border border-line-soft bg-sunken/60 px-4 py-3 @min-[34rem]/book-details:grid-cols-4'>
-      {facts.map(({ label, value }) => (
+    <dl className='grid w-full grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-line-soft bg-sunken/60 px-3 py-2.5 @max-[16rem]/book-details:px-2.5 md:gap-x-5 md:gap-y-2.5 md:px-4 md:py-3 @min-[34rem]/book-details:grid-cols-4'>
+      {facts.map(({ label, value, Icon }) => (
         <div key={label} className='min-w-0'>
-          <dt className='text-xs text-text-subtle'>{label}</dt>
-          <dd className='mt-0.5 text-sm font-medium wrap-anywhere text-text-body'>
-            {value}
+          <dt className='sr-only text-xs text-text-subtle md:not-sr-only'>
+            {label}
+          </dt>
+          <dd className='flex items-start gap-2 text-sm font-medium wrap-anywhere text-text-body md:mt-0.5 md:block @max-[16rem]/book-details:gap-1 @max-[16rem]/book-details:text-xs'>
+            <Icon
+              aria-hidden='true'
+              className='mt-0.5 size-4 shrink-0 text-text-subtle md:hidden @max-[16rem]/book-details:size-3.5'
+            />
+            <span className='min-w-0'>{value}</span>
           </dd>
         </div>
       ))}

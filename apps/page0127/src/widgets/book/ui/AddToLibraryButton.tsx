@@ -139,8 +139,12 @@ export const AddToLibraryButton = ({
         className={`h-10 gap-2 ${className ?? ''}`}
         disabled
       >
-        <Check size={16} />
-        이미 서재에 있음
+        <Check
+          size={16}
+          aria-hidden
+          className='@max-[16rem]/book-details:hidden'
+        />
+        서재에 있음
       </Button>
     );
   }

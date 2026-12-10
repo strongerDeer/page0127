@@ -360,6 +360,38 @@ export const ReaderLifeBookBadges: Story = {
   args: { view: 'catalog', readerItems: mixedLifeBookReaders },
 };
 
+export const WideCover: Story = {
+  name: '가로가 넓은 책 표지',
+  args: { view: 'catalog' },
+  render: () => (
+    <PageContainer>
+      <BookDetailLayout
+        book={createTestBook({
+          title: '100 인생 그림책 (알라딘 리커버 특별판)',
+          author: '하이케 팔러 저 / 발레리오 비달리 그림 / 김서정 역',
+          publisher: '사계절',
+          pub_date: '2019-02-22',
+          category: '에세이 > 사진/그림 에세이',
+          isbn: '9791160944426',
+          source: 'yes24',
+          provider_item_id: '69747499',
+          cover_image: 'https://image.yes24.com/goods/69747499/XL',
+        })}
+        pageCount={212}
+        readers={
+          <ReaderProfiles
+            items={followingReaders.slice(0, 1)}
+            total={1}
+            isLoggedIn
+          />
+        }
+      >
+        {null}
+      </BookDetailLayout>
+    </PageContainer>
+  ),
+};
+
 export const RatingDistribution: Story = {
   name: '별점 분포 예시',
   args: { view: 'catalog' },
