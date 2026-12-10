@@ -117,10 +117,20 @@ const BookDetailFacts = ({
   book: TitleBook;
   pageCount: number | null;
 }) => {
+  const category = formatBookCategory(book.category);
+  const primaryCategory = formatBookCategory(book.category, 1);
   const facts = [
     {
       label: '분야',
-      value: formatBookCategory(book.category),
+      value:
+        category === primaryCategory ? (
+          category
+        ) : (
+          <>
+            <span className='md:hidden'>{primaryCategory}</span>
+            <span className='hidden md:inline'>{category}</span>
+          </>
+        ),
       Icon: Shapes,
     },
     { label: '출판사', value: book.publisher, Icon: Building2 },
@@ -135,16 +145,16 @@ const BookDetailFacts = ({
   if (!facts.length) return null;
 
   return (
-    <dl className='grid w-full grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl border border-line-soft bg-sunken/60 px-3 py-2.5 @max-[16rem]/book-details:px-2.5 @min-[24rem]/book-details:grid-cols-2 @min-[24rem]/book-details:gap-y-2 md:gap-x-5 md:gap-y-2.5 md:px-4 md:py-3 md:@min-[34rem]/book-details:grid-cols-4'>
+    <dl className='grid w-full grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-line-soft bg-sunken/60 px-3 py-2.5 @max-[18rem]/book-details:px-2.5 md:gap-x-5 md:gap-y-2.5 md:px-4 md:py-3 md:@min-[34rem]/book-details:grid-cols-4'>
       {facts.map(({ label, value, Icon }) => (
         <div key={label} className='min-w-0'>
           <dt className='sr-only text-xs text-text-subtle md:not-sr-only'>
             {label}
           </dt>
-          <dd className='flex items-start gap-2 text-sm font-medium wrap-anywhere text-text-body md:mt-0.5 md:block @max-[16rem]/book-details:gap-1 @max-[16rem]/book-details:text-xs'>
+          <dd className='flex items-start gap-2 text-sm font-medium wrap-anywhere text-text-body md:mt-0.5 md:block @max-[18rem]/book-details:gap-1 @max-[18rem]/book-details:text-xs'>
             <Icon
               aria-hidden='true'
-              className='mt-0.5 size-4 shrink-0 text-text-subtle md:hidden @max-[16rem]/book-details:size-3.5'
+              className='mt-0.5 size-4 shrink-0 text-text-subtle md:hidden @max-[18rem]/book-details:size-3.5'
             />
             <span className='min-w-0'>{value}</span>
           </dd>

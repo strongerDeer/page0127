@@ -9,6 +9,16 @@ import {
 import type { BookFactRow } from './bookFacts';
 
 describe('formatBookCategory', () => {
+  it('요청한 경우 화면용 첫 분류만 반환한다', () => {
+    expect(formatBookCategory('국내도서>에세이>사진/그림 에세이', 1)).toBe(
+      '에세이'
+    );
+    const yes24Category = 'eBook-자기관리-처세술/삶의자세';
+    expect(formatBookCategory(yes24Category, 1)).toBe('자기관리');
+    expect(formatBookCategory(yes24Category)).toBe('자기관리-처세술/삶의자세');
+    expect(formatBookCategory('에세이-여행', 1)).toBe('에세이-여행');
+  });
+
   it('YES24 한 단계 분류에서 판매 구분을 뗀다', () => {
     expect(formatBookCategory('국내도서-소설/시/희곡')).toBe('소설/시/희곡');
     expect(formatBookCategory('국내도서-IT 모바일')).toBe('IT 모바일');
