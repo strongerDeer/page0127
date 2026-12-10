@@ -34,6 +34,7 @@ export type Yes24Item = {
   itemStatus?: string;
 
   /** 아래는 `detail=Y` 로 상세 조회했을 때만 온다 */
+  starScore?: number | null;
   pages?: number | null;
   /** 책 두께(mm). 책장 UI에서 책등 폭을 실물 비례로 그리는 데 쓸 수 있다 */
   height?: number | null;
@@ -66,3 +67,10 @@ export type Yes24ItemListData = {
 };
 
 export type Yes24ItemListResponse = Yes24Response<Yes24ItemListData>;
+
+export const YES24_RATING_MAX = 10;
+
+export type Yes24Rating = {
+  score: number;
+  href: string;
+};

@@ -2,16 +2,14 @@ import { cache, Suspense } from 'react';
 
 import { notFound } from 'next/navigation';
 
-import { BookCover, PageContainer } from '@repo/ui';
-import { Star } from 'lucide-react';
+import { PageContainer } from '@repo/ui';
 
+import { getYes24BookExtras } from '@/shared/api/book-provider/yes24';
 import { createAnonClient } from '@/shared/config/supabase/anon';
-import { decodeHtmlEntities } from '@/shared/lib/htmlEntities';
 import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildBookJsonLd } from '@/shared/lib/seo/structuredData';
 
-import { RATING_MAX, toCoverSource } from '@/entities/book';
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
 import { getPublicBookStats } from '@/entities/book/api/getPublicBookStats';
 import {
@@ -28,31 +26,35 @@ import {
   bookMetaTitle,
   stripSubtitle,
 } from '@/entities/book/model/bookMetaTitle';
-import { toYes24PurchaseHref } from '@/entities/book/model/bookSource';
 import {
   pickPublicReviews,
   type PublicReview,
   type PublicReviewRow,
 } from '@/entities/book/model/publicReviews';
-import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
-import { Yes24AddonLink } from '@/entities/book/ui/Yes24AddonLink';
 import { getLatestStoryForBook } from '@/entities/story/server';
 
 import { getPublicReaderTotal } from '@/widgets/book/api/getBookReaders';
+import { getPublicBookToc } from '@/widgets/book/api/getPublicBookToc';
+import { BookDetailLayout } from '@/widgets/book/ui/BookDetailLayout';
 import { BookEditorNote } from '@/widgets/book/ui/BookEditorNote';
+import { BookInfoActionRow } from '@/widgets/book/ui/BookInfoActionRow';
 import {
   AllBooksBackLink,
   BookInfoBackLink,
   BookInfoOwnerCard,
 } from '@/widgets/book/ui/BookInfoOwnerCard';
 import {
-  BookInfoActions,
   BookInfoGuestCta,
   BookInfoMyMemo,
   BookInfoReaders,
 } from '@/widgets/book/ui/BookInfoPersonal';
 import { BookInfoRecordPreview } from '@/widgets/book/ui/BookInfoRecordPreview';
-import { BookReaderReviews } from '@/widgets/book/ui/BookReaderReviews';
+import { BookPublisherDetails } from '@/widgets/book/ui/BookPublisherDetails';
+import {
+  BookRatingSummary,
+  BookReaderReviews,
+  Yes24RatingLine,
+} from '@/widgets/book/ui/BookReaderReviews';
 import { GlobalBookCommentSection } from '@/widgets/book/ui/GlobalBookCommentSection';
 import { StoryLinkCard } from '@/widgets/story';
 
@@ -65,6 +67,7 @@ import {
 
 import type { GlobalBook } from '@/entities/book';
 import type { Metadata } from 'next';
+import type { ComponentProps } from 'react';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
@@ -258,27 +261,6 @@ const getBookFacts = cache(async (isbn: string): Promise<BookFacts> => {
 });
 
 /**
- * 목차 — 리더 기록에 서점 정보로 들어온 값 하나. 길어서 위 조회와 나눠 한 행만 받는다.
- */
-const getBookToc = cache(async (isbn: string): Promise<string | null> => {
-  const { data, error } = await createAnonClient()
-    .from('books')
-    .select('toc')
-    .eq('isbn', isbn)
-    .eq('is_public', true)
-    .not('toc', 'is', null)
-    .neq('toc', '')
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    console.warn(`[books/info] 목차 조회 실패: ${error.message}`);
-    return null;
-  }
-  return data?.toc?.trim() || null;
-});
-
-/**
  * "이 책에 남긴 말" 첫 목록 — 서버(ISR)에서 그려 검색엔진도 읽게 한다(HJ 2026-12-04).
  * 전에는 브라우저가 받아서 크롤러엔 "댓글을 불러오는 중"만 보였다.
  *
@@ -332,42 +314,95 @@ const getReaderTotal = cache((isbn: string) =>
   getPublicReaderTotal(createAnonClient(), isbn)
 );
 
+type Yes24Extras = ReturnType<typeof getYes24BookExtras>;
+type ReviewProps = ComponentProps<typeof BookReaderReviews>;
+
+const CatalogYes24Rating = async ({
+  extras,
+  reviewProps,
+  inline,
+}: {
+  extras: Yes24Extras;
+  reviewProps: ReviewProps;
+  inline: boolean;
+}) => {
+  const { rating } = await extras;
+  if (!rating) return null;
+
+  if (!inline) {
+    return <BookReaderReviews {...reviewProps} yes24Rating={rating} />;
+  }
+
+  const { ratingCount, completedCount, lifeBookCount } =
+    reviewProps.ratingStats;
+  return ratingCount + completedCount + lifeBookCount > 0 ? (
+    <Yes24RatingLine rating={rating} separated />
+  ) : (
+    <BookRatingSummary {...reviewProps.ratingStats} yes24Rating={rating} />
+  );
+};
+
+const CatalogBookToc = async ({
+  savedToc,
+  extras,
+}: {
+  savedToc: Promise<string | null>;
+  extras: Yes24Extras;
+}) => {
+  const toc = (await savedToc) ?? (await extras).toc;
+  return <BookPublisherDetails description={null} toc={toc} />;
+};
+
 export default async function GlobalBookDetailPage({ params }: PageProps) {
   const { id } = await params;
   const book = await getGlobalBook(id);
 
   if (!book) notFound();
 
-  // 서로 독립 → 병렬
-  const [stats, readerTotal, reviews, commentResult, facts, toc] =
-    await Promise.all([
+  // 서점 응답이 늦어도 제목·표지·공개 평점은 먼저 그린다. 평점과 목차는 같은 요청을 공유한다.
+  const yes24 = getYes24BookExtras({
+    isbn: book.isbn,
+    providerItemId: book.source === 'yes24' ? book.provider_item_id : null,
+  });
+  const savedToc = getPublicBookToc(book.isbn);
+  const [stats, readerTotal, reviews, commentResult, facts] = await Promise.all(
+    [
       getBookStats(book.isbn),
       getReaderTotal(book.isbn),
       getPublicReviews(book.isbn),
       getBookComments(book.id),
       getBookFacts(book.isbn),
-      getBookToc(book.isbn),
-    ]);
+    ]
+  );
+  const reviewProps: ReviewProps = {
+    book,
+    reviews: reviews?.slice(0, MAX_PUBLIC_REVIEWS) ?? [],
+    totalCount: reviews?.length ?? 0,
+    ratingStats: {
+      ...stats,
+      lifeBookCount: facts.lifeBookCount,
+      typicalDays: facts.typicalDays,
+    },
+  };
+  const hasPublicReviews =
+    stats.completedCount > 0 ||
+    facts.lifeBookCount > 0 ||
+    reviewProps.totalCount > 0;
+  const externalRating = (
+    <Suspense fallback={null}>
+      <CatalogYes24Rating
+        extras={yes24}
+        reviewProps={reviewProps}
+        inline={hasPublicReviews}
+      />
+    </Suspense>
+  );
   const category = formatBookCategory(book.category);
   // 쪽수 — 서점 쪽수(global_books)가 먼저, 없을 때만 리더 기록의 최빈값(HJ A안 2026-12-04).
   // 공식 정보가 더 믿을 만하고, 아무도 기록하지 않은 책에도 보이게 한다.
   const pageCount = book.page_count ?? facts.pageCount;
-  // "분야 · 쪽수" 줄 — 있는 것만 잇는다
-  const bookFactLine = [
-    category,
-    pageCount !== null ? `${pageCount.toLocaleString('ko-KR')}쪽` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
   // C안 단계: 공개 한 줄평이 있으면 A "읽은 사람의 한 줄", 아직 없으면 B 미리보기 카드(비로그인만)
   const showRecordPreview = reviews?.length === 0;
-  const purchaseLink = toYes24PurchaseHref({
-    source: book.source,
-    isbn: book.isbn,
-    providerItemId: book.provider_item_id,
-    title: book.title,
-  });
-
   // 어떤 책(ISBN)에 관한 페이지인지 검색엔진·AI 에 타입으로 알린다 — 설명은 structuredData.ts
   const bookJsonLd = buildBookJsonLd({
     title: stripSubtitle(book.title),
@@ -391,204 +426,62 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
         </Suspense>
       </div>
 
-      <div className='grid gap-8 md:grid-cols-[200px_1fr]'>
-        {/* 책 표지 & 독자 프로필 */}
-        <div className='space-y-6'>
-          {/* 표지가 컬럼 한 칸을 통째로 차지하는 자리 — size='full'.
-              판형 비율은 시스템이 정하므로 여기서 aspect 를 적지 않는다.
-              대체 조판 글자 크기도 size='full' 이면 BookCover 가 키운다.
-
-              모바일(1열)에서는 폭을 데스크탑 컬럼과 같은 200px 로 묶고 가운데 둔다.
-              그냥 두면 슬롯이 화면 폭을 다 차지하고, 넓은 판형(.book-cover-fit[data-wide]
-              → 슬롯의 120%)은 화면보다 넓어져 양옆이 잘렸다(예: 100 인생 그림책, 390px 에서 410px).
-              200px 이면 넘쳐도 양옆 여백 안에 머문다(280·320·360·390px 실측). max-w-full 은
-              컬럼이 200px 보다 좁아지는 극단적인 화면에서도 슬롯이 컬럼을 넘지 않게 하는 안전장치 */}
-          <BookCover
-            {...toCoverSource(book)}
-            title={book.title}
-            author={book.author}
-            size='full'
-            className='mx-auto w-[200px] max-w-full md:w-full'
-            sizes='200px'
-            priority
-            large
-            // 이 페이지의 대표 이미지 — 장식(alt="")으로 두면 검색엔진이 "alt 없음"으로 세고
-            // 이미지 검색에도 안 걸린다(Bing 사이트 검사 94페이지 경고). 옆 h1 과 겹치지 않게 "표지"를 붙인다
-            alt={`${stripSubtitle(book.title)} 표지`}
-          />
-
-          {/* 완독한 독자 프로필 (왼쪽 컬럼 배치) — 수는 캐시, 이어진 리더 얼굴은 브라우저에서 */}
-          {readerTotal !== null && (
+      <BookDetailLayout
+        book={book}
+        pageCount={pageCount}
+        readers={
+          readerTotal !== null && (
             <BookInfoReaders isbn={book.isbn} publicTotal={readerTotal} />
-          )}
-        </div>
+          )
+        }
+      >
+        <BookInfoActionRow book={book} />
 
-        {/* 책 정보 & 통계 & 메모 */}
-        <div className='space-y-6'>
-          <div>
-            <h1 className='heading-1'>{book.title}</h1>
-            {/* 부제는 제목보다 작게 — 제목 덩어리로 묶이되 저자 줄과 경쟁하지 않게 */}
-            {book.sub_title && (
-              <p className='mt-1 text-sm text-text-subtle'>{book.sub_title}</p>
-            )}
-            <p className='mt-2 text-text-body'>{book.author}</p>
-            <p className='text-sm text-text-subtle'>
-              {book.publisher}
-              {book.pub_date && ` · ${book.pub_date}`}
-            </p>
-            {bookFactLine && (
-              <p className='text-sm text-text-subtle'>{bookFactLine}</p>
-            )}
-            {/* 출처 표기는 약관상 의무다 — 지우지 말 것 */}
-            <BookSourceCredit
-              source={book.source}
-              providerItemId={book.provider_item_id}
-              isbn={book.isbn}
-              className='mt-1 text-xs text-text-subtle'
-            />
+        {/* 남의 서재에서 책을 눌러 왔을 때만 — 그 사람의 기록(공식 서재는 메모·문장까지). 2026-12-09 HJ D안 */}
+        <Suspense fallback={null}>
+          <BookInfoOwnerCard isbn={book.isbn} />
+        </Suspense>
 
-            {/* 통계 — 큰 카드 대신 제목 아래 한 줄 (교보의 별점 줄 문법) */}
-            <p className='mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
-              {/* 평가가 하나도 없으면 "0.0 / 5 (0)"이 0점짜리 책처럼 읽힌다 */}
-              {stats.ratingCount > 0 ? (
-                <span className='flex items-center gap-1 font-medium text-text-strong'>
-                  <Star
-                    aria-hidden='true'
-                    className='size-4 fill-chart-4 text-chart-4'
-                  />
-                  {stats.avgRating.toFixed(1)}
-                  <span className='font-normal text-text-subtle'>
-                    / {RATING_MAX} ({stats.ratingCount})
-                  </span>
-                </span>
-              ) : (
-                <span className='flex items-center gap-1 text-text-subtle'>
-                  <Star aria-hidden='true' className='size-4 text-line' />
-                  아직 별점이 없어요
-                </span>
-              )}
-              <span aria-hidden='true' className='text-text-subtle'>
-                ·
-              </span>
-              <span className='text-text-subtle'>
-                <b className='font-medium text-text-strong'>
-                  {stats.completedCount}
-                </b>
-                명이 완독
-              </span>
-              {/* page0127. 기록에서만 나오는 숫자 — 0명·표본 부족이면 아예 안 보인다 */}
-              {facts.lifeBookCount > 0 && (
-                <>
-                  <span aria-hidden='true' className='text-text-subtle'>
-                    ·
-                  </span>
-                  <span className='text-text-subtle'>
-                    인생책{' '}
-                    <b className='font-medium text-text-strong'>
-                      {facts.lifeBookCount}
-                    </b>
-                    명
-                  </span>
-                </>
-              )}
-              {facts.typicalDays !== null && (
-                <>
-                  <span aria-hidden='true' className='text-text-subtle'>
-                    ·
-                  </span>
-                  <span className='text-text-subtle'>
-                    보통{' '}
-                    <b className='font-medium text-text-strong'>
-                      {facts.typicalDays}일
-                    </b>{' '}
-                    걸려 완독
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-
-          {/* 남의 서재에서 책을 눌러 왔을 때만 — 그 사람의 기록(공식 서재는 메모·문장까지). 2026-12-09 HJ D안 */}
-          <Suspense fallback={null}>
-            <BookInfoOwnerCard isbn={book.isbn} />
-          </Suspense>
-
-          <div
-            role='group'
-            aria-label='책 저장과 구매'
-            className='flex flex-wrap items-center gap-x-2 gap-y-3'
-          >
-            {/* 담기 상태는 사람마다 다르다 → 브라우저에서 */}
-            <BookInfoActions book={book} />
-            <Yes24AddonLink
-              href={purchaseLink}
-              location='book_info_yes24_addon'
-            />
-          </div>
-
-          {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
+        {/* 책 이야기(독후감·인물관계도)가 있는 책만 — 여기에만 있는 정보라 별점 줄 바로 아래(HJ ①안 2026-12-04).
               공개 글 목록 캐시 한 벌을 나눠 본다 */}
-          <StoryLinkCard bookId={book.id} />
+        <StoryLinkCard bookId={book.id} />
 
-          {/* 운영자가 쓴 짧은 소개 — 리더 기록과 섞이지 않게 라벨을 달고 따로 둔다 */}
-          <BookEditorNote
-            note={book.editor_note}
-            updatedAt={book.editor_note_updated_at}
+        {/* 운영자가 쓴 짧은 소개 — 리더 기록과 섞이지 않게 라벨을 달고 따로 둔다 */}
+        <BookEditorNote
+          note={book.editor_note}
+          updatedAt={book.editor_note_updated_at}
+        />
+
+        {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
+        <BookInfoRecordPreview book={book} show={showRecordPreview} />
+
+        {hasPublicReviews ? (
+          <BookReaderReviews
+            {...reviewProps}
+            yes24RatingSlot={externalRating}
           />
+        ) : (
+          externalRating
+        )}
 
-          {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
-          <BookInfoRecordPreview book={book} show={showRecordPreview} />
+        {/* 나의 기록 (로그인 + 서재에 있을 때만 — 브라우저에서) */}
+        <BookInfoMyMemo isbn={book.isbn} />
 
-          {reviews && reviews.length > 0 && (
-            <BookReaderReviews
-              book={book}
-              reviews={reviews.slice(0, MAX_PUBLIC_REVIEWS)}
-              totalCount={reviews.length}
-              ratingDistribution={stats.ratingDistribution}
-              ratingCount={stats.ratingCount}
-            />
-          )}
+        <BookPublisherDetails description={book.description} toc={null} />
+        <Suspense fallback={null}>
+          <CatalogBookToc savedToc={savedToc} extras={yes24} />
+        </Suspense>
 
-          {/* 나의 기록 (로그인 + 서재에 있을 때만 — 브라우저에서) */}
-          <BookInfoMyMemo isbn={book.isbn} />
+        <GlobalBookCommentSection
+          globalBookId={book.id}
+          initialComments={commentResult?.comments}
+        />
 
-          {/* 책 소개 — 카드가 아니라 구분선으로 시작하는 본문 섹션 */}
-          {book.description && (
-            <section className='border-t border-line pt-6'>
-              <h2 className='heading-2'>책 소개</h2>
-              <p className='mt-3 whitespace-pre-line break-keep text-base leading-[1.8] text-text-body'>
-                {decodeHtmlEntities(book.description)}
-              </p>
-            </section>
-          )}
-
-          {/* 목차 — 길어서 접어 둔다. 접혀도 HTML 에 있어 검색엔진이 읽는다 (HJ C안 2026-12-04) */}
-          {toc && (
-            <details className='group border-t border-line pt-6'>
-              <summary className='flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden'>
-                <h2 className='heading-2'>목차</h2>
-                <span className='text-sm font-medium text-text-subtle group-hover:text-text-strong'>
-                  <span className='group-open:hidden'>펼치기</span>
-                  <span className='hidden group-open:inline'>접기</span>
-                </span>
-              </summary>
-              <p className='mt-3 whitespace-pre-line break-keep text-sm leading-[1.8] text-text-body'>
-                {decodeHtmlEntities(toc)}
-              </p>
-            </details>
-          )}
-
-          <GlobalBookCommentSection
-            globalBookId={book.id}
-            initialComments={commentResult?.comments}
-          />
-
-          {/* 비로그인 방문자 큰 안내 상자 — 한 줄평 칸("나도 한 줄 남기기")이나 미리보기 카드
+        {/* 비로그인 방문자 큰 안내 상자 — 한 줄평 칸("나도 한 줄 남기기")이나 미리보기 카드
               ("이 책 꽂고 시작하기")가 같은 일을 하므로, 둘 다 못 그린 경우(한 줄평 조회 실패)에만.
               가입 버튼이 세 개씩 겹쳐 산만했다(HJ B안 2026-12-04) */}
-          {reviews === null && <BookInfoGuestCta />}
-        </div>
-      </div>
+        {reviews === null && <BookInfoGuestCta />}
+      </BookDetailLayout>
     </PageContainer>
   );
 }

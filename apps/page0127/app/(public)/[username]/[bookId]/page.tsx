@@ -1,9 +1,11 @@
+import { Suspense } from 'react';
+
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { Button } from '@repo/ui';
-import { PageContainer } from '@repo/ui';
+import { Button, PageContainer } from '@repo/ui';
 
+import { getYes24BookExtras } from '@/shared/api/book-provider/yes24';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
@@ -25,12 +27,21 @@ import { ShareSheetButton } from '@/features/share';
 import { toPendingBook } from '@/features/shelf-preview/model/toPendingBook';
 import { ReadTooButton } from '@/features/shelf-preview/ui/ReadTooButton';
 
+import {
+  getFollowingBookReaders,
+  getPublicReaderTotal,
+} from '@/widgets/book/api/getBookReaders';
+import { getPublicBookToc } from '@/widgets/book/api/getPublicBookToc';
 import { BookDetailContent } from '@/widgets/book/ui/BookDetailContent';
-import { BookInfoLinkCard } from '@/widgets/book/ui/BookInfoLinkCard';
+import { BookDetailBackLink } from '@/widgets/book/ui/BookDetailLayout';
+import { BookInfoActionRow } from '@/widgets/book/ui/BookInfoActionRow';
+import { BookPublisherDetails } from '@/widgets/book/ui/BookPublisherDetails';
 import { BookReadingList } from '@/widgets/book/ui/BookReadingList';
+import { ReaderProfiles } from '@/widgets/book/ui/ReaderProfiles';
 import { StoryLinkCard } from '@/widgets/story';
 
 import type { Book } from '@/entities/book';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Metadata } from 'next';
 
 /** 책 스토리 이미지는 표지 한 장이라 서재보다 빨리 나온다 — 문구도 책 한 권 기준 */
@@ -42,6 +53,41 @@ const BOOK_STORY_LOADING = {
 
 type PageProps = {
   params: Promise<{ username: string; bookId: string }>;
+};
+
+const FollowingBookReaders = async ({
+  supabase,
+  isbn,
+  viewerId,
+  publicTotal,
+}: {
+  supabase: SupabaseClient;
+  isbn: string;
+  viewerId: string;
+  publicTotal: number;
+}) => {
+  const items = await getFollowingBookReaders(supabase, isbn, viewerId);
+  return (
+    <ReaderProfiles
+      items={items}
+      total={Math.max(publicTotal, items.length)}
+      isLoggedIn
+    />
+  );
+};
+
+const ShelfBookToc = async ({
+  isbn,
+  source,
+  provider_item_id: providerItemId,
+}: Pick<Book, 'isbn' | 'source' | 'provider_item_id'>) => {
+  const savedToc = await getPublicBookToc(isbn);
+  const toc =
+    savedToc ??
+    (source === 'yes24'
+      ? (await getYes24BookExtras({ isbn, providerItemId })).toc
+      : null);
+  return <BookPublisherDetails description={null} toc={toc} />;
 };
 
 /**
@@ -135,6 +181,7 @@ const BookDetailPage = async ({ params }: PageProps) => {
   }
 
   const isOwner = currentUser?.id === profile.id;
+  const recordOwnerName = toDisplayName(profile);
 
   let bookQuery = supabase
     .from('books')
@@ -160,12 +207,15 @@ const BookDetailPage = async ({ params }: PageProps) => {
   // 내가 모은 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 아예 조회하지 않는다.
   // 회독과 무관하게 내 계정 + ISBN 으로 모으므로 회독 목록과 함께 읽는다.
   // 공용 책 정보(global_books)는 ISBN 으로 찾는다 — 책 이야기 카드·"이 책 정보 보기"(2026-12-09 HJ D안)
-  const [readings, quotes, catalogId, bookStats] = await Promise.all([
-    getBookReadings(profile.id, book.isbn, isOwner),
-    isOwner ? getBookQuotes(supabase, profile.id, book.isbn) : null,
-    getCatalogBookId(book.isbn),
-    getPublicBookStats(createAnonClient(), book.isbn),
-  ]);
+  const anon = createAnonClient();
+  const [readings, quotes, catalogId, bookStats, readerTotal] =
+    await Promise.all([
+      getBookReadings(profile.id, book.isbn, isOwner),
+      isOwner ? getBookQuotes(supabase, profile.id, book.isbn) : null,
+      getCatalogBookId(book.isbn),
+      getPublicBookStats(anon, book.isbn),
+      getPublicReaderTotal(anon, book.isbn),
+    ]);
 
   // 헤더 배지와 아래 목록이 같은 번호를 말해야 한다 — 저장된 read_count 는
   // 재독을 놓친 경우 1 로 남아 있어 목록과 어긋난다
@@ -173,44 +223,67 @@ const BookDetailPage = async ({ params }: PageProps) => {
     readings.find((reading) => reading.id === book.id)?.reading_number ??
     book.read_count;
 
+  const legacyRecordAction = !isOwner && !catalogId && (
+    <ReadTooButton book={toPendingBook(book)} isLoggedIn={!!currentUser} />
+  );
+
   return (
     <PageContainer>
-      <div className='mb-6 flex flex-wrap items-center justify-between gap-3'>
-        <Button asChild variant='outline'>
-          <Link href={`/${username}`}>← {username}님의 서재로</Link>
-        </Button>
-
-        <div className='flex flex-wrap gap-2'>
-          {/* 공개된 기록의 한줄평 이미지와 원본 링크를 공유한다. */}
-          {book.is_public && (
-            <ShareSheetButton
-              location='book'
-              path={`/${username}/${book.id}`}
-              imagePath={`/${username}/${book.id}/story-image`}
-              fileName={`page0127-${username}-book.png`}
-              title={book.title}
-              sheetTitle='기록 공유하기'
-              triggerLabel='기록 공유'
-              loadingMessages={BOOK_STORY_LOADING}
-            />
-          )}
-
-          {isOwner && (
-            <>
-              <ArchiveToggleButton bookId={book.id} isPublic={book.is_public} />
-              <Button asChild variant='outline'>
-                <Link href={`/${username}/${book.id}/edit`}>수정</Link>
-              </Button>
-              <DeleteBookButton bookId={book.id} redirectTo={`/${username}`} />
-            </>
-          )}
-        </div>
+      <div className='mb-6'>
+        <BookDetailBackLink href={`/${encodeURIComponent(username)}`}>
+          {isOwner ? '내 서재' : `${recordOwnerName}님의 서재`}
+        </BookDetailBackLink>
       </div>
 
       <BookDetailContent
         book={book}
+        recordOwnerName={recordOwnerName}
         isOwner={isOwner}
         readCount={readCount}
+        tocFallback={
+          book.isbn &&
+          !book.toc?.trim() && (
+            <Suspense fallback={null}>
+              <ShelfBookToc
+                isbn={book.isbn}
+                source={book.source}
+                provider_item_id={book.provider_item_id}
+              />
+            </Suspense>
+          )
+        }
+        bookActions={
+          !isOwner &&
+          (book.isbn ? (
+            <BookInfoActionRow
+              book={book}
+              recordAction={legacyRecordAction || undefined}
+              showPurchase={!!catalogId || book.source === 'yes24'}
+              membershipOnly
+            />
+          ) : (
+            legacyRecordAction
+          ))
+        }
+        publicStats={bookStats.error ? null : bookStats}
+        followingReadersSlot={
+          currentUser && book.isbn ? (
+            <Suspense fallback={null}>
+              <FollowingBookReaders
+                supabase={supabase}
+                isbn={book.isbn}
+                viewerId={currentUser.id}
+                publicTotal={readerTotal ?? bookStats.completedCount}
+              />
+            </Suspense>
+          ) : (
+            <ReaderProfiles
+              items={[]}
+              total={readerTotal ?? bookStats.completedCount}
+              isLoggedIn={!!currentUser}
+            />
+          )
+        }
         quotesSlot={
           quotes && (
             <BookQuotesSection
@@ -221,37 +294,49 @@ const BookDetailPage = async ({ params }: PageProps) => {
             />
           )
         }
-        bookInfoSlot={
-          catalogId && (
-            <div className='mt-6 space-y-6'>
-              {/* 블로그 책 이야기 — 공개 글이 있는 책만 그린다 */}
-              <StoryLinkCard bookId={catalogId} />
-              <BookInfoLinkCard
-                href={`/books/info/${catalogId}`}
-                completedCount={bookStats.completedCount}
-                avgRating={bookStats.ratingCount > 0 ? bookStats.avgRating : null}
+        bookInfoHref={catalogId ? `/books/info/${catalogId}` : undefined}
+        recordActions={
+          <div className='flex flex-wrap gap-2'>
+            {/* 공개된 기록의 한줄평 이미지와 원본 링크를 공유한다. */}
+            {book.is_public && (
+              <ShareSheetButton
+                location='book'
+                path={`/${username}/${book.id}`}
+                imagePath={`/${username}/${book.id}/story-image`}
+                fileName={`page0127-${username}-book.png`}
+                title={book.title}
+                sheetTitle='기록 공유하기'
+                triggerLabel='기록 공유'
+                loadingMessages={BOOK_STORY_LOADING}
               />
-            </div>
-          )
-        }
-        visitorAction={
-          // 남의 책일 때만 — 아는 책을 만난 순간을 내 기록(또는 가입)으로 잇는다
-          isOwner ? undefined : (
-            <ReadTooButton
-              book={toPendingBook(book)}
-              isLoggedIn={!!currentUser}
-            />
-          )
-        }
-      />
+            )}
 
-      <div className='mt-6'>
+            {isOwner && (
+              <>
+                <ArchiveToggleButton
+                  bookId={book.id}
+                  isPublic={book.is_public}
+                />
+                <Button asChild>
+                  <Link href={`/${username}/${book.id}/edit`}>기록 수정</Link>
+                </Button>
+                <DeleteBookButton
+                  bookId={book.id}
+                  redirectTo={`/${username}`}
+                />
+              </>
+            )}
+          </div>
+        }
+      >
         <BookReadingList
           readings={readings}
           currentBookId={book.id}
           username={username}
         />
-      </div>
+
+        {catalogId && <StoryLinkCard bookId={catalogId} />}
+      </BookDetailContent>
     </PageContainer>
   );
 };

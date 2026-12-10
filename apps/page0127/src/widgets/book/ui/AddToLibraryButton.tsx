@@ -11,7 +11,6 @@ import { toast } from 'sonner';
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
-import { GlobalBook } from '@/entities/book';
 
 import { addPendingBook } from '@/features/shelf-preview/model/addPendingBook';
 import { toPendingLoginPath } from '@/features/shelf-preview/model/loginTransfer';
@@ -22,11 +21,29 @@ import {
 
 import { toRecordBookPath } from '../model/recordBookPath';
 
+import type { GlobalBook } from '@/entities/book';
 import type { PendingBook } from '@/features/shelf-preview/model/types';
+import type { ReactNode } from 'react';
+
+export type LibraryActionBook = Pick<
+  GlobalBook,
+  | 'isbn'
+  | 'provider_item_id'
+  | 'source'
+  | 'title'
+  | 'author'
+  | 'publisher'
+  | 'cover_image'
+  | 'spine_image'
+  | 'description'
+  | 'pub_date'
+  | 'category'
+>;
 
 type AddToLibraryButtonProps = {
-  book: GlobalBook;
+  book: LibraryActionBook;
   isInLibrary: boolean;
+  recordAction?: ReactNode;
   /** 비로그인 방문자에게는 담기 대신 로그인을 유도한다 (책 정보 페이지는 공개다) */
   isLoggedIn?: boolean;
   /**
@@ -37,13 +54,12 @@ type AddToLibraryButtonProps = {
   className?: string;
 };
 
-
 /**
  * 비로그인 방문자의 "담기" — API를 호출하면 401로 실패한다. 맛보기 책장에 넣고 로그인으로 보낸다.
  * 가입하면 PendingShelfClaimer 가 이 책을 '읽고 싶어요'로 서재에 옮긴다(새 저장 로직 없음).
  * 상단 "읽고 싶어요" 버튼과 책 정보 미리보기 카드(BookInfoRecordPreview)가 같이 쓴다.
  */
-export const useGuestWish = (book: GlobalBook) => {
+export const useGuestWish = (book: LibraryActionBook) => {
   const router = useRouter();
 
   return () => {
@@ -78,6 +94,7 @@ export const useGuestWish = (book: GlobalBook) => {
 export const AddToLibraryButton = ({
   book,
   isInLibrary,
+  recordAction,
   isLoggedIn = true,
   onAdded,
   className,
@@ -139,12 +156,14 @@ export const AddToLibraryButton = ({
         <Bookmark size={16} aria-hidden />
         {isPending ? '담는 중...' : '읽고 싶어요'}
       </Button>
-      <Button asChild className='h-10 gap-2'>
-        <Link href={toRecordBookPath(book)}>
-          <PenLine size={16} aria-hidden />
-          읽은 책 기록하기
-        </Link>
-      </Button>
+      {recordAction ?? (
+        <Button asChild className='h-10 gap-2'>
+          <Link href={toRecordBookPath(book)}>
+            <PenLine size={16} aria-hidden />
+            읽은 책 기록하기
+          </Link>
+        </Button>
+      )}
     </div>
   );
 };

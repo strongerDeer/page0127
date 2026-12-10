@@ -1,11 +1,24 @@
-import { Star } from 'lucide-react';
+import { ArrowUpRight, Star } from 'lucide-react';
+
+import { YES24_RATING_MAX } from '@/shared/types/yes24';
 
 import { RATING_MAX } from '@/entities/book';
 
 import { BookReviewWriteCta } from './BookReviewWriteCta';
 
 import type { GlobalBook } from '@/entities/book';
+import type { BookStats } from '@/entities/book/model/bookStats';
 import type { PublicReview } from '@/entities/book/model/publicReviews';
+import type { Yes24Rating } from '@/shared/types/yes24';
+import type { ReactNode } from 'react';
+
+type RatingStats = Pick<
+  BookStats,
+  'avgRating' | 'ratingCount' | 'ratingDistribution' | 'completedCount'
+> & {
+  lifeBookCount: number;
+  typicalDays?: number | null;
+};
 
 /** 처음 펼쳐 두는 한 줄평 수 — 나머지는 "더 보기"로 접는다(접혀도 HTML 에는 있어 검색엔진이 읽는다) */
 const VISIBLE_REVIEWS = 5;
@@ -25,7 +38,7 @@ const ReviewItem = ({ item }: { item: PublicReview }) => {
 
   return (
     <li className='rounded-xl bg-sunken px-4 py-3'>
-      <blockquote className='break-keep text-text-strong'>
+      <blockquote className='leading-relaxed whitespace-pre-wrap wrap-anywhere break-keep text-text-strong'>
         &ldquo;{item.review}&rdquo;
       </blockquote>
       <p className='mt-1.5 text-xs text-text-subtle'>{meta}</p>
@@ -33,43 +46,164 @@ const ReviewItem = ({ item }: { item: PublicReview }) => {
   );
 };
 
-/** 별점 분포 — 5점부터 위에서 아래로. 막대 길이는 가장 많은 칸 기준 */
-const RatingBars = ({
-  distribution,
-  ratingCount,
+export const Yes24RatingLine = ({
+  rating,
+  separated = false,
 }: {
-  distribution: [number, number, number, number, number];
-  ratingCount: number;
+  rating: Yes24Rating;
+  separated?: boolean;
+}) => (
+  <div className={separated ? 'mt-3 border-t border-line pt-2.5' : undefined}>
+    <a
+      href={rating.href}
+      target='_blank'
+      rel='noopener noreferrer'
+      className='inline-flex flex-wrap items-center gap-x-1.5 text-sm text-text-subtle hover:underline'
+    >
+      <span>YES24 평점</span>
+      <strong className='font-semibold tabular-nums text-text-strong'>
+        {rating.score.toFixed(1)}
+      </strong>
+      <span>/ {YES24_RATING_MAX}</span>
+      <ArrowUpRight aria-hidden='true' className='size-3.5' />
+    </a>
+  </div>
+);
+
+/** 각 막대 길이는 전체 별점 중 해당 점수가 차지하는 비율이다. */
+export const BookRatingSummary = ({
+  avgRating,
+  ratingCount,
+  ratingDistribution,
+  completedCount,
+  lifeBookCount,
+  typicalDays = null,
+  yes24Rating,
+  yes24RatingSlot,
+}: RatingStats & {
+  yes24Rating?: Yes24Rating | null;
+  yes24RatingSlot?: ReactNode;
 }) => {
-  if (ratingCount === 0) return null;
-  const max = Math.max(...distribution, 1);
+  const hasRatings = ratingCount > 0;
+  const hasReadingStats = completedCount > 0 || lifeBookCount > 0;
+  if (!hasRatings && !hasReadingStats && !yes24Rating) {
+    return yes24RatingSlot ?? null;
+  }
 
   return (
-    <dl
-      aria-label={`별점 분포, ${ratingCount}명`}
-      className='grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1 text-xs text-text-subtle'
+    <div
+      id='public-rating-summary'
+      className='grid scroll-mt-24 gap-4 rounded-2xl bg-sunken px-4 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:items-center sm:gap-6 sm:px-6 sm:py-5'
     >
-      {Array.from({ length: RATING_MAX }, (_, i) => RATING_MAX - i).map(
-        (score) => {
-          const count = distribution[score - 1];
-          return (
-            <div key={score} className='contents'>
-              <dt className='flex items-center gap-0.5 tabular-nums'>
-                <Star aria-hidden='true' className='size-3 text-chart-4' />
-                {score}
-              </dt>
-              <dd className='h-1.5 overflow-hidden rounded-full bg-line-soft'>
-                <span
-                  className='block h-full rounded-full bg-chart-4'
-                  style={{ width: `${(count / max) * 100}%` }}
-                />
-              </dd>
-              <dd className='w-6 text-right tabular-nums'>{count}명</dd>
+      <div className={`min-w-0 space-y-1 ${hasRatings ? '' : 'sm:col-span-2'}`}>
+        {hasRatings ? (
+          <>
+            <p className='text-sm font-medium text-text-body'>
+              page0127. 평균 별점
+            </p>
+            <div className='flex flex-wrap items-baseline gap-x-2 gap-y-0.5'>
+              <p className='inline-flex items-baseline gap-1.5 tabular-nums'>
+                <strong className='text-3xl font-semibold tracking-tight text-text-strong'>
+                  {avgRating.toFixed(1)}
+                </strong>
+                <span className='text-sm text-text-subtle'>/ {RATING_MAX}</span>
+              </p>
+              <span className='text-xs text-text-subtle'>
+                {ratingCount.toLocaleString('ko-KR')}명이 평가
+              </span>
             </div>
-          );
-        }
+            <div aria-hidden='true' className='flex gap-1'>
+              {Array.from({ length: RATING_MAX }, (_, index) => {
+                const fill = Math.min(1, Math.max(0, avgRating - index)) * 100;
+                return (
+                  <span key={index} className='relative block size-4'>
+                    <Star className='size-full fill-line text-line' />
+                    <Star
+                      className='absolute inset-0 size-full fill-chart-4 text-chart-4'
+                      style={{ clipPath: `inset(0 ${100 - fill}% 0 0)` }}
+                    />
+                  </span>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          hasReadingStats && (
+            <p className='text-sm text-text-subtle'>
+              page0127. 별점이 아직 없어요
+            </p>
+          )
+        )}
+        {hasReadingStats && (
+          <dl className='flex flex-wrap gap-x-4 gap-y-1 pt-2 text-sm tabular-nums'>
+            <div className='flex items-baseline gap-1.5'>
+              <dt className='text-text-subtle'>완독</dt>
+              <dd className='font-semibold text-text-strong'>
+                {completedCount.toLocaleString('ko-KR')}명
+              </dd>
+            </div>
+            {lifeBookCount > 0 && (
+              <div className='flex items-baseline gap-1.5'>
+                <dt className='font-medium text-primary'>인생책</dt>
+                <dd className='font-semibold text-text-strong'>
+                  {lifeBookCount.toLocaleString('ko-KR')}명
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {typicalDays !== null && (
+          <p className='text-xs text-text-subtle'>
+            보통 {typicalDays}일 걸려 완독
+          </p>
+        )}
+        {yes24Rating && (
+          <Yes24RatingLine
+            rating={yes24Rating}
+            separated={hasRatings || hasReadingStats}
+          />
+        )}
+        {yes24RatingSlot}
+      </div>
+
+      {hasRatings && (
+        <div className='min-w-0 border-t border-line pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6'>
+          <dl
+            aria-label='별점 분포'
+            className='space-y-1.5 text-xs text-text-subtle'
+          >
+            {Array.from(
+              { length: RATING_MAX },
+              (_, index) => RATING_MAX - index
+            ).map((score) => {
+              const count = ratingDistribution[score - 1];
+              return (
+                <div
+                  key={score}
+                  className='grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-2'
+                >
+                  <dt>{score}점</dt>
+                  <dd className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5'>
+                    <span
+                      aria-hidden='true'
+                      className='h-1.5 overflow-hidden rounded-full bg-line'
+                    >
+                      <span
+                        className='block h-full rounded-full bg-primary'
+                        style={{ width: `${(count / ratingCount) * 100}%` }}
+                      />
+                    </span>
+                    <span className='min-w-12 text-right tabular-nums'>
+                      {count.toLocaleString('ko-KR')}명
+                    </span>
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
       )}
-    </dl>
+    </div>
   );
 };
 
@@ -88,15 +222,17 @@ export const BookReaderReviews = ({
   book,
   reviews,
   totalCount,
-  ratingDistribution,
-  ratingCount,
+  ratingStats,
+  yes24Rating,
+  yes24RatingSlot,
 }: {
   book: GlobalBook;
   reviews: PublicReview[];
   /** 화면에 다 못 그린 것까지 센 수 */
   totalCount: number;
-  ratingDistribution: [number, number, number, number, number];
-  ratingCount: number;
+  ratingStats: RatingStats;
+  yes24Rating?: Yes24Rating | null;
+  yes24RatingSlot?: ReactNode;
 }) => {
   const shown = reviews.slice(0, VISIBLE_REVIEWS);
   const folded = reviews.slice(VISIBLE_REVIEWS);
@@ -107,17 +243,31 @@ export const BookReaderReviews = ({
       className='flex flex-col gap-4 border-t border-line pt-6'
     >
       <h2 id='reader-reviews-heading' className='heading-2'>
-        읽은 사람의 한 줄
-        <span className='ml-2 text-text-subtle tabular-nums'>{totalCount}</span>
+        {totalCount > 0
+          ? '읽은 사람의 한 줄'
+          : ratingStats.completedCount > 0 || ratingStats.lifeBookCount > 0
+            ? '읽은 사람의 기록'
+            : '이 책의 평점'}
+        {totalCount > 0 && (
+          <span className='ml-2 text-text-subtle tabular-nums'>
+            {totalCount}
+          </span>
+        )}
       </h2>
 
-      <RatingBars distribution={ratingDistribution} ratingCount={ratingCount} />
+      <BookRatingSummary
+        {...ratingStats}
+        yes24Rating={yes24Rating}
+        yes24RatingSlot={yes24RatingSlot}
+      />
 
-      <ul className='flex flex-col gap-2'>
-        {shown.map((item, index) => (
-          <ReviewItem key={index} item={item} />
-        ))}
-      </ul>
+      {shown.length > 0 && (
+        <ul className='flex flex-col gap-2'>
+          {shown.map((item, index) => (
+            <ReviewItem key={index} item={item} />
+          ))}
+        </ul>
+      )}
 
       {folded.length > 0 && (
         <details className='group'>
@@ -142,7 +292,7 @@ export const BookReaderReviews = ({
       )}
 
       {/* 손님·로그인 모두 — 로그인 여부로 늦게 생기거나 접히면 아래 책 소개가 밀린다(2026-12-07 CLS) */}
-      <BookReviewWriteCta book={book} />
+      {totalCount > 0 && <BookReviewWriteCta book={book} />}
     </section>
   );
 };

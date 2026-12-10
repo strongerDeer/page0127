@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { StatePanel } from '@repo/ui';
+import { Button, StatePanel } from '@repo/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 
@@ -56,7 +56,7 @@ type BookStreamSectionProps = {
 const compareIsoTime = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
- * 책 상세의 "이 책의 기록" — 상태 변화와 댓글이 시간순으로 섞인 하나의 줄기
+ * 책 상세의 "댓글과 활동" — 상태 변화와 댓글이 시간순으로 섞인 하나의 줄기
  *
  * 학습 포인트:
  * - 스트림 쿼리와 댓글 쿼리가 같은 데이터를 본다. 댓글을 쓰면 CommentForm이
@@ -74,27 +74,32 @@ export const BookStreamSection = ({
   const target: CommentTarget = { type: 'book', id: bookId };
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null);
 
-  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: [...commentKeys.byTarget(target), 'stream'],
-      queryFn: async ({ pageParam }) => {
-        const { data } = await apiClient.get<StreamPage>(
-          API_ENDPOINTS.books.stream(bookId),
-          { params: pageParam ? { before: pageParam } : undefined }
-        );
-        return data;
-      },
-      initialPageParam: undefined as string | undefined,
-      // 다음 커서는 이번 페이지에서 가장 오래된 댓글의 시각.
-      // items가 내림차순(최신이 위)이므로 마지막 댓글이 그 기준이다.
-      getNextPageParam: (lastPage) => {
-        if (!lastPage.hasMore) return undefined;
-        const comments = lastPage.items.filter(
-          (item) => item.kind === 'comment'
-        );
-        return comments.at(-1)?.createdAt;
-      },
-    });
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: [...commentKeys.byTarget(target), 'stream'],
+    queryFn: async ({ pageParam }) => {
+      const { data } = await apiClient.get<StreamPage>(
+        API_ENDPOINTS.books.stream(bookId),
+        { params: pageParam ? { before: pageParam } : undefined }
+      );
+      return data;
+    },
+    initialPageParam: undefined as string | undefined,
+    // 다음 커서는 이번 페이지에서 가장 오래된 댓글의 시각.
+    // items가 내림차순(최신이 위)이므로 마지막 댓글이 그 기준이다.
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.hasMore) return undefined;
+      const comments = lastPage.items.filter((item) => item.kind === 'comment');
+      return comments.at(-1)?.createdAt;
+    },
+  });
 
   const items = useMemo(() => {
     const byId = new Map<string, StreamItem>();
@@ -124,15 +129,21 @@ export const BookStreamSection = ({
   }, [bookId, currentUser, loaded]);
 
   return (
-    <section className='mt-6'>
-      <h2 className='heading-2 mb-3'>이 책의 기록</h2>
+    <section id='book-conversation' className='mt-6 scroll-mt-24'>
+      <h2 className='heading-2 mb-3'>댓글과 활동</h2>
 
       {isLoading ? (
         <div className='flex justify-center py-8'>
           <Loader2 className='size-6 animate-spin text-muted-foreground' />
         </div>
+      ) : isError && !data ? (
+        <StatePanel role='alert' message='댓글과 활동을 불러오지 못했어요.'>
+          <Button variant='outline' size='sm' onClick={() => void refetch()}>
+            다시 불러오기
+          </Button>
+        </StatePanel>
       ) : items.length === 0 ? (
-        <StatePanel message='아직 이 책의 기록이 없어요.' />
+        <StatePanel message='아직 댓글이나 활동이 없어요.' />
       ) : (
         <ul className='flex flex-col gap-4 border-t border-line-soft pt-4'>
           {/* 오래된 것이 위라, 과거로 가는 더보기는 목록 맨 위에 둔다 */}
@@ -191,7 +202,7 @@ export const BookStreamSection = ({
           target={target}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          placeholder='이 책에 댓글 남기기…'
+          placeholder='이 독서 기록에 댓글 남기기…'
         />
       </div>
     </section>
