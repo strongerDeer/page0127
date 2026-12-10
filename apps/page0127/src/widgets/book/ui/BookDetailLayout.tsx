@@ -19,6 +19,8 @@ import type { Book } from '@/entities/book';
 import type { BookStats } from '@/entities/book/model/bookStats';
 import type { ReactNode } from 'react';
 
+import styles from './BookDetailLayout.module.css';
+
 type CoverBook = Pick<
   Book,
   'title' | 'author' | 'cover_image' | 'provider_item_id'
@@ -63,17 +65,19 @@ export const BookDetailLayout = ({
   readers?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className='grid gap-y-5 md:grid-cols-[200px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8 md:gap-y-4'>
+  <div className='grid gap-y-3 md:grid-cols-[200px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8 md:gap-y-4'>
     <BookDetailTitle book={book} />
     {/* 모바일에서 표지와 리더 다섯 명·더 보기(204px)가 차지할 높이를 미리 잡는다. */}
-    <div className='mx-auto grid min-h-[12.75rem] w-full max-w-[19rem] min-w-0 grid-cols-[3rem_minmax(0,1fr)_3rem] items-center md:col-start-1 md:row-span-2 md:row-start-1 md:block md:min-h-0 md:max-w-none'>
+    <div
+      className={`${styles.coverGroup} mx-auto grid min-h-[12.75rem] w-full max-w-[19rem] min-w-0 items-center md:col-start-1 md:row-span-2 md:row-start-1 md:block md:min-h-0 md:max-w-none`}
+    >
       {/* 모바일에서는 srcset의 고유 크기 대신 예약한 슬롯에 원본 비율로 맞춘다. */}
       <BookCover
         {...toCoverSource(book)}
         title={book.title}
         author={book.author}
         size='full'
-        className='relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full max-md:[&>img]:absolute max-md:[&>img]:inset-0 max-md:[&>img]:size-full max-md:[&>img]:bg-transparent max-md:[&>img]:bg-none max-md:[&>img]:object-contain max-md:[&>img]:outline-none md:[&:has(>img)]:aspect-auto md:[&>img]:h-auto md:[&>img]:w-full md:[&>img]:max-w-full'
+        className={`${styles.coverFrame} relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full md:[&:has(>img)]:aspect-auto md:[&>img]:h-auto md:[&>img]:w-full md:[&>img]:max-w-full`}
         sizes='200px'
         priority
         large
@@ -114,9 +118,13 @@ const BookDetailFacts = ({
   pageCount: number | null;
 }) => {
   const facts = [
+    {
+      label: '분야',
+      value: formatBookCategory(book.category),
+      Icon: Shapes,
+    },
     { label: '출판사', value: book.publisher, Icon: Building2 },
     { label: '출간일', value: book.pub_date, Icon: CalendarDays },
-    { label: '분야', value: formatBookCategory(book.category), Icon: Shapes },
     {
       label: '분량',
       Icon: BookOpenText,
@@ -127,7 +135,7 @@ const BookDetailFacts = ({
   if (!facts.length) return null;
 
   return (
-    <dl className='grid w-full grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-line-soft bg-sunken/60 px-3 py-2.5 @max-[16rem]/book-details:px-2.5 md:gap-x-5 md:gap-y-2.5 md:px-4 md:py-3 @min-[34rem]/book-details:grid-cols-4'>
+    <dl className='grid w-full grid-cols-1 gap-x-3 gap-y-1.5 rounded-xl border border-line-soft bg-sunken/60 px-3 py-2.5 @max-[16rem]/book-details:px-2.5 @min-[24rem]/book-details:grid-cols-2 @min-[24rem]/book-details:gap-y-2 md:gap-x-5 md:gap-y-2.5 md:px-4 md:py-3 @min-[34rem]/book-details:grid-cols-4'>
       {facts.map(({ label, value, Icon }) => (
         <div key={label} className='min-w-0'>
           <dt className='sr-only text-xs text-text-subtle md:not-sr-only'>
