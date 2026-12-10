@@ -1,9 +1,19 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
-import { Button, Input, Label, Textarea } from '@repo/ui';
-import { Lock, Plus, Quote, X } from 'lucide-react';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+  Input,
+  Label,
+  Textarea,
+} from '@repo/ui';
+import { ClipboardPaste, Lock, Plus, Quote, X } from 'lucide-react';
 
 import {
   countQuoteChars,
@@ -12,6 +22,7 @@ import {
 } from '@/entities/quote';
 
 import { QUOTE_DRAFTS_MAX } from '../model/quoteDrafts';
+import { QuotePasteEditor } from './QuotePasteEditor';
 
 import type { QuoteDraftInput } from '../model/quoteDrafts';
 
@@ -23,7 +34,7 @@ type QuoteDraftsFieldProps = {
 /**
  * 도서 등록 폼의 "내가 모은 문장(선택)" 칸 (HJ, 2026-11-09).
  *
- * 처음엔 + 버튼 하나만 보인다 — 등록 폼이 이미 길어서, 쓰지 않는 사람에게 빈 칸을 늘어놓지 않는다.
+ * 입력칸은 개별 추가하거나 여러 문장을 붙여넣을 때만 표시한다.
  * 값은 등록 화면이 쥐고 있다가, 책이 저장된 뒤 addQuotesAction 으로 한 번에 저장한다.
  * (BookFormData 에 넣지 않는 이유: 그 객체는 그대로 books 행이 된다. 문장은 다른 테이블이다)
  */
@@ -32,6 +43,8 @@ export const QuoteDraftsField = ({
   onChange,
 }: QuoteDraftsFieldProps) => {
   const id = useId();
+  const [pasting, setPasting] = useState(false);
+  const remaining = QUOTE_DRAFTS_MAX - value.length;
 
   const update = (index: number, patch: Partial<QuoteDraftInput>) =>
     onChange(
@@ -98,16 +111,45 @@ export const QuoteDraftsField = ({
         );
       })}
 
-      {value.length < QUOTE_DRAFTS_MAX && (
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          onClick={() => onChange([...value, { text: '', page: '' }])}
-        >
-          <Plus aria-hidden />
-          문장 추가
-        </Button>
+      {remaining > 0 && (
+        <div className='flex flex-wrap gap-2'>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => onChange([...value, { text: '', page: '' }])}
+          >
+            <Plus aria-hidden />
+            문장 추가
+          </Button>
+          <Dialog open={pasting} onOpenChange={setPasting}>
+            <DialogTrigger asChild>
+              <Button type='button' variant='outline' size='sm'>
+                <ClipboardPaste aria-hidden />
+                한꺼번에 붙여넣기
+              </Button>
+            </DialogTrigger>
+            <DialogContent
+              className='max-h-[85dvh] overflow-y-auto p-3 max-sm:max-w-[calc(100%-1.5rem)] sm:p-4'
+              showCloseButton={false}
+            >
+              <DialogTitle className='sr-only'>한꺼번에 붙여넣기</DialogTitle>
+              <DialogDescription className='sr-only'>
+                붙여넣은 문장을 나눈 뒤 등록 폼에 추가할 문장을 선택해요.
+              </DialogDescription>
+              <QuotePasteEditor
+                onCancel={() => setPasting(false)}
+                onConfirm={(drafts) => {
+                  onChange([...value, ...drafts]);
+                  setPasting(false);
+                }}
+                maxQuotes={remaining}
+                confirmAction='추가하기'
+                className='rounded-none border-0 p-0'
+              />
+            </DialogContent>
+          </Dialog>
+        </div>
       )}
     </div>
   );

@@ -20,6 +20,7 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
+import { QUOTE_MAX_LENGTH } from '@/entities/quote';
 
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
@@ -322,7 +323,7 @@ const AddBookPage = () => {
   const handleSubmit = async (formData: BookFormData) => {
     if (!selectedBook) return;
     if (hasInvalidQuoteDraft(quoteDrafts)) {
-      toast.error('내가 모은 문장은 한 칸에 200자까지예요.');
+      toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
       return;
     }
     await saveBook(selectedBook, formData);
@@ -331,7 +332,7 @@ const AddBookPage = () => {
   // 직접 등록 저장 — 서지 정보 검증 → 표지 올리기 → 같은 저장 길(saveBook)
   const handleManualSubmit = async (formData: BookFormData) => {
     if (hasInvalidQuoteDraft(quoteDrafts)) {
-      toast.error('내가 모은 문장은 한 칸에 200자까지예요.');
+      toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
       return;
     }
     let values: ReturnType<typeof validateManualBook>;
