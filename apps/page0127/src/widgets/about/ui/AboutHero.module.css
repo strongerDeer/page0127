@@ -50,7 +50,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: clamp(20px, 3.5svh, 36px);
   padding: 32px 20px 40px;
   overflow: hidden;
@@ -64,11 +64,12 @@
 
 /* ---------- 책 ---------- */
 .book {
-  --bh: min(56svh, 540px);
-  --bw: calc(var(--bh) * 0.7);
+  /* 표지 안의 글자와 장식은 줄어든 뒤의 실제 폭을 기준으로 한다. */
+  --bw: 100cqw;
   position: relative;
-  width: var(--bw);
-  height: var(--bh);
+  height: min(56svh, 540px);
+  aspect-ratio: 7 / 10;
+  container-type: inline-size;
   perspective: 1800px;
 }
 
@@ -90,8 +91,7 @@
 
 @media (max-width: 520px) {
   .book {
-    --bw: min(74vw, 300px);
-    --bh: calc(var(--bw) / 0.7);
+    height: calc(min(74vw, 300px) / 0.7);
   }
 }
 
@@ -632,6 +632,7 @@
 /* ---------- 책 아래 문구·버튼 ---------- */
 .cta {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   align-items: center;
   gap: 14px;
@@ -730,7 +731,7 @@
 
 @keyframes center-spread {
   to {
-    transform: translateX(calc(var(--bw) * 0.5));
+    transform: translateX(50%);
   }
 }
 
@@ -761,6 +762,8 @@
 }
 
 :global([data-book="on"]) .book {
+  /* 서재 버튼에 필요한 높이를 먼저 남기고, 스와이프는 바깥 책에서 받는다. */
+  min-height: 0;
   will-change: transform;
 }
 
@@ -790,16 +793,50 @@
 /*
  * 홈 책 모드 · 좁은 화면: 머리글 줄 오른쪽의 책 도구(소리·목차·건너뛰기, 36px)와
  * 표지 위로 고개를 내민 당근·말풍선이 겹치지 않게 위를 비운다 (HJ 2026-11-24 A안).
- * 키 작은 폰(375×667 등)은 그만큼 책을 조금 줄인다 — 아래 버튼·안내(약 135px)까지 한 화면에 들어오게.
+ * 책은 아래 문구와 버튼을 배치하고 남은 높이에 맞춰 비율대로 줄어든다.
  */
 @media (max-width: 640px) {
   :global([data-book="on"]) .stage {
-    padding-top: 88px;
+    padding-top: calc(2.625rem + 46px);
+  }
+
+  /* 하단 탭이 있는 로그인 표지는 책 아래 여백을 줄여 높이를 확보한다. */
+  :global([data-book="on"]) .desk[data-cover-member] .stage {
+    gap: 14px;
+    padding-bottom: 20px;
+  }
+
+  :global([data-book="on"]) .desk[data-cover-member] .cta {
+    gap: 10px;
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) and (max-height: 620px) {
+  :global([data-book="on"]) .desk .stage {
+    gap: 14px;
+    padding-bottom: 16px;
+  }
+}
+
+/* 낮은 가로 화면에서는 버튼을 책 옆에 두어 표지와 같은 높이를 나눠 쓴다. */
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 520px) {
+  :global([data-book="on"]) .desk .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 24rem);
+    grid-template-rows: minmax(0, 1fr);
+    justify-items: center;
+    padding-block: calc(3.125rem + 4px) 16px;
+  }
+
   :global([data-book="on"]) .book {
-    --bw: min(74vw, 300px, calc((100svh - 290px) * 0.7));
+    max-height: 100%;
+  }
+
+  :global([data-book="on"]) .bookWithControls {
+    max-height: calc(100% - 26px);
+  }
+
+  :global([data-book="on"]) .cta {
+    min-width: 0;
   }
 }

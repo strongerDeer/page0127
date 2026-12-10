@@ -336,6 +336,22 @@
   box-shadow: 0 16px 40px rgb(10 20 40 / 0.18);
 }
 
+/* 낮은 가로 표지에서는 오른쪽 열의 서재 버튼 위에 책 도구를 놓는다. */
+@media (orientation: landscape) and (min-width: 641px) and (max-height: 520px) {
+  .book:has(> .stage > :global([data-book-page="cover"][data-book-current]))
+    .tools {
+    top: calc(var(--book-gnb) + 0.375rem);
+    bottom: auto;
+  }
+
+  .book:has(> .stage > :global([data-book-page="cover"][data-book-current]))
+    .toc {
+    inset: calc(var(--book-gnb) + 3.5rem) 2rem auto auto;
+    max-height: calc(var(--book-h) - 4rem);
+    overflow-y: auto;
+  }
+}
+
 .tocTitle {
   padding: 0 0.5rem 0.5rem;
   font-size: 0.75rem;
