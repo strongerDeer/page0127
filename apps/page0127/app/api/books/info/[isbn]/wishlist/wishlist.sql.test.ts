@@ -56,7 +56,7 @@ beforeAll(async () => {
   await db.exec(
     readFileSync(
       new URL(
-        '../../../../../../../../supabase/migrations/20261210000000_remove_book_wishlist.sql',
+        '../../../../../../../../supabase/migrations/20261210225000_remove_book_wishlist.sql',
         import.meta.url
       ),
       'utf8'
