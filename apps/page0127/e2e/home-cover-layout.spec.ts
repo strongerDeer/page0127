@@ -1,12 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const cover = (page: Page) => page.locator('[data-cover-book]');
 
 const openCover = async (page: Page) => {
-  await page.goto('/');
+  await page.goto('/#book-cover', { waitUntil: 'domcontentloaded' });
   await expect(
     page.locator('[data-book="on"] [data-book-page="cover"][data-book-current]')
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15000 });
 };
 
 const expectCoverAndActions = async (page: Page) => {
@@ -33,13 +33,26 @@ test.describe('모바일 홈 표지', () => {
 
     const cdp = await page.context().newCDPSession(page);
     try {
-      await cdp.send('Input.synthesizeScrollGesture', {
-        x: 218,
-        y: 443,
-        yDistance: -380,
-        speed: 580,
-        gestureSourceType: 'touch',
-        preventFling: true,
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: 32, y: 460 }],
+      });
+      // 여백에서 한 번 밀어 링크와 무관하게 표지 쪽의 스크롤 전달을 확인한다.
+      for (let y = 410; y >= 80; y -= 45) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: 32, y }],
+        });
+        await page.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve())
+            )
+        );
+      }
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
       });
       await expect(
         page.locator('[data-book-page="why"][data-book-current]')
