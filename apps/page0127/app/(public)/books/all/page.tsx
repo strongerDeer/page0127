@@ -219,6 +219,7 @@ export default async function GlobalBooksPage(props: {
             isReadingProp={myReadingIsbns.has(book.isbn)}
             bookmark={
               <BookWishlistButton
+                key={`${user?.id ?? 'guest'}:${myWishlistIsbns.has(book.isbn)}`}
                 book={{
                   isbn: book.isbn,
                   provider_item_id: book.provider_item_id,
