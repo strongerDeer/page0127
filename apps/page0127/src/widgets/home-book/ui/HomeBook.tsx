@@ -33,6 +33,11 @@ const ease = (t: number) =>
   t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 type Pt = [number, number];
+type BookTurn = {
+  scale: number;
+  offset: Pt;
+  twin: HTMLElement | null;
+};
 const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1];
 
 /** 다각형을 직선(점 M, 법선 n)으로 잘라 한쪽만 남긴다 */
@@ -193,8 +198,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     const stage = stageRef.current;
     const cv = canvasRef.current;
     const snapBox = snapsRef.current;
-    const ctx = cv?.getContext('2d');
-    if (!root || !stage || !cv || !snapBox || !ctx) return;
+    if (!root || !stage || !cv || !snapBox) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const anchors = anchorKey.split(' ');
@@ -233,12 +237,12 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     let STEP = 1;
     let start = 0;
     let raf = 0;
-    let S0 = 1;
-    let S1 = 1;
-    let coverD: Pt = [0, 0];
-    let backD: Pt = [0, 0];
-    let twin: HTMLElement | null = null;
-    let backTwin: HTMLElement | null = null;
+    let coverTurn: BookTurn | null = null;
+    let backTurn: BookTurn | null = null;
+    let foldContext: CanvasRenderingContext2D | null = null;
+    let curlDpr = 1;
+    let curlDrawn = false;
+    let cancelNoise: (() => void) | undefined;
     let cur = 0;
     let lastCur = -1;
     // GA — 이번 방문에서 가장 깊이 넘긴 쪽. 더 깊이 갈 때만 보낸다(앞뒤로 오가며 같은 쪽을 다시 세지 않게)
@@ -252,11 +256,44 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
 
     const restOf = (k: number) => start + clamp(k, 0, TURNS) * STEP;
 
-    // 이 요소의 가운데를 무대 가운데로 옮기는 이동량
-    const toCenter = (rect: DOMRect, stageRect: DOMRect): Pt => [
-      W / 2 - (rect.left - stageRect.left + rect.width / 2),
-      H / 2 - (rect.top - stageRect.top + rect.height / 2),
-    ];
+    // 실제로 열고 덮을 때만 책 상자의 배율을 재고 그 안에 들어갈 쪽을 복제한다.
+    const prepareTurn = (
+      book: HTMLElement,
+      host: HTMLElement | null,
+      page: HTMLElement
+    ): BookTurn => {
+      book.style.transform = 'none';
+      const rect = book.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      const scale = Math.max(W / rect.width, H / rect.height);
+      return {
+        scale,
+        offset: [
+          W / 2 - (rect.left - stageRect.left + rect.width / 2),
+          H / 2 - (rect.top - stageRect.top + rect.height / 2),
+        ],
+        twin: host ? cloneInto(host, page, W, H, scale) : null,
+      };
+    };
+
+    const scheduleNoise = () => {
+      if (!noiseRef.current || cancelNoise) return;
+      const paint = () => {
+        cancelNoise = undefined;
+        if (noiseRef.current) {
+          const dpr = Math.min(2, devicePixelRatio || 1);
+          void paintPaperNoise(noiseRef.current, W, H, dpr);
+        }
+      };
+      // 종이 질감은 읽기·넘기기에 필요하지 않으므로 첫 렌더와 겹치지 않게 한다.
+      if (typeof window.requestIdleCallback === 'function') {
+        const id = window.requestIdleCallback(paint, { timeout: 1500 });
+        cancelNoise = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(paint, 500);
+        cancelNoise = () => window.clearTimeout(id);
+      }
+    };
 
     const measure = () => {
       vh = innerHeight;
@@ -273,14 +310,10 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       root.style.setProperty('--book-h', `${H}px`);
       root.style.setProperty('--book-bottom', `${bottom}px`);
       root.style.setProperty('--book-run', `${TURNS * STEP}px`);
-      if (cover.book) cover.book.style.transform = 'none';
-      if (back.book) back.book.style.transform = 'none';
-
       start = root.getBoundingClientRect().top + scrollY - gnb;
       const bookHeight = root.offsetHeight;
-      const stageRect = stage.getBoundingClientRect();
-      const coverRect = cover.book?.getBoundingClientRect();
-      const backRect = back.book?.getBoundingClientRect();
+      coverTurn = null;
+      backTurn = null;
 
       // 스냅 자리: [0] 문서 맨 위(배너가 있을 때), 쪽마다 하나, 마지막은 책 뒤(푸터) —
       // 책 뒤 자리가 없으면 뒤표지에서 아래로 밀어도 뒤표지로 되돌아와 푸터에 갈 수 없다
@@ -291,28 +324,8 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         s.hidden = i === 0 && start < 2;
       });
 
-      // 표지: 책이 화면을 채우는 배율, 그 안 첫 쪽에 1장 복제본
-      if (coverRect && cover.leaf) {
-        S0 = Math.max(W / coverRect.width, H / coverRect.height);
-        coverD = toCenter(coverRect, stageRect);
-        twin = cloneInto(cover.leaf, pages[1], W, H, S0);
-      }
-      // 뒤표지 복제본은 덮는 순간에만 필요하다. 크기가 바뀌면 다음에 다시 만든다.
-      if (backRect) {
-        S1 = Math.max(W / backRect.width, H / backRect.height);
-        backD = toCenter(backRect, stageRect);
-        backTwin?.remove();
-        backTwin = null;
-      }
-
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      cv.width = W * dpr;
-      cv.height = H * dpr;
-      cv.style.width = `${W}px`;
-      cv.style.height = `${H}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (noiseRef.current) void paintPaperNoise(noiseRef.current, W, H, dpr);
       draw();
+      scheduleNoise();
     };
 
     // 말린 뒷면 = 같은 종이의 뒷면이라 그 쪽 바탕색 그대로. 다크 모드 전환도 따라가게 그때그때 읽는다
@@ -321,7 +334,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       return isTransparent(c) ? getComputedStyle(html).backgroundColor : c;
     };
 
-    const path = (poly: Pt[]) => {
+    const path = (ctx: CanvasRenderingContext2D, poly: Pt[]) => {
       ctx.beginPath();
       poly.forEach((p, i) =>
         i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])
@@ -353,10 +366,30 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
           ? `polygon(${front.map((p) => `${p[0]}px ${p[1]}px`).join(',')})`
           : 'polygon(0 0,0 0,0 0)';
 
+      const ctx = (foldContext ??= cv.getContext('2d'));
+      if (!ctx) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const width = Math.round(W * dpr);
+      const height = Math.round(H * dpr);
+      if (
+        cv.width !== width ||
+        cv.height !== height ||
+        cv.style.width !== `${W}px` ||
+        cv.style.height !== `${H}px` ||
+        curlDpr !== dpr
+      ) {
+        cv.width = width;
+        cv.height = height;
+        cv.style.width = `${W}px`;
+        cv.style.height = `${H}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        curlDpr = dpr;
+      }
+      curlDrawn = true;
       ctx.globalAlpha = Math.min(1, (1 - e) * 5);
       // 드러난 다음 쪽 위에 지는 그림자
       ctx.save();
-      path(cut);
+      path(ctx, cut);
       ctx.clip();
       const sd = Math.min(90, len * 0.45);
       const g1 = ctx.createLinearGradient(
@@ -376,13 +409,13 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       ctx.shadowBlur = Math.min(28, 6 + len * 0.1);
       ctx.shadowOffsetX = -n[0] * 6;
       ctx.shadowOffsetY = -n[1] * 6;
-      path(flap);
+      path(ctx, flap);
       ctx.fillStyle = flapColor(page);
       ctx.fill();
       ctx.restore();
       // 뒷면의 휘어진 빛
       ctx.save();
-      path(flap);
+      path(ctx, flap);
       ctx.clip();
       const far = Math.max(1, len / 2);
       const g2 = ctx.createLinearGradient(
@@ -414,7 +447,10 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       const t = prog >= TURNS ? 1 : prog - k;
       cur = Math.round(prog);
       const closing = k === TURNS - 1 && t > 0;
-      ctx.clearRect(0, 0, W, H);
+      if (curlDrawn && foldContext) {
+        foldContext.clearRect(0, 0, cv.width / curlDpr, cv.height / curlDpr);
+        curlDrawn = false;
+      }
 
       pages.forEach((pg, i) => {
         pg.style.zIndex = String(closing && i === TURNS ? N + 1 : N - i);
@@ -438,7 +474,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       // 1장 문장: 거의 펼쳤을 때 단어가 차례로 진해진다(표지 속 복제본도 같이)
       const lit = prog > 0.7;
       pages[1].toggleAttribute('data-lit', lit);
-      twin?.toggleAttribute('data-lit', lit);
+      coverTurn?.twin?.toggleAttribute('data-lit', lit);
 
       // 목차: 책 안에 있을 때만 버튼을 띄우고, 지금 쪽을 표시한다.
       // 책 위에 배너(체험 계정 안내 등)가 보이는 동안은 숨긴다 — 버튼 자리(top)는 머리글 높이
@@ -483,9 +519,18 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       if (k === 0 && cover.book && cover.lid) {
         const open = ease(seg(t, 0, 0.55));
         const zoom = ease(seg(t, 0.25, 1));
+        if (t > 0) {
+          const { scale, offset } = (coverTurn ??= prepareTurn(
+            cover.book,
+            cover.leaf,
+            pages[1]
+          ));
+          const s = 1 + (scale - 1) * zoom;
+          cover.book.style.transform = `translate(${offset[0] * zoom}px, ${offset[1] * zoom}px) scale(${s})`;
+        } else {
+          cover.book.style.transform = '';
+        }
         cover.lid.style.transform = `rotateY(${-178 * open}deg)`;
-        const s = 1 + (S0 - 1) * zoom;
-        cover.book.style.transform = `translate(${coverD[0] * zoom}px, ${coverD[1] * zoom}px) scale(${s})`;
         if (cover.cta) {
           const fade = seg(t, 0.05, 0.3);
           cover.cta.style.opacity = String(1 - fade);
@@ -495,14 +540,16 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       }
 
       // 마지막: 마지막 장이 줄어들며 책이 되고, 뒤집혀 뒤표지가 보인다
-      if (k === TURNS - 1 && back.book && back.flip) {
-        if (t > 0 && back.front && !backTwin) {
-          backTwin = cloneInto(back.front, pages[TURNS - 1], W, H, S1);
-        }
+      if (closing && back.book && back.flip) {
+        const { scale, offset } = (backTurn ??= prepareTurn(
+          back.book,
+          back.front,
+          pages[TURNS - 1]
+        ));
         const z = ease(seg(t, 0, 0.55));
         const fl = ease(seg(t, 0.4, 1));
-        const s = S1 + (1 - S1) * z;
-        back.book.style.transform = `translate(${backD[0] * (1 - z)}px, ${backD[1] * (1 - z)}px) scale(${s})`;
+        const s = scale + (1 - scale) * z;
+        back.book.style.transform = `translate(${offset[0] * (1 - z)}px, ${offset[1] * (1 - z)}px) scale(${s})`;
         back.flip.style.transform = `perspective(1600px) rotateY(${180 * fl}deg)`;
         if (back.cta) {
           const show = seg(t, 0.7, 1);
@@ -598,8 +645,9 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     };
 
     let mraf = 0;
+    let disposed = false;
     const remeasure = () => {
-      if (!mraf)
+      if (!disposed && !mraf)
         mraf = requestAnimationFrame(() => {
           mraf = 0;
           measure();
@@ -631,6 +679,8 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     root.addEventListener('focusout', onFocusOut);
 
     return () => {
+      disposed = true;
+      cancelNoise?.();
       cancelAnimationFrame(raf);
       cancelAnimationFrame(mraf);
       ro.disconnect();

@@ -44,15 +44,19 @@ export const paintPaperNoise = async (
 ) => {
   const w = Math.round(W * dpr);
   const h = Math.round(H * dpr);
-  if (!w || !h || (cv.width === w && cv.height === h)) return;
+  const isPaintedAtSize = () =>
+    cv.hasAttribute('data-paper-ready') && cv.width === w && cv.height === h;
+  if (!w || !h || isPaintedAtSize()) return;
   const loaded = await loadTiles().catch(() => null);
+  if (!loaded || !cv.isConnected || isPaintedAtSize()) return;
   const ctx = cv.getContext('2d');
-  if (!loaded || !ctx) return;
+  if (!ctx) return;
 
   cv.width = w;
   cv.height = h;
   cv.style.width = `${W}px`;
   cv.style.height = `${H}px`;
+  let painted = false;
   for (const { img, size } of loaded) {
     const s = Math.round(size * dpr);
     const tile = document.createElement('canvas');
@@ -63,5 +67,7 @@ export const paintPaperNoise = async (
     if (!pattern) continue;
     ctx.fillStyle = pattern;
     ctx.fillRect(0, 0, w, h);
+    painted = true;
   }
+  if (painted) cv.toggleAttribute('data-paper-ready', true);
 };
