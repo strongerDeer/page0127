@@ -46,8 +46,9 @@ export const paintPaperNoise = async (
   const h = Math.round(H * dpr);
   if (!w || !h || (cv.width === w && cv.height === h)) return;
   const loaded = await loadTiles().catch(() => null);
+  if (!loaded || !cv.isConnected || (cv.width === w && cv.height === h)) return;
   const ctx = cv.getContext('2d');
-  if (!loaded || !ctx) return;
+  if (!ctx) return;
 
   cv.width = w;
   cv.height = h;

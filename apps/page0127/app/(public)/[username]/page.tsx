@@ -33,6 +33,7 @@ import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
+import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
 import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
@@ -172,6 +173,15 @@ const LibraryPage = async ({ params }: PageProps) => {
 
   return (
     <>
+      {/* 비로그인 배너 그림은 책 목록을 조회하기 전에도 정해져 있다. 첫 응답에서 요청한다. */}
+      {!currentUser && (
+        <link
+          rel='preload'
+          as='image'
+          href={PERSONALITY_TEASER_IMAGE}
+          fetchPriority='high'
+        />
+      )}
       <JsonLd data={profileJsonLd} />
       <Suspense fallback={<PublicLibrarySkeleton />}>
         <LibraryContent
