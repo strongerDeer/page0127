@@ -42,6 +42,7 @@ import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
+import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
 import { PublicLibrarySkeleton } from '@/widgets/public-library/PublicLibrarySkeleton';
 import { RandomQuoteCard } from '@/widgets/quote/ui/RandomQuoteCard';
@@ -54,6 +55,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
 type PageProps = {
   params: Promise<{ username: string }>;
+  searchParams: Promise<{ year?: string | string[] }>;
 };
 
 /**
@@ -148,7 +150,7 @@ export const generateMetadata = async ({
  *   2. 나머지(책 목록·통계·분석 이력)는 아래 LibraryContent 에서 조회하고
  *      Suspense 로 감싼다 → 스켈레톤은 그대로 보이고 스트리밍도 유지된다
  */
-const LibraryPage = async ({ params }: PageProps) => {
+const LibraryPage = async ({ params, searchParams }: PageProps) => {
   const { username } = await params;
 
   const [profile, currentUser] = await Promise.all([
@@ -188,6 +190,7 @@ const LibraryPage = async ({ params }: PageProps) => {
           profile={profile}
           currentUser={currentUser}
           username={username}
+          searchParams={searchParams}
         />
       </Suspense>
     </>
@@ -198,6 +201,7 @@ type LibraryContentProps = {
   profile: Profile;
   currentUser: AuthUser | null;
   username: string;
+  searchParams: PageProps['searchParams'];
 };
 
 /**
@@ -208,6 +212,7 @@ const LibraryContent = async ({
   profile,
   currentUser,
   username,
+  searchParams,
 }: LibraryContentProps) => {
   const supabase = await createClient();
   const currentYear = getCurrentLibraryYear();
@@ -268,6 +273,12 @@ const LibraryContent = async ({
       )
     : null;
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
+  const { year } = await searchParams;
+  const selectedYear = Array.isArray(year) ? year[0] : year;
+  const books =
+    !isOwnProfile && (selectedYear === undefined || selectedYear === 'all')
+      ? packVisitorLibraryBooks(allBooks)
+      : allBooks;
 
   // 소유자 전용 데이터 — 방문자면 아예 조회하지 않는다
   let analyzableBookCount = 0;
@@ -331,7 +342,7 @@ const LibraryContent = async ({
       username={username}
       isOwnProfile={isOwnProfile}
       currentUserId={currentUser?.id}
-      books={allBooks}
+      books={books}
       overallStats={overallStats}
       currentYear={currentYear}
       today={today}

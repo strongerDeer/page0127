@@ -33,6 +33,10 @@ import { LibraryView } from '@/widgets/library/LibraryView';
 
 import { pickFanCovers } from './model/fanCovers';
 import { toReaderCard } from './model/readerCard';
+import {
+  unpackVisitorLibraryBooks,
+  type VisitorLibraryBooks,
+} from './model/visitorLibraryBooks';
 import { OfficialLibraryStickyCta } from './OfficialLibraryStickyCta';
 import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { VisitorSignupBanner } from './VisitorCta';
@@ -53,7 +57,7 @@ type PublicLibraryContentProps = {
   username: string;
   isOwnProfile: boolean;
   currentUserId?: string;
-  books: Book[];
+  books: Book[] | VisitorLibraryBooks;
   overallStats: OverallStats;
   currentYear: number;
   /** 한국 시간 기준 오늘 'YYYY-MM-DD' (서버에서 정한 값) */
@@ -97,7 +101,7 @@ export const PublicLibraryContent = ({
   username,
   isOwnProfile,
   currentUserId,
-  books,
+  books: bookData,
   overallStats,
   currentYear,
   today,
@@ -116,6 +120,14 @@ export const PublicLibraryContent = ({
   sentenceMonthCounts,
   readingGoals = [],
 }: PublicLibraryContentProps) => {
+  const books = useMemo(
+    () =>
+      Array.isArray(bookData)
+        ? bookData
+        : unpackVisitorLibraryBooks(bookData, profile.id),
+    [bookData, profile.id]
+  );
+
   // 폰에서 등록하다 책등 확인을 놓친 책을 주인이 서재를 열 때 뒤에서 채운다
   useRepairMissingSpines(books, isOwnProfile);
   const router = useRouter();
