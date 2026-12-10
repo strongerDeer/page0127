@@ -69,7 +69,11 @@ export const AboutHero = ({
     : undefined;
 
   return (
-    <section aria-labelledby='about-title' className={styles.desk}>
+    <section
+      aria-labelledby='about-title'
+      className={styles.desk}
+      data-cover-member={member ? '' : undefined}
+    >
       <div className={styles.stage}>
         <div
           data-cover-book=''
