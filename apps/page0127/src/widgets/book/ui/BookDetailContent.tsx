@@ -122,7 +122,7 @@ export const BookDetailContent = ({
           <span
             className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium ${
               book.status === 'completed'
-                ? 'bg-chart-3/15 text-primary'
+                ? 'bg-chart-3/15 text-accent-foreground'
                 : book.status === 'reading'
                   ? 'bg-accent text-accent-foreground'
                   : 'bg-muted text-muted-foreground'
