@@ -767,6 +767,13 @@
   will-change: transform;
 }
 
+@media (pointer: coarse) {
+  :global([data-book="on"]) .cover {
+    /* Safari가 표지의 회전 레이어를 첫 스와이프 전에 준비할 수 있게 한다. */
+    will-change: transform;
+  }
+}
+
 /* 첫 쪽엔 1장 복제본(data-book-twin)이 들어간다 — 원래 그려 둔 장 제목은 숨긴다 */
 :global([data-book="on"]) .leaf {
   overflow: hidden;
