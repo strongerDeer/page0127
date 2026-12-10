@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { cn } from '@repo/ui';
+
 import {
   nameInitials,
   profileHref,
@@ -48,9 +50,10 @@ const ReaderItem = ({
     : 'flex items-center gap-3 rounded-lg py-1.5 transition-colors hover:bg-sunken focus-visible:outline-2 focus-visible:outline-primary';
   const avatarBorder = isLifeBook
     ? 'border-2 border-transparent'
-    : compact
-      ? 'border-2 border-background'
-      : '';
+    : cn(
+        'outline-1 -outline-offset-1 outline-line',
+        compact && 'border-2 border-background'
+      );
   const item = (
     <>
       <span

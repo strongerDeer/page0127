@@ -1,0 +1,34 @@
+@media (width < 48rem) {
+  .coverGroup {
+    --reader-gutter: 3rem;
+    container-type: inline-size;
+    grid-template-columns: var(--reader-gutter) minmax(0, 1fr) var(
+        --reader-gutter
+      );
+  }
+
+  .coverGroup:has(> .coverFrame > img[data-wide]) {
+    max-width: 20.5rem;
+  }
+
+  .coverFrame > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: none;
+    object-fit: contain;
+    outline: none;
+    /* Trace the cover in the transparent image box at its fitted size. */
+    filter: drop-shadow(1px 0 var(--line)) drop-shadow(-1px 0 var(--line))
+      drop-shadow(0 1px var(--line)) drop-shadow(0 -1px var(--line));
+  }
+
+  /* Wide covers use the extra width within the already reserved height. */
+  .coverFrame > img[data-wide] {
+    right: auto;
+    left: 50%;
+    width: min(14.5rem, calc(100cqi - 2 * var(--reader-gutter)));
+    translate: -50% 0;
+  }
+}
