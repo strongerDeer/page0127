@@ -90,16 +90,23 @@
  * 잔점(밝은 점·어두운 점)과 아주 옅은 큰 얼룩, 두 겹 모두 SVG feTurbulence 라 이미지 파일이 없다.
  * 배경 이미지가 아니라 캔버스에 그린다(LCP 후보에서 빠지게 — model/paperNoise 참고).
  * 홈 책 무대에만 덮는다 — body 에 걸면 서재·설정까지 깔린다.
- * 쪽·말린 종이(캔버스) 위, 책 도구 아래. 움직이지 않아 동작 줄이기와 무관하다.
+ * 쪽·말린 종이(캔버스) 위, 책 도구 아래. 무늬가 준비되면 서서히 드러난다.
  */
 .book[data-book="on"] .noise {
+  --paper-noise-opacity: 0.44;
+
   display: block;
   position: absolute;
   z-index: 150;
   inset: 0 auto auto 0;
   pointer-events: none;
   mix-blend-mode: overlay;
-  opacity: 0.44;
+  opacity: 0;
+  transition: opacity 400ms ease-in-out;
+}
+
+.book[data-book="on"] .noise[data-paper-ready] {
+  opacity: var(--paper-noise-opacity);
 }
 
 /* 남은 쪽 두께 — 종이 단면 줄무늬. 폭은 JS 가 남은 장 수로 정한다 */
@@ -126,9 +133,10 @@
 /* 어두운 화면: 밝은 점이 튀지 않게 뒤집고 더 옅게 */
 @media (prefers-color-scheme: dark) {
   .book[data-book="on"] .noise {
+    --paper-noise-opacity: 0.3;
+
     filter: invert(1);
     mix-blend-mode: soft-light;
-    opacity: 0.3;
   }
 }
 
@@ -306,6 +314,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .book[data-book="on"] .noise {
+    transition: none;
+  }
+
   .hintArrow {
     animation: none;
   }
