@@ -39,11 +39,12 @@ import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 
-import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
+import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
+import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
 import { PublicLibrarySkeleton } from '@/widgets/public-library/PublicLibrarySkeleton';
 import { RandomQuoteCard } from '@/widgets/quote/ui/RandomQuoteCard';
 
@@ -229,7 +230,7 @@ const LibraryContent = async ({
   // 취향 이력은 방문자도 본다 — 공개해도 되는 칸만 주는 RPC 라 주인·방문자가 같은 조회를 쓴다
   // 팔로우 숫자·여부도 같이 읽는다 — 브라우저가 따로 부르면 새로고침마다 숫자가 '–' 로 깜빡인다
   // 방문자에게는 비공개 완독 책도 "북커버 씌운 책"으로 꽂는다 — 무슨 책인지는 가리고
-  // 권수만 맞춘다(HJ, 2026-11-04). 주인은 getLibraryBooks 가 이미 전부 준다.
+  // 권수만 맞춘다(HJ, 2026-11-04). 주인은 책 목록에 비공개 책도 함께 받는다.
   const [
     shelfBooks,
     maskedBooks,
@@ -242,7 +243,7 @@ const LibraryContent = async ({
     readingGoals,
     publicTasteTest,
   ] = await Promise.all([
-    getLibraryBooks(profile.id, !isOwnProfile),
+    getLibraryBooksOrNull(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
     currentUser ? getOverallStats(profile.id, true) : Promise.resolve(null),
     getPublicTasteHistory(profile.id),
@@ -262,6 +263,11 @@ const LibraryContent = async ({
     getPublicTasteTestResult(profile.id),
     currentUser ? badgeActivity : undefined,
   ]);
+
+  if (shelfBooks === null) {
+    return <PublicLibraryLoadError />;
+  }
+
   const todaySentence =
     sentenceDraws.find((sentence) => sentence.draw_date === today) ?? null;
   // 오늘 펼친 문장이 있을 때만 한 번 더 묻는다(하루 한 줄이라 가볍다)
