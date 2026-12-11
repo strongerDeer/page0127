@@ -15,12 +15,6 @@
   --shelf-shadow-soft: rgba(0, 0, 0, 0.14);
   /* 책 낱권의 윤곽. 밝은 표지가 흰 배경에 묻히지 않게 두는 선이라 다크에서는 반대로 어두워야 한다 */
   --book-border: #eee;
-  --book-border-empty: #ddd;
-  /* 표지·책등 이미지가 없는 책의 대체 상자. 테두리만 다크값이 있고 면·글자가
-     박혀 있어 다크에서 흰 상자가 책장에서 혼자 튀었다(2026-10-08 확인) */
-  --book-empty-bg: #f5f5f5;
-  /* #6b7280 은 #f5f5f5 위 대비 4.43(12px 글씨 기준 4.5 미달, Lighthouse 2026-11-24) → 한 단계 진하게(약 7.0) */
-  --book-empty-text: #4b5563;
   /* 이미지 없는 책등의 글자 — 밝은 책등 색(data-tone) 위에 얹는 짙은 먹색 */
   --spine-text: #1f1d1a;
 
@@ -223,16 +217,8 @@
 
 /* 이미지가 없을 때 fallback */
 .noImage {
-  width: auto;
   height: 240px;
-  border: 1px solid var(--book-border-empty);
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
   margin: 0 1px;
-  background-color: var(--book-empty-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem;
 }
 
 .noImage.cover {
@@ -240,13 +226,28 @@
 }
 
 .noImage.spine {
-  width: 50px;
-  /* 얇은 책(18px~)은 두 줄이 들어갈 폭이 없다 — 넘치는 줄은 상자 밖으로 내보내지 않는다 */
+  position: relative;
+  display: flex;
+  justify-content: center;
   overflow: hidden;
-  /* 세로쓰기 칸이 위아래 끝에 닿지 않게 — 가로 여백은 두 줄 자리를 위해 줄인다 */
-  padding: 0.75rem 0.125rem;
-  border-color: transparent;
-  background-color: var(--spine-bg);
+  padding: 17px 2px;
+  border-radius: 4px 4px 3px 3px / 2px 2px 2px 2px;
+  background:
+    linear-gradient(90deg, #0005, #0000 18%, #fff5 48%, #fff0 72%, #0004),
+    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px),
+    var(--spine-bg);
+  box-shadow:
+    inset 0 0 0 1px #0002,
+    inset 0 -3px 5px #0002,
+    1px 2px 5px #0003;
+}
+
+.noImage.spine::before {
+  position: absolute;
+  inset: 9px 0;
+  border-block: 1px solid #1f1d1a4d;
+  pointer-events: none;
+  content: "";
 }
 
 /*
@@ -290,28 +291,16 @@
 */
 .noImage.spine p {
   writing-mode: vertical-rl;
-  display: block;
-  -webkit-line-clamp: unset;
   height: 100%;
+  font-size: 0.75rem;
   line-height: 1.2;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--spine-text);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-align: center;
-}
-
-.noImage p {
-  font-size: 0.75rem;
-  color: var(--book-empty-text);
-  text-align: center;
-  word-break: break-word;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
 }
 
 /* 대시보드 카드 안에서는 책을 작게, 왼쪽부터 배치해 빈 공간을 줄인다. */
@@ -377,11 +366,6 @@
     --shelf-shadow: rgba(0, 0, 0, 0.6);
     --shelf-shadow-soft: rgba(0, 0, 0, 0.45);
     --book-border: #2e3136;
-    --book-border-empty: #24262a;
-    /* 카드 면(ink/900)과 다크 text-subtle(ink/400) — 배경 ink/950 위에서 상자가
-       보이되 실제 표지보다 먼저 눈에 들어오지 않는 밝기 */
-    --book-empty-bg: #1a1c1f;
-    --book-empty-text: #9aa0a8;
   }
 }
 

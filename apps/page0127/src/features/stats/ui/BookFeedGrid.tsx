@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CoverImage, StatePanel } from '@repo/ui';
 
 import { PRIVATE_BOOK_TITLE, toCoverSource } from '@/entities/book';
+import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 
 import type { Book } from '@/entities/book';
 
@@ -22,8 +23,7 @@ type BookFeedGridProps = {
  * 학습 포인트:
  * - 번호는 이 컴포넌트가 계산하지 않는다. rankMap을 조회만 한다.
  *   그래야 검색/카테고리 필터를 걸어도 같은 책은 항상 같은 번호를 유지한다.
- * - 표지 없는 책의 fallback(제목 조판)은 BookGridItem과 동일한 패턴 —
- *   책장형/그리드형/피드형이 같은 "표지 없을 때" 규칙을 공유한다.
+ * - 표지 없는 책은 책장형과 같은 제본 모양의 표지에 제목·저자를 조판한다.
  * - 카드 하단에 얇은 밴드를 둬서 "선반 칸에 꽂힌 책" 느낌을 준다 —
  *   제목은 카드 밖 텍스트 대신 title 속성(hover 툴팁)과 이미지 alt로 대체한다.
  */
@@ -48,7 +48,7 @@ export const BookFeedGrid = ({
               key={book.id}
               data-masked
               title={PRIVATE_BOOK_TITLE}
-              className='relative flex aspect-square flex-col overflow-hidden rounded-md border border-line-soft bg-muted'
+              className='relative flex aspect-square min-h-44 w-full flex-col overflow-hidden rounded-md border border-line-soft bg-muted'
             >
               {rank !== undefined && (
                 <div className='pt-3 text-center leading-none'>
@@ -85,9 +85,8 @@ export const BookFeedGrid = ({
             key={book.id}
             href={bookHref(book)}
             title={book.title}
-            // 카드 전체를 정사각형(aspect-square)으로 고정한다. bg-muted가
-            // 카드 전체의 "배경"이 되고, 표지는 그 위에 중간 크기로 얹힌 것처럼 보이게 한다
-            className='group relative flex aspect-square flex-col overflow-hidden rounded-md border border-line-soft bg-muted transition-transform hover:-translate-y-0.5 hover:shadow-md'
+            // 좁은 화면에서도 책 제목이 들어갈 높이를 확보한다.
+            className='group relative flex aspect-square min-h-44 w-full flex-col overflow-hidden rounded-md border border-line-soft bg-muted transition-transform hover:-translate-y-0.5 hover:shadow-md'
           >
             {/* 인생책 테두리 — 맨 위 겹침 층이라 아래 띠·표지에 가리지 않고, hover 그림자도 그대로 산다.
                 예전 굵은 노란 테두리는 경고처럼 보였다 → 틸(chart-6) 얇은 선 */}
@@ -121,15 +120,14 @@ export const BookFeedGrid = ({
                 sizes='(max-width: 640px) 50vw, (max-width: 768px) 33vw, 20vw'
                 className='object-contain drop-shadow-md'
                 fallback={
-                  <div className='flex h-full w-full flex-col justify-center gap-1 rounded-sm bg-card px-3 py-2.5 text-left shadow-sm'>
-                    <p className='line-clamp-4 break-keep text-xs font-bold leading-snug text-text-strong'>
-                      {book.title}
-                    </p>
-                    {book.author && (
-                      <p className='line-clamp-1 text-xs text-text-subtle'>
-                        {book.author}
-                      </p>
-                    )}
+                  <div className='absolute inset-x-4 inset-y-1.5 flex justify-center'>
+                    <div className='aspect-[20/29] h-full max-w-full'>
+                      <FallbackBookCover
+                        bookId={book.id}
+                        title={book.title}
+                        author={book.author}
+                      />
+                    </div>
                   </div>
                 }
               />

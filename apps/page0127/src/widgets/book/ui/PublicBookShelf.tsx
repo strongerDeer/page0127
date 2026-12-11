@@ -25,6 +25,7 @@ import {
 import { isSpineShaped } from '@/entities/book/model/spineShape';
 import { spineTone } from '@/entities/book/model/spineTone';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
+import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 
 import {
   BOOKEND_PX,
@@ -133,7 +134,9 @@ export const PublicBookShelf = ({
   groupBy,
   paginate = false,
 }: PublicBookShelfProps) => {
-  const [imgSrc, setImgSrc] = useState<Record<string, string>>({});
+  const [failedSpines, setFailedSpines] = useState<Record<string, string[]>>(
+    {}
+  );
   const shelfRef = useRef<HTMLDivElement>(null);
   const [shelfWidth, setShelfWidth] = useState(DEFAULT_SHELF_WIDTH);
   // 실제 폭을 재기 전(서버 렌더·첫 그림)인지 — 그동안은 PC·폰 두 폭을 어림해 CSS 로 나눠 감춘다
@@ -178,17 +181,10 @@ export const PublicBookShelf = ({
     return `/books/${book.id}`;
   };
 
-  // 책등 대체 순서: YES24 작은 사본 → 저장된 사본(fallbackSrc) → 이미지 없음 그림.
-  // 지금 그리는 주소가 대체 사본이 아니고 대체 사본이 있으면 그쪽으로, 아니면 no-book.jpg.
-  const onSpineFail = (
-    bookId: string,
-    failedSrc: string,
-    fallback: string | null
-  ) => {
-    setImgSrc((prev) => ({
+  const onSpineFail = (bookId: string, failedSrc: string) => {
+    setFailedSpines((prev) => ({
       ...prev,
-      [bookId]:
-        fallback && failedSrc !== fallback ? fallback : '/images/no-book.jpg',
+      [bookId]: [...(prev[bookId] ?? []), failedSrc],
     }));
   };
 
@@ -234,29 +230,17 @@ export const PublicBookShelf = ({
   ) => {
     // 최고 평가(5점·인생책)만 표지를 크게 세우고 나머지는 책등으로 꽂는다
     const isCoverView = isTopRated(book.rating, book.is_life_book);
-    // 책등만 여기서 대체한다 — onError 로 대체된 뒤에는 로컬 이미지(no-book.jpg)가
-    // 들어온다. 최적화 여부 판정은 실제로 그릴 src 기준이어야 한다.
     // 표지는 CoverImage 가 YES24 → Storage 사본 → 이미지 없음 순으로 대체한다.
-    // 책등은 YES24 작은 사본(SIDE/L)을 먼저 받는다(toSpineSource). 실패하면 저장된 사본.
+    // 책등도 작은 사본과 저장된 사본을 시도한 뒤 제목을 조판한다.
     const spineSource = toSpineSource(book);
-    const renderedSpine = imgSrc[book.id] || spineSource.src;
+    const renderedSpine = [spineSource.src, spineSource.fallbackSrc].find(
+      (src) => src && !failedSpines[book.id]?.includes(src)
+    );
     // 여러 번 읽은 책은 조금 크게 — 뱃지가 잘 안 보이는 책등에서도
     // "이 책은 다르다"가 실루엣만으로 읽힌다
     const isReread = book.read_count > 1;
     // 이미지가 없는 책등만 두께로 폭을 만든다 (아래 Image 주석 참고)
     const spineWidth = shelfSpineWidthPx(book.thickness_mm);
-
-    const noImage = (
-      <div
-        className={`${styles.noImage} ${isCoverView ? styles.cover : styles.spine}`}
-        // 그릴 이미지가 없으니 늘어날 것도 없다 — 여기서는 두께를 폭으로 쓴다
-        style={isCoverView ? undefined : { width: `${spineWidth}px` }}
-        // 회색 빈 칸 대신 책마다 고정된 밝은 색 (spineTone)
-        data-tone={isCoverView ? undefined : spineTone(book.id)}
-      >
-        <p>{book.title}</p>
-      </div>
-    );
 
     // 방문자에게 안 보이는 책(내가 비공개로 둔 책·검수 중인 직접 등록 책)은
     // 천 북커버를 통째로 씌운다(HJ 결정 B안, 2026-11-03 — 무늬 없는 포인트 블루 단색에
@@ -312,20 +296,23 @@ export const PublicBookShelf = ({
             // sizes 를 주면 후보 15개(16~3840w)가 표지마다 HTML 에 실리는데,
             // YES24 loader 가 어차피 M·L 둘 중 하나로 접어서 고르는 결과는 같다.
             alt={book.title}
-            fallback={noImage}
+            fallback={
+              <div className={`${styles.noImage} ${styles.cover}`}>
+                <FallbackBookCover
+                  bookId={book.id}
+                  title={book.title}
+                  author={book.author}
+                />
+              </div>
+            }
           />
         ) : renderedSpine ? (
           <Image
             src={renderedSpine}
             {...imageBox}
-            // 원격 책등은 unoptimized 라 srcset 이 없다. 이 값은 onError 뒤의
-            // no-book.jpg(로컬, 최적화됨)용이다 — 높이 240 이면 폭이 약 170px 로 그려진다.
-            sizes='170px'
             alt={book.title}
             unoptimized={isPreOptimizedImageSrc(renderedSpine)}
-            onError={() =>
-              onSpineFail(book.id, renderedSpine, spineSource.fallbackSrc)
-            }
+            onError={() => onSpineFail(book.id, renderedSpine)}
             // YES24 는 책등이 없는 상품에도 회색 대체 그림(420x600)을 200 으로 준다.
             // 작은 사본으로 바꿔 받은 경우에만, 책등 모양이 아니면 저장된 사본으로 되돌린다.
             // (저장된 사본 자체가 넓적한 건 그대로 둔다 — 2026-11-20 HJ 결정)
@@ -335,7 +322,7 @@ export const PublicBookShelf = ({
                 renderedSpine !== spineSource.fallbackSrc &&
                 !isSpineShaped(event.currentTarget)
               )
-                onSpineFail(book.id, renderedSpine, spineSource.fallbackSrc);
+                onSpineFail(book.id, renderedSpine);
             }}
             // ⚠️ 책등 이미지에 폭을 강제하지 않는다.
             // 두께(thickness_mm)로 폭을 고정했던 적이 있다(2026-09-29). 박스가
@@ -344,7 +331,13 @@ export const PublicBookShelf = ({
             // 폭을 이미지에 맡기는 것뿐이다.
           />
         ) : (
-          noImage
+          <div
+            className={`${styles.noImage} ${styles.spine}`}
+            style={{ width: `${spineWidth}px` }}
+            data-tone={spineTone(book.id)}
+          >
+            <p>{book.title}</p>
+          </div>
         )}
 
         {/* 인생책 왕관 — 표지 가운데 위에 얹는다(HJ, 2026-11-24). 전체 보기의 인생책 칸을 없애고
