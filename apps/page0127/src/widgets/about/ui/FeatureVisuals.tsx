@@ -1,7 +1,17 @@
+import Image from 'next/image';
+
 import { PenNote } from '@/shared/ui/PenNote';
 
 import { type Badge, BadgeMedal } from '@/features/badge';
 
+import {
+  CHEMISTRY_SHARED_COVERS,
+  CHEMISTRY_SHELVES,
+  demoCoverSrc,
+  type DemoSpine,
+  SHARE_LINK_COVERS,
+  SHARE_STORY_COVERS,
+} from '../model/demoBooks';
 import { SafeCover } from './SafeCover';
 import { ShelfSpine } from './ShelfSpine';
 
@@ -49,60 +59,70 @@ const coverPicker = (books: ShelfBook[]) => {
   return (i: number) => (covers.length ? covers[i % covers.length] : null);
 };
 
+const DemoCover = ({
+  name,
+  className,
+}: {
+  name: string;
+  className: string;
+}) => (
+  <Image
+    src={demoCoverSrc(name)}
+    alt=''
+    width={80}
+    height={120}
+    unoptimized
+    className={`aspect-[2/3] rounded-sm object-cover shadow-md ${className}`}
+  />
+);
+
 /** 4장 · 공개 서재와 공유 — 링크 미리보기 카드 + 스토리 이미지(9:16) */
-export const ShareVisual = ({ books }: VisualProps) => {
-  const pick = coverPicker(books);
-  return (
-    <div
-      aria-hidden='true'
-      className='flex w-full max-w-md items-stretch justify-center gap-4 md:gap-6'
-    >
-      <div className='flex w-full max-w-xs flex-col overflow-hidden rounded-2xl bg-card shadow-xl'>
-        {/* 실제 공개 서재·링크 미리보기처럼 윗부분은 진한 파랑 */}
-        <div className='stage-blue flex min-h-28 flex-1 items-end gap-1.5 px-4 md:min-h-32'>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Cover
-              key={i}
-              src={pick(i + 10)}
-              className='-mb-1.5 w-10 md:w-11'
-            />
-          ))}
-        </div>
-        <div className='p-4'>
-          <p className='text-base font-bold text-text-strong'>혜진님의 서재</p>
-          <p className='text-sm text-text-subtle'>올해 23권 · 인생책 3권</p>
-          <p className='text-xs font-bold text-primary'>page0127.com/hyejin</p>
-        </div>
+export const ShareVisual = () => (
+  <div
+    aria-hidden='true'
+    className='flex w-full max-w-md items-stretch justify-center gap-4 md:gap-6'
+  >
+    <div className='flex w-full max-w-xs flex-col overflow-hidden rounded-2xl bg-card shadow-xl'>
+      {/* 실제 공개 서재·링크 미리보기처럼 윗부분은 진한 파랑 */}
+      <div className='stage-blue flex min-h-28 flex-1 items-end gap-1.5 px-4 md:min-h-32'>
+        {SHARE_LINK_COVERS.map((name) => (
+          <DemoCover key={name} name={name} className='-mb-1.5 w-10 md:w-11' />
+        ))}
       </div>
-      {/* 스토리 이미지 — 실제 공유 시트가 만드는 이미지(/{username}/story-image)의 구도를 줄여 그린다 */}
-      <div className='hidden aspect-9/16 w-32 shrink-0 flex-col overflow-hidden rounded-2xl bg-card shadow-xl sm:flex md:w-36'>
-        <div className='stage-blue px-3 pt-5 pb-4 text-white'>
-          <p className='text-[9px] font-bold'>hyejin</p>
-          <p className='mt-2 inline-block rounded-full bg-white/20 px-1.5 py-0.5 text-[8px] font-bold'>
-            AI 독서 성향
-          </p>
-          <p className='mt-1 text-sm font-bold leading-tight'>
-            이야기에
-            <br />
-            사는 사람
-          </p>
-          <p className='mt-1.5 text-[8px] text-white/80'>#소설 #에세이</p>
-        </div>
-        <div className='flex flex-1 flex-col items-center justify-center gap-1.5 px-2'>
-          <div className='flex items-end gap-0.5'>
-            {[0, 1, 2, 3].map((i) => (
-              <Cover key={i} src={pick(i + 20)} className='w-6 shadow-none' />
-            ))}
-          </div>
-          <p className='text-[9px] text-text-subtle'>올해 완독한 책</p>
-          <p className='text-2xl font-bold leading-none text-text-strong'>
-            23<span className='text-xs'>권</span>
-          </p>
-        </div>
+      <div className='p-4'>
+        <p className='text-base font-bold text-text-strong'>혜진님의 서재</p>
+        <p className='text-sm text-text-subtle'>올해 23권 · 인생책 3권</p>
+        <p className='text-xs font-bold text-primary'>page0127.com/hyejin</p>
       </div>
     </div>
-  );
-};
+    {/* 스토리 이미지 — 실제 공유 시트가 만드는 이미지(/{username}/story-image)의 구도를 줄여 그린다 */}
+    <div className='hidden aspect-9/16 w-32 shrink-0 flex-col overflow-hidden rounded-2xl bg-card shadow-xl sm:flex md:w-36'>
+      <div className='stage-blue px-3 pt-5 pb-4 text-white'>
+        <p className='text-[9px] font-bold'>hyejin</p>
+        <p className='mt-2 inline-block rounded-full bg-white/20 px-1.5 py-0.5 text-[8px] font-bold'>
+          AI 독서 성향
+        </p>
+        <p className='mt-1 text-sm font-bold leading-tight'>
+          이야기에
+          <br />
+          사는 사람
+        </p>
+        <p className='mt-1.5 text-[8px] text-white/80'>#소설 #에세이</p>
+      </div>
+      <div className='flex flex-1 flex-col items-center justify-center gap-1.5 px-2'>
+        <div className='flex items-end gap-0.5'>
+          {SHARE_STORY_COVERS.map((name) => (
+            <DemoCover key={name} name={name} className='w-6 shadow-none' />
+          ))}
+        </div>
+        <p className='text-[9px] text-text-subtle'>올해 완독한 책</p>
+        <p className='text-2xl font-bold leading-none text-text-strong'>
+          23<span className='text-xs'>권</span>
+        </p>
+      </div>
+    </div>
+  </div>
+);
 
 /**
  * 데모 문장 — 실제 책의 문장을 옮기면 저작권·출처 표시가 따라온다.
@@ -171,21 +191,19 @@ const MOBILE_SHELF_COUNT = 7;
 
 type ChemShelfProps = {
   who: string;
-  books: (ShelfBook | null)[];
-  /** 둘 다 읽은 책을 뽑아 올린 자리 — 빈칸으로 남긴다 (좁은 화면에도 보이게 앞 7칸 안에 둔다) */
-  pulled: readonly number[];
+  spines: readonly (DemoSpine | null)[];
 };
 
 /**
  * 한 사람의 서재 한 칸 — 책등으로 꽂힌 책들, 함께 읽은 책은 위로 뽑혀 빈자리만 남는다.
  * 흰 카드 배경 없이 나무 선반 위에 책만 세운다 — 실제 책등이 들어와 그것만으로 책장으로 읽힌다(2026-11-20 HJ).
  */
-const ChemShelf = ({ who, books, pulled }: ChemShelfProps) => (
+const ChemShelf = ({ who, spines }: ChemShelfProps) => (
   <div className='flex flex-col items-center gap-2'>
     <div className='flex h-28 items-end gap-[3px] border-b-[10px] border-[#c9a77c] px-2.5 md:h-36 md:px-3'>
-      {books.map((b, i) => {
+      {spines.map((spine, i) => {
         const hideOnMobile = i >= MOBILE_SHELF_COUNT ? 'hidden md:block' : '';
-        return pulled.includes(i) ? (
+        return spine === null ? (
           // 뽑혀 나간 자리 — 위의 표지와 같은 책
           <span
             key={i}
@@ -193,9 +211,8 @@ const ChemShelf = ({ who, books, pulled }: ChemShelfProps) => (
           />
         ) : (
           <ShelfSpine
-            key={i}
-            book={b}
-            index={i}
+            key={spine[0]}
+            spine={spine}
             className={`block ${hideOnMobile}`}
           />
         );
@@ -209,79 +226,42 @@ const ChemShelf = ({ who, books, pulled }: ChemShelfProps) => (
  * 5장 · 독서 케미 — 두 사람의 서재(책등)를 나란히 놓고, 둘 다 읽은 책만 위로 뽑아 표지를 보여 준다
  * (2026-11-17 HJ "각자 책등으로 꽂힌 서재, 동일하게 읽은 책은 위로 해서 2권 정도 책표지")
  */
-export const ChemVisual = ({ books }: VisualProps) => {
-  // 표지를 세워 보여 주는 "둘 다 읽은 책"은 표지 있는 책으로 고른다 — 최근 책 순서 그대로 쓰면
-  // 표지 없는 책이 걸려 회색 빈칸이 됐다(2026-11-18 점검). 나머지 책은 책등이라 표지가 없어도 된다
-  const withCover = books.filter((b) => b.coverImage);
-  const others = books.filter((b) => !withCover.slice(0, 2).includes(b));
-  // 서재 칸에는 책등 이미지가 있는 책만 꽂는다(2026-11-20 HJ "데이터 있는 책등만").
-  // 하나도 없을 때만 글자 책등으로라도 채운다 — 빈 선반보다는 낫다
-  const withSpine = others.filter((b) => b.spineImage);
-  const rest = withSpine.length ? withSpine : others;
-  const at = (i: number) => (rest.length ? rest[i % rest.length] : null);
-  const both = [withCover[0] ?? at(3), withCover[1] ?? at(4)];
-  // 한 칸 10권 — 실제 책등은 글자 책등보다 얇아 7권이면 선반이 비어 보였다(2026-11-20 HJ)
-  const mine = [
-    at(0),
-    at(1),
-    both[0],
-    at(2),
-    at(5),
-    both[1],
-    at(6),
-    at(11),
-    at(12),
-    at(13),
-  ];
-  const hers = [
-    at(7),
-    both[0],
-    at(8),
-    at(3),
-    both[1],
-    at(9),
-    at(10),
-    at(14),
-    at(15),
-    at(16),
-  ];
-
-  return (
-    <div aria-hidden='true' className='flex w-full flex-col items-center'>
-      {/* 둘 다 읽은 책 — 서재에서 뽑아 표지가 보이게 세운다 */}
-      {/* 메모는 좁은 화면에서 위 설명 글을 덮어 뺀다(2026-11-18 HJ) */}
-      <div className='relative flex items-end gap-3'>
-        <PenNote
-          hideOnMobile
-          className='absolute bottom-full left-full -ml-2 mb-1 text-[26px]'
-        >
-          겹친 책에 동그라미!
-        </PenNote>
-        {both.map((b, i) => (
-          <Cover
-            key={i}
-            src={b?.coverImage ?? null}
-            className={`w-16 shadow-xl md:w-20 ${i ? 'rotate-3' : '-rotate-3'}`}
-          />
-        ))}
-      </div>
-      <p className='mt-3 flex items-baseline gap-2'>
-        <b className='text-3xl font-bold text-primary md:text-4xl'>78%</b>
-        <span className='text-sm text-text-subtle'>둘 다 읽은 책 2권</span>
-      </p>
-
-      <div className='mt-4 flex items-start gap-4 md:gap-8'>
-        <ChemShelf who='나' books={mine} pulled={[2, 5]} />
-        <ChemShelf who='혜진' books={hers} pulled={[1, 4]} />
-      </div>
-
-      {/* 좁은 화면은 쪽이 넘쳐 뺀다 — 서재 두 칸과 78% 로 뜻이 충분히 전해진다(2026-11-18 HJ "컨텐츠 줄이기") */}
-      <p className='mt-4 hidden rounded-full bg-card px-4 py-2 text-sm font-bold text-text-strong shadow-md md:block'>
-        둘 다 &lsquo;관계&rsquo;를 좋아해요
-      </p>
+export const ChemVisual = () => (
+  <div aria-hidden='true' className='flex w-full flex-col items-center'>
+    {/* 둘 다 읽은 책 — 서재에서 뽑아 표지가 보이게 세운다 */}
+    {/* 메모는 좁은 화면에서 위 설명 글을 덮어 뺀다(2026-11-18 HJ) */}
+    <div className='relative flex items-end gap-3'>
+      <PenNote
+        hideOnMobile
+        className='absolute bottom-full left-full -ml-2 mb-1 text-[26px]'
+      >
+        겹친 책에 동그라미!
+      </PenNote>
+      {CHEMISTRY_SHARED_COVERS.map((name, i) => (
+        <DemoCover
+          key={name}
+          name={name}
+          className={`w-16 shadow-xl md:w-20 ${i ? 'rotate-3' : '-rotate-3'}`}
+        />
+      ))}
     </div>
-  );
-};
+    <p className='mt-3 flex items-baseline gap-2'>
+      <b className='text-3xl font-bold text-primary md:text-4xl'>78%</b>
+      <span className='text-sm text-text-subtle'>둘 다 읽은 책 2권</span>
+    </p>
+
+    <div className='mt-4 flex items-start gap-4 md:gap-8'>
+      {CHEMISTRY_SHELVES.map(({ who, spines }) => (
+        <ChemShelf key={who} who={who} spines={spines} />
+      ))}
+    </div>
+
+    {/* 좁은 화면은 쪽이 넘쳐 뺀다 — 서재 두 칸과 78% 로 뜻이 충분히 전해진다(2026-11-18 HJ "컨텐츠 줄이기") */}
+    <p className='mt-4 hidden rounded-full bg-card px-4 py-2 text-sm font-bold text-text-strong shadow-md md:block'>
+      둘 다 &lsquo;관계&rsquo;를 좋아해요
+    </p>
+  </div>
+);
 
 /** 배지 데모 — 받은 배지 넷과 아직 열리지 않은 히든 배지 하나 */
 const demoBadge = (

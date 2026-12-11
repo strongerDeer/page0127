@@ -154,7 +154,7 @@ const Home = async ({ searchParams }: HomeProps) => {
 
   // 캐시한 조회는 모두 첫 화면(셸) 전에 읽는다 — Suspense 안에서 읽으면 캐시 배경 갱신이
   // waitUntil 에 실리지 않아 [db-timeout] 으로 끊긴다(ShelfPreviewData 주석).
-  // 표지는 소개 페이지와 같은 조회라 1시간 캐시를 함께 쓴다(widgets/about/api/aboutCache.ts)
+  // 최근 등록 표지는 라운지 예시에서 쓰며 1시간 캐시한다.
   // 배너 대상(로그인/비로그인)은 세션 기준이다 — 예전 HeroBannerSection 과 같다
   const [books, preview, banner, cover] = await Promise.all([
     getRecentBooks(),
@@ -168,7 +168,6 @@ const Home = async ({ searchParams }: HomeProps) => {
   const beltStart = pickBeltStart(belts.length);
 
   const chapters = buildChapters({ preview: preview?.variant ?? null });
-  const covers = { books };
 
   // 맛보기 쪽 — A: 책 고르기·내 책장 두 쪽(상태는 Provider 하나가 함께 든다), B: 인생책 찾기 한 쪽.
   // 이미 서재가 있는 사람에겐 체험할 이유가 없어 숨긴다(preview 가 null → 쪽도 빠진다)
@@ -295,7 +294,7 @@ const Home = async ({ searchParams }: HomeProps) => {
             </>
           }
         >
-          <ShareVisual {...covers} />
+          <ShareVisual />
         </Chapter>
 
         <Chapter
@@ -321,7 +320,7 @@ const Home = async ({ searchParams }: HomeProps) => {
             </>
           }
         >
-          <ChemVisual {...covers} />
+          <ChemVisual />
         </Chapter>
 
         <Chapter
@@ -371,7 +370,7 @@ const Home = async ({ searchParams }: HomeProps) => {
             </>
           }
         >
-          <LoungeVisual {...covers} />
+          <LoungeVisual books={books} />
         </Chapter>
 
         {/* 책의 끝 — 마지막 장이 줄어들어 뒤집히면 뒤표지(맺음 문장)가 남고, 그 아래 가입 버튼이 떠오른다 */}
