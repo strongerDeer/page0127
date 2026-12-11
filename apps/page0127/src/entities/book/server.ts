@@ -10,4 +10,4 @@
 //   `import 'server-only';` 를 두면 실수로 클라이언트에서 import 시 빌드 에러)
 export { getBookStats } from './api/getBookStats';
 export { getAvailableYears, getMyBooks } from './api/getMyBooks';
-export { getOverallStats } from './api/getOverallStats';
+export { calculateOverallStats, getOverallStats } from './api/getOverallStats';

@@ -38,8 +38,38 @@ export type PublicShelfSummary = ShelfCounts & {
 /** 공유 카드 상단에 세울 표지 수 (소개 페이지 '공개 서재' 카드와 같은 5장) */
 export const COVER_LIMIT = 5;
 
+const selectPublicCompleted = <Columns extends string>(
+  supabase: SupabaseClient,
+  userId: string,
+  columns: Columns
+) =>
+  supabase
+    .from('books')
+    .select(columns)
+    .eq('user_id', userId)
+    .eq('status', 'completed')
+    .eq('is_public', true)
+    .order('completed_date', { ascending: false, nullsFirst: false });
+
+/** 서재 메타데이터의 권수와 분류만 조회한다. 공유 이미지용 표지와 인생책은 필요 없다. */
+export const getPublicShelfCounts = async (
+  userId: string
+): Promise<ShelfCounts> => {
+  const { data, error } = await selectPublicCompleted(
+    createAnonClient(),
+    userId,
+    'id, isbn, category, completed_date, completed_year'
+  );
+
+  if (error) {
+    console.error('공개 책장 권수 조회 실패:', error.message);
+  }
+
+  return countShelf(error ? [] : (data ?? []), getCurrentLibraryYear());
+};
+
 /**
- * 공유 카드·메타데이터용 책장 요약 — 권수(전체·올해·인생책)와 명함용 분류만 센다.
+ * 공유 이미지용 책장 요약 — 권수(전체·올해·인생책), 명함용 분류와 표지를 읽는다.
  *
  * getOverallStats 를 쓰지 않는 이유는 두 가지다.
  * 1. 그쪽은 책 row 를 통째로 select 해 연도별·카테고리별 분포까지 계산한다.
@@ -76,15 +106,11 @@ export const getPublicShelfSummary = async (
   // 분류·완독 시점은 명함(성향 첫인상·올해 권수)용 — 서재 화면과 같은 countShelf 로 센다.
   // 제목·책등·두께·인생책·별점은 스토리 이미지의 책장용 — 서재 책장과 같은 규칙으로 세운다
   const publicCompleted = () =>
-    supabase
-      .from('books')
-      .select(
-        'id, isbn, title, cover_image, spine_image, thickness_mm, is_life_book, rating, category, completed_date, completed_year'
-      )
-      .eq('user_id', userId)
-      .eq('status', 'completed')
-      .eq('is_public', true)
-      .order('completed_date', { ascending: false, nullsFirst: false });
+    selectPublicCompleted(
+      supabase,
+      userId,
+      'id, isbn, title, cover_image, spine_image, thickness_mm, is_life_book, rating, category, completed_date, completed_year'
+    );
 
   // 같은 책 판정(ISBN, 없으면 id)과 올해 권수는 countShelf 가 한다.
   // 여기는 한 사람의 완독 목록만 다루므로 user_id·status 는 이미 쿼리에서 고정돼 있다.

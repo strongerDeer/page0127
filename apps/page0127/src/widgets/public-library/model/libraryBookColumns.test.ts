@@ -12,6 +12,24 @@ describe('서재 조회 칸', () => {
     expect(columns).toContain('cover_image');
   });
 
+  it('공개 책 목록에서 전체 통계를 계산할 때 필요한 칸을 받는다', () => {
+    expect(columns).toEqual(
+      expect.arrayContaining([
+        'id',
+        'user_id',
+        'isbn',
+        'status',
+        'completed_date',
+        'completed_year',
+        'created_at',
+        'read_count',
+        'is_life_book',
+        'page_count',
+        'rating',
+      ])
+    );
+  });
+
   it('상품번호가 있으면 YES24 사본이 먼저, Storage 사본은 대체로만 쓴다', () => {
     const stored =
       'https://example.supabase.co/storage/v1/object/public/book-covers/9788936439651/cover.jpg';
