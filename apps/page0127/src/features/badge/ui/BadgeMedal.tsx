@@ -87,6 +87,7 @@ export const BadgeMedal = ({
               srcSet={badgeArtSrcSet(art.src, 'webp')}
               sizes={sizes}
               alt=''
+              aria-hidden='true'
               width={art.width}
               height={art.height}
               loading='lazy'

@@ -138,6 +138,7 @@ export const AboutHero = ({
                 <Image
                   src='/brand/app-icon-96.webp'
                   alt=''
+                  aria-hidden='true'
                   width={48}
                   height={48}
                   unoptimized

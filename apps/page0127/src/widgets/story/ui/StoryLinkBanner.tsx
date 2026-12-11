@@ -48,6 +48,7 @@ const StoryCardImage = ({ story }: { story: BannerStory }) => {
         width={image.width}
         height={image.height}
         alt=''
+        aria-hidden='true'
         unoptimized
         className='absolute inset-0 size-full object-cover'
         style={{ objectPosition }}

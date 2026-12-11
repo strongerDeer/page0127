@@ -63,6 +63,7 @@ const BeltSlide = ({
       <img
         src={belt.beltArt}
         alt=''
+        aria-hidden='true'
         decoding='async'
         className={styles.beltArt}
       />

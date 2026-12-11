@@ -100,6 +100,7 @@ export const StoryListItem = ({
             width={story.coverImage.width}
             height={story.coverImage.height}
             alt=''
+            aria-hidden='true'
             unoptimized
             className='size-full object-cover'
             // 위치는 DB CHECK·toCoverPosition 이 "가로% 세로%"만 통과시킨 값이다
@@ -113,6 +114,7 @@ export const StoryListItem = ({
             width={thumb.width}
             height={thumb.height}
             alt=''
+            aria-hidden='true'
             unoptimized
             className='size-full object-cover object-top'
           />

@@ -36,6 +36,7 @@ export const Yes24AddonLink = ({
         <Image
           src={YES24_ICON_SRC}
           alt=''
+          aria-hidden='true'
           width={20}
           height={20}
           unoptimized={isPreOptimizedImageSrc(YES24_ICON_SRC)}
