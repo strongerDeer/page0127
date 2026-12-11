@@ -35,6 +35,7 @@ import {
 import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPublishedRoomAppearance';
 import { getRoomPersonalityResult } from '@/features/growing-library/api/getRoomPersonalityResult';
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
+import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 import { cityWindowPlace } from '@/features/growing-library/config/backgrounds';
 import { recentRoomBadges } from '@/features/growing-library/model/roomBadge';
 import { eligibleRoomDecor } from '@/features/growing-library/model/roomDecor';
@@ -92,9 +93,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
   if (windowCity) roomSearch.set('window', windowCity);
   const roomQuery = roomSearch.toString();
   const roomPath = roomQuery ? `/library/room?${roomQuery}` : '/library/room';
-  if (!user) {
-    redirect(`/login?redirect=${encodeURIComponent(roomPath)}`);
-  }
+  if (!user || !(await canAccessGrowingLibrary(user))) notFound();
 
   const viewer = await getProfile(user.id);
   if (!viewer?.username || !viewer.onboarded_at) {

@@ -9,6 +9,7 @@ import {
 } from '@/shared/lib/demo/demoAccount';
 
 import { isRoomStyle } from '../model/roomStyle';
+import { canAccessGrowingLibrary, ROOM_ACCESS_MESSAGE } from './roomAccess';
 import { writeRoomAppearance } from './writeRoomAppearance';
 
 export const applyRoomStyleAction = async (style: unknown) => {
@@ -20,6 +21,8 @@ export const applyRoomStyleAction = async (style: unknown) => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: '다시 로그인해 주세요.' } as const;
+  if (!(await canAccessGrowingLibrary(user)))
+    return { ok: false, message: ROOM_ACCESS_MESSAGE } as const;
   if (isDemoUser(user))
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 

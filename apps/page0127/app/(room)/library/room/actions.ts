@@ -10,6 +10,10 @@ import {
 
 import { dedupeReadings } from '@/entities/book';
 
+import {
+  canAccessGrowingLibrary,
+  ROOM_ACCESS_MESSAGE,
+} from '@/features/growing-library/api/roomAccess';
 import { writeRoomAppearance } from '@/features/growing-library/api/writeRoomAppearance';
 import { readRoomAvatarLook } from '@/features/growing-library/model/roomAvatarLook';
 import {
@@ -26,6 +30,8 @@ export const saveRoomDecorAction = async (input: unknown) => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: '다시 로그인해 주세요.' } as const;
+  if (!(await canAccessGrowingLibrary(user)))
+    return { ok: false, message: ROOM_ACCESS_MESSAGE } as const;
   if (isDemoUser(user))
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 
@@ -63,6 +69,8 @@ export async function saveRoomAvatarLookAction(input: unknown) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: '다시 로그인해 주세요.' } as const;
+  if (!(await canAccessGrowingLibrary(user)))
+    return { ok: false, message: ROOM_ACCESS_MESSAGE } as const;
   if (isDemoUser(user))
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 
@@ -89,6 +97,8 @@ export const saveRoomAvatarAction = async (avatar: unknown) => {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: '다시 로그인해 주세요.' } as const;
+  if (!(await canAccessGrowingLibrary(user)))
+    return { ok: false, message: ROOM_ACCESS_MESSAGE } as const;
   if (isDemoUser(user))
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 
