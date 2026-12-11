@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   completionFields,
   fillMissingCompletion,
+  parseBulkCompletion,
   seriesOffers,
   toBulkPayload,
   toggleSelected,
@@ -161,5 +162,30 @@ describe('fillMissingCompletion — CSV 일괄 등록에서 날짜 없는 완독
     expect(
       fillMissingCompletion([base], { mode: 'unknown' }, '2026-12-11')[0]
     ).toEqual(base);
+  });
+});
+
+describe('parseBulkCompletion — 입력칸 값 → 완독일 선택', () => {
+  const today = '2026-12-11';
+
+  it('연도는 1900~올해만 받는다 (등록 폼과 같은 규칙)', () => {
+    expect(
+      parseBulkCompletion({ mode: 'year', date: '', year: '2019' }, today)
+    ).toEqual({ mode: 'year', year: 2019 });
+    expect(
+      parseBulkCompletion({ mode: 'year', date: '', year: '2030' }, today)
+    ).toBeNull();
+    expect(
+      parseBulkCompletion({ mode: 'year', date: '', year: '' }, today)
+    ).toBeNull();
+  });
+
+  it('날짜·모름은 그대로', () => {
+    expect(
+      parseBulkCompletion({ mode: 'date', date: '2024-03-05', year: '' }, today)
+    ).toEqual({ mode: 'date', date: '2024-03-05' });
+    expect(
+      parseBulkCompletion({ mode: 'unknown', date: '', year: '' }, today)
+    ).toEqual({ mode: 'unknown' });
   });
 });
