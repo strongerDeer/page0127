@@ -19,6 +19,7 @@ const book = (
   publishedYear: null,
   isLifeBook: false,
   hasMemo: false,
+  seriesCount: null as number | null,
   description: null,
   toc: null,
 });
@@ -262,5 +263,32 @@ describe('createTasteAnalysisPrompt — 한 줄 요약·강조·요즘 달라진
     expect(withLasting).toContain('80~150자');
     expect(withoutLasting).toContain('null 로 돌려주세요');
     expect(withoutLasting).not.toContain('80~150자');
+  });
+});
+
+describe('createTasteAnalysisPrompt — 시리즈', () => {
+  const types = [{ name: '이야기에 사는 사람', criteria: '소설 중심' }];
+
+  it('시리즈 대표 책에는 몇 권을 이어 읽었는지 적고, 그 해석 지침을 붙인다', () => {
+    const prompt = createTasteAnalysisPrompt(
+      [
+        { ...book('B1', '나루토 49', 5), seriesCount: 49 },
+        book('B2', '모순', 4),
+      ],
+      types,
+      5
+    );
+    expect(prompt).toContain('시리즈: 같은 시리즈 49권을 이어서 완독');
+    expect(prompt).toContain('시리즈로 묶인 책');
+  });
+
+  it('시리즈가 없으면 표기도 지침도 없다 — 예전 프롬프트와 같은 모양', () => {
+    const prompt = createTasteAnalysisPrompt(
+      [book('B1', '모순', 5), { ...book('B2', '한 권', 4), seriesCount: 1 }],
+      types,
+      5
+    );
+    expect(prompt).not.toContain('같은 시리즈');
+    expect(prompt).not.toContain('시리즈로 묶인 책');
   });
 });

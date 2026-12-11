@@ -1,3 +1,5 @@
+import { groupBySeries } from '@/entities/book/model/seriesKey';
+
 /**
  * 취향 분석에 넣을 책을 고르는 기준
  *
@@ -21,7 +23,7 @@ export const LASTING_BOOKS_FOR_ANALYSIS = 10;
  * 취향 변화 기록에서 "취향이 변한 건지, 기준이 변한 건지" 나중에 구분하려고 남긴다.
  * 이 이름이 없는 옛 분석은 "최근 완독 100권 한 목록" 기준이다.
  */
-export const BOOK_SELECTION_VERSION = 'recent40-lasting10' as const;
+export const BOOK_SELECTION_VERSION = 'recent40-lasting10-series' as const;
 
 /** 프롬프트에서 책이 들어가는 칸 */
 export type BookPeriod = 'recent' | 'lasting';
@@ -38,4 +40,53 @@ export type BookSelectionMeta = {
    * 늘 "새 책 5권 이상"이 되는 버그가 있었다(2026-11-29). 2026-11-29 이전 분석에는 없다.
    */
   shelf_rated_count?: number;
+};
+
+/** 선정 후보 — 별점 1점 이상 완독 책을 완독 최근 순으로 정렬해 넘긴다(무거운 칸 없이) */
+export type SelectionCandidate = {
+  id: string;
+  title: string;
+  author: string | null;
+  is_life_book: boolean;
+  rating: number | null;
+};
+
+/** 고른 책 — seriesCount 가 2 이상이면 그 시리즈를 이어 읽은 권수(이 책은 대표 1권) */
+export type SelectedBook = { id: string; seriesCount: number };
+
+/** 오래 남은 책 후보 — 인생책으로 꼽았거나 5점을 준 책 */
+const isLastingCandidate = (book: SelectionCandidate) =>
+  book.is_life_book || book.rating === 5;
+
+/**
+ * 같은 시리즈는 한 작품으로 보고 "요즘 읽은 책"·"오래 남은 책"을 고른다.
+ *
+ * 왜(2026-12-11): 한 시리즈 48권이 최근 40칸을 채우면 AI가 그 사람의 다른 취향을 못 본다.
+ * 그렇다고 시리즈를 빼면 "49권을 이어 읽은 몰입"이라는 신호가 사라지므로,
+ * 대표 1권만 보내고 몇 권을 읽었는지를 같이 남긴다(seriesCount).
+ * - 요즘: 묶음 순서(= 그 시리즈를 가장 최근에 읽은 순서)대로 recentLimit 묶음, 대표 = 가장 최근 권
+ * - 오래 남은 책: 요즘 칸 밖 묶음 중 인생책·5점이 든 묶음, 대표 = 그 책
+ *   (요즘 칸이 다 차지 않았으면 전부 요즘 칸에 들어갔으니 비어 있다 — 예전과 같다)
+ */
+export const selectBooksBySeries = (
+  candidates: SelectionCandidate[],
+  recentLimit: number = RECENT_BOOKS_FOR_ANALYSIS,
+  lastingLimit: number = LASTING_BOOKS_FOR_ANALYSIS
+): { recent: SelectedBook[]; lasting: SelectedBook[] } => {
+  const groups = groupBySeries(candidates);
+
+  const recent = groups.slice(0, recentLimit).map((group) => ({
+    id: group.books[0].id,
+    seriesCount: group.books.length,
+  }));
+
+  const lasting = groups
+    .slice(recentLimit)
+    .flatMap((group) => {
+      const pick = group.books.find(isLastingCandidate);
+      return pick ? [{ id: pick.id, seriesCount: group.books.length }] : [];
+    })
+    .slice(0, lastingLimit);
+
+  return { recent, lasting };
 };
