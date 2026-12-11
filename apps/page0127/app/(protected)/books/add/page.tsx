@@ -12,21 +12,28 @@ import {
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { Button, ErrorBoundary, PageContainer } from '@repo/ui';
+import { Button, ErrorBoundary, Label, PageContainer, Switch } from '@repo/ui';
 import { toast } from 'sonner';
 
 import { getBookDetail } from '@/shared/api/book';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
+import { useSubmitLock } from '@/shared/lib/useSubmitLock';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
+import { isOwnedBook } from '@/entities/book/model/ownedKeys';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { QUOTE_MAX_LENGTH } from '@/entities/quote';
 
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
 import { useBookSearch } from '@/features/book/api/useBookSearch';
+import { afterSave } from '@/features/book/lib/afterSave';
+import { type CarryOver, toCarryOver } from '@/features/book/lib/carryOver';
+import { findManualDuplicate } from '@/features/book/lib/manualDuplicate';
 import { onNewBookEntryRequest } from '@/features/book/lib/newBookEntry';
 import { resolveReadCount } from '@/features/book/lib/resolveReadCount';
+import { savedBookMessage } from '@/features/book/lib/savedBookMessage';
 import { BarcodeScanDialog } from '@/features/book/ui/BarcodeScanDialog';
 import {
   type BookFormData,
@@ -128,7 +135,15 @@ const AddBookPage = () => {
     book: Book;
     completedCount: number | null;
     readCount: number;
+    status: BookFormData['status'];
   } | null>(null);
+  // 연속 등록 — "한 권 더 기록"으로 연 다음 폼에 채울 직전 책의 상태·완독일
+  const [carryOver, setCarryOver] = useState<CarryOver | null>(null);
+  // 연속 등록 모드 — 켜면 결과 카드 없이 바로 검색 결과로. 다음 방문에도 기억한다
+  const [continuousMode, setContinuousMode] = useLocalStorage(
+    'page0127:continuous-add',
+    false
+  );
 
   // 저장 후처리(완독 권수 조회) 동안에도 폼을 잠근 채로 둔다.
   // createBook 의 finally 가 isCreating 을 먼저 내려버려서, 이 플래그가 없으면
@@ -138,6 +153,15 @@ const AddBookPage = () => {
   // 중요: createBook 이 풀리는 순간 useBookCRUD 의 finally 가 isCreating 을 내리므로,
   // 그 사이에 await 를 넣으면 버튼이 잠깐 살아나 이 방어가 무너진다.
   const [isFinishing, setIsFinishing] = useState(false);
+
+  // 제출 잠금 — 누른 순간부터 저장·문장 저장·이동까지 한 번에 묶는다.
+  // isCreating 은 createBook 이 끝나면 바로 풀려서, 그 뒤 await(문장 저장·서재 이동) 동안
+  // 버튼이 되살아나 같은 책이 두 번 담길 수 있었다(2026-12-11 73권 연속 등록 회원).
+  const { isSubmitting, run: runSubmit } = useSubmitLock();
+
+  // 검색 결과 중 이미 서재에 있는 책(isbn·상품번호). "서재에 있음" 표시만 한다 —
+  // 재독일 수 있으니 담기는 막지 않는다(고르면 지금처럼 재독/수정 창).
+  const [ownedKeys, setOwnedKeys] = useState<Set<string>>(() => new Set());
 
   // 실험 1: forwardRef → React 19 ref as prop — 페이지 진입 시 자동 포커스
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -196,10 +220,30 @@ const AddBookPage = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  useEffect(() => {
+    const visible = [...catalogBooks, ...books];
+    if (visible.length === 0) return;
+    let cancelled = false;
+    bookApi
+      .getOwnedKeys(
+        visible.map((b) => ({ isbn: b.isbn, providerItemId: b.providerItemId }))
+      )
+      .then((keys) => {
+        if (!cancelled) setOwnedKeys(new Set(keys));
+      })
+      // 표시는 보조 정보다 — 실패해도 검색·담기는 그대로 된다
+      .catch(() => undefined);
+    return () => {
+      cancelled = true; // 결과가 바뀌면 늦게 온 이전 응답은 버린다
+    };
+  }, [books, catalogBooks]);
+
   // 중복 체크 모달 상태
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
   const [existingBook, setExistingBook] = useState<Book | null>(null);
   const [pendingBook, setPendingBook] = useState<ProviderBook | null>(null);
+  // 직접 등록에서 같은 제목·저자를 찾았을 때 — 재독으로 담기를 고르면 이 입력으로 저장한다
+  const [pendingManual, setPendingManual] = useState<BookFormData | null>(null);
 
   // 상세 조회 → 쪽수·목차를 보강해 등록 폼으로 넘긴다. 검색 응답에는 쪽수가 없다.
   // handleSelectBook·handleReread가 같은 try/catch ~40줄을 복붙하고 있던 것을 추출.
@@ -306,6 +350,14 @@ const AddBookPage = () => {
 
   // 재독 선택 시 - 등록 폼 표시
   const handleReread = async () => {
+    if (pendingManual && existingBook) {
+      setDuplicateDialogOpen(false);
+      const formData = pendingManual;
+      setPendingManual(null);
+      // 기존 직접 등록 책과 같은 isbn 으로 담아야 회독이 이어지고 검수 요청도 새로 안 생긴다
+      await runSubmit(() => submitManual(formData, existingBook.isbn));
+      return;
+    }
     if (!pendingBook) return;
 
     setDuplicateDialogOpen(false);
@@ -328,11 +380,41 @@ const AddBookPage = () => {
       toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
       return;
     }
-    await saveBook(selectedBook, formData);
+    await runSubmit(() => saveBook(selectedBook, formData));
   };
 
   // 직접 등록 저장 — 서지 정보 검증 → 표지 올리기 → 같은 저장 길(saveBook)
-  const handleManualSubmit = async (formData: BookFormData) => {
+  const handleManualSubmit = (formData: BookFormData) =>
+    runSubmit(async () => {
+      if (hasInvalidQuoteDraft(quoteDrafts)) {
+        toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
+        return;
+      }
+      let values: ReturnType<typeof validateManualBook>;
+      try {
+        values = validateManualBook(manualDraft);
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : '입력을 확인해 주세요.'
+        );
+        return;
+      }
+      // 같은 책을 또 직접 등록하려는지 — 직접 등록은 isbn 이 매번 새로 생겨 서버가 못 알아본다.
+      // 확인을 못 하면(네트워크) 막지 않고 그대로 담는다.
+      const mine: Book[] = await bookApi.getManualBooks().catch(() => []);
+      const duplicate = findManualDuplicate(values, mine);
+      if (duplicate) {
+        setExistingBook(duplicate);
+        setPendingBook(null);
+        setPendingManual(formData);
+        setDuplicateDialogOpen(true);
+        return;
+      }
+      await submitManual(formData);
+    });
+
+  // 직접 등록 저장 본체. reuseIsbn: 재독으로 담을 때 기존 직접 등록 책의 isbn
+  const submitManual = async (formData: BookFormData, reuseIsbn?: string) => {
     if (hasInvalidQuoteDraft(quoteDrafts)) {
       toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
       return;
@@ -363,7 +445,7 @@ const AddBookPage = () => {
     try {
       await saveBook(
         {
-          isbn: values.isbn || `manual:${crypto.randomUUID()}`,
+          isbn: reuseIsbn || values.isbn || `manual:${crypto.randomUUID()}`,
           title: values.title,
           author: values.author,
           publisher: values.publisher,
@@ -464,19 +546,59 @@ const AddBookPage = () => {
 
       // 상태 초기화
       setExistingBook(null);
+      setCarryOver(toCarryOver(formData));
+      // "한 권 더 기록"으로 검색 결과에 돌아왔을 때 방금 담은 책에 "서재에 있음"이 보이게
+      setOwnedKeys((prev) =>
+        new Set(prev)
+          .add(result.isbn)
+          .add(selectedBook.providerItemId ?? result.isbn)
+      );
 
       // 책등 이미지 확인 — 등록을 막지 않도록 결과를 기다리지 않는다.
       // 서버에서 먼저 확인한다(fillMissingSpine → fillMissingSpineAction). 예전처럼 폰 브라우저가
       // 1200px 책등을 받아 보면 모바일 데이터·앱 내림에 끊겨 책등이 빠졌다(2026-11-04 엔시티피케이션).
       void fillMissingSpine(result);
 
-      if (formData.status !== 'completed') {
+      const next = afterSave({
+        continuous: continuousMode,
+        fromGrowingLibrary,
+        status: formData.status,
+      });
+
+      if (next === 'library') {
+        // 자라는 서재에서 왔으면 예전처럼 서재로 돌아가 선반에 놓이는 모습을 본다
         toast.success(
           formData.status === 'reading'
             ? '읽는 중인 책을 책상에 올려뒀어요.'
             : '읽고 싶은 책을 서재에 담았어요.'
         );
+        // 서재로 넘어가는 동안 버튼이 되살아나지 않게 잠근 채 둔다 — 이 화면은 곧 사라진다
+        setIsFinishing(true);
         router.push(libraryPath);
+        return;
+      }
+
+      if (next === 'search') {
+        // 연속 등록 모드 — 카드 없이 토스트만 띄우고 같은 검색 결과로 돌아간다.
+        // 완독 권수 조회도 건너뛴다(카드 문구에만 쓰는 값이라 기다릴 이유가 없다).
+        toast.success(
+          `『${result.title}』 ${savedBookMessage(null, readCount, formData.status)}`
+        );
+        if (formData.status === 'completed')
+          void notifyNewBadges(result.id, router.push);
+        handleRecordAnother();
+        return;
+      }
+
+      if (formData.status !== 'completed') {
+        // 완독과 같은 결과 카드 — "한 권 더 기록"으로 이어서 담을 수 있게.
+        // 예전엔 바로 서재로 보내서 읽는 중인 책을 여러 권 담으면 매번 처음부터였다.
+        setSaved({
+          book: result,
+          completedCount: null,
+          readCount,
+          status: formData.status,
+        });
         return;
       }
 
@@ -500,7 +622,12 @@ const AddBookPage = () => {
         }
       }
 
-      setSaved({ book: result, completedCount, readCount });
+      setSaved({
+        book: result,
+        completedCount,
+        readCount,
+        status: formData.status,
+      });
       // 자라는 서재에서는 선반 모션이 끝난 뒤 같은 완독의 배지를 알린다.
       if (!fromGrowingLibrary) void notifyNewBadges(result.id, router.push);
       // 같은 배치에서 풀어야 한다 — setSaved 로 폼이 언마운트되는 렌더에 함께 커밋되므로
@@ -567,6 +694,7 @@ const AddBookPage = () => {
             isLifeBook={saved.book.is_life_book}
             completedCount={saved.completedCount}
             readCount={saved.readCount}
+            status={saved.status}
             onGoToLibrary={() => {
               router.push(
                 fromGrowingLibrary
@@ -581,6 +709,7 @@ const AddBookPage = () => {
           <BookRegistrationForm
             book={EMPTY_PROVIDER_BOOK}
             heading='직접 등록'
+            carryOver={carryOver}
             bookSection={
               <ManualBookFields value={manualDraft} onChange={setManualDraft} />
             }
@@ -590,7 +719,9 @@ const AddBookPage = () => {
               <QuoteDraftsField value={quoteDrafts} onChange={setQuoteDrafts} />
             }
             onCancel={closeManual}
-            isLoading={isUploadingCover || isCreating || isFinishing}
+            isLoading={
+              isSubmitting || isUploadingCover || isCreating || isFinishing
+            }
           />
         ) : !selectedBook ? (
           <div className='space-y-6'>
@@ -604,6 +735,21 @@ const AddBookPage = () => {
               isLoading={isSearching}
               onScanClick={() => setIsScanOpen(true)}
             />
+
+            {/* 연속 등록 — 시리즈처럼 여러 권을 한 권씩 담을 때 결과 카드를 건너뛴다(2026-12-11) */}
+            <div className='flex items-center justify-between gap-4 rounded-2xl bg-sunken px-4 py-3'>
+              <div className='space-y-0.5'>
+                <Label htmlFor='continuous-add'>연속 등록</Label>
+                <p className='text-xs text-text-subtle'>
+                  켜 두면 등록 후 결과 카드 없이 바로 이 검색 결과로 돌아와요.
+                </p>
+              </div>
+              <Switch
+                id='continuous-add'
+                checked={continuousMode}
+                onCheckedChange={setContinuousMode}
+              />
+            </div>
 
             {/* 로딩 상태 */}
             {isbnLookup ? (
@@ -629,6 +775,7 @@ const AddBookPage = () => {
                       key={book.isbn}
                       book={book}
                       onSelect={handleSelectBook}
+                      isOwned={isOwnedBook(book, ownedKeys)}
                     />
                   ))}
                 </div>
@@ -659,6 +806,7 @@ const AddBookPage = () => {
                       key={book.isbn}
                       book={book}
                       onSelect={handleSelectBook}
+                      isOwned={isOwnedBook(book, ownedKeys)}
                     />
                   ))}
                 </div>
@@ -714,6 +862,7 @@ const AddBookPage = () => {
               <BookRegistrationForm
                 book={selectedBook}
                 initialStatus={initialStatus}
+                carryOver={carryOver}
                 onSubmit={handleSubmit}
                 onCancel={handleCancel}
                 quotesSection={
@@ -722,7 +871,7 @@ const AddBookPage = () => {
                     onChange={setQuoteDrafts}
                   />
                 }
-                isLoading={isCreating || isFinishing}
+                isLoading={isSubmitting || isCreating || isFinishing}
               />
             )}
           </>
@@ -736,12 +885,12 @@ const AddBookPage = () => {
       />
 
       {/* 중복 책 발견 모달 */}
-      {existingBook && pendingBook && (
+      {existingBook && (pendingBook || pendingManual) && (
         <DuplicateBookDialog
           open={duplicateDialogOpen}
           onOpenChange={setDuplicateDialogOpen}
           existingBook={existingBook}
-          bookTitle={pendingBook.title}
+          bookTitle={pendingBook?.title ?? existingBook.title}
           onReread={handleReread}
           onEdit={handleEdit}
         />

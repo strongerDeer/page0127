@@ -1,12 +1,15 @@
 'use client';
 
 import { BookCover, Button } from '@repo/ui';
+import { Check } from 'lucide-react';
 
 import type { ProviderBook } from '@/entities/book';
 
 type BookSearchResultCardProps = {
   book: ProviderBook;
   onSelect: (book: ProviderBook) => void;
+  /** 이미 내 서재에 있는 책 — 표시만 한다(재독일 수 있어 담기는 그대로) */
+  isOwned?: boolean;
 };
 
 /**
@@ -24,6 +27,7 @@ type BookSearchResultCardProps = {
 export const BookSearchResultCard = ({
   book,
   onSelect,
+  isOwned = false,
 }: BookSearchResultCardProps) => {
   return (
     <article className='flex items-center gap-4 py-3.5'>
@@ -38,12 +42,21 @@ export const BookSearchResultCard = ({
         <h3 className='truncate text-base font-medium text-text-strong'>
           {book.title}
         </h3>
+        {/* 여러 권을 이어서 담을 때 어디까지 담았는지 목록에서 바로 보이게(2026-12-11) */}
+        {isOwned && (
+          <p className='mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-text-subtle'>
+            <Check aria-hidden className='size-3' />
+            서재에 있음
+          </p>
+        )}
         {book.subTitle && (
           <p className='mt-0.5 truncate text-xs text-text-subtle'>
             {book.subTitle}
           </p>
         )}
-        <p className='mt-0.5 truncate text-sm text-text-subtle'>{book.author}</p>
+        <p className='mt-0.5 truncate text-sm text-text-subtle'>
+          {book.author}
+        </p>
         <p className='mt-1 truncate text-xs text-text-subtle'>
           {book.publisher}
           {book.pubDate && ` · ${book.pubDate}`}

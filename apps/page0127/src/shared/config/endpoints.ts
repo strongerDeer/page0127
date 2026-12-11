@@ -10,6 +10,7 @@ export const API_ENDPOINTS = {
   books: {
     create: '/books',
     list: '/books',
+    owned: '/books/owned', // POST: 보이는 책 중 서재에 있는 isbn·상품번호
     detail: (id: string) => `/books/${id}`,
     update: (id: string) => `/books/${id}`,
     delete: (id: string) => `/books/${id}`,

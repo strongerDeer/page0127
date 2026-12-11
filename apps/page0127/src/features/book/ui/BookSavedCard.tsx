@@ -6,7 +6,7 @@ import { BookCover } from '@repo/ui';
 
 import { savedBookMessage } from '../lib/savedBookMessage';
 
-import type { BookRating } from '@/entities/book';
+import type { BookRating, BookStatus } from '@/entities/book';
 
 type BookSavedCardProps = {
   title: string;
@@ -20,6 +20,8 @@ type BookSavedCardProps = {
   completedCount: number | null;
   /** 이 책을 몇 번째로 읽었는지 */
   readCount: number;
+  /** 담은 상태 — 완독이 아니면 확인 문구가 상태 문구로 바뀐다(기본 완독) */
+  status?: BookStatus;
   onGoToLibrary: () => void;
   onRecordAnother: () => void;
 };
@@ -39,6 +41,7 @@ export const BookSavedCard = ({
   isLifeBook,
   completedCount,
   readCount,
+  status = 'completed',
   onGoToLibrary,
   onRecordAnother,
 }: BookSavedCardProps) => {
@@ -79,7 +82,7 @@ export const BookSavedCard = ({
             className='space-y-1'
           >
             <h2 className='heading-2'>
-              {savedBookMessage(completedCount, readCount)}
+              {savedBookMessage(completedCount, readCount, status)}
             </h2>
             <p className='text-sm text-text-subtle'>{title}</p>
           </div>

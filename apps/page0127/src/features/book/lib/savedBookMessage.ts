@@ -1,3 +1,5 @@
+import type { BookStatus } from '@/entities/book';
+
 export const FIRST_BOOK_CELEBRATION = '축하해요! 첫 책이 꽂혔어요!';
 
 /**
@@ -8,11 +10,16 @@ export const FIRST_BOOK_CELEBRATION = '축하해요! 첫 책이 꽂혔어요!';
  *
  * @param completedCount 사용자의 완독 권수. 통계 조회에 실패하면 null 또는 0
  * @param readCount 이 책을 몇 번째로 읽었는지 (재독이면 2 이상)
+ * @param status 담은 상태. 완독이 아니면 "책장에 꽂혔어요"가 거짓이라 상태 문구를 쓴다
  */
 export const savedBookMessage = (
   completedCount: number | null,
-  readCount: number
+  readCount: number,
+  status: BookStatus = 'completed'
 ): string => {
+  if (status === 'reading') return '읽는 중인 책을 책상에 올려뒀어요';
+  if (status === 'want_to_read') return '읽고 싶은 책을 서재에 담았어요';
+
   // 재독은 "몇 권째"보다 "몇 회독"이 사용자에게 더 정확한 사건이다
   if (readCount > 1) return `${readCount}회독을 기록했어요`;
 

@@ -34,4 +34,18 @@ describe('savedBookMessage', () => {
     // → 0 을 첫 권으로 읽으면 30권 읽은 사용자에게 "첫 번째 책"이라고 말한다.
     expect(savedBookMessage(0, 1)).toBe('책장에 꽂혔어요');
   });
+
+  it('읽는 중·읽고 싶은 책은 완독 권수 대신 상태 문구 — 이어서 담을 수 있게 카드로 보여 준다', () => {
+    // "책장에 꽂혔어요"는 완독에만 맞는 말이다
+    expect(savedBookMessage(null, 1, 'reading')).toBe(
+      '읽는 중인 책을 책상에 올려뒀어요'
+    );
+    expect(savedBookMessage(null, 1, 'want_to_read')).toBe(
+      '읽고 싶은 책을 서재에 담았어요'
+    );
+  });
+
+  it('상태를 안 주면 완독으로 본다 — 기존 호출 그대로', () => {
+    expect(savedBookMessage(3, 1)).toBe('3번째 책이 책장에 꽂혔어요');
+  });
 });
