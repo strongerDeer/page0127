@@ -1,10 +1,18 @@
 import { Suspense } from 'react';
 
-import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { cookies } from 'next/headers';
+import { notFound } from 'next/navigation';
+
+import { getStrictCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
 
 import { getRoomTrialPick } from '@/features/growing-library/api/getRoomTrialPick';
+import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
+import {
+  readRoomTrialPass,
+  ROOM_TRIAL_COOKIE,
+} from '@/features/growing-library/api/roomTrialPass';
 import { seoulYear } from '@/features/growing-library/model/shareCard';
 import { RoomBookTrial } from '@/features/growing-library/ui/RoomBookTrial';
 import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
@@ -27,10 +35,15 @@ export const metadata: Metadata = {
 
 export default async function RoomTrialPage({ searchParams }: Props) {
   const { book, from, save, auth } = await searchParams;
-  const [user, pick] = await Promise.all([
-    getCurrentUser(),
-    getRoomTrialPick(book),
-  ]);
+  const user = await getStrictCurrentUser();
+  if (user) {
+    if (!(await canAccessGrowingLibrary(user))) notFound();
+  } else if (
+    !readRoomTrialPass((await cookies()).get(ROOM_TRIAL_COOKIE)?.value)
+  ) {
+    notFound();
+  }
+  const pick = await getRoomTrialPick(book);
   const profile = user ? await getProfile(user.id) : null;
   return (
     <>

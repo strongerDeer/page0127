@@ -13,6 +13,7 @@ import {
 } from '@/entities/book/api/ensureProviderCatalog';
 
 import { validateManualBook } from '@/features/book-review/model/review';
+import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 import { toKstYear } from '@/features/shelf-preview/model/claim';
 
 import { createActivity } from '../_helpers/activity';
@@ -111,6 +112,9 @@ export async function POST(request: NextRequest) {
       return errorResponse('도서 정보를 확인해 주세요.', 400);
     }
     const savePreview = request.nextUrl.searchParams.get('saveOnce') === '1';
+    if (savePreview && !(await canAccessGrowingLibrary(user))) {
+      return errorResponse('아직 자라는 서재를 이용할 수 없어요.', 404);
+    }
     if (
       savePreview &&
       (body.status !== 'completed' ||
