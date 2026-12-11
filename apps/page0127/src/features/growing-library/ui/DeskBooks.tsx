@@ -1,4 +1,9 @@
+import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+import { DESK_STACK_MAX, FLOOR_STACK_MAX } from '../model/roomGrowthLayout';
 import { SHELF_UNIT, type ShelfBook } from '../model/shelfLayout';
+import { DEFAULT_HEIGHT_MM, DEFAULT_THICKNESS_MM } from '../model/toShelfBook';
 
 /**
  * 책상 위·옆 책 더미(HJ, 2026-12-07) — "읽는 중 책은 쌓여 있고, 읽는 책은 펼쳐져 있고,
@@ -12,8 +17,13 @@ import { SHELF_UNIT, type ShelfBook } from '../model/shelfLayout';
  */
 const DESK_TOP = 605.2;
 const FLOOR = 707;
-export const DESK_STACK_MAX = 5;
-export const FLOOR_STACK_MAX = 8;
+export { DESK_STACK_MAX, FLOOR_STACK_MAX } from '../model/roomGrowthLayout';
+
+export type DeskStackKind = 'reading' | 'wanted';
+export const DESK_STACK_LABEL: Record<DeskStackKind, string> = {
+  reading: '읽는 중',
+  wanted: '읽고 싶어요',
+};
 
 /**
  * 실제 비율(선반 책과 같은 SHELF_UNIT)로 그리면 컵보다 작아서 "책"으로 읽히지 않는다.
@@ -23,8 +33,11 @@ const LYING_SCALE = 1.3;
 const LENGTH = 25 * LYING_SCALE;
 
 const thickness = (book: ShelfBook) =>
-  Math.max((book.kind === 'spine' ? book.w : 20) * SHELF_UNIT, 2.2) *
-  LYING_SCALE;
+  Math.max(
+    (book.kind === 'spine' ? book.w : (book.spine?.w ?? DEFAULT_THICKNESS_MM)) *
+      SHELF_UNIT,
+    2.2
+  ) * LYING_SCALE;
 
 /** 책마다 길이·좌우가 조금씩 달라야 손으로 쌓은 더미처럼 보인다(id 로 고정 — 새로고침해도 같다) */
 const jitter = (id: string, range: number) => {
@@ -43,23 +56,37 @@ const LyingBook = ({
   bottom: number;
 }) => {
   const t = thickness(book);
-  const length = LENGTH + jitter(book.id, 4);
+  const length = Math.min(LENGTH + 4, (LENGTH * book.h) / DEFAULT_HEIGHT_MM);
+  const art = book.kind === 'spine' ? book.art : book.spine?.art;
   const x = cx - length / 2 + jitter(`${book.id}x`, 2.4);
   const y = bottom - t;
   return (
     <g data-desk-book={book.id}>
+      <ellipse
+        cx={x + length / 2 + 0.2}
+        cy={bottom - 0.08}
+        rx={length * 0.54}
+        ry={Math.min(0.9, t * 0.24)}
+        fill='url(#gl-contact-desk)'
+        opacity={0.86}
+      />
       <rect x={x} y={y} width={length} height={t} fill={book.color} />
-      {book.art && book.kind === 'spine' && (
+      {art && (
         <image
-          href={book.art}
+          href={art}
           transform={`translate(${x} ${y + t}) rotate(-90)`}
           width={t}
           height={length}
           preserveAspectRatio='none'
         />
       )}
-      {/* 책 위아래 모서리 그늘 — 권 사이 틈 */}
       <rect x={x} y={y} width={length} height={t} fill='url(#gl-book-lying)' />
+      <path
+        d={`M${x + 0.25} ${y + 0.28}H${x + length - 0.25}`}
+        stroke='#fff6e4'
+        strokeWidth={0.32}
+        opacity={0.44}
+      />
     </g>
   );
 };
@@ -69,34 +96,139 @@ export const stackHeight = (books: ShelfBook[]) =>
 
 const Stack = ({
   books,
+  list,
+  kind,
   cx,
   bottom,
+  onSelect,
 }: {
   books: ShelfBook[];
+  list: ShelfBook[];
+  kind: DeskStackKind;
   cx: number;
   bottom: number;
+  onSelect?: (kind: DeskStackKind) => void;
 }) => {
-  // 아래 책부터 쌓는다 — i 번째 책의 바닥 = 아래 책들 두께를 뺀 높이
+  const tooltipId = useId();
+  const [anchor, setAnchor] = useState<{ left: number; top: number } | null>(
+    null
+  );
+  const label = DESK_STACK_LABEL[kind];
+  const height = stackHeight(books);
   const bottoms = books.map((_, i) => bottom - stackHeight(books.slice(0, i)));
+
+  useEffect(() => {
+    if (!anchor) return;
+    const hide = () => setAnchor(null);
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    };
+  }, [anchor]);
+
+  const show = (element: SVGGElement) => {
+    if (!onSelect) return;
+    const { left, width, top } = element.getBoundingClientRect();
+    setAnchor({
+      left: Math.max(
+        10,
+        Math.min(left + width / 2 - 115, window.innerWidth - 240)
+      ),
+      top,
+    });
+  };
+  const select = () => {
+    setAnchor(null);
+    onSelect?.(kind);
+  };
+
   return (
     <>
-      <ellipse
-        cx={cx}
-        cy={bottom - 0.3}
-        rx={LENGTH * 0.6}
-        ry={1.6}
-        fill='#2c3e55'
-        opacity={0.22}
-      />
-      {books.map((book, i) => (
-        <LyingBook key={book.id} book={book} cx={cx} bottom={bottoms[i]} />
-      ))}
+      <g
+        data-desk-stack={kind}
+        role={onSelect ? 'button' : undefined}
+        tabIndex={onSelect ? 0 : undefined}
+        aria-label={onSelect ? `${label} ${list.length}권` : undefined}
+        aria-haspopup={onSelect ? 'dialog' : undefined}
+        aria-describedby={anchor ? tooltipId : undefined}
+        className={onSelect ? 'cursor-pointer' : undefined}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse' && event.buttons === 0)
+            show(event.currentTarget);
+        }}
+        onPointerLeave={() => setAnchor(null)}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible'))
+            show(event.currentTarget);
+        }}
+        onBlur={() => setAnchor(null)}
+        onClick={onSelect ? select : undefined}
+        onKeyDown={(event) => {
+          if (!onSelect) return;
+          if (event.key === 'Escape') setAnchor(null);
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            select();
+          }
+        }}
+      >
+        <ellipse
+          cx={cx}
+          cy={bottom - 0.3}
+          rx={LENGTH * 0.62}
+          ry={1.65}
+          fill='url(#gl-contact-desk)'
+          opacity={0.82}
+        />
+        {books.map((book, i) => (
+          <LyingBook key={book.id} book={book} cx={cx} bottom={bottoms[i]} />
+        ))}
+        {onSelect && (
+          <rect
+            x={cx - LENGTH * 0.65}
+            y={bottom - height - 2}
+            width={LENGTH * 1.3}
+            height={height + 5}
+            fill='transparent'
+            pointerEvents='all'
+          />
+        )}
+      </g>
+      {anchor &&
+        createPortal(
+          <div
+            id={tooltipId}
+            role='tooltip'
+            style={{ left: anchor.left, top: anchor.top - 8 }}
+            className='pointer-events-none fixed z-30 w-[230px] max-w-[calc(100%-20px)] -translate-y-full rounded-xl border border-line bg-card px-3 py-2 text-text-strong shadow-lg'
+          >
+            <p className='text-xs font-semibold'>
+              {label} · {list.length}권
+            </p>
+            <ul className='mt-1 space-y-0.5 text-xs text-text-body'>
+              {list.slice(0, 2).map((book) => (
+                <li key={book.id} className='truncate'>
+                  {book.title}
+                </li>
+              ))}
+            </ul>
+            {list.length > 2 && (
+              <p className='mt-1 text-[11px] text-text-subtle'>
+                외 {list.length - 2}권
+              </p>
+            )}
+          </div>,
+          document.body
+        )}
     </>
   );
 };
 
-/** 책상 위 더미의 가운데 — 컵(줄인 뒤 344~362) 자리. 책상 끝(389)보다 안쪽이다 */
+/** 책상 위 더미의 기본 자리 — 컵 옆, 책상 끝보다 안쪽 */
 export const DESK_STACK_CX = 359;
+export const DESK_STACK_LEFT_CX = 166;
 
 /** 책상 위에 쌓이는 읽는 중 책 */
 export const deskStackOf = (reading: ShelfBook[]) =>
@@ -106,10 +238,14 @@ export const DeskBooks = ({
   reading,
   wanted,
   deskVisible,
+  deskStackCx,
+  onSelect,
 }: {
   reading: ShelfBook[];
   wanted: ShelfBook[];
   deskVisible: boolean;
+  deskStackCx: number;
+  onSelect?: (kind: DeskStackKind) => void;
 }) => {
   const deskStack = deskStackOf(reading);
   const floorStack = wanted.slice(0, FLOOR_STACK_MAX);
@@ -119,15 +255,29 @@ export const DeskBooks = ({
         <linearGradient id='gl-book-lying' x1='0' y1='0' x2='0' y2='1'>
           <stop offset='0' stopColor='#fff' stopOpacity={0.18} />
           <stop offset='0.25' stopColor='#fff' stopOpacity={0} />
-          <stop offset='0.8' stopColor='#1f2f45' stopOpacity={0} />
-          <stop offset='1' stopColor='#1f2f45' stopOpacity={0.35} />
+          <stop offset='0.65' stopColor='#362a27' stopOpacity={0} />
+          <stop offset='1' stopColor='#362a27' stopOpacity={0.42} />
         </linearGradient>
       </defs>
       {deskVisible && deskStack.length > 0 && (
-        <Stack books={deskStack} cx={DESK_STACK_CX} bottom={DESK_TOP} />
+        <Stack
+          books={deskStack}
+          list={reading}
+          kind='reading'
+          cx={deskStackCx}
+          bottom={DESK_TOP}
+          onSelect={onSelect}
+        />
       )}
       {floorStack.length > 0 && (
-        <Stack books={floorStack} cx={420} bottom={FLOOR} />
+        <Stack
+          books={floorStack}
+          list={wanted}
+          kind='wanted'
+          cx={420}
+          bottom={FLOOR}
+          onSelect={onSelect}
+        />
       )}
     </g>
   );

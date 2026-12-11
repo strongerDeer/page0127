@@ -1,3 +1,5 @@
+export const FIRST_BOOK_CELEBRATION = '축하해요! 첫 책이 꽂혔어요!';
+
 /**
  * 저장 직후 결과 카드에 띄울 확인 문구를 만든다.
  *
@@ -22,7 +24,7 @@ export const savedBookMessage = (
   if (completedCount === null || completedCount < 1) return '책장에 꽂혔어요';
 
   // 위 검사를 통과한 1 은 방금 저장한 그 한 권 — 진짜 첫 권이다
-  if (completedCount === 1) return '첫 번째 책이 책장에 꽂혔어요';
+  if (completedCount === 1) return FIRST_BOOK_CELEBRATION;
 
   return `${completedCount}번째 책이 책장에 꽂혔어요`;
 };

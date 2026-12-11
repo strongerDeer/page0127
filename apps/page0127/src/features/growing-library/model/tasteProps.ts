@@ -11,7 +11,12 @@ export type TasteId =
   | 'candle'
   | 'flowers'
   | 'frame'
-  | 'globe'
+  | 'science-globe'
+  | 'development-laptop'
+  | 'travel-map'
+  | 'travel-postcards'
+  | 'astronomy-telescope'
+  | 'plants-pot'
   | 'teapot'
   | 'flask'
   | 'hourglass'
@@ -20,22 +25,115 @@ export type TasteId =
 
 type TasteRule = { id: TasteId; genre: string; label: string; match: RegExp };
 
+const BOOK_TOPIC_RULES = [
+  {
+    id: 'travel-postcards',
+    genre: '여행 에세이',
+    label: '엽서 꽂이',
+    match:
+      /여행.*(?:에세이|산문|수필|기행문)|(?:에세이|산문|수필|기행문).*여행/,
+  },
+  {
+    id: 'astronomy-telescope',
+    genre: '천문학',
+    label: '망원경',
+    match: /천문|천체|별자리|우주\s*과학/,
+  },
+  {
+    id: 'plants-pot',
+    genre: '식물·원예',
+    label: '식물 화분',
+    match:
+      /(?:^|[^동])식물|원예|가드닝|정원\s*(?:관리|가꾸기|디자인)|화훼|분재/,
+  },
+] as const satisfies readonly TasteRule[];
+
+export type BookTopicId = (typeof BOOK_TOPIC_RULES)[number]['id'];
+export const BOOK_TOPIC_IDS = BOOK_TOPIC_RULES.map(({ id }) => id);
+
 /** 위에서부터 먼저 맞는 규칙 — 좁은 장르(시·에세이·여행)를 넓은 장르(문학)보다 먼저 둔다 */
-export const TASTE_RULES: TasteRule[] = [
-  { id: 'flowers', genre: '시', label: '꽃병', match: /(^|\s|한국|외국|일본)시$|시집/ },
+const GENRE_RULES: TasteRule[] = [
+  {
+    id: 'flowers',
+    genre: '시',
+    label: '꽃병',
+    match: /(^|\s|한국|외국|일본)시$|시집/,
+  },
   { id: 'frame', genre: '에세이', label: '작은 액자', match: /에세이|산문/ },
-  { id: 'globe', genre: '여행', label: '지구본', match: /여행/ },
-  { id: 'teapot', genre: '요리·살림', label: '찻주전자', match: /요리|살림|음식/ },
-  { id: 'flask', genre: '과학·IT', label: '플라스크', match: /과학|IT|컴퓨터|수학|공학/ },
-  { id: 'brushes', genre: '예술', label: '붓 통', match: /예술|미술|디자인|사진|음악|대중문화/ },
-  { id: 'trophy', genre: '경제·자기계발', label: '트로피', match: /경제|경영|자기계발|재테크/ },
-  { id: 'hourglass', genre: '인문·역사', label: '모래시계', match: /인문|역사|철학|사회|정치|종교/ },
-  { id: 'candle', genre: '소설', label: '촛대', match: /소설|희곡|문학|추리|판타지/ },
+  { id: 'travel-map', genre: '여행', label: '세계지도', match: /여행/ },
+  {
+    id: 'teapot',
+    genre: '요리·살림',
+    label: '찻주전자',
+    match: /요리|살림|음식/,
+  },
+  {
+    id: 'development-laptop',
+    genre: '개발',
+    label: '노트북',
+    match:
+      /프로그래밍|(?:소프트웨어|웹|앱|모바일|게임|서버|백엔드|프론트엔드)\s*개발|개발\s*도구|알고리즘|자료\s*구조|데이터베이스|devops/i,
+  },
+  {
+    id: 'science-globe',
+    genre: '과학',
+    label: '지구본',
+    match:
+      /^(?:자연\s*)?과학|^(?:물리학|화학|생물학|지구과학|천문학)(?:$|[\s/])/,
+  },
+  {
+    id: 'flask',
+    genre: '과학·IT',
+    label: '플라스크',
+    match: /과학|IT|컴퓨터|수학|공학/,
+  },
+  {
+    id: 'brushes',
+    genre: '예술',
+    label: '붓 통',
+    match: /예술|미술|디자인|사진|음악|대중문화/,
+  },
+  {
+    id: 'trophy',
+    genre: '경제·자기계발',
+    label: '트로피',
+    match: /경제|경영|자기계발|재테크/,
+  },
+  {
+    id: 'hourglass',
+    genre: '인문·역사',
+    label: '모래시계',
+    match: /인문|역사|철학|사회|정치|종교/,
+  },
+  {
+    id: 'candle',
+    genre: '소설',
+    label: '촛대',
+    match: /소설|희곡|문학|추리|판타지/,
+  },
 ];
+
+export const TASTE_RULES = [...BOOK_TOPIC_RULES, ...GENRE_RULES];
 
 export const TASTE_LABEL: Record<TasteId, string> = Object.fromEntries(
   TASTE_RULES.map((rule) => [rule.id, rule.label])
 ) as Record<TasteId, string>;
+
+export const SHELF_TASTES = [
+  'candle',
+  'flowers',
+  'frame',
+  'teapot',
+  'flask',
+  'brushes',
+  'trophy',
+  'hourglass',
+] as const satisfies readonly TasteId[];
+
+export type ShelfTasteId = (typeof SHELF_TASTES)[number];
+
+export const isShelfTaste = (id: unknown): id is ShelfTasteId =>
+  SHELF_TASTES.some((taste) => taste === id);
 
 export const TASTE_GENRE: Record<TasteId, string> = Object.fromEntries(
   TASTE_RULES.map((rule) => [rule.id, rule.genre])
@@ -44,18 +142,80 @@ export const TASTE_GENRE: Record<TasteId, string> = Object.fromEntries(
 /** 이 장르 책을 몇 권 읽으면 소품이 생기나 */
 export const TASTE_THRESHOLD = 3;
 
-export const tasteOf = (category: string | null | undefined): TasteId | null => {
+export const tasteOf = (
+  category: string | null | undefined
+): TasteId | null => {
   if (!category) return null;
   const segments = category
     .split('>')
     .map((segment) => segment.trim())
     .filter(Boolean)
     .reverse();
+  const topic = BOOK_TOPIC_RULES.find((rule) =>
+    rule.match.test(segments.join('>'))
+  );
+  if (topic) return topic.id;
   for (const segment of segments) {
-    const rule = TASTE_RULES.find((item) => item.match.test(segment));
+    const rule = GENRE_RULES.find((item) => item.match.test(segment));
     if (rule) return rule.id;
   }
   return null;
+};
+
+export const TASTE_EVIDENCE = {
+  candle: { title: '이 촛대를 만든 책', panelId: 'gl-candle-shelf' },
+  flowers: { title: '이 꽃병을 만든 책', panelId: 'gl-flowers-shelf' },
+  frame: { title: '이 작은 액자를 만든 책', panelId: 'gl-frame-shelf' },
+  teapot: { title: '이 찻주전자를 만든 책', panelId: 'gl-teapot-shelf' },
+  flask: { title: '이 플라스크를 만든 책', panelId: 'gl-flask-shelf' },
+  brushes: { title: '이 붓 통을 만든 책', panelId: 'gl-brushes-shelf' },
+  trophy: { title: '이 트로피를 만든 책', panelId: 'gl-trophy-shelf' },
+  hourglass: { title: '이 모래시계를 만든 책', panelId: 'gl-hourglass-shelf' },
+  'science-globe': {
+    title: '이 지구본을 만든 책',
+    panelId: 'gl-science-shelf',
+  },
+  'development-laptop': {
+    title: '이 노트북을 만든 책',
+    panelId: 'gl-development-shelf',
+  },
+  'travel-map': { title: '이 세계지도를 만든 책', panelId: 'gl-travel-shelf' },
+  'travel-postcards': {
+    title: '이 엽서 꽂이를 만든 책',
+    panelId: 'gl-postcards-shelf',
+  },
+  'astronomy-telescope': {
+    title: '이 망원경을 만든 책',
+    panelId: 'gl-telescope-shelf',
+  },
+  'plants-pot': { title: '이 화분을 만든 책', panelId: 'gl-plants-shelf' },
+  'cat-visit': { title: '고양이를 부른 책', panelId: 'gl-cat-shelf' },
+  'author-shelf': { title: '이 작가의 책', panelId: 'gl-author-shelf' },
+} as const;
+
+export type TasteEvidenceId = keyof typeof TASTE_EVIDENCE;
+
+const CAT_SUBJECT = /고양이|\b(?:cats?|felines?)\b/i;
+
+/** 소품의 근거는 상세를 볼 수 있는 완독 기록만 받는다. */
+export const tasteEvidenceBooks = <
+  T extends { title?: string; category?: string | null; detail?: unknown },
+>(
+  completedBooks: T[],
+  id: TasteEvidenceId
+): T[] => {
+  const evidence = completedBooks.filter((book) => {
+    if (!book.detail) return false;
+    if (id === 'cat-visit')
+      return (
+        CAT_SUBJECT.test(book.title ?? '') ||
+        CAT_SUBJECT.test(book.category ?? '')
+      );
+    return tasteOf(book.category) === id;
+  });
+  return id === 'cat-visit' || evidence.length >= TASTE_THRESHOLD
+    ? evidence
+    : [];
 };
 
 export type TasteCount = { id: TasteId; count: number };
@@ -72,7 +232,9 @@ export const tasteCounts = (
   const order = TASTE_RULES.map((rule) => rule.id);
   return [...counts.entries()]
     .map(([id, count]) => ({ id, count }))
-    .sort((a, b) => b.count - a.count || order.indexOf(a.id) - order.indexOf(b.id));
+    .sort(
+      (a, b) => b.count - a.count || order.indexOf(a.id) - order.indexOf(b.id)
+    );
 };
 
 /** 방에 놓일 취향 소품 — 기준 권수를 넘은 장르만, 많이 읽은 순 */

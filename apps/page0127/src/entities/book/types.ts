@@ -191,6 +191,8 @@ export type BookInput = {
   is_public?: boolean;
 };
 
+export type BookCompletionNotes = Pick<BookInput, 'rating' | 'one_line_review'>;
+
 /**
  * 통계 타입 re-export
  */

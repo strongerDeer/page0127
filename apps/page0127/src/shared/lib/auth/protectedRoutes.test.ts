@@ -20,6 +20,11 @@ describe('isProtectedPath', () => {
     expect(isProtectedPath('/books/some-book-id')).toBe(true);
   });
 
+  it('내 자라는 서재는 로그인이 필요하고 관리자 미리보기는 자체 가드를 쓴다', () => {
+    expect(isProtectedPath('/library/room')).toBe(true);
+    expect(isProtectedPath('/library/preview')).toBe(false);
+  });
+
   it('공개 페이지는 false', () => {
     expect(isProtectedPath('/')).toBe(false);
     expect(isProtectedPath('/login')).toBe(false);

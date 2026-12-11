@@ -23,6 +23,11 @@ type SentenceModalProps = TodaySentenceState & {
   theme?: SentenceTheme | null;
 };
 
+type SentenceDialogProps = SentenceModalProps & {
+  onClose: () => void;
+  autoStart?: boolean;
+};
+
 /**
  * 서재 배너에서 연 오늘의 문장 — 모달 (Intercepting Route `@modal/(.)sentence` 가 그린다)
  *
@@ -50,10 +55,10 @@ export const SentenceModal = (props: SentenceModalProps) => {
   const pathname = usePathname();
   // 칸은 닫힌 뒤에도 남아 있을 수 있어서, 표시는 창이 새로 뜰 때마다(아래 컴포넌트가 붙을 때) 읽는다
   if (pathname !== SENTENCE_PATH) return null;
-  return <SentenceDialog {...props} />;
+  return <RoutedSentenceDialog {...props} />;
 };
 
-const SentenceDialog = (props: SentenceModalProps) => {
+const RoutedSentenceDialog = (props: SentenceModalProps) => {
   const router = useRouter();
   // 닫기 버튼·X·바깥 클릭·Esc 가 겹쳐 불려도 한 번만 이동한다
   const closingRef = useRef(false);
@@ -73,8 +78,16 @@ const SentenceDialog = (props: SentenceModalProps) => {
     }
   }, []);
 
+  return <SentenceDialog {...props} onClose={close} autoStart={autoStart} />;
+};
+
+export const SentenceDialog = ({
+  onClose,
+  autoStart,
+  ...props
+}: SentenceDialogProps) => {
   return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         // 첫 버튼(당근)에 자동 포커스가 가면 파란 테두리가 그려진다 — 창 자체에 둔다(Tab 하면 당근부터)
         onOpenAutoFocus={(e) => e.preventDefault()}
@@ -87,7 +100,7 @@ const SentenceDialog = (props: SentenceModalProps) => {
         <SentenceBook
           {...props}
           variant='modal'
-          onClose={close}
+          onClose={onClose}
           autoStart={autoStart}
         />
       </DialogContent>

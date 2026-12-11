@@ -14,7 +14,11 @@ import { TASTE_BOOKS, TASTE_TAGS } from '@/entities/taste-test';
 
 import { ShareSheetButton } from '@/features/share';
 
-import { readPersonalResult, toTasteJoinPath } from '../lib/answerParam';
+import {
+  CLAIM_PARAM,
+  readPersonalResult,
+  toTasteJoinPath,
+} from '../lib/answerParam';
 import { readOwnResults, subscribeOwnResults } from '../lib/ownResult';
 import { ChapterTitle } from './ChapterTitle';
 import { ClaimTasteTestResult } from './ClaimTasteTestResult';
@@ -270,7 +274,8 @@ export const ResultActions = ({
   isLoggedIn = false,
 }: ResultActionsProps) => {
   const viewer = useResultViewer(slug);
-  const answerParam = useSearchParams().get('a') ?? '';
+  const params = useSearchParams();
+  const answerParam = params.get('a') ?? '';
 
   if (viewer === 'pending') return null;
   if (viewer !== 'own') {
@@ -286,6 +291,13 @@ export const ResultActions = ({
   return (
     <div className='mt-8 grid gap-2.5'>
       <ClaimTasteTestResult slug={slug} />
+      {isLoggedIn && !params.has(CLAIM_PARAM) && (
+        <Button asChild size='lg' className='w-full'>
+          <Link href='/library/room?source=test' prefetch={false}>
+            서재에서 성향 미리보기
+          </Link>
+        </Button>
+      )}
       <p className='break-keep text-center text-sm text-text-body'>
         테스트는 맛보기예요. 읽은 책을 꽂으면 내 책장이 진짜 성향을 말해 줘요.
       </p>

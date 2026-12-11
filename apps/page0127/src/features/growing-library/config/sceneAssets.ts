@@ -1,3 +1,6 @@
+import type { AvatarHairColor, AvatarHairstyle } from '../model/roomAvatarLook';
+import type { BackgroundSeason } from './backgrounds';
+
 /**
  * 자라는 서재 장면의 그림 조각 — 위치·크기·접촉 그림자.
  *
@@ -32,10 +35,280 @@ export type ScenePart = {
   excludes?: string[];
 };
 
+export type SceneAnchor = Omit<ScenePart, 'src'>;
+
 export type PropPart = ScenePart & { id: string; label: string };
 
+export const TASTE_GLOBE = {
+  src: '/images/library-preview/props/science-globe-v1.webp',
+  heightMm: 250,
+  aspect: 240 / 360,
+} as const;
+
+export const TASTE_LAPTOP = {
+  src: '/images/library-preview/props/development-laptop-v1.webp',
+  widthMm: 300,
+  aspect: 288 / 192,
+  deskOffset: 70,
+} as const;
+
+export const TASTE_WORLD_MAP = {
+  src: '/images/library-preview/props/travel-world-map-v1.webp',
+  aspect: 344 / 160,
+  besideWindow: { cx: 409, top: 323, width: 86 },
+  outerWall: { cx: 507, top: 335, width: 54 },
+} as const;
+
+export const BOOK_TOPIC_ASSETS = {
+  'travel-postcards': {
+    src: '/images/library-preview/props/topic-postcards-v1.webp',
+    aspect: 320 / 230,
+    size: 21,
+    fallback: { cx: 245, bottom: 548, place: 'window' },
+  },
+  'astronomy-telescope': {
+    src: '/images/library-preview/props/topic-telescope-v1.webp',
+    aspect: 312 / 320,
+    size: 32,
+    fallback: { cx: 316, bottom: 548, place: 'window' },
+  },
+  'plants-pot': {
+    src: '/images/library-preview/props/topic-plant-v1.webp',
+    aspect: 290 / 320,
+    size: 33,
+    fallback: { cx: 423, bottom: 742, place: 'floor' },
+  },
+} as const;
+
+export const ROOM_LOOK_ASSETS = {
+  linenRug: '/images/library-preview/props/personality-rug-linen-v1.webp',
+  gridRug: '/images/library-preview/props/personality-rug-grid-v1.webp',
+  horizonPrint:
+    '/images/library-preview/props/personality-print-horizon-v1.webp',
+} as const;
+
+const personalityProp = (id: string, w: number, h: number) => ({
+  id,
+  src: `/images/library-preview/props/room-prop-${id}-v1.webp`,
+  w,
+  h,
+});
+
+export const ROOM_SIGNATURE_PROPS = {
+  cushion: personalityProp('cushion', 32, 23),
+  novel: personalityProp('novel', 72, 50),
+  stones: personalityProp('stones', 34, 15),
+  gears: personalityProp('gears', 30, 29),
+  photoAlbum: personalityProp('photo-album', 31, 26),
+  magnifier: personalityProp('magnifier', 25, 22),
+  bookend: personalityProp('bookend', 10, 27),
+  timer: personalityProp('timer', 20, 23),
+  ink: personalityProp('ink', 30, 22),
+  documentTray: personalityProp('document-tray', 32, 24),
+  knitting: personalityProp('knitting', 49, 35),
+  letters: personalityProp('letters', 31, 20),
+} as const;
+
+export const PERSONALITY_ASSETS = {
+  pencilCup: {
+    src: '/images/library-preview/props/personality-pencil-cup-v1.webp',
+    w: 22,
+    h: 31,
+  },
+  cube: {
+    src: '/images/library-preview/props/personality-cube-v1.webp',
+    w: 18,
+    h: 18,
+  },
+  authorPlate: {
+    src: '/images/library-preview/props/personality-author-plate-v1.webp',
+    aspect: 360 / 47,
+  },
+} as const;
+
+export type AvatarGender = 'woman' | 'man';
+
+export { type AvatarHairstyle } from '../model/roomAvatarLook';
+
+// 의상에 칠해진 피부를 옷깃 선에서 걷어내고 머리 그림의 목만 보인다.
+const COLLAR_EDGES: Record<AvatarGender, Record<BackgroundSeason, string>> = {
+  man: {
+    autumn: 'M0 355H301C316 358 336 363 354 363C373 363 394 358 409 355H660',
+    winter: 'M0 354H301C314 358 334 364 354 364C374 364 397 357 409 354H660',
+    spring: 'M0 355H300C318 358 331 361 354 361C376 361 391 358 409 355H660',
+    summer: 'M0 368H297C317 373 331 378 354 378C378 378 392 373 414 368H660',
+  },
+  woman: {
+    autumn: 'M0 376H306C320 379 336 384 353 384C371 384 389 380 407 376H660',
+    winter: 'M0 358H307C320 363 337 367 353 367C370 367 389 363 401 358H660',
+    spring: 'M0 380H309C322 383 339 388 353 388C372 388 390 383 404 380H660',
+    summer: 'M0 383H303C318 388 335 393 353 393C373 393 393 388 409 383H660',
+  },
+};
+const AVATAR_ART_BOUNDS = { x: 0, y: 0, w: 660, h: 1392 };
+
+// 긴 생머리의 공통 프레임. 정수리 y118, 귀 중심 y254, 목 중심 x354.
+const HAIR_FRAME = { x: 198, y: 56, w: 312, h: 472 };
+const HEADPHONE_FRAME = { x: 247, y: 109, w: 214, h: 190 };
+
+export type AvatarLayer = {
+  kind: 'hair' | 'outfit' | 'hair-ends' | 'headphones';
+  part: ScenePart;
+  clip?: { d: string; transform?: string };
+};
+
+const avatarClip = (d: string, { x, y, w, h }: SceneAnchor) => ({
+  d,
+  transform: `scale(${1 / w} ${1 / h}) translate(${-x} ${-y})`,
+});
+
+const avatarOverlay = (
+  anchor: SceneAnchor,
+  src: string,
+  { x, y, w, h }: Omit<ScenePart, 'src'>
+): ScenePart => ({
+  src,
+  x: anchor.x + (x / 660) * anchor.w,
+  y: anchor.y + (y / 1392) * anchor.h,
+  w: (w / 660) * anchor.w,
+  h: (h / 1392) * anchor.h,
+});
+
+export const avatarLayersFor = (
+  anchor: SceneAnchor,
+  gender: AvatarGender,
+  season: BackgroundSeason,
+  hairstyle: AvatarHairstyle,
+  hairColor: AvatarHairColor,
+  headphones: boolean
+): AvatarLayer[] => {
+  const root = '/images/library-preview/avatar-layers';
+  const hair: AvatarLayer = {
+    kind: 'hair',
+    part: avatarOverlay(
+      anchor,
+      `${root}/hair-v4/${gender}-${hairstyle}-${hairColor}.webp`,
+      HAIR_FRAME
+    ),
+  };
+  const outfit: AvatarLayer = {
+    kind: 'outfit',
+    part: { ...anchor, src: `${root}/${gender}-outfit-${season}-v1.webp` },
+    clip: avatarClip(
+      `${COLLAR_EDGES[gender][season]}V1392H0Z`,
+      AVATAR_ART_BOUNDS
+    ),
+  };
+  const layers =
+    gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
+      ? [outfit, hair]
+      : [hair, outfit];
+
+  // 옷깃 앞에는 머리카락 끝만 올리고 목은 옷깃 뒤에 둔다.
+  if (hairstyle === 'pony') {
+    layers.push({
+      kind: 'hair-ends',
+      part: hair.part,
+      clip: avatarClip(
+        'M320 341H388V406Q388 408 390 411V486H316V411Q319 408 320 405Z',
+        HAIR_FRAME
+      ),
+    });
+  } else if (gender === 'man' && hairstyle === 'long') {
+    layers.push({
+      kind: 'hair-ends',
+      part: avatarOverlay(
+        anchor,
+        `${root}/hair-v4/man-long-${hairColor}-ends.webp`,
+        HAIR_FRAME
+      ),
+    });
+  }
+
+  if (headphones) {
+    layers.push({
+      kind: 'headphones',
+      part: avatarOverlay(
+        anchor,
+        `${root}/headphones-ivory-v1.webp`,
+        HEADPHONE_FRAME
+      ),
+    });
+  }
+
+  return layers;
+};
+
+/** 아치형 독서등 그림(289 × 479)에서 갓 아랫면의 가운데와 폭 */
+export const FLOOR_LAMP_SHADE = {
+  x: 219.5 / 289,
+  y: 138 / 479,
+  width: 133 / 289,
+} as const;
+
+/** chair.webp 원본 좌표에서 아바타 앞을 가리는 등받이와 좌판 */
+export const CHAIR_FOREGROUND = {
+  width: 328,
+  height: 538,
+  // 등받이부터 좌판까지 옆 프레임은 앞에 두고, 가운데 틈만 아바타 뒤에 그린다.
+  front: 'M0 0H328V272H0Z',
+  opening: {
+    woman:
+      'M55 150H276V221 C253 221 239 227 205 227 C187 227 175 224 164 224 C152 224 143 227 125 227 C94 227 78 221 55 221Z',
+    man: 'M59 150H280V213 C255 213 242 218 209 218 C191 218 182 215 170 215 C157 215 149 219 129 219 C99 219 81 213 59 213Z',
+  },
+} as const;
+
+/** 오른쪽 앞바닥의 기존 기준점 (462, 905)에 소품의 받침을 맞춘다. */
+export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
+  spring: {
+    id: 'season-spring',
+    src: '/images/library-preview/props/spring-cherry-blossoms-v2.webp',
+    x: 423.8,
+    y: 786,
+    w: 82.1,
+    h: 120,
+    shadow: { surface: 'floor', contacts: [[-2.9, -1, 14, 3.2, 0.23]] },
+  },
+  summer: {
+    id: 'season-summer',
+    src: '/images/library-preview/props/summer-standing-fan-v2.webp',
+    x: 419.1,
+    y: 744.3,
+    w: 84.5,
+    h: 162,
+    shadow: { surface: 'floor', contacts: [[0.7, -1.3, 28, 4.3, 0.24]] },
+  },
+  autumn: {
+    id: 'season-autumn',
+    src: '/images/library-preview/props/autumn-leaf-basket-v2.webp',
+    x: 428.8,
+    y: 840.8,
+    w: 67.5,
+    h: 65,
+    shadow: { surface: 'floor', contacts: [[-0.6, -0.8, 24, 4.2, 0.24]] },
+  },
+  winter: {
+    id: 'season-winter',
+    src: '/images/library-preview/props/winter-christmas-tree-v2.webp',
+    x: 392.7,
+    y: 706.6,
+    w: 137.7,
+    h: 200,
+    shadow: { surface: 'floor', contacts: [[0.5, -1.6, 32, 5.4, 0.26]] },
+  },
+};
+
+export const CHAIR_BLANKET = {
+  src: '/images/library-preview/props/winter-chair-blanket-v2.webp',
+  width: 382,
+  height: 380,
+  // 말린 왼쪽 끝에서 봉이 보이고, 앞면 천 아래부터 봉이 가려진다.
+  foldOpening: 'M0 17H39C48 18 55 25 57 35C59 45 58 53 54 59H0Z',
+} as const;
+
 type SceneAssets = {
-  avatars: Record<'woman' | 'man', ScenePart>;
+  avatars: Record<AvatarGender, SceneAnchor>;
   room: ScenePart;
   cabinets: Record<'left' | 'right', { base: ScenePart; rows: ScenePart[] }>;
   upper: ScenePart;
@@ -46,7 +319,6 @@ type SceneAssets = {
 export const sceneAssets: SceneAssets = {
   avatars: {
     woman: {
-      src: '/images/library-preview/avatar-woman.webp',
       x: 215,
       y: 512,
       w: 110,
@@ -58,7 +330,6 @@ export const sceneAssets: SceneAssets = {
       },
     },
     man: {
-      src: '/images/library-preview/avatar-man.webp',
       x: 215,
       y: 512,
       w: 110,
@@ -71,7 +342,7 @@ export const sceneAssets: SceneAssets = {
     },
   },
   room: {
-    src: '/images/library-preview/room-skirt.webp',
+    src: '/images/library-preview/room-skirt-3x.webp',
     x: 0,
     y: 0,
     w: 540,
@@ -80,7 +351,7 @@ export const sceneAssets: SceneAssets = {
   cabinets: {
     left: {
       base: {
-        src: '/images/library-preview/props/built-in-base.webp',
+        src: '/images/library-preview/props/built-in-base-3x.webp',
         x: 63.5,
         y: 561.6,
         w: 128,
@@ -93,28 +364,28 @@ export const sceneAssets: SceneAssets = {
       },
       rows: [
         {
-          src: '/images/library-preview/shelf-left-1.webp',
+          src: '/images/library-preview/shelf-left-1-3x.webp',
           x: 60,
           y: 488,
           w: 133,
           h: 74,
         },
         {
-          src: '/images/library-preview/shelf-left-2.webp',
+          src: '/images/library-preview/shelf-left-2-3x.webp',
           x: 60,
           y: 422,
           w: 133,
           h: 66,
         },
         {
-          src: '/images/library-preview/shelf-left-3.webp',
+          src: '/images/library-preview/shelf-left-3-3x.webp',
           x: 60,
           y: 356,
           w: 133,
           h: 66,
         },
         {
-          src: '/images/library-preview/shelf-left-4.webp',
+          src: '/images/library-preview/shelf-left-4-3x.webp',
           x: 60,
           y: 282,
           w: 133,
@@ -124,7 +395,7 @@ export const sceneAssets: SceneAssets = {
     },
     right: {
       base: {
-        src: '/images/library-preview/props/built-in-base.webp',
+        src: '/images/library-preview/props/built-in-base-3x.webp',
         x: 347.5,
         y: 561.6,
         w: 126.5,
@@ -137,28 +408,28 @@ export const sceneAssets: SceneAssets = {
       },
       rows: [
         {
-          src: '/images/library-preview/shelf-right-1.webp',
+          src: '/images/library-preview/shelf-right-1-3x.webp',
           x: 347,
           y: 488,
           w: 130,
           h: 74,
         },
         {
-          src: '/images/library-preview/shelf-right-2.webp',
+          src: '/images/library-preview/shelf-right-2-3x.webp',
           x: 347,
           y: 422,
           w: 130,
           h: 66,
         },
         {
-          src: '/images/library-preview/shelf-right-3.webp',
+          src: '/images/library-preview/shelf-right-3-3x.webp',
           x: 347,
           y: 356,
           w: 130,
           h: 66,
         },
         {
-          src: '/images/library-preview/shelf-right-4.webp',
+          src: '/images/library-preview/shelf-right-4-3x.webp',
           x: 347,
           y: 282,
           w: 130,
@@ -168,7 +439,7 @@ export const sceneAssets: SceneAssets = {
     },
   },
   upper: {
-    src: '/images/library-preview/shelves-top.webp',
+    src: '/images/library-preview/shelves-top-3x.webp',
     x: 60,
     y: 204,
     w: 417,
@@ -210,36 +481,36 @@ export const sceneAssets: SceneAssets = {
       },
       exclusiveGroup: 'wall-frame',
     },
-    // HJ GPT 소품(2026-12-07) — 고양이집과 책상 사이 바닥에 서는 조명. 밤엔 갓 아래가 빛난다
+    // 받침은 이젤과 책상 사이에, 갓은 책상 조명 위에 오도록 놓는다.
     {
       id: 'floor-lamp',
       label: '플로어 램프',
-      src: '/images/library-preview/props/floor-lamp.webp',
-      x: 106,
-      y: 556,
-      w: 22,
-      h: 150,
+      src: '/images/library-preview/props/floor-lamp-arched-v2.webp',
+      x: 118,
+      y: 484.8,
+      w: 131,
+      h: 217,
       shadow: {
         surface: 'floor',
-        contacts: [[0, -1.2, 12, 2.4, 0.5]],
+        contacts: [[-34, -1.8, 27, 3.2, 0.5]],
       },
       defaultVisible: false,
     },
     {
       id: 'desk',
       label: '책상',
-      src: '/images/library-preview/props/desk.webp',
-      x: 156,
+      src: '/images/library-preview/furniture/blue-v2/desk-detail-v1.webp',
+      x: 142.5,
       y: 598,
-      w: 233,
+      w: 260,
       h: 110,
       shadow: {
         surface: 'floor',
         contacts: [
-          [-88.98, -11.5, 7, 2.8, 0.39],
-          [93.67, -11.5, 7, 2.8, 0.39],
-          [-103.04, -1, 10, 3.5, 0.56],
-          [107.72, -1, 10, 3.5, 0.56],
+          [-99.3, -11.5, 7.8, 2.8, 0.39],
+          [104.5, -11.5, 7.8, 2.8, 0.39],
+          [-115, -1, 11.2, 3.5, 0.56],
+          [120.2, -1, 11.2, 3.5, 0.56],
         ],
       },
     },
@@ -285,17 +556,17 @@ export const sceneAssets: SceneAssets = {
     {
       id: 'reading-stand',
       label: '독서대',
-      x: 235.8,
-      w: 78,
+      x: 238.8,
+      w: 72,
       defaultVisible: false,
       excludes: ['computer', 'keyboard', 'mouse'],
       shadow: {
         surface: 'desk',
-        contacts: [[1.8, -0.12, 27, 1.6, 0.57]],
+        contacts: [[1.7, -0.12, 24.9, 1.6, 0.57]],
       },
       src: '/images/library-preview/props/reading-stand.webp',
-      y: 551.1999999999999,
-      h: 54.2,
+      y: 555.4,
+      h: 50,
     },
     {
       id: 'vase',
@@ -303,17 +574,13 @@ export const sceneAssets: SceneAssets = {
       src: '/images/library-preview/props/vase.webp',
       x: 185,
       y: 564.4,
-      w: 30,
-      h: 41,
-      shadow: {
-        surface: 'desk',
-        contacts: [[2, -0.15, 12.8, 2.15, 0.59]],
-      },
-      exclusiveGroup: 'desk-left',
+      w: 23,
+      h: 31.4,
+      defaultVisible: false,
     },
     {
       id: 'desk-lamp',
-      label: '책상 조명',
+      label: '책상 라이트바',
       x: 182.5,
       y: 548.7,
       w: 35,
@@ -325,7 +592,7 @@ export const sceneAssets: SceneAssets = {
       },
       src: '/images/library-preview/props/desk-lamp.webp',
     },
-    // HJ GPT 소품(2026-12-07) — 책상 왼쪽 자리(조명·항아리와 셋 중 하나)
+    // 책상 왼쪽에 두는 라디오
     {
       id: 'radio',
       label: '라디오',
@@ -358,7 +625,7 @@ export const sceneAssets: SceneAssets = {
     {
       id: 'plant',
       label: '화분',
-      src: '/images/library-preview/props/plant.webp',
+      src: '/images/library-preview/furniture/blue-v2/plant-detail-v1.webp',
       x: 463,
       y: 544,
       w: 69,
@@ -384,16 +651,16 @@ export const sceneAssets: SceneAssets = {
     {
       id: 'cat-house',
       label: '고양이집',
-      x: 26,
-      w: 76,
+      x: 168,
+      w: 62,
       defaultVisible: false,
       shadow: {
         surface: 'floor',
-        contacts: [[2.5, -0.6, 42, 5.3, 0.58]],
+        contacts: [[2, -0.6, 34, 4.4, 0.58]],
       },
-      src: '/images/library-preview/props/cat-house.webp',
-      y: 656.8,
-      h: 57.2,
+      src: '/images/library-preview/furniture/blue-v2/cat-house-detail-v1.webp',
+      y: 674.3,
+      h: 46.7,
     },
     {
       id: 'cat',
@@ -406,7 +673,7 @@ export const sceneAssets: SceneAssets = {
         surface: 'floor',
         contacts: [[3, -1.6, 37, 5.6, 0.56]],
       },
-      src: '/images/library-preview/props/cat.webp',
+      src: '/images/library-preview/props/cat-sleep-v2.webp',
     },
   ],
 };

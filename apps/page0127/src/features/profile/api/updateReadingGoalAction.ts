@@ -6,15 +6,16 @@ import {
   isDemoUser,
 } from '@/shared/lib/demo/demoAccount';
 
+import { getCurrentLibraryYear } from '@/entities/book/model/libraryPeriod';
+
 /**
  * useActionState가 관리할 상태 타입
  * - status로 성공/실패를 구분 → 클라이언트에서 toast 분기에 사용
  * - message는 사용자에게 보여줄 문구
  */
-export type ReadingGoalActionState = {
-  status: 'idle' | 'success' | 'error';
-  message: string;
-};
+export type ReadingGoalActionState =
+  | { status: 'idle' | 'error'; message: string }
+  | { status: 'success'; message: string; year: number };
 
 /**
  * 연간 독서 목표 업데이트 (Server Action)
@@ -22,7 +23,7 @@ export type ReadingGoalActionState = {
  * 학습 포인트:
  * - 'use server': 이 함수 전체가 서버에서만 실행된다 (DB 직접 접근 OK)
  * - useActionState 시그니처: (이전 상태, FormData) => 다음 상태
- * - FormData는 <input name="...">의 값을 자동 수집한다
+ * - 목표 권수는 FormData에서 읽고, 연도는 서울 기준으로 계산한다.
  * - userId를 클라이언트에서 받지 않고, 서버 인증으로 직접 확인 (보안)
  * - 유효성 검사를 서버에서 수행 → 클라이언트 우회가 불가능한 신뢰 검증
  */
@@ -30,12 +31,12 @@ export const updateReadingGoalAction = async (
   _prevState: ReadingGoalActionState,
   formData: FormData
 ): Promise<ReadingGoalActionState> => {
-  // FormData 값은 항상 문자열로 들어온다 → 숫자로 변환
-  const year = Number(formData.get('year'));
+  const now = new Date();
+  const year = getCurrentLibraryYear(now);
   const target = Number(formData.get('target'));
 
   // 유효성 검사 (서버에서 수행 → 신뢰 가능)
-  if (!target || target < 1) {
+  if (!Number.isInteger(target) || target < 1) {
     return { status: 'error', message: '목표는 최소 1권 이상이어야 해요.' };
   }
   if (target > 1000) {
@@ -64,7 +65,7 @@ export const updateReadingGoalAction = async (
     .from('profiles')
     .update({
       reading_goal: { year, target },
-      updated_at: new Date().toISOString(),
+      updated_at: now.toISOString(),
     })
     .eq('id', user.id);
 
@@ -73,5 +74,5 @@ export const updateReadingGoalAction = async (
     return { status: 'error', message: '독서 목표 설정에 실패했어요.' };
   }
 
-  return { status: 'success', message: '독서 목표가 설정됐어요!' };
+  return { status: 'success', message: '독서 목표가 설정됐어요!', year };
 };

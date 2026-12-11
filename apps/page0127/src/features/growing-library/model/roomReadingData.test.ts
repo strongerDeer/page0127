@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+
+import { roomReadingData } from './roomReadingData';
+
+import type { Book } from '@/entities/book';
+
+const reading = (input: Partial<Book> & Pick<Book, 'id'>): Book =>
+  ({
+    user_id: 'owner',
+    isbn: null,
+    title: '공개 책',
+    status: 'completed',
+    is_public: true,
+    is_life_book: false,
+    read_count: 1,
+    completed_date: '2025-12-31',
+    completed_year: null,
+    created_at: '2025-12-31T00:00:00Z',
+    page_count: 100,
+    rating: 3,
+    ...input,
+  }) as Book;
+
+const info = { ownerId: 'owner', ownerName: '독자', goals: [], year: 2026 };
+
+describe('서재 통계 공개 범위', () => {
+  it('한 책의 공개·비공개 재독과 ISBN 없는 책을 합쳐 양쪽의 권수를 일치시킨다', () => {
+    const books = [reading({ id: 'one', isbn: 'same' })];
+    const hidden = [
+      reading({
+        id: 'reread',
+        isbn: 'same',
+        title: '숨김 재독',
+        is_public: false,
+        completed_date: '2026-01-01',
+        page_count: 300,
+        rating: 5,
+      }),
+      reading({
+        id: 'manual-one',
+        title: '숨김 책 1',
+        is_public: false,
+        completed_date: null,
+        completed_year: 2026,
+        page_count: 200,
+        is_life_book: true,
+      }),
+      reading({
+        id: 'manual-two',
+        title: '숨김 책 2',
+        is_public: false,
+      }),
+    ];
+    const owner = roomReadingData({
+      ...info,
+      audience: 'owner',
+      books: [...books, ...hidden],
+      privateRows: [],
+    });
+    const visitor = roomReadingData({
+      ...info,
+      audience: 'visitor',
+      books,
+      privateRows: hidden,
+    });
+
+    for (const room of [owner, visitor]) {
+      expect(room.card).toMatchObject({ yearCount: 2, totalCount: 3 });
+      expect(room.statistics.lifetimeCount).toBe(3);
+      expect(room.completed).toHaveLength(3);
+    }
+    expect(owner.statistics.scope).toBe('all');
+    expect(owner.statistics.overall.journey.totalPages).toBe(600);
+    expect(owner.statistics.overall.journey.lifeBookCount).toBe(1);
+    expect(owner.statistics.years.map(({ year }) => year)).toContain(2026);
+    expect(visitor.statistics.scope).toBe('public');
+    expect(visitor.statistics.overall.journey.totalPages).toBe(100);
+    expect(visitor.statistics.overall.journey.lifeBookCount).toBe(0);
+    expect(visitor.statistics.years.map(({ year }) => year)).not.toContain(
+      2026
+    );
+    expect(visitor.completed.filter((book) => book.is_masked)).toHaveLength(2);
+    expect(JSON.stringify(visitor)).not.toContain('숨김');
+  });
+
+  it('빈 서재와 연도를 모르는 완독을 처리한다', () => {
+    const empty = roomReadingData({
+      ...info,
+      audience: 'owner',
+      books: [],
+      privateRows: [],
+    });
+    expect(empty.card).toMatchObject({ totalCount: 0, yearCount: 0 });
+    const undated = roomReadingData({
+      ...info,
+      audience: 'owner',
+      books: [reading({ id: 'undated', completed_date: null })],
+      privateRows: [],
+    });
+    expect(undated.card).toMatchObject({ totalCount: 1, yearCount: 0 });
+    expect(undated.statistics.years).toEqual([]);
+  });
+});

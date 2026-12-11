@@ -12,12 +12,13 @@ import { toast } from 'sonner';
 import { getBookDetail } from '@/shared/api/book';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
-import { fillMissingSpine } from '@/entities/book';
+import { bookApi, fillMissingSpine } from '@/entities/book';
 import { isNewlyCompleted } from '@/entities/book/model/completion';
 
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
 import { useBookSearch } from '@/features/book/api/useBookSearch';
+import { FIRST_BOOK_CELEBRATION } from '@/features/book/lib/savedBookMessage';
 import {
   type BookFormData,
   BookRegistrationForm,
@@ -134,11 +135,22 @@ export const BookEditPageClient = ({
       }
       if (justCompleted) {
         trackEvent('book_complete', { from: 'edit' });
+        void bookApi.getBookStats().then(
+          ({ totalCompletedBooks }) => {
+            toast.success(
+              totalCompletedBooks === 1
+                ? FIRST_BOOK_CELEBRATION
+                : '완독 기록을 저장했어요.'
+            );
+          },
+          () => toast.success('완독 기록을 저장했어요.')
+        );
         // 이 완독으로 새 뱃지를 받았으면 축하 토스트 — 이동을 막지 않도록 기다리지 않는다
         void notifyNewBadges(id, router.push);
+      } else {
+        toast.success('책 정보를 수정했어요!');
       }
 
-      toast.success('책 정보를 수정했어요!');
       router.push(`/${username}/${id}`); // 수정한 책 상세로 이동
 
       // 책등 이미지 확인 — 저장을 막지 않도록 결과를 기다리지 않는다. 서버에서 먼저 확인한다

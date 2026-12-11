@@ -2,9 +2,10 @@
 
 import { Suspense, use, useCallback, useMemo, useState } from 'react';
 
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { PageContainer } from '@repo/ui';
+import { Button, PageContainer } from '@repo/ui';
 
 import {
   calculateBookStats,
@@ -317,6 +318,18 @@ export const PublicLibraryContent = ({
         )}
       />
       <PageContainer className='space-y-10'>
+        <Button asChild variant='outline' size='sm'>
+          <Link
+            href={
+              isOwnProfile
+                ? '/library/room'
+                : `/library/room?u=${encodeURIComponent(username)}`
+            }
+            prefetch={false}
+          >
+            자라는 서재 보기
+          </Link>
+        </Button>
         {ratingNudge && (
           <RatingNudgeCard
             nudge={ratingNudge}

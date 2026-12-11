@@ -20,6 +20,8 @@ type Goal = { year: number; target: number };
 
 type Props = {
   data: YearlyTrend[];
+  compact?: boolean;
+  year?: number;
   /**
    * 해마다 정한 목표(reading_goals) — 막대 위에 테두리 상자로 겹쳐 그린다.
    * 주인에게만 넘긴다: 방문자 차트에는 목표를 그리지 않는다(HJ, 2026-11-24)
@@ -78,10 +80,18 @@ export const withGoals = (
   });
 };
 
-export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
+export const YearlyTrendChart = ({
+  data,
+  goals = [],
+  onYearClick,
+  compact = false,
+  year,
+}: Props) => {
   if (data.length === 0) {
     return (
-      <div className='flex h-[300px] items-center justify-center text-sm text-text-subtle'>
+      <div
+        className={`flex items-center justify-center text-sm text-text-subtle ${compact ? 'h-20' : 'h-[300px]'}`}
+      >
         연도별 독서 기록이 아직 없어요.
       </div>
     );
@@ -91,11 +101,12 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
     item.count > max.count ? item : max
   );
   // 강조할 연도 = 올해. 단, 올해 기록이 없어 막대가 없으면 가장 최신 연도로 폴백.
-  const thisYear = new Date().getFullYear();
+  const thisYear = year ?? new Date().getFullYear();
   const highlightYear = data.some((d) => d.year === thisYear)
     ? thisYear
     : data[data.length - 1].year;
-  const chartData = withGoals(data, goals);
+  const chartData = withGoals(data, goals, thisYear);
+  const barSize = compact ? 24 : BAR_SIZE;
   const hasGoals = chartData.some((item) => item.goal !== undefined);
   const hasMet = chartData.some((item) => item.status === 'met');
   const currentYear = data[data.length - 1];
@@ -109,12 +120,12 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
 
   return (
     <div className='flex flex-col gap-2'>
-      <ResponsiveContainer width='100%' height={300}>
+      <ResponsiveContainer width='100%' height={compact ? 164 : 300}>
         <BarChart
           data={chartData}
           margin={{ top: 24, right: 8, left: -16 }}
           // 목표 막대를 완독 막대 위에 정확히 포갠다(같은 폭만큼 뒤로 당김)
-          barGap={-BAR_SIZE}
+          barGap={-barSize}
           // 막대만이 아니라 그 해 세로 칸(툴팁 커서 영역) 전체가 눌린다 — 1권짜리 낮은 막대도 폰에서 누르기 쉽게.
           // 인덱스로 고른다(activeLabel 은 축 값이라 숫자/문자 형이 섞일 수 있다)
           onClick={
@@ -174,7 +185,7 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
             dataKey='count'
             name='완독'
             radius={[6, 6, 6, 6]}
-            barSize={BAR_SIZE}
+            barSize={barSize}
             isAnimationActive={false}
           >
             {chartData.map((item) => (
@@ -191,7 +202,7 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
             <Bar
               dataKey='goal'
               name='목표'
-              barSize={BAR_SIZE}
+              barSize={barSize}
               isAnimationActive={false}
               shape={(props: {
                 x?: number;
@@ -227,7 +238,7 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
           {hasMet && (
             <Bar
               dataKey='labelTop'
-              barSize={BAR_SIZE}
+              barSize={barSize}
               fill='transparent'
               isAnimationActive={false}
               legendType='none'
@@ -271,7 +282,7 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
       </ResponsiveContainer>
 
       <div className='text-center text-sm text-text-subtle'>
-        {hasGoals && (
+        {!compact && hasGoals && (
           <p className='mb-1 flex items-center justify-center gap-3 text-xs'>
             <span className='flex items-center gap-1'>
               <span
@@ -293,7 +304,7 @@ export const YearlyTrendChart = ({ data, goals = [], onYearClick }: Props) => {
           </span>
           이 최고 기록이에요. ({peakYear.count}권)
         </p>
-        {previousYear && growthRate !== 0 && (
+        {!compact && previousYear && growthRate !== 0 && (
           <p className='mt-1 text-xs text-text-subtle'>
             전년 대비 {growthRate > 0 ? '+' : ''}
             {growthRate}%

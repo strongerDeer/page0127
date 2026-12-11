@@ -11,7 +11,7 @@ import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 import type { ShelfBook } from './shelfLayout';
 import type { Book } from '@/entities/book';
 
-/** 높이를 모르는 책 — 국내 단행본(신국판 225mm, 46판 188mm) 사이 값 */
+/** 미리보기와 가린 책에 쓰는 표준 높이 */
 export const DEFAULT_HEIGHT_MM = 210;
 
 /** 두께도 쪽수도 모르는 책 — 운영 중앙값(20mm) */
@@ -22,6 +22,10 @@ export const DEFAULT_THICKNESS_MM = 20;
  * 시안의 표지 책(125~129mm × 182~197mm)과 같은 비율이다.
  */
 export const COVER_WIDTH_MM = 140;
+const COVER_RATIO = COVER_WIDTH_MM / DEFAULT_HEIGHT_MM;
+
+// 판형 정보가 없으면 국내 단행본 높이 범위에서 ISBN마다 같은 추정값을 쓴다.
+const ESTIMATED_HEIGHTS_MM = [188, 195, 203, 207, 210, 215, 220, 225] as const;
 
 /** 북커버 씌운 비공개 책의 바탕색 — 무슨 책인지 드러나지 않게 모두 같은 색 */
 export const PRIVATE_BOOK_COLOR = '#cbbfae';
@@ -69,19 +73,46 @@ const completedOnOf = (book: Book): string | null =>
   book.completed_date ??
   (book.completed_year ? String(book.completed_year) : null);
 
-export const toShelfBook = (book: Book): ShelfBook => {
+export type CatalogBookDimensions = {
+  width_mm: number | null;
+  height_mm: number | null;
+  thickness_mm: number | null;
+};
+
+export const toShelfBook = (
+  book: Book,
+  dimensions?: CatalogBookDimensions
+): ShelfBook => shelfBookFromRecord(book, false, dimensions);
+
+export const toFirstShelfBook = (
+  book: Book,
+  dimensions?: CatalogBookDimensions
+): ShelfBook => shelfBookFromRecord(book, true, dimensions);
+
+const positive = (value: number | null | undefined) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
+
+function shelfBookFromRecord(
+  book: Book,
+  showCover: boolean,
+  dimensions?: CatalogBookDimensions
+): ShelfBook {
   const isPrivate = book.title === PRIVATE_BOOK_TITLE && !book.spine_image;
+  const cover = isPrivate ? null : toCoverSource(book);
   const color = isPrivate
     ? PRIVATE_BOOK_COLOR
     : SPINE_TONE_COLORS[spineTone(book.id)];
   const record = {
     category: isPrivate ? null : book.category,
     completedOn: completedOnOf(book),
-    detail: isPrivate
+    detail: !cover
       ? null
       : {
           author: book.author,
-          cover: smallCover(toCoverSource(book).src),
+          cover: smallCover(cover.src),
+          coverFallback: cover.fallbackSrc,
           rating: book.rating,
           lifeBook: book.is_life_book,
           review: book.one_line_review,
@@ -89,37 +120,52 @@ export const toShelfBook = (book: Book): ShelfBook => {
         },
   };
 
-  if (!isPrivate && isTopRated(book.rating, book.is_life_book)) {
-    const { src, fallbackSrc } = toCoverSource(book);
+  const { src, fallbackSrc } = isPrivate
+    ? { src: null, fallbackSrc: null }
+    : toSpineSource(book);
+  const catalog = isPrivate ? undefined : dimensions;
+  const recordedWidth = positive(catalog?.width_mm);
+  const estimatedHeight = isPrivate
+    ? DEFAULT_HEIGHT_MM
+    : ESTIMATED_HEIGHTS_MM[spineTone(book.isbn || book.id)];
+  const height =
+    positive(catalog?.height_mm) ??
+    (recordedWidth ? recordedWidth / COVER_RATIO : estimatedHeight);
+  const width = recordedWidth ?? height * COVER_RATIO;
+  // 가장 낮은 벽 선반에도 담을 수 있도록 큰 판형은 같은 비율로 줄인다.
+  const scale = Math.min(1, 285 / height, 280 / width);
+  const thickness = thicknessMm({
+    thickness_mm:
+      positive(book.thickness_mm) ?? positive(catalog?.thickness_mm) ?? null,
+    page_count: book.page_count,
+  });
+  const spine = { w: thickness * scale, art: src, fallbackArt: fallbackSrc };
+
+  if (cover && (showCover || isTopRated(book.rating, book.is_life_book))) {
     return {
       id: book.id,
       title: book.title,
       kind: 'cover',
-      w: COVER_WIDTH_MM,
-      h: DEFAULT_HEIGHT_MM,
+      w: width * scale,
+      h: height * scale,
       color,
-      art: smallCover(src),
-      fallbackArt: fallbackSrc,
+      art: record.detail?.cover ?? null,
+      fallbackArt: cover.fallbackSrc,
+      spine,
       ...record,
     };
   }
-
-  const { src, fallbackSrc } = isPrivate
-    ? { src: null, fallbackSrc: null }
-    : toSpineSource(book);
 
   return {
     id: book.id,
     title: book.title,
     kind: 'spine',
-    w: thicknessMm(book),
-    h: DEFAULT_HEIGHT_MM,
+    ...spine,
+    h: height * scale,
     color,
-    art: src,
-    fallbackArt: fallbackSrc,
     ...record,
   };
-};
+}
 
 /** 시안 catalog.js 에서 뽑은 데모 책(public/images/library-preview/demo-books.json) 한 권 */
 export type DemoBookJson = {
@@ -146,14 +192,24 @@ export const toDemoShelfBook = (book: DemoBookJson): ShelfBook => ({
 /**
  * 선반에 꽂을 순서 — 먼저 다 읽은 책이 먼저(왼쪽 아래부터) 꽂힌다.
  * "자라는" 서재라서 새로 다 읽은 책은 늘 끝에 붙어야 한다. 그래야 첫 책이 벽 선반 1단 첫자리에 남는다.
- * 완독일을 모르는 책은 등록 시각으로 줄 세운다.
+ * 완독 연도만 알면 그해 말, 완독 시점을 모르면 등록 시각을 사용한다.
  */
 export const compareShelfOrder = (
-  a: Pick<Book, 'id' | 'completed_date' | 'created_at'>,
-  b: Pick<Book, 'id' | 'completed_date' | 'created_at'>
+  a: Pick<Book, 'id' | 'completed_date' | 'created_at'> &
+    Partial<Pick<Book, 'completed_year'>>,
+  b: Pick<Book, 'id' | 'completed_date' | 'created_at'> &
+    Partial<Pick<Book, 'completed_year'>>
 ): number => {
-  const aKey = a.completed_date ?? a.created_at.slice(0, 10);
-  const bKey = b.completed_date ?? b.created_at.slice(0, 10);
+  const aKey =
+    a.completed_date ??
+    (a.completed_year
+      ? `${a.completed_year}-12-31`
+      : a.created_at.slice(0, 10));
+  const bKey =
+    b.completed_date ??
+    (b.completed_year
+      ? `${b.completed_year}-12-31`
+      : b.created_at.slice(0, 10));
   if (aKey !== bKey) return aKey < bKey ? -1 : 1;
   if (a.created_at !== b.created_at)
     return a.created_at < b.created_at ? -1 : 1;

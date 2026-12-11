@@ -37,6 +37,7 @@ type ReadingBalanceCardProps = {
   /** 연도 탭의 해 — 없으면 전체 탭("지금까지", 작년 비교 없이) */
   year?: number;
   balance: ReadingBalance;
+  compact?: boolean;
 };
 
 /**
@@ -47,6 +48,7 @@ type ReadingBalanceCardProps = {
 export const ReadingBalanceCard = ({
   year,
   balance,
+  compact = false,
 }: ReadingBalanceCardProps) => {
   const delta = getBalanceDelta(balance);
   const hasBooks = balance.total > 0;
@@ -63,22 +65,28 @@ export const ReadingBalanceCard = ({
   );
   const hasRadar = axes.length > 0;
 
+  const radar = hasRadar && (
+    <RenderWhenNear
+      className={compact ? 'mt-3 h-52' : 'h-[260px] md:h-[340px]'}
+      placeholder={<ChartSkeleton />}
+    >
+      <CategoryRadarChart data={axes} height='100%' />
+    </RenderWhenNear>
+  );
+
   return (
     <section
-      className={`grid gap-6 rounded-2xl border border-line-soft bg-card p-6 sm:p-8 md:items-center ${
-        hasRadar ? 'md:grid-cols-[360px_1fr]' : ''
-      }`}
+      className={
+        compact
+          ? 'grid gap-3'
+          : `grid gap-6 rounded-2xl border border-line-soft bg-card p-6 sm:p-8 md:items-center ${
+              hasRadar ? 'md:grid-cols-[360px_1fr]' : ''
+            }`
+      }
     >
       {/* 모바일은 짧은 라벨·좁은 여백(radarLayout)이라 폭이 남는다 — 높이 260 이면 폭과 비슷해져
           레이더가 가장 크게 그려진다(220 이면 높이가 막아 지름 127px 에 머물렀다) */}
-      {hasRadar && (
-        <RenderWhenNear
-          className='h-[260px] md:h-[340px]'
-          placeholder={<ChartSkeleton />}
-        >
-          <CategoryRadarChart data={axes} height='100%' />
-        </RenderWhenNear>
-      )}
+      {!compact && radar}
 
       <div className='min-w-0'>
         <div className='flex items-baseline justify-between gap-2'>
@@ -93,6 +101,7 @@ export const ReadingBalanceCard = ({
           {getBalanceSummary(balance)}
         </p>
         {delta && <p className='mt-1 text-sm text-text-body'>{delta}</p>}
+        {compact && radar}
 
         {hasBooks && (
           <>
