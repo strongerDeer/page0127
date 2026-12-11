@@ -26,6 +26,7 @@ const OUT_DIR = join(SRC_DIR, "sized");
 
 // badgeCoverArt.ts 의 BADGE_ART_WIDTHS 와 같아야 한다
 const WIDTHS = [384, 480, 640, 800];
+const ROOM_MAGNET_WIDTH = 240;
 const SHEETS = [
   "story-art-v3",
   "companion-art-v7",
@@ -51,4 +52,9 @@ for (const name of SHEETS) {
       `${name}-${width}: avif ${Math.round(avif.size / 1024)}KB · webp ${Math.round(webp.size / 1024)}KB`,
     );
   }
+  const magnet = await sharp(join(OUT_DIR, `${name}-480.webp`))
+    .resize({ width: ROOM_MAGNET_WIDTH })
+    .webp({ quality: 84, effort: 6 })
+    .toFile(join(OUT_DIR, `${name}-${ROOM_MAGNET_WIDTH}.webp`));
+  console.log(`${name}-${ROOM_MAGNET_WIDTH}: webp ${Math.round(magnet.size / 1024)}KB`);
 }

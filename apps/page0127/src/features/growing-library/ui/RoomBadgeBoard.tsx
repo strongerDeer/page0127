@@ -1,9 +1,6 @@
 import { useId } from 'react';
 
-import {
-  badgeArtFallbackSrc,
-  badgeCoverArt,
-} from '@/features/badge/model/badgeCoverArt';
+import { badgeCoverArt, badgeRoomMagnetSrc } from '@/features/badge/model/badgeCoverArt';
 import {
   badgeLevelColor,
   badgePresentation,
@@ -77,7 +74,7 @@ const RoomBadgeMagnet = ({
           preserveAspectRatio='xMidYMid slice'
         >
           <image
-            href={badgeArtFallbackSrc(art.src)}
+            href={badgeRoomMagnetSrc(art.src)}
             width={art.width}
             height={art.height}
           />
