@@ -10,6 +10,12 @@ type BookSearchResultCardProps = {
   onSelect: (book: ProviderBook) => void;
   /** 이미 내 서재에 있는 책 — 표시만 한다(재독일 수 있어 담기는 그대로) */
   isOwned?: boolean;
+  /** 여러 권 한 번에 담기 — 주면 앞에 체크박스가 생긴다(서점 결과에만) */
+  selection?: {
+    checked: boolean;
+    onToggle: () => void;
+    disabled?: boolean;
+  };
 };
 
 /**
@@ -28,9 +34,20 @@ export const BookSearchResultCard = ({
   book,
   onSelect,
   isOwned = false,
+  selection,
 }: BookSearchResultCardProps) => {
   return (
     <article className='flex items-center gap-4 py-3.5'>
+      {selection && (
+        <input
+          type='checkbox'
+          className='size-5 shrink-0 accent-primary'
+          aria-label={`${book.title} 선택`}
+          checked={selection.checked}
+          disabled={selection.disabled}
+          onChange={selection.onToggle}
+        />
+      )}
       <BookCover
         src={book.coverImage}
         title={book.title}

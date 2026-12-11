@@ -16,11 +16,18 @@ import { Button, ErrorBoundary, Label, PageContainer, Switch } from '@repo/ui';
 import { toast } from 'sonner';
 
 import { getBookDetail } from '@/shared/api/book';
+import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { toKstDateKey } from '@/shared/lib/date';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
+import { resolveSpineImageUrl } from '@/shared/lib/spineImage';
 import { useSubmitLock } from '@/shared/lib/useSubmitLock';
 
-import { bookApi, fillMissingSpine } from '@/entities/book';
+import {
+  BACKGROUND_SPINE_TIMEOUT_MS,
+  bookApi,
+  fillMissingSpine,
+} from '@/entities/book';
 import { isOwnedBook } from '@/entities/book/model/ownedKeys';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { QUOTE_MAX_LENGTH } from '@/entities/quote';
@@ -29,6 +36,12 @@ import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
 import { useBookSearch } from '@/features/book/api/useBookSearch';
 import { afterSave } from '@/features/book/lib/afterSave';
+import {
+  type BulkOptions,
+  seriesOffers,
+  toBulkPayload,
+  toggleSelected,
+} from '@/features/book/lib/bulkAdd';
 import { type CarryOver, toCarryOver } from '@/features/book/lib/carryOver';
 import { findManualDuplicate } from '@/features/book/lib/manualDuplicate';
 import { onNewBookEntryRequest } from '@/features/book/lib/newBookEntry';
@@ -43,7 +56,10 @@ import { BookSavedCard } from '@/features/book/ui/BookSavedCard';
 import { BookSearchInput } from '@/features/book/ui/BookSearchInput';
 import { BookSearchPagination } from '@/features/book/ui/BookSearchPagination';
 import { BookSearchResultCard } from '@/features/book/ui/BookSearchResultCard';
+import { BulkAddDialog } from '@/features/book/ui/BulkAddDialog';
 import { DuplicateBookDialog } from '@/features/book/ui/DuplicateBookDialog';
+import { bookImportApi } from '@/features/book-import/api/bookImportApi';
+import { MAX_IMPORT_ROWS } from '@/features/book-import/model/limits';
 import {
   addQuotesAction,
   hasInvalidQuoteDraft,
@@ -56,6 +72,7 @@ import {
   type ManualBookDraft,
   ManualBookFields,
 } from '@/features/book-review/ui/ManualBookForm';
+import { SelectionBar } from '@/features/bulk-management/ui/SelectionBar';
 
 import type { Book, ProviderBook } from '@/entities/book';
 import type { QuoteDraftInput } from '@/features/book-quote';
@@ -162,6 +179,13 @@ const AddBookPage = () => {
   // 검색 결과 중 이미 서재에 있는 책(isbn·상품번호). "서재에 있음" 표시만 한다 —
   // 재독일 수 있으니 담기는 막지 않는다(고르면 지금처럼 재독/수정 창).
   const [ownedKeys, setOwnedKeys] = useState<Set<string>>(() => new Set());
+
+  // 여러 권 한 번에 담기 — 선택은 "지금 보이는 쪽"과 따로 들고 있어야 쪽을 넘겨도 남는다.
+  // 서점 결과만 고를 수 있다: 일괄 등록 API 가 ISBN 으로 서점에서 책을 다시 찾기 때문이다.
+  const [picked, setPicked] = useState<Map<string, ProviderBook>>(
+    () => new Map()
+  );
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   // 실험 1: forwardRef → React 19 ref as prop — 페이지 진입 시 자동 포커스
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -639,6 +663,95 @@ const AddBookPage = () => {
     }
   };
 
+  const togglePicked = (book: ProviderBook) => {
+    if (!picked.has(book.isbn) && picked.size >= MAX_IMPORT_ROWS) {
+      toast.error(`한 번에 ${MAX_IMPORT_ROWS}권까지 담을 수 있어요.`);
+      return;
+    }
+    setPicked((prev) => toggleSelected(prev, book));
+  };
+
+  const pickAll = (list: ProviderBook[]) =>
+    setPicked((prev) => {
+      const next = new Map(prev);
+      for (const book of list) {
+        if (next.size >= MAX_IMPORT_ROWS) break;
+        next.set(book.isbn, book);
+      }
+      return next;
+    });
+
+  const handleBulkSubmit = (options: BulkOptions) =>
+    runSubmit(async () => {
+      const list = [...picked.values()];
+      try {
+        // 책등은 브라우저가 진짜인지 확인한 것만 담는다(YES24 는 없는 책등도 200 을 준다).
+        // 한 장당 최대 10초, 모두 동시에 확인한다.
+        const spineOk = new Map(
+          await Promise.all(
+            list.map(
+              async (book) =>
+                [
+                  book.isbn,
+                  !!(await resolveSpineImageUrl(
+                    book.spineImage,
+                    BACKGROUND_SPINE_TIMEOUT_MS
+                  )),
+                ] as const
+            )
+          )
+        );
+        const payload = toBulkPayload(
+          list,
+          options,
+          (book) => spineOk.get(book.isbn) ?? false,
+          toKstDateKey(new Date())
+        );
+        const result = await bookImportApi.importBooks(payload);
+        trackEvent('book_import', {
+          source: 'search',
+          rows: list.length,
+          selected: payload.length,
+          added: result.added,
+          skipped: result.skipped,
+          failed: result.failed,
+        });
+
+        const parts = [`${result.added}권을 담았어요`];
+        if (result.skipped)
+          parts.push(`${result.skipped}권은 이미 있어서 건너뛰었어요`);
+        if (result.failed) parts.push(`${result.failed}권은 담지 못했어요`);
+        if (result.added > 0) toast.success(parts.join(', ') + '.');
+        else toast.error(parts.join(', ') + '.');
+
+        // 담은 책·이미 있던 책에 "서재에 있음"이 붙게 — 실패한 책만 선택에 남긴다
+        const failed = new Set(
+          (result.omitted ?? [])
+            .filter(({ reason }) => reason !== 'existing')
+            .map(({ isbn }) => isbn)
+        );
+        setOwnedKeys((prev) => {
+          const next = new Set(prev);
+          for (const book of list) {
+            if (failed.has(book.isbn)) continue;
+            next.add(book.isbn);
+            if (book.providerItemId) next.add(book.providerItemId);
+          }
+          return next;
+        });
+        setPicked(
+          new Map(
+            list.filter((b) => failed.has(b.isbn)).map((b) => [b.isbn, b])
+          )
+        );
+        setBulkOpen(false);
+      } catch (error) {
+        // 체험 계정이면 인터셉터가 이미 안내했다
+        if (!isDemoReadOnlyError(error))
+          toast.error('책을 담지 못했어요. 잠시 후 다시 해 주세요.');
+      }
+    });
+
   const handleCancel = () => {
     setSelectedBook(null);
     // 다른 책을 고르러 간다 — 이 책에 적던 문장이 다음 책에 붙지 않게 비운다
@@ -663,6 +776,10 @@ const AddBookPage = () => {
     if (saved) handleRecordAnother();
   });
   useEffect(() => onNewBookEntryRequest(() => onNewBookEntry()), []);
+
+  // 이 쪽에서 고를 수 있는 책 = 서재에 없는 서점 결과
+  const pickableBooks = books.filter((b) => !isOwnedBook(b, ownedKeys));
+  const offers = seriesOffers(books, ownedKeys);
 
   return (
     <ErrorBoundary>
@@ -800,6 +917,71 @@ const AddBookPage = () => {
                     isbn={books[0]?.isbn ?? ''}
                   />
                 </div>
+                {/* 여러 권 한 번에 담기 — 이 쪽의 서재에 없는 책을 모두 고르거나 하나씩 고른다 */}
+                <SelectionBar
+                  label='여러 권 한 번에 담기'
+                  toggleAllLabel='이 쪽 모두 선택'
+                  countLabel={`${picked.size}권 선택`}
+                  selectedCount={
+                    pickableBooks.filter((b) => picked.has(b.isbn)).length
+                  }
+                  selectableCount={pickableBooks.length}
+                  onToggleAll={() =>
+                    pickableBooks.every((b) => picked.has(b.isbn))
+                      ? setPicked((prev) => {
+                          const next = new Map(prev);
+                          for (const b of pickableBooks) next.delete(b.isbn);
+                          return next;
+                        })
+                      : pickAll(pickableBooks)
+                  }
+                  toggleAllDisabled={isSubmitting}
+                  hint={
+                    picked.size > 0
+                      ? '다른 쪽으로 넘겨도 고른 책은 그대로 남아요.'
+                      : undefined
+                  }
+                >
+                  {picked.size > 0 && (
+                    <Button
+                      size='sm'
+                      variant='ghost'
+                      onClick={() => setPicked(new Map())}
+                      disabled={isSubmitting}
+                    >
+                      선택 해제
+                    </Button>
+                  )}
+                  <Button
+                    size='sm'
+                    onClick={() => setBulkOpen(true)}
+                    disabled={picked.size === 0 || isSubmitting}
+                  >
+                    한 번에 담기
+                  </Button>
+                </SelectionBar>
+
+                {/* 같은 시리즈가 2권 이상 보이면 한 번에 고르는 버튼(seriesKey — 제목 끝 권 번호+저자) */}
+                {offers.length > 0 && (
+                  <div className='flex flex-wrap gap-2'>
+                    {offers.map((offer) => (
+                      <Button
+                        key={offer.key}
+                        size='sm'
+                        variant='outline'
+                        onClick={() => pickAll(offer.books)}
+                        disabled={
+                          isSubmitting ||
+                          offer.books.every((b) => picked.has(b.isbn))
+                        }
+                      >
+                        『{offer.books[0].title}』 등 같은 시리즈{' '}
+                        {offer.books.length}권 선택
+                      </Button>
+                    ))}
+                  </div>
+                )}
+
                 <div className='divide-y divide-line-soft border-t border-line'>
                   {books.map((book) => (
                     <BookSearchResultCard
@@ -807,6 +989,11 @@ const AddBookPage = () => {
                       book={book}
                       onSelect={handleSelectBook}
                       isOwned={isOwnedBook(book, ownedKeys)}
+                      selection={{
+                        checked: picked.has(book.isbn),
+                        onToggle: () => togglePicked(book),
+                        disabled: isSubmitting,
+                      }}
                     />
                   ))}
                 </div>
@@ -882,6 +1069,14 @@ const AddBookPage = () => {
         open={isScanOpen}
         onOpenChange={setIsScanOpen}
         onDetected={handleScanned}
+      />
+
+      <BulkAddDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        count={picked.size}
+        isLoading={isSubmitting}
+        onSubmit={(options) => void handleBulkSubmit(options)}
       />
 
       {/* 중복 책 발견 모달 */}

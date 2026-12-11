@@ -19,9 +19,17 @@ import { toast } from 'sonner';
 
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { toKstDateKey } from '@/shared/lib/date';
 import { resolveSpineImageUrl } from '@/shared/lib/spineImage';
 
 import { BACKGROUND_SPINE_TIMEOUT_MS } from '@/entities/book';
+
+import {
+  type BulkCompletionDraft,
+  fillMissingCompletion,
+  parseBulkCompletion,
+} from '@/features/book/lib/bulkAdd';
+import { BulkCompletionField } from '@/features/book/ui/BulkCompletionField';
 
 import { bookImportApi } from '../api/bookImportApi';
 import { decodeTextFile } from '../model/decodeTextFile';
@@ -85,7 +93,12 @@ const STATE_LABEL: Record<Exclude<ReviewState, 'ready'>, string> = {
  *   사용자가 목록을 훑는 동안 끝나므로 "담기"를 눌렀을 때 기다릴 일이 거의 없다
  */
 export const BookImportFlow = () => {
-  const ids = { text: useId(), file: useId(), status: useId() };
+  const ids = {
+    text: useId(),
+    file: useId(),
+    status: useId(),
+    completion: useId(),
+  };
 
   const [step, setStep] = useState<Step>('input');
   const [text, setText] = useState('');
@@ -101,6 +114,10 @@ export const BookImportFlow = () => {
     providerItemIds: [],
   });
   const [defaultStatus, setDefaultStatus] = useState<BookStatus>('completed');
+  // 파일에 완독일이 없는 완독 책에 한꺼번에 넣을 완독일. 기본 '모름' = 예전과 같다
+  const [completionDraft, setCompletionDraft] = useState<BulkCompletionDraft>(
+    () => ({ mode: 'unknown', date: toKstDateKey(new Date()), year: '' })
+  );
   const spineChecks = useRef(new Map<string, Promise<string | null>>());
 
   const parsed = useMemo(() => parseImportText(text), [text]);
@@ -111,6 +128,18 @@ export const BookImportFlow = () => {
   const counts = countStates(states);
   const selected = selectedItems(items, states);
   const hasMissingStatus = items.some((item) => item.row.status === null);
+  // 완독으로 담길 책인데 파일에 날짜도 연도도 없는 줄 — 나루토 회원이 담은 뒤 권마다 고친 경우
+  const missingCompletionCount = items.filter(
+    (item) =>
+      !item.excluded &&
+      item.row.status !== 'stopped' &&
+      (item.row.status ?? defaultStatus) === 'completed' &&
+      item.row.completedDate === null &&
+      item.row.completedYear === null
+  ).length;
+  const today = toKstDateKey(new Date());
+  const completion = parseBulkCompletion(completionDraft, today);
+  const invalidCompletion = missingCompletionCount > 0 && completion === null;
   const hasUnresolvedStopped = counts.resolveStopped > 0;
   // 공개 범위를 고를 수 있는 줄 — 줄마다 보이는 공개 범위 선택과 같은 기준
   const visibilityTargets = items.filter(
@@ -207,7 +236,7 @@ export const BookImportFlow = () => {
   };
 
   const handleSave = async () => {
-    if (hasUnresolvedStopped) return;
+    if (hasUnresolvedStopped || invalidCompletion) return;
     if (selected.length === 0) {
       setResult({ added: 0, skipped: 0, failed: 0 });
       return;
@@ -223,10 +252,14 @@ export const BookImportFlow = () => {
           spineOk.set(book.isbn, !!(await spineChecks.current.get(book.isbn)));
         })
       );
-      const payload = toImportPayload(
-        selected,
-        defaultStatus,
-        (book) => spineOk.get(book.isbn) ?? false
+      const payload = fillMissingCompletion(
+        toImportPayload(
+          selected,
+          defaultStatus,
+          (book) => spineOk.get(book.isbn) ?? false
+        ),
+        completion ?? { mode: 'unknown' },
+        today
       );
       const result = await bookImportApi.importBooks(payload);
 
@@ -393,6 +426,25 @@ export const BookImportFlow = () => {
         </div>
       )}
 
+      {missingCompletionCount > 0 && (
+        <div className='space-y-2'>
+          <Label htmlFor={ids.completion}>
+            완독일이 적혀 있지 않은 완독 책 {missingCompletionCount}권은
+          </Label>
+          <BulkCompletionField
+            id={ids.completion}
+            value={completionDraft}
+            onChange={setCompletionDraft}
+            disabled={saving}
+          />
+          {invalidCompletion && (
+            <p className='text-sm text-destructive'>
+              연도를 {today.slice(0, 4)}년까지 숫자로 적어 주세요.
+            </p>
+          )}
+        </div>
+      )}
+
       {visibilityTargets.length > 0 && (
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <p className='text-sm text-text-subtle'>
@@ -441,7 +493,7 @@ export const BookImportFlow = () => {
         <Button
           className='sm:flex-1'
           onClick={handleSave}
-          disabled={saving || hasUnresolvedStopped}
+          disabled={saving || hasUnresolvedStopped || invalidCompletion}
         >
           {saving
             ? '담는 중…'

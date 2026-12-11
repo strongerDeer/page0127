@@ -203,7 +203,7 @@ export type AnalyticsEvent =
    */
   | 'book_barcode_scan'
   /**
-   * 표·CSV 로 여러 권을 한 번에 담았다(/books/import). source: 'paste' | 'file',
+   * 여러 권을 한 번에 담았다. source: 'paste' | 'file'(/books/import 표·CSV) | 'search'(도서 추가 검색 결과 체크, 2026-12-11),
    * rows: 읽은 줄 수, selected: 담기로 고른 수, added·skipped·failed: 서버 결과
    */
   | 'book_import'
