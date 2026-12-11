@@ -27,6 +27,7 @@ import { QUOTE_MAX_LENGTH } from '@/entities/quote';
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
 import { useBookSearch } from '@/features/book/api/useBookSearch';
+import { type CarryOver, toCarryOver } from '@/features/book/lib/carryOver';
 import { findManualDuplicate } from '@/features/book/lib/manualDuplicate';
 import { onNewBookEntryRequest } from '@/features/book/lib/newBookEntry';
 import { resolveReadCount } from '@/features/book/lib/resolveReadCount';
@@ -131,7 +132,10 @@ const AddBookPage = () => {
     book: Book;
     completedCount: number | null;
     readCount: number;
+    status: BookFormData['status'];
   } | null>(null);
+  // 연속 등록 — "한 권 더 기록"으로 연 다음 폼에 채울 직전 책의 상태·완독일
+  const [carryOver, setCarryOver] = useState<CarryOver | null>(null);
 
   // 저장 후처리(완독 권수 조회) 동안에도 폼을 잠근 채로 둔다.
   // createBook 의 finally 가 isCreating 을 먼저 내려버려서, 이 플래그가 없으면
@@ -534,6 +538,7 @@ const AddBookPage = () => {
 
       // 상태 초기화
       setExistingBook(null);
+      setCarryOver(toCarryOver(formData));
       // "한 권 더 기록"으로 검색 결과에 돌아왔을 때 방금 담은 책에 "서재에 있음"이 보이게
       setOwnedKeys((prev) =>
         new Set(prev)
@@ -547,14 +552,26 @@ const AddBookPage = () => {
       void fillMissingSpine(result);
 
       if (formData.status !== 'completed') {
-        toast.success(
-          formData.status === 'reading'
-            ? '읽는 중인 책을 책상에 올려뒀어요.'
-            : '읽고 싶은 책을 서재에 담았어요.'
-        );
-        // 서재로 넘어가는 동안 버튼이 되살아나지 않게 잠근 채 둔다 — 이 화면은 곧 사라진다
-        setIsFinishing(true);
-        router.push(libraryPath);
+        // 자라는 서재에서 왔으면 예전처럼 서재로 돌아가 선반에 놓이는 모습을 본다
+        if (fromGrowingLibrary) {
+          toast.success(
+            formData.status === 'reading'
+              ? '읽는 중인 책을 책상에 올려뒀어요.'
+              : '읽고 싶은 책을 서재에 담았어요.'
+          );
+          // 서재로 넘어가는 동안 버튼이 되살아나지 않게 잠근 채 둔다 — 이 화면은 곧 사라진다
+          setIsFinishing(true);
+          router.push(libraryPath);
+          return;
+        }
+        // 그 밖에는 완독과 같은 결과 카드 — "한 권 더 기록"으로 이어서 담을 수 있게.
+        // 예전엔 바로 서재로 보내서 읽는 중인 책을 여러 권 담으면 매번 처음부터였다.
+        setSaved({
+          book: result,
+          completedCount: null,
+          readCount,
+          status: formData.status,
+        });
         return;
       }
 
@@ -578,7 +595,12 @@ const AddBookPage = () => {
         }
       }
 
-      setSaved({ book: result, completedCount, readCount });
+      setSaved({
+        book: result,
+        completedCount,
+        readCount,
+        status: formData.status,
+      });
       // 자라는 서재에서는 선반 모션이 끝난 뒤 같은 완독의 배지를 알린다.
       if (!fromGrowingLibrary) void notifyNewBadges(result.id, router.push);
       // 같은 배치에서 풀어야 한다 — setSaved 로 폼이 언마운트되는 렌더에 함께 커밋되므로
@@ -645,6 +667,7 @@ const AddBookPage = () => {
             isLifeBook={saved.book.is_life_book}
             completedCount={saved.completedCount}
             readCount={saved.readCount}
+            status={saved.status}
             onGoToLibrary={() => {
               router.push(
                 fromGrowingLibrary
@@ -659,6 +682,7 @@ const AddBookPage = () => {
           <BookRegistrationForm
             book={EMPTY_PROVIDER_BOOK}
             heading='직접 등록'
+            carryOver={carryOver}
             bookSection={
               <ManualBookFields value={manualDraft} onChange={setManualDraft} />
             }
@@ -796,6 +820,7 @@ const AddBookPage = () => {
               <BookRegistrationForm
                 book={selectedBook}
                 initialStatus={initialStatus}
+                carryOver={carryOver}
                 onSubmit={handleSubmit}
                 onCancel={handleCancel}
                 quotesSection={

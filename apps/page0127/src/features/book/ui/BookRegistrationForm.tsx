@@ -69,6 +69,14 @@ type BookRegistrationFormProps = {
    * 문장은 books 가 아닌 다른 테이블이라 BookFormData 에 섞지 않고, 값도 부르는 쪽이 쥔다.
    */
   quotesSection?: ReactNode;
+  /**
+   * 연속 등록 — 직전에 담은 책의 상태·완독일·공개 설정으로 새 폼을 채운다.
+   * initialData 와 달리 "수정 화면"으로 바뀌지 않는다(제목·버튼·첫 포커스는 등록 그대로).
+   */
+  carryOver?: Pick<
+    BookFormData,
+    'status' | 'completed_date' | 'completed_year' | 'is_public'
+  > | null;
 };
 
 export type BookFormData = {
@@ -301,6 +309,7 @@ export const BookRegistrationForm = ({
   bookSection,
   heading,
   quotesSection,
+  carryOver,
 }: BookRegistrationFormProps) => {
   const formId = useId();
   const ids = {
@@ -317,13 +326,13 @@ export const BookRegistrationForm = ({
     isPublic: `${formId}-is-public`,
   };
 
+  // 수정이면 저장된 값, 연속 등록이면 직전 책의 설정, 아니면 기본값
+  const seed = initialData ?? carryOver ?? undefined;
   const [state, dispatch] = useReducer(formReducer, {
-    status: initialData?.status || initialStatus,
-    completedPrecision: toInitialCompletedPrecision(initialData),
-    completedDate: initialData?.completed_date || toKstDateKey(new Date()),
-    completedYear: initialData?.completed_year
-      ? String(initialData.completed_year)
-      : '',
+    status: seed?.status || initialStatus,
+    completedPrecision: toInitialCompletedPrecision(seed),
+    completedDate: seed?.completed_date || toKstDateKey(new Date()),
+    completedYear: seed?.completed_year ? String(seed.completed_year) : '',
     completedYearError: '',
     startDate: initialData?.start_date || '',
     showStartDate: !!initialData?.start_date,
@@ -334,8 +343,7 @@ export const BookRegistrationForm = ({
     personalMemo: initialData?.personal_memo || '',
     tagsInput: initialData?.tags ? initialData.tags.join(', ') : '',
     tagError: '',
-    isPublic:
-      initialData?.is_public !== undefined ? initialData.is_public : true,
+    isPublic: seed?.is_public !== undefined ? seed.is_public : true,
   });
 
   // 완독 직후엔 손이 바로 문장으로 가야 한다 — 저장소 관례대로 autoFocus 속성 대신 ref 로 준다.
@@ -436,6 +444,12 @@ export const BookRegistrationForm = ({
         <CardTitle>
           {heading ?? (initialData ? '책 수정' : '책 추가')}
         </CardTitle>
+        {/* 연속 등록 — 날짜가 왜 오늘이 아닌지 바로 알 수 있게 */}
+        {!initialData && carryOver && (
+          <p className='text-sm text-text-subtle'>
+            직전 책과 같은 상태·완독일로 채워 두었어요.
+          </p>
+        )}
       </CardHeader>
 
       <CardContent>
