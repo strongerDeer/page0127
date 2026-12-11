@@ -1,4 +1,5 @@
 .book {
+  --cover-tone: var(--primary);
   container-type: inline-size;
   position: relative;
   isolation: isolate;
