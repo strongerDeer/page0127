@@ -9,6 +9,11 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock('./roomAccess', () => ({
+  canAccessGrowingLibrary: async () => true,
+  ROOM_ACCESS_MESSAGE: '아직 자라는 서재를 이용할 수 없어요.',
+}));
+
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('@/shared/config/supabase/server', () => ({
   createClient: async () => ({

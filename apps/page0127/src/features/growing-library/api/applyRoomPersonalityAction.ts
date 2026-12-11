@@ -14,6 +14,7 @@ import {
   roomPersonalityType,
 } from '../model/roomPersonalityResult';
 import { getRoomPersonalityResult } from './getRoomPersonalityResult';
+import { canAccessGrowingLibrary, ROOM_ACCESS_MESSAGE } from './roomAccess';
 
 export const applyRoomPersonalityAction = async (
   source: unknown,
@@ -33,6 +34,8 @@ export const applyRoomPersonalityAction = async (
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: '다시 로그인해 주세요.' } as const;
+  if (!(await canAccessGrowingLibrary(user)))
+    return { ok: false, message: ROOM_ACCESS_MESSAGE } as const;
   if (isDemoUser(user))
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 

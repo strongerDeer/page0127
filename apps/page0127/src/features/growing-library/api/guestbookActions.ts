@@ -13,6 +13,7 @@ import {
   getGuestbookUnreadCount,
   getGuestbookWindow,
 } from './getGuestbookPage';
+import { canAccessGrowingLibrary, ROOM_ACCESS_MESSAGE } from './roomAccess';
 
 import type {
   GuestbookCursor,
@@ -38,7 +39,8 @@ export const refreshOwnRoomGuestbookAction = async () => {
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user || isDemoUser(user)) return null;
+  if (!user || !(await canAccessGrowingLibrary(user)) || isDemoUser(user))
+    return null;
   const [unreadCount, window] = await Promise.all([
     getGuestbookUnreadCount(client, user.id),
     getGuestbookWindow(client, user.id),
@@ -67,6 +69,8 @@ export const loadGuestbookAction = async (
     data: { user },
   } = await client.auth.getUser();
   if (!user) return failed('로그인하면 방명록을 볼 수 있어요.');
+  if (!(await canAccessGrowingLibrary(user)))
+    return failed(ROOM_ACCESS_MESSAGE);
 
   const isOpeningOwnGuestbook =
     roomId === user.id && !isDemoUser(user) && before === undefined;
@@ -112,6 +116,8 @@ export const leaveGuestbookNoteAction = async (
     data: { user },
   } = await client.auth.getUser();
   if (!user) return failed('로그인하면 쪽지를 남길 수 있어요.');
+  if (!(await canAccessGrowingLibrary(user)))
+    return failed(ROOM_ACCESS_MESSAGE);
   if (isDemoUser(user)) return failed(DEMO_READ_ONLY_MESSAGE);
   if (roomId === user.id)
     return failed('다른 사람의 서재에 쪽지를 남길 수 있어요.');
@@ -143,6 +149,8 @@ export const setGuestbookWindowNoteAction = async (
     data: { user },
   } = await client.auth.getUser();
   if (!user) return failed('다시 로그인해 주세요.');
+  if (!(await canAccessGrowingLibrary(user)))
+    return failed(ROOM_ACCESS_MESSAGE);
   if (isDemoUser(user)) return failed(DEMO_READ_ONLY_MESSAGE);
 
   const { error } = await client.rpc('set_library_guestbook_window_note', {
