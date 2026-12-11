@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "../lib/cn";
@@ -143,9 +144,6 @@ export const BookCover = ({
   // full·fill 은 레이아웃이 폭을 정하므로 호출부가 sizes 를 주는 편이 좋다.
   const resolvedSizes = sizes ?? (width ? `${width}px` : "200px");
 
-  // 상세·결과처럼 표지를 크게 놓는 자리는 대체 조판 글자도 키운다
-  const bigType = large || size === "lg" || size === "xl" || size === "full";
-
   return (
     <span
       className={slot}
@@ -169,9 +167,7 @@ export const BookCover = ({
           "book-cover",
           fit === "cover" ? "h-full w-full object-cover" : "book-cover-fit",
         )}
-        fallback={
-          <FallbackCover title={title} author={author} bigType={bigType} />
-        }
+        fallback={<FallbackCover title={title} author={author} />}
       />
     </span>
   );
@@ -180,36 +176,54 @@ export const BookCover = ({
 type FallbackCoverProps = {
   title: string;
   author?: string | null;
-  bigType?: boolean;
+};
+
+/**
+ * 대체 표지 색 — 앱 책장의 책등 여덟 색(spineTone.ts SPINE_TONE_COLORS)과 같은 값.
+ * 패키지가 앱을 import 할 수 없어 복사해 뒀다. 바꿀 땐 두 곳을 같이 고친다.
+ */
+const FALLBACK_TONES = [
+  "#ff8a7a",
+  "#ffc94d",
+  "#6fd3b0",
+  "#6ab4f0",
+  "#b39cff",
+  "#ff9ec7",
+  "#ffa55c",
+  "#9ad86a",
+] as const;
+
+/** 같은 제목은 항상 같은 색 — 무작위면 서버·브라우저가 달라 hydration 경고가 난다 (FNV-1a) */
+const toneFor = (key: string): string => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return FALLBACK_TONES[(hash >>> 0) % FALLBACK_TONES.length];
 };
 
 /**
  * 표지 이미지가 없는 책 — 제목(과 저자)을 조판해 표지를 만든다.
  *
  * 슬롯을 꽉 채운다. 슬롯이 판형 비율이라 대체 표지도 같은 판형이 된다.
+ * 모양은 내 서재 책장의 대체 표지(남색 면 + 책등 음영)와 맞춘다 —
+ * 같은 책이 화면마다 다르게 보이지 않게(.book-cover-fallback, styles/index.css).
+ * 글자 크기는 슬롯 너비 기준 container query 라 xs~full 어디서나 비례한다.
  */
-const FallbackCover = ({ title, author, bigType }: FallbackCoverProps) => {
+const FallbackCover = ({ title, author }: FallbackCoverProps) => {
   return (
     <span
       className={cn(
-        "book-cover",
+        "book-cover book-cover-fallback",
         // 슬롯 크기를 넘지 않는다 — 글자가 길어도 상자를 옆으로 밀지 않는다
         // (예전에 xs 계단에서 제목이 상자를 밀어 비율이 1.45 대신 1.23 이 됐다)
         "h-full w-full min-w-0 overflow-hidden",
-        // 대체 표지에도 면과 경계가 보여야 한다. 경계는 .book-cover 의 outline 이 맡는다
-        "flex bg-sunken",
-        // 저자가 있으면 위아래로 벌려 표지 조판처럼, 없으면 가운데 정렬
-        author
-          ? "flex-col justify-between text-left"
-          : "items-center justify-center text-center",
-        // 대체 표지는 진짜 표지의 자리를 메우는 것이지 강조 대상이 아니다 —
-        // 07 의 weight 3단계 중 400 을 쓴다.
-        "leading-snug text-text-subtle",
-        bigType ? "px-3 py-4 text-sm" : "p-2 text-xs",
       )}
+      style={{ "--cover-tone": toneFor(title) } as CSSProperties}
     >
-      <span className="line-clamp-4 break-keep">{title}</span>
-      {author && <span className="line-clamp-1 shrink-0">{author}</span>}
+      <span className="book-cover-fallback-title">{title}</span>
+      {author && <span className="book-cover-fallback-author">{author}</span>}
     </span>
   );
 };
