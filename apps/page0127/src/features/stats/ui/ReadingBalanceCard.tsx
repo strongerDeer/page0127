@@ -14,6 +14,7 @@ import {
   BALANCE_SCORE_HELP,
   categoryColor,
   categoryInk,
+  getBalanceCountLabel,
   getBalanceDelta,
   getBalanceLabel,
   getBalanceScoreWait,
@@ -86,7 +87,7 @@ export const ReadingBalanceCard = ({
             {year ?? '지금까지'} 독서 균형
           </h2>
           <span className='text-xs text-text-subtle'>
-            {BALANCE_CATEGORIES.length}개 분야 · 완독 {balance.total}권
+            {BALANCE_CATEGORIES.length}개 분야 · {getBalanceCountLabel(balance)}
           </span>
         </div>
         <p className='mt-2 break-keep text-base font-bold text-text-strong'>

@@ -45,8 +45,8 @@ describe('ReadingBalanceCard', () => {
     expect(html).toContain('2026 독서 균형');
     expect(html).toContain(`>${balance.score}<`);
     expect(html).toContain('조금씩 넓혀 가는 중');
-    expect(html).toContain('8개 분야 · 완독 11권');
-    expect(html).toContain('추천 분야 — 예술/생활 · 인문학');
+    expect(html).toContain('9개 분야 · 완독 11권');
+    expect(html).toContain('추천 분야 — 만화 · 인문학');
     expect(html).not.toContain('다음에 읽어 볼');
     expect(html).not.toContain('아직 안 읽은 분야');
     expect(html).not.toContain('기울');

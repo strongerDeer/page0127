@@ -63,6 +63,7 @@ export {
   MAX_LANES,
 } from './model/calendarMonth';
 export {
+  journeyDurationCopy,
   lifeBookCopy,
   pageLengthCopy,
   readingSpanCopy,
