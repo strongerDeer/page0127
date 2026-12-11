@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { Button, CoverImage, Input } from '@repo/ui';
-import { Check, Search } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 import { searchBooks } from '@/shared/api/book';
 
@@ -25,9 +25,19 @@ type ShelfSearchProps = {
   /** 가운데 정렬 화면(히어로 B)용 — 입력칸·안내 문구를 가운데로 */
   centered?: boolean;
   placeholder?: string;
+  includeCatalog?: boolean;
 };
 
 type Status = 'idle' | 'loading' | 'done' | 'error';
+
+type SearchPage = {
+  query: string;
+  number: number;
+  count: number;
+  results: ShelfPick[];
+};
+
+const RESULTS_PER_PAGE = 8;
 
 /** 목록에 없는 책 — 기존 검색 API(로그인 없이 열려 있음, 레이트 리밋만)를 쓴다 */
 export const ShelfSearch = ({
@@ -37,24 +47,52 @@ export const ShelfSearch = ({
   defaultOpen = false,
   centered = false,
   placeholder = '책 제목이나 저자',
+  includeCatalog = false,
 }: ShelfSearchProps) => {
   const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<Status>('idle');
-  const [results, setResults] = useState<ShelfPick[]>([]);
+  const [page, setPage] = useState<SearchPage | null>(null);
+  const results = page?.results ?? [];
+  const isLoading = status === 'loading';
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const q = query.trim();
-    if (!q) return;
+  const loadPage = async (searchQuery: string, number: number) => {
     setStatus('loading');
     try {
-      const { items } = await searchBooks(q, { maxResults: 8 });
-      setResults(items.map(fromProviderBook));
+      const { items, catalogItems, totalResults, catalogTotalResults } =
+        await searchBooks(searchQuery, {
+          page: number,
+          maxResults: RESULTS_PER_PAGE,
+          includeCatalog,
+        });
+      const books = new Map(items.map((book) => [book.isbn, book]));
+      if (includeCatalog) {
+        for (const book of catalogItems ?? []) {
+          if (!books.has(book.isbn)) books.set(book.isbn, book);
+        }
+      }
+      const total = Math.max(
+        totalResults,
+        includeCatalog ? (catalogTotalResults ?? 0) : 0
+      );
+      setPage({
+        query: searchQuery,
+        number,
+        count: Math.max(number, Math.ceil(total / RESULTS_PER_PAGE)),
+        results: [...books.values()].map(fromProviderBook),
+      });
       setStatus('done');
     } catch {
       setStatus('error');
     }
+  };
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const searchQuery = query.trim();
+    if (!searchQuery || isLoading) return;
+    if (page?.query !== searchQuery) setPage(null);
+    void loadPage(searchQuery, 1);
   };
 
   if (!open) {
@@ -88,7 +126,7 @@ export const ShelfSearch = ({
           // 자동 포커스를 주면 페이지를 열자마자 포커스가 히어로 중간으로 뛴다
           autoFocus={!defaultOpen}
         />
-        <Button type='submit' variant='outline' disabled={status === 'loading'}>
+        <Button type='submit' variant='outline' disabled={isLoading}>
           <Search aria-hidden='true' className='size-4' />
           찾기
         </Button>
@@ -98,16 +136,18 @@ export const ShelfSearch = ({
         aria-live='polite'
         className={`mt-3 ${centered ? 'text-center' : ''}`}
       >
-        {status === 'loading' && (
-          <p className='text-sm text-text-subtle'>찾는 중…</p>
-        )}
+        {isLoading && <p className='text-sm text-text-subtle'>찾는 중…</p>}
         {status === 'error' && (
           <p className='text-sm text-text-subtle'>
             지금은 검색할 수 없어요. 잠시 뒤 다시 시도해 주세요.
           </p>
         )}
         {status === 'done' && results.length === 0 && (
-          <p className='text-sm text-text-subtle'>검색 결과가 없어요.</p>
+          <p className='text-sm text-text-subtle'>
+            {page?.count === 1
+              ? '검색 결과가 없어요.'
+              : '이 페이지에는 표시할 책이 없어요.'}
+          </p>
         )}
       </div>
 
@@ -116,7 +156,7 @@ export const ShelfSearch = ({
           {results.map((pick) => {
             const on = isSelected(pick);
             return (
-              <li key={pick.book.isbn}>
+              <li key={pick.book.isbn} className='only:col-span-full'>
                 <button
                   type='button'
                   aria-pressed={on}
@@ -153,6 +193,40 @@ export const ShelfSearch = ({
             );
           })}
         </ul>
+      )}
+
+      {page && page.count > 1 && (
+        <nav
+          aria-label='도서 검색 결과 페이지'
+          className='mt-4 flex items-center justify-center gap-3'
+        >
+          <Button
+            type='button'
+            size='sm'
+            variant='outline'
+            disabled={isLoading || page.number === 1}
+            onClick={() => void loadPage(page.query, page.number - 1)}
+          >
+            <ChevronLeft aria-hidden='true' />
+            이전
+          </Button>
+          <span
+            aria-live='polite'
+            className='text-xs text-text-subtle tabular-nums'
+          >
+            {page.number} / {page.count}페이지
+          </span>
+          <Button
+            type='button'
+            size='sm'
+            variant='outline'
+            disabled={isLoading || page.number === page.count}
+            onClick={() => void loadPage(page.query, page.number + 1)}
+          >
+            다음
+            <ChevronRight aria-hidden='true' />
+          </Button>
+        </nav>
       )}
     </div>
   );

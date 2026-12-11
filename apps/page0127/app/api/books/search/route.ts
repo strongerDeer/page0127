@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getBookProvider } from '@/shared/api/book-provider';
 import { toManualProviderBook } from '@/shared/api/book-provider/manualCatalog';
+import { BOOK_SOURCES } from '@/shared/api/book-provider/types';
 import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
 
 import { getSupabaseClient } from '../../_helpers/auth';
@@ -18,6 +19,7 @@ import { getSupabaseClient } from '../../_helpers/auth';
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const query = searchParams.get('query');
+  const includeCatalog = searchParams.get('catalog') === 'all';
   const page = Math.max(
     1,
     Math.min(10000, Number.parseInt(searchParams.get('page') ?? '', 10) || 1)
@@ -39,19 +41,28 @@ export async function GET(request: NextRequest) {
 
   try {
     const providerResult = getBookProvider()
-      .search(query, { page, maxResults })
+      .search(query, {
+        page,
+        maxResults,
+        ...(includeCatalog && { signal: AbortSignal.timeout(3500) }),
+      })
       .then(
         (value) => ({ value, error: null }),
         (error: unknown) => ({ value: null, error })
       );
-    const catalog = await searchApprovedCatalog(query, page, maxResults);
+    const catalog = await searchApprovedCatalog(
+      query,
+      page,
+      maxResults,
+      includeCatalog
+    );
     const provider = await providerResult;
     // 서점이 실패했고 보여 줄 직접 등록 도서도 없을 때만 검색 실패다.
     // 한쪽만 실패하면 남은 쪽 결과를 보여 준다.
     if (provider.error && !catalog.count) throw provider.error;
     if (provider.error)
       console.error(
-        '서점 검색 실패, 승인된 직접 등록 도서만 표시:',
+        '서점 검색 실패, 공개 카탈로그 결과만 표시:',
         provider.error
       );
     if (catalog.error)
@@ -97,22 +108,28 @@ type CatalogResult = {
 async function searchApprovedCatalog(
   query: string,
   page: number,
-  maxResults: number
+  maxResults: number,
+  includeCatalog: boolean
 ): Promise<CatalogResult> {
   try {
     const client = await getSupabaseClient();
     const pattern = quotePostgrestValue(`%${query.trim().slice(0, 200)}%`);
-    const { data, error, count } = await client
+    const catalog = client
       .from('global_books')
-      .select('isbn,title,author,publisher,source_url,cover_image', {
-        count: 'exact',
-      })
-      .eq('source', 'manual')
-      .eq('review_status', 'approved')
+      .select(
+        'isbn,title,author,publisher,source_url,cover_image,source,provider_item_id,category,pub_date',
+        {
+          count: 'exact',
+        }
+      )
+      .eq('review_status', 'approved');
+    if (!includeCatalog) catalog.eq('source', 'manual');
+    const { data, error, count } = await catalog
       .or(
         `title.ilike.${pattern},author.ilike.${pattern},isbn.eq.${quotePostgrestValue(query.trim())}`
       )
       .order('created_at', { ascending: false })
+      .order('isbn')
       .range((page - 1) * maxResults, page * maxResults - 1);
 
     if (error?.code === RANGE_NOT_SATISFIABLE) {
@@ -120,7 +137,14 @@ async function searchApprovedCatalog(
     }
     if (error) return { items: [], count: 0, error };
     return {
-      items: (data ?? []).map(toManualProviderBook),
+      items: (data ?? []).map((book) => ({
+        ...toManualProviderBook(book),
+        source:
+          BOOK_SOURCES.find((source) => source === book.source) ?? 'manual',
+        providerItemId: book.provider_item_id,
+        category: book.category ?? '',
+        pubDate: book.pub_date,
+      })),
       count: count ?? 0,
       error: null,
     };

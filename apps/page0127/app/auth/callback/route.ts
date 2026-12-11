@@ -11,6 +11,8 @@ import { toRequestOrigin } from '@/shared/lib/auth/requestOrigin';
 
 import { ensureProfile } from '@/entities/profile/api/getProfile';
 
+import { roomTrialReturnPath } from '@/features/growing-library/model/roomTrialPath';
+
 /**
  * OAuth 콜백 라우트 (구글·카카오 공용)
  *
@@ -71,6 +73,13 @@ export async function GET(request: NextRequest) {
   const linkFailurePath = toLinkFailurePath(next);
   if (linkFailurePath) {
     return NextResponse.redirect(`${origin}${linkFailurePath}`);
+  }
+
+  const roomTrial = roomTrialReturnPath(next);
+  if (roomTrial) {
+    const preview = new URL(roomTrial, origin);
+    preview.searchParams.set('auth', 'retry');
+    return NextResponse.redirect(preview);
   }
 
   // 그 밖의 실패는 사유를 실어 안내 페이지로 보낸다.

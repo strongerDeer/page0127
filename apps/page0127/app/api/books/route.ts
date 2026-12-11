@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
 
+import { createHash } from 'node:crypto';
+
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
 import { isValidIsbn13 } from '@/shared/lib/isbn';
@@ -11,6 +13,8 @@ import {
 } from '@/entities/book/api/ensureProviderCatalog';
 
 import { validateManualBook } from '@/features/book-review/model/review';
+import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
+import { toKstYear } from '@/features/shelf-preview/model/claim';
 
 import { createActivity } from '../_helpers/activity';
 import { getCurrentUser, getSupabaseClient } from '../_helpers/auth';
@@ -107,7 +111,20 @@ export async function POST(request: NextRequest) {
     if (!body || typeof body !== 'object' || typeof body.isbn !== 'string') {
       return errorResponse('도서 정보를 확인해 주세요.', 400);
     }
-    if (body.source === 'manual') {
+    const savePreview = request.nextUrl.searchParams.get('saveOnce') === '1';
+    if (savePreview && !(await canAccessGrowingLibrary(user))) {
+      return errorResponse('아직 자라는 서재를 이용할 수 없어요.', 404);
+    }
+    if (
+      savePreview &&
+      (body.status !== 'completed' ||
+        !Number.isInteger(body.completed_year) ||
+        body.completed_year < 1900 ||
+        body.completed_year > toKstYear(new Date()))
+    ) {
+      return errorResponse('완독 연도를 확인해 주세요.', 400);
+    }
+    if (!savePreview && body.source === 'manual') {
       try {
         Object.assign(body, validateManualBook(body));
       } catch (error) {
@@ -120,11 +137,35 @@ export async function POST(request: NextRequest) {
     const admin = createAdminClient();
     const { data: catalog, error: catalogError } = await admin
       .from('global_books')
-      .select('id,review_status')
+      .select('id,review_status,provider_item_id,title')
       .eq('isbn', body.isbn)
       .maybeSingle();
     if (catalogError)
       return errorResponse('도서 정보를 확인하지 못했어요.', 500);
+    if (savePreview) {
+      if (!catalog) await ensureProviderCatalog(body.isbn);
+      const edition =
+        catalog ??
+        (
+          await admin
+            .from('global_books')
+            .select('review_status,provider_item_id,title')
+            .eq('isbn', body.isbn)
+            .single()
+            .throwOnError()
+        ).data;
+      if (edition.review_status !== 'approved') {
+        return errorResponse('공개 도서 정보에서 책을 다시 골라 주세요.', 400);
+      }
+      return await savePreviewReading(
+        supabase,
+        user.id,
+        body.isbn,
+        edition.title,
+        edition.provider_item_id,
+        body.completed_year
+      );
+    }
     if (!catalog) {
       if (body.source === 'manual') {
         let manual;
@@ -233,4 +274,92 @@ export async function POST(request: NextRequest) {
   } catch {
     return errorResponse('책 추가에 실패했어요.');
   }
+}
+
+/** Same user and edition always use the same primary key across preview retries. */
+const previewReadingId = (userId: string, edition: string) => {
+  const hash = createHash('sha256')
+    .update(JSON.stringify(['growing-library-preview', userId, edition]))
+    .digest('hex');
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+};
+
+async function savePreviewReading(
+  supabase: Awaited<ReturnType<typeof getSupabaseClient>>,
+  userId: string,
+  isbn: string,
+  title: string,
+  providerItemId: string | null,
+  completedYear: number
+) {
+  const query = supabase
+    .from('books')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (providerItemId) {
+    query.or(
+      `isbn.eq.${quotePostgrestValue(isbn)},provider_item_id.eq.${quotePostgrestValue(providerItemId)}`
+    );
+  } else {
+    query.eq('isbn', isbn);
+  }
+  const { data: existing, error: lookupError } = await query;
+  if (lookupError) return errorResponse('기존 독서 기록을 확인하지 못했어요.');
+  const completed = existing.find((book) => book.status === 'completed');
+  if (completed) return successResponse(completed);
+
+  const unfinished =
+    existing.find((book) => book.status === 'reading') ?? existing[0];
+  const id =
+    unfinished?.id ??
+    previewReadingId(
+      userId,
+      providerItemId ? `provider:${providerItemId}` : `isbn:${isbn}`
+    );
+  const completion = {
+    status: 'completed',
+    completed_date: null,
+    completed_year: completedYear,
+  };
+  const save = unfinished
+    ? supabase
+        .from('books')
+        .update({ ...completion, updated_at: new Date().toISOString() })
+        .eq('user_id', userId)
+        .eq('id', id)
+        .eq('status', unfinished.status)
+    : supabase.from('books').insert({
+        id,
+        user_id: userId,
+        isbn,
+        title,
+        provider_item_id: providerItemId,
+        ...completion,
+      });
+  const { data, error } = await save.select().maybeSingle();
+  if (error && error.code !== '23505') {
+    return errorResponse('책을 서재에 저장하지 못했어요.');
+  }
+  if (!data) {
+    const { data: saved } = await supabase
+      .from('books')
+      .select('*')
+      .eq('id', id)
+      .eq('user_id', userId)
+      .eq('status', 'completed')
+      .maybeSingle();
+    return saved
+      ? successResponse(saved)
+      : errorResponse('책 상태가 바뀌었어요. 다시 시도해 주세요.', 409);
+  }
+
+  await createActivity({
+    supabase,
+    userId,
+    bookId: data.id,
+    activityType: 'book_completed',
+  });
+  revalidateBookInfoPages();
+  return successResponse(data, 201);
 }
