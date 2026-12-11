@@ -50,6 +50,7 @@ export const CoverImage = ({
   small = false,
   fallback = null,
   alt,
+  'aria-hidden': ariaHidden = alt === '' || undefined,
   onLoad,
   ...rest
 }: CoverImageProps) => {
@@ -71,6 +72,7 @@ export const CoverImage = ({
       {...rest}
       {...toCoverImageProps(src, large ? 'large' : small ? 'small' : 'default')}
       alt={alt}
+      aria-hidden={ariaHidden}
       // CSS(.book-cover-fit[data-wide])가 이 표시를 보고 너비 상한을 건다
       data-wide={wideSrc === src || undefined}
       onLoad={handleLoad}

@@ -992,6 +992,7 @@ export const TypingRoom = ({
                 <img
                   src={`${work.art.faces}${face}.webp`}
                   alt=''
+                  aria-hidden='true'
                   width={150}
                   height={150}
                 />
@@ -1108,6 +1109,7 @@ export const TypingRoom = ({
                     <img
                       src={`${work.art.faces}happy.webp`}
                       alt=''
+                      aria-hidden='true'
                       width={150}
                       height={150}
                     />

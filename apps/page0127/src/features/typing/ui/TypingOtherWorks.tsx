@@ -59,6 +59,7 @@ export const TypingOtherWorks = ({ current }: { current: TypingWorkSlug }) => {
               <Image
                 src={w.face}
                 alt=''
+                aria-hidden='true'
                 width={56}
                 height={56}
                 // public/typing 의 150px 로컬 WebP — 변환 한도를 쓰지 않게 그대로 그린다

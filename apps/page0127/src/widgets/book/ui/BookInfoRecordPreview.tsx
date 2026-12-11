@@ -75,6 +75,7 @@ const BookSpine = ({ book }: { book: GlobalBook }) => {
     <Image
       src={current}
       alt=''
+      aria-hidden='true'
       width={30}
       height={150}
       // 원격 책등은 미리 줄인 사본이라 변환을 거치지 않는다(PublicBookShelf 와 같음)
