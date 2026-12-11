@@ -56,6 +56,13 @@ describe('mapToMainCategory', () => {
     expect(mapToMainCategory('과학')).toBe('과학/IT');
   });
 
+  it('만화는 예술/생활이 아니라 만화 분야다 — 서브 분류에 역사·사회가 들어 있어도 만화가 먼저', () => {
+    expect(mapToMainCategory('국내도서-만화')).toBe('만화');
+    expect(mapToMainCategory('국내도서>만화>일본만화>소년')).toBe('만화');
+    expect(mapToMainCategory('국내도서>만화>역사만화')).toBe('만화');
+    expect(mapToMainCategory('국내도서-웹툰')).toBe('만화');
+  });
+
   it('여행·요리·건강·취미는 기타가 아니라 예술/생활 이다', () => {
     expect(mapToMainCategory('국내도서-여행')).toBe('예술/생활');
     expect(mapToMainCategory('국내도서-가정 살림')).toBe('예술/생활');

@@ -22,9 +22,9 @@ const SAMPLE = [
 ];
 
 describe('calculateReadingBalance', () => {
-  it('기타를 뺀 8개 분야를 고정 순서로 센다 (레이더 축)', () => {
+  it('기타를 뺀 9개 분야를 고정 순서로 센다 (레이더 축)', () => {
     const balance = calculateReadingBalance(SAMPLE);
-    expect(BALANCE_CATEGORIES).toHaveLength(8);
+    expect(BALANCE_CATEGORIES).toHaveLength(9);
     expect(balance.categories.map((c) => c.category)).toEqual([
       ...BALANCE_CATEGORIES,
     ]);
@@ -42,14 +42,14 @@ describe('calculateReadingBalance', () => {
       ['과학/IT', 1],
     ]);
     expect(balance.ranked[0].share).toBe(36);
-    expect(balance.zero).toEqual(['인문학', '사회/역사', '예술/생활']);
+    expect(balance.zero).toEqual(['인문학', '사회/역사', '예술/생활', '만화']);
   });
 
   it('고른 정도 = 정규화 엔트로피 × 100', () => {
-    expect(calculateReadingBalance(SAMPLE).score).toBe(71);
+    expect(calculateReadingBalance(SAMPLE).score).toBe(67);
   });
 
-  it('8개 분야를 한 권씩이면 100, 한 분야만이면 0', () => {
+  it('9개 분야를 한 권씩이면 100, 한 분야만이면 0', () => {
     // 인문학이 소설로 잡히던 매퍼 규칙 순서는 #191 에서 고쳐졌다 → 분야 이름 그대로 넣는다
     const even = BALANCE_CATEGORIES.map((category) =>
       createTestBook({ category })
@@ -60,11 +60,11 @@ describe('calculateReadingBalance', () => {
 
   it('3권 미만이면 점수를 내지 않는다 — 안 읽은 분야는 0으로 보고 계산한다', () => {
     expect(calculateReadingBalance(books('소설', 2)).score).toBeNull();
-    // 자기계발 2 · 인문 1 → 31점(8개 분야 기준이라 적은 권수면 낮게 나온다)
+    // 자기계발 2 · 인문 1 → 29점(9개 분야 기준이라 적은 권수면 낮게 나온다)
     expect(
       calculateReadingBalance([...books('자기계발', 2), ...books('인문', 1)])
         .score
-    ).toBe(31);
+    ).toBe(29);
   });
 
   it('기타(분류 불명)와 완독이 아닌 책은 세지 않는다', () => {

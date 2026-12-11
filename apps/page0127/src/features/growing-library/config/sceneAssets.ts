@@ -290,7 +290,7 @@ export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
   },
   winter: {
     id: 'season-winter',
-    src: '/images/library-preview/props/winter-christmas-tree-v2.webp',
+    src: '/images/library-preview/props/winter-christmas-tree-v3.webp',
     x: 392.7,
     y: 706.6,
     w: 137.7,
@@ -300,7 +300,7 @@ export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
 };
 
 export const CHAIR_BLANKET = {
-  src: '/images/library-preview/props/winter-chair-blanket-v2.webp',
+  src: '/images/library-preview/props/winter-chair-blanket-v3.webp',
   width: 382,
   height: 380,
   // 말린 왼쪽 끝에서 봉이 보이고, 앞면 천 아래부터 봉이 가려진다.

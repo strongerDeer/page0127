@@ -6,6 +6,7 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 import {
   balanceBandIndex,
   categoryColor,
+  getBalanceCountLabel,
   getBalanceDelta,
   getBalanceLabel,
   getBalanceSummary,
@@ -40,7 +41,7 @@ describe('balanceCopy', () => {
       ...books('에세이', 2),
     ]);
     expect(getBalanceSummary(balance)).toBe(
-      '8개 분야 중 3개를 읽었어요. 소설/시/희곡이 45%'
+      '9개 분야 중 3개를 읽었어요. 소설/시/희곡이 45%'
     );
   });
 
@@ -50,19 +51,35 @@ describe('balanceCopy', () => {
       ...books('인문', 1),
     ]);
     expect(getBalanceSummary(balance)).toBe(
-      '8개 분야 중 2개를 읽었어요. 자기계발이 67%'
+      '9개 분야 중 2개를 읽었어요. 자기계발이 67%'
     );
   });
 
   it('한 분야만이면 그 분야 이름만', () => {
     expect(getBalanceSummary(calculateReadingBalance(books('소설', 3)))).toBe(
-      '8개 분야 중 1개를 읽었어요. 소설/시/희곡이 100%'
+      '9개 분야 중 1개를 읽었어요. 소설/시/희곡이 100%'
     );
+  });
+
+  it('분류 불명 책이 있으면 전체 중 몇 권으로 계산했는지 말한다', () => {
+    const balance = calculateReadingBalance([
+      ...books('소설', 3),
+      createTestBook({ category: null }),
+    ]);
+    expect(getBalanceCountLabel(balance)).toBe(
+      '완독 4권 중 3권으로 계산했어요'
+    );
+  });
+
+  it('분류 불명이 없으면 그냥 완독 권수', () => {
+    expect(
+      getBalanceCountLabel(calculateReadingBalance(books('소설', 3)))
+    ).toBe('완독 3권');
   });
 
   it('받침 없는 분야로 끝나면 조사는 "가"', () => {
     expect(getBalanceSummary(calculateReadingBalance(books('에세이', 3)))).toBe(
-      '8개 분야 중 1개를 읽었어요. 에세이가 100%'
+      '9개 분야 중 1개를 읽었어요. 에세이가 100%'
     );
   });
 
@@ -103,7 +120,7 @@ describe('balanceCopy', () => {
       ...books('에세이', 2),
       ...books('경제경영', 1),
     ]);
-    // BALANCE_CATEGORIES 순서: 소설 · 에세이 · 인문 · 사회/역사 · 과학/IT · 경제 · 자기계발 · 예술/생활
+    // BALANCE_CATEGORIES 순서: 소설 · 에세이 · 인문 · 사회/역사 · 과학/IT · 경제 · 자기계발 · 예술/생활 · 만화
     expect(radarAxes(balance)).toEqual([
       { category: '소설/시/희곡', count: 5 },
       { category: '에세이', count: 2 },
@@ -112,7 +129,8 @@ describe('balanceCopy', () => {
     ]);
   });
 
-  it('8개를 다 읽으면 8축 모두 고정 순서로 그린다', () => {
+  it('9개를 다 읽으면 레이더는 많이 읽은 8개만, 고정 순서로 그린다', () => {
+    // 9번째로 적게 읽은 분야(만화 1권)가 축에서 빠진다 — 9축은 라벨이 겹쳐 8축이 상한이다
     const all = [
       '예술/생활',
       '자기계발',
@@ -122,7 +140,8 @@ describe('balanceCopy', () => {
       '인문학',
       '에세이',
       '소설/시/희곡',
-    ].flatMap((category, i) => books(category, 8 - i));
+      '만화',
+    ].flatMap((category, i) => books(category, 9 - i));
     expect(
       radarAxes(calculateReadingBalance(all)).map((a) => a.category)
     ).toEqual([
@@ -138,13 +157,13 @@ describe('balanceCopy', () => {
   });
 
   it('다음 분야 추천 — 가장 많이 읽은 분야의 옆자리 안 읽은 분야 2개', () => {
-    // 소설이 1위 → 옆자리는 에세이(뒤)·예술/생활(앞). 에세이는 읽었으니 예술/생활, 그다음 거리 2인 인문학
+    // 소설이 1위 → 옆자리는 에세이(뒤)·만화(앞). 에세이는 읽었으니 만화, 그다음 거리 2인 인문학(뒤)·예술/생활(앞) 중 뒤쪽 먼저
     const balance = calculateReadingBalance([
       ...books('소설', 5),
       ...books('에세이', 2),
       ...books('자기계발', 1),
     ]);
-    expect(nextCategories(balance)).toEqual(['예술/생활', '인문학']);
+    expect(nextCategories(balance)).toEqual(['만화', '인문학']);
   });
 
   it('다음 분야 추천 — 다 읽었거나 0권이면 없다', () => {
@@ -158,6 +177,7 @@ describe('balanceCopy', () => {
       '경제/경영',
       '자기계발',
       '예술/생활',
+      '만화',
     ].flatMap((category) => books(category, 1));
     expect(nextCategories(calculateReadingBalance(all))).toEqual([]);
   });

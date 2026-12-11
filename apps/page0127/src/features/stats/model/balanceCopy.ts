@@ -26,8 +26,16 @@ export const getBalanceLabel = (score: number | null): string => {
  * 점수 아래 늘 보이는 한 줄 — 숫자만 있을 땐 점수인지도 몰랐다(HJ, 2026-11-24).
  * "분야를 몇 개 찍었나"로 오해하지 않게 권수 비율이라는 걸 먼저 말한다.
  */
-export const BALANCE_SCORE_HELP =
-  '분야 수가 아니라, 읽은 권수가 8개 분야에 얼마나 고르게 나뉘었는지예요. 한 분야만이면 0점, 8개 분야를 같은 권수로 읽으면 100점이에요.';
+export const BALANCE_SCORE_HELP = `분야 수가 아니라, 읽은 권수가 ${BALANCE_CATEGORIES.length}개 분야에 얼마나 고르게 나뉘었는지예요. 한 분야만이면 0점, ${BALANCE_CATEGORIES.length}개 분야를 같은 권수로 읽으면 100점이에요.`;
+
+/**
+ * 카드 오른쪽 위 완독 권수. 분류 불명(기타) 책은 균형에서 빠지므로
+ * 서재의 "누적 완독"과 숫자가 달라 보인다 → 빠진 책이 있으면 전체 중 몇 권인지 같이 말한다.
+ */
+export const getBalanceCountLabel = (balance: ReadingBalance): string =>
+  balance.unclassified > 0 && balance.total > 0
+    ? `완독 ${balance.total + balance.unclassified}권 중 ${balance.total}권으로 계산했어요`
+    : `완독 ${balance.total}권`;
 
 /** 점수가 아직 없을 때 — 몇 권 남았는지 상태만 말한다(지시형 X) */
 export const getBalanceScoreWait = (balance: ReadingBalance): string =>
@@ -79,7 +87,7 @@ const MAX_NEXT_CATEGORIES = 2;
 /**
  * 추천 분야 — 가장 많이 읽은 분야와 가까운 안 읽은 분야 최대 2개.
  * '가깝다' = BALANCE_CATEGORIES 순서(레이더 축 순서)에서 옆자리.
- * 순서가 소설 → 에세이 → 인문 → 사회/역사 → 과학/IT → 경제 → 자기계발 → 예술/생활 → (다시 소설)
+ * 순서가 소설 → 에세이 → 인문 → 사회/역사 → 과학/IT → 경제 → 자기계발 → 예술/생활 → 만화 → (다시 소설)
  * 로 이웃끼리 결이 비슷하게 놓여 있어서, 옆자리부터 고르면 손이 덜 가는 분야를 권하게 된다.
  * 거리가 같으면 순서상 뒤쪽(시계 방향)을 먼저 본다.
  */
