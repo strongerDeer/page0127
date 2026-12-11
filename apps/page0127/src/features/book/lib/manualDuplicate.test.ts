@@ -19,15 +19,18 @@ describe('findManualDuplicate', () => {
 
   it('띄어쓰기·대소문자 차이는 같은 책으로 본다', () => {
     expect(
-      findManualDuplicate({ title: ' Mere  Christianity ', author: 'C.S. Lewis' }, [
-        book('mere christianity', 'c.s.lewis'),
-      ])
+      findManualDuplicate(
+        { title: ' Mere  Christianity ', author: 'C.S. Lewis' },
+        [book('mere christianity', 'c.s.lewis')]
+      )
     ).not.toBeNull();
   });
 
   it('제목이 같아도 저자가 다르면 다른 책이다', () => {
     expect(
-      findManualDuplicate({ title: '사랑', author: '김가' }, [book('사랑', '이나')])
+      findManualDuplicate({ title: '사랑', author: '김가' }, [
+        book('사랑', '이나'),
+      ])
     ).toBeNull();
   });
 

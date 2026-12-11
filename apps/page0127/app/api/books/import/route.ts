@@ -4,8 +4,12 @@ import { getBookProvider } from '@/shared/api/book-provider';
 import { checkYes24SpineOnServer } from '@/shared/api/book-provider/checkYes24SpineOnServer';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
-import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
+
+import {
+  buildOwnedFilter,
+  toOwnedKeySet,
+} from '@/entities/book/model/ownedKeys';
 
 import { MAX_IMPORT_ROWS } from '@/features/book-import/model/limits';
 import { mapWithLimit } from '@/features/book-import/model/mapWithLimit';
@@ -179,26 +183,18 @@ const findExistingKeys = async (
   userId: string,
   books: ProviderBook[]
 ): Promise<Set<string> | null> => {
-  if (books.length === 0) return new Set();
-  const isbns = books.map((b) => quotePostgrestValue(b.isbn));
-  const ids = books.flatMap((b) =>
-    b.providerItemId ? [quotePostgrestValue(b.providerItemId)] : []
-  );
-  const filters = [`isbn.in.(${isbns.join(',')})`];
-  if (ids.length) filters.push(`provider_item_id.in.(${ids.join(',')})`);
-
+  const filter = buildOwnedFilter(books);
+  if (!filter) return new Set();
   const { data, error } = await supabase
     .from('books')
     .select('isbn, provider_item_id')
     .eq('user_id', userId)
-    .or(filters.join(','));
+    .or(filter);
   if (error) {
     console.error('일괄 등록 중복 확인 실패:', error);
     return null;
   }
-  return new Set(
-    data.flatMap((b) => [b.isbn, b.provider_item_id].filter(Boolean))
-  );
+  return toOwnedKeySet(data);
 };
 
 const toGlobalBookRow = (book: ProviderBook) => ({

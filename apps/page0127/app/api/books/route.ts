@@ -37,6 +37,8 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
     const isbn = searchParams.get('isbn');
     const providerItemId = searchParams.get('providerItemId');
+    // 직접 등록 중복 확인용 — 지금은 'manual' 만 받는다
+    const source = searchParams.get('source') === 'manual' ? 'manual' : null;
     const sortBy = searchParams.get('sortBy') || 'created_at';
     const order = searchParams.get('order') || 'desc';
 
@@ -66,6 +68,10 @@ export async function GET(request: NextRequest) {
       query = query.eq('isbn', isbn);
     } else if (providerItemId) {
       query = query.eq('provider_item_id', providerItemId);
+    }
+
+    if (source) {
+      query = query.eq('source', source);
     }
 
     // 상태별 필터링 (선택적)

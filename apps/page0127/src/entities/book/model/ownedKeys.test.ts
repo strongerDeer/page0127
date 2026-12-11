@@ -18,15 +18,21 @@ describe('isOwnedBook', () => {
   ]);
 
   it('isbn 이 달라도 상품번호가 같으면 서재에 있는 책이다 (K코드로 담아 둔 책)', () => {
-    expect(isOwnedBook({ isbn: '9791190000000', providerItemId: '555' }, owned)).toBe(true);
+    expect(
+      isOwnedBook({ isbn: '9791190000000', providerItemId: '555' }, owned)
+    ).toBe(true);
   });
 
   it('isbn 이 같으면 서재에 있는 책이다', () => {
-    expect(isOwnedBook({ isbn: 'K932435781', providerItemId: null }, owned)).toBe(true);
+    expect(
+      isOwnedBook({ isbn: 'K932435781', providerItemId: null }, owned)
+    ).toBe(true);
   });
 
   it('둘 다 다르면 없는 책이다', () => {
-    expect(isOwnedBook({ isbn: '9788936434120', providerItemId: '1' }, owned)).toBe(false);
+    expect(
+      isOwnedBook({ isbn: '9788936434120', providerItemId: '1' }, owned)
+    ).toBe(false);
   });
 });
 

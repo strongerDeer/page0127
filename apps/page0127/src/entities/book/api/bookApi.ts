@@ -62,6 +62,31 @@ export const bookApi = {
   },
 
   /**
+   * R: 보이는 책들 중 이미 서재에 있는 것의 isbn·상품번호 (검색 결과 "서재에 있음" 표시)
+   * POST /api/books/owned
+   */
+  getOwnedKeys: async (
+    books: { isbn: string; providerItemId?: string | null }[]
+  ): Promise<string[]> => {
+    const response = await apiClient.post<{ owned: string[] }>(
+      API_ENDPOINTS.books.owned,
+      { books }
+    );
+    return response.data.owned;
+  },
+
+  /**
+   * R: 직접 등록한 내 책 (같은 책을 또 직접 등록하려는지 확인용)
+   * GET /api/books?source=manual
+   */
+  getManualBooks: async (): Promise<Book[]> => {
+    const response = await apiClient.get<Book[]>(API_ENDPOINTS.books.list, {
+      params: { source: 'manual' },
+    });
+    return response.data;
+  },
+
+  /**
    * R: 상세 조회
    * GET /api/books/:id
    */

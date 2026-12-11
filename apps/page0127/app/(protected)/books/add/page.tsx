@@ -17,14 +17,17 @@ import { toast } from 'sonner';
 
 import { getBookDetail } from '@/shared/api/book';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { useSubmitLock } from '@/shared/lib/useSubmitLock';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
+import { isOwnedBook } from '@/entities/book/model/ownedKeys';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { QUOTE_MAX_LENGTH } from '@/entities/quote';
 
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
 import { useBookSearch } from '@/features/book/api/useBookSearch';
+import { findManualDuplicate } from '@/features/book/lib/manualDuplicate';
 import { onNewBookEntryRequest } from '@/features/book/lib/newBookEntry';
 import { resolveReadCount } from '@/features/book/lib/resolveReadCount';
 import { BarcodeScanDialog } from '@/features/book/ui/BarcodeScanDialog';
@@ -137,6 +140,15 @@ const AddBookPage = () => {
   // 그 사이에 await 를 넣으면 버튼이 잠깐 살아나 이 방어가 무너진다.
   const [isFinishing, setIsFinishing] = useState(false);
 
+  // 제출 잠금 — 누른 순간부터 저장·문장 저장·이동까지 한 번에 묶는다.
+  // isCreating 은 createBook 이 끝나면 바로 풀려서, 그 뒤 await(문장 저장·서재 이동) 동안
+  // 버튼이 되살아나 같은 책이 두 번 담길 수 있었다(2026-12-11 73권 연속 등록 회원).
+  const { isSubmitting, run: runSubmit } = useSubmitLock();
+
+  // 검색 결과 중 이미 서재에 있는 책(isbn·상품번호). "서재에 있음" 표시만 한다 —
+  // 재독일 수 있으니 담기는 막지 않는다(고르면 지금처럼 재독/수정 창).
+  const [ownedKeys, setOwnedKeys] = useState<Set<string>>(() => new Set());
+
   // 실험 1: forwardRef → React 19 ref as prop — 페이지 진입 시 자동 포커스
   const searchInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -194,10 +206,30 @@ const AddBookPage = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  useEffect(() => {
+    const visible = [...catalogBooks, ...books];
+    if (visible.length === 0) return;
+    let cancelled = false;
+    bookApi
+      .getOwnedKeys(
+        visible.map((b) => ({ isbn: b.isbn, providerItemId: b.providerItemId }))
+      )
+      .then((keys) => {
+        if (!cancelled) setOwnedKeys(new Set(keys));
+      })
+      // 표시는 보조 정보다 — 실패해도 검색·담기는 그대로 된다
+      .catch(() => undefined);
+    return () => {
+      cancelled = true; // 결과가 바뀌면 늦게 온 이전 응답은 버린다
+    };
+  }, [books, catalogBooks]);
+
   // 중복 체크 모달 상태
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
   const [existingBook, setExistingBook] = useState<Book | null>(null);
   const [pendingBook, setPendingBook] = useState<ProviderBook | null>(null);
+  // 직접 등록에서 같은 제목·저자를 찾았을 때 — 재독으로 담기를 고르면 이 입력으로 저장한다
+  const [pendingManual, setPendingManual] = useState<BookFormData | null>(null);
 
   // 상세 조회 → 쪽수·목차를 보강해 등록 폼으로 넘긴다. 검색 응답에는 쪽수가 없다.
   // handleSelectBook·handleReread가 같은 try/catch ~40줄을 복붙하고 있던 것을 추출.
@@ -304,6 +336,14 @@ const AddBookPage = () => {
 
   // 재독 선택 시 - 등록 폼 표시
   const handleReread = async () => {
+    if (pendingManual && existingBook) {
+      setDuplicateDialogOpen(false);
+      const formData = pendingManual;
+      setPendingManual(null);
+      // 기존 직접 등록 책과 같은 isbn 으로 담아야 회독이 이어지고 검수 요청도 새로 안 생긴다
+      await runSubmit(() => submitManual(formData, existingBook.isbn));
+      return;
+    }
     if (!pendingBook) return;
 
     setDuplicateDialogOpen(false);
@@ -326,11 +366,41 @@ const AddBookPage = () => {
       toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
       return;
     }
-    await saveBook(selectedBook, formData);
+    await runSubmit(() => saveBook(selectedBook, formData));
   };
 
   // 직접 등록 저장 — 서지 정보 검증 → 표지 올리기 → 같은 저장 길(saveBook)
-  const handleManualSubmit = async (formData: BookFormData) => {
+  const handleManualSubmit = (formData: BookFormData) =>
+    runSubmit(async () => {
+      if (hasInvalidQuoteDraft(quoteDrafts)) {
+        toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
+        return;
+      }
+      let values: ReturnType<typeof validateManualBook>;
+      try {
+        values = validateManualBook(manualDraft);
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : '입력을 확인해 주세요.'
+        );
+        return;
+      }
+      // 같은 책을 또 직접 등록하려는지 — 직접 등록은 isbn 이 매번 새로 생겨 서버가 못 알아본다.
+      // 확인을 못 하면(네트워크) 막지 않고 그대로 담는다.
+      const mine: Book[] = await bookApi.getManualBooks().catch(() => []);
+      const duplicate = findManualDuplicate(values, mine);
+      if (duplicate) {
+        setExistingBook(duplicate);
+        setPendingBook(null);
+        setPendingManual(formData);
+        setDuplicateDialogOpen(true);
+        return;
+      }
+      await submitManual(formData);
+    });
+
+  // 직접 등록 저장 본체. reuseIsbn: 재독으로 담을 때 기존 직접 등록 책의 isbn
+  const submitManual = async (formData: BookFormData, reuseIsbn?: string) => {
     if (hasInvalidQuoteDraft(quoteDrafts)) {
       toast.error(`내가 모은 문장은 한 칸에 ${QUOTE_MAX_LENGTH}자까지예요.`);
       return;
@@ -361,7 +431,7 @@ const AddBookPage = () => {
     try {
       await saveBook(
         {
-          isbn: values.isbn || `manual:${crypto.randomUUID()}`,
+          isbn: reuseIsbn || values.isbn || `manual:${crypto.randomUUID()}`,
           title: values.title,
           author: values.author,
           publisher: values.publisher,
@@ -462,6 +532,12 @@ const AddBookPage = () => {
 
       // 상태 초기화
       setExistingBook(null);
+      // "한 권 더 기록"으로 검색 결과에 돌아왔을 때 방금 담은 책에 "서재에 있음"이 보이게
+      setOwnedKeys((prev) =>
+        new Set(prev)
+          .add(result.isbn)
+          .add(selectedBook.providerItemId ?? result.isbn)
+      );
 
       // 책등 이미지 확인 — 등록을 막지 않도록 결과를 기다리지 않는다.
       // 서버에서 먼저 확인한다(fillMissingSpine → fillMissingSpineAction). 예전처럼 폰 브라우저가
@@ -475,6 +551,8 @@ const AddBookPage = () => {
             ? `${readCount}회독으로 책장에 꽂았어요!`
             : '책장에 꽂았어요!'
         );
+        // 서재로 넘어가는 동안 버튼이 되살아나지 않게 잠근 채 둔다 — 이 화면은 곧 사라진다
+        setIsFinishing(true);
         router.push('/books');
         return;
       }
@@ -580,7 +658,9 @@ const AddBookPage = () => {
               <QuoteDraftsField value={quoteDrafts} onChange={setQuoteDrafts} />
             }
             onCancel={closeManual}
-            isLoading={isUploadingCover || isCreating || isFinishing}
+            isLoading={
+              isSubmitting || isUploadingCover || isCreating || isFinishing
+            }
           />
         ) : !selectedBook ? (
           <div className='space-y-6'>
@@ -619,6 +699,7 @@ const AddBookPage = () => {
                       key={book.isbn}
                       book={book}
                       onSelect={handleSelectBook}
+                      isOwned={isOwnedBook(book, ownedKeys)}
                     />
                   ))}
                 </div>
@@ -649,6 +730,7 @@ const AddBookPage = () => {
                       key={book.isbn}
                       book={book}
                       onSelect={handleSelectBook}
+                      isOwned={isOwnedBook(book, ownedKeys)}
                     />
                   ))}
                 </div>
@@ -712,7 +794,7 @@ const AddBookPage = () => {
                     onChange={setQuoteDrafts}
                   />
                 }
-                isLoading={isCreating || isFinishing}
+                isLoading={isSubmitting || isCreating || isFinishing}
               />
             )}
           </>
@@ -726,12 +808,12 @@ const AddBookPage = () => {
       />
 
       {/* 중복 책 발견 모달 */}
-      {existingBook && pendingBook && (
+      {existingBook && (pendingBook || pendingManual) && (
         <DuplicateBookDialog
           open={duplicateDialogOpen}
           onOpenChange={setDuplicateDialogOpen}
           existingBook={existingBook}
-          bookTitle={pendingBook.title}
+          bookTitle={pendingBook?.title ?? existingBook.title}
           onReread={handleReread}
           onEdit={handleEdit}
         />
