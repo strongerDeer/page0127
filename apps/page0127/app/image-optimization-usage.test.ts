@@ -37,6 +37,8 @@ const EXEMPT_FILES: string[] = [
   'src/entities/notification/ui/BookEnvelopeArtwork.tsx',
   // 홈 표지의 앱 아이콘 — 미리 줄여 둔 로컬 96px WebP 하나만 그린다(unoptimized)
   'src/widgets/about/ui/AboutHero.tsx',
+  // 홈 공유·독서 궁합 예시 — public/images/home-demo의 로컬 WebP만 그린다(unoptimized)
+  'src/widgets/about/ui/DemoBookImages.tsx',
   // 오늘의 문장 랜딩·책 표지의 앱 아이콘 — 같은 로컬 96px WebP 하나만 그린다(unoptimized)
   'src/features/daily-sentence/ui/SentenceBook.tsx',
   // 책 이야기 인물관계도 — 업로드 때 브라우저가 미리 줄인 WebP(우리 story-images 버킷)나
