@@ -282,7 +282,7 @@ export const yes24Provider: BookProvider = {
   source: 'yes24',
 
   search: async (query, options: SearchOptions = {}) => {
-    const { page = 1, maxResults = 10 } = options;
+    const { page = 1, maxResults = 10, signal } = options;
 
     const params = new URLSearchParams({
       query,
@@ -295,6 +295,7 @@ export const yes24Provider: BookProvider = {
     // 검색 결과가 0건이어도 404 가 온다(2026-11-28, 취향 분석 추천 책 검색에서 Sentry 알림).
     // ISBN 조회와 같이 "그런 책이 없다" 로 보고 빈 목록을 돌려준다 — 500·429 는 그대로 던진다.
     const data = await callYes24(SEARCH_URL, params, 3600, {
+      signal,
       notFoundAsNull: true,
     });
 

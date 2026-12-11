@@ -1,6 +1,10 @@
 import { parseYes24CoverItemId, yes24CoverLoader } from '@repo/ui';
 
-import { PRIVATE_BOOK_TITLE, toCoverSource } from '@/entities/book';
+import {
+  getCompletedYear,
+  PRIVATE_BOOK_TITLE,
+  toCoverSource,
+} from '@/entities/book';
 
 import type { Book } from '@/entities/book';
 
@@ -23,6 +27,7 @@ type YearBookFields = Pick<
   | 'id'
   | 'title'
   | 'completed_date'
+  | 'completed_year'
   | 'rating'
   | 'is_life_book'
   | 'cover_image'
@@ -46,7 +51,7 @@ export const pickYearBook = (
 ): YearBookFields | null => {
   const candidates = books.filter(
     (book) =>
-      book.completed_date?.startsWith(`${year}-`) &&
+      getCompletedYear(book) === year &&
       !(book.title === PRIVATE_BOOK_TITLE && !book.spine_image)
   );
   if (!candidates.length) return null;
@@ -67,9 +72,7 @@ export const toShareCardInfo = (
   return {
     ownerName,
     year,
-    yearCount: books.filter((book) =>
-      book.completed_date?.startsWith(`${year}-`)
-    ).length,
+    yearCount: books.filter((book) => getCompletedYear(book) === year).length,
     totalCount: books.length,
     yearBook: yearBook
       ? { title: yearBook.title, cover: cardCover(toCoverSource(yearBook).src) }

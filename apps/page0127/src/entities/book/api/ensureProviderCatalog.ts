@@ -3,6 +3,12 @@ import { checkYes24SpineOnServer } from '@/shared/api/book-provider/checkYes24Sp
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
 
+// 카탈로그의 치수 열은 정수(mm)로 저장한다.
+const catalogMillimeters = (value: number | null | undefined) => {
+  const rounded = Math.round(value ?? 0);
+  return rounded > 0 && rounded <= 32767 ? rounded : null;
+};
+
 type EnsureOptions = {
   /**
    * 새로 넣는 책의 책등도 서버에서 확인해 함께 저장한다.
@@ -76,6 +82,9 @@ export async function tryProviderCatalog(
     category: verified.category,
     // 쪽수는 detail=Y 상세에서만 온다(getByIsbn). 책 상세 "분야 · 쪽수" 줄이 기록 없는 책에도 보이게(2026-12-04)
     page_count: verified.page && verified.page > 0 ? verified.page : null,
+    width_mm: catalogMillimeters(verified.dimensions?.width),
+    height_mm: catalogMillimeters(verified.dimensions?.height),
+    thickness_mm: catalogMillimeters(verified.dimensions?.thickness),
     review_status: 'approved',
   });
   if (insertError && insertError.code !== '23505')

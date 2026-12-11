@@ -270,7 +270,8 @@ export const ResultActions = ({
   isLoggedIn = false,
 }: ResultActionsProps) => {
   const viewer = useResultViewer(slug);
-  const answerParam = useSearchParams().get('a') ?? '';
+  const params = useSearchParams();
+  const answerParam = params.get('a') ?? '';
 
   if (viewer === 'pending') return null;
   if (viewer !== 'own') {

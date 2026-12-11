@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isChristmasBookTitle,
   isRainySeason,
   newYearOf,
   seasonOfMonth,
@@ -9,6 +10,21 @@ import {
 } from './season';
 
 describe('계절 따라가기', () => {
+  it.each([
+    '이처럼 사소한 것들 (리커버)',
+    'Small Things Like These',
+    '크리스마스 캐럴',
+    '크리스마스 캐롤',
+    'A Christmas Carol',
+    '성탄절 이야기',
+  ])('%s는 크리스마스 책으로 본다', (title) => {
+    expect(isChristmasBookTitle(title)).toBe(true);
+  });
+
+  it('계절 이름만 든 책에는 크리스마스 트리를 적용하지 않는다', () => {
+    expect(isChristmasBookTitle('겨울의 언어')).toBe(false);
+    expect(isChristmasBookTitle('당신의 말이 곧 당신의 수준이다')).toBe(false);
+  });
   it('달로 계절을 정한다', () => {
     expect([1, 3, 6, 9, 12].map(seasonOfMonth)).toEqual([
       'winter',
@@ -30,12 +46,12 @@ describe('계절 따라가기', () => {
     expect(newYearOf(new Date('2026-12-30T14:59:00Z'))).toBeNull(); // 서울 12/30
   });
 
-  it('여름은 장마철(6/20~7/31)만 비, 나머지는 맑음(반딧불)', () => {
+  it('여름은 장마철(6/20~7/31)만 비, 나머지는 맑음', () => {
     expect(isRainySeason(6, 19)).toBe(false);
     expect(isRainySeason(6, 20)).toBe(true);
     expect(isRainySeason(7, 31)).toBe(true);
     expect(isRainySeason(8, 1)).toBe(false);
-    expect(weatherKind('summer', false)).toBe('firefly');
+    expect(weatherKind('summer', false)).toBe('clear');
     expect(weatherKind('summer', true)).toBe('rain');
     expect(weatherKind('winter', false)).toBe('snow');
   });

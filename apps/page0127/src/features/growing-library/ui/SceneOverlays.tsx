@@ -1,110 +1,212 @@
-/**
- * 장면 위에 얹는 작은 그림들 — 방명록 쪽지, 1년 돌려보기 달 표시.
- */
+import { useId } from 'react';
 
-/** attached: 창에 붙여 둘지(주인이 떼면 목록에만 남는다 — HJ, 2026-12-07 "붙여 놓고 뗄 수도 있게") */
-export type GuestNote = {
-  id: string;
-  name: string;
-  text: string;
-  attached: boolean;
-  /** 남긴 달(올해 1~12) — 1년 돌려보기에서 그달이 되어야 창에 붙는다(HJ 12/8 "시간 따라 쌓이게") */
-  month: number;
+/**
+ * 1년 돌려보기 달 표시(HJ 12/8) — 공유 카드와 같은 모양으로, 바닥 쪽 어두운 띠에
+ * "○○님의 서재"를 크게, 그 아래 그달·권수를 둔다. 오른쪽 아래(공유 카드의 "올해의 책" 자리)엔
+ * 그달 다 읽은 책 표지를 겹쳐 세운다. 영상으로 저장해도 누구 서재인지, 무슨 책을 읽었는지 남는다.
+ */
+const CARD_FONT =
+  "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+const COVER = { w: 56, h: 84, step: 16, max: 3 } as const;
+
+export const ReadingGoalCard = ({
+  x,
+  bottom,
+  standing,
+  target,
+  completed,
+  onOpen,
+}: {
+  x: number;
+  bottom: number;
+  standing: boolean;
+  target: number;
+  completed: number;
+  onOpen?: () => void;
+}) => {
+  const id = useId();
+  const wood = `${id}-goal-wood`;
+  const paper = `${id}-goal-paper`;
+  const shadow = `${id}-goal-shadow`;
+  const progress = Math.min(completed / target, 1);
+  const label = `올해 독서 목표 ${target}권 · ${completed}권 완독`;
+  return (
+    <g
+      data-prop='reading-goal'
+      transform={`translate(${x} ${bottom})`}
+      role={onOpen ? 'button' : 'img'}
+      tabIndex={onOpen ? 0 : undefined}
+      aria-label={label}
+      aria-haspopup={onOpen ? 'dialog' : undefined}
+      pointerEvents={onOpen ? 'all' : 'none'}
+      onClick={onOpen}
+      onKeyDown={
+        onOpen &&
+        ((event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          if (!event.repeat) onOpen();
+        })
+      }
+      className={
+        onOpen ? 'group/goal cursor-pointer outline-hidden' : undefined
+      }
+    >
+      <title>{label}</title>
+      <defs>
+        <linearGradient id={wood} x2='0' y2='1'>
+          <stop stopColor='#e8cfaa' />
+          <stop offset='0.4' stopColor='#ba936b' />
+          <stop offset='1' stopColor='#96734f' />
+        </linearGradient>
+        <linearGradient id={paper} x2='0' y2='1'>
+          <stop stopColor='#fff8e9' />
+          <stop offset='1' stopColor='#efe2ca' />
+        </linearGradient>
+        <filter id={shadow} colorInterpolationFilters='sRGB'>
+          <feDropShadow
+            dx={0.65}
+            dy={1.05}
+            stdDeviation={0.75}
+            floodColor='#42301d'
+            floodOpacity={0.3}
+          />
+        </filter>
+      </defs>
+      {standing && (
+        <ellipse
+          cx={16}
+          cy={0.15}
+          rx={16.2}
+          ry={1.15}
+          fill='#5e4734'
+          opacity={0.31}
+        />
+      )}
+      {!standing && (
+        <g>
+          <path
+            d='M12 -27L16 -30.8L20 -27'
+            fill='none'
+            stroke='#7c6147'
+            strokeWidth={0.44}
+            strokeLinecap='round'
+          />
+          <circle
+            cx={16.12}
+            cy={-30.58}
+            r={0.97}
+            fill='#604831'
+            opacity={0.4}
+          />
+          <circle cx={16} cy={-30.8} r={0.73} fill='#caab80' />
+          <circle cx={15.8} cy={-31} r={0.2} fill='#ffefcc' />
+        </g>
+      )}
+      <g filter={`url(#${shadow})`}>
+        <rect
+          x={0.5}
+          y={-27}
+          width={31}
+          height={24}
+          rx={1.75}
+          fill={`url(#${wood})`}
+          stroke='#9f7a53'
+          strokeWidth={0.4}
+        />
+        <rect
+          x={1.75}
+          y={-25.8}
+          width={28.5}
+          height={21.55}
+          rx={0.8}
+          fill={`url(#${paper})`}
+          stroke='#7e603f'
+          strokeOpacity={0.31}
+          strokeWidth={0.32}
+        />
+        <path
+          d='M2.8 -26.5H29'
+          stroke='#fff0d0'
+          strokeWidth={0.38}
+          strokeLinecap='round'
+          opacity={0.77}
+        />
+        {standing && (
+          <rect
+            x={0.35}
+            y={-3.6}
+            width={31.3}
+            height={3.15}
+            rx={0.95}
+            fill={`url(#${wood})`}
+            stroke='#99704c'
+            strokeWidth={0.35}
+          />
+        )}
+      </g>
+      <g
+        fontFamily={CARD_FONT}
+        textAnchor='middle'
+        fill='#36466a'
+        aria-hidden='true'
+      >
+        <text x={16} y={-19.1} fontSize={4.3} fontWeight={650}>
+          올해의 목표
+        </text>
+        <text x={16} y={-9.8} fontSize={8.2} fontWeight={750}>
+          {target}권
+        </text>
+      </g>
+      <rect x={5} y={-7} width={22} height={1.25} rx={0.6} fill='#d8c7ad' />
+      <rect
+        x={5}
+        y={-7}
+        width={22 * progress}
+        height={1.25}
+        rx={0.6}
+        fill='#537da8'
+      />
+      {onOpen && (
+        <rect
+          x={-3}
+          y={-30}
+          width={38}
+          height={33}
+          rx={2}
+          fill='transparent'
+          className='stroke-transparent group-focus-visible/goal:stroke-white'
+        />
+      )}
+    </g>
+  );
 };
 
-const NOTE_COLORS = ['#fbe7a1', '#f9c6cf', '#c9e7c9', '#c8ddf4', '#f6d2a8'];
-/**
- * 쪽지 붙일 자리 — 창문 유리(HJ C안, 2026-12-07). 아바타 머리(창 아래 가운데)에 가리지 않게
- * 유리 두 칸의 가운데쯤에 엇갈려 붙인다. 창밖 풍경을 다 덮지 않도록 여섯 장까지만.
- */
-const NOTE_SPOTS = [
-  { x: 216, y: 432, r: -5 },
-  { x: 300, y: 444, r: 4 },
-  { x: 236, y: 462, r: 3 },
-  { x: 314, y: 418, r: -4 },
-  { x: 222, y: 396, r: 6 },
-  { x: 290, y: 476, r: -3 },
-];
-export const NOTE_MAX = NOTE_SPOTS.length;
-
-/**
- * 방명록 쪽지(HJ, 2026-12-07) — 친구 서재에 놀러 가서 창문에 포스트잇을 붙이고 온다.
- * 붙여 둔 쪽지만, 최근 쪽지부터 창문 유리에 붙는다. 글은 장면에서 읽기엔 작아서, 장면엔 쪽지만 보이고 글은 아래 목록에서 읽는다.
- */
-export const GuestNotes = ({
-  notes,
-  upToMonth,
-}: {
-  notes: GuestNote[];
-  /** 돌려보기 중이면 그달까지 남긴 쪽지만 — 오래된 쪽지부터 자리를 차지해 달마다 한 장씩 쌓인다 */
-  upToMonth?: number;
-}) => (
-  <g data-layer='guest-notes'>
-    {(upToMonth === undefined
-      ? notes
-      : [...notes]
-          .filter((note) => note.month <= upToMonth)
-          .sort((a, b) => a.month - b.month)
-    )
-      .filter((note) => note.attached)
-      .slice(0, NOTE_MAX)
-      .map((note, i) => {
-        const spot = NOTE_SPOTS[i];
-        const size = 12;
-        const y = spot.y;
-        return (
-          <g
-            key={note.id}
-            data-note={note.id}
-            className='gl-season-in'
-            transform={`rotate(${spot.r} ${spot.x + size / 2} ${y})`}
-          >
-            <title>{`${note.name}: ${note.text}`}</title>
-            <rect
-              x={spot.x + 0.5}
-              y={y + 0.6}
-              width={size}
-              height={size}
-              fill='#2c3e55'
-              opacity={0.18}
-            />
-            <path
-              d={`M${spot.x} ${y} H${spot.x + size} V${y + size - 2} L${spot.x + size - 2} ${y + size} H${spot.x} Z`}
-              fill={NOTE_COLORS[i % NOTE_COLORS.length]}
-            />
-            <path
-              d={`M${spot.x + size} ${y + size - 2} L${spot.x + size - 2.2} ${y + size - 2.2} L${spot.x + size - 2} ${y + size} Z`}
-              fill='#000'
-              opacity={0.12}
-            />
-            <path
-              d={`M${spot.x + 2} ${y + 3.4} H${spot.x + size - 2} M${spot.x + 2} ${y + 5.4} H${spot.x + size - 3}`}
-              stroke='#6b5a4a'
-              strokeWidth={0.45}
-              opacity={0.55}
-            />
-          </g>
-        );
-      })}
+const ReplayHeader = ({ children }: { children: React.ReactNode }) => (
+  <g>
+    <defs>
+      <linearGradient id='gl-replay-header' x1='0' y1='0' x2='0' y2='1'>
+        <stop stopColor='#182439' stopOpacity={0.68} />
+        <stop offset='1' stopColor='#182439' stopOpacity={0} />
+      </linearGradient>
+    </defs>
+    <rect width={540} height={76} fill='url(#gl-replay-header)' />
+    {children}
   </g>
 );
-
-/** 1년 돌려보기 — 장면 위쪽에 "2026년 3월 · 24권" */
-/**
- * 1년 돌려보기 달 표시(HJ 12/8) — 위에 "○○님의 서재", 그달 이름, 권수.
- * 아래엔 그달 다 읽은 책 표지가 나란히 놓인다(영상으로 저장해도 누구 서재인지, 무슨 책을 읽었는지 보인다).
- */
-const COVER = { w: 26, h: 38, gap: 6, max: 5 } as const;
 
 export const TimelapseBadge = ({
   owner,
   label,
+  month,
   count,
   note,
   covers = [],
 }: {
   owner: string;
+  /** "2026년 4월" */
   label: string;
+  month: number;
   count: number;
   /** "이번 달 +3권", "책장이 늘었어요!" */
   note?: string;
@@ -113,100 +215,359 @@ export const TimelapseBadge = ({
 }) => {
   const shown = covers.slice(0, COVER.max);
   const more = covers.length - shown.length;
-  const rowW = shown.length * COVER.w + (shown.length - 1) * COVER.gap;
-  const rowX = 270 - rowW / 2;
-  const rowY = 104;
+  // 표지는 오른쪽 끝(524)에 맞춰, 앞 장이 오른쪽 위로 오게 겹친다
+  const right = 524;
+  const top = 838;
+  const firstX = right - COVER.w - (shown.length - 1) * COVER.step;
   return (
-    <g data-layer='timelapse-badge'>
+    <g
+      data-layer='timelapse-badge'
+      className='gl-season-in'
+      fontFamily={CARD_FONT}
+    >
+      <defs>
+        <linearGradient id='gl-timelapse-band' x1='0' y1='0' x2='0' y2='1'>
+          <stop stopColor='#141c30' stopOpacity={0} />
+          <stop offset='.35' stopColor='#141c30' stopOpacity={0.55} />
+          <stop offset='1' stopColor='#141c30' stopOpacity={0.82} />
+        </linearGradient>
+      </defs>
+      <ReplayHeader>
+        <g
+          data-replay-month={month}
+          aria-label={month ? `${month}월` : '재생 시작'}
+        >
+          {Array.from({ length: 12 }, (_, index) => {
+            const step = index + 1;
+            const x = 182 + index * 15;
+            return (
+              <g key={step}>
+                <rect
+                  x={x}
+                  y={25}
+                  width={11}
+                  height={4}
+                  rx={2}
+                  fill={step <= month ? '#ffd98a' : '#fff'}
+                  opacity={step === month ? 1 : step < month ? 0.65 : 0.23}
+                />
+                {step === month && (
+                  <text
+                    x={x + 5.5}
+                    y={42}
+                    textAnchor='middle'
+                    fill='#ffd98a'
+                    fontSize={10}
+                  >
+                    {step}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
+      </ReplayHeader>
+      <text
+        x={20}
+        y={36}
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontSize={15}
+        fontWeight={700}
+        fill='#fff'
+        opacity={0.8}
+      >
+        page0127.
+      </text>
       <rect
-        x={140}
-        y={28}
-        width={260}
-        height={64}
-        rx={24}
-        fill='#fffdf8'
-        opacity={0.94}
+        x={0}
+        y={780}
+        width={540}
+        height={180}
+        fill='url(#gl-timelapse-band)'
       />
       <text
-        x={270}
-        y={46}
-        textAnchor='middle'
-        fontSize={10}
-        fontWeight={600}
-        fill='#7a8699'
+        x={24}
+        y={872}
+        fontSize={27}
+        fontWeight={800}
+        fill='#fff'
+        letterSpacing={-0.5}
       >
         {`${owner}님의 서재`}
       </text>
-      <text
-        x={270}
-        y={66}
-        textAnchor='middle'
-        fontSize={17}
-        fontWeight={700}
-        fill='#2d3b52'
-      >
-        {label}
+      <text x={24} y={900} fontSize={14} fill='#fff' opacity={0.88}>
+        {`${label} · 지금까지 ${count}권 다 읽음`}
       </text>
-      <text x={270} y={83} textAnchor='middle' fontSize={11} fill='#5c6a80'>
-        {`다 읽은 책 ${count}권${note ? ` · ${note}` : ''}`}
-      </text>
+      {note && (
+        <text
+          key={note + label}
+          className='gl-season-in'
+          x={24}
+          y={922}
+          fontSize={13}
+          fontWeight={700}
+          fill='#ffd98a'
+        >
+          {note}
+        </text>
+      )}
       {shown.length > 0 && (
         <g key={label} className='gl-season-in' data-layer='timelapse-covers'>
+          <text
+            x={right - (COVER.w + (shown.length - 1) * COVER.step) / 2}
+            y={top - 10}
+            textAnchor='middle'
+            fontSize={10.5}
+            fontWeight={700}
+            fill='#fff'
+            opacity={0.9}
+          >
+            이번 달 읽은 책
+          </text>
           {shown.map((src, i) => {
-            const x = rowX + i * (COVER.w + COVER.gap);
+            const x = firstX + i * COVER.step;
+            const y = top + (shown.length - 1 - i) * 4;
             return (
               <g key={`${src}-${i}`}>
                 <rect
-                  x={x + 1}
-                  y={rowY + 1.6}
+                  x={x + 1.5}
+                  y={y + 2}
                   width={COVER.w}
                   height={COVER.h}
-                  rx={1.2}
-                  fill='#1f2f45'
-                  opacity={0.28}
+                  rx={2}
+                  fill='#000'
+                  opacity={0.3}
                 />
                 <rect
-                  x={x}
-                  y={rowY}
-                  width={COVER.w}
-                  height={COVER.h}
-                  rx={1.2}
+                  x={x - 2}
+                  y={y - 2}
+                  width={COVER.w + 4}
+                  height={COVER.h + 4}
+                  rx={2}
                   fill='#fff'
                 />
                 <image
                   href={src}
                   x={x}
-                  y={rowY}
+                  y={y}
                   width={COVER.w}
                   height={COVER.h}
                   preserveAspectRatio='xMidYMid slice'
-                />
-                <rect
-                  x={x}
-                  y={rowY}
-                  width={COVER.w}
-                  height={COVER.h}
-                  rx={1.2}
-                  fill='none'
-                  stroke='#fff'
-                  strokeWidth={0.8}
                 />
               </g>
             );
           })}
           {more > 0 && (
-            <text
-              x={rowX + rowW + 6}
-              y={rowY + COVER.h / 2 + 4}
-              fontSize={11}
-              fontWeight={700}
-              fill='#fffdf8'
-            >
-              {`+${more}`}
-            </text>
+            <g>
+              <circle cx={right - 2} cy={top + 2} r={11} fill='#ffd98a' />
+              <text
+                x={right - 2}
+                y={top + 6}
+                textAnchor='middle'
+                fontSize={11}
+                fontWeight={800}
+                fill='#2d3b52'
+              >
+                {`+${more}`}
+              </text>
+            </g>
           )}
         </g>
       )}
+    </g>
+  );
+};
+
+/**
+ * 한 해 결산(HJ 12/8) — 돌려보기 마지막 컷(12월 밤). 달 표시와 같은 자리·같은 띠에
+ * "○○님의 2026년"과 올해 숫자를, 오른쪽 아래엔 올해의 책 표지 한 권을 둔다.
+ * 띠는 달 표시와 똑같이 그려서 바뀌는 순간 글자만 서서히 바뀌어 보인다.
+ */
+export const YearRecap = ({
+  owner,
+  year,
+  totalCount,
+  bestMonth,
+  bestMonthCount,
+  yearBook,
+  yearBookReview,
+  shelfFrom,
+  shelfTo,
+  newProps = [],
+  startCount,
+}: {
+  owner: string;
+  year: number;
+  yearCount: number;
+  totalCount: number;
+  bestMonth: number | null;
+  bestMonthCount: number;
+  yearBook: { title: string; cover: string | null } | null;
+  yearBookReview?: string | null;
+  /** 1월 1일과 12월의 선반 칸 수 */
+  shelfFrom: number;
+  shelfTo: number;
+  /** 올해 새로 생긴 소품 이름 */
+  newProps?: string[];
+  /** 1월 1일에 꽂혀 있던 책 수 */
+  startCount: number;
+}) => {
+  const box = { x: 456, y: 826, w: 64, h: 94 };
+  const props =
+    newProps.length > 4
+      ? `${newProps.slice(0, 4).join('·')} 외 ${newProps.length - 4}개`
+      : newProps.join('·');
+  const title =
+    yearBook && yearBook.title.length > 12
+      ? `${yearBook.title.slice(0, 11)}…`
+      : yearBook?.title;
+  const review = Array.from(yearBookReview?.trim().replace(/\s+/g, ' ') ?? '');
+  const quote =
+    review.length > 30 ? `${review.slice(0, 29).join('')}…` : review.join('');
+  return (
+    <g data-layer='year-recap' fontFamily={CARD_FONT}>
+      <defs>
+        <linearGradient id='gl-recap-band' x1='0' y1='0' x2='0' y2='1'>
+          <stop stopColor='#141c30' stopOpacity={0} />
+          <stop offset='.35' stopColor='#141c30' stopOpacity={0.55} />
+          <stop offset='1' stopColor='#141c30' stopOpacity={0.82} />
+        </linearGradient>
+      </defs>
+      <ReplayHeader>
+        <text
+          data-replay-year-heading
+          x={270}
+          y={40}
+          textAnchor='middle'
+          fill='#ffd98a'
+          fontSize={quote ? 13 : 25}
+          fontWeight={700}
+          fontFamily="Georgia, 'Times New Roman', serif"
+        >
+          {quote ? `“${quote}”` : year}
+        </text>
+      </ReplayHeader>
+      <text
+        x={20}
+        y={36}
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontSize={15}
+        fontWeight={700}
+        fill='#fff'
+        opacity={0.8}
+      >
+        page0127.
+      </text>
+      <rect x={0} y={720} width={540} height={240} fill='url(#gl-recap-band)' />
+      <g className='gl-season-in'>
+        <text x={24} y={790} fontSize={13} fontWeight={700} fill='#ffd98a'>
+          {`${year} 한 해 결산`}
+        </text>
+        <text
+          x={24}
+          y={822}
+          fontSize={27}
+          fontWeight={800}
+          fill='#fff'
+          letterSpacing={-0.5}
+        >
+          {`${owner}님의 ${year}년`}
+        </text>
+        <text x={24} y={850} fontSize={14} fill='#fff' opacity={0.92}>
+          {`책 ${startCount}권 → ${totalCount}권 `}
+          <tspan fontWeight={800} fill='#ffd98a'>
+            {`+${totalCount - startCount}권`}
+          </tspan>
+          {' 늘었어요'}
+        </text>
+        {bestMonth !== null && (
+          <text x={24} y={872} fontSize={13} fill='#fff' opacity={0.75}>
+            {`가장 많이 읽은 달 ${bestMonth}월(${bestMonthCount}권)`}
+          </text>
+        )}
+        <line
+          x1={24}
+          x2={424}
+          y1={888}
+          y2={888}
+          stroke='#fff'
+          strokeOpacity={0.18}
+        />
+        <text x={24} y={910} fontSize={13} fill='#fff' opacity={0.92}>
+          <tspan fontWeight={700} fill='#ffd98a'>
+            책장
+          </tspan>
+          {shelfFrom === shelfTo
+            ? `  ${shelfTo}단 그대로`
+            : `  ${shelfFrom}단 → ${shelfTo}단 (+${shelfTo - shelfFrom}단)`}
+        </text>
+        <text x={24} y={932} fontSize={13} fill='#fff' opacity={0.92}>
+          <tspan fontWeight={700} fill='#ffd98a'>
+            새 소품
+          </tspan>
+          {props ? `  ${props}` : '  올해는 없어요'}
+        </text>
+        {yearBook && (
+          <g data-layer='recap-year-book'>
+            <text
+              x={box.x + box.w / 2}
+              y={box.y - 9}
+              textAnchor='middle'
+              fontSize={11}
+              fontWeight={700}
+              fill='#fff'
+              opacity={0.92}
+            >
+              올해의 책
+            </text>
+            <rect
+              x={box.x + 1.5}
+              y={box.y + 2}
+              width={box.w}
+              height={box.h}
+              rx={2}
+              fill='#000'
+              opacity={0.3}
+            />
+            <rect
+              x={box.x - 2}
+              y={box.y - 2}
+              width={box.w + 4}
+              height={box.h + 4}
+              rx={2}
+              fill='#fff'
+            />
+            {yearBook.cover ? (
+              <image
+                href={yearBook.cover}
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                preserveAspectRatio='xMidYMid slice'
+              />
+            ) : (
+              <rect
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                fill='#5b6f9a'
+              />
+            )}
+            <text
+              x={box.x + box.w / 2}
+              y={box.y + box.h + 16}
+              textAnchor='middle'
+              fontSize={10.5}
+              fill='#fff'
+              opacity={0.85}
+            >
+              {title}
+            </text>
+          </g>
+        )}
+      </g>
     </g>
   );
 };

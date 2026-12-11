@@ -4,7 +4,7 @@ import { savedBookMessage } from './savedBookMessage';
 
 describe('savedBookMessage', () => {
   it('첫 권은 순서 대신 "첫 번째"로 부른다', () => {
-    expect(savedBookMessage(1, 1)).toBe('첫 번째 책이 책장에 꽂혔어요');
+    expect(savedBookMessage(1, 1)).toBe('축하해요! 첫 책이 꽂혔어요!');
   });
 
   it('두 번째부터는 몇 번째인지 알려준다', () => {

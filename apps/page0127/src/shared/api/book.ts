@@ -10,7 +10,7 @@ import type { ProviderBook, ProviderSearchResult } from '@/shared/api/book-provi
 
 export const searchBooks = async (
   query: string,
-  options?: { page?: number; maxResults?: number }
+  options?: { page?: number; maxResults?: number; includeCatalog?: boolean }
 ): Promise<ProviderSearchResult> => {
   const { page = 1, maxResults = 10 } = options || {};
 
@@ -18,6 +18,7 @@ export const searchBooks = async (
     query,
     page: String(page),
     maxResults: String(maxResults),
+    ...(options?.includeCatalog && { catalog: 'all' }),
   });
 
   const response = await fetch(`/api/books/search?${params.toString()}`);

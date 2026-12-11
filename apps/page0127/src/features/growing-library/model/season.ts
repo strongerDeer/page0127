@@ -13,6 +13,17 @@ export const seoulMonth = (date: Date): number =>
     }).format(date)
   );
 
+/** 제목에 크리스마스가 들어가지 않는 대표 작품도 포함한다. */
+export const isChristmasBookTitle = (title: string): boolean => {
+  const normalized = title
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+  return /크리스마스|christmas|성탄|산타클로스|santaclaus|이처럼사소한것들|smallthingslikethese/.test(
+    normalized
+  );
+};
+
 export const seasonOfMonth = (month: number): BackgroundSeason => {
   if (month >= 3 && month <= 5) return 'spring';
   if (month >= 6 && month <= 8) return 'summer';
@@ -56,7 +67,7 @@ export const newYearOf = (date: Date): number | null => {
 
 /**
  * 여름 날씨(HJ 12/8 C안) — 실제 한국 여름처럼 장마철(6월 20일~7월 31일)만 흐리고 비,
- * 나머지 여름(6월 초·8월)은 맑고 밤엔 반딧불. 나중에 기상청 날씨를 붙이면 이 값을 덮어쓴다.
+ * 나머지 여름의 기본 날씨는 맑음이다.
  */
 export const isRainySeason = (month: number, day = 1): boolean =>
   (month === 6 && day >= 20) || month === 7;
@@ -72,19 +83,18 @@ export const seoulMonthDay = (date: Date): { month: number; day: number } => {
   return { month: get('month'), day: get('day') };
 };
 
-/** 창밖에 실제로 보이는 것 — 맑은 여름엔 비 대신 반딧불(저녁·밤에만 보인다) */
-export type WindowWeatherKind = 'petal' | 'rain' | 'leaf' | 'snow' | 'firefly';
+export type WindowWeatherKind = 'petal' | 'rain' | 'leaf' | 'snow' | 'clear';
 
 export const weatherKind = (
   season: BackgroundSeason,
   rainy: boolean
 ): WindowWeatherKind =>
-  season === 'summer' && !rainy ? 'firefly' : SEASON_WEATHER[season].kind;
+  season === 'summer' && !rainy ? 'clear' : SEASON_WEATHER[season].kind;
 
 export const WEATHER_LABEL: Record<WindowWeatherKind, string> = {
   petal: '벚꽃잎이 날려요',
   rain: '장맛비가 내려요',
   leaf: '낙엽이 떨어져요',
   snow: '눈이 내려요',
-  firefly: '맑은 여름이에요(밤엔 반딧불)',
+  clear: '맑은 하늘이 보여요',
 };

@@ -10,6 +10,8 @@ export type CalendarMonth = {
   today: number | null;
   /** 책을 다 읽은 날(중복 없이, 오름차순) */
   doneDays: number[];
+  /** 이달에 오늘의 문장을 뽑은 날 */
+  sentenceDays?: number[];
 };
 
 /** 그달 1일의 요일(0 = 일요일)과 날 수 */

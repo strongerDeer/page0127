@@ -34,6 +34,46 @@ describe('두께', () => {
 });
 
 describe('toShelfBook', () => {
+  it('판형은 ISBN 치수를 쓰고 기록한 책등 두께가 카탈로그보다 우선한다', () => {
+    const dimensions = { width_mm: 128, height_mm: 198, thickness_mm: 23 };
+    const cover = toShelfBook(
+      createTestBook({ rating: 5, thickness_mm: 26 }),
+      dimensions
+    );
+    const spine = toShelfBook(
+      createTestBook({ rating: 4, thickness_mm: null }),
+      dimensions
+    );
+    expect(cover).toMatchObject({ w: 128, h: 198, spine: { w: 26 } });
+    expect(spine).toMatchObject({ w: 23, h: 198 });
+  });
+
+  it('치수가 없는 책은 다른 높이를 쓸 수 있고 같은 ISBN은 늘 같게 그린다', () => {
+    const book = createTestBook({ id: 'record-a', isbn: '9788936439651' });
+    const first = toShelfBook(book);
+    const otherRecord = toShelfBook({ ...book, id: 'record-b' });
+    const heights = new Set(
+      Array.from(
+        { length: 8 },
+        (_, index) => toShelfBook({ ...book, isbn: `978893643965${index}` }).h
+      )
+    );
+    expect(first.h).toBe(otherRecord.h);
+    expect(heights.size).toBeGreaterThan(1);
+    expect(first.h).toBeGreaterThanOrEqual(188);
+    expect(first.h).toBeLessThanOrEqual(225);
+  });
+
+  it('판형 가로만 있으면 가로 비율에 맞춰 높이를 추정한다', () => {
+    const shelf = toShelfBook(createTestBook({ rating: 5 }), {
+      width_mm: 128,
+      height_mm: null,
+      thickness_mm: null,
+    });
+    expect(shelf.w).toBe(128);
+    expect(shelf.h).toBeCloseTo(192);
+  });
+
   it('책등 그림이 있으면 그림, 없으면 책 id 로 고정한 색', () => {
     const withSpine = toShelfBook(
       createTestBook({
@@ -42,7 +82,6 @@ describe('toShelfBook', () => {
       })
     );
     expect(withSpine.art).toBe('https://example.com/spine.jpg');
-    expect(withSpine.h).toBe(DEFAULT_HEIGHT_MM);
 
     const plain = toShelfBook(createTestBook({ id: 'b', spine_image: null }));
     expect(plain.art).toBeNull();
@@ -68,6 +107,7 @@ describe('toShelfBook', () => {
     const shelf = toShelfBook(masked);
     expect(shelf.art).toBeNull();
     expect(shelf.color).toBe(PRIVATE_BOOK_COLOR);
+    expect(shelf.h).toBe(DEFAULT_HEIGHT_MM);
     expect(shelf.id).not.toContain('9788936439651');
   });
 });
@@ -81,7 +121,7 @@ describe('표지로 세우기(공개 서재와 같은 isTopRated)', () => {
       })
     );
     expect(shelf.kind).toBe('cover');
-    expect(shelf.w).toBe(COVER_WIDTH_MM);
+    expect(shelf.w / shelf.h).toBeCloseTo(COVER_WIDTH_MM / DEFAULT_HEIGHT_MM);
     expect(shelf.art).toBe('https://image.yes24.com/goods/12345/M');
   });
 
@@ -103,12 +143,19 @@ describe('꽂는 순서', () => {
       createTestBook({ id: 'new', completed_date: '2026-12-01' }),
       createTestBook({ id: 'old', completed_date: '2025-03-02' }),
       createTestBook({
+        id: 'year-only',
+        completed_date: null,
+        completed_year: 2024,
+        created_at: '2026-06-01T00:00:00Z',
+      }),
+      createTestBook({
         id: 'nodate',
         completed_date: null,
         created_at: '2026-06-01T00:00:00Z',
       }),
     ];
     expect([...books].sort(compareShelfOrder).map((b) => b.id)).toEqual([
+      'year-only',
       'old',
       'nodate',
       'new',

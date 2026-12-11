@@ -1,11 +1,16 @@
 import { NextRequest } from 'next/server';
 
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
+import { toKstDateKey } from '@/shared/lib/date';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';
 import { ensureProviderCatalog } from '@/entities/book/api/ensureProviderCatalog';
 import { pickBookUpdate } from '@/entities/book/model/bookUpdateFields';
-import { isNewlyCompleted } from '@/entities/book/model/completion';
+import {
+  isNewlyCompleted,
+  ONE_LINE_REVIEW_MAX_LENGTH,
+} from '@/entities/book/model/completion';
+import { RATING_MAX } from '@/entities/book/model/rating';
 
 import { createActivity } from '../../_helpers/activity';
 import { getCurrentUser, getSupabaseClient } from '../../_helpers/auth';
@@ -62,9 +67,34 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const supabase = await getSupabaseClient();
     const { id } = await params;
     const body = await request.json();
+    const completeToday =
+      body.status === 'completed' &&
+      request.nextUrl.searchParams.get('complete') === 'today';
 
     const { user, error: authError } = await getCurrentUser();
     if (authError) return authError;
+
+    const { rating, one_line_review: review } = body;
+    const trimmedReview =
+      typeof review === 'string' ? review.trim() : undefined;
+    if (completeToday) {
+      if (
+        rating !== undefined &&
+        (!Number.isInteger(rating) || rating < 0 || rating > RATING_MAX)
+      ) {
+        return errorResponse('별점을 확인해 주세요.', 400);
+      }
+      if (
+        review !== undefined &&
+        (trimmedReview === undefined ||
+          trimmedReview.length > ONE_LINE_REVIEW_MAX_LENGTH)
+      ) {
+        return errorResponse(
+          `한 줄 평은 ${ONE_LINE_REVIEW_MAX_LENGTH}자까지 쓸 수 있어요.`,
+          400
+        );
+      }
+    }
 
     const { data: oldBook } = await supabase
       .from('books')
@@ -74,6 +104,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       .single();
 
     if (
+      !completeToday &&
       oldBook &&
       typeof body.isbn === 'string' &&
       body.isbn !== oldBook.isbn &&
@@ -82,23 +113,39 @@ export async function PATCH(request: NextRequest, { params }: Params) {
       await ensureProviderCatalog(body.isbn);
     }
 
-    const { data, error } = await supabase
+    const now = new Date();
+    const update = supabase
       .from('books')
       // 받은 본문을 통째로 넣지 않고 허용한 칸만 넣는다(Mass Assignment 방지 — bookUpdateFields)
       .update({
-        ...pickBookUpdate(body),
-        updated_at: new Date().toISOString(),
+        ...(completeToday
+          ? {
+              status: 'completed',
+              completed_date: toKstDateKey(now),
+              completed_year: null,
+              rating,
+              one_line_review:
+                trimmedReview === undefined ? undefined : trimmedReview || null,
+            }
+          : pickBookUpdate(body)),
+        updated_at: now.toISOString(),
       })
       .eq('id', id)
-      .eq('user_id', user.id)
-      .select()
-      .single();
+      .eq('user_id', user.id);
+    // 책상에서 같은 책을 동시에 완료해도 한 요청만 상태를 바꾸고 활동을 남긴다.
+    if (completeToday) update.eq('status', 'reading');
+    const { data, error } = await update.select().maybeSingle();
 
     if (error) return notFoundResponse('책');
+    if (!data) {
+      return completeToday && oldBook
+        ? errorResponse('이미 독서 상태가 바뀌었어요.', 409)
+        : notFoundResponse('책');
+    }
 
     // 인생책은 '회독'이 아니라 '책'을 꼽은 것이다 → 같은 책의 다른 회독에도 반영한다.
     // 안 맞추면 책장(회독을 합쳐 인생책으로 표시)과 상세(행 그대로)가 어긋난다.
-    if (typeof body.is_life_book === 'boolean') {
+    if (!completeToday && typeof body.is_life_book === 'boolean') {
       await syncLifeBookAcrossReadings({
         supabase,
         userId: user.id,
@@ -111,7 +158,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     // status가 completed로 변경된 경우 활동 생성.
     // 판정은 클라이언트 계측(book_complete)과 같은 함수를 쓴다 — 두 곳에 각각
     // 적으면 한쪽만 고치는 날 활동 기록과 GA 수치가 조용히 어긋난다.
-    if (isNewlyCompleted(oldBook?.status, body.status)) {
+    if (completeToday || isNewlyCompleted(oldBook?.status, body.status)) {
       await createActivity({
         supabase,
         userId: user.id,

@@ -8,6 +8,9 @@ import { PROFILE_PUBLIC_COLUMNS } from './profileColumns';
 
 import type { Profile } from '../types';
 
+type ProfileLookupResult =
+  { status: 'success'; profile: Profile | null } | { status: 'unavailable' };
+
 /**
  * username으로 프로필 조회 (공개 서재용)
  *
@@ -20,8 +23,8 @@ import type { Profile } from '../types';
  * cache() 는 **같은 요청 안에서** 같은 인자의 호출을 한 번으로 합친다(요청이 끝나면 버려져
  * 다음 요청은 다시 읽는다 — 무효화를 신경 쓸 필요가 없다).
  */
-export const getProfileByUsername = cache(
-  async (username: string): Promise<Profile | null> => {
+export const lookupProfileByUsername = cache(
+  async (username: string): Promise<ProfileLookupResult> => {
     const supabase = await createClient();
 
     const { data, error } = await supabase
@@ -31,17 +34,24 @@ export const getProfileByUsername = cache(
       .maybeSingle();
 
     if (error) {
-      console.error('프로필 조회 실패:', error.message);
-      return null;
+      console.error('사용자 이름으로 프로필 조회 실패:', error.message);
+      return { status: 'unavailable' };
     }
 
     // 체험 계정의 서재는 체험 중인 사람에게만 보인다. 다른 사람·로그아웃한 사람에게는
     // "없는 서재"(404)다 — 책은 RLS 로 이미 0권이라, 그대로 두면 빈 서재가 열려 검색에도
     // 걸릴 수 있다. 로그인 확인은 체험 계정일 때만 한다(다른 서재는 추가 비용 없음).
     if (data?.is_demo && !isDemoUser(await getCurrentUser())) {
-      return null;
+      return { status: 'success', profile: null };
     }
 
-    return data;
+    return { status: 'success', profile: data };
   }
 );
+
+export const getProfileByUsername = async (
+  username: string
+): Promise<Profile | null> => {
+  const result = await lookupProfileByUsername(username);
+  return result.status === 'success' ? result.profile : null;
+};
