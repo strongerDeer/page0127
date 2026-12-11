@@ -1,7 +1,7 @@
 import { apiClient } from '@/shared/api/client';
 import { API_ENDPOINTS } from '@/shared/config/endpoints';
 
-import type { Book, BookInput, BookStats } from '../types';
+import type { Book, BookCompletionNotes, BookInput, BookStats } from '../types';
 
 /**
  * 책 관련 API 함수 모음
@@ -22,6 +22,15 @@ export const bookApi = {
       bookData
     );
     return response.data;
+  },
+
+  savePreviewBook: async (bookData: BookInput) => {
+    const response = await apiClient.post<Book>(
+      API_ENDPOINTS.books.create,
+      bookData,
+      { params: { saveOnce: '1' } }
+    );
+    return { book: response.data, changed: response.status === 201 };
   },
 
   /**
@@ -81,6 +90,18 @@ export const bookApi = {
     const response = await apiClient.patch<Book>(
       API_ENDPOINTS.books.update(id),
       updates
+    );
+    return response.data;
+  },
+
+  completeReadingToday: async (
+    id: string,
+    notes: BookCompletionNotes
+  ): Promise<Book> => {
+    const response = await apiClient.patch<Book>(
+      API_ENDPOINTS.books.update(id),
+      { status: 'completed', ...notes },
+      { params: { complete: 'today' } }
     );
     return response.data;
   },

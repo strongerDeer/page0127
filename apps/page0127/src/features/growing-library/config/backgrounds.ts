@@ -1,16 +1,17 @@
+import type { TimeOfDay } from '../model/timeOfDay';
+
 /**
- * 창밖 계절 배경 — 장소 2곳 × 계절 4개 = 8장(public/images/library-preview/backgrounds).
+ * 창밖 계절 배경(public/images/library-preview/backgrounds).
  * 창 유리 두 칸(SVG clipPath) 안에만 그린다. 방 그림 자체는 그대로라 계절이 바뀌어도 서재는 같다.
  */
 export const BACKGROUND_PLACES = [
+  { id: 'sea', name: '바다' },
+  { id: 'city', name: '빌딩 숲' },
+  { id: 'city-distant', name: '멀리 보이는 도심' },
+  { id: 'sky', name: '하늘' },
   { id: 'coast', name: '해안 도시' },
   { id: 'garden', name: '정원' },
-  // HJ GPT 그림(2026-12-07) — 아파트·빌딩이 보이는 도시. 아직 계절별 그림이 없어 한 장을 모든 계절에 쓴다
-  { id: 'city', name: '도시' },
 ] as const;
-
-/** 계절별 그림이 없는 장소 — 한 장(<place>.webp)을 모든 계절에 쓴다 */
-const SINGLE_VIEW_PLACES: ReadonlySet<string> = new Set(['city']);
 
 export const BACKGROUND_SEASONS = [
   { id: 'spring', name: '봄' },
@@ -22,28 +23,98 @@ export const BACKGROUND_SEASONS = [
 export type BackgroundPlace = (typeof BACKGROUND_PLACES)[number]['id'];
 export type BackgroundSeason = (typeof BACKGROUND_SEASONS)[number]['id'];
 
+export const COAST_MONSOON_BACKGROUND =
+  '/images/library-preview/backgrounds/coast-summer-monsoon-v1.webp';
+export const SEA_CLOUDS_BACKGROUND =
+  '/images/library-preview/backgrounds/sea-clouds-day-detail-v1.webp';
+
+export const SEA_CLOUD_SKY =
+  '/images/library-preview/backgrounds/sea-cloud-clear-v1.webp';
+
+export const SEA_CLOUD_LAYERS = [
+  {
+    depth: 'far',
+    src: '/images/library-preview/backgrounds/sea-cloud-far-v1.webp',
+    distance: 5,
+    duration: 260,
+  },
+  {
+    depth: 'near',
+    src: '/images/library-preview/backgrounds/sea-cloud-near-v1.webp',
+    distance: 12,
+    duration: 185,
+  },
+] as const;
+
+const CITY_BACKGROUND_NAMES = {
+  city: 'city-buildings',
+  'city-distant': 'city-distant',
+} as const;
+
+export const cityWindowPlace = (
+  value: unknown
+): 'city' | 'city-distant' | undefined =>
+  value === 'city' || value === 'city-distant' ? value : undefined;
+
+const cityBackground = (place: keyof typeof CITY_BACKGROUND_NAMES, time: 'day' | 'night') =>
+  `/images/library-preview/backgrounds/${CITY_BACKGROUND_NAMES[place]}-${time}-v1.webp`;
+
+export const isCityBackground = (src: string) =>
+  Object.values(CITY_BACKGROUND_NAMES).some((name) =>
+    src.startsWith(`/images/library-preview/backgrounds/${name}-`)
+  );
+
+export const SEA_LIGHTHOUSE = {
+  src: '/images/library-preview/backgrounds/sea-lighthouse-v1.webp',
+  x: 311.8,
+  y: 435,
+  w: 2.85,
+  h: 8.3,
+} as const;
+
+const skyUrl = (time: TimeOfDay) =>
+  `/images/library-preview/backgrounds/sky-${time}-hd.webp`;
+
+export const cherryTreeUrl = (season: BackgroundSeason) =>
+  `/images/library-preview/backgrounds/cherry-tree-${season}-hd.webp`;
+
 export const backgroundUrl = (
   place: BackgroundPlace,
   season: BackgroundSeason
-) =>
-  SINGLE_VIEW_PLACES.has(place)
-    ? `/images/library-preview/backgrounds/${place}.webp`
-    : `/images/library-preview/backgrounds/${place}-${season}.webp`;
+) => {
+  if (place === 'sky') {
+    return skyUrl('day');
+  }
+  const city = cityWindowPlace(place);
+  if (city) return cityBackground(city, 'day');
+  if (place === 'sea') {
+    return SEA_CLOUDS_BACKGROUND;
+  }
+  return `/images/library-preview/backgrounds/${place}-${season}.webp`;
+};
 
 /**
- * 시간대별 창밖 그림(재미나이 테스트, 2026-12-07) — 같은 구도로 새벽·낮·저녁·밤 4장.
- * 있으면 색 막(windowShade)을 씌우지 않고 이 그림을 그대로 쓴다. 지금은 해안 도시 봄만 있다.
+ * 하늘은 모든 계절에 네 시간대 그림을 공유한다. 해안 도시에는 봄 시간대 그림이 있다.
+ * 전용 그림이 없는 시간대에는 낮 배경에 기존 창 색 막을 씌운다.
  */
 const TIMED_BACKGROUNDS: ReadonlySet<string> = new Set(['coast-spring']);
 
 export const timedBackgroundUrl = (
   place: BackgroundPlace,
   season: BackgroundSeason,
-  time: 'dawn' | 'day' | 'dusk' | 'night'
-): string | null =>
-  TIMED_BACKGROUNDS.has(`${place}-${season}`)
+  time: TimeOfDay
+): string | null => {
+  if (place === 'sky') {
+    return skyUrl(time);
+  }
+  const city = cityWindowPlace(place);
+  if (city) return time === 'dusk' || time === 'night'
+    ? cityBackground(city, 'night')
+    : null;
+  return TIMED_BACKGROUNDS.has(`${place}-${season}`)
     ? `/images/library-preview/backgrounds/${place}-${season}-${time}.webp`
     : null;
+};
 
 /** 계절 재생 — 다음 계절(겨울 다음은 봄) */
 export const nextSeason = (season: BackgroundSeason): BackgroundSeason => {
@@ -51,11 +122,32 @@ export const nextSeason = (season: BackgroundSeason): BackgroundSeason => {
   return BACKGROUND_SEASONS[(index + 1) % BACKGROUND_SEASONS.length].id;
 };
 
-/** 창 유리 두 칸(장면 좌표) */
+/** 블루 원화의 유리에 맞춘 공통 창 좌표 */
 export const WINDOW_PANES = [
-  { x: 208.7, y: 294.6, w: 54.7, h: 244.3 },
-  { x: 278.5, y: 294.6, w: 53.9, h: 244.3 },
+  { x: 208.5, y: 294.7, w: 54, h: 247.25 },
+  { x: 278, y: 294.7, w: 53.65, h: 247.25 },
 ] as const;
 
 /** 두 칸을 덮는 배경 그림 상자 — 한 장을 두 칸에 걸쳐 보이게 한다 */
-export const WINDOW_VIEW = { x: 208.7, y: 294.6, w: 123.7, h: 244.3 } as const;
+export const WINDOW_VIEW = {
+  ...WINDOW_PANES[0],
+  w: WINDOW_PANES[1].x + WINDOW_PANES[1].w - WINDOW_PANES[0].x,
+} as const;
+
+export const WINDOW_FRAME = { x: 195, y: 281, w: 151, h: 274 } as const;
+
+export const WINDOW_CLOUD = {
+  src: '/images/library-preview/backgrounds/window-cloud-hd.webp',
+  x: WINDOW_VIEW.x - 72,
+  y: 402,
+  w: 72,
+  h: 22,
+} as const;
+
+export const WINDOW_DISTANT_BUILDINGS = {
+  src: '/images/library-preview/backgrounds/window-distant-buildings-grounded-v2.webp',
+  x: 211,
+  y: 498.5,
+  w: 125,
+  h: 42.7,
+} as const;

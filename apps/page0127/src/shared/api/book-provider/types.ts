@@ -86,6 +86,7 @@ export type ProviderSearchResult = {
 export type SearchOptions = {
   page?: number;
   maxResults?: number;
+  signal?: AbortSignal;
 };
 
 /**

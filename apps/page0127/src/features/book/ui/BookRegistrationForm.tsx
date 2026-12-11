@@ -41,6 +41,7 @@ import {
   type CompletedPrecision,
   isValidCompletedYear,
   MIN_COMPLETED_YEAR,
+  ONE_LINE_REVIEW_MAX_LENGTH,
   type ProviderBook,
 } from '@/entities/book';
 
@@ -737,7 +738,7 @@ export const BookRegistrationForm = ({
                     })
                   }
                   placeholder='덮고 나서 남은 생각을 그대로 적어도 좋아요'
-                  maxLength={100}
+                  maxLength={ONE_LINE_REVIEW_MAX_LENGTH}
                 />
               </div>
               <div className='space-y-3'>

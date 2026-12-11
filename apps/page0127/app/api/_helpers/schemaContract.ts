@@ -78,6 +78,25 @@ export const SCHEMA_CONTRACT: SchemaProbe[] = [
     breaks: '책 이야기(/blog) 좋아요',
   },
   {
+    table: 'library_guestbook_entries',
+    columns: [
+      'id',
+      'room_owner_id',
+      'author_id',
+      'body',
+      'created_at',
+      'is_public',
+      'window_slot',
+      'board_placed_at',
+    ],
+    breaks: '자라는 서재 방명록 — 공개 범위와 최근 쪽지 보드',
+  },
+  {
+    table: 'library_guestbook_unread',
+    columns: ['entry_id', 'room_owner_id'],
+    breaks: '자라는 서재 방명록 — 새 쪽지 수와 읽음 처리',
+  },
+  {
     table: 'taste_analyses',
     // cost_in_cents 가 없으면 전역 예산 계산이 0 이 되어 **킬스위치가 통째로 열린다.**
     // 막히는 게 아니라 안 막히는 쪽으로 고장나므로 청구서로 돌아온다.

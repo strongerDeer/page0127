@@ -9,6 +9,7 @@ import { ChevronRight } from 'lucide-react';
 import { createClient } from '@/shared/config/supabase/server';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildProfilePageJsonLd } from '@/shared/lib/seo/structuredData';
 
@@ -27,7 +28,7 @@ import {
   sentenceBookHref,
 } from '@/entities/daily-sentence';
 import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
-import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
+import { lookupProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
@@ -38,12 +39,14 @@ import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
+import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 
-import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
+import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
+import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
 import { PublicLibrarySkeleton } from '@/widgets/public-library/PublicLibrarySkeleton';
 import { RandomQuoteCard } from '@/widgets/quote/ui/RandomQuoteCard';
 
@@ -67,7 +70,7 @@ type PageProps = {
  *
  * 책장 요약·취향 이력은 세션을 읽지 않는 조회를 쓴다(opengraph-image.tsx 와 같은 이유 —
  * 미리보기는 링크를 받은 사람이 볼 것과 같아야 한다).
- * 프로필만은 아래 page 와 같은 getProfileByUsername 을 쓴다. 프로필은 누가 보든 같은
+ * 프로필만은 아래 page 와 같은 lookupProfileByUsername 을 쓴다. 프로필은 누가 보든 같은
  * 공개 칸이라 결과가 같고, React cache() 덕에 page 의 조회와 합쳐져 DB 에 한 번만 간다.
  * OG 이미지 자체는 같은 폴더의 opengraph-image.tsx 가 파일 규칙으로 자동 연결한다.
  *
@@ -82,8 +85,16 @@ export const generateMetadata = async ({
   params,
 }: PageProps): Promise<Metadata> => {
   const { username } = await params;
-  const profile = await getProfileByUsername(username);
+  const result = await lookupProfileByUsername(username);
 
+  if (result.status === 'unavailable') {
+    return {
+      title: '서재 | page0127.',
+      robots: coverPageRobots({ index: false }),
+    };
+  }
+
+  const { profile } = result;
   if (!profile) {
     notFound();
   }
@@ -151,11 +162,30 @@ export const generateMetadata = async ({
 const LibraryPage = async ({ params, searchParams }: PageProps) => {
   const { username } = await params;
 
-  const [profile, currentUser] = await Promise.all([
-    getProfileByUsername(username),
+  const [result, currentUser] = await Promise.all([
+    lookupProfileByUsername(username),
     getCurrentUser(),
   ]);
 
+  if (result.status === 'unavailable') {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(await searchParams)) {
+      for (const entry of [value].flat()) {
+        if (entry !== undefined) query.append(key, entry);
+      }
+    }
+    const href = query.size
+      ? `/${encodeURIComponent(username)}?${query}`
+      : `/${encodeURIComponent(username)}`;
+    return (
+      <PublicLibraryLoadError
+        message='서재 프로필을 불러오지 못했어요.'
+        retryHref={href}
+      />
+    );
+  }
+
+  const { profile } = result;
   if (!profile) {
     notFound();
   }
@@ -229,7 +259,7 @@ const LibraryContent = async ({
   // 취향 이력은 방문자도 본다 — 공개해도 되는 칸만 주는 RPC 라 주인·방문자가 같은 조회를 쓴다
   // 팔로우 숫자·여부도 같이 읽는다 — 브라우저가 따로 부르면 새로고침마다 숫자가 '–' 로 깜빡인다
   // 방문자에게는 비공개 완독 책도 "북커버 씌운 책"으로 꽂는다 — 무슨 책인지는 가리고
-  // 권수만 맞춘다(HJ, 2026-11-04). 주인은 getLibraryBooks 가 이미 전부 준다.
+  // 권수만 맞춘다(HJ, 2026-11-04). 주인은 책 목록에 비공개 책도 함께 받는다.
   const [
     shelfBooks,
     maskedBooks,
@@ -242,7 +272,7 @@ const LibraryContent = async ({
     readingGoals,
     publicTasteTest,
   ] = await Promise.all([
-    getLibraryBooks(profile.id, !isOwnProfile),
+    getLibraryBooksOrNull(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
     currentUser ? getOverallStats(profile.id, true) : Promise.resolve(null),
     getPublicTasteHistory(profile.id),
@@ -262,6 +292,11 @@ const LibraryContent = async ({
     getPublicTasteTestResult(profile.id),
     currentUser ? badgeActivity : undefined,
   ]);
+
+  if (shelfBooks === null) {
+    return <PublicLibraryLoadError message='책 목록을 불러오지 못했어요.' />;
+  }
+
   const todaySentence =
     sentenceDraws.find((sentence) => sentence.draw_date === today) ?? null;
   // 오늘 펼친 문장이 있을 때만 한 번 더 묻는다(하루 한 줄이라 가볍다)
@@ -347,6 +382,7 @@ const LibraryContent = async ({
       profile={profile}
       username={username}
       isOwnProfile={isOwnProfile}
+      showGrowingLibrary={await canAccessGrowingLibrary(currentUser)}
       currentUserId={currentUser?.id}
       books={books}
       overallStats={overallStats}

@@ -45,6 +45,26 @@ export const sceneToImage = async (
   clone.setAttribute('width', String(width));
   clone.setAttribute('height', String(height));
   clone.removeAttribute('style');
+  clone
+    .querySelectorAll('[data-export-exclude]')
+    .forEach((part) => part.remove());
+  // SVG를 이미지로 열면 등장 애니메이션이 투명한 첫 프레임부터 재생된다.
+  clone
+    .querySelectorAll('.gl-season-in, .gl-book-fresh, .gl-appear')
+    .forEach((part) =>
+      part.classList.remove('gl-season-in', 'gl-book-fresh', 'gl-appear')
+    );
+  // 이미지 안에서 애니메이션이 처음부터 시작되지 않도록 캡처 순간의 구름 위치를 고정한다.
+  const savedClouds = clone.querySelectorAll<SVGGElement>(
+    '[data-layer="window-cloud"]'
+  );
+  svg
+    .querySelectorAll('[data-layer="window-cloud"]')
+    .forEach((cloud, index) => {
+      const savedCloud = savedClouds[index];
+      savedCloud.style.animation = 'none';
+      savedCloud.style.transform = getComputedStyle(cloud).transform;
+    });
 
   await Promise.all(
     [...clone.querySelectorAll('image')].map(async (image) => {

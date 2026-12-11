@@ -5,6 +5,7 @@
 // 도메인 타입
 export type {
   Book,
+  BookCompletionNotes,
   BookInput,
   BookRanking,
   BookRating,
@@ -103,6 +104,7 @@ export {
   isValidCompletedYear,
   MIN_COMPLETED_YEAR,
 } from './model/completedWhen';
+export { ONE_LINE_REVIEW_MAX_LENGTH } from './model/completion';
 
 // 책장 숫자 — 공유 카드와 서재 명함이 같은 규칙으로 센다
 export type { ShelfCounts } from './model/shelfCounts';

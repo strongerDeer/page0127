@@ -28,6 +28,27 @@ describe('스키마 계약', () => {
     expect(missing).toEqual([]);
   });
 
+  it('방명록 공개 범위와 새 쪽지 상태의 스키마 누락을 함께 보고한다', async () => {
+    const failures = await checkSchemaContract(async (table, columns) => {
+      if (
+        table === 'library_guestbook_entries' &&
+        columns.includes('is_public')
+      ) {
+        return { code: UNDEFINED_COLUMN };
+      }
+      if (table === 'library_guestbook_unread') {
+        expect(columns).toEqual(['entry_id', 'room_owner_id']);
+        return { code: UNDEFINED_TABLE_POSTGREST };
+      }
+      return null;
+    });
+
+    expect(failures).toMatchObject([
+      { table: 'library_guestbook_entries', code: UNDEFINED_COLUMN },
+      { table: 'library_guestbook_unread', code: UNDEFINED_TABLE_POSTGREST },
+    ]);
+  });
+
   it('전부 정상이면 위반이 없다', async () => {
     const failures = await checkSchemaContract(async () => null);
     expect(failures).toEqual([]);

@@ -7,6 +7,8 @@ import { getProfile } from '@/entities/profile/api/getProfile';
 import { attachRecommendationHrefs } from '@/entities/taste-analysis/api/attachRecommendationHrefs';
 import { groupRecommendationsByType } from '@/entities/taste-analysis/model/recommendations';
 
+import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
+import { analysisRoomPersonality } from '@/features/growing-library/model/roomPersonalityResult';
 import { TasteAnalysisResult } from '@/features/taste-analysis/ui/TasteAnalysisResult';
 
 /**
@@ -74,6 +76,12 @@ const TasteAnalysisPage = async () => {
       analysis={analysisWithRecommendations}
       username={profile.username}
       history={history ?? []}
+      roomPreviewHref={
+        analysisRoomPersonality(analysis.personality_type) &&
+        (await canAccessGrowingLibrary(user))
+          ? '/library/room?source=analysis'
+          : undefined
+      }
     />
   );
 };

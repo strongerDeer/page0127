@@ -60,7 +60,15 @@ function collectFiles(dir: string): string[] {
  */
 function externalUsagesIn(source: string, file: string): Usage[] {
   const declared = new Set<string>();
-  for (const m of source.matchAll(/(--[a-zA-Z0-9-]+)\s*:/g)) declared.add(m[1]);
+  // CSS declarations, React inline style keys, and direct CSSOM assignments.
+  for (const m of source.matchAll(/(--[a-zA-Z0-9-]+)['"]?\s*:/g)) {
+    declared.add(m[1]);
+  }
+  for (const m of source.matchAll(
+    /\.setProperty\(\s*['"](--[a-zA-Z0-9-]+)['"]\s*,/g
+  )) {
+    declared.add(m[1]);
+  }
 
   const used: Usage[] = [];
   for (const m of source.matchAll(/var\(\s*(--[a-zA-Z0-9-]+)/g)) {
@@ -75,22 +83,30 @@ function externalUsagesIn(source: string, file: string): Usage[] {
 const usages: Usage[] = [];
 for (const dir of SCAN_DIRS) {
   for (const file of collectFiles(join(APP_ROOT, dir))) {
-    usages.push(...externalUsagesIn(readFileSync(file, 'utf8'), file.slice(APP_ROOT.length)));
+    usages.push(
+      ...externalUsagesIn(
+        readFileSync(file, 'utf8'),
+        file.slice(APP_ROOT.length)
+      )
+    );
   }
 }
 
 const defined = {
   ...parseCssVars(
     readFileSync(
-      new URL('../../../packages/design-tokens/dist/tokens.css', import.meta.url),
-      'utf8',
-    ),
+      new URL(
+        '../../../packages/design-tokens/dist/tokens.css',
+        import.meta.url
+      ),
+      'utf8'
+    )
   ),
   ...parseCssVars(
     readFileSync(
       new URL('../../../packages/ui/src/styles/index.css', import.meta.url),
-      'utf8',
-    ),
+      'utf8'
+    )
   ),
 };
 
@@ -98,7 +114,9 @@ describe('토큰 소비처 대조', () => {
   it('소스가 쓰는 CSS 변수가 전부 정의되어 있다', () => {
     const undefinedVars = [
       ...new Set(
-        usages.filter((u) => !(u.name in defined)).map((u) => `${u.name}  (${u.file})`),
+        usages
+          .filter((u) => !(u.name in defined))
+          .map((u) => `${u.name}  (${u.file})`)
       ),
     ].sort();
 

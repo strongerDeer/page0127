@@ -9,7 +9,8 @@ export type PrivateBookRow = Pick<
   | 'completed_date'
   | 'completed_year'
   | 'created_at'
->;
+> &
+  Partial<Pick<Book, 'id'>>;
 
 export const PRIVATE_BOOK_TITLE = '비공개 도서';
 
@@ -32,8 +33,9 @@ export const maskPrivateBooks = (
   const isbnKeys = new Map<string, number>();
 
   return rows.map((row, index) => {
-    const isbnKey = isbnKeys.get(row.isbn) ?? isbnKeys.size;
-    isbnKeys.set(row.isbn, isbnKey);
+    const key = row.isbn ? `isbn:${row.isbn}` : `id:${row.id ?? index}`;
+    const isbnKey = isbnKeys.get(key) ?? isbnKeys.size;
+    isbnKeys.set(key, isbnKey);
 
     return {
       id: `private-${index}`,
