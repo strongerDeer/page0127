@@ -12,11 +12,12 @@ import {
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { Button, ErrorBoundary, PageContainer } from '@repo/ui';
+import { Button, ErrorBoundary, Label, PageContainer, Switch } from '@repo/ui';
 import { toast } from 'sonner';
 
 import { getBookDetail } from '@/shared/api/book';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 import { useSubmitLock } from '@/shared/lib/useSubmitLock';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
@@ -27,10 +28,12 @@ import { QUOTE_MAX_LENGTH } from '@/entities/quote';
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
 import { useBookSearch } from '@/features/book/api/useBookSearch';
+import { afterSave } from '@/features/book/lib/afterSave';
 import { type CarryOver, toCarryOver } from '@/features/book/lib/carryOver';
 import { findManualDuplicate } from '@/features/book/lib/manualDuplicate';
 import { onNewBookEntryRequest } from '@/features/book/lib/newBookEntry';
 import { resolveReadCount } from '@/features/book/lib/resolveReadCount';
+import { savedBookMessage } from '@/features/book/lib/savedBookMessage';
 import { BarcodeScanDialog } from '@/features/book/ui/BarcodeScanDialog';
 import {
   type BookFormData,
@@ -136,6 +139,11 @@ const AddBookPage = () => {
   } | null>(null);
   // 연속 등록 — "한 권 더 기록"으로 연 다음 폼에 채울 직전 책의 상태·완독일
   const [carryOver, setCarryOver] = useState<CarryOver | null>(null);
+  // 연속 등록 모드 — 켜면 결과 카드 없이 바로 검색 결과로. 다음 방문에도 기억한다
+  const [continuousMode, setContinuousMode] = useLocalStorage(
+    'page0127:continuous-add',
+    false
+  );
 
   // 저장 후처리(완독 권수 조회) 동안에도 폼을 잠근 채로 둔다.
   // createBook 의 finally 가 isCreating 을 먼저 내려버려서, 이 플래그가 없으면
@@ -551,20 +559,39 @@ const AddBookPage = () => {
       // 1200px 책등을 받아 보면 모바일 데이터·앱 내림에 끊겨 책등이 빠졌다(2026-11-04 엔시티피케이션).
       void fillMissingSpine(result);
 
-      if (formData.status !== 'completed') {
+      const next = afterSave({
+        continuous: continuousMode,
+        fromGrowingLibrary,
+        status: formData.status,
+      });
+
+      if (next === 'library') {
         // 자라는 서재에서 왔으면 예전처럼 서재로 돌아가 선반에 놓이는 모습을 본다
-        if (fromGrowingLibrary) {
-          toast.success(
-            formData.status === 'reading'
-              ? '읽는 중인 책을 책상에 올려뒀어요.'
-              : '읽고 싶은 책을 서재에 담았어요.'
-          );
-          // 서재로 넘어가는 동안 버튼이 되살아나지 않게 잠근 채 둔다 — 이 화면은 곧 사라진다
-          setIsFinishing(true);
-          router.push(libraryPath);
-          return;
-        }
-        // 그 밖에는 완독과 같은 결과 카드 — "한 권 더 기록"으로 이어서 담을 수 있게.
+        toast.success(
+          formData.status === 'reading'
+            ? '읽는 중인 책을 책상에 올려뒀어요.'
+            : '읽고 싶은 책을 서재에 담았어요.'
+        );
+        // 서재로 넘어가는 동안 버튼이 되살아나지 않게 잠근 채 둔다 — 이 화면은 곧 사라진다
+        setIsFinishing(true);
+        router.push(libraryPath);
+        return;
+      }
+
+      if (next === 'search') {
+        // 연속 등록 모드 — 카드 없이 토스트만 띄우고 같은 검색 결과로 돌아간다.
+        // 완독 권수 조회도 건너뛴다(카드 문구에만 쓰는 값이라 기다릴 이유가 없다).
+        toast.success(
+          `『${result.title}』 ${savedBookMessage(null, readCount, formData.status)}`
+        );
+        if (formData.status === 'completed')
+          void notifyNewBadges(result.id, router.push);
+        handleRecordAnother();
+        return;
+      }
+
+      if (formData.status !== 'completed') {
+        // 완독과 같은 결과 카드 — "한 권 더 기록"으로 이어서 담을 수 있게.
         // 예전엔 바로 서재로 보내서 읽는 중인 책을 여러 권 담으면 매번 처음부터였다.
         setSaved({
           book: result,
@@ -708,6 +735,21 @@ const AddBookPage = () => {
               isLoading={isSearching}
               onScanClick={() => setIsScanOpen(true)}
             />
+
+            {/* 연속 등록 — 시리즈처럼 여러 권을 한 권씩 담을 때 결과 카드를 건너뛴다(2026-12-11) */}
+            <div className='flex items-center justify-between gap-4 rounded-2xl bg-sunken px-4 py-3'>
+              <div className='space-y-0.5'>
+                <Label htmlFor='continuous-add'>연속 등록</Label>
+                <p className='text-xs text-text-subtle'>
+                  켜 두면 등록 후 결과 카드 없이 바로 이 검색 결과로 돌아와요.
+                </p>
+              </div>
+              <Switch
+                id='continuous-add'
+                checked={continuousMode}
+                onCheckedChange={setContinuousMode}
+              />
+            </div>
 
             {/* 로딩 상태 */}
             {isbnLookup ? (
