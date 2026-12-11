@@ -8,6 +8,8 @@ import { objectParticle } from '@/shared/lib/hangul';
 import { RATING_MAX, toCoverSource } from '@/entities/book';
 import { Yes24AddonLink } from '@/entities/book/ui/Yes24AddonLink';
 
+import { isRoomTrialIsbn, roomTrialPath } from '@/features/growing-library/model/roomTrialPath';
+
 import type { getStoryBook } from '../api/getStoryBook';
 
 type StoryBookCardProps = {
@@ -25,8 +27,7 @@ type StoryBookCardProps = {
 /**
  * 이야기 ↔ 책 정보 페이지를 잇는 카드 (서버 컴포넌트).
  *
- * "서재에 담기"는 로그인 상태에 따라 달라지는 버튼이라 여기 두지 않는다 — 책 정보 페이지가
- * 이미 브라우저에서 그 버튼을 그린다. 이 카드는 거기로 보내는 역할만 한다(정적 페이지 유지).
+ * 정적 글에서는 로그인 상태에 의존하지 않는 서재 미리보기로도 연결한다.
  */
 export const StoryBookCard = ({
   bookId,
@@ -103,6 +104,14 @@ export const StoryBookCard = ({
         >
           책 정보 보기
         </Link>
+        {isRoomTrialIsbn(book?.isbn) && (
+          <Link
+            href={roomTrialPath({ book: book.isbn, from: 'story' })}
+            className='inline-flex min-h-10 items-center rounded-lg border border-line bg-background px-3.5 text-sm font-medium text-primary hover:bg-primary/5'
+          >
+            이 책을 내 서재에 꽂아보기
+          </Link>
+        )}
         {purchaseLink && (
           <Yes24AddonLink href={purchaseLink} location='blog_yes24_addon' />
         )}

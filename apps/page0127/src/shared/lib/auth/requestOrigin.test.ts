@@ -15,6 +15,23 @@ describe('toRequestOrigin — 로그인 뒤 돌아갈 주소의 앞부분', () =
     ).toBe('http://localhost:3002');
   });
 
+  it.each(['127.0.0.1', '[::1]'])(
+    'Next 가 localhost 로 정규화해도 같은 포트의 %s 주소로 돌아간다',
+    (host) => {
+      expect(
+        toRequestOrigin('http://localhost:3002/auth/callback', `${host}:3002`)
+      ).toBe(`http://${host}:3002`);
+    }
+  );
+
+  it('정규화된 localhost 는 다른 포트나 외부 호스트로 바꾸지 않는다', () => {
+    const url = 'http://localhost:3002/auth/callback';
+    expect(toRequestOrigin(url, '127.0.0.1:4444')).toBe(
+      'http://localhost:3002'
+    );
+    expect(toRequestOrigin(url, 'evil.com:3002')).toBe('http://localhost:3002');
+  });
+
   it('폰으로 사설망 주소에서 열었으면 그 주소로', () => {
     expect(
       toRequestOrigin('http://0.0.0.0:3002/auth/callback', '192.168.0.78:3002')

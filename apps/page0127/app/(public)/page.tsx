@@ -234,6 +234,7 @@ const Home = async ({ searchParams }: HomeProps) => {
           <AboutHero
             member={member}
             startHref={`#${chapterAnchor('pick')}`}
+            roomTrialHref='/library/try'
             guideHref={`#${chapterAnchor('sentence')}`}
             belts={belts}
             beltStart={beltStart}

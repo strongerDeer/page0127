@@ -24,6 +24,15 @@ export const bookApi = {
     return response.data;
   },
 
+  savePreviewBook: async (bookData: BookInput) => {
+    const response = await apiClient.post<Book>(
+      API_ENDPOINTS.books.create,
+      bookData,
+      { params: { saveOnce: '1' } }
+    );
+    return { book: response.data, changed: response.status === 201 };
+  },
+
   /**
    * R: 목록 조회
    * GET /api/books?status=reading&sortBy=created_at&order=desc

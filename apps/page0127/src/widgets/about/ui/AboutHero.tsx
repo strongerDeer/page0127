@@ -19,6 +19,7 @@ import styles from './AboutHero.module.css';
 type AboutHeroProps = {
   /** "내 책장 만들어 보기"가 갈 곳 — 홈에선 같은 페이지의 맛보기 장(#book-ch-first-impression) */
   startHref?: string;
+  roomTrialHref?: string;
   /** "어떻게 쓰나요?"가 갈 곳 */
   guideHref?: string;
   /** 로그인 사용자 — 있으면 버튼이 "내 서재로·서재 이미지 저장"으로 바뀐다 */
@@ -56,6 +57,7 @@ const ROLLING_WORDS = ['취향을', '계절을', '마음을'] as const;
  */
 export const AboutHero = ({
   startHref = '/',
+  roomTrialHref,
   guideHref = '#steps',
   member = null,
   belts = [],
@@ -215,6 +217,11 @@ export const AboutHero = ({
                 <Button asChild size='lg' variant='secondary'>
                   <Link href={guideHref}>어떻게 쓰나요?</Link>
                 </Button>
+                {roomTrialHref && (
+                  <Button asChild size='lg' variant='secondary'>
+                    <Link href={roomTrialHref}>자라는 서재 미리보기</Link>
+                  </Button>
+                )}
               </>
             )}
           </div>
