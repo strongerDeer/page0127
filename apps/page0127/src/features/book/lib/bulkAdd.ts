@@ -1,3 +1,4 @@
+import { isValidCompletedYear } from '@/entities/book/model/completedWhen';
 import { groupBySeries } from '@/entities/book/model/seriesKey';
 
 import type { BookStatus } from '@/entities/book';
@@ -43,8 +44,7 @@ export const seriesOffers = <T extends SelectableBook>(
   groupBySeries(
     books.filter(
       (b) =>
-        !owned.has(b.isbn) &&
-        !(b.providerItemId && owned.has(b.providerItemId))
+        !owned.has(b.isbn) && !(b.providerItemId && owned.has(b.providerItemId))
     )
   ).filter((group) => group.books.length >= 2);
 
@@ -116,3 +116,29 @@ export const fillMissingCompletion = (
       ? { ...item, ...completionFields('completed', completion, today) }
       : item
   );
+
+/** 화면 입력칸 값(연도는 문자열) */
+export type BulkCompletionDraft = {
+  mode: BulkCompletion['mode'];
+  date: string;
+  year: string;
+};
+
+/** 입력칸 값 → 완독일 선택. 연도가 잘못됐으면 null(담기 버튼을 막는다) */
+export const parseBulkCompletion = (
+  draft: BulkCompletionDraft,
+  today: string
+): BulkCompletion | null => {
+  switch (draft.mode) {
+    case 'date':
+      return { mode: 'date', date: draft.date };
+    case 'unknown':
+      return { mode: 'unknown' };
+    case 'year': {
+      const year = Number(draft.year);
+      return draft.year && isValidCompletedYear(year, Number(today.slice(0, 4)))
+        ? { mode: 'year', year }
+        : null;
+    }
+  }
+};
