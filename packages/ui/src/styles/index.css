@@ -270,6 +270,51 @@ body {
     );
   }
 
+  /* 표지 이미지가 없는 책의 대체 표지 — 앱 책장(FallbackBookCover)과 같은 남색 면.
+     tone 색을 35% 만 섞은 짙은 남색이라 쨍한 면이 아니고, 글자는 크림색이다.
+     글자 크기는 container query(cqi) 라 64px 달력 칸부터 상세 큰 표지까지 비례한다. */
+  .book-cover-fallback {
+    /* BookCover 가 제목 해시로 정한 색을 인라인으로 덮어쓴다 — 이 값은 기본값 */
+    --cover-tone: #6ab4f0;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(2px, 4cqi, 7px);
+    padding: 8% 10% 8% 18%;
+    outline: none;
+    background:
+      linear-gradient(90deg, #0005, #fff1 6%, #0006 10%, transparent 14%),
+      linear-gradient(145deg, #fff1, transparent 65%),
+      color-mix(in srgb, var(--cover-tone) 35%, #1e263a);
+    box-shadow: inset 0 0 0 1px #ffffff26;
+    color: #fff8e8;
+    text-align: center;
+  }
+
+  .book-cover-fallback-title,
+  .book-cover-fallback-author {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+    -webkit-box-orient: vertical;
+  }
+
+  .book-cover-fallback-title {
+    font-size: clamp(8px, 12cqi, 16px);
+    font-weight: 700;
+    line-height: 1.2;
+    -webkit-line-clamp: 4;
+  }
+
+  .book-cover-fallback-author {
+    flex-shrink: 0;
+    font-size: clamp(7px, 8cqi, 11px);
+    line-height: 1.25;
+    -webkit-line-clamp: 2;
+  }
+
   /* 표지 슬롯 — 판형 비율을 고정한다.
      높이는 BookCover 가 size 계단에서 인라인으로 주고, 너비는 이 비율에서
      나온다. `w-auto` 로 원본 비율을 따르던 곳들이 제각각 다른 폭이 되어
