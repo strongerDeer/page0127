@@ -54,6 +54,7 @@ import {
   COAST_MONSOON_BACKGROUND,
   nextSeason,
   timedBackgroundUrl,
+  WINDOW_FRAME,
 } from '../config/backgrounds';
 import { type AvatarGender, sceneAssets } from '../config/sceneAssets';
 import { blueBookcase, walnutBookcase } from '../config/walnutBookcase';
@@ -2904,19 +2905,35 @@ const Panorama = ({
     frame.style.setProperty('--room-initial-y', '0px');
     const resetCamera = () => {
       const travel = frame.scrollWidth - frame.clientWidth;
+      const viewport = frame.getBoundingClientRect();
       const goal =
-        keepGoalInView && immersive && !fit && frame.clientWidth >= 640
+        keepGoalInView && immersive && !fit
           ? frame.querySelector('[data-prop="reading-goal"]')
           : null;
       const goalLeft = goal
-        ? goal.getBoundingClientRect().left -
-          frame.getBoundingClientRect().left +
-          frame.scrollLeft
+        ? goal.getBoundingClientRect().left - viewport.left + frame.scrollLeft
         : null;
-      windowPositionRef.current =
+      const goalPosition =
         travel > 0 && goalLeft !== null
           ? Math.min(0.5, Math.max(0, (goalLeft - 8) / travel))
           : 0.5;
+      const windowMatrix =
+        goalPosition < 0.5 && frame.clientWidth < 640
+          ? frame.querySelector('svg')?.getScreenCTM()
+          : null;
+      // Leave 1px at the right edge to allow for scroll rounding on phones.
+      const minimumWindowPosition = windowMatrix
+        ? Math.min(
+            0.5,
+            ((WINDOW_FRAME.x + WINDOW_FRAME.w) * windowMatrix.a +
+              windowMatrix.e -
+              viewport.right +
+              frame.scrollLeft +
+              1) /
+              travel
+          )
+        : 0;
+      windowPositionRef.current = Math.max(goalPosition, minimumWindowPosition);
       setWindowPosition(windowPositionRef.current);
       goTo(0.5);
       frame.scrollTop =

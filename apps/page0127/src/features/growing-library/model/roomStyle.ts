@@ -37,14 +37,14 @@ export const readRoomStyle = (
 };
 
 export const WALNUT_ROOM = {
-  src: '/images/library-preview/room-walnut-day-detail-v1.webp',
+  src: '/images/library-preview/room-walnut-day-detail-v2.webp',
   sunlightSoftening:
-    '/images/library-preview/room-walnut-sun-softening-v1.webp',
+    '/images/library-preview/room-walnut-sun-softening-v2.webp',
   // 원화의 바깥 창틀 폭과 유리 높이를 블루 창에 맞춘다.
   windowAlignment: { widthScale: 1.012, offsetY: 1.15 },
 };
 
 export const BLUE_ROOM = {
-  src: '/images/library-preview/room-blue-day-detail-v1.webp',
-  sunlightSoftening: '/images/library-preview/room-blue-sun-softening-v1.webp',
+  src: '/images/library-preview/room-blue-day-detail-v2.webp',
+  sunlightSoftening: '/images/library-preview/room-blue-sun-softening-v2.webp',
 };

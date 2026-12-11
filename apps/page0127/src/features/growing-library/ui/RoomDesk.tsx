@@ -2,10 +2,10 @@ import { useId } from 'react';
 
 import type { ScenePart } from '../config/sceneAssets';
 
-const blueDesk =
-  '/images/library-preview/furniture/blue-v2/desk-detail-v1.webp';
+const deskMask =
+  '/images/library-preview/furniture/blue-v2/desk-mask-v1.webp';
 const walnutDesk =
-  '/images/library-preview/furniture/walnut-v1/desk-detail-v1.webp';
+  '/images/library-preview/furniture/walnut-v1/desk-detail-v2.webp';
 
 const BLUE_FRONT = 60 / 482;
 const BLUE_EDGE = 84 / 482;
@@ -48,7 +48,7 @@ export const RoomDesk = ({
           style={{ maskType: 'alpha' }}
         >
           <image
-            href={blueDesk}
+            href={deskMask}
             x={part.x}
             y={part.y}
             width={part.w}

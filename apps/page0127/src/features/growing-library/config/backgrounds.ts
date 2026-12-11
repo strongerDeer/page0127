@@ -29,7 +29,7 @@ export const SEA_CLOUDS_BACKGROUND =
   '/images/library-preview/backgrounds/sea-clouds-day-detail-v1.webp';
 
 export const SEA_CLOUD_SKY =
-  '/images/library-preview/backgrounds/sea-cloud-clear-v1.webp';
+  '/images/library-preview/backgrounds/sea-cloud-clear-v2.webp';
 
 export const SEA_CLOUD_LAYERS = [
   {
@@ -67,7 +67,7 @@ export const isCityBackground = (src: string) =>
 export const SEA_LIGHTHOUSE = {
   src: '/images/library-preview/backgrounds/sea-lighthouse-v1.webp',
   x: 311.8,
-  y: 435,
+  y: 436.3,
   w: 2.85,
   h: 8.3,
 } as const;

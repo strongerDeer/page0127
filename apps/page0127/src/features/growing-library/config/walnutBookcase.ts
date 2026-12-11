@@ -5,12 +5,12 @@ const path = '/images/library-preview/furniture/walnut-v1';
 export const walnutPropImages: Readonly<Partial<Record<string, string>>> = {
   'cat-house': `${path}/cat-house-detail-v2.webp`,
   chair: `${path}/chair-detail-v1.webp`,
-  desk: `${path}/desk-detail-v1.webp`,
+  desk: `${path}/desk-detail-v2.webp`,
   'desk-lamp': `${path}/desk-lamp.webp`,
   mug: `${path}/mug-detail-v1.webp`,
   plant: `${path}/plant-detail-v1.webp`,
   'print-olive': `${path}/print-olive-detail-v1.webp`,
-  rug: `${path}/rug-detail-v1.webp`,
+  rug: `${path}/rug-detail-v2.webp`,
 };
 
 export const WALNUT_PROP_ASPECT: Readonly<Partial<Record<string, number>>> = {

@@ -343,7 +343,7 @@ export const WallCalendar = ({
  * 책장이 3단 이상 자라면 벽걸이 달력 자리가 책장 뒤로 가려져서, 그때부터 이 달력이 책장 소품이 된다.
  * 작아서 날짜 숫자는 빼고, 달 숫자·영어 달 이름·날짜 칸(다 읽은 날은 주황)만 그린다.
  */
-export const DESK_CALENDAR = { w: 21, h: 18 } as const;
+export const DESK_CALENDAR = { w: 23.5, h: 21 } as const;
 
 export const DeskCalendar = ({
   calendar,
@@ -356,64 +356,105 @@ export const DeskCalendar = ({
   bottom: number;
   scale: number;
 }) => {
+  const frontClipId = useId();
   const { w, h } = DESK_CALENDAR;
   const x = -w / 2;
   const y = -h;
+  const paperTop = y + 2.15;
+  const paperTextureStart = 0.225;
+  const paperImageHeight = -paperTop / (1 - paperTextureStart);
   const { year, month, today, doneDays } = calendar;
   const { firstWeekday, days } = monthShape(year, month);
   const done = new Set(doneDays);
   const sentenceDays = new Set(calendar.sentenceDays);
-  const pad = 1.7;
-  const cellW = (w - pad * 2) / 7;
-  const gridTop = y + 5.5;
-  const cellH = (h - 5.5 - pad) / 6;
+  const gridInset = 2.6;
+  const gridOffset = 9.15;
+  const cellW = (w - gridInset * 2) / 7;
+  const cellH = (h - gridOffset - 2.5) / 6;
+  const labelInset = 3.9;
+  const labelBaseline = y + 7.5;
   return (
     <g
       data-layer='desk-calendar'
       pointerEvents='none'
       transform={`translate(${cx} ${bottom}) scale(${scale})`}
     >
+      <defs>
+        <clipPath id={frontClipId} clipPathUnits='objectBoundingBox'>
+          <path d={`M.073 ${paperTextureStart}H.927L.936 1H.064Z`} />
+        </clipPath>
+      </defs>
       <ellipse
         cx={0}
         cy={-0.2}
-        rx={w / 2 + 1}
-        ry={1.1}
+        rx={w * 0.47}
+        ry={1.05}
         fill='#1d3346'
-        opacity={0.22}
+        opacity={0.2}
       />
       {onOpen && (
         <CalendarCarrot right={x + w} top={y} width={DESK_CARROT_WIDTH} />
       )}
       <image
-        href='/images/library-preview/props/desk-calendar-body-v1.webp'
+        href='/images/library-preview/props/desk-calendar-body-v2.webp'
         x={x}
-        y={y}
+        y={-paperImageHeight}
         width={w}
-        height={h}
+        height={paperImageHeight}
         preserveAspectRatio='none'
+        clipPath={`url(#${frontClipId})`}
       />
+      {[-0.27, -0.09, 0.09, 0.27].map((position) => (
+        <g key={position} transform={`translate(${w * position} ${paperTop})`}>
+          <rect
+            x={-0.42}
+            y={-1.35}
+            width={0.84}
+            height={2.56}
+            rx={0.42}
+            fill='none'
+            stroke='#756a59'
+            strokeWidth={0.29}
+          />
+          <path
+            d='M-.23-.88V.72'
+            stroke='#c7bca8'
+            strokeLinecap='round'
+            strokeWidth={0.15}
+          />
+        </g>
+      ))}
       <text
-        x={x + 2}
-        y={y + 3.2}
-        fontSize={3}
-        fontWeight={800}
-        fill='#fff'
+        x={x + labelInset}
+        y={labelBaseline}
+        fontSize={3.5}
+        fontWeight={750}
+        fill='#70472e'
         fontFamily='system-ui, sans-serif'
       >
         {month}
       </text>
       <text
-        x={x + w - 2}
-        y={y + 3.15}
+        x={x + w - labelInset}
+        y={labelBaseline}
         textAnchor='end'
         fontSize={2.1}
         fontWeight={700}
-        fill='#fff'
-        opacity={0.9}
+        letterSpacing={0.15}
+        fill='#80573d'
         fontFamily='system-ui, sans-serif'
       >
         {MONTH_NAMES[month - 1]}
       </text>
+      <line
+        x1={x + labelInset}
+        x2={x + w - labelInset}
+        y1={y + 8.4}
+        y2={y + 8.4}
+        stroke='#b68b66'
+        strokeOpacity={0.52}
+        strokeWidth={0.15}
+      />
       {Array.from({ length: days }, (_, i) => {
         const day = i + 1;
         const index = firstWeekday + i;
@@ -422,10 +463,10 @@ export const DeskCalendar = ({
         return (
           <rect
             key={day}
-            x={x + pad + cellW * (index % 7) + 0.35}
-            y={gridTop + cellH * Math.floor(index / 7) + 0.3}
+            x={x + gridInset + cellW * (index % 7) + 0.35}
+            y={y + gridOffset + cellH * Math.floor(index / 7) + 0.25}
             width={cellW - 0.7}
-            height={cellH - 0.6}
+            height={cellH - 0.5}
             rx={isDone ? cellW / 2 : 0.2}
             fill={
               isDone ? '#f08a4b' : isSentenceDay ? SENTENCE_MARK : '#d9d3c8'
