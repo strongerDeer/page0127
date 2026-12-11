@@ -18,8 +18,8 @@ import {
   mergeByCompletedDate,
 } from '@/entities/book';
 import { getMaskedPrivateBooks } from '@/entities/book/api/getMaskedPrivateBooks';
-import { getPublicShelfSummary } from '@/entities/book/api/getPublicShelfSummary';
-import { getOverallStats } from '@/entities/book/server';
+import { getPublicShelfCounts } from '@/entities/book/api/getPublicShelfSummary';
+import { calculateOverallStats, getOverallStats } from '@/entities/book/server';
 import {
   getBookInfoId,
   getDailySentences,
@@ -89,16 +89,14 @@ export const generateMetadata = async ({
   }
 
   const name = toDisplayName(profile);
-  const [summary, tasteHistory] = await Promise.all([
-    getPublicShelfSummary(profile.id),
+  const [counts, tasteHistory] = await Promise.all([
+    getPublicShelfCounts(profile.id),
     getPublicTasteHistory(profile.id),
   ]);
-  const { totalBooks } = summary;
+  const { totalBooks } = counts;
   const { identity } = toReaderCard({
+    ...counts,
     latestType: tasteHistory[0]?.personality_type,
-    categories: summary.categories,
-    yearBooks: summary.yearBooks,
-    totalBooks,
   });
 
   const title = `${name}님의 서재 | page0127.`;
@@ -220,6 +218,8 @@ const LibraryContent = async ({
   const today = getSeoulToday();
 
   const isOwnProfile = currentUser?.id === profile.id;
+  // 배지는 취향 섹션에서 쓰므로 로그아웃 방문자의 첫 화면은 이 응답을 기다리지 않는다.
+  const badgeActivity = getBadgeActivity(profile.id);
 
   // 통계는 소유자여도 항상 공개된 책만 집계한다 — 책장(visibleBooks)이
   // 보관된 책을 안 보여주는데 통계 숫자만 보관분까지 세면 서로 어긋나 보인다.
@@ -233,9 +233,8 @@ const LibraryContent = async ({
   const [
     shelfBooks,
     maskedBooks,
-    overallStats,
+    signedInStats,
     tasteHistory,
-    badgeActivity,
     followSnapshot,
     sentenceDraws,
     hasSentencePool,
@@ -245,9 +244,8 @@ const LibraryContent = async ({
   ] = await Promise.all([
     getLibraryBooks(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
-    getOverallStats(profile.id, true),
+    currentUser ? getOverallStats(profile.id, true) : Promise.resolve(null),
     getPublicTasteHistory(profile.id),
-    getBadgeActivity(profile.id),
     getFollowSnapshot(supabase, profile.id, currentUser?.id ?? null),
     // 오늘의 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 조회하지 않는다
     isOwnProfile
@@ -262,6 +260,7 @@ const LibraryContent = async ({
     isOwnProfile ? getReadingGoals(profile.id) : Promise.resolve([]),
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
     getPublicTasteTestResult(profile.id),
+    currentUser ? badgeActivity : undefined,
   ]);
   const todaySentence =
     sentenceDraws.find((sentence) => sentence.draw_date === today) ?? null;
@@ -272,6 +271,13 @@ const LibraryContent = async ({
         await getBookInfoId(supabase, todaySentence.isbn)
       )
     : null;
+  // 로그아웃 방문자의 책 목록은 이미 공개 기록만 담고 있다. 화면 통계도 이 목록에서
+  // 계산한다. 가린 책은 아래에서 합치므로 공개 통계에는 들어가지 않는다.
+  const overallStats =
+    signedInStats ??
+    calculateOverallStats(
+      shelfBooks.filter((book) => book.status === 'completed')
+    );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;

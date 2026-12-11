@@ -49,37 +49,24 @@ export const getOverallStats = async (
     const { data: completedBooks, error } = await query;
 
     if (error) throw error;
-    if (!completedBooks || completedBooks.length === 0) {
-      return getEmptyStats();
-    }
-
-    // 재독은 새 row 로 쌓인다 — 여기는 '전체 기간' 통계이므로 전체 범위에서
-    // 같은 책을 한 권으로 센다. (연도별 추이만 연도 안에서 따로 합친다)
-    const allReadings = completedBooks as Book[];
-    const uniqueBooks = dedupeReadings(allReadings);
-
-    // 1. 독서 여정 계산
-    // 시작일만은 합치기 전 목록으로 구한다 — 합치면 대표가 '최신 회독'이라
-    // 2020년에 처음 읽은 책이 2026년 재독 날짜로 바뀌어 시작일이 밀린다
-    const journey = calculateReadingJourney(uniqueBooks, allReadings);
-
-    // 2. 최근 5년 독서량 계산
-    const yearlyTrend = calculateYearlyTrend(allReadings);
-
-    // 3. 평점 분포 계산
-    const ratingDistribution = calculateRatingDistribution(uniqueBooks);
-
-    // 분야는 여기서 세지 않는다 — 전체 탭도 연도 탭과 같은 독서 균형 카드가
-    // 받은 책 목록으로 직접 센다(calculateReadingBalance)
-    return {
-      journey,
-      yearlyTrend,
-      ratingDistribution,
-    };
+    return calculateOverallStats((completedBooks ?? []) as Book[]);
   } catch (error) {
     console.error('전체 통계 조회 실패:', error);
     return getEmptyStats();
   }
+};
+
+/** 이미 읽은 완독 기록으로 전체 통계를 계산한다. 연도별 추이는 각 연도에서 재독을 합친다. */
+export const calculateOverallStats = (allReadings: Book[]): OverallStats => {
+  if (allReadings.length === 0) return getEmptyStats();
+
+  const uniqueBooks = dedupeReadings(allReadings);
+
+  return {
+    journey: calculateReadingJourney(uniqueBooks, allReadings),
+    yearlyTrend: calculateYearlyTrend(allReadings),
+    ratingDistribution: calculateRatingDistribution(uniqueBooks),
+  };
 };
 
 /**
@@ -91,7 +78,7 @@ export const getOverallStats = async (
  * - 독서 기간, 예상 독서 시간
  *
  * @param books 회독을 합친 목록 — 권수·쪽수는 서로 다른 책 기준으로 센다
- * @param allReadings 합치기 전 전체 회독 기록 (완독일 오름차순) — 시작일 계산용
+ * @param allReadings 합치기 전 전체 회독 기록 — 시작일 계산용
  */
 const calculateReadingJourney = (
   books: Book[],

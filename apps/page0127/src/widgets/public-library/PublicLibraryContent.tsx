@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { Suspense, use, useCallback, useMemo, useState } from 'react';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
@@ -50,7 +50,14 @@ import type { SentenceMonthCounts } from '@/entities/quote';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+
+const LibraryBadges = ({
+  activity,
+  ...props
+}: Omit<ComponentProps<typeof BadgeSummary>, 'activity'> & {
+  activity: Promise<BadgeActivity | undefined>;
+}) => <BadgeSummary {...props} activity={use(activity)} />;
 
 type PublicLibraryContentProps = {
   profile: Profile;
@@ -69,7 +76,7 @@ type PublicLibraryContentProps = {
   /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
   publicTasteTest: PublicTasteTestBadge | null;
   tasteAnalysisRemaining: number;
-  badgeActivity?: BadgeActivity;
+  badgeActivity: Promise<BadgeActivity | undefined>;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
   followSnapshot?: FollowSnapshot | null;
   /** 주인에게만 넣는 주간 회상 카드 — 서버 컴포넌트라 페이지가 그려서 넘긴다 */
@@ -351,15 +358,19 @@ export const PublicLibraryContent = ({
           // 뱃지 — 통계와 같은 공개 책으로 계산해 주인·방문자가 같은 뱃지를 본다. 전부는 상세 페이지에서.
           // 프로필 바로 아래에 있다가 '취향' 묶음 맨 아래로 내려갔다(HJ, 2026-11-11)
           badgeSlot={
-            <BadgeSummary
-              activity={badgeActivity}
-              username={username}
-              isOwner={isOwnProfile}
-              books={publicBooks}
-              readingGoal={readingGoal ?? null}
-              // 이력은 최신순 10건까지라 마지막 것이 가장 오래된 분석이다
-              firstTasteAnalysisAt={analysisHistory.at(-1)?.created_at ?? null}
-            />
+            <Suspense fallback={null}>
+              <LibraryBadges
+                activity={badgeActivity}
+                username={username}
+                isOwner={isOwnProfile}
+                books={publicBooks}
+                readingGoal={readingGoal ?? null}
+                // 이력은 최신순 10건까지라 마지막 것이 가장 오래된 분석이다
+                firstTasteAnalysisAt={
+                  analysisHistory.at(-1)?.created_at ?? null
+                }
+              />
+            </Suspense>
           }
           showWishlist={isOwnProfile}
           isOwner={isOwnProfile}
