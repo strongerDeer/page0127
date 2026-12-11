@@ -9,10 +9,12 @@ import { BadgeMedal } from './BadgeMedal';
 
 import type { Badge } from '../model/badges';
 
+import styles from './BadgeToast.module.css';
+
 type NewBadgesResponse = { username: string | null; badges: Badge[] };
 
 /**
- * 완독을 저장한 직후 새로 받은 뱃지가 있으면 축하 토스트를 띄운다.
+ * 완독을 저장한 직후 새로 받은 뱃지가 있으면 축하 토스트를 띄운다. 서재에서는 책을 꽂은 뒤 호출한다.
  *
  * 저장 흐름을 막지 않도록 기다리지 않고 부른다. 실패해도 조용히 넘어간다 —
  * 뱃지는 서재에서 언제든 다시 볼 수 있으니 축하를 놓치는 것보다 저장이 중요하다.
@@ -36,11 +38,16 @@ export const notifyNewBadges = async (
     const names = data.badges.map((badge) => badgePresentation(badge).title);
     toast.success(
       rest.length
-        ? `새 배지 ${data.badges.length}권을 받았어요`
+        ? `새 배지 ${data.badges.length}개를 받았어요`
         : '새 배지를 받았어요',
       {
         description: names.join(' · '),
-        icon: <BadgeMedal badge={first} size={22} />,
+        icon: <BadgeMedal badge={first} size={22} className={styles.medal} />,
+        classNames: {
+          toast: styles.toast,
+          icon: styles.icon,
+          actionButton: styles.action,
+        },
         duration: 6000,
         action: data.username
           ? {
