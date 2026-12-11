@@ -1,8 +1,9 @@
-import type { CSSProperties } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "../lib/cn";
 import { CoverImage } from "./CoverImage";
+
+import type { CSSProperties } from "react";
 
 /**
  * 표지 크기 계단.
