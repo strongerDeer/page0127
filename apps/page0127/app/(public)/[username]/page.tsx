@@ -9,6 +9,7 @@ import { ChevronRight } from 'lucide-react';
 import { createClient } from '@/shared/config/supabase/server';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildProfilePageJsonLd } from '@/shared/lib/seo/structuredData';
 
@@ -27,7 +28,7 @@ import {
   sentenceBookHref,
 } from '@/entities/daily-sentence';
 import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
-import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
+import { lookupProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
@@ -69,7 +70,7 @@ type PageProps = {
  *
  * 책장 요약·취향 이력은 세션을 읽지 않는 조회를 쓴다(opengraph-image.tsx 와 같은 이유 —
  * 미리보기는 링크를 받은 사람이 볼 것과 같아야 한다).
- * 프로필만은 아래 page 와 같은 getProfileByUsername 을 쓴다. 프로필은 누가 보든 같은
+ * 프로필만은 아래 page 와 같은 lookupProfileByUsername 을 쓴다. 프로필은 누가 보든 같은
  * 공개 칸이라 결과가 같고, React cache() 덕에 page 의 조회와 합쳐져 DB 에 한 번만 간다.
  * OG 이미지 자체는 같은 폴더의 opengraph-image.tsx 가 파일 규칙으로 자동 연결한다.
  *
@@ -84,8 +85,16 @@ export const generateMetadata = async ({
   params,
 }: PageProps): Promise<Metadata> => {
   const { username } = await params;
-  const profile = await getProfileByUsername(username);
+  const result = await lookupProfileByUsername(username);
 
+  if (result.status === 'unavailable') {
+    return {
+      title: '서재 | page0127.',
+      robots: coverPageRobots({ index: false }),
+    };
+  }
+
+  const { profile } = result;
   if (!profile) {
     notFound();
   }
@@ -153,11 +162,30 @@ export const generateMetadata = async ({
 const LibraryPage = async ({ params, searchParams }: PageProps) => {
   const { username } = await params;
 
-  const [profile, currentUser] = await Promise.all([
-    getProfileByUsername(username),
+  const [result, currentUser] = await Promise.all([
+    lookupProfileByUsername(username),
     getCurrentUser(),
   ]);
 
+  if (result.status === 'unavailable') {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(await searchParams)) {
+      for (const entry of [value].flat()) {
+        if (entry !== undefined) query.append(key, entry);
+      }
+    }
+    const href = query.size
+      ? `/${encodeURIComponent(username)}?${query}`
+      : `/${encodeURIComponent(username)}`;
+    return (
+      <PublicLibraryLoadError
+        message='서재 프로필을 불러오지 못했어요.'
+        retryHref={href}
+      />
+    );
+  }
+
+  const { profile } = result;
   if (!profile) {
     notFound();
   }
@@ -266,7 +294,7 @@ const LibraryContent = async ({
   ]);
 
   if (shelfBooks === null) {
-    return <PublicLibraryLoadError />;
+    return <PublicLibraryLoadError message='책 목록을 불러오지 못했어요.' />;
   }
 
   const todaySentence =
