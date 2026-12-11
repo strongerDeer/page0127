@@ -1,6 +1,7 @@
 import { BookCheck, CalendarDays, Clock3, FileText, Star } from 'lucide-react';
 
 import {
+  journeyDurationCopy,
   lifeBookCopy,
   pageLengthCopy,
   type ReadingJourney,
@@ -153,9 +154,10 @@ export const ReadingJourneyCard = ({
         className={`flex items-center gap-2 border-t border-line-soft text-xs text-text-subtle ${compact ? 'mt-3 pt-2.5' : 'mt-6 pt-4'}`}
       >
         <CalendarDays className='size-3.5' />
-        {data.readingYears > 0
-          ? `${data.readingYears}년 동안 이어온 기록이에요.`
-          : '첫 완독부터 독서 여정이 시작돼요.'}
+        {journeyDurationCopy({
+          readingSince: data.readingSince,
+          readingYears: data.readingYears,
+        })}
       </p>
     </div>
   );

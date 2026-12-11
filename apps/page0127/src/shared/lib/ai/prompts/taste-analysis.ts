@@ -44,6 +44,11 @@ type BookForAnalysis = {
   publishedYear: number | null;
   /** 인생책으로 꼽은 책 */
   isLifeBook: boolean;
+  /**
+   * 같은 시리즈를 이어 읽은 권수 — 2 이상이면 이 줄은 그 시리즈의 대표 1권이다.
+   * 시리즈 전체를 한 줄로 보내서 한 작품이 목록을 채우지 않게 하되, 이어 읽은 몰입은 남긴다.
+   */
+  seriesCount?: number | null;
   /** 이 책에 메모를 남겼는지 — 문장·기록형 타입의 근거가 된다 */
   hasMemo: boolean;
   description: string | null;
@@ -120,6 +125,9 @@ export function createTasteAnalysisPrompt(
       `별점: ${book.score}/${SCORE_MAX}${book.isLifeBook ? ' · 인생책으로 꼽음' : ''}`,
       book.pageCount !== null && `쪽수: ${book.pageCount}쪽`,
       book.publishedYear !== null && `출간: ${book.publishedYear}년`,
+      book.seriesCount != null &&
+        book.seriesCount > 1 &&
+        `시리즈: 같은 시리즈 ${book.seriesCount}권을 이어서 완독 (이 줄은 대표 1권)`,
       book.hasMemo && `메모: 이 책에 남긴 메모가 있음`,
       // 줄바꿈을 눕혀서 책 한 권이 목록 한 덩이로 남게 한다
       book.description &&
@@ -161,6 +169,16 @@ ${formatBooks(lastingBooks)}
 ${otherShelfBooks.join(' / ')}
 `
       : '';
+
+  // 시리즈로 묶인 책이 있을 때만 — 없으면 지침도 빼서 예전 프롬프트와 같은 모양을 유지한다.
+  // 이유: 49권을 읽은 것은 "한 작가를 따라 읽는다"보다 "한 작품에 오래 머문다"에 가깝고,
+  // 같은 시리즈를 근거 책 여러 칸에 쓰면 근거가 한 작품으로 쏠린다.
+  const seriesGuide = books.some(
+    (book) => book.seriesCount != null && book.seriesCount > 1
+  )
+    ? `
+- "시리즈로 묶인 책"은 한 작품으로 봐 주세요. 이어 읽은 권수는 그 작품에 오래 머문 몰입의 신호이지, 작가를 따라 읽었다는 뜻은 아니에요. 근거 책(evidence)에는 같은 시리즈를 한 번만 넣어 주세요`
+    : '';
 
   // 표본이 작으면 말투부터 조심스럽게 — 4권으로 "~하는 분입니다"는 과잉 확신이다
   const sampleGuide =
@@ -205,7 +223,7 @@ ${formatBooks(middleRatedBooks)}
 ${formatBooks(lowRatedBooks)}
 ${lastingSection}${shelfSection}
 ## 분석 방법
-- 성향 타입과 좋아하는 주제는 "요즘 읽은 책"을 중심으로 판단해 주세요. 지금의 취향을 보여 주는 게 목적이에요${lastingGuide}
+- 성향 타입과 좋아하는 주제는 "요즘 읽은 책"을 중심으로 판단해 주세요. 지금의 취향을 보여 주는 게 목적이에요${lastingGuide}${seriesGuide}
 - "보통이었던 책"은 좋아하는 것과 그렇지 않은 것의 경계를 가늠하는 참고예요. 3점을 준 이유는 알 수 없으니, 이 칸의 책으로 호불호를 단정하지 마세요
 - ${dislikedGuide}
 - 책 소개와 목차에 담긴 결을 읽고, 선택과 별점에 일관되게 나타나는 패턴을 찾아 주세요. 권수를 세는 통계보다, 사용자가 "맞아, 나 이런 사람이지" 하고 알아볼 만한 — 하지만 위 책들로 바로 뒷받침되는 — 발견이 반가워요

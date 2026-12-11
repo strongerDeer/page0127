@@ -254,7 +254,7 @@ export const computeBadges = ({
     nthDistinct(completed, target)
   );
 
-  // 분야는 독서 균형과 같은 8개 분류 — 분류 불명(기타)은 세지 않는다
+  // 분야는 독서 균형과 같은 분류(9개) — 분류 불명(기타)은 세지 않는다
   const categoryHits = new Map<string, Book>();
   completed.forEach((book) => {
     const category = mapToMainCategory(book.category);

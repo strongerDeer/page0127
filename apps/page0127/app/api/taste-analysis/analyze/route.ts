@@ -29,8 +29,7 @@ import { isRated } from '@/entities/book';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 import {
   BOOK_SELECTION_VERSION,
-  LASTING_BOOKS_FOR_ANALYSIS,
-  RECENT_BOOKS_FOR_ANALYSIS,
+  selectBooksBySeries,
 } from '@/entities/taste-analysis/model/bookSelection';
 import {
   toBookKey,
@@ -40,7 +39,10 @@ import { selectablePersonalityTypes } from '@/entities/taste-analysis/model/pers
 import { RECOMMENDATIONS_REQUEST_COUNT } from '@/entities/taste-analysis/model/recommendations';
 
 import type { Book, ProviderBook } from '@/entities/book';
-import type { BookSelectionMeta } from '@/entities/taste-analysis/model/bookSelection';
+import type {
+  BookSelectionMeta,
+  SelectionCandidate,
+} from '@/entities/taste-analysis/model/bookSelection';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // AI 답을 기다리는 데 수십 초가 걸릴 수 있어 플랫폼 기본 타임아웃(짧으면 10초)보다 길게 둔다.
@@ -111,7 +113,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { recentBooks, lastingBooks } = selected;
+  const { recentBooks, lastingBooks, seriesCounts } = selected;
   // 번호(B1, B2…)는 이 순서로 붙는다 — 프롬프트와 근거 책 맞추기가 같은 배열을 봐야 한다
   const books = [...recentBooks, ...lastingBooks];
 
@@ -184,6 +186,7 @@ export async function POST(request: NextRequest) {
           title: book.title,
           author: book.author,
           category: book.category,
+          seriesCount: seriesCounts.get(book.id) ?? null,
           score: isRated(book.rating) ? book.rating : null,
           pageCount: book.page_count,
           publishedYear: toPublishedYear(book.pub_date),
@@ -392,39 +395,63 @@ function toAnalysisErrorMessage(error: unknown): string {
 async function selectBooksForAnalysis(
   supabase: SupabaseClient,
   userId: string
-): Promise<{ recentBooks: Book[]; lastingBooks: Book[] } | { error: unknown }> {
-  // 점수(1점 이상) 있는 완독 책.
+): Promise<
+  | {
+      recentBooks: Book[];
+      lastingBooks: Book[];
+      /** 책 id → 그 시리즈를 이어 읽은 권수(2 이상일 때만 의미 있다) */
+      seriesCounts: Map<string, number>;
+    }
+  | { error: unknown }
+> {
+  // 점수(1점 이상) 있는 완독 책 — 무거운 칸(소개·목차) 없이 가볍게 한 번에 읽는다.
   // 0("평가 안 함")은 게이트(analysisGate·서재 버튼)에선 세지만 여기선 뺀다 —
   // 프롬프트 단계에서 어차피 버려지는데 최근 40권 자리만 차지해, 평가 안 한 책이
   // 많은 사람은 AI 가 실제로 보는 책이 몇 권 안 됐다(2026-11-29 프롬프트 점검).
-  const ratedCompleted = () =>
-    supabase
-      .from('books')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('status', 'completed')
-      .gt('rating', 0)
-      .order('completed_date', { ascending: false, nullsFirst: false })
-      .order('completed_year', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false });
+  // 같은 시리즈는 한 작품으로 묶어 고른다(bookSelection.selectBooksBySeries, 2026-12-11).
+  const { data: candidates, error: candidatesError } = await supabase
+    .from('books')
+    .select('id, title, author, is_life_book, rating')
+    .eq('user_id', userId)
+    .eq('status', 'completed')
+    .gt('rating', 0)
+    .order('completed_date', { ascending: false, nullsFirst: false })
+    .order('completed_year', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false })
+    .limit(SELECTION_CANDIDATES_LIMIT);
+  if (candidatesError) return { error: candidatesError };
 
-  const { data: recent, error: recentError } = await ratedCompleted().limit(
-    RECENT_BOOKS_FOR_ANALYSIS
+  const { recent, lasting } = selectBooksBySeries(
+    (candidates ?? []) as SelectionCandidate[]
   );
-  if (recentError) return { error: recentError };
-
-  const recentBooks = (recent ?? []) as Book[];
-  if (recentBooks.length < RECENT_BOOKS_FOR_ANALYSIS) {
-    return { recentBooks, lastingBooks: [] };
+  const selected = [...recent, ...lasting];
+  if (selected.length === 0) {
+    return { recentBooks: [], lastingBooks: [], seriesCounts: new Map() };
   }
 
-  const { data: lasting, error: lastingError } = await ratedCompleted()
-    .or('is_life_book.eq.true,rating.eq.5')
-    .not('id', 'in', `(${recentBooks.map((book) => book.id).join(',')})`)
-    .limit(LASTING_BOOKS_FOR_ANALYSIS);
-  if (lastingError) return { error: lastingError };
+  // 고른 책만 전체 칸으로 다시 읽는다(최대 50권)
+  const { data: rows, error: rowsError } = await supabase
+    .from('books')
+    .select('*')
+    .eq('user_id', userId)
+    .in(
+      'id',
+      selected.map((book) => book.id)
+    );
+  if (rowsError) return { error: rowsError };
 
-  return { recentBooks, lastingBooks: (lasting ?? []) as Book[] };
+  const byId = new Map((rows ?? []).map((row) => [row.id, row as Book]));
+  const toBooks = (list: typeof selected) =>
+    list.flatMap((item) => {
+      const book = byId.get(item.id);
+      return book ? [book] : [];
+    });
+
+  return {
+    recentBooks: toBooks(recent),
+    lastingBooks: toBooks(lasting),
+    seriesCounts: new Map(selected.map((item) => [item.id, item.seriesCount])),
+  };
 }
 
 /** pub_date('2021-03-15'·'2021' 모두 온다) → 출간 연도. 못 읽으면 null */
@@ -510,6 +537,13 @@ async function countGateBooks(
   }
   return count;
 }
+
+/**
+ * 선정 후보로 읽는 완독 책 수 상한 — id·제목·저자·표시만 읽는 가벼운 조회라 넉넉히 잡는다.
+ * 이보다 많이 읽은 사람은 더 오래된 책이 후보에서 빠지지만, 최근 40묶음과
+ * 오래 남은 책 10묶음을 고르기에는 충분하다.
+ */
+const SELECTION_CANDIDATES_LIMIT = 1000;
 
 /** 추천 제외용으로 AI에게 넘기는 책장 책 수 상한 — 제목만이라 400권이면 수천 토큰 */
 const OTHER_SHELF_BOOKS_LIMIT = 400;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  journeyDurationCopy,
   lifeBookCopy,
   pageLengthCopy,
   readingSpanCopy,
@@ -72,5 +73,34 @@ describe('readingSpanCopy', () => {
   });
   it('하루 미만은 null', () => {
     expect(readingSpanCopy(60 * 23)).toBeNull();
+  });
+});
+
+describe('journeyDurationCopy', () => {
+  it('1년 이상이면 N년 동안 이어온 기록', () => {
+    expect(
+      journeyDurationCopy({ readingSince: '2023-03-02', readingYears: 3 })
+    ).toBe('3년 동안 이어온 기록이에요.');
+  });
+
+  it('1년 미만이어도 가장 이른 완독일이 있으면 그 달부터 — 73권이 올해 안에 몰려도 "첫 완독부터"라 하지 않는다', () => {
+    expect(
+      journeyDurationCopy({ readingSince: '2026-03-15', readingYears: 0 })
+    ).toBe('2026년 3월부터 기록해 왔어요.');
+  });
+
+  it('연도만 아는 책은 1월 1일로 들어오므로 그해 1월부터', () => {
+    expect(
+      journeyDurationCopy({ readingSince: '2026-01-01', readingYears: 0 })
+    ).toBe('2026년 1월부터 기록해 왔어요.');
+  });
+
+  it('날짜가 하나도 없으면(계산이 오늘 시각을 채워 넣은 값) 첫 완독 문구', () => {
+    expect(
+      journeyDurationCopy({
+        readingSince: '2026-12-11T06:00:00.000Z',
+        readingYears: 0,
+      })
+    ).toBe('첫 완독부터 독서 여정이 시작돼요.');
   });
 });

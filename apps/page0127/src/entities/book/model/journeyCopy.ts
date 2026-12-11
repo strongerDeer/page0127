@@ -95,3 +95,30 @@ export const readingSpanCopy = (totalPages: number): string | null => {
   if (months === 0) return `${restDays}일`;
   return restDays > 0 ? `${months}개월 ${restDays}일` : `${months}개월`;
 };
+
+/**
+ * 하단 한 줄 — 기록이 얼마나 이어졌는지.
+ *
+ * 예전엔 `readingYears > 0` 이 아니면 곧바로 "첫 완독부터 독서 여정이 시작돼요"였다.
+ * 그런데 readingYears 는 '가장 이른 완독일부터 만 1년이 지났는가'라서, 73권을 올해 안에
+ * 다 기록한 사람도 0 이 되어 "첫 완독부터"라는 거짓말이 됐다(2026-12-11).
+ * 가장 이른 완독일이 있으면 1년 미만이어도 그 달을 말한다.
+ *
+ * readingSince 는 완독일이 하나도 없을 때 계산이 '지금 시각'(ISO, 시각 포함)을 채워 넣는다.
+ * 실제 날짜는 항상 'YYYY-MM-DD' 라서 모양으로 둘을 구분한다.
+ * (타입을 string | null 로 바꾸면 unstable_cache 에 남은 옛 모양과 어긋나서 모양 구분을 택했다)
+ */
+const DATE_ONLY = /^(\d{4})-(\d{2})-\d{2}$/;
+
+export const journeyDurationCopy = ({
+  readingSince,
+  readingYears,
+}: {
+  readingSince: string;
+  readingYears: number;
+}): string => {
+  if (readingYears > 0) return `${readingYears}년 동안 이어온 기록이에요.`;
+  const match = DATE_ONLY.exec(readingSince);
+  if (!match) return '첫 완독부터 독서 여정이 시작돼요.';
+  return `${match[1]}년 ${Number(match[2])}월부터 기록해 왔어요.`;
+};
