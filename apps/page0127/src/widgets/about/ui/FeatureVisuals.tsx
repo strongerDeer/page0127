@@ -1,5 +1,3 @@
-import Image from 'next/image';
-
 import { PenNote } from '@/shared/ui/PenNote';
 
 import { type Badge, BadgeMedal } from '@/features/badge';
@@ -7,13 +5,12 @@ import { type Badge, BadgeMedal } from '@/features/badge';
 import {
   CHEMISTRY_SHARED_COVERS,
   CHEMISTRY_SHELVES,
-  demoCoverSrc,
   type DemoSpine,
   SHARE_LINK_COVERS,
   SHARE_STORY_COVERS,
 } from '../model/demoBooks';
+import { DemoCover, ShelfSpine } from './DemoBookImages';
 import { SafeCover } from './SafeCover';
-import { ShelfSpine } from './ShelfSpine';
 
 import type { ShelfBook } from '../model/coverRows';
 
@@ -58,23 +55,6 @@ const coverPicker = (books: ShelfBook[]) => {
   const covers = books.map((b) => b.coverImage).filter(Boolean);
   return (i: number) => (covers.length ? covers[i % covers.length] : null);
 };
-
-const DemoCover = ({
-  name,
-  className,
-}: {
-  name: string;
-  className: string;
-}) => (
-  <Image
-    src={demoCoverSrc(name)}
-    alt=''
-    width={80}
-    height={120}
-    unoptimized
-    className={`aspect-[2/3] rounded-sm object-cover shadow-md ${className}`}
-  />
-);
 
 /** 4장 · 공개 서재와 공유 — 링크 미리보기 카드 + 스토리 이미지(9:16) */
 export const ShareVisual = () => (
