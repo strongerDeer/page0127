@@ -23,7 +23,7 @@ export type TodaySentenceState = {
   libraryHref: string | null;
 };
 
-const RECENT_DAYS = 14;
+export const RECENT_SENTENCE_DAYS = 14;
 
 /**
  * /sentence 페이지와 모달이 처음 그릴 때 필요한 것 — 누구인지, (회원이면) 오늘 이미 펼친 문장.
@@ -53,7 +53,9 @@ export const getTodaySentenceState = async (): Promise<TodaySentenceState> => {
     ? sentenceBookHref(today, await getBookInfoId(supabase, today.isbn))
     : null;
 
-  const since = toKstDateKey(new Date(Date.now() - RECENT_DAYS * 86_400_000));
+  const since = toKstDateKey(
+    new Date(Date.now() - RECENT_SENTENCE_DAYS * 86_400_000)
+  );
   const drawDates = draws
     .map((draw) => draw.draw_date)
     .filter((date) => date > since);

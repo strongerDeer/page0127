@@ -1,6 +1,9 @@
-type CarrotSvgProps = {
-  className?: string;
-};
+import type { ComponentProps } from 'react';
+
+type CarrotSvgProps = Pick<
+  ComponentProps<'svg'>,
+  'className' | 'x' | 'y' | 'width' | 'height'
+>;
 
 /**
  * 당근 그림(시안 v10 확정) — 홈 책갈피·오늘의 문장 책·결과 머리글이 같이 쓴다.
@@ -8,8 +11,8 @@ type CarrotSvgProps = {
  * 평면 SVG 하나: 둥근 알약 잎 세 장이 꼭지에 틈 없이 붙고, 몸통은 끝이 뭉툭한 당근색,
  * 광은 어깨의 흰 곡선 한 줄, 홈은 위로 볼록한 곡선 세 줄. 장식이라 늘 aria-hidden.
  */
-export const CarrotSvg = ({ className }: CarrotSvgProps) => (
-  <svg aria-hidden='true' viewBox='0 0 60 98' className={className}>
+export const CarrotSvg = (props: CarrotSvgProps) => (
+  <svg aria-hidden='true' viewBox='0 0 60 98' {...props}>
     <rect
       x='11'
       y='11'

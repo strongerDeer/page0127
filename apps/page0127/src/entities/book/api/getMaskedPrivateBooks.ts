@@ -2,6 +2,7 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 
 import { maskPrivateBooks } from '../model/maskPrivateBook';
 
+import type { PrivateBookRow } from '../model/maskPrivateBook';
 import type { Book } from '../types';
 
 import 'server-only';
@@ -14,29 +15,35 @@ import 'server-only';
  * id·isbn 까지 순번으로 바꾼 뒤에만 화면으로 넘긴다.
  * 읽는 중·읽고 싶어요는 세지 않는다 — "독서 카운터"는 완독 수라서다.
  */
-export const getMaskedPrivateBooks = async (
+export const getPrivateCompletedBookRows = async (
   userId: string
-): Promise<Book[]> => {
+): Promise<(PrivateBookRow & { id: string })[]> => {
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin
-      .from('books')
-      .select(
-        'isbn, status, read_count, completed_date, completed_year, created_at'
-      )
-      .eq('user_id', userId)
-      .eq('is_public', false)
-      .eq('status', 'completed');
+    const pageSize = 1000;
+    const books: (PrivateBookRow & { id: string })[] = [];
 
-    if (error) {
-      console.error('비공개 책 수 조회 실패:', error.message);
-      return [];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await admin
+        .from('books')
+        .select(
+          'id, isbn, status, read_count, completed_date, completed_year, created_at'
+        )
+        .eq('user_id', userId)
+        .eq('is_public', false)
+        .eq('status', 'completed')
+        .order('id')
+        .range(offset, offset + pageSize - 1);
+
+      if (error) throw error;
+      books.push(...data);
+      if (data.length < pageSize) return books;
     }
-
-    return maskPrivateBooks(data ?? [], userId);
   } catch (error) {
-    // 키가 없는 로컬 등 — 예전처럼 공개 책만 보이면 된다
     console.error('비공개 책 수 조회 실패:', error);
     return [];
   }
 };
+
+export const getMaskedPrivateBooks = async (userId: string): Promise<Book[]> =>
+  maskPrivateBooks(await getPrivateCompletedBookRows(userId), userId);

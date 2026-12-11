@@ -108,14 +108,20 @@ const getQuoteBooks = async (
  */
 export const getDailySentences = async (
   client: SupabaseClient,
-  userId: string
+  userId: string,
+  range?: { from: string; to: string }
 ): Promise<DailySentence[]> => {
-  const { data, error } = await client
+  const query = client
     .from('sentence_draws')
     .select(
       'draw_date, sentence:daily_sentences(id, text, book_title, author, translator, page, isbn, cover_image, theme), quote:book_quotes(id, text, page, isbn, created_at)'
     )
-    .eq('user_id', userId)
+    .eq('user_id', userId);
+  const { data, error } = await (
+    range
+      ? query.gte('draw_date', range.from).lte('draw_date', range.to)
+      : query
+  )
     .order('draw_date', { ascending: false })
     .returns<DrawRow[]>();
 

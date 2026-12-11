@@ -38,6 +38,7 @@ import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
+import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
@@ -353,6 +354,7 @@ const LibraryContent = async ({
       profile={profile}
       username={username}
       isOwnProfile={isOwnProfile}
+      showGrowingLibrary={await canAccessGrowingLibrary(currentUser)}
       currentUserId={currentUser?.id}
       books={books}
       overallStats={overallStats}

@@ -46,6 +46,7 @@ type TasteAnalysisResultProps = {
   username: string;
   /** 내 분석 이력(최신순) — 2회부터 분석 기록, 성향이 두 가지 이상이면 '취향의 변화'도 보여 준다 */
   history?: ComponentProps<typeof TasteHistoryTrail>['history'];
+  roomPreviewHref?: string;
   /**
    * 방문자에게 보여 주는 읽기 전용 모드 — 공식 서재(/page0127/taste)만 쓴다(2026-12-05 HJ A안).
    * 주인의 이름을 받아 "내" 대신 쓰고, 공유·지난 분석(본인 상세로 가는 링크)은 뺀다.
@@ -72,6 +73,7 @@ export const TasteAnalysisResult = ({
   analysis,
   username,
   history = [],
+  roomPreviewHref,
   visitorOf,
 }: TasteAnalysisResultProps) => {
   const {
@@ -156,7 +158,18 @@ export const TasteAnalysisResult = ({
         </p>
 
         {!visitorOf && (
-          <div className='mt-5'>
+          <div className='mt-5 flex flex-wrap gap-2'>
+            {roomPreviewHref && (
+              <Button
+                asChild
+                className='h-11 w-full sm:w-auto'
+                variant='outline'
+              >
+                <Link href={roomPreviewHref} prefetch={false}>
+                  서재에서 성향 미리보기
+                </Link>
+              </Button>
+            )}
             <ShareSheetButton
               location='taste'
               path={`/${username}`}

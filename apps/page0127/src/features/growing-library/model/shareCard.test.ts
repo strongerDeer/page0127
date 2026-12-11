@@ -11,11 +11,13 @@ const book = (
     rating?: Book['rating'];
     is_life_book?: boolean;
     title?: string;
+    completedYear?: number;
   } = {}
 ) => ({
   id,
   title: extra.title ?? `책 ${id}`,
   completed_date,
+  completed_year: extra.completedYear ?? null,
   rating: extra.rating ?? null,
   is_life_book: extra.is_life_book ?? false,
   cover_image: `https://example.com/${id}.jpg`,
@@ -70,6 +72,27 @@ describe('올해의 책', () => {
   });
 
   it('서울 기준 해 — UTC 12월 31일 밤은 서울에선 다음 해', () => {
-    expect(seoulYear(new Date('2026-12-31T16:00:00Z'))).toBe(2027);
+    expect(seoulYear(new Date('2026-12-31T14:59:59Z'))).toBe(2026);
+    expect(seoulYear(new Date('2026-12-31T15:00:00Z'))).toBe(2027);
+  });
+
+  it('연도만 기록한 완독도 해당 해의 권수와 올해의 책에 반영한다', () => {
+    const books = [
+      book('2026-date', '2026-12-31', { rating: 4 }),
+      book('2026-year', null, { completedYear: 2026, rating: 5 }),
+      book('2027-year', null, { completedYear: 2027, rating: 4 }),
+      book('unknown', null, { rating: 5 }),
+    ];
+
+    expect(toShareCardInfo('HJ', books, 2026)).toMatchObject({
+      yearCount: 2,
+      totalCount: 4,
+      yearBook: { title: '책 2026-year' },
+    });
+    expect(toShareCardInfo('HJ', books, 2027)).toMatchObject({
+      yearCount: 1,
+      totalCount: 4,
+      yearBook: { title: '책 2027-year' },
+    });
   });
 });

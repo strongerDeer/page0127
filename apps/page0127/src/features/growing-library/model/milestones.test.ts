@@ -4,9 +4,11 @@ import {
   isUnlocked,
   lockedProps,
   nextMilestone,
-  PROP_MILESTONES,
+  ROOM_REWARDS,
   unlockCount,
+  unlockedBetween,
 } from './milestones';
+import { eligibleRoomDecor, readRoomDecor, roomDecorFor } from './roomDecor';
 
 describe('기록 따라 열리는 소품', () => {
   it('뼈대 소품(책상 등)은 처음부터 열려 있다', () => {
@@ -31,12 +33,86 @@ describe('기록 따라 열리는 소품', () => {
 
   it('다음 소품과 남은 권수를 알려 준다', () => {
     expect(nextMilestone(0)).toEqual({ id: 'rug', count: 1, left: 1 });
-    expect(nextMilestone(34)).toEqual({ id: 'cat', count: 50, left: 16 });
+    expect(nextMilestone(34)).toEqual({ id: 'lamp-ivory', count: 35, left: 1 });
+    expect(nextMilestone(49, ['cat'])).toEqual({
+      id: 'mug-sage',
+      count: 55,
+      left: 6,
+    });
     expect(nextMilestone(100)).toBeNull();
   });
 
   it('권수는 앞에서부터 커진다', () => {
-    const counts = PROP_MILESTONES.map((milestone) => milestone.count);
-    expect([...counts].sort((a, b) => a - b)).toEqual(counts);
+    const counts = ROOM_REWARDS.map((milestone) => milestone.count);
+    expect(counts).toEqual([
+      1,
+      3,
+      ...Array.from({ length: 20 }, (_, index) => 5 * (index + 1)),
+    ]);
+  });
+
+  it('그사이 새로 열린 소품만 고른다', () => {
+    expect(unlockedBetween(1, 34)).toEqual([
+      'desk-lamp',
+      'mug',
+      'plant',
+      'mug-cream',
+      'print-olive',
+      'rug-oat-border',
+      'cat-house',
+    ]);
+    expect(unlockedBetween(34, 34)).toEqual([]);
+  });
+});
+
+describe('서재 소품 배치', () => {
+  it('빈자리에는 처음 열린 소품을 채우고 같은 자리가 열려도 교체하지 않는다', () => {
+    expect(
+      roomDecorFor({ choices: {}, shelf: null }, 2)['desk-left']
+    ).toBeUndefined();
+    const placed = roomDecorFor({ choices: {}, shelf: null }, 100);
+    expect(placed.mug?.id).toBe('mug');
+    expect(placed['desk-left']?.id).toBe('desk-lamp');
+    expect(placed.rug?.id).toBe('rug');
+    expect(placed.vase?.id).toBe('vase');
+  });
+
+  it('선택한 변형과 겹치는 소품은 사용 가능할 때만 기존 배치를 바꾼다', () => {
+    const decor = readRoomDecor({
+      choices: { mug: 'mug-cream', 'desk-left': 'vase' },
+    });
+    expect(roomDecorFor(decor, 14).mug?.id).toBe('mug');
+    expect(roomDecorFor(decor, 15).mug?.id).toBe('mug-cream');
+    expect(roomDecorFor(decor, 99)['desk-left']?.id).toBe('desk-lamp');
+    expect(roomDecorFor(decor, 99).vase).toBeUndefined();
+    expect(roomDecorFor(decor, 100)['desk-left']?.id).toBe('desk-lamp');
+    expect(roomDecorFor(decor, 100).vase?.id).toBe('vase');
+  });
+
+  it('권수가 줄면 저장된 변형과 장르 소품을 다시 잠근다', () => {
+    const saved = readRoomDecor({
+      choices: { mug: 'mug-cream' },
+      shelf: 'flowers',
+      deskSetup: 'reading',
+    });
+    const books = Array.from({ length: 15 }, (_, index) => ({
+      category: index < 3 ? '한국시' : null,
+    }));
+    expect(eligibleRoomDecor(saved, books)).toEqual(saved);
+    expect(eligibleRoomDecor(saved, books.slice(1))).toEqual({
+      choices: {},
+      shelf: null,
+      deskSetup: 'reading',
+    });
+  });
+
+  it('저장값에서 모르는 보상과 자리가 맞지 않는 보상을 걸러낸다', () => {
+    expect(
+      readRoomDecor({
+        choices: { mug: 'vase', 'desk-left': 'invalid', rug: 'rug-oat-border' },
+        shelf: 'science-globe',
+      })
+    ).toEqual({ choices: { rug: 'rug-oat-border' }, shelf: null });
+    expect(readRoomDecor({ shelf: 'flowers' }).shelf).toBe('flowers');
   });
 });

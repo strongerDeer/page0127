@@ -24,6 +24,8 @@ export type ShelfBook = {
   art: string | null;
   /** 그림이 깨졌을 때 다시 시도할 주소(YES24 작은 사본 → Storage 사본) */
   fallbackArt?: string | null;
+  /** 표지를 세울 자리가 모자라면 같은 책을 책등으로 꽂는다. */
+  spine?: Pick<ShelfBook, 'w' | 'art' | 'fallbackArt'>;
   /** 데모 책이면 true — 화면에 "예시"로 알린다 */
   demo?: boolean;
   /** 도서 분류 경로(예: 국내도서>소설/시/희곡>한국소설) — 취향 소품을 고른다 */
@@ -37,11 +39,14 @@ export type ShelfBook = {
 export type ShelfBookDetail = {
   author: string | null;
   cover: string | null;
+  coverFallback?: string | null;
   rating: number | null;
   lifeBook: boolean;
   review: string | null;
   completedOn: string | null;
 };
+
+export type AuthorCollection = { name: string; books: ShelfBook[] };
 
 export type ShelfFrame = {
   /** 선반 안쪽 왼쪽·위·오른쪽·아래(책이 서는 바닥) */
@@ -65,9 +70,6 @@ export type ShelfRow = ShelfFrame & { slots: ShelfSlot[] };
 /** mm → 장면 좌표. 210mm 책이 38 정도 — 창가 구도에서 선반 한 칸 높이에 맞춘 값이다 */
 export const SHELF_UNIT = 0.18;
 
-/** 책 사이 틈(장면 좌표) */
-const BOOK_GAP = 0.2;
-
 export type RoomStage = {
   name: string;
   /** 이 단계가 담는 권수 */
@@ -84,14 +86,13 @@ export type RoomStage = {
 };
 
 /**
- * 성장 단계. 책이 늘수록 벽 선반 → 책꽂이 → 양쪽 책장 → 창 위 3칸(11칸 벽장)으로 자란다.
+ * 성장 단계. 벽 선반 다음에는 좌우 책장이 한 단씩 같이 자라고, 그 뒤에 창 위 3칸이 열린다.
  * 왼쪽 4단 + 오른쪽 4단 + 창 위 3칸 = 11칸.
  */
 export const ROOM_STAGES: RoomStage[] = [
   { name: '벽 선반 1단', count: 8, ledges: 1, range: true },
   { name: '벽 선반 2단', count: 16, ledges: 2 },
-  { name: '책꽂이 1단', count: 24, left: 1 },
-  { name: '책꽂이 2단', count: 48, left: 2 },
+  { name: '1단 | 1단', count: 48, left: 1, right: 1 },
   { name: '2단 | 2단', count: 100, left: 2, right: 2 },
   { name: '3단 | 3단', count: 136, left: 3, right: 3 },
   { name: '4단 | 4단', count: 169, left: 4, right: 4 },
@@ -100,11 +101,11 @@ export const ROOM_STAGES: RoomStage[] = [
 
 export const LAST_STAGE = ROOM_STAGES.length;
 
-/** 창가 벽 선반(아래 1단, 위 2단) */
+/** 창가 벽 선반(아래 1단, 위 2단). 표지 두 권과 보통 책등 한 권을 나란히 세울 폭이다. */
 export const WALL_LEDGES: ShelfFrame[] = [552, 484].map((b, i) => ({
   l: 99,
   t: b - 53,
-  r: 152,
+  r: 157,
   b,
   label: `벽 선반 ${i + 1}`,
 }));
@@ -151,6 +152,9 @@ export const UPPER_SHELVES: ShelfFrame[] = [
   [341, 459],
 ].map(([l, r], i) => ({ l, t: 218, r, b: 274, label: `상단 ${i + 1}칸` }));
 
+/** 벽장 서재에서 여행 지도에 내주는 창 위 오른쪽 칸 */
+const TRAVEL_MAP_SHELF = UPPER_SHELVES[2];
+
 /**
  * 칸에 책을 나누는 방식.
  * - pack: 앞 칸을 폭이 찰 때까지 꽉 채우고 넘치면 다음 칸(HJ A안, 2026-12-07). 실제 책이 쓰는 방식.
@@ -180,8 +184,7 @@ export const allocate = (
     const targetWidth =
       books
         .slice(cursor)
-        .reduce((total, book) => total + book.w * SHELF_UNIT + BOOK_GAP, 0) /
-      rowsLeft;
+        .reduce((total, book) => total + book.w * SHELF_UNIT, 0) / rowsLeft;
 
     while (cursor < books.length) {
       const book = books[cursor];
@@ -198,7 +201,7 @@ export const allocate = (
       if (rowsLeft > 1 && balanced) break;
       slots.push({ book, x, y: b - height, w: width, h: height });
       cursor += 1;
-      x += width + BOOK_GAP;
+      x += width;
     }
 
     return { ...frame, slots };
@@ -207,14 +210,117 @@ export const allocate = (
   return { rows, remainder: books.slice(cursor) };
 };
 
+/** 예시 책만 끝 틈을 나눠 채운다. 기록한 책은 책등 두께를 유지한다. */
+export const fillShelfRow = (row: ShelfRow, right = row.r - 1.1): ShelfRow => {
+  const first = row.slots[0];
+  const last = row.slots.at(-1);
+  if (!first || !last || row.slots.length < 3) return row;
+
+  const width = last.x + last.w - first.x;
+  const space = right - first.x;
+  if (width < space * 0.75 || width >= space) return row;
+
+  const spineWidth = row.slots.reduce(
+    (sum, slot) =>
+      sum + (slot.book.kind === 'spine' && slot.book.demo ? slot.w : 0),
+    0
+  );
+  if (spineWidth === 0) return row;
+
+  const extra = Math.min((space - width) / spineWidth, 0.28);
+  let offset = 0;
+  const slots = row.slots.map((slot) => {
+    const added =
+      slot.book.kind === 'spine' && slot.book.demo ? slot.w * extra : 0;
+    const updated = { ...slot, x: slot.x + offset, w: slot.w + added };
+    offset += added;
+    return updated;
+  });
+  return { ...row, slots };
+};
+
 export type RoomPlan = {
   stage: RoomStage;
   /** 벽 선반 또는 양쪽 책장 칸 */
   wall: ShelfRow[];
   /** 창 위 3칸(11칸 단계에서만) */
   upper: ShelfRow[];
+  travelMapShelf?: ShelfFrame;
+  authorShelf?: { name: string; frame: ShelfFrame };
+  bookendShelf?: { label: string; left: number; right: number; bottom: number };
   /** 자리가 없어 못 꽂은 책 */
   remainder: ShelfBook[];
+};
+
+export type RoomPlanOptions = {
+  pack?: boolean;
+  reserveTravelMap?: boolean;
+  authorCollection?: AuthorCollection;
+  showBookends?: boolean;
+  cabinetShelves?: Record<Side, ShelfFrame[]>;
+};
+
+const positionBookends = (rows: ShelfRow[]) => {
+  const row = [...rows].reverse().find(({ l, r, slots }) => {
+    const first = slots[0];
+    const last = slots.at(-1);
+    return (
+      slots.length >= 2 && last && r - l - (last.x + last.w - first.x) >= 23
+    );
+  });
+  if (!row) return { rows };
+  const first = row.slots[0];
+  const last = row.slots.at(-1)!;
+  const width = last.x + last.w - first.x;
+  const left = (row.l + row.r - width) / 2;
+  const dx = left - first.x;
+  return {
+    rows: rows.map((candidate) =>
+      candidate === row
+        ? {
+            ...row,
+            slots: row.slots.map((slot) => ({ ...slot, x: slot.x + dx })),
+          }
+        : candidate
+    ),
+    bookendShelf: {
+      label: row.label,
+      left,
+      right: left + width,
+      bottom: row.b,
+    },
+  };
+};
+
+const findAuthorRow = (
+  frames: ShelfFrame[],
+  shown: ShelfBook[],
+  collection: AuthorCollection | undefined
+) => {
+  if (!collection) return undefined;
+  const authorIds = new Set(collection.books.map(({ id }) => id));
+  const authorBooks = shown.filter(({ id }) => authorIds.has(id));
+  // 위쪽에 있는 칸부터 확인한다. 맞지 않는 표지 책은 책 폭에 맞는 다른 칸에 둔다.
+  for (const frame of [...frames].reverse()) {
+    const [row] = allocate([frame], authorBooks, 'pack').rows;
+    if (row.slots.length >= 3) return { frame, row, name: collection.name };
+  }
+  return undefined;
+};
+
+const allocateUpperShelves = (
+  books: ShelfBook[],
+  mode: AllocateMode,
+  travelMapShelf?: ShelfFrame
+) => {
+  const frames = UPPER_SHELVES.filter((frame) => frame !== travelMapShelf);
+  const result = allocate(frames, books, mode);
+  return {
+    rows: travelMapShelf
+      ? [...result.rows, { ...travelMapShelf, slots: [] }]
+      : result.rows,
+    remainder: result.remainder,
+  };
 };
 
 /**
@@ -229,36 +335,73 @@ export type RoomPlan = {
 export const roomPlan = (
   stage: number,
   books: ShelfBook[],
-  options: { pack?: boolean } = {}
+  options: RoomPlanOptions = {}
 ): RoomPlan => {
   const size = ROOM_STAGES[stage - 1];
-  const left = CABINET_SHELVES.left.slice(0, size.left ?? 0);
-  const right = CABINET_SHELVES.right.slice(0, size.right ?? 0);
-  const cabinets = options.pack
-    ? Array.from({ length: Math.max(left.length, right.length) }, (_, i) =>
-        [left[i], right[i]].filter((frame): frame is ShelfFrame => !!frame)
-      ).flat()
-    : [...left, ...right];
+  const left =
+    options.cabinetShelves?.left ??
+    CABINET_SHELVES.left.slice(0, size.left ?? 0);
+  const right =
+    options.cabinetShelves?.right ??
+    CABINET_SHELVES.right.slice(0, size.right ?? 0);
+  const cabinets = Array.from(
+    { length: Math.max(left.length, right.length) },
+    (_, i) =>
+      [left[i], right[i]].filter((frame): frame is ShelfFrame => !!frame)
+  ).flat();
   const frames = size.ledges ? WALL_LEDGES.slice(0, size.ledges) : cabinets;
 
   const shown = options.pack
     ? books
     : books.slice(0, Math.min(books.length, size.count));
+  const authorRow = findAuthorRow(frames, shown, options.authorCollection);
+  const authorIds = new Set(authorRow?.row.slots.map(({ book }) => book.id));
   const onWall = allocate(
-    frames,
-    shown,
+    frames.filter((frame) => frame !== authorRow?.frame),
+    shown.filter(({ id }) => !authorIds.has(id)),
     options.pack ? 'pack' : shown.length <= 48 ? 'count' : 'width'
   );
+  const wall = authorRow
+    ? frames.map((frame) =>
+        frame === authorRow.frame
+          ? authorRow.row
+          : onWall.rows.find(({ label }) => label === frame.label)!
+      )
+    : onWall.rows;
+  const authorShelf = authorRow && {
+    name: authorRow.name,
+    frame: authorRow.frame,
+  };
+  const arranged = options.showBookends
+    ? positionBookends(wall)
+    : { rows: wall };
   const rest = [...onWall.remainder, ...books.slice(shown.length)];
 
   if (!size.upper) {
-    return { stage: size, wall: onWall.rows, upper: [], remainder: rest };
+    return {
+      stage: size,
+      wall: arranged.rows,
+      upper: [],
+      authorShelf,
+      bookendShelf: arranged.bookendShelf,
+      remainder: rest,
+    };
   }
-  const onTop = allocate(UPPER_SHELVES, rest, options.pack ? 'pack' : 'width');
+  const travelMapShelf = options.reserveTravelMap
+    ? TRAVEL_MAP_SHELF
+    : undefined;
+  const onTop = allocateUpperShelves(
+    rest,
+    options.pack ? 'pack' : 'width',
+    travelMapShelf
+  );
   return {
     stage: size,
-    wall: onWall.rows,
+    wall: arranged.rows,
     upper: onTop.rows,
+    travelMapShelf,
+    authorShelf,
+    bookendShelf: arranged.bookendShelf,
     remainder: onTop.remainder,
   };
 };
@@ -269,9 +412,14 @@ export const roomPlan = (
  * 표지 책(폭 140mm)처럼 넓은 책이 많으면 같은 권수라도 더 큰 단계가 된다.
  * 다 안 들어가면 11칸 벽장 — 넘친 책은 remainder 로 남는다.
  */
-export const stageForBooks = (books: ShelfBook[]): number => {
+export const stageForBooks = (
+  books: ShelfBook[],
+  options: RoomPlanOptions = {}
+): number => {
   for (let stage = 1; stage < LAST_STAGE; stage += 1) {
-    if (roomPlan(stage, books, { pack: true }).remainder.length === 0) {
+    if (
+      roomPlan(stage, books, { ...options, pack: true }).remainder.length === 0
+    ) {
       return stage;
     }
   }
@@ -287,9 +435,9 @@ export const WING_CAPACITY = 116;
  */
 export const wingFrames = (
   side: Side,
-  cabinetRow: { x: number; w: number }
+  cabinetRow: { x: number; w: number },
+  crop = side === 'left' ? { x: 60, w: 138 } : { x: 334, w: 143 }
 ): ShelfFrame[] => {
-  const crop = side === 'left' ? { x: 60, w: 138 } : { x: 334, w: 143 };
   const fromTop = UPPER_SHELVES[side === 'left' ? 0 : 2];
   const mapX = (value: number) =>
     cabinetRow.x + ((value - crop.x) * cabinetRow.w) / crop.w;
@@ -331,14 +479,19 @@ export type WidePlan = {
 export const widePlan = (
   books: ShelfBook[],
   samples: ShelfBook[],
-  fillSamples: boolean
+  fillSamples: boolean,
+  options: Omit<RoomPlanOptions, 'pack'> = {}
 ): WidePlan => {
-  const center = roomPlan(LAST_STAGE, books, { pack: true });
+  const center = roomPlan(LAST_STAGE, books, { ...options, pack: true });
   const hasRealOnTop = center.upper.some((row) => row.slots.length > 0);
   const upper =
     hasRealOnTop || !fillSamples
       ? center.upper
-      : allocate(UPPER_SHELVES, cycleBooks(samples, 5, 76)).rows;
+      : allocateUpperShelves(
+          cycleBooks(samples, 5, 76),
+          'width',
+          center.travelMapShelf
+        ).rows;
 
   const rest = center.remainder;
   const pad = (real: ShelfBook[], start: number) =>
@@ -360,4 +513,15 @@ export const widePlan = (
     wings: { left: pad(left, 19), right: pad(right, 77) },
     overflow: Math.max(0, rest.length - WING_CAPACITY * 2),
   };
+};
+
+/**
+ * 단계의 선반 칸 수 — "2단 | 2단"보다 "4단"이 한눈에 들어와서(HJ 12/8) 한 해 결산에 쓴다.
+ * 벽 선반은 선반 수, 책장은 왼쪽 + 오른쪽 + 창 위 3칸.
+ */
+export const shelfCount = (stage: number): number => {
+  const size = ROOM_STAGES[stage - 1];
+  return (
+    size.ledges ?? (size.left ?? 0) + (size.right ?? 0) + (size.upper ? 3 : 0)
+  );
 };

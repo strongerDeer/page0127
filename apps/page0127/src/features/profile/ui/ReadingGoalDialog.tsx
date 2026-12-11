@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useId } from 'react';
+import { useActionState, useEffect, useId, useRef } from 'react';
 
 import { Button } from '@repo/ui';
 import {
@@ -37,6 +37,7 @@ type Props = {
 
   /** 업데이트 성공 콜백 */
   onSuccess: () => void;
+  showGoalCard?: boolean;
 };
 
 // useActionState의 초기 상태 (아직 제출 전)
@@ -46,8 +47,7 @@ const initialState: ReadingGoalActionState = { status: 'idle', message: '' };
  * 연간 독서 목표 설정 다이얼로그
  *
  * 학습 포인트 (useActionState 전환):
- * - useState 3개(year, target, isLoading) → useActionState 하나로 통합
- * - 입력값은 value/onChange 대신 name + defaultValue (FormData가 자동 수집)
+ * - 올해 목표 권수만 입력 받고, 연도는 서울 기준으로 표시한다
  * - 제출은 onSubmit/preventDefault 대신 <form action={formAction}>
  * - 성공/실패 후처리(toast·콜백)는 state 변화를 useEffect로 감지
  */
@@ -57,12 +57,10 @@ export const ReadingGoalDialog = ({
   currentYear,
   currentGoal,
   onSuccess,
+  showGoalCard = false,
 }: Props) => {
-  const formId = useId();
-  const ids = {
-    year: `${formId}-year`,
-    target: `${formId}-target`,
-  };
+  const targetId = useId();
+  const targetInput = useRef<HTMLInputElement>(null);
 
   // [state, formAction] — Server Action을 연결
   // isPending은 제출 버튼(SubmitButton)이 useFormStatus로 직접 읽으므로 구조분해하지 않음
@@ -70,24 +68,43 @@ export const ReadingGoalDialog = ({
     updateReadingGoalAction,
     initialState
   );
+  const currentTarget =
+    currentGoal?.year === currentYear ? currentGoal.target : null;
+  const hasCurrentGoal = currentTarget !== null;
 
   // action이 반환한 state가 바뀌면 후처리 (toast + 성공 시 부모 콜백)
   // 콜백은 부모에서 useCallback으로 안정화돼 있어 deps에 넣어도 재실행 안전
   useEffect(() => {
     if (state.status === 'success') {
-      toast.success(state.message);
+      const showsCard = showGoalCard && state.year === currentYear;
+      toast.success(
+        showsCard && !hasCurrentGoal
+          ? '축하해요! 올해 독서 목표를 정했어요.'
+          : state.message,
+        {
+          description: showsCard
+            ? '서재에 놓인 목표 카드에서 진행률을 볼 수 있어요.'
+            : undefined,
+        }
+      );
       onSuccess();
       onClose();
     } else if (state.status === 'error') {
       toast.error(state.message);
     }
-  }, [state, onSuccess, onClose]);
+  }, [state, onSuccess, onClose, showGoalCard, currentYear, hasCurrentGoal]);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          if (!targetInput.current) return;
+          event.preventDefault();
+          targetInput.current.focus();
+        }}
+      >
         <DialogHeader>
-          <DialogTitle>연간 독서 목표 설정</DialogTitle>
+          <DialogTitle>{currentYear}년 독서 목표 설정</DialogTitle>
           <DialogDescription>
             올해 읽고 싶은 책의 권수를 설정하세요.
           </DialogDescription>
@@ -96,30 +113,18 @@ export const ReadingGoalDialog = ({
         {/* onSubmit 대신 action에 Server Action을 연결 */}
         <form action={formAction}>
           <div className='space-y-4 py-4'>
-            {/* 연도 선택 — name으로 FormData에 수집됨 */}
             <div className='space-y-2'>
-              <Label htmlFor={ids.year}>목표 연도</Label>
+              <Label htmlFor={targetId}>목표 권수</Label>
               <Input
-                id={ids.year}
-                name='year'
-                type='number'
-                defaultValue={currentGoal?.year ?? currentYear}
-                min={2020}
-                max={2030}
-              />
-            </div>
-
-            {/* 목표 권수 */}
-            <div className='space-y-2'>
-              <Label htmlFor={ids.target}>목표 권수</Label>
-              <Input
-                id={ids.target}
+                ref={targetInput}
+                id={targetId}
                 name='target'
                 type='number'
-                defaultValue={currentGoal?.target ?? 50}
+                inputMode='numeric'
+                defaultValue={currentTarget ?? 12}
                 min={1}
                 max={1000}
-                placeholder='예: 50'
+                placeholder='예: 12'
               />
               <p className='text-xs text-muted-foreground'>
                 읽고 싶은 책의 권수를 입력하세요 (1~1,000권)

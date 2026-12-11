@@ -15,6 +15,8 @@ import {
   fillMissingSpine,
 } from '@/entities/book';
 
+import { FIRST_BOOK_CELEBRATION } from '@/features/book/lib/savedBookMessage';
+
 import { claimReadingGoalAction } from '../api/claimReadingGoalAction';
 import {
   claimPendingBooks,
@@ -84,7 +86,16 @@ export const PendingShelfClaimer = () => {
       });
 
       const message = toClaimToast(added, goalSet);
-      if (message) toast.success(message);
+      if (message && added === 1 && !goalSet && created.length === 1) {
+        void bookApi.getBookStats().then(
+          ({ totalCompletedBooks }) => {
+            toast.success(
+              totalCompletedBooks === 1 ? FIRST_BOOK_CELEBRATION : message
+            );
+          },
+          () => toast.success(message)
+        );
+      } else if (message) toast.success(message);
       const failure = toClaimFailureToast(failed);
       if (failure) toast.error(failure);
       if (added > 0 || goalSet) router.refresh();

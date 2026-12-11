@@ -7,14 +7,14 @@
  */
 
 /**
- * 보호된 경로 prefix — app/(protected) 그룹과 동기화한다.
- * 여기에 누락되더라도 (protected)/layout.tsx 의 가드가 안전망으로 동작한다.
+ * 보호된 경로 prefix. app/(protected) 레이아웃과 자라는 서재 페이지에도 인증 가드가 있다.
  * '/dashboard'는 로그인 사용자의 /{username}으로 리다이렉트만 하는 얇은 스텁이라 뺀다.
  */
 export const PROTECTED_PREFIXES = [
   '/admin',
   '/books',
   '/feed',
+  '/library/room',
   '/search',
   '/settings',
   '/notifications',

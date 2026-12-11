@@ -55,10 +55,10 @@ describe('소품 토글', () => {
     expect(currentDeskSetup(props)).toBeNull();
   });
 
-  it('책상 왼쪽은 항아리와 조명 중 하나만', () => {
+  it('항아리를 켜도 책상 조명은 켜진 채로 둔다', () => {
     const props = toggleProp(DEFAULT_PROPS, 'vase', true);
-    expect(props.vase).toBe(true);
-    expect(props['desk-lamp']).toBe(false);
+    expect(isPropVisible(part('vase'), props)).toBe(true);
+    expect(isPropVisible(part('desk-lamp'), props)).toBe(true);
   });
 
   it('끌 때는 다른 소품을 건드리지 않는다', () => {

@@ -87,6 +87,8 @@ const AddBookPage = () => {
   const searchParams = useSearchParams();
   const initialStatus =
     searchParams.get('status') === 'reading' ? 'reading' : 'completed';
+  const fromGrowingLibrary = searchParams.get('from') === 'room';
+  const libraryPath = fromGrowingLibrary ? '/library/room' : '/books';
   const router = useRouter();
   // 직접 등록은 검색과 다른 화면이다 — 주소에 남겨 뒤로 가기로 검색에 돌아올 수 있게 한다
   const isManual = searchParams.get('mode') === 'manual';
@@ -441,7 +443,7 @@ const AddBookPage = () => {
       }
       setQuoteDrafts([]);
 
-      if (selectedBook.source === 'manual')
+      if (result.catalog_review_status === 'pending')
         toast.success(
           '기록을 저장했어요. 내 등록 요청에서 검수 상태를 확인할 수 있어요.'
         );
@@ -468,14 +470,13 @@ const AddBookPage = () => {
       // 1200px 책등을 받아 보면 모바일 데이터·앱 내림에 끊겨 책등이 빠졌다(2026-11-04 엔시티피케이션).
       void fillMissingSpine(result);
 
-      // 완독이 아니면 "책장에 꽂혔어요"가 거짓이 된다 — 예전 흐름 그대로 서재로 보낸다
       if (formData.status !== 'completed') {
         toast.success(
-          readCount > 1
-            ? `${readCount}회독으로 책장에 꽂았어요!`
-            : '책장에 꽂았어요!'
+          formData.status === 'reading'
+            ? '읽는 중인 책을 책상에 올려뒀어요.'
+            : '읽고 싶은 책을 서재에 담았어요.'
         );
-        router.push('/books');
+        router.push(libraryPath);
         return;
       }
 
@@ -500,8 +501,8 @@ const AddBookPage = () => {
       }
 
       setSaved({ book: result, completedCount, readCount });
-      // 이 완독으로 새 뱃지를 받았으면 결과 카드 위로 축하 토스트 — 기다리지 않는다
-      void notifyNewBadges(result.id, router.push);
+      // 자라는 서재에서는 선반 모션이 끝난 뒤 같은 완독의 배지를 알린다.
+      if (!fromGrowingLibrary) void notifyNewBadges(result.id, router.push);
       // 같은 배치에서 풀어야 한다 — setSaved 로 폼이 언마운트되는 렌더에 함께 커밋되므로
       // 버튼이 되살아나 보이는 중간 렌더가 없다. 반대로 여기서 풀지 않으면
       // `한 권 더 기록` 으로 돌아온 다음 폼의 등록 버튼이 죽은 채로 남는다.
@@ -518,6 +519,9 @@ const AddBookPage = () => {
   };
 
   const handleRecordAnother = () => {
+    if (fromGrowingLibrary && saved) {
+      void notifyNewBadges(saved.book.id, router.push);
+    }
     setSaved(null);
     setSelectedBook(null);
     setManualDraft(EMPTY_MANUAL_BOOK);
@@ -563,7 +567,13 @@ const AddBookPage = () => {
             isLifeBook={saved.book.is_life_book}
             completedCount={saved.completedCount}
             readCount={saved.readCount}
-            onGoToLibrary={() => router.push('/books')}
+            onGoToLibrary={() => {
+              router.push(
+                fromGrowingLibrary
+                  ? `${libraryPath}?placedBook=${encodeURIComponent(saved.book.id)}`
+                  : libraryPath
+              );
+            }}
             onRecordAnother={handleRecordAnother}
           />
         ) : isManual ? (

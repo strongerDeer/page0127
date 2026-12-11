@@ -88,7 +88,7 @@ export const ROOM_LIGHT: Record<TimeOfDay, RoomLight> = {
     sunPatches: 0.5,
   },
   night: {
-    shade: { color: '#27386e', opacity: 0.62 },
+    shade: { color: '#27386e', opacity: 0.53 },
     windowShade: { color: '#101a3d', opacity: 0.55 },
     lampGlow: 1,
     sunPatches: 1,

@@ -1,3 +1,5 @@
+export const ONE_LINE_REVIEW_MAX_LENGTH = 100;
+
 /**
  * "완독으로 **전환**됐는가" 판정.
  *
