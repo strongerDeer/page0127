@@ -10,6 +10,8 @@
  */
 
 .article {
+  /* 제목 링크 ::after(.titleLink)가 카드 전체를 덮는 기준점 */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -18,6 +20,9 @@
 }
 
 .coverLink {
+  /* 제목 링크가 펼친 클릭 영역 위에 둬서 표지 hover 미리보기·책등 뒤집기를 지킨다 */
+  position: relative;
+  z-index: 1;
   display: block;
   border-radius: 2px 6px 6px 2px;
 }
@@ -266,6 +271,9 @@
 }
 
 .wishlistAction {
+  /* 카드 전체 링크 위에 둬서 북마크 버튼이 따로 눌린다 */
+  position: relative;
+  z-index: 1;
   margin-top: auto;
   padding-top: 0.5rem;
   text-align: center;
@@ -283,6 +291,16 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   color: var(--text-strong);
+}
+
+/* Stretched link — 제목 링크 하나가 카드 전체를 덮는다.
+   저자 줄·여백을 눌러도 이동한다(2026-12-11 Clarity 데드클릭). 링크는 여전히 1개라
+   키보드·스크린리더·새 탭 열기가 그대로다. .title 은 position 이 없어서
+   overflow:hidden(line-clamp)에 ::after 가 잘리지 않고 .article 기준으로 펼쳐진다. */
+.titleLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .title span {

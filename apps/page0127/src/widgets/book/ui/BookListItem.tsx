@@ -202,6 +202,7 @@ const BookListItemContent = ({
         // 목록 링크는 미리 불러오지 않는다 (Vercel CPU — 00_docs 남은 작업 참고)
         prefetch={false}
         href={href}
+        className={styles.titleLink}
       >
         {title}
       </Link>
