@@ -2882,7 +2882,10 @@ const Panorama = ({
     y: number;
     left: number;
     top: number;
-    pending?: ScrollToOptions;
+    maxLeft: number;
+    maxTop: number;
+    preview: HTMLDivElement | null;
+    pending?: { left: number; top: number };
   } | null>(null);
   const dragFrame = useRef<number | null>(null);
   const [selected, setSelected] = useState(0.5);
@@ -3077,16 +3080,28 @@ const Panorama = ({
     if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
     dragFrame.current = null;
     const drag = dragRef.current;
-    if (drag?.pending) {
+    if (!drag?.pending) return;
+    if (drag.preview) {
+      const { left, top } = drag.pending;
+      drag.preview.style.translate = `${drag.left - left}px ${drag.top - top}px`;
+      if (drag.maxLeft > 0) {
+        setSelected(viewpointAt(left / drag.maxLeft, windowPositionRef.current));
+      }
+    } else {
       frameRef.current?.scrollTo(drag.pending);
       drag.pending = undefined;
     }
   };
 
   const finishDrag = (pointerId: number) => {
-    if (dragRef.current?.id !== pointerId) return;
-    applyDrag();
+    const drag = dragRef.current;
+    if (drag?.id !== pointerId) return;
+    if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
+    dragFrame.current = null;
     dragRef.current = null;
+    // Commit the scroll and clear the preview in the same frame.
+    drag.preview?.style.removeProperty('translate');
+    if (drag.pending) frameRef.current?.scrollTo(drag.pending);
     setDragging(false);
   };
 
@@ -3135,12 +3150,16 @@ const Panorama = ({
           suppressClick.current = false;
           if (!canPan || event.pointerType !== 'mouse' || event.button !== 0)
             return;
+          const frame = event.currentTarget;
           dragRef.current = {
             id: event.pointerId,
             x: event.clientX,
             y: event.clientY,
-            left: event.currentTarget.scrollLeft,
-            top: event.currentTarget.scrollTop,
+            left: frame.scrollLeft,
+            top: frame.scrollTop,
+            maxLeft: frame.scrollWidth - frame.clientWidth,
+            maxTop: frame.scrollHeight - frame.clientHeight,
+            preview: wide && immersive ? artRef.current : null,
           };
         }}
         onPointerMove={(event) => {
@@ -3154,7 +3173,10 @@ const Panorama = ({
             event.currentTarget.setPointerCapture(event.pointerId);
             setDragging(true);
           }
-          drag.pending = { left: drag.left - dx, top: drag.top - dy };
+          drag.pending = {
+            left: Math.min(drag.maxLeft, Math.max(0, drag.left - dx)),
+            top: Math.min(drag.maxTop, Math.max(0, drag.top - dy)),
+          };
           if (dragFrame.current === null)
             dragFrame.current = requestAnimationFrame(applyDrag);
         }}
@@ -3181,6 +3203,7 @@ const Panorama = ({
                     ? `min(${100 / widthRatio}cqw, 56.25cqh)`
                     : `max(${wide ? 100 : 116}cqw, 65cqh)`,
                   '--room-ratio': widthRatio,
+                  willChange: wide && canPan ? 'transform, translate' : undefined,
                   transform: fit
                     ? undefined
                     : 'translate(var(--room-initial-x, calc((100cqw - var(--room-width) * var(--room-ratio)) / 2)), var(--room-initial-y, calc((100cqh - var(--room-width) * 16 / 9) * .68)))',
