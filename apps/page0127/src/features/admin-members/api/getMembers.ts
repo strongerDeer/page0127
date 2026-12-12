@@ -17,7 +17,10 @@ import {
 import {
   ACTIVE_WINDOW_DAYS,
   maskEmail,
+  type MemberVisitRow,
+  RECENT_VISIT_DAYS,
   summarizeVisits,
+  visitWindowStart,
 } from '../lib/memberStats';
 import { isCurrentlySuspended } from '../lib/suspension';
 
@@ -26,10 +29,6 @@ export const DEFAULT_PAGE_SIZE = 50;
 
 // PostgREST 는 한 번에 최대 1,000행만 돌려준다 — 넘으면 에러 없이 잘린다
 const POSTGREST_MAX_ROWS = 1000;
-
-/** "최근 7일 접속" 구간 — 오늘 포함 7일 */
-const WEEK_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type MemberExclusion = 'admin' | 'demo' | 'test';
 
@@ -53,6 +52,8 @@ export type MemberRow = {
   signupChannel: string;
   /** 최근 접속일(KST). 30일 안 방문 기록 → 없으면 마지막 로그인 시각으로 대신한다 */
   lastSeen: string | null;
+  /** 최근 접속일의 첫 접속 시각. 방문 기록이 있는 경우에만 표시한다 */
+  firstVisitAt: string | null;
   /** 최근 30일 중 들어온 날 수 */
   activeDays: number;
   /**
@@ -65,12 +66,14 @@ export type MemberRow = {
 export type MemberList = {
   /** 이번 페이지의 실제 회원 */
   rows: MemberRow[];
-  /** 실제 회원 수(검색 중이면 검색 결과 중 실제 회원 수) */
+  /** 검색과 접속 필터를 적용한 실제 회원 수 */
   total: number;
+  /** 접속 필터를 적용하기 전 실제 회원 수 */
+  memberCount: number;
   /** 테스트·체험·운영자 계정 — 몇 개 안 되므로 페이지 없이 전부 */
   excluded: MemberRow[];
-  /** 실제 회원 중 최근 7일·30일(오늘 포함) 안에 접속한 사람 수. 검색과 무관하게 전체 기준 */
-  visited: { week: number; month: number } | null;
+  /** 검색 범위 내 실제 회원 중 오늘·최근 7일·30일 안에 접속한 사람 수 */
+  visited: { today: number; week: number; month: number } | null;
 };
 
 type ProfileRow = {
@@ -94,6 +97,7 @@ type ProfileRow = {
  */
 export async function getMembers(opts: {
   search?: string;
+  todayOnly?: boolean;
   sort?: MemberSort;
   page?: number;
   pageSize?: number;
@@ -102,6 +106,7 @@ export async function getMembers(opts: {
   const pageSize = opts.pageSize ?? DEFAULT_PAGE_SIZE;
   const page = opts.page ?? 1;
   const now = new Date();
+  const today = toKstDateKey(now);
 
   const [profiles, visitRows] = await Promise.all([
     readAllProfiles(opts.search),
@@ -127,21 +132,24 @@ export async function getMembers(opts: {
       id: p.id,
       createdAt: p.created_at,
       lastVisit: v?.lastVisit ?? null,
+      firstVisitAt: v?.firstVisitAt ?? null,
       activeDays: v?.activeDays ?? 0,
       excludedAs: exclusionOf(p),
     };
   });
   const real = withVisits.filter((m) => m.excludedAs === null);
   const excluded = withVisits.filter((m) => m.excludedAs !== null);
+  const todayMembers = real.filter((m) => m.lastVisit === today);
+  const matching = opts.todayOnly ? todayMembers : real;
 
   // 2) 번호는 정렬과 상관없이 가입 순서로 고정
   const numbers = signupNumbers(real);
 
   // 3) 정렬 → 페이지
-  const sorted = sortMembers(real, opts.sort ?? 'joined');
+  const sorted = sortMembers(matching, opts.sort ?? 'joined');
   const from = (page - 1) * pageSize;
   const pageMembers = sorted.slice(from, from + pageSize);
-  const excludedSorted = sortMembers(excluded, 'joined');
+  const excludedSorted = opts.todayOnly ? [] : sortMembers(excluded, 'joined');
 
   // 4) 화면에 나올 사람만 책 수·Auth 정보를 붙인다(Auth 는 한 명씩 불러야 해서 비싸다)
   const shownIds = [...pageMembers, ...excludedSorted].map((m) => m.id);
@@ -168,27 +176,25 @@ export async function getMembers(opts: {
       lastSeen:
         m.lastVisit ??
         (auth?.lastSignInAt ? toKstDateKey(new Date(auth.lastSignInAt)) : null),
+      firstVisitAt: m.firstVisitAt,
       activeDays: m.activeDays,
       excludedAs: m.excludedAs,
     };
   };
 
-  // 접속자 수는 검색어와 무관한 전체 기준이어야 한다 — 검색 중이면 따로 세지 않는다
-  const weekSince = toKstDateKey(
-    new Date(now.getTime() - (WEEK_DAYS - 1) * DAY_MS)
-  );
-  const monthSince = toKstDateKey(
-    new Date(now.getTime() - (ACTIVE_WINDOW_DAYS - 1) * DAY_MS)
-  );
+  const weekSince = visitWindowStart(now, RECENT_VISIT_DAYS);
+  const monthSince = visitWindowStart(now, ACTIVE_WINDOW_DAYS);
 
   return {
     rows: pageMembers.map(toRow),
-    total: real.length,
+    total: matching.length,
+    memberCount: real.length,
     excluded: excludedSorted.map(toRow),
     visited:
-      opts.search || visitRows === null
+      visitRows === null
         ? null
         : {
+            today: todayMembers.length,
             week: countVisitedSince(real, weekSince),
             month: countVisitedSince(real, monthSince),
           },
@@ -227,19 +233,17 @@ async function readAllProfiles(search?: string): Promise<ProfileRow[]> {
  * 최근 30일(오늘 포함) 방문 기록 전부. 하루 한 사람 한 줄이라 회원 100명이어도 최대 3,000행.
  * 실패하면 null — 접속자 수를 0 으로 뭉개면 "아무도 안 왔다"와 구분이 안 된다.
  */
-async function readRecentVisits(
-  now: Date
-): Promise<{ user_id: string; visit_date: string }[] | null> {
+async function readRecentVisits(now: Date): Promise<MemberVisitRow[] | null> {
   const supabase = createAdminClient();
-  const since = toKstDateKey(
-    new Date(now.getTime() - (ACTIVE_WINDOW_DAYS - 1) * DAY_MS)
-  );
-  const all: { user_id: string; visit_date: string }[] = [];
+  const since = visitWindowStart(now, ACTIVE_WINDOW_DAYS);
+  const today = toKstDateKey(now);
+  const all: MemberVisitRow[] = [];
   for (let from = 0; ; from += POSTGREST_MAX_ROWS) {
     const { data, error } = await supabase
       .from('user_daily_visits')
-      .select('user_id, visit_date')
+      .select('user_id, visit_date, first_visit_at')
       .gte('visit_date', since)
+      .lte('visit_date', today)
       .order('visit_date', { ascending: false })
       .order('user_id')
       .range(from, from + POSTGREST_MAX_ROWS - 1);

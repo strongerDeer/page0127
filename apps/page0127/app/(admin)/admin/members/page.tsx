@@ -18,24 +18,34 @@ import { MemberTable } from '@/features/admin-members/ui/MemberTable';
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; sort?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    sort?: string;
+    visit?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const rawPage = Number(sp.page ?? '1');
   const page =
     Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
   const sort = parseMemberSort(sp.sort);
-  const [{ rows, total, excluded, visited }, deletions] = await Promise.all([
-    getMembers({ search: sp.q, sort, page }),
-    getAccountDeletions(),
-  ]);
+  const todayOnly = sp.visit === 'today';
+  const [{ rows, total, memberCount, excluded, visited }, deletions] =
+    await Promise.all([
+      getMembers({ search: sp.q, sort, page, todayOnly }),
+      todayOnly ? null : getAccountDeletions(),
+    ]);
   const totalPages = Math.max(1, Math.ceil(total / DEFAULT_PAGE_SIZE));
+  const visitLoadFailed = todayOnly && visited === null;
+  const resultLabel = sp.q ? '검색 결과' : todayOnly ? '오늘 접속' : '회원';
 
-  // 검색어(q)·정렬(sort)을 유지하며 URL을 만든다. 정렬을 바꾸면 1페이지로 돌아간다.
-  const hrefFor = (p: number, s: MemberSort = sort) => {
+  // 검색어·정렬·접속 필터를 유지한다. 정렬이나 필터를 바꾸면 1페이지로 돌아간다.
+  const hrefFor = (p: number, s: MemberSort = sort, onlyToday = todayOnly) => {
     const params = new URLSearchParams();
     if (sp.q) params.set('q', sp.q);
     if (s !== 'joined') params.set('sort', s);
+    if (onlyToday) params.set('visit', 'today');
     if (p > 1) params.set('page', String(p));
     const qs = params.toString();
     return qs ? `/admin/members?${qs}` : '/admin/members';
@@ -48,12 +58,13 @@ export default async function AdminMembersPage({
 
       {/* 실제 회원 기준 숫자 — 테스트·체험·운영자는 뺀다(어드민 홈 지표와 같은 기준) */}
       {!sp.q && (
-        <dl className='mb-4 grid max-w-md grid-cols-3 gap-3'>
+        <dl className='mb-4 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4'>
           <MemberStat
             label='회원'
-            value={total}
+            value={memberCount}
             hint='테스트·체험·운영자 제외'
           />
+          <MemberStat label='오늘 접속' value={visited?.today ?? null} />
           <MemberStat
             label='7일 내 접속'
             value={visited?.week ?? null}
@@ -70,6 +81,7 @@ export default async function AdminMembersPage({
       {/* GET 폼 — 검색은 URL 쿼리로. client 컴포넌트 불필요 */}
       <form className='mb-4' action='/admin/members' method='get'>
         {sort !== 'joined' && <input type='hidden' name='sort' value={sort} />}
+        {todayOnly && <input type='hidden' name='visit' value='today' />}
         <input
           name='q'
           defaultValue={sp.q ?? ''}
@@ -77,6 +89,31 @@ export default async function AdminMembersPage({
           className='w-full max-w-xs rounded border border-line px-3 py-2 text-sm'
         />
       </form>
+
+      <nav className='mb-3 flex flex-wrap gap-1.5' aria-label='접속 필터'>
+        <Link
+          href={hrefFor(1, sort, false)}
+          aria-current={todayOnly ? undefined : 'true'}
+          className={`rounded-full border px-3 py-1 text-xs ${
+            todayOnly
+              ? 'border-line text-text-subtle hover:bg-accent'
+              : 'border-text-strong text-text-strong'
+          }`}
+        >
+          전체 회원
+        </Link>
+        <Link
+          href={hrefFor(1, sort, true)}
+          aria-current={todayOnly ? 'true' : undefined}
+          className={`rounded-full border px-3 py-1 text-xs ${
+            todayOnly
+              ? 'border-text-strong text-text-strong'
+              : 'border-line text-text-subtle hover:bg-accent'
+          }`}
+        >
+          오늘 접속한 회원만
+        </Link>
+      </nav>
 
       {/* 정렬 — 링크라 서버 컴포넌트 그대로, URL 로 공유·새로고침해도 유지된다 */}
       <nav className='mb-3 flex flex-wrap gap-1.5' aria-label='정렬'>
@@ -96,12 +133,25 @@ export default async function AdminMembersPage({
         ))}
       </nav>
 
-      <div className='mb-2 text-xs text-text-subtle'>
-        {sp.q ? `검색 결과 ${total}명` : `회원 ${total}명`}
-        {deletions && ` · 탈퇴 ${deletions.total}명`} · 페이지당{' '}
-        {DEFAULT_PAGE_SIZE}명 · 번호는 가입 순서(1번이 첫 가입자)
-      </div>
-      <MemberTable rows={rows} />
+      {visitLoadFailed ? (
+        <p className='text-sm text-text-subtle'>
+          오늘 접속 기록을 불러오지 못했습니다.
+        </p>
+      ) : (
+        <>
+          <div className='mb-2 text-xs text-text-subtle'>
+            {resultLabel} {total}명{deletions && ` · 탈퇴 ${deletions.total}명`}{' '}
+            · 페이지당 {DEFAULT_PAGE_SIZE}명 · 번호는 가입 순서(1번이 첫 가입자)
+          </div>
+          {todayOnly && total === 0 ? (
+            <p className='text-sm text-text-subtle'>
+              조건에 맞는 오늘 접속 회원이 없습니다.
+            </p>
+          ) : (
+            <MemberTable rows={rows} />
+          )}
+        </>
+      )}
 
       {totalPages > 1 && (
         <nav className='mt-4 flex items-center justify-between text-sm'>
@@ -148,7 +198,7 @@ export default async function AdminMembersPage({
         </section>
       )}
 
-      <DeletionList deletions={deletions} />
+      {!todayOnly && <DeletionList deletions={deletions} />}
     </section>
   );
 }
@@ -161,14 +211,14 @@ const MemberStat = ({
   label: string;
   /** null 이면 조회 실패 */
   value: number | null;
-  hint: string;
+  hint?: string;
 }) => (
   <div className='rounded-lg border border-line p-3'>
     <dt className='text-xs text-text-subtle'>{label}</dt>
     <dd className='mt-0.5 text-xl font-bold tabular-nums text-text-strong'>
       {value === null ? '—' : `${value.toLocaleString('ko-KR')}명`}
     </dd>
-    <dd className='text-[11px] text-text-subtle'>{hint}</dd>
+    {hint && <dd className='text-[11px] text-text-subtle'>{hint}</dd>}
   </div>
 );
 
