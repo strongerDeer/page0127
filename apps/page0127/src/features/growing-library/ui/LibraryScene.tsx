@@ -99,7 +99,6 @@ import { deskEdgeY, deskFrontY, RoomDesk } from './RoomDesk';
 import { RoomFinishFilter } from './RoomFinishFilter';
 import { RoomColorGrade } from './RoomFinishing';
 import { RoomSunlight } from './RoomSunlight';
-import { ReadingGoalCard } from './SceneOverlays';
 import {
   NewYearWriting,
   RainyWindowHaze,
@@ -3212,16 +3211,6 @@ export const LibraryScene = ({
     deskCalendarFallback && { x: deskCalendarFallback.cx - 13, w: 26 },
   ];
   const clockOnDesk = showClock && deskVisible;
-  const goalX =
-    readingGoal && deskPart
-      ? [11, 224, 53, 171]
-          .map((offset) => deskPart.x + offset)
-          .find((x) =>
-            [...deskItems, clockOnDesk ? DESK_CLOCK : null].every(
-              (item) => !item || x + 34 <= item.x || x >= item.x + item.w + 2
-            )
-          )
-      : undefined;
   const yearDisplayOnShelf =
     yearDisplay &&
     [
@@ -3232,10 +3221,7 @@ export const LibraryScene = ({
   const yearX =
     yearDisplay && !yearDisplayOnShelf && deskPart
       ? [deskPart.x + deskPart.w - 31, deskPart.x + 13].find((x) =>
-          [
-            ...deskItems,
-            goalX !== undefined ? { x: goalX, w: 32 } : null,
-          ].every(
+          deskItems.every(
             (item) =>
               !item || x + yearWidth + 2 <= item.x || x >= item.x + item.w + 2
           )
@@ -3248,7 +3234,6 @@ export const LibraryScene = ({
             ...deskItems,
             taskTarget,
             clockOnDesk ? DESK_CLOCK : null,
-            goalX !== undefined ? { x: goalX, w: 32 } : null,
             yearX !== undefined ? { x: yearX, w: yearWidth } : null,
           ].every(
             (item) =>
@@ -3295,7 +3280,7 @@ export const LibraryScene = ({
   const viewX = wide ? -PANORAMA_MARGIN.left : 0;
   const viewW = wide ? PANORAMA_WIDTH : SCENE_WIDTH;
   const hasBoard = Boolean(
-    deskBadges?.length || boardNotes?.length || unreadGuestbookCount
+    readingGoal || deskBadges?.length || boardNotes?.length || unreadGuestbookCount
   );
 
   return (
@@ -3842,6 +3827,8 @@ export const LibraryScene = ({
             badges={deskBadges ?? []}
             notes={boardNotes ?? []}
             unreadCount={unreadGuestbookCount}
+            readingGoal={readingGoal}
+            onReadingGoalClick={onReadingGoalClick}
             walnut={walnut}
             onOpen={onDeskBadgeClick}
             onOpenGuestbook={onBoardGuestbook}
@@ -3857,15 +3844,6 @@ export const LibraryScene = ({
           </g>
         )}
       </g>
-      {readingGoal && (
-        <ReadingGoalCard
-          x={goalX ?? 21}
-          bottom={goalX !== undefined && deskPart ? deskPart.y + 6 : 529}
-          standing={goalX !== undefined}
-          {...readingGoal}
-          onOpen={onReadingGoalClick}
-        />
-      )}
       {vase && vasePlacement && (
         <g data-prop='vase' data-placement={vaseShelf ? 'shelf' : 'desk'}>
           <ellipse

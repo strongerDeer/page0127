@@ -10,16 +10,14 @@ const CARD_FONT =
 const COVER = { w: 56, h: 84, step: 16, max: 3 } as const;
 
 export const ReadingGoalCard = ({
-  x,
+  center,
   bottom,
-  standing,
   target,
   completed,
   onOpen,
 }: {
-  x: number;
+  center: number;
   bottom: number;
-  standing: boolean;
   target: number;
   completed: number;
   onOpen?: () => void;
@@ -33,7 +31,7 @@ export const ReadingGoalCard = ({
   return (
     <g
       data-prop='reading-goal'
-      transform={`translate(${x} ${bottom})`}
+      transform={`translate(${center - 16} ${bottom})`}
       role={onOpen ? 'button' : 'img'}
       tabIndex={onOpen ? 0 : undefined}
       aria-label={label}
@@ -73,36 +71,6 @@ export const ReadingGoalCard = ({
           />
         </filter>
       </defs>
-      {standing && (
-        <ellipse
-          cx={16}
-          cy={0.15}
-          rx={16.2}
-          ry={1.15}
-          fill='#5e4734'
-          opacity={0.31}
-        />
-      )}
-      {!standing && (
-        <g>
-          <path
-            d='M12 -27L16 -30.8L20 -27'
-            fill='none'
-            stroke='#7c6147'
-            strokeWidth={0.44}
-            strokeLinecap='round'
-          />
-          <circle
-            cx={16.12}
-            cy={-30.58}
-            r={0.97}
-            fill='#604831'
-            opacity={0.4}
-          />
-          <circle cx={16} cy={-30.8} r={0.73} fill='#caab80' />
-          <circle cx={15.8} cy={-31} r={0.2} fill='#ffefcc' />
-        </g>
-      )}
       <g filter={`url(#${shadow})`}>
         <rect
           x={0.5}
@@ -132,18 +100,16 @@ export const ReadingGoalCard = ({
           strokeLinecap='round'
           opacity={0.77}
         />
-        {standing && (
-          <rect
-            x={0.35}
-            y={-3.6}
-            width={31.3}
-            height={3.15}
-            rx={0.95}
-            fill={`url(#${wood})`}
-            stroke='#99704c'
-            strokeWidth={0.35}
-          />
-        )}
+        <rect
+          x={0.35}
+          y={-3.6}
+          width={31.3}
+          height={3.15}
+          rx={0.95}
+          fill={`url(#${wood})`}
+          stroke='#99704c'
+          strokeWidth={0.35}
+        />
       </g>
       <g
         fontFamily={CARD_FONT}
@@ -172,7 +138,7 @@ export const ReadingGoalCard = ({
           x={-3}
           y={-30}
           width={38}
-          height={33}
+          height={32}
           rx={2}
           fill='transparent'
           className='stroke-transparent group-focus-visible/goal:stroke-white'

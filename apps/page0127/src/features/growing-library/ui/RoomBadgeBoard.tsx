@@ -6,6 +6,8 @@ import {
   badgePresentation,
 } from '@/features/badge/model/badgePresentation';
 
+import { ReadingGoalCard } from './SceneOverlays';
+
 import type { GuestNote } from '../model/guestbook';
 import type { Badge, BadgeId } from '@/features/badge/model/badges';
 
@@ -13,6 +15,7 @@ const COLUMNS = 3;
 const SLOT_WIDTH = 17;
 const SLOT_HEIGHT = 15;
 const BOARD_CENTER = 34;
+const BOARD_TOP = -132;
 const FACE_CENTER_Y = -74;
 const NOTE_HEIGHT = 12;
 const NOTE_ROW_GAP = 18;
@@ -136,6 +139,8 @@ export const RoomBadgeBoard = ({
   badges,
   notes,
   unreadCount,
+  readingGoal,
+  onReadingGoalClick,
   walnut,
   onOpen,
   onOpenGuestbook,
@@ -143,6 +148,8 @@ export const RoomBadgeBoard = ({
   badges: Badge[];
   notes: GuestNote[];
   unreadCount: number;
+  readingGoal?: { target: number; completed: number };
+  onReadingGoalClick?: () => void;
   walnut: boolean;
   onOpen?: (id: BadgeId) => void;
   onOpenGuestbook?: () => void;
@@ -172,7 +179,9 @@ export const RoomBadgeBoard = ({
     <g
       data-prop='badge-board'
       data-board-placement='floor'
-      data-export-exclude={(!badges.length && !notes.length) || undefined}
+      data-export-exclude={
+        (!readingGoal && !badges.length && !notes.length) || undefined
+      }
       transform='translate(39 716)'
       pointerEvents='none'
     >
@@ -185,7 +194,7 @@ export const RoomBadgeBoard = ({
           fill={walnut ? '#3b271a' : '#403629'}
           opacity={0.19}
         />
-        <image href={EASEL_ART} x={2} y={-132} width={64} height={132} />
+        <image href={EASEL_ART} x={2} y={BOARD_TOP} width={64} height={132} />
         <rect
           data-board-face='true'
           x={8}
@@ -195,6 +204,14 @@ export const RoomBadgeBoard = ({
           fill='none'
         />
       </g>
+      {readingGoal && (
+        <ReadingGoalCard
+          center={BOARD_CENTER}
+          bottom={BOARD_TOP + 6}
+          {...readingGoal}
+          onOpen={onReadingGoalClick}
+        />
+      )}
       {onOpen && badges[0] && (
         <rect
           x={5}
@@ -300,7 +317,7 @@ export const RoomBadgeBoard = ({
         <g
           data-unread-guestbook-count={unreadCount}
           data-export-exclude
-          transform='translate(62 -129)'
+          transform={`translate(${readingGoal ? 68 : 62} -129)`}
           role='button'
           tabIndex={0}
           aria-label={`읽지 않은 방명록 ${unreadCount}개 보기`}
