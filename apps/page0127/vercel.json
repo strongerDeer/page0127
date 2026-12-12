@@ -1,6 +1,15 @@
 {
   "regions": ["icn1"],
   "github": { "silent": true },
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "staging": false,
+      "release": false,
+      "claude/*": false,
+      "codex/*": false
+    }
+  },
   "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh",
   "crons": [
     {
