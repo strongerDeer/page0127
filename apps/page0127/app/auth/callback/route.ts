@@ -1,13 +1,23 @@
-import { type NextRequest, NextResponse } from 'next/server';
+import { after, type NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/shared/config/supabase/server';
+import {
+  AUTH_ENTRY_COOKIE,
+  AUTH_ENTRY_MAX_AGE,
+  AUTH_ENTRY_PARAM,
+  encodePendingAuthEntry,
+  resolveAuthEntry,
+} from '@/shared/lib/attribution/authEntry';
 import { FIRST_TOUCH_COOKIE } from '@/shared/lib/attribution/firstTouch';
+import { recordAuthEntry } from '@/shared/lib/attribution/recordAuthEntry';
 import { recordSignupAttribution } from '@/shared/lib/attribution/recordSignupAttribution';
 import { toAuthErrorReason } from '@/shared/lib/auth/authErrorReason';
 import { isBannedRedirect } from '@/shared/lib/auth/isBannedRedirect';
 import { toLinkFailurePath } from '@/shared/lib/auth/linkFlow';
 import { toPostLoginPath } from '@/shared/lib/auth/onboardingRedirect';
 import { toRequestOrigin } from '@/shared/lib/auth/requestOrigin';
+import { toSafeRedirect } from '@/shared/lib/auth/safeRedirect';
+import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
 import { ensureProfile } from '@/entities/profile/api/getProfile';
 
@@ -39,6 +49,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
+      const userId = data.user.id;
       // user_metadata를 넘겨야 공급자가 준 이름·프로필 사진이 첫 프로필에 들어간다.
       // email 은 null 일 수 있다 — 카카오는 이메일 동의가 선택 항목이다.
       const profile = await ensureProfile(
@@ -60,6 +71,29 @@ export async function GET(request: NextRequest) {
         cookieValue: request.cookies.get(FIRST_TOUCH_COOKIE)?.value,
       });
       const response = NextResponse.redirect(`${origin}${redirectTo}`);
+      const entry =
+        isDemoUser(data.user) || toLinkFailurePath(next)
+          ? null
+          : resolveAuthEntry(searchParams.get(AUTH_ENTRY_PARAM), next);
+      if (profile.onboarded_at && profile.username) {
+        if (entry)
+          after(() => recordAuthEntry(userId, entry, 'existing_login'));
+        if (request.cookies.has(AUTH_ENTRY_COOKIE))
+          response.cookies.delete(AUTH_ENTRY_COOKIE);
+      } else if (entry) {
+        // 가입 완료는 온보딩이 실제로 저장된 후에만 기록한다.
+        response.cookies.set(
+          AUTH_ENTRY_COOKIE,
+          encodePendingAuthEntry(userId, entry),
+          {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: origin.startsWith('https:'),
+            path: '/',
+            maxAge: AUTH_ENTRY_MAX_AGE,
+          }
+        );
+      }
       // 로그인하면 proxy 가 더 심지 않는다 — 쓸 일이 끝난 쿠키는 지운다
       if (canClear) response.cookies.delete(FIRST_TOUCH_COOKIE);
       return response;
@@ -84,8 +118,13 @@ export async function GET(request: NextRequest) {
 
   // 그 밖의 실패는 사유를 실어 안내 페이지로 보낸다.
   // 사유를 버리면 사용자가 스스로 취소한 경우에도 '오류'라고 말하게 된다.
-  const reason = toAuthErrorReason(searchParams);
-  return NextResponse.redirect(
-    `${origin}/auth/auth-code-error?reason=${reason}`
-  );
+  const errorPage = new URL('/auth/auth-code-error', origin);
+  errorPage.searchParams.set('reason', toAuthErrorReason(searchParams));
+  const entry = resolveAuthEntry(searchParams.get(AUTH_ENTRY_PARAM), next);
+  if (entry) {
+    errorPage.searchParams.set(AUTH_ENTRY_PARAM, entry.source);
+    const safeNext = toSafeRedirect(next);
+    if (safeNext) errorPage.searchParams.set('next', safeNext);
+  }
+  return NextResponse.redirect(errorPage);
 }

@@ -3,6 +3,11 @@
 import { useState } from 'react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import {
+  AUTH_ENTRY_PARAM,
+  type AuthEntry,
+  resolveAuthEntry,
+} from '@/shared/lib/attribution/authEntry';
 import { markLoginStart } from '@/shared/lib/auth/loginStart';
 import { toSafeRedirect } from '@/shared/lib/auth/safeRedirect';
 
@@ -33,7 +38,11 @@ export const useOAuthLogin = () => {
    * @param provider 로그인에 쓸 소셜 프로바이더
    * @param next 로그인 후 돌아갈 내부 경로. 없으면 콜백이 본인 서재로 보낸다
    */
-  const login = async (provider: OAuthProvider, next?: string | null) => {
+  const login = async (
+    provider: OAuthProvider,
+    next?: string | null,
+    source?: AuthEntry['source']
+  ) => {
     setPendingProvider(provider);
     setError(null);
     // 외부 로그인 페이지로 떠나기 전에 보낸다 — 맛보기 저장 뒤 로그인 화면에서 떠난 사람과 가른다
@@ -66,16 +75,18 @@ export const useOAuthLogin = () => {
     // 여기서 한 번 걸러도 콜백에서 다시 검증한다 — 콜백 URL 은 사용자가 직접
     // 만들어 열 수 있어서 클라이언트 검증만으로는 못 막는다.
     const safeNext = toSafeRedirect(next);
-    const callbackUrl = safeNext
-      ? `${siteUrl}/auth/callback?next=${encodeURIComponent(safeNext)}`
-      : `${siteUrl}/auth/callback`;
+    const callbackUrl = new URL('/auth/callback', siteUrl);
+    if (safeNext) callbackUrl.searchParams.set('next', safeNext);
+    if (source && resolveAuthEntry(source, safeNext)) {
+      callbackUrl.searchParams.set(AUTH_ENTRY_PARAM, source);
+    }
 
     // signInWithOAuth 는 성공하면 즉시 외부 로그인 페이지로 리디렉션된다.
     // 그래서 성공 경로에서는 pendingProvider 를 되돌리지 않는다 — 되돌리면
     // 리디렉션 직전에 버튼이 잠깐 되살아나 두 번 눌릴 수 있다.
     const { error: signInError } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: callbackUrl },
+      options: { redirectTo: callbackUrl.toString() },
     });
 
     if (signInError) {

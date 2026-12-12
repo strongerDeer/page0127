@@ -6,6 +6,7 @@ import { Button } from '@repo/ui';
 import { ArrowRight } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { withAuthEntry } from '@/shared/lib/attribution/authEntry';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 /** 머리 띠(명함·배너)를 이만큼 지나 내려오면 띄운다 — 처음 화면에선 배너가 이미 가입 길을 말한다 */
@@ -56,7 +57,7 @@ export const OfficialLibraryStickyCta = () => {
 
   const link = (
     <IntentPrefetchLink
-      href='/login'
+      href={withAuthEntry('/login', 'official_library_sticky')}
       onClick={() =>
         trackEvent('cta_click', {
           location: 'official_library_sticky',

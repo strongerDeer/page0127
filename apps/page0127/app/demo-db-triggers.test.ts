@@ -27,6 +27,8 @@ const ALLOWED: Record<string, string> = {
   admin_metric_snapshots: '외부 지표 하루 스냅샷 — 크론(service_role)만 쓴다',
   signup_attributions:
     '가입 경로 — 가입 때 서버가 쓴다(체험 계정은 가입하지 않는다)',
+  auth_entry_events:
+    '인증 완료 계측 — 세션 교환·온보딩 완료 후 서버만 쓰며 체험 계정은 제외한다',
   typing_guest_scores:
     '비회원 필사 점수 — 서버(service_role)만 쓰고 로그인 사용자와 무관',
   hero_slide_events: '메인 배너 수정 기록 — 어드민(service_role)만 쓴다',
