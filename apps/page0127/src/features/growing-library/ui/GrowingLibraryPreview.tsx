@@ -850,9 +850,7 @@ export const GrowingLibraryPreview = ({
       const full = planWideRoom(
         shelfBooks,
         roomStyle === 'brown' ? walnutBookcase : blueBookcase,
-        view === 'room'
-          ? { ...shelfOptions, keepDeskCalendarInCenter: true }
-          : shelfOptions
+        shelfOptions
       );
       if (view === 'wide') return full;
       const centerCount = [...full.plan.wall, ...full.plan.upper].reduce(

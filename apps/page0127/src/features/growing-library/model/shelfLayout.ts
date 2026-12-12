@@ -77,7 +77,7 @@ export type DeskCalendarPlacement = {
   bookRight: number;
 };
 
-export const deskCalendarAt = (frame: ShelfFrame): DeskCalendarPlacement => {
+const deskCalendarAt = (frame: ShelfFrame): DeskCalendarPlacement => {
   const scale = 1.6;
   const width = DESK_CALENDAR.w * scale;
   return {
@@ -339,11 +339,10 @@ const findAuthorRow = (
 const allocateUpperShelves = (
   books: ShelfBook[],
   mode: AllocateMode,
-  travelMapShelf?: ShelfFrame,
-  deskCalendar?: DeskCalendarPlacement
+  travelMapShelf?: ShelfFrame
 ) => {
   const frames = UPPER_SHELVES.filter((frame) => frame !== travelMapShelf);
-  const result = allocate(frames, books, mode, deskCalendar);
+  const result = allocate(frames, books, mode);
   return {
     rows: travelMapShelf
       ? [...result.rows, { ...travelMapShelf, slots: [] }]
@@ -379,13 +378,9 @@ export const roomPlan = (
       [left[i], right[i]].filter((frame): frame is ShelfFrame => !!frame)
   ).flat();
   const frames = size.ledges ? WALL_LEDGES.slice(0, size.ledges) : cabinets;
-  // 3단부터 벽 달력 대신 창 왼쪽 열에서 가장 위에 열린 칸을 쓴다.
+  // 벽 달력이 가려지면 책상 왼쪽, 서랍장 바로 위의 첫 칸을 쓴다.
   const calendarFrame =
-    options.reserveDeskCalendar && (size.left ?? 0) >= 3
-      ? size.upper
-        ? UPPER_SHELVES[0]
-        : left.at(-1)
-      : undefined;
+    options.reserveDeskCalendar && (size.left ?? 0) >= 3 ? left[0] : undefined;
   const deskCalendar = calendarFrame && deskCalendarAt(calendarFrame);
 
   const shown = options.pack
@@ -436,8 +431,7 @@ export const roomPlan = (
   const onTop = allocateUpperShelves(
     rest,
     options.pack ? 'pack' : 'width',
-    travelMapShelf,
-    deskCalendar
+    travelMapShelf
   );
   return {
     stage: size,
@@ -535,8 +529,7 @@ export const widePlan = (
       : allocateUpperShelves(
           cycleBooks(samples, 5, 76),
           'width',
-          center.travelMapShelf,
-          center.deskCalendar
+          center.travelMapShelf
         ).rows;
 
   const rest = center.remainder;
