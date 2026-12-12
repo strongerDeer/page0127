@@ -121,7 +121,8 @@ export const TrendBars = ({
             <ReferenceLine
               key={`${m.label}-${m.title}`}
               x={m.label}
-              stroke='var(--color-neutral-500)'
+              className='text-neutral-500 dark:text-neutral-400'
+              stroke='currentColor'
               strokeDasharray='2 2'
             />
           ))}
