@@ -23,9 +23,9 @@ import {
   toSpineSource,
 } from '@/entities/book';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
-import { spineTone } from '@/entities/book/model/spineTone';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
+import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
 
 import {
   BOOKEND_PX,
@@ -43,6 +43,7 @@ import { VirtualShelfRows } from './VirtualShelfRows';
 import type { Book } from '@/entities/book';
 
 import styles from './PublicBookShelf.module.css';
+import bindingStyles from '@/entities/book/ui/VerticalBookTitle.module.css';
 
 /**
  * 이 권수를 넘으면 보이는 단만 그린다(가상화).
@@ -299,7 +300,6 @@ export const PublicBookShelf = ({
             fallback={
               <div className={`${styles.noImage} ${styles.cover}`}>
                 <FallbackBookCover
-                  bookId={book.id}
                   title={book.title}
                   author={book.author}
                 />
@@ -332,11 +332,13 @@ export const PublicBookShelf = ({
           />
         ) : (
           <div
-            className={`${styles.noImage} ${styles.spine}`}
+            className={`${styles.noImage} ${styles.spine} ${bindingStyles.binding}`}
             style={{ width: `${spineWidth}px` }}
-            data-tone={spineTone(book.id)}
+            data-fallback-spine
           >
-            <p>{book.title}</p>
+            <p>
+              <VerticalBookTitle title={book.title} />
+            </p>
           </div>
         )}
 

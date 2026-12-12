@@ -15,8 +15,6 @@
   --shelf-shadow-soft: rgba(0, 0, 0, 0.14);
   /* 책 낱권의 윤곽. 밝은 표지가 흰 배경에 묻히지 않게 두는 선이라 다크에서는 반대로 어두워야 한다 */
   --book-border: #eee;
-  /* 이미지 없는 책등의 글자 — 밝은 책등 색(data-tone) 위에 얹는 짙은 먹색 */
-  --spine-text: #1f1d1a;
 
   /* 끝칸(trailingSlot)을 책과 같은 높이로 세우는 값 — 책 이미지 높이와 같다 */
   --shelf-book-h: 240px;
@@ -226,59 +224,10 @@
 }
 
 .noImage.spine {
-  position: relative;
   display: flex;
   justify-content: center;
   overflow: hidden;
-  padding: 17px 2px;
-  border-radius: 4px 4px 3px 3px / 2px 2px 2px 2px;
-  background:
-    linear-gradient(90deg, #0005, #0000 18%, #fff5 48%, #fff0 72%, #0004),
-    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px),
-    var(--spine-bg);
-  box-shadow:
-    inset 0 0 0 1px #0002,
-    inset 0 -3px 5px #0002,
-    1px 2px 5px #0003;
-}
-
-.noImage.spine::before {
-  position: absolute;
-  inset: 9px 0;
-  border-block: 1px solid #1f1d1a4d;
-  pointer-events: none;
-  content: "";
-}
-
-/*
-  책등 이미지가 없는 책의 색. 회색 한 가지로 칠하면 책장에서 "빈 칸"으로 읽혀서
-  밝고 선명한 색 여덟 가지를 책마다 고정으로 돌려 쓴다(spineTone).
-  짙은 천 장정 색은 칙칙하다는 의견(HJ, 2026-10-31)으로 바꿨다.
-  모두 밝은 색이라 짙은 글자(--spine-text)와 대비가 7:1 이상이다.
-*/
-.noImage.spine[data-tone="0"] {
-  --spine-bg: #ff8a7a;
-}
-.noImage.spine[data-tone="1"] {
-  --spine-bg: #ffc94d;
-}
-.noImage.spine[data-tone="2"] {
-  --spine-bg: #6fd3b0;
-}
-.noImage.spine[data-tone="3"] {
-  --spine-bg: #6ab4f0;
-}
-.noImage.spine[data-tone="4"] {
-  --spine-bg: #b39cff;
-}
-.noImage.spine[data-tone="5"] {
-  --spine-bg: #ff9ec7;
-}
-.noImage.spine[data-tone="6"] {
-  --spine-bg: #ffa55c;
-}
-.noImage.spine[data-tone="7"] {
-  --spine-bg: #9ad86a;
+  padding: 29px 2px 18px;
 }
 
 /*
@@ -286,21 +235,23 @@
   예전에는 두 줄까지 보이게 폭(max-width = 줄 높이 × 2)으로 잘랐는데, 세로쓰기에서는
   -webkit-line-clamp 가 동작하지 않아 긴 제목이 "…" 없이 뚝 끊겼고(HJ, 2026-11-04 미움받을 용기),
   얇은 책등은 둘째 줄이 반쯤 잘려 보였다. 전체 도서 카드 책등과 같은 규칙으로 맞춘다.
-  높이를 100% 로 채우고 text-align 으로 가운데에 둔다 — max-height 로 두면 Chromium 이
+  높이는 100% 로 채운다 — max-height 로 두면 Chromium 이
   세로 글줄 길이를 짧게 재서 마지막 글자가 반쯤 잘렸다.
 */
 .noImage.spine p {
   writing-mode: vertical-rl;
   height: 100%;
+  font-family: var(--book-jacket-serif);
   font-size: 0.75rem;
   line-height: 1.2;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--spine-text);
+  color: var(--book-jacket-ink);
+  padding-block-start: 0.15em;
   font-weight: 600;
   letter-spacing: 0.05em;
-  text-align: center;
+  text-align: start;
 }
 
 /* 대시보드 카드 안에서는 책을 작게, 왼쪽부터 배치해 빈 공간을 줄인다. */

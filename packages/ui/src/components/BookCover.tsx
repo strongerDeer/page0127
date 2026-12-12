@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn";
 import { CoverImage } from "./CoverImage";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
  * 표지 크기 계단.
@@ -61,6 +61,8 @@ type BookCoverProps = Omit<VariantProps<typeof slotVariants>, "size"> & {
    * 예: src 는 서점 CDN, fallbackSrc 는 우리 Storage 에 둔 사본.
    */
   fallbackSrc?: string | null;
+  /** 표지 주소가 없거나 모두 실패했을 때 표시할 대체 표지 */
+  fallback?: ReactNode;
   /** 대체 조판에 쓰이고 이미지의 alt 가 된다 */
   title: string;
   /**
@@ -120,6 +122,7 @@ type BookCoverProps = Omit<VariantProps<typeof slotVariants>, "size"> & {
 export const BookCover = ({
   src,
   fallbackSrc,
+  fallback,
   title,
   author,
   size = "sm",
@@ -168,7 +171,7 @@ export const BookCover = ({
           "book-cover",
           fit === "cover" ? "h-full w-full object-cover" : "book-cover-fit",
         )}
-        fallback={<FallbackCover title={title} author={author} />}
+        fallback={fallback ?? <FallbackCover title={title} author={author} />}
       />
     </span>
   );

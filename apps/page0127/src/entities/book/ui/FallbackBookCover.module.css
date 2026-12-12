@@ -1,48 +1,43 @@
 .book {
-  --cover-tone: var(--primary);
   container-type: inline-size;
+  display: block;
   position: relative;
   isolation: isolate;
   width: 100%;
   height: 100%;
   border-radius: 2px 5px 5px 2px;
-  box-shadow: 1px 3px 6px rgb(0 0 0 / 24%);
-}
-
-/* The exposed edge of the paper sits just behind the front cover. */
-.book::before {
-  position: absolute;
-  inset: 1px 0 1px 12%;
-  border-radius: 0 4px 4px 0;
-  background: repeating-linear-gradient(90deg, #eee6d5 0 1px, #c6b79e 1px 2px);
-  content: "";
+  box-shadow: 0 2px 5px rgb(35 30 22 / 13%);
 }
 
 .cover {
   position: absolute;
-  inset: 0 clamp(2px, 4cqi, 6px) 0 0;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  align-items: flex-start;
   gap: clamp(2px, 4cqi, 7px);
   overflow: hidden;
-  padding: 8% 10% 8% 18%;
-  border-radius: 2px 4px 4px 2px;
+  padding-block: clamp(8px, 21cqi, 34px) clamp(5px, 12cqi, 19px);
+  padding-inline: clamp(8px, 15.5cqi, 25px) clamp(5px, 9.5cqi, 15px);
+  border-radius: inherit;
   background:
-    linear-gradient(90deg, #0005, #fff1 6%, #0006 10%, transparent 14%),
-    linear-gradient(145deg, #fff1, transparent 65%),
-    color-mix(in srgb, var(--cover-tone) 35%, #1e263a);
+    linear-gradient(90deg, #10162238, transparent clamp(4px, 9cqi, 13px)),
+    repeating-linear-gradient(0deg, #ffffff04 0 0.5px, transparent 0.5px 2px),
+    var(--book-jacket-surface);
   box-shadow:
-    inset 0 0 0 1px #ffffff26,
-    1px 0 2px #0006;
-  color: #fff8e8;
-  text-align: center;
+    inset 0 0 0 1px #eef0f126,
+    inset 0 -1px 0 #111a2699;
+  color: var(--book-jacket-ink);
+  text-align: left;
 }
 
+/* 앞판과 책등 사이의 제본 홈. 정면에서는 종이 단면이 보이지 않는다. */
 .cover::before {
   position: absolute;
-  inset: 5% 7% 5% 15%;
-  border-block: 1px solid #fff1ce55;
+  inset: 1px auto 1px clamp(5px, 9cqi, 15px);
+  width: 1px;
+  background: #111a2677;
+  box-shadow: 1px 0 #e7edf01c;
   pointer-events: none;
   content: "";
 }
@@ -57,15 +52,22 @@
 }
 
 .title {
-  font-size: clamp(8px, 12cqi, 16px);
-  font-weight: 700;
-  line-height: 1.2;
+  max-width: 7em;
+  font-family: var(--book-jacket-serif);
+  font-size: clamp(8px, 12cqi, 17px);
+  font-weight: 600;
+  line-height: 1.34;
   -webkit-line-clamp: 4;
 }
 
 .author {
   flex-shrink: 0;
-  font-size: clamp(7px, 8cqi, 11px);
+  width: 100%;
+  margin-block-start: auto;
+  padding-block-start: clamp(2px, 5cqi, 8px);
+  border-block-start: 1px solid var(--book-jacket-rule);
+  color: var(--book-jacket-muted-ink);
+  font-size: clamp(7px, 8cqi, 10px);
   line-height: 1.25;
   -webkit-line-clamp: 2;
 }

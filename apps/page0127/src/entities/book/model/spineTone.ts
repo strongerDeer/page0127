@@ -5,8 +5,7 @@
  * 서버와 브라우저가 다른 색을 그려 hydration 경고가 난다. 책 id 로 해시하면
  * 같은 책은 어디서나 같은 색이고, 여러 권은 고르게 흩어진다.
  *
- * 색 값은 아래 SPINE_TONE_COLORS 다. 서재 책장(PublicBookShelf.module.css 의
- * `[data-tone]`)도 같은 여덟 색을 쓴다 — spineTone.test.ts 가 둘이 어긋나지 않게 지킨다.
+ * 서재 미리보기와 장면에서 색이나 추정 판형을 고를 때 쓴다.
  */
 export const SPINE_TONE_COUNT = 8;
 

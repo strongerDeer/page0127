@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { CoverImage } from '@repo/ui';
 
 import { toCoverSource } from '@/entities/book';
-import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
+import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
+import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
 
 import { bookInfoHref } from '../model/bookInfoHref';
 import { BookCoverPreview, BookSpineImage } from './BookCoverPreview';
@@ -14,6 +15,7 @@ import type { Book, GlobalBook } from '@/entities/book';
 import type { ReactNode } from 'react';
 
 import styles from './BookListItem.module.css';
+import bindingStyles from '@/entities/book/ui/VerticalBookTitle.module.css';
 
 /**
  * 정보 밀도 (00_docs/07 §9 — 서피스별 정보 밀도 분리)
@@ -51,7 +53,6 @@ type BookItemProps = {
 };
 
 type BookListItemCoverProps = {
-  id: string;
   /** 표지·제목을 눌렀을 때 갈 곳 — bookInfoHref() */
   href: string;
   title: string;
@@ -81,7 +82,6 @@ type BookListItemContentProps = {
 };
 
 const BookListItemCover = ({
-  id,
   href,
   title,
   author,
@@ -109,8 +109,7 @@ const BookListItemCover = ({
       priority={priority}
       fallback={
         <div className={styles.fallback}>
-          <p className={styles.fallbackTitle}>{title}</p>
-          {author && <p className={styles.fallbackAuthor}>{author}</p>}
+          <FallbackBookCover title={title} author={author} />
         </div>
       }
     />
@@ -127,17 +126,17 @@ const BookListItemCover = ({
             {spine ? (
               <BookSpineImage src={spine} />
             ) : (
-              // 책등 이미지가 없는 책 — 서재 책장과 같은 규칙(세로 제목 + 책마다 고정된 밝은 색).
-              // 회색 빈 띠는 "깨진 책"으로 읽혔다(2026-11-04 HJ, 숨결이 바람 될 때·책 먹는 법).
+              // 책등 이미지가 없는 책은 서재 책장과 같은 색과 세로 조판을 쓴다.
               // 폭은 책장(높이 240px)의 글자 책등 폭을 이 슬롯 높이(최대 190px)에 맞춰 줄인다.
               <div
-                className={styles.spineFallback}
+                className={`${styles.spineFallback} ${bindingStyles.binding}`}
                 style={{
-                  backgroundColor: SPINE_TONE_COLORS[spineTone(id)],
                   width: `${Math.round(shelfSpineWidthPx(thicknessMm) * SPINE_SLOT_SCALE)}px`,
                 }}
               >
-                <p>{title}</p>
+                <p>
+                  <VerticalBookTitle title={title} />
+                </p>
               </div>
             )}
           </div>
@@ -232,7 +231,6 @@ export const BookListItem = ({
   return (
     <article className={styles.article}>
       <BookListItem.Cover
-        id={book.id}
         href={href}
         title={book.title}
         author={book.author}
