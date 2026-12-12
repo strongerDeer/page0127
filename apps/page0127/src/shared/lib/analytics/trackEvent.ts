@@ -84,6 +84,10 @@ export type AnalyticsEvent =
    * ⚠️ 친 문장·닉네임은 보내지 않는다
    */
   | 'typing_page_complete'
+  /** 결과에서 로그인해 돌아온 뒤 필사 기록 저장에 성공했다. */
+  | 'typing_page_saved'
+  /** 독서량 글의 기록 링크가 화면에 들어왔다. */
+  | 'blog_reading_stats_record_view'
   /** 한 장을 다 썼다 — 회원은 그 장의 모든 쪽이 채워진 순간, 비회원은 장의 마지막 쪽을 끝낸 순간. chapter, member */
   | 'typing_chapter_complete'
   /** 타수 랭킹에 이름을 올렸다 — 비회원 닉네임 등록 또는 회원 순위 참여 켜기. member */
@@ -245,6 +249,8 @@ export type AnalyticsEvent =
 export const CTA_LOCATIONS = [
   // 가입·로그인으로 데려가는 곳
   'library_bottom', // 남의 서재 맨 아래 "내 책장 만들기"
+  'typing_result_login', // 어린 왕자 첫 필사 결과에서 이어 쓰기
+  'blog_reading_stats_record', // 독서량 글에서 읽은 책 기록하기
   'typing_progress_login', // 필사 진행 카드 로그인
   'typing_rank_login', // 필사 랭킹 로그인
   'compatibility_guest_login', // 케미 비회원 로그인

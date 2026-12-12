@@ -1,4 +1,18 @@
-import { Sparkline } from '@/shared/ui/AdminSparkline';
+import {
+  Activity,
+  Bell,
+  BookOpen,
+  BookPlus,
+  CalendarClock,
+  CalendarDays,
+  CalendarRange,
+  CircleUserRound,
+  type LucideIcon,
+  Repeat2,
+  UsersRound,
+} from 'lucide-react';
+
+import { shortDate } from '@/shared/lib/admin/dateRange';
 
 import type { AdminOverview } from '@/features/admin-overview/api/getOverview';
 
@@ -8,17 +22,16 @@ type OverviewCardsProps = {
 
 type MetricProps = {
   label: string;
+  icon: LucideIcon;
   /** 숫자 또는 미리 다듬은 문자열('23%', '3 / 10명'). null 이면 조회 실패 */
   value: number | string | null;
   /** 값 아래 한 줄. 단위나 기준을 밝힌다 */
   hint?: string;
   /** 숫자 옆 ▲▼ — 지금 값 − 앞 값. 이름은 접근성 문구에 쓴다 (예: '그제') */
   delta?: { diff: number; against: string };
-  /** 카드 아래 작은 추세선 */
-  spark?: { values: number[]; label: string };
 };
 
-/** ▲ 3 / ▼ 2 / ― 0 — 색은 오르면 민트, 내리면 빨강 대신 퍼플(경고가 아니라 변화라서) */
+/** 변화 방향을 색과 기호로 보여 준다. */
 const Delta = ({ diff, against }: { diff: number; against: string }) => {
   const up = diff > 0;
   const down = diff < 0;
@@ -26,9 +39,9 @@ const Delta = ({ diff, against }: { diff: number; against: string }) => {
     <span
       className={`ml-2 text-xs font-medium tabular-nums ${
         up
-          ? 'text-[#0f9e74] dark:text-[#34d399]'
+          ? 'text-emerald-700 dark:text-emerald-300'
           : down
-            ? 'text-[#6a49ee] dark:text-[#a993f7]'
+            ? 'text-rose-700 dark:text-rose-300'
             : 'text-text-subtle'
       }`}
       title={`${against} 대비`}
@@ -40,9 +53,15 @@ const Delta = ({ diff, against }: { diff: number; against: string }) => {
   );
 };
 
-const Metric = ({ label, value, hint, delta, spark }: MetricProps) => (
+const Metric = ({ label, icon: Icon, value, hint, delta }: MetricProps) => (
   <div className='rounded-lg border border-line p-4'>
-    <p className='text-xs text-text-subtle'>{label}</p>
+    <p className='flex items-center gap-1.5 text-xs font-medium text-text-body'>
+      <Icon
+        aria-hidden
+        className='size-4 shrink-0 text-neutral-500 dark:text-neutral-400'
+      />
+      {label}
+    </p>
     {/* tabular-nums: 숫자가 바뀌어도 자리가 흔들리지 않는다 */}
     <p className='mt-1 flex items-baseline text-2xl font-bold tabular-nums text-text-strong'>
       {value === null
@@ -53,15 +72,12 @@ const Metric = ({ label, value, hint, delta, spark }: MetricProps) => (
       {value !== null && delta && <Delta {...delta} />}
     </p>
     {hint && <p className='mt-0.5 text-xs text-text-subtle'>{hint}</p>}
-    {spark && <Sparkline values={spark.values} label={spark.label} />}
   </div>
 );
 
 /** 섹션 제목 옆에 "어디서 온 숫자인지"를 붙인다 — 유입분석(GA)의 '사용자'와 헷갈리지 않게 */
 const SourceTag = ({ children }: { children: string }) => (
-  <span className='ml-1.5 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-normal text-text-subtle'>
-    {children}
-  </span>
+  <span className='text-xs font-normal text-text-subtle'>{children}</span>
 );
 
 const pct = (ratio: number | null): string | null =>
@@ -71,25 +87,30 @@ const pct = (ratio: number | null): string | null =>
  * 어드민 홈 지표 — 읽고 지나가는 숫자.
  * 손이 필요한 것(미처리 신고 등)은 위쪽 AttentionList 가 따로 맡는다.
  *
- * 베타(회원 수십 명)에서는 "어제 가입 0·등록 0"이 흔해서 어제 숫자만 크게 두면 매일 빈 화면이 된다.
- * 그래서 큰 숫자는 활성 사용자와 **사람 단위 현황**으로 두고, 어제 증감은 힌트로 내린다.
+ * 활성 회원과 누적 현황을 중심으로 보여 주고, 어제 집계는 참고 숫자로 더한다.
  */
 export const OverviewCards = ({ overview }: OverviewCardsProps) => {
-  const { activity, beta, members, books, completions } = overview;
+  const { activity, memberStatus, members, books, completions } = overview;
+  const idleRate =
+    memberStatus && memberStatus.idleEligible > 0
+      ? pct(memberStatus.idle / memberStatus.idleEligible)
+      : null;
 
   return (
     <div className='space-y-6'>
       <section>
-        <h2 className='mb-3 text-sm font-medium'>
-          활성 사용자{' '}
-          <span className='font-normal text-text-subtle'>
-            ({overview.yesterday}까지)
-          </span>
-          <SourceTag>로그인 회원 · 운영자 제외</SourceTag>
+        <h2 className='mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold'>
+          <Activity
+            aria-hidden
+            className='size-4 text-neutral-500 dark:text-neutral-400'
+          />
+          활성 회원
+          <SourceTag>{`${shortDate(overview.yesterday)} 기준 · 운영자 제외`}</SourceTag>
         </h2>
         <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
           <Metric
             label='DAU (어제)'
+            icon={CalendarDays}
             value={activity?.dau ?? null}
             hint={activity ? `오늘 ${activity.today}명 (진행 중)` : undefined}
             delta={
@@ -97,14 +118,10 @@ export const OverviewCards = ({ overview }: OverviewCardsProps) => {
                 ? { diff: activity.dau - activity.prevDau, against: '그제' }
                 : undefined
             }
-            spark={
-              activity
-                ? { values: activity.dauSeries, label: '최근 14일 DAU' }
-                : undefined
-            }
           />
           <Metric
             label='WAU (최근 7일)'
+            icon={CalendarRange}
             value={activity?.wau ?? null}
             hint='7일 안에 하루라도 온 사람'
             delta={
@@ -118,11 +135,13 @@ export const OverviewCards = ({ overview }: OverviewCardsProps) => {
           />
           <Metric
             label='MAU (최근 30일)'
+            icon={CalendarClock}
             value={activity?.mau ?? null}
             hint='30일 안에 하루라도 온 사람'
           />
           <Metric
             label='고착도'
+            icon={Repeat2}
             value={pct(activity?.stickiness ?? null)}
             hint={
               activity?.stickiness != null
@@ -134,33 +153,60 @@ export const OverviewCards = ({ overview }: OverviewCardsProps) => {
       </section>
 
       <section>
-        <h2 className='mb-3 text-sm font-medium'>
-          베타 현황
+        <h2 className='mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold'>
+          <UsersRound
+            aria-hidden
+            className='size-4 text-neutral-500 dark:text-neutral-400'
+          />
+          회원 현황
           <SourceTag>운영자 제외</SourceTag>
         </h2>
         <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-5'>
           <Metric
             label='회원'
-            value={beta?.members ?? null}
+            icon={CircleUserRound}
+            value={memberStatus?.members ?? null}
             hint={`어제 가입 ${members.yesterday}명`}
           />
           <Metric
             label='책을 넣은 회원'
-            value={beta ? `${beta.withBooks} / ${beta.members}명` : null}
+            icon={BookOpen}
+            value={
+              memberStatus
+                ? `${memberStatus.withBooks} / ${memberStatus.members}명`
+                : null
+            }
             hint='1권 이상 등록'
           />
           <Metric
-            label='최근 3일 안 온 회원'
-            value={beta ? `${beta.idle}명` : null}
-            hint='가입 3일 지난 사람 중 · 회원 화면에서 누군지 확인'
+            label='최근 3일 미방문'
+            icon={CalendarClock}
+            value={
+              idleRate !== null && memberStatus
+                ? `${memberStatus.idle.toLocaleString('ko-KR')}명`
+                : null
+            }
+            hint={
+              memberStatus
+                ? idleRate === null
+                  ? '집계 대상 회원 없음'
+                  : `가입 3일이 지난 ${memberStatus.idleEligible.toLocaleString('ko-KR')}명 중 ${idleRate}`
+                : undefined
+            }
           />
           <Metric
             label='알림 켠 회원'
-            value={beta ? `${beta.withPush} / ${beta.members}명` : null}
+            icon={Bell}
+            value={
+              memberStatus
+                ? `${memberStatus.withPush} / ${memberStatus.members}명`
+                : null
+            }
             hint='아이폰은 홈 화면에 설치해야 켤 수 있어요'
           />
           <Metric
             label='등록된 책'
+            icon={BookPlus}
             value={books.total}
             hint={`어제 +${books.yesterday}권 · 완독 ${completions.yesterday}권`}
           />

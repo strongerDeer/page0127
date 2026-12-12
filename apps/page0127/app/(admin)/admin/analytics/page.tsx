@@ -1,14 +1,7 @@
 import { Suspense } from 'react';
 
 import { Skeleton } from '@repo/ui';
-import {
-  Activity,
-  CalendarDays,
-  ListChecks,
-  MousePointer2,
-  Search,
-  UserPlus,
-} from 'lucide-react';
+import { CalendarDays, ListChecks, MousePointer2, Search } from 'lucide-react';
 
 import {
   type DateRange,
@@ -32,6 +25,8 @@ import { getSignupChannels } from '@/features/admin-analytics/api/getSignupChann
 import { summarizeClarityRange } from '@/features/admin-analytics/lib/clarity';
 import {
   AnalyticsDisclosure,
+  AnalyticsDisclosureControls,
+  AnalyticsDisclosureGroup,
   AnalyticsMetric,
 } from '@/features/admin-analytics/ui/AnalyticsDisclosure';
 import { ClarityPanel } from '@/features/admin-analytics/ui/ClarityPanel';
@@ -45,12 +40,14 @@ import {
   GaTrafficTrend,
   Section,
 } from '@/features/admin-analytics/ui/GaInsightsView';
+import { GaVisitMetrics } from '@/features/admin-analytics/ui/GaVisitMetrics';
 import { HeroAbPanel } from '@/features/admin-analytics/ui/HeroAbPanel';
 import { RealtimePanel } from '@/features/admin-analytics/ui/RealtimePanel';
 import { SearchQueryTable } from '@/features/admin-analytics/ui/SearchQueryTable';
 import { SearchTrendChart } from '@/features/admin-analytics/ui/SearchTrendChart';
 import { SetupNotice } from '@/features/admin-analytics/ui/SetupNotice';
 import { SignupChannelPanel } from '@/features/admin-analytics/ui/SignupChannelPanel';
+import { TrafficSourcesDisclosure } from '@/features/admin-analytics/ui/TrafficSourcesDisclosure';
 import {
   getAdminEvents,
   getRecentAdminEvents,
@@ -109,156 +106,185 @@ export default async function AdminAnalyticsPage({
   const realtimePromise = getGaRealtime();
 
   return (
-    <section className='space-y-6'>
-      <div className='space-y-2'>
-        <h1 className='text-base font-medium'>유입분석</h1>
-        <PeriodPicker
-          basePath='/admin/analytics'
-          range={range}
-          maxDate={kstToday(now)}
-        />
-        {range.includesToday && (
-          <p role='note' className='text-xs text-text-subtle'>
-            오늘 집계 중
-            {range.days > 1 && ' · 기간 비교는 집계가 끝난 날짜 기준'}
-          </p>
-        )}
-      </div>
+    <AnalyticsDisclosureGroup>
+      <section className='space-y-6'>
+        <header className='flex flex-wrap items-center justify-between gap-2'>
+          <h1 className='text-base font-medium'>유입분석</h1>
+          <AnalyticsDisclosureControls />
+        </header>
 
-      <section id='visitor-trend' className='scroll-mt-4 space-y-2'>
-        <h2 className='text-sm font-medium'>방문자 추이</h2>
-        <Suspense
-          key={`trend-${range.from}-${range.to}`}
-          fallback={<Skeleton className='h-64' />}
-        >
-          <VisitorTrendBlock
-            promise={gaPromise}
-            notesPromise={notesPromise}
+        <Suspense fallback={null}>
+          <RealtimeBlock promise={realtimePromise} />
+        </Suspense>
+
+        <div className='space-y-2'>
+          <PeriodPicker
+            basePath='/admin/analytics'
             range={range}
+            maxDate={kstToday(now)}
+          />
+          {range.includesToday && (
+            <p role='note' className='text-xs text-text-subtle'>
+              오늘 집계 중
+              {range.days > 1 && ' · 기간 비교는 집계가 끝난 날짜 기준'}
+            </p>
+          )}
+        </div>
+
+        <section id='visitor-trend' className='scroll-mt-4 space-y-2'>
+          <h2 className='text-sm font-medium'>방문자 추이</h2>
+          <Suspense
+            key={`trend-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-64' />}
+          >
+            <VisitorOverviewBlock
+              promise={gaPromise}
+              notesPromise={notesPromise}
+              range={range}
+            />
+          </Suspense>
+        </section>
+
+        <section id='signup-entry' className='scroll-mt-4 space-y-3'>
+          <h2 className='text-sm font-semibold'>로그인·가입 유입</h2>
+          <div className='grid gap-3 lg:grid-cols-3'>
+            <div className='min-w-0 lg:col-span-2'>
+              <Suspense
+                key={`signup-${range.from}-${range.to}`}
+                fallback={<Skeleton className='h-28' />}
+              >
+                <SignupChannelBlock
+                  promise={signupChannelsPromise}
+                  pageTitles={pageTitles}
+                />
+              </Suspense>
+            </div>
+            <Suspense
+              key={`login-prompts-${range.from}-${range.to}`}
+              fallback={<Skeleton className='h-28' />}
+            >
+              <LoginPromptBlock promise={eventsPromise} range={range} />
+            </Suspense>
+          </div>
+          <Suspense
+            key={range.from + range.to}
+            fallback={<Skeleton className='h-12' />}
+          >
+            <TrafficSourcesBlock promise={gaPromise} />
+          </Suspense>
+        </section>
+
+        {/* key: 기간을 바꾸면 이전 기간 숫자 대신 다시 스켈레톤을 보여 준다 */}
+        <Suspense
+          key={`ga-${range.from}-${range.to}`}
+          fallback={<BlockSkeleton tall />}
+        >
+          <GaReportsBlock
+            promise={gaPromise}
+            range={range}
+            pageTitles={pageTitles}
           />
         </Suspense>
+
+        <div className='space-y-2'>
+          <AnalyticsDisclosure
+            title='이벤트·가입 행동'
+            icon={<ListChecks />}
+            summary={
+              <>
+                <Suspense fallback={null}>
+                  <EventTimelineHeadline promise={timelinePromise} />
+                </Suspense>
+                <Suspense fallback={null}>
+                  <SignupHeadline promise={eventsPromise} />
+                </Suspense>
+              </>
+            }
+          >
+            <Section title='가입 관련 행동 비교' cols={1}>
+              <Suspense
+                key={`ev-${range.from}-${range.to}`}
+                fallback={<Skeleton className='h-40' />}
+              >
+                <GaEventsBlock promise={eventsPromise} range={range} />
+              </Suspense>
+            </Section>
+            <Section title='이벤트 발생 내역' cols={1}>
+              <Suspense
+                key={`tl-${range.from}-${range.to}`}
+                fallback={<Skeleton className='h-40' />}
+              >
+                <EventTimelineBlock promise={timelinePromise} />
+              </Suspense>
+            </Section>
+          </AnalyticsDisclosure>
+
+          <AnalyticsDisclosure
+            id='search'
+            title='구글 검색'
+            icon={<Search />}
+            summary={
+              <Suspense fallback={null}>
+                <SearchHeadline promise={searchTrendPromise} />
+              </Suspense>
+            }
+          >
+            <p className='text-xs text-text-subtle'>
+              검색 데이터는 2~3일 늦게 들어와요.
+            </p>
+            <Suspense
+              key={`st-${range.from}-${range.to}`}
+              fallback={<Skeleton className='h-48' />}
+            >
+              <SearchTrendBlock promise={searchTrendPromise} />
+            </Suspense>
+            <Suspense
+              key={`sc-${range.from}-${range.to}`}
+              fallback={<BlockSkeleton />}
+            >
+              <SearchBlock promise={searchPromise} />
+            </Suspense>
+          </AnalyticsDisclosure>
+
+          <AnalyticsDisclosure
+            id='clarity'
+            title='페이지 이용 문제 (Clarity)'
+            icon={<MousePointer2 />}
+            summary={
+              <Suspense fallback={null}>
+                <ClarityHeadline promise={clarityPromise} />
+              </Suspense>
+            }
+          >
+            <Suspense
+              key={`cl-${range.from}-${range.to}`}
+              fallback={<Skeleton className='h-40' />}
+            >
+              <ClarityBlock promise={clarityPromise} pageTitles={pageTitles} />
+            </Suspense>
+          </AnalyticsDisclosure>
+
+          <AnalyticsDisclosure
+            title='운영 기록·지난 실험'
+            icon={<CalendarDays />}
+          >
+            <Suspense
+              key={`notes-${range.from}-${range.to}`}
+              fallback={<Skeleton className='h-24' />}
+            >
+              <NotesBlock
+                promise={notesPromise}
+                range={range}
+                today={kstToday(now)}
+              />
+            </Suspense>
+            <Suspense fallback={null}>
+              <PastExperimentBlock promise={eventsPromise} range={range} />
+            </Suspense>
+          </AnalyticsDisclosure>
+        </div>
       </section>
-
-      <div id='signup-entry' className='scroll-mt-4'>
-        <Section title='어디서 로그인·가입이 시작되나?' cols={2}>
-          <Suspense
-            key={`signup-${range.from}-${range.to}`}
-            fallback={<Skeleton className='h-40' />}
-          >
-            <SignupChannelBlock
-              promise={signupChannelsPromise}
-              pageTitles={pageTitles}
-            />
-          </Suspense>
-          <Suspense
-            key={`login-prompts-${range.from}-${range.to}`}
-            fallback={<Skeleton className='h-40' />}
-          >
-            <LoginPromptBlock promise={eventsPromise} range={range} />
-          </Suspense>
-        </Section>
-      </div>
-
-      {/* key: 기간을 바꾸면 이전 기간 숫자 대신 다시 스켈레톤을 보여 준다 */}
-      <Suspense
-        key={`ga-${range.from}-${range.to}`}
-        fallback={<BlockSkeleton tall />}
-      >
-        <GaReportsBlock
-          promise={gaPromise}
-          notesPromise={notesPromise}
-          range={range}
-          pageTitles={pageTitles}
-        />
-      </Suspense>
-
-      <div className='space-y-2'>
-        <Suspense
-          key={`tl-${range.from}-${range.to}`}
-          fallback={<Skeleton className='h-12' />}
-        >
-          <EventTimelineBlock promise={timelinePromise} />
-        </Suspense>
-        <Suspense
-          key={`ev-${range.from}-${range.to}`}
-          fallback={<Skeleton className='h-12' />}
-        >
-          <GaEventsBlock promise={eventsPromise} range={range} />
-        </Suspense>
-
-        <AnalyticsDisclosure
-          id='search'
-          title='구글 검색'
-          icon={<Search />}
-          summary={
-            <Suspense fallback={null}>
-              <SearchHeadline promise={searchTrendPromise} />
-            </Suspense>
-          }
-        >
-          <p className='text-xs text-text-subtle'>
-            검색 데이터는 2~3일 늦게 들어와요.
-          </p>
-          <Suspense
-            key={`st-${range.from}-${range.to}`}
-            fallback={<Skeleton className='h-48' />}
-          >
-            <SearchTrendBlock promise={searchTrendPromise} />
-          </Suspense>
-          <Suspense
-            key={`sc-${range.from}-${range.to}`}
-            fallback={<BlockSkeleton />}
-          >
-            <SearchBlock promise={searchPromise} />
-          </Suspense>
-        </AnalyticsDisclosure>
-
-        <AnalyticsDisclosure
-          id='clarity'
-          title='페이지 이용 문제 (Clarity)'
-          icon={<MousePointer2 />}
-          summary={
-            <Suspense fallback={null}>
-              <ClarityHeadline promise={clarityPromise} />
-            </Suspense>
-          }
-        >
-          <Suspense
-            key={`cl-${range.from}-${range.to}`}
-            fallback={<Skeleton className='h-40' />}
-          >
-            <ClarityBlock promise={clarityPromise} pageTitles={pageTitles} />
-          </Suspense>
-        </AnalyticsDisclosure>
-
-        <AnalyticsDisclosure
-          title='실시간 방문'
-          icon={<Activity />}
-          summary={
-            <Suspense fallback={null}>
-              <RealtimeHeadline promise={realtimePromise} />
-            </Suspense>
-          }
-        >
-          <Suspense fallback={<Skeleton className='h-20' />}>
-            <RealtimeBlock promise={realtimePromise} />
-          </Suspense>
-        </AnalyticsDisclosure>
-
-        <AnalyticsDisclosure title='운영 기록' icon={<CalendarDays />}>
-          <Suspense
-            key={`notes-${range.from}-${range.to}`}
-            fallback={<Skeleton className='h-24' />}
-          >
-            <NotesBlock
-              promise={notesPromise}
-              range={range}
-              today={kstToday(now)}
-            />
-          </Suspense>
-        </AnalyticsDisclosure>
-      </div>
-    </section>
+    </AnalyticsDisclosureGroup>
   );
 }
 
@@ -327,7 +353,7 @@ const NotesBlock = async ({
   );
 };
 
-const VisitorTrendBlock = async ({
+const VisitorOverviewBlock = async ({
   promise,
   notesPromise,
   range,
@@ -338,32 +364,40 @@ const VisitorTrendBlock = async ({
 }) => {
   const [result, notes] = await Promise.all([promise, notesPromise]);
   return result.status === 'ok' ? (
-    <GaTrafficTrend
-      reports={result.reports}
-      range={range}
-      events={notes ?? []}
-    />
+    <>
+      <GaTrafficTrend
+        reports={result.reports}
+        range={range}
+        events={notes ?? []}
+      />
+      <GaVisitMetrics reports={result.reports} comparison={result.comparison} />
+    </>
   ) : (
     <p className='text-xs text-text-subtle'>방문자 추이를 불러오지 못했어요.</p>
   );
 };
 
+const TrafficSourcesBlock = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getGaReports>;
+}) => {
+  const result = await promise;
+  return result.status === 'ok' ? (
+    <TrafficSourcesDisclosure reports={result.reports} />
+  ) : null;
+};
+
 const GaReportsBlock = async ({
   promise,
-  notesPromise,
   range,
   pageTitles,
 }: {
   promise: ReturnType<typeof getGaReports>;
-  notesPromise: ReturnType<typeof getAdminEvents>;
   range: DateRange;
   pageTitles: PageTitlesPromise;
 }) => {
-  const [ga, notes, titles] = await Promise.all([
-    promise,
-    notesPromise,
-    pageTitles,
-  ]);
+  const [ga, titles] = await Promise.all([promise, pageTitles]);
   const books =
     ga.status === 'ok'
       ? await getBookPageTitles(
@@ -376,11 +410,7 @@ const GaReportsBlock = async ({
     <GaInsightsView
       reports={ga.reports}
       range={range}
-      previousSummary={ga.previousSummary}
-      comparableSummary={ga.comparableSummary}
-      events={notes ?? []}
       pageTitles={new Map([...titles, ...books])}
-      showTrend={false}
     />
   ) : (
     <SetupNotice
@@ -399,47 +429,52 @@ const GaEventsBlock = async ({
   range: DateRange;
 }) => {
   const events = await promise;
+  return events.status === 'ok' ? (
+    <EventFunnelPanel
+      range={events.current}
+      previous={events.previous}
+      comparable={events.comparable}
+      excludesToday={range.includesToday && events.comparable}
+      events={events.events}
+      ctaLocations={events.ctaLocations}
+      dbSignups={events.dbSignups}
+    />
+  ) : (
+    <SetupNotice
+      source='GA4'
+      missing={events.status === 'unconfigured' ? events.missing : undefined}
+      error={events.status === 'error' ? events.message : undefined}
+    />
+  );
+};
+
+const PastExperimentBlock = async ({
+  promise,
+  range,
+}: {
+  promise: ReturnType<typeof getGaEvents>;
+  range: DateRange;
+}) => {
+  const events = await promise;
+  return events.status === 'ok' &&
+    events.heroAb?.some((row) => row.a > 0 || row.b > 0) ? (
+    <HeroAbPanel range={range} rows={events.heroAb} />
+  ) : null;
+};
+
+const SignupHeadline = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getGaEvents>;
+}) => {
+  const events = await promise;
   const signupCount =
     events.status === 'ok' ? events.dbSignups?.current : undefined;
-  return (
-    <AnalyticsDisclosure
-      title='가입 관련 행동 비교'
-      icon={<UserPlus />}
-      summary={
-        signupCount === undefined ? undefined : (
-          <AnalyticsMetric
-            label='비교 기간 신규 가입'
-            value={`${count(signupCount)}명`}
-          />
-        )
-      }
-    >
-      {events.status === 'ok' ? (
-        <>
-          <EventFunnelPanel
-            range={events.current}
-            previous={events.previous}
-            comparable={events.comparable}
-            excludesToday={range.includesToday && events.comparable}
-            events={events.events}
-            ctaLocations={events.ctaLocations}
-            dbSignups={events.dbSignups}
-          />
-          {/* 히어로 A/B 는 HERO_AB 가 꺼진 뒤로 새 데이터가 없다 — 지난 결과만 접어 둔다 */}
-          <AnalyticsDisclosure title='지난 홈 A/B 실험'>
-            <HeroAbPanel range={range} rows={events.heroAb} />
-          </AnalyticsDisclosure>
-        </>
-      ) : (
-        <SetupNotice
-          source='GA4'
-          missing={
-            events.status === 'unconfigured' ? events.missing : undefined
-          }
-          error={events.status === 'error' ? events.message : undefined}
-        />
-      )}
-    </AnalyticsDisclosure>
+  return signupCount === undefined ? null : (
+    <AnalyticsMetric
+      label='비교 기간 신규 가입'
+      value={`${count(signupCount)}명`}
+    />
   );
 };
 
@@ -449,42 +484,28 @@ const EventTimelineBlock = async ({
   promise: ReturnType<typeof getGaEventTimeline>;
 }) => {
   const result = await promise;
-  const rows =
-    result.status === 'ok'
-      ? result.daily
-          .flatMap((group) => group.rows)
-          .filter((row) => row.total > 0)
-      : null;
-  const total = rows?.reduce((sum, row) => sum + row.total, 0);
-  return (
-    <AnalyticsDisclosure
-      title='이벤트 발생 내역'
-      icon={<ListChecks />}
-      summary={
-        rows && total !== undefined ? (
-          <>
-            <AnalyticsMetric
-              label='이벤트 유형'
-              value={`${count(rows.length)}종`}
-            />
-            <AnalyticsMetric label='총 발생' value={`${count(total)}회`} />
-          </>
-        ) : undefined
-      }
-    >
-      {result.status === 'ok' ? (
-        <EventTimelinePanel result={result} />
-      ) : (
-        <SetupNotice
-          source='GA4'
-          missing={
-            result.status === 'unconfigured' ? result.missing : undefined
-          }
-          error={result.status === 'error' ? result.message : undefined}
-        />
-      )}
-    </AnalyticsDisclosure>
+  return result.status === 'ok' ? (
+    <EventTimelinePanel result={result} />
+  ) : (
+    <SetupNotice
+      source='GA4'
+      missing={result.status === 'unconfigured' ? result.missing : undefined}
+      error={result.status === 'error' ? result.message : undefined}
+    />
   );
+};
+
+const EventTimelineHeadline = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getGaEventTimeline>;
+}) => {
+  const result = await promise;
+  if (result.status !== 'ok') return null;
+  const total = result.daily
+    .flatMap((group) => group.rows)
+    .reduce((sum, row) => sum + row.total, 0);
+  return <AnalyticsMetric label='이벤트 발생' value={`${count(total)}회`} />;
 };
 
 const count = (value: number) => value.toLocaleString('ko-KR');
@@ -532,22 +553,6 @@ const ClarityHeadline = async ({
         />
       )}
     </>
-  );
-};
-
-const RealtimeHeadline = async ({
-  promise,
-}: {
-  promise: ReturnType<typeof getGaRealtime>;
-}) => {
-  const result = await promise;
-  return result.status === 'ok' ? (
-    <AnalyticsMetric
-      label='지난 30분'
-      value={`${count(result.activeUsers)}명`}
-    />
-  ) : (
-    '실시간 데이터를 불러오지 못했어요.'
   );
 };
 

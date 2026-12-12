@@ -20,7 +20,7 @@ import { AdminNavLink } from './AdminNavLink';
 import type { AdminNavBadges, AdminNavGroup } from '../model/adminNav';
 
 /**
- * 메뉴는 "자주 여는 순서"로 묶는다 — 만든 순서대로 붙이면 제일 많이 보는 유입분석이 뒤로 밀린다.
+ * 대시보드가 운영 콘솔의 첫 화면이고, 유입분석은 바로 다음에 둔다.
  * 품질·에러·AI 비용은 맨 아래 "점검"에 둔다. 회귀·예산 초과·대기 신고는
  * 대시보드 "오늘 볼 것"(admin-overview/lib/attention.ts)이 먼저 띄워 주니 메뉴 위치로 챙길 필요가 없다.
  *
@@ -30,8 +30,8 @@ const NAV_GROUPS: AdminNavGroup[] = [
   {
     label: '자주 보는 곳',
     items: [
-      { href: '/admin/analytics', label: '유입분석', icon: LineChart },
       { href: '/admin', label: '대시보드', icon: LayoutDashboard },
+      { href: '/admin/analytics', label: '유입분석', icon: LineChart },
     ],
   },
   {
@@ -47,6 +47,7 @@ const NAV_GROUPS: AdminNavGroup[] = [
         href: '/dashboard/autobiography',
         label: '독서 자서전',
         icon: BookMarked,
+        openInNewTab: true,
       },
     ],
   },
@@ -115,8 +116,14 @@ export const AdminNav = ({ badges = {} }: AdminNavProps) => {
               href={item.href}
               label={item.label}
               // 아이콘은 여기(서버)서 그려서 JSX 로 넘긴다 — 컴포넌트 함수는 클라이언트로 못 넘긴다
-              icon={<item.icon className='h-4 w-4' aria-hidden />}
+              icon={
+                <item.icon
+                  className='size-4 text-neutral-500 dark:text-neutral-400'
+                  aria-hidden
+                />
+              }
               count={item.badge ? badges[item.badge] : undefined}
+              openInNewTab={item.openInNewTab}
             />
           ))}
         </div>

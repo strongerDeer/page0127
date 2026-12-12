@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 
 import { ArrowRight, LogOut, RotateCcw, Share2 } from 'lucide-react';
 
+import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import {
@@ -46,6 +47,11 @@ import {
   validateGuestNickname,
 } from '../model/guestNickname';
 import { placeFor } from '../model/rankRows';
+import {
+  type TypingMode,
+  type TypingResume,
+  typingResumeLoginHref,
+} from '../model/typingResume';
 import { PixelCandle } from './PixelCandle';
 import { PixelPicture } from './PixelPicture';
 import { RetroListDialog, RetroListPanel } from './RetroListDialog';
@@ -54,8 +60,6 @@ import type { RankPlace } from '../model/rankRows';
 import type { TypingRankRow, TypingSheet, TypingWork } from '@/entities/typing';
 
 import s from './TypingRoom.module.css';
-
-type Mode = 'full' | 'chapter' | 'famous';
 
 /** 시작 팝업 '언어 고르기' 한 줄 — 페이지가 만들어 내려 준다 */
 export type TypingLangOption = {
@@ -123,6 +127,7 @@ type Result = {
   assisted: boolean;
   save: 'saving' | 'saved' | 'guest' | 'error';
   message?: string;
+  offerLogin?: boolean;
 };
 
 /** 화면에 한 번에 보여 줄 줄 묶음 수 — 넘치면 스크롤 대신 위로 밀어 올린다 */
@@ -130,14 +135,14 @@ const VISIBLE_PAIRS = 4;
 /** 분당 600타를 상태 줄 막대의 끝으로 본다 */
 const CPM_BAR_MAX = 600;
 
-const modesOf = (work: TypingWork): { key: Mode; label: string }[] => [
+const modesOf = (work: TypingWork): { key: TypingMode; label: string }[] => [
   { key: 'famous', label: '명문장만' },
   { key: 'full', label: '전문 이어 쓰기' },
   { key: 'chapter', label: `${work.unit} 고르기` },
 ];
 
 /** 시작 화면 설명 — 옛 타자 프로그램이 처음에 메뉴부터 띄우던 것처럼(HJ 2026-11-26) */
-const modeDescriptionsOf = (work: TypingWork): Record<Mode, string> => ({
+const modeDescriptionsOf = (work: TypingWork): Record<TypingMode, string> => ({
   famous: `명문장 ${work.famousSheets.length}개를 짧게 한 대목씩`,
   full: `${work.chapters[0]?.short ?? '처음'}부터 차례로, 쓰던 곳에서 이어서`,
   chapter:
@@ -168,6 +173,7 @@ export const TypingRoom = ({
   speedRanking,
   langOptions,
   langChosen = false,
+  initialResume,
 }: {
   /** 필사할 작품 — 페이지(서버)가 골라 쪽 목록째 내려 준다. 작품이 바뀌면 key 로 새로 그린다 */
   work: TypingWork;
@@ -184,6 +190,7 @@ export const TypingRoom = ({
   langOptions?: TypingLangOption[];
   /** 주소에 언어가 이미 있으면(언어를 고르고 왔거나 언어 붙은 공유 링크) 방식 고르기부터 연다 */
   langChosen?: boolean;
+  initialResume?: TypingResume | null;
 }) => {
   const router = useRouter();
   const FULL_SHEETS = work.fullSheets;
@@ -194,7 +201,8 @@ export const TypingRoom = ({
   const shortOf = (no: number | null) =>
     no === null ? '' : (work.chapters[no - 1]?.short ?? `${no}`);
   // 처음엔 방식 고르는 시작 화면. 하나를 고르면 바로 친다(HJ 2026-11-26)
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(Boolean(initialResume));
+  const offeredLogin = useRef(false);
   const windowRef = useRef<HTMLDivElement>(null);
   const [optIn, setOptIn] = useState(rankOptIn);
   // 순위 참여는 랭킹 카드와 필사 창 두 곳에서 켤 수 있다 → 한쪽에서 바꾸면 router.refresh 로 새 값이 내려온다.
@@ -239,11 +247,15 @@ export const TypingRoom = ({
     }
   }, [memberId]);
   const [doneKeys, setDoneKeys] = useState(() => new Set(initialDoneKeys));
-  const [mode, setMode] = useState<Mode>('famous'); // 기본은 짧은 명문장(HJ 2026-11-25);
+  const [mode, setMode] = useState<TypingMode>(initialResume?.mode ?? 'famous');
   const [fullIndex, setFullIndex] = useState(() =>
-    firstUnwrittenIndex(work, new Set(initialDoneKeys))
+    initialResume && initialResume.mode !== 'famous'
+      ? initialResume.index
+      : firstUnwrittenIndex(work, new Set(initialDoneKeys))
   );
-  const [famousIndex, setFamousIndex] = useState(0);
+  const [famousIndex, setFamousIndex] = useState(
+    initialResume?.mode === 'famous' ? initialResume.index : 0
+  );
 
   const sheet: TypingSheet =
     mode === 'famous' ? FAMOUS_SHEETS[famousIndex] : FULL_SHEETS[fullIndex];
@@ -511,7 +523,9 @@ export const TypingRoom = ({
     }
 
     if (!memberId) {
-      setResult({ ...base, save: 'guest' });
+      const offerLogin = work.id === 'little-prince' && !offeredLogin.current;
+      if (offerLogin) offeredLogin.current = true;
+      setResult({ ...base, save: 'guest', offerLogin });
       return;
     }
     setResult({ ...base, save: 'saving' });
@@ -527,6 +541,13 @@ export const TypingRoom = ({
         assisted,
       });
       if (saved.ok) {
+        if (initialResume) {
+          trackEvent('typing_page_saved', {
+            work: work.id,
+            mode,
+            location: 'typing_result_login',
+          });
+        }
         // 회원은 이번 쪽으로 그 장의 모든 쪽이 채워진 순간을 장 완료로 센다(다시 쓴 장은 세지 않는다)
         const chapter = sheet.chapter;
         if (chapter !== null && !doneKeys.has(key)) {
@@ -623,7 +644,7 @@ export const TypingRoom = ({
     el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  const goTo = (nextMode: Mode, index: number) => {
+  const goTo = (nextMode: TypingMode, index: number) => {
     fitWindowToScreen();
     setStarted(true);
     setMode(nextMode);
@@ -635,16 +656,17 @@ export const TypingRoom = ({
     setFocusTick((n) => n + 1);
   };
 
-  const goNext = () => {
-    if (mode === 'famous')
-      return goTo('famous', (famousIndex + 1) % FAMOUS_SHEETS.length);
+  const nextSheetIndex = () => {
+    if (mode === 'famous') return (famousIndex + 1) % FAMOUS_SHEETS.length;
     if (mode === 'full')
-      return goTo('full', firstUnwrittenIndex(work, doneKeys, fullIndex + 1));
-    return goTo('chapter', (fullIndex + 1) % FULL_SHEETS.length);
+      return firstUnwrittenIndex(work, doneKeys, fullIndex + 1);
+    return (fullIndex + 1) % FULL_SHEETS.length;
   };
 
+  const goNext = () => goTo(mode, nextSheetIndex());
+
   /** 시작 창에서 방식을 골라 들어갔다 — 시작 창에서 고를 때마다(탭 전환·다음 쪽은 세지 않는다) */
-  const trackStart = (startMode: Mode) =>
+  const trackStart = (startMode: TypingMode) =>
     trackEvent('typing_start', {
       work: work.id,
       mode: startMode,
@@ -1046,7 +1068,14 @@ export const TypingRoom = ({
         </div>
 
         <div className={s.footer}>
-          <p className={s.hint}>{hint}</p>
+          <p className={s.hint}>
+            {initialResume && started && startedAt === null && (
+              <>
+                쓰는 쪽마다 내 필사 기록에 자동으로 남아요. <br />
+              </>
+            )}
+            {hint}
+          </p>
           {started && (
             <button
               type='button'
@@ -1119,6 +1148,18 @@ export const TypingRoom = ({
                 </div>
               </div>
               <div className={s.saveNote} role='status'>
+                {result.offerLogin && (
+                  <p>
+                    로그인하면 다음 쪽부터 자동으로 기록돼요.{' '}
+                    <CtaLink
+                      href={typingResumeLoginHref(work, mode, nextSheetIndex())}
+                      prefetch={false}
+                      location='typing_result_login'
+                    >
+                      로그인하고 이어 쓰기
+                    </CtaLink>
+                  </p>
+                )}
                 {result.save === 'saving' && <p>기록을 남기는 중이에요…</p>}
                 {result.save === 'error' && (
                   <p>{result.message ?? '기록을 저장하지 못했어요.'}</p>

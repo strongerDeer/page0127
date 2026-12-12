@@ -1,3 +1,7 @@
+import { CalendarDays, Repeat2 } from 'lucide-react';
+
+import { AdminMetricHelp } from '@/shared/ui/AdminMetricHelp';
+
 import type { Ratio, RetentionSummary } from '../lib/retention';
 
 type RetentionPanelProps = {
@@ -48,10 +52,14 @@ export const RetentionPanel = ({
   periodLabel,
 }: RetentionPanelProps) => (
   <section>
-    <h2 className='mb-3 text-sm font-medium'>
-      재방문{' '}
-      <span className='font-normal text-text-subtle'>
-        ({periodLabel} · 로그인 사용자 · 운영자 제외)
+    <h2 className='mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold'>
+      <Repeat2
+        aria-hidden
+        className='size-4 text-neutral-500 dark:text-neutral-400'
+      />
+      회원 재방문
+      <span className='text-xs font-normal text-text-subtle'>
+        {periodLabel} · 운영자 제외
       </span>
     </h2>
 
@@ -71,60 +79,82 @@ export const RetentionPanel = ({
       <Tile
         label='재방문율'
         value={pct(r.returningRate)}
-        hint={`${r.returningUsers}명이 서로 다른 2일 이상 방문 · 같은 길이 기간끼리 비교`}
+        hint={`${r.returningUsers}명이 2일 이상 방문`}
       />
       <Tile
         label='평균 방문일'
         value={r.avgVisitDays === null ? '—' : `${r.avgVisitDays.toFixed(1)}일`}
-        hint='순 방문자 1명이 기간 중 들어온 날 수'
+        hint='방문자 1명 기준'
       />
     </div>
 
-    <div className='mt-3 overflow-x-auto rounded-lg border border-line p-4'>
-      <div className='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
-        <div className='text-sm font-medium'>가입 코호트</div>
-        <span className='text-xs text-text-subtle'>
-          D1 다음 날 · W1 1~7일째 · W4 22~28일째에 다시 온 비율 (가입 당일 제외)
-        </span>
+    <div className='mt-3 rounded-lg border border-line px-4 pt-2 pb-4'>
+      <div className='mb-2 flex flex-wrap items-center justify-between gap-x-3'>
+        <h3 className='flex items-center gap-2 text-sm font-semibold'>
+          <CalendarDays
+            aria-hidden
+            className='size-4 text-neutral-500 dark:text-neutral-400'
+          />
+          가입 주별 재방문
+        </h3>
+        <div className='ml-auto'>
+          <AdminMetricHelp>
+            <p>
+              같은 주에 가입한 회원끼리 묶어 다음 날, 1주차(1~7일),
+              4주차(22~28일)에 다시 왔는지 봐요.
+            </p>
+            <p className='mt-1'>
+              가입 당일은 제외하고, 관찰 기간이 지난 회원만 비율에 포함해요.
+            </p>
+          </AdminMetricHelp>
+        </div>
       </div>
       {r.total.signups === 0 ? (
         <p className='py-4 text-center text-sm text-text-subtle'>
           이 기간에 가입한 사람이 없습니다.
         </p>
       ) : (
-        <table className='w-full text-sm'>
-          <thead>
-            <tr className='border-b border-line text-xs text-text-subtle'>
-              <th className='px-2 py-1.5 text-left font-normal'>가입 주</th>
-              <th className='px-2 py-1.5 text-right font-normal'>가입</th>
-              <th className='px-2 py-1.5 text-right font-normal'>D1</th>
-              <th className='px-2 py-1.5 text-right font-normal'>W1</th>
-              <th className='px-2 py-1.5 text-right font-normal'>W4</th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.cohorts.map((c) => (
-              <tr key={c.weekStart} className='border-b border-line/60'>
-                <td className='px-2 py-1.5'>{c.label}</td>
-                <td className='px-2 py-1.5 text-right tabular-nums'>
-                  {c.signups}명
-                </td>
-                <RatioCell r={c.d1} />
-                <RatioCell r={c.w1} />
-                <RatioCell r={c.w4} />
+        <div className='overflow-x-auto'>
+          <table className='w-full text-sm'>
+            <thead>
+              <tr className='border-b border-line text-xs text-text-subtle'>
+                <th className='px-2 py-1.5 text-left font-normal'>가입 주</th>
+                <th className='px-2 py-1.5 text-right font-normal'>가입</th>
+                <th className='px-2 py-1.5 text-right font-normal whitespace-nowrap'>
+                  다음 날
+                </th>
+                <th className='px-2 py-1.5 text-right font-normal whitespace-nowrap'>
+                  1주차
+                </th>
+                <th className='px-2 py-1.5 text-right font-normal whitespace-nowrap'>
+                  4주차
+                </th>
               </tr>
-            ))}
-            <tr className='font-medium'>
-              <td className='px-2 py-1.5'>합계</td>
-              <td className='px-2 py-1.5 text-right tabular-nums'>
-                {r.total.signups}명
-              </td>
-              <RatioCell r={r.total.d1} />
-              <RatioCell r={r.total.w1} />
-              <RatioCell r={r.total.w4} />
-            </tr>
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {r.cohorts.map((c) => (
+                <tr key={c.weekStart} className='border-b border-line/60'>
+                  <td className='px-2 py-1.5'>{c.label}</td>
+                  <td className='px-2 py-1.5 text-right tabular-nums'>
+                    {c.signups}명
+                  </td>
+                  <RatioCell r={c.d1} />
+                  <RatioCell r={c.w1} />
+                  <RatioCell r={c.w4} />
+                </tr>
+              ))}
+              <tr className='font-medium'>
+                <td className='px-2 py-1.5'>합계</td>
+                <td className='px-2 py-1.5 text-right tabular-nums'>
+                  {r.total.signups}명
+                </td>
+                <RatioCell r={r.total.d1} />
+                <RatioCell r={r.total.w1} />
+                <RatioCell r={r.total.w4} />
+              </tr>
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   </section>

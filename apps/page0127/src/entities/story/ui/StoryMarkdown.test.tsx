@@ -219,3 +219,30 @@ it('나란히 보기를 위한 소제목 위치는 스포일러 표시를 빼도
     'data-source-offset'
   );
 });
+
+describe('StoryMarkdown 문단 뒤 링크', () => {
+  const paragraph =
+    '먼저 **완독한 책을 세어 보고**, 다음에 읽을 한 권을 골라 보세요.';
+  const afterParagraph = {
+    endsWith: '다음에 읽을 한 권을 골라 보세요.',
+    content: (
+      <p>
+        <a href='#record-book'>올해 읽은 책 한 권 기록하기</a>
+      </p>
+    ),
+  };
+
+  it('해당 문단과 다음 문단 사이에 링크 하나를 그린다', () => {
+    const html = render(`앞 문단\n\n${paragraph}\n\n뒤 문단`, {
+      afterParagraph,
+    });
+    expect(html).toMatch(/골라 보세요\.<\/p>[\s\S]*기록하기[\s\S]*뒤 문단/);
+    expect(html.match(/올해 읽은 책 한 권 기록하기/g)).toHaveLength(1);
+  });
+
+  it('다른 문단에는 링크를 붙이지 않는다', () => {
+    expect(render('다른 문단', { afterParagraph })).not.toContain(
+      '#record-book'
+    );
+  });
+});

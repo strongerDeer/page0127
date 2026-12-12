@@ -1,4 +1,8 @@
-import { buildDonutSlices, type DonutInput } from '@/shared/lib/admin/donutSlices';
+import {
+  buildDonutSlices,
+  type DonutInput,
+  type DonutSlice,
+} from '@/shared/lib/admin/donutSlices';
 
 type DonutShareProps = {
   title: string;
@@ -15,6 +19,58 @@ type DonutShareProps = {
 const R = 42;
 const STROKE = 16;
 const C = 2 * Math.PI * R;
+
+export const DonutRing = ({
+  slices,
+  value,
+  label,
+  size = 'regular',
+  onSliceHover,
+}: {
+  slices: DonutSlice[];
+  value: number;
+  label: string;
+  size?: 'regular' | 'large';
+  onSliceHover?: (key: string | null) => void;
+}) => (
+  <div
+    className={`relative shrink-0 ${size === 'large' ? 'size-36 lg:size-44' : 'size-28'}`}
+  >
+    <svg viewBox='0 0 100 100' className='h-full w-full' aria-hidden>
+      {/* 12시 방향에서 시계 방향으로 */}
+      <g transform='rotate(-90 50 50)' fill='none' strokeWidth={STROKE}>
+        {slices.map((s) => (
+          <circle
+            key={s.key}
+            cx={50}
+            cy={50}
+            r={R}
+            stroke={s.color}
+            onPointerEnter={
+              onSliceHover ? () => onSliceHover(s.key) : undefined
+            }
+            onPointerLeave={onSliceHover ? () => onSliceHover(null) : undefined}
+            // 조각 사이 1px 틈 — 같은 계열 색이 붙어도 경계가 보이게
+            strokeDasharray={`${Math.max(s.share * C - (slices.length > 1 ? 1 : 0), 0.5)} ${C}`}
+            strokeDashoffset={-s.start * C}
+          />
+        ))}
+      </g>
+    </svg>
+    <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
+      <span
+        className={`font-bold tabular-nums text-text-strong ${size === 'large' ? 'text-xl lg:text-2xl' : 'text-lg'}`}
+      >
+        {value.toLocaleString('ko-KR')}
+      </span>
+      <span
+        className={`text-text-subtle ${size === 'large' ? 'text-xs' : 'text-[11px]'}`}
+      >
+        {label}
+      </span>
+    </div>
+  </div>
+);
 
 /**
  * "전체 중 몇 %"를 보는 도넛 + 범례 (HJ, 2026-11-24).
@@ -43,31 +99,7 @@ export const DonutShare = ({
         <p className='mt-3 text-xs text-text-subtle'>{emptyText}</p>
       ) : (
         <div className='mt-3 flex flex-wrap items-center gap-x-6 gap-y-3'>
-          <div className='relative h-28 w-28 shrink-0'>
-            <svg viewBox='0 0 100 100' className='h-full w-full' aria-hidden>
-              {/* 12시 방향에서 시계 방향으로 */}
-              <g transform='rotate(-90 50 50)' fill='none' strokeWidth={STROKE}>
-                {slices.map((s) => (
-                  <circle
-                    key={s.key}
-                    cx={50}
-                    cy={50}
-                    r={R}
-                    stroke={s.color}
-                    // 조각 사이 1px 틈 — 같은 계열 색이 붙어도 경계가 보이게
-                    strokeDasharray={`${Math.max(s.share * C - (slices.length > 1 ? 1 : 0), 0.5)} ${C}`}
-                    strokeDashoffset={-s.start * C}
-                  />
-                ))}
-              </g>
-            </svg>
-            <div className='absolute inset-0 flex flex-col items-center justify-center'>
-              <span className='text-lg font-bold tabular-nums text-text-strong'>
-                {total.toLocaleString('ko-KR')}
-              </span>
-              <span className='text-[11px] text-text-subtle'>{centerLabel}</span>
-            </div>
-          </div>
+          <DonutRing slices={slices} value={total} label={centerLabel} />
           <ul className='flex min-w-0 flex-1 flex-col gap-1.5 text-xs'>
             {slices.map((s) => (
               <li key={s.key} className='flex items-center gap-2'>
@@ -76,7 +108,10 @@ export const DonutShare = ({
                   className='h-2.5 w-2.5 shrink-0 rounded-sm'
                   style={{ backgroundColor: s.color }}
                 />
-                <span className='min-w-0 flex-1 truncate' title={s.hint ? `${s.label} — ${s.hint}` : s.label}>
+                <span
+                  className='min-w-0 flex-1 truncate'
+                  title={s.hint ? `${s.label} — ${s.hint}` : s.label}
+                >
                   {s.label}
                 </span>
                 <span className='shrink-0 tabular-nums text-text-subtle'>

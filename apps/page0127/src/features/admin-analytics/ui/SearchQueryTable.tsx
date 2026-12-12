@@ -24,14 +24,14 @@ export const SearchQueryTable = ({ rows }: SearchQueryTableProps) => (
             </th>
             <th
               scope='col'
-              className='w-20 py-2 text-right font-normal sm:w-28'
+              className='w-[6.75rem] py-2 text-right font-normal sm:w-40'
             >
-              예상 위치
+              예상 위치·순위
             </th>
-            <th scope='col' className='w-9 py-2 text-right font-normal sm:w-16'>
+            <th scope='col' className='w-8 py-2 text-right font-normal sm:w-16'>
               노출
             </th>
-            <th scope='col' className='w-9 py-2 text-right font-normal sm:w-16'>
+            <th scope='col' className='w-8 py-2 text-right font-normal sm:w-16'>
               클릭
             </th>
             <th
@@ -72,16 +72,17 @@ export const SearchQueryTable = ({ rows }: SearchQueryTableProps) => (
                     {page === null ? (
                       '—'
                     ) : (
-                      <>
+                      <span className='inline-flex items-baseline gap-1 whitespace-nowrap sm:gap-2'>
                         <span
                           className={`inline-block rounded px-1.5 py-0.5 font-medium ${color}`}
                         >
                           약 {page}페이지
                         </span>
-                        <span className='mt-0.5 block text-[11px] text-text-subtle'>
-                          평균 {r.position.toFixed(1)}위
+                        <span className='text-[11px] text-text-subtle'>
+                          <span className='sr-only sm:not-sr-only'>평균 </span>
+                          {r.position.toFixed(1)}위
                         </span>
-                      </>
+                      </span>
                     )}
                   </td>
                   <td className='py-2 text-right tabular-nums'>

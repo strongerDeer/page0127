@@ -1,9 +1,9 @@
 'use client';
 
+import { Activity, BookPlus, Clock3, UserRoundPlus } from 'lucide-react';
 import {
   Bar,
   BarChart,
-  Cell,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -11,18 +11,26 @@ import {
   YAxis,
 } from 'recharts';
 
-import { adminInk } from '@/shared/lib/admin/adminChartColors';
-import { chartInk, chartTooltipStyle } from '@/shared/lib/chartStyles';
+import { chartTooltipStyle } from '@/shared/lib/chartStyles';
 
 import type { TrendPoint } from '../lib/trend';
 
+const ICONS = {
+  visits: Activity,
+  signups: UserRoundPlus,
+  books: BookPlus,
+  hours: Clock3,
+};
+
 type TrendBarsProps = {
   title: string;
+  icon: keyof typeof ICONS;
   /** 툴팁 단위 ('명', '권') */
   unit: string;
   points: TrendPoint[];
-  /** 제목 옆 요약 (예: '30일 합계 12명') */
   summary: string;
+  /** 같은 일수의 앞 기간 대비 변화율(%) */
+  change?: number | null;
   /** 운영 기록(인스타 공유·기능 출시) 세로선 — label 은 축 표기 'MM/DD' 와 같아야 한다 */
   markers?: { label: string; title: string }[];
 };
@@ -35,17 +43,38 @@ type TrendBarsProps = {
  */
 export const TrendBars = ({
   title,
+  icon,
   unit,
   points,
   summary,
+  change = null,
   markers = [],
 }: TrendBarsProps) => {
-  const max = Math.max(0, ...points.map((p) => p.count));
+  const Icon = ICONS[icon];
+  const changeTone =
+    change === null || change === 0
+      ? 'text-text-subtle'
+      : change > 0
+        ? 'text-emerald-700 dark:text-emerald-300'
+        : 'text-rose-700 dark:text-rose-300';
   return (
-    <div className='rounded-lg border border-line p-4'>
-      <div className='flex items-baseline justify-between gap-2'>
-        <div className='text-sm font-medium'>{title}</div>
-        <span className='text-xs text-text-subtle'>{summary}</span>
+    <div className='min-w-0 rounded-lg border border-line p-4'>
+      <h3 className='flex items-center gap-2 text-sm font-semibold'>
+        <Icon
+          aria-hidden
+          className='size-4 shrink-0 text-neutral-500 dark:text-neutral-400'
+        />
+        {title}
+      </h3>
+      <div className='mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs tabular-nums'>
+        <span className='font-medium text-text-body'>{summary}</span>
+        {change !== null && (
+          <span className={`font-semibold ${changeTone}`} title='앞 기간 대비'>
+            <span className='sr-only'>앞 기간 대비 </span>
+            {change > 0 ? '+' : change < 0 ? '−' : ''}
+            {Math.abs(change)}%
+          </span>
+        )}
       </div>
       <ResponsiveContainer width='100%' height={120}>
         <BarChart
@@ -54,7 +83,7 @@ export const TrendBars = ({
         >
           <XAxis
             dataKey='label'
-            tick={{ fill: chartInk.axis, fontSize: 10 }}
+            tick={{ fill: 'var(--text-subtle)', fontSize: 10 }}
             tickLine={false}
             axisLine={false}
             interval='preserveStartEnd'
@@ -62,41 +91,39 @@ export const TrendBars = ({
           />
           <YAxis
             allowDecimals={false}
-            tick={{ fill: chartInk.axis, fontSize: 10 }}
+            tick={{ fill: 'var(--text-subtle)', fontSize: 10 }}
             tickLine={false}
             axisLine={false}
             // 세 자리(책 100권+)까지 잘리지 않는 폭. 음수 여백으로 줄이면 두 자리부터 잘린다
             width={28}
           />
           <Tooltip
-            cursor={{ fill: chartInk.cursor }}
+            cursor={{ fill: 'var(--sunken)' }}
             contentStyle={chartTooltipStyle}
+            labelFormatter={(label) =>
+              [
+                label,
+                ...markers
+                  .filter((marker) => marker.label === label)
+                  .map(({ title }) => title),
+              ].join(' · ')
+            }
             formatter={(value) => [`${Number(value)}${unit}`, title]}
           />
-          <Bar dataKey='count' fill={adminInk.primary} radius={[3, 3, 0, 0]}>
-            {/* 가장 큰 칸만 민트로 — "언제가 제일 많았나"가 바로 보이게 (0 뿐이면 강조 없음) */}
-            {points.map((p) => (
-              <Cell
-                key={p.label}
-                fill={
-                  max > 0 && p.count === max ? adminInk.mint : adminInk.primary
-                }
-              />
-            ))}
-          </Bar>
+          <Bar
+            dataKey='count'
+            fill='var(--chart-1)'
+            fillOpacity={0.85}
+            radius={[3, 3, 0, 0]}
+          />
           {/* 입력은 유입분석에서만 — 대시보드는 "그날 뭐가 있었나" 선만 본다 */}
           {markers.map((m) => (
             <ReferenceLine
               key={`${m.label}-${m.title}`}
               x={m.label}
-              stroke={chartInk.axis}
+              className='text-neutral-500 dark:text-neutral-400'
+              stroke='currentColor'
               strokeDasharray='2 2'
-              label={{
-                value: m.title.length > 8 ? `${m.title.slice(0, 8)}…` : m.title,
-                position: 'insideTopLeft',
-                fill: chartInk.axis,
-                fontSize: 9,
-              }}
             />
           ))}
         </BarChart>

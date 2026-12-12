@@ -190,7 +190,7 @@ export const REPORTS: ReportDef[] = [
     key: 'resolution',
     title: '해상도',
     dimensions: ['screenResolution', 'deviceCategory'],
-    columnLabel: '해상도 · 기기 유형',
+    columnLabel: '기기 유형 · 해상도',
     metrics: [users],
     limit: 15,
   },
@@ -299,6 +299,23 @@ export type ReportRow = {
 };
 
 export type ReportTable = { rows: ReportRow[] };
+
+export const VISIT_METRIC_REPORT_KEYS = [
+  'summary',
+  'humanSummary',
+  'channel',
+  'device',
+] as const satisfies readonly ReportKey[];
+
+export type VisitMetricReports = Record<
+  (typeof VISIT_METRIC_REPORT_KEYS)[number],
+  ReportTable
+>;
+
+export type VisitMetricComparison = {
+  current: VisitMetricReports;
+  previous: VisitMetricReports;
+};
 
 export const parseReport = (
   def: ReportDef,

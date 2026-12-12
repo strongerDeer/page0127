@@ -5,12 +5,19 @@ import {
 } from '@/shared/lib/admin/dateRange';
 
 import {
+  AnalyticsDisclosureControls,
+  AnalyticsDisclosureGroup,
+} from '@/features/admin-analytics/ui/AnalyticsDisclosure';
+import {
   GaInsightsView,
+  GaTrafficTrend,
   Section,
 } from '@/features/admin-analytics/ui/GaInsightsView';
+import { GaVisitMetrics } from '@/features/admin-analytics/ui/GaVisitMetrics';
 import { RealtimePanel } from '@/features/admin-analytics/ui/RealtimePanel';
 import { SearchQueryTable } from '@/features/admin-analytics/ui/SearchQueryTable';
 import { SignupChannelPanel } from '@/features/admin-analytics/ui/SignupChannelPanel';
+import { TrafficSourcesDisclosure } from '@/features/admin-analytics/ui/TrafficSourcesDisclosure';
 
 import { PartialDayNotice } from '@/widgets/admin/ui/PartialDayNotice';
 import { PeriodPicker } from '@/widgets/admin/ui/PeriodPicker';
@@ -43,47 +50,60 @@ export default async function DemoAnalyticsPage({
   const ga = demoGaReports(population, range);
 
   return (
-    <section className='space-y-6'>
-      <div>
-        <h1 className='text-base font-medium'>유입분석</h1>
-        <p className='mt-1 text-sm text-text-subtle'>
-          {range.label}({range.from} ~ {range.to}) · GA4 · Search Console 화면을
-          예시 숫자로 채웠어요.
-        </p>
-      </div>
+    <AnalyticsDisclosureGroup>
+      <section className='space-y-6'>
+        <div>
+          <header className='flex flex-wrap items-center justify-between gap-2'>
+            <h1 className='text-base font-medium'>유입분석</h1>
+            <AnalyticsDisclosureControls />
+          </header>
+          <p className='mt-1 text-sm text-text-subtle'>
+            {range.label}({range.from} ~ {range.to}) · GA4 · Search Console
+            화면을 예시 숫자로 채웠어요.
+          </p>
+        </div>
 
-      <DemoPanel>
-        <RealtimePanel result={DEMO_REALTIME} />
-      </DemoPanel>
-
-      <PeriodPicker
-        basePath='/demo/admin/analytics'
-        range={range}
-        maxDate={kstToday(now)}
-      />
-
-      {range.includesToday && <PartialDayNotice />}
-
-      <Section title='가입한 사람은 어디서 왔나?' cols={1}>
         <DemoPanel>
-          <SignupChannelPanel result={demoSignupChannels(population, range)} />
+          <RealtimePanel result={DEMO_REALTIME} />
         </DemoPanel>
-      </Section>
 
-      <DemoPanel>
-        <GaInsightsView
-          reports={ga.reports}
+        <PeriodPicker
+          basePath='/demo/admin/analytics'
           range={range}
-          previousSummary={ga.previousSummary}
-          comparableSummary={ga.comparableSummary}
+          maxDate={kstToday(now)}
         />
-      </DemoPanel>
 
-      <Section title='무엇을 검색해서 오나?' cols={1}>
+        {range.includesToday && <PartialDayNotice />}
+
         <DemoPanel>
-          <SearchQueryTable rows={DEMO_SEARCH_QUERIES} />
+          <section className='space-y-2'>
+            <h2 className='text-sm font-medium'>방문자 추이</h2>
+            <GaTrafficTrend reports={ga.reports} range={range} />
+            <GaVisitMetrics reports={ga.reports} comparison={ga.comparison} />
+          </section>
         </DemoPanel>
-      </Section>
-    </section>
+
+        <Section title='가입한 사람은 어디서 왔나?' cols={1}>
+          <DemoPanel>
+            <div className='space-y-3'>
+              <SignupChannelPanel
+                result={demoSignupChannels(population, range)}
+              />
+              <TrafficSourcesDisclosure reports={ga.reports} />
+            </div>
+          </DemoPanel>
+        </Section>
+
+        <DemoPanel>
+          <GaInsightsView reports={ga.reports} range={range} />
+        </DemoPanel>
+
+        <Section title='무엇을 검색해서 오나?' cols={1}>
+          <DemoPanel>
+            <SearchQueryTable rows={DEMO_SEARCH_QUERIES} />
+          </DemoPanel>
+        </Section>
+      </section>
+    </AnalyticsDisclosureGroup>
   );
 }

@@ -13,7 +13,7 @@ import { CharacterList } from './CharacterList';
 import { CharacterMap } from './CharacterMap';
 
 import type { Story } from '@/entities/story';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 type StoryArticleProps = {
   story: Pick<
@@ -29,6 +29,7 @@ type StoryArticleProps = {
   isReview: boolean;
   beforeBody?: ReactNode;
   afterBody?: ReactNode;
+  afterParagraph?: ComponentProps<typeof StoryMarkdown>['afterParagraph'];
   renderMyRecord?: () => ReactNode;
   preview?: boolean;
 };
@@ -38,6 +39,7 @@ export const StoryArticle = ({
   isReview,
   beforeBody,
   afterBody,
+  afterParagraph,
   renderMyRecord,
   preview,
 }: StoryArticleProps) => {
@@ -147,6 +149,7 @@ export const StoryArticle = ({
         {isReview && <h2 className='heading-2 mb-5'>독후감</h2>}
         <StoryMarkdown
           body={story.body}
+          afterParagraph={afterParagraph}
           // 독후감은 위 "독후감" h2 아래라 h3, 그 밖의 글은 본문 소제목이 곧 h2
           headingLevel={isReview ? 3 : 2}
           preview={preview}

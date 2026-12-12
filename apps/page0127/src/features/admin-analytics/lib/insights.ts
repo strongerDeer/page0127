@@ -4,7 +4,7 @@ import {
   shortDate,
 } from '@/shared/lib/admin/dateRange';
 
-import type { ReportKey, ReportTable } from './ga4Reports';
+import type { ReportKey, ReportTable, VisitMetricReports } from './ga4Reports';
 
 /**
  * GA 숫자 → "그래서 뭘 하라는 건지" 한 줄씩.
@@ -59,14 +59,19 @@ const pct = (ratio: number): string => `${Math.round(ratio * 100)}%`;
 const total = (t: ReportTable): number => sum(t.rows.map((r) => r.values[0]));
 
 /** raw 첫 값이 key 인 행들의 첫 측정항목 합 / 전체 */
-const shareOf = (t: ReportTable, keys: string[]): number => {
+const shareOf = (t: ReportTable, keys: string[]): number | undefined => {
   const all = total(t);
-  if (all === 0) return 0;
+  if (all === 0) return undefined;
   return (
     sum(t.rows.filter((r) => keys.includes(r.raw[0])).map((r) => r.values[0])) /
     all
   );
 };
+
+export const visitShares = ({ channel, device }: VisitMetricReports) => ({
+  searchShare: shareOf(channel, ['Organic Search', 'Paid Search']),
+  mobileShare: shareOf(device, ['mobile', 'tablet']),
+});
 
 export type Headline = {
   users: number;
@@ -83,11 +88,12 @@ export type Headline = {
 export const buildHeadline = (r: Reports): Headline => {
   const users = r.summary.rows[0]?.values[0] ?? 0;
   const cityTotal = total(r.city);
+  const { searchShare, mobileShare } = visitShares(r);
   return {
     users,
-    domesticShare: shareOf(r.country, ['KR']),
-    searchShare: shareOf(r.channel, ['Organic Search', 'Paid Search']),
-    mobileShare: shareOf(r.device, ['mobile', 'tablet']),
+    domesticShare: shareOf(r.country, ['KR']) ?? 0,
+    searchShare: searchShare ?? 0,
+    mobileShare: mobileShare ?? 0,
     datacenterShare:
       cityTotal === 0
         ? 0
@@ -203,7 +209,7 @@ export const buildInsights = (
     );
   }
 
-  const unassigned = shareOf(r.channel, ['Unassigned']);
+  const unassigned = shareOf(r.channel, ['Unassigned']) ?? 0;
   if (h.datacenterShare >= 0.2 || unassigned >= 0.2) {
     out.push({
       tone: 'warn',
@@ -229,7 +235,7 @@ export const buildInsights = (
     });
   }
 
-  const direct = shareOf(r.channel, ['Direct']);
+  const direct = shareOf(r.channel, ['Direct']) ?? 0;
   if (direct >= 0.6) {
     out.push({
       tone: 'info',

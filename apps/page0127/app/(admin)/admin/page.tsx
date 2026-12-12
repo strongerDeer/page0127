@@ -3,10 +3,10 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 
 import { ErrorBoundary } from '@repo/ui';
+import { LayoutDashboard } from 'lucide-react';
 
 import { MONTHLY_BUDGET_KRW, USD_TO_KRW } from '@/shared/lib/admin/config';
 import {
-  changeRate,
   type DateRange,
   kstToday,
   parseDateRange,
@@ -36,7 +36,6 @@ import {
   FEATURE_EVENT_NAMES,
   FEATURE_SHARE_LOCATIONS,
 } from '@/features/admin-overview/lib/featureUsage';
-import { sumPoints } from '@/features/admin-overview/lib/trend';
 import { peakHour } from '@/features/admin-overview/lib/visitHours';
 import { AttentionList } from '@/features/admin-overview/ui/AttentionList';
 import { FeatureUsageCards } from '@/features/admin-overview/ui/FeatureUsageCards';
@@ -47,7 +46,7 @@ import { TrendBars } from '@/features/admin-overview/ui/TrendBars';
 import { getLatestRegressionCount } from '@/features/admin-quality/api/getLatestRegressionCount';
 
 import { glanceRanges } from '@/widgets/admin/model/weekGlance';
-import { PartialDayNotice } from '@/widgets/admin/ui/PartialDayNotice';
+import { DashboardTrends } from '@/widgets/admin/ui/DashboardTrends';
 import { PeriodPicker } from '@/widgets/admin/ui/PeriodPicker';
 import { WeekGlance } from '@/widgets/admin/ui/WeekGlance';
 
@@ -124,60 +123,11 @@ const TrendSection = async ({ range }: RangeProps) => {
     // null = 조회 실패. "그 기간 동안 0건"으로 보이면 안 된다
     return (
       <p className='rounded-lg border border-line p-4 text-sm text-text-subtle'>
-        추이를 불러오지 못했습니다. (데이터가 없는 것과는 다른 상태입니다 — 서버
-        로그를 확인하세요.)
+        추이를 불러오지 못했어요.
       </p>
     );
   }
-  const avgVisitors = sumPoints(trends.visitors) / trends.visitors.length;
-  // 앞 같은 길이 기간 대비 — 길이가 같아 합계 비교가 곧 평균 비교다.
-  // 오늘(집계 중)은 빼고 끝난 날끼리 견준다(getTrends 의 comparison). 오늘 하루만이면 숨긴다
-  const cmp = trends.comparison;
-  const vs = (key: 'visitors' | 'signups' | 'books'): string => {
-    if (!cmp) return '';
-    const r = changeRate(cmp.current[key], cmp.previous[key]);
-    if (r === null) return '';
-    const p = Math.round(r * 100);
-    return ` · 앞 기간 ${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)}%`;
-  };
-  return (
-    <section id='trend' className='scroll-mt-4'>
-      <h2 className='mb-3 text-sm font-medium'>
-        추이{' '}
-        <span className='font-normal text-text-subtle'>
-          ({range.label} · {range.from} ~ {range.to})
-        </span>
-      </h2>
-      {range.includesToday && (
-        <div className='mb-3'>
-          <PartialDayNotice />
-        </div>
-      )}
-      <div className='grid gap-3 lg:grid-cols-3'>
-        <TrendBars
-          title='DAU (로그인 회원)'
-          markers={markers}
-          unit='명'
-          points={trends.visitors}
-          summary={`하루 평균 ${avgVisitors.toFixed(1)}명${vs('visitors')} · 운영자 제외`}
-        />
-        <TrendBars
-          title='가입'
-          markers={markers}
-          unit='명'
-          points={trends.signups}
-          summary={`합계 ${sumPoints(trends.signups)}명${vs('signups')} · 운영자 제외`}
-        />
-        <TrendBars
-          title='책 등록'
-          markers={markers}
-          unit='권'
-          points={trends.books}
-          summary={`합계 ${sumPoints(trends.books)}권${vs('books')} · 운영자 제외`}
-        />
-      </div>
-    </section>
-  );
+  return <DashboardTrends range={range} trends={trends} markers={markers} />;
 };
 
 const RetentionSection = async ({ range }: RangeProps) => {
@@ -185,8 +135,7 @@ const RetentionSection = async ({ range }: RangeProps) => {
   if (!data) {
     return (
       <p className='rounded-lg border border-line p-4 text-sm text-text-subtle'>
-        재방문 지표를 불러오지 못했습니다. (재방문 0% 와는 다른 상태입니다 —
-        서버 로그를 확인하세요.)
+        재방문을 불러오지 못했어요.
       </p>
     );
   }
@@ -196,13 +145,12 @@ const RetentionSection = async ({ range }: RangeProps) => {
       <RetentionPanel retention={data.retention} periodLabel={range.label} />
       {/* 푸시·알림 발송 시각을 정할 근거 — D-1 이 first_visit_at 을 남긴 이유 */}
       <TrendBars
-        title='그날 첫 방문 시각 (KST)'
+        title='첫 방문 시각 (한국 시간)'
+        icon='hours'
         unit='명'
         points={data.hours}
         summary={
-          peak === null
-            ? '방문 없음'
-            : `가장 많은 시각 ${peak}시 · 알림 발송 시각 근거`
+          peak === null ? '방문 없음' : `가장 많이 방문한 시각 ${peak}시`
         }
       />
     </div>
@@ -226,8 +174,7 @@ const FunnelSection = async ({ range }: RangeProps) => {
   if (!funnel) {
     return (
       <p className='rounded-lg border border-line p-4 text-sm text-text-subtle'>
-        가입 퍼널을 불러오지 못했습니다. (전환 0% 와는 다른 상태입니다 — 서버
-        로그를 확인하세요.)
+        가입 후 활동을 불러오지 못했어요.
       </p>
     );
   }
@@ -280,8 +227,16 @@ export default async function AdminHomePage({
   // 기간은 아래 구역만 바꾼다. 순서는 "괜찮은가? → 무엇이 달라졌나 → 왜" 로 내려간다.
   return (
     <div className='space-y-8'>
+      <h1 className='flex items-center gap-2 text-base font-semibold'>
+        <LayoutDashboard
+          aria-hidden
+          className='size-5 text-neutral-500 dark:text-neutral-400'
+        />
+        대시보드
+      </h1>
+
       <ErrorBoundary fallback={<FailNotice />}>
-        <Suspense fallback={<Skeleton height='h-16' />}>
+        <Suspense fallback={null}>
           <AttentionSection
             overview={overview}
             aiBudgetPercent={aiBudgetPercent}
@@ -293,7 +248,6 @@ export default async function AdminHomePage({
       <WeekGlance
         ranges={glanceRanges(now)}
         now={now}
-        overview={overview}
         aiBudgetPercent={aiBudgetPercent}
       />
 
