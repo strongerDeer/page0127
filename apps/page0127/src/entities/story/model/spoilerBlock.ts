@@ -21,7 +21,11 @@
 export const SPOILER_OPEN = '[[스포주의]]';
 export const SPOILER_CLOSE = '[[/스포주의]]';
 
-export type BodySegment = { spoiler: boolean; body: string };
+export type BodySegment = {
+  spoiler: boolean;
+  body: string;
+  lineOffsets?: number[];
+};
 
 /** ``` 또는 ~~~ 로 여닫는 코드 블록 줄 */
 const FENCE = /^\s{0,3}(```|~~~)/;
@@ -30,24 +34,38 @@ const FENCE = /^\s{0,3}(```|~~~)/;
  * 본문 → 차례대로 [일반, 결말, 일반 …] 조각. 비어 있는 조각(공백만)은 뺀다.
  * 표시가 없으면 본문 통째로 일반 조각 하나 — 이미 올린 글은 그대로 그려진다.
  */
-export const splitSpoilers = (body: string): BodySegment[] => {
+export const splitSpoilers = (
+  body: string,
+  includeOffsets = false
+): BodySegment[] => {
   const segments: BodySegment[] = [];
   let lines: string[] = [];
+  let lineOffsets: number[] = [];
+  let offset = 0;
   let spoiler = false;
   let fence: string | null = null;
 
   const flush = () => {
     const text = lines.join('\n');
-    if (text.trim()) segments.push({ spoiler, body: text });
+    if (text.trim())
+      segments.push({
+        spoiler,
+        body: text,
+        ...(includeOffsets && { lineOffsets }),
+      });
     lines = [];
+    lineOffsets = [];
   };
 
   for (const line of body.split(/\r?\n/)) {
+    const start = offset;
+    offset += line.length + (body[start + line.length] === '\r' ? 2 : 1);
     const open = FENCE.exec(line);
     if (open) {
       if (fence === null) fence = open[1];
       else if (open[1] === fence) fence = null;
       lines.push(line);
+      if (includeOffsets) lineOffsets.push(start);
       continue;
     }
     if (fence === null) {
@@ -68,6 +86,7 @@ export const splitSpoilers = (body: string): BodySegment[] => {
       }
     }
     lines.push(line);
+    if (includeOffsets) lineOffsets.push(start);
   }
   flush();
   return segments;

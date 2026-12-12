@@ -1,12 +1,19 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { BookCover } from '@repo/ui';
-import { ExternalLink, ImagePlus, Trash2, X } from 'lucide-react';
+import {
+  ChevronDown,
+  CircleHelp,
+  ExternalLink,
+  ImagePlus,
+  Trash2,
+  X,
+} from 'lucide-react';
 
 import {
   DEFAULT_COVER_POSITION,
@@ -25,17 +32,24 @@ import { withImageSize } from '@/entities/story/model/bodyImage';
 import { BookPicker } from '@/features/admin-sentences/ui/BookPicker';
 
 import { deleteStory, saveStory } from '../api/storyActions';
+import { focusMarkdownOffset } from '../model/focusMarkdownOffset';
 import {
   DESCRIPTION_MAX,
   formatCharactersText,
+  parseCharactersText,
   TITLE_MAX,
   validateSlug,
 } from '../model/storyForm';
 import { CoverImageField } from './CoverImageField';
+import { StoryPreviewButton } from './StoryPreviewButton';
 import { uploadStoryImageFile } from './uploadStoryImageFile';
 
 import type { AdminStory } from '../api/getAdminStories';
 import type { StoryInput } from '../model/storyForm';
+import type {
+  StoryPreviewBook,
+  StoryPreviewDraft,
+} from '../model/storyPreview';
 import type { StoryImage, StoryKind } from '@/entities/story';
 import type { PickedBook } from '@/features/admin-sentences/ui/BookPicker';
 
@@ -43,6 +57,8 @@ const INPUT =
   'w-full rounded-md border border-line bg-transparent px-3 py-2 text-sm';
 const LABEL = 'flex flex-col gap-1 text-sm';
 const HINT = 'text-xs text-text-subtle';
+const BODY_TOOL =
+  'inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-md border border-line px-3 text-sm font-medium text-text-strong hover:bg-accent focus-within:outline-2 focus-within:outline-primary';
 
 /** 본문 차트 블록 예시 — "예시 넣기" 버튼이 본문 끝에 붙인다 (문법: entities/story/model/chartBlock.ts) */
 const CHART_EXAMPLE = `\`\`\`chart
@@ -107,17 +123,25 @@ type BookState =
  *
  * 본문은 마크다운 + 옆 미리보기(HJ 2026-11-23 A안). 미리보기는 공개 페이지와 같은
  * StoryMarkdown 으로 그려서, 보이는 그대로 올라간다.
- * 넓은 화면(lg)은 쓰기·미리보기를 나란히, 좁은 화면은 탭으로 바꿔 본다.
+ * 공개 화면 미리보기는 저장 전 편집 중인 내용을 받는다.
  */
-export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
+export const StoryEditor = ({
+  story,
+  previewBook,
+}: {
+  story: AdminStory | null;
+  previewBook?: Omit<StoryPreviewBook, 'id'> | null;
+}) => {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
     null
   );
   const [uploading, setUploading] = useState(false);
-  const [tab, setTab] = useState<'write' | 'preview'>('write');
+  const [tab, setTab] = useState<'write' | 'split'>('write');
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const lastHeading = useRef<HTMLElement | null>(null);
 
   const [book, setBook] = useState<BookState>(
     story?.bookId
@@ -160,6 +184,58 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
   const busy = isPending || uploading;
   // 공개 페이지와 같은 규칙(isBookReview) — 책이 있는 책 후기만 "독후감" h2 아래(h3)
   const showsReviewHeading = Boolean(book) && kind === 'review';
+
+  const getPreviewDraft = (): StoryPreviewDraft => ({
+    title: title.trim() || '제목 없는 글',
+    bookTitle,
+    author: book?.kind === 'linked' ? book.author : (book?.book.author ?? ''),
+    rating,
+    kind,
+    publishedAt: story?.publishedAt || new Date().toISOString(),
+    body,
+    mapImage,
+    mapCards,
+    characters: parseCharactersText(charactersText),
+    book:
+      book?.kind === 'linked'
+        ? {
+            ...previewBook,
+            id: book.id,
+            cover_image: previewBook?.cover_image ?? null,
+          }
+        : book
+          ? { id: null, cover_image: book.book.cover_image }
+          : null,
+  });
+
+  const alignPreview = useCallback((offset: number) => {
+    const pane = previewRef.current;
+    if (!pane) return;
+    let current: HTMLElement | null = null;
+    for (const heading of pane.querySelectorAll<HTMLElement>(
+      '[data-source-offset]'
+    )) {
+      if (Number(heading.dataset.sourceOffset) > offset) break;
+      current = heading;
+    }
+    if (
+      current === lastHeading.current ||
+      (current && !current.getClientRects().length)
+    )
+      return;
+    lastHeading.current = current;
+    pane.scrollTop = current
+      ? pane.scrollTop +
+        current.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top -
+        16
+      : 0;
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'split' && bodyRef.current)
+      alignPreview(bodyRef.current.selectionStart);
+  }, [tab, alignPreview]);
 
   const onUpload = async (
     files: FileList | null,
@@ -340,8 +416,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
           onPick={(picked) => setBook({ kind: 'picked', book: picked })}
         />
         <p className={HINT}>
-          고른 책의 책 정보 페이지에 이 글로 가는 카드가 생겨요. 독서 통계처럼
-          책과 상관없는 글이면 고르지 않아도 돼요.
+          책을 연결하면 책 정보 페이지에도 이 글이 표시돼요.
         </p>
         <fieldset className='flex flex-col gap-1.5'>
           <legend className='text-sm'>글 종류</legend>
@@ -358,12 +433,6 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
               </label>
             ))}
           </div>
-          <p className={HINT}>
-            목록 꼬리표로 나와요. 책 후기만 책이 꼭 있어야 하고 본문 위에
-            &quot;독후감&quot; 제목이 붙어요. 독서 정보(통계·책 속 장소)·만든
-            이야기(page0127. 제작기)는 책을 골라도 책 카드만 두고 본문 ##
-            소제목이 페이지의 큰 제목이 돼요.
-          </p>
           {kind === 'review' && !book && (
             <p className='text-xs text-destructive'>
               책 후기는 책을 골라야 저장돼요.
@@ -383,10 +452,6 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
             placeholder='대온실 수리 보고서 독후감과 인물관계도'
             className={INPUT}
           />
-          <span className={HINT}>
-            검색에 쓰이는 제목이에요. 사람들이 찾는 말(독후감, 인물관계도)을
-            넣어 주세요.
-          </span>
         </label>
         <label className={LABEL}>
           주소(영문)
@@ -403,7 +468,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
             <span className='text-xs text-destructive'>{slugError}</span>
           ) : (
             <span className={HINT}>
-              공개한 뒤에는 바꾸지 않는 게 좋아요(검색에 올라간 주소가 끊겨요).
+              공개 후 주소를 바꾸면 기존 링크가 끊겨요.
             </span>
           )}
         </label>
@@ -458,36 +523,41 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
       />
 
       {/* 본문 */}
-      <section className='flex flex-col gap-2'>
-        <div className='flex items-center justify-between'>
-          <h2 className='text-sm font-medium'>본문</h2>
-          <div className='flex gap-1 lg:hidden' role='tablist'>
-            {(
-              [
-                ['write', '쓰기'],
-                ['preview', '미리보기'],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type='button'
-                role='tab'
-                aria-selected={tab === value}
-                onClick={() => setTab(value)}
-                className={`rounded px-3 py-1 text-xs ${tab === value ? 'bg-accent font-medium' : 'text-text-subtle'}`}
-              >
-                {label}
-              </button>
-            ))}
+      <section className='flex flex-col gap-3'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <h2 className='text-lg font-semibold tracking-tight'>본문</h2>
+          <div className='flex flex-wrap items-center gap-2'>
+            <div
+              className='hidden gap-0.5 rounded-md border border-line p-0.5 lg:flex'
+              role='group'
+              aria-label='본문 편집 방식'
+            >
+              {(
+                [
+                  ['write', '편집'],
+                  ['split', '나란히'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type='button'
+                  aria-pressed={tab === value}
+                  onClick={() => {
+                    lastHeading.current = null;
+                    setTab(value);
+                  }}
+                  className='rounded px-2.5 py-1.5 text-xs aria-pressed:bg-accent aria-pressed:font-semibold'
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <StoryPreviewButton getDraft={getPreviewDraft} />
           </div>
         </div>
-        <p className={HINT}>
-          빈 줄로 문단을 나눠요. ## 소제목, &gt; 인용, **굵게**, - 목록.
-          결말·인물의 정체는 쓰지 않기(스포일러 없음).
-        </p>
-        <div className='flex flex-wrap items-center gap-2'>
-          <label className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-line px-3 py-1.5 text-xs hover:bg-accent'>
-            <ImagePlus className='size-3.5' aria-hidden />
+        <div className='flex flex-wrap items-start gap-2'>
+          <label className={BODY_TOOL}>
+            <ImagePlus className='size-4' aria-hidden />
             그림 넣기
             <input
               type='file'
@@ -500,66 +570,116 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
               }}
             />
           </label>
-          <span className={HINT}>
-            쓰기 칸에서 커서를 둔 자리에 들어가요. 그림 설명(alt)은 검색·화면
-            읽기에, 따옴표 안 캡션은 그림 아래 작은 글씨로 나와요.
-          </span>
+          <details className='group min-w-0 flex-1 basis-36'>
+            <summary
+              className={`${BODY_TOOL} list-none [&::-webkit-details-marker]:hidden`}
+            >
+              <CircleHelp className='size-4 text-text-subtle' aria-hidden />
+              작성 도움말
+              <ChevronDown
+                className='size-3.5 text-text-subtle group-open:rotate-180'
+                aria-hidden
+              />
+            </summary>
+            <dl className='mt-2 grid gap-3 rounded-lg border border-line bg-muted p-3 text-sm text-text-body sm:p-4'>
+              <div>
+                <dt className='font-semibold text-text-strong'>문단과 서식</dt>
+                <dd>
+                  빈 줄로 문단을 나눠요. <code>## 소제목</code>,{' '}
+                  <code>&gt; 인용</code>, <code>**굵게**</code>,{' '}
+                  <code>- 목록</code>
+                </dd>
+              </div>
+              <div>
+                <dt className='font-semibold text-text-strong'>
+                  그림과 관계도
+                </dt>
+                <dd>
+                  그림은 커서 위치에 들어가요. 대체 텍스트는 그림을 설명하고,
+                  캡션은 그림 아래 표시돼요.
+                </dd>
+                <dd>
+                  <code>{MAP_MARKER}</code>를 한 줄에 적으면 관계도가 그 위치에
+                  표시돼요. 기본 위치는 글 끝이에요.
+                </dd>
+              </div>
+              <div>
+                <dt className='font-semibold text-text-strong'>
+                  스포일러 접기
+                </dt>
+                <dd>
+                  접을 내용을 <code>{SPOILER_OPEN}</code>와{' '}
+                  <code>{SPOILER_CLOSE}</code> 사이에 적어요.
+                </dd>
+              </div>
+              <div>
+                <dt className='font-semibold text-text-strong'>차트</dt>
+                <dd>
+                  <code>chart</code> 블록에 차트 유형, 값, 출처(
+                  <code>source</code>)를 적어요.
+                </dd>
+                <dd>
+                  <button
+                    type='button'
+                    onClick={() =>
+                      setBody((current) =>
+                        current.trim()
+                          ? `${current.trimEnd()}\n\n${CHART_EXAMPLE}\n`
+                          : `${CHART_EXAMPLE}\n`
+                      )
+                    }
+                    className='mt-1 font-medium text-primary underline underline-offset-2'
+                  >
+                    본문 끝에 차트 예시 넣기
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          </details>
         </div>
-        <p className={HINT}>
-          차트: ```chart 블록에
-          type(number·people·bar·column·slope·shelf·age-table·my-record)과 값을
-          적으면 그림이 돼요. 출처(source)가 없으면 저장되지 않아요.{' '}
-          <button
-            type='button'
-            onClick={() =>
-              setBody((current) =>
-                current.trim()
-                  ? `${current.trimEnd()}\n\n${CHART_EXAMPLE}\n`
-                  : `${CHART_EXAMPLE}\n`
-              )
-            }
-            className='underline'
-          >
-            예시 넣기
-          </button>
-        </p>
-        <p className={HINT}>
-          인물관계도: 본문에 <code>{MAP_MARKER}</code> 한 줄만 적으면 그 자리에
-          나와요. 없으면 글 맨 끝에 나와요.
-        </p>
-        <p className={HINT}>
-          스포주의 접기: <code>{SPOILER_OPEN}</code> 줄과{' '}
-          <code>{SPOILER_CLOSE}</code> 줄 사이 글은 처음엔 접혀 있고, 눌러야
-          보여요. 닫는 줄이 없으면 글 끝까지 접혀요.
-        </p>
-        <div className='grid gap-4 lg:grid-cols-2'>
+        <div
+          className={`grid min-w-0 gap-3 ${tab === 'split' ? 'lg:grid-cols-2' : ''}`}
+        >
           <textarea
             ref={bodyRef}
+            aria-label='마크다운 원문'
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(event) => setBody(event.target.value)}
+            onSelect={(event) =>
+              alignPreview(event.currentTarget.selectionStart)
+            }
             rows={20}
             placeholder='여기에 글을 써 주세요.'
-            className={`${INPUT} font-mono leading-relaxed ${tab === 'preview' ? 'max-lg:hidden' : ''}`}
+            className={`${INPUT} min-w-0 font-mono leading-relaxed ${tab === 'split' ? 'lg:h-[min(65dvh,38rem)] lg:resize-none' : ''}`}
           />
-          <div
-            className={`min-h-40 rounded-md border border-dashed border-line p-4 ${tab === 'write' ? 'max-lg:hidden' : ''}`}
-          >
-            {body.trim() ? (
-              <StoryMarkdown
-                body={body}
-                preview
-                headingLevel={showsReviewHeading ? 3 : 2}
-                renderMyRecord={() => <MyRecordPreview />}
-                renderCharacterMap={() => (
-                  <CharacterMapPreview
-                    image={mapImage ?? mapCards[0] ?? null}
-                  />
-                )}
-              />
-            ) : (
-              <p className={HINT}>미리보기가 여기에 보여요.</p>
-            )}
-          </div>
+          {tab === 'split' && (
+            <div
+              ref={previewRef}
+              aria-label='본문 미리보기'
+              tabIndex={0}
+              className='hidden min-w-0 rounded-md border border-line p-4 lg:block lg:h-[min(65dvh,38rem)] lg:overflow-y-auto'
+            >
+              {body.trim() ? (
+                <StoryMarkdown
+                  body={body}
+                  preview
+                  headingLevel={showsReviewHeading ? 3 : 2}
+                  onHeadingNavigate={(offset) => {
+                    if (bodyRef.current)
+                      focusMarkdownOffset(bodyRef.current, offset);
+                  }}
+                  renderMyRecord={() => <MyRecordPreview />}
+                  renderCharacterMap={() => (
+                    <CharacterMapPreview
+                      image={mapImage ?? mapCards[0] ?? null}
+                    />
+                  )}
+                />
+              ) : (
+                <p className={HINT}>미리보기가 여기에 보여요.</p>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -616,15 +736,11 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
                   className={INPUT}
                 />
                 <span className={HINT}>
-                  이미지 검색에 쓰여요. 예: 대온실 수리 보고서 인물관계도 —
-                  강영두를 중심으로…
+                  그림에 등장하는 인물이나 관계를 짧게 설명해 주세요.
                 </span>
               </label>
             )}
-            <p className={HINT}>
-              PNG·WEBP·JPG. 올리면 긴 변 2400px WEBP 로 줄어요.{' '}
-              {uploading && '올리는 중…'}
-            </p>
+            <p className={HINT}>PNG·WEBP·JPG {uploading && '올리는 중…'}</p>
           </div>
         </div>
 
@@ -649,9 +765,7 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
             </label>
           </div>
           <p className={HINT}>
-            옆으로 넘기는 슬라이드로 보여 줘요(인스타 4:5 카드 그대로 OK). 전체
-            그림도 있으면 PC 는 전체 그림, 폰은 카드 슬라이드. 카드만 있으면
-            PC·폰 모두 슬라이드.
+            전체 그림과 카드를 함께 올리면 모바일에서 카드가 먼저 보여요.
           </p>
           {mapCards.length > 0 && (
             <ul className='flex flex-col gap-3'>
@@ -707,13 +821,6 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
               ))}
             </ul>
           )}
-          {mapCards.length > 0 && (
-            <p className={HINT}>
-              비워 두면 전체 그림 설명 뒤에 (순서/전체)를 붙여 내보내요.
-              카드마다 다른 사람이 나오면 그 이름을 적어 주면 이미지 검색에 더
-              좋아요.
-            </p>
-          )}
         </div>
       </section>
 
@@ -721,8 +828,8 @@ export const StoryEditor = ({ story }: { story: AdminStory | null }) => {
       <section className='flex flex-col gap-2'>
         <h2 className='text-sm font-medium'>등장인물(선택)</h2>
         <p className={HINT}>
-          # 줄이 묶음 이름, 그 아래 “이름: 설명”. 그림 속 글자는 검색엔진이 잘
-          못 읽어서, 같은 내용을 글자로도 적어 두면 좋아요.
+          <code># 묶음 이름</code> 아래에 <code>이름: 설명</code>을 한 줄씩
+          적어요.
         </p>
         <textarea
           value={charactersText}

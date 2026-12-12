@@ -8,6 +8,7 @@ type PeriodPickerProps = {
   range: DateRange;
   /** 사용자 지정 상한 (KST 오늘) — 오늘을 고르면 화면이 "집계 중"으로 표시한다 */
   maxDate: string;
+  query?: Record<string, string>;
 };
 
 const PRESETS = [
@@ -30,6 +31,7 @@ export const PeriodPicker = ({
   basePath,
   range,
   maxDate,
+  query,
 }: PeriodPickerProps) => (
   <div
     role='group'
@@ -41,7 +43,7 @@ export const PeriodPicker = ({
       return (
         <Link
           key={preset}
-          href={`${basePath}?range=${preset}`}
+          href={`${basePath}?${new URLSearchParams({ ...query, range: preset })}`}
           aria-current={active ? 'true' : undefined}
           className={`${chip} ${
             active
@@ -61,6 +63,9 @@ export const PeriodPicker = ({
         range.preset === 'custom' ? 'border-text-strong' : 'border-line'
       }`}
     >
+      {Object.entries(query ?? {}).map(([key, value]) => (
+        <input key={key} type='hidden' name={key} value={value} />
+      ))}
       <input type='hidden' name='range' value='custom' />
       <label className='sr-only' htmlFor='period-from'>
         시작일

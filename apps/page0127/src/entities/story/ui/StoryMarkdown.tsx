@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import ReactMarkdown, {
   type Components,
   type ExtraProps,
@@ -103,21 +104,41 @@ const components: Components = {
  * 검색엔진이 글의 큰 갈래를 읽을 단서가 h2 다. 책 글은 페이지가 "독후감" h2 를 먼저 달아 두므로
  * 본문 소제목은 그 아래(h3)여야 단계가 맞는다. 그래서 페이지가 고른다. 겉모양은 둘 다 같다.
  */
-const headingComponents = (level: 2 | 3): Components => {
+const headingComponents = (
+  level: 2 | 3,
+  lineOffsets?: number[],
+  onHeadingNavigate?: (offset: number) => void
+): Components => {
   const Top = level === 2 ? 'h2' : 'h3';
   const Sub = level === 2 ? 'h3' : 'h4';
+  const heading = (Tag: typeof Top | typeof Sub, className: string) => {
+    const MarkdownHeading = ({
+      node,
+      children,
+    }: ExtraProps & { children?: ReactNode }) => {
+      const line = node?.position?.start.line;
+      const offset = line === undefined ? undefined : lineOffsets?.[line - 1];
+      return (
+        <Tag className={className} data-source-offset={offset}>
+          {children}
+          {offset !== undefined && onHeadingNavigate && (
+            <button
+              type='button'
+              onClick={() => onHeadingNavigate(offset)}
+              className='ml-2 align-middle text-xs font-normal text-text-subtle underline underline-offset-2'
+            >
+              원문
+            </button>
+          )}
+        </Tag>
+      );
+    };
+    return MarkdownHeading;
+  };
   return {
-    h1: ({ children }) => (
-      <Top className='heading-2 mt-10 first:mt-0'>{children}</Top>
-    ),
-    h2: ({ children }) => (
-      <Top className='heading-2 mt-10 first:mt-0'>{children}</Top>
-    ),
-    h3: ({ children }) => (
-      <Sub className='mt-8 text-lg font-semibold text-text-strong'>
-        {children}
-      </Sub>
-    ),
+    h1: heading(Top, 'heading-2 mt-10 first:mt-0'),
+    h2: heading(Top, 'heading-2 mt-10 first:mt-0'),
+    h3: heading(Sub, 'mt-8 text-lg font-semibold text-text-strong'),
   };
 };
 
@@ -202,6 +223,7 @@ type StoryMarkdownProps = {
    * 책 없는 글처럼 본문 소제목이 글의 큰 갈래면 2.
    */
   headingLevel?: 2 | 3;
+  onHeadingNavigate?: (offset: number) => void;
   /**
    * 본문 속 `[[인물관계도]]` 한 줄 자리에 그릴 관계도 섹션(HJ 2026-11-30 A안, model/mapMarker).
    *
@@ -233,10 +255,10 @@ export const StoryMarkdown = ({
   headingLevel = 3,
   renderCharacterMap,
   renderImageSlider,
+  onHeadingNavigate,
 }: StoryMarkdownProps) => {
   const withCharts: Components = {
     ...components,
-    ...headingComponents(headingLevel),
     // `[[인물관계도]]` 만 있는 문단 → 그 자리에 관계도. <p> 를 통째로 바꿔 끼우므로
     // 관계도의 <section>·<div> 가 <p> 안에 들어가지 않는다(하이드레이션 경고 X).
     p: ({ node, children }) => {
@@ -307,17 +329,24 @@ export const StoryMarkdown = ({
 
   // 결말 접기(model/spoilerBlock): 표시 줄로 본문을 나눠 조각마다 따로 그리고, 결말 조각만 접어 둔다.
   // 표시가 없으면 조각이 하나라 예전과 똑같이 그려진다.
-  return splitSpoilers(body).map((segment, i) =>
-    segment.spoiler ? (
-      <SpoilerFold key={i}>
-        <ReactMarkdown components={withCharts}>{segment.body}</ReactMarkdown>
-      </SpoilerFold>
-    ) : (
-      <ReactMarkdown key={i} components={withCharts}>
-        {segment.body}
-      </ReactMarkdown>
-    )
-  );
+  return splitSpoilers(body, Boolean(onHeadingNavigate)).map((segment, i) => {
+    const renderers = {
+      ...withCharts,
+      ...headingComponents(
+        headingLevel,
+        segment.lineOffsets,
+        onHeadingNavigate
+      ),
+    };
+    const content = (
+      <ReactMarkdown components={renderers}>{segment.body}</ReactMarkdown>
+    );
+    return (
+      <Fragment key={i}>
+        {segment.spoiler ? <SpoilerFold>{content}</SpoilerFold> : content}
+      </Fragment>
+    );
+  });
 };
 
 /**

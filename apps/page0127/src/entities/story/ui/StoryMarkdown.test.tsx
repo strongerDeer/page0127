@@ -205,3 +205,17 @@ describe('StoryMarkdown 그림 묶음 슬라이드', () => {
     expect(html).toContain('슬라이드로 나와요');
   });
 });
+
+it('나란히 보기를 위한 소제목 위치는 스포일러 표시를 빼도 원문과 일치한다', () => {
+  const body =
+    '## 처음\r\n\r\n[[스포주의]]\r\n### 결말\r\n[[/스포주의]]\r\n## 마무리';
+  const html = renderToStaticMarkup(
+    <StoryMarkdown body={body} onHeadingNavigate={() => {}} />
+  );
+  expect(html).toContain('data-source-offset="0"');
+  expect(html).toContain(`data-source-offset="${body.indexOf('### 결말')}"`);
+  expect(html).toContain(`data-source-offset="${body.indexOf('## 마무리')}"`);
+  expect(renderToStaticMarkup(<StoryMarkdown body={body} />)).not.toContain(
+    'data-source-offset'
+  );
+});
