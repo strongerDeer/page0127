@@ -3528,7 +3528,12 @@ export const LibraryScene = ({
                 <ImagePart part={bookcase.upper} />
               </svg>
               <Volumes
-                row={fillShelfRow(row)}
+                row={fillShelfRow(
+                  row,
+                  row.label === deskCalendar?.shelfLabel
+                    ? deskCalendar.bookRight
+                    : undefined
+                )}
                 walnut={walnut}
                 insertingBookId={insertingBookId}
               />

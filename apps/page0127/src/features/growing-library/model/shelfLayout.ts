@@ -69,6 +69,26 @@ export type ShelfSlot = {
 
 export type ShelfRow = ShelfFrame & { slots: ShelfSlot[] };
 
+export type DeskCalendarPlacement = {
+  shelfLabel: string;
+  cx: number;
+  bottom: number;
+  scale: number;
+  bookRight: number;
+};
+
+export const deskCalendarAt = (frame: ShelfFrame): DeskCalendarPlacement => {
+  const scale = 1.6;
+  const width = DESK_CALENDAR.w * scale;
+  return {
+    shelfLabel: frame.label,
+    cx: frame.r - 3 - width / 2,
+    bottom: frame.b,
+    scale,
+    bookRight: frame.r - 6 - width,
+  };
+};
+
 /** mm → 장면 좌표. 210mm 책이 38 정도 — 창가 구도에서 선반 한 칸 높이에 맞춘 값이다 */
 export const SHELF_UNIT = 0.18;
 
@@ -173,12 +193,15 @@ export type AllocateMode = 'pack' | 'count' | 'width';
 export const allocate = (
   frames: ShelfFrame[],
   books: ShelfBook[],
-  mode: AllocateMode = 'width'
+  mode: AllocateMode = 'width',
+  deskCalendar?: DeskCalendarPlacement
 ): { rows: ShelfRow[]; remainder: ShelfBook[] } => {
   let cursor = 0;
 
   const rows = frames.map((frame, rowIndex) => {
     const { l, t, r, b } = frame;
+    const bookRight =
+      frame.label === deskCalendar?.shelfLabel ? deskCalendar.bookRight : r;
     let x = l + 1.4;
     const slots: ShelfSlot[] = [];
     const rowsLeft = frames.length - rowIndex;
@@ -193,7 +216,7 @@ export const allocate = (
       const width = book.w * SHELF_UNIT;
       const height = book.h * SHELF_UNIT;
       const occupied = x - l - 1.4;
-      if (x + width > r - 1.1 || height > b - t - 1) break;
+      if (x + width > bookRight - 1.1 || height > b - t - 1) break;
       const balanced =
         mode === 'count'
           ? slots.length >= rowCap
@@ -248,13 +271,7 @@ export type RoomPlan = {
   /** 창 위 3칸(11칸 단계에서만) */
   upper: ShelfRow[];
   travelMapShelf?: ShelfFrame;
-  deskCalendar?: {
-    shelfLabel: string;
-    cx: number;
-    bottom: number;
-    scale: number;
-    bookRight: number;
-  };
+  deskCalendar?: DeskCalendarPlacement;
   authorShelf?: { name: string; frame: ShelfFrame };
   bookendShelf?: { label: string; left: number; right: number; bottom: number };
   /** 자리가 없어 못 꽂은 책 */
@@ -322,10 +339,11 @@ const findAuthorRow = (
 const allocateUpperShelves = (
   books: ShelfBook[],
   mode: AllocateMode,
-  travelMapShelf?: ShelfFrame
+  travelMapShelf?: ShelfFrame,
+  deskCalendar?: DeskCalendarPlacement
 ) => {
   const frames = UPPER_SHELVES.filter((frame) => frame !== travelMapShelf);
-  const result = allocate(frames, books, mode);
+  const result = allocate(frames, books, mode, deskCalendar);
   return {
     rows: travelMapShelf
       ? [...result.rows, { ...travelMapShelf, slots: [] }]
@@ -361,20 +379,14 @@ export const roomPlan = (
       [left[i], right[i]].filter((frame): frame is ShelfFrame => !!frame)
   ).flat();
   const frames = size.ledges ? WALL_LEDGES.slice(0, size.ledges) : cabinets;
-  // 벽 달력이 가려지는 3단부터 창 왼쪽 책장의 맨 위 칸 오른쪽을 비워 둔다.
+  // 3단부터 벽 달력 대신 창 왼쪽 열에서 가장 위에 열린 칸을 쓴다.
   const calendarFrame =
     options.reserveDeskCalendar && (size.left ?? 0) >= 3
-      ? left.at(-1)
+      ? size.upper
+        ? UPPER_SHELVES[0]
+        : left.at(-1)
       : undefined;
-  const calendarScale = 1.6;
-  const calendarWidth = DESK_CALENDAR.w * calendarScale;
-  const deskCalendar = calendarFrame && {
-    shelfLabel: calendarFrame.label,
-    cx: calendarFrame.r - 3 - calendarWidth / 2,
-    bottom: calendarFrame.b,
-    scale: calendarScale,
-    bookRight: calendarFrame.r - 6 - calendarWidth,
-  };
+  const deskCalendar = calendarFrame && deskCalendarAt(calendarFrame);
 
   const shown = options.pack
     ? books
@@ -386,28 +398,18 @@ export const roomPlan = (
   );
   const authorIds = new Set(authorRow?.row.slots.map(({ book }) => book.id));
   const onWall = allocate(
-    frames
-      .filter((frame) => frame !== authorRow?.frame)
-      .map((frame) =>
-        frame === calendarFrame && deskCalendar
-          ? { ...frame, r: deskCalendar.bookRight }
-          : frame
-      ),
+    frames.filter((frame) => frame !== authorRow?.frame),
     shown.filter(({ id }) => !authorIds.has(id)),
-    options.pack ? 'pack' : shown.length <= 48 ? 'count' : 'width'
+    options.pack ? 'pack' : shown.length <= 48 ? 'count' : 'width',
+    deskCalendar
   );
-  const orderedWall = authorRow
+  const wall = authorRow
     ? frames.map((frame) =>
         frame === authorRow.frame
           ? authorRow.row
           : onWall.rows.find(({ label }) => label === frame.label)!
       )
     : onWall.rows;
-  const wall = calendarFrame
-    ? orderedWall.map((row) =>
-        row.label === calendarFrame.label ? { ...row, r: calendarFrame.r } : row
-      )
-    : orderedWall;
   const authorShelf = authorRow && {
     name: authorRow.name,
     frame: authorRow.frame,
@@ -434,7 +436,8 @@ export const roomPlan = (
   const onTop = allocateUpperShelves(
     rest,
     options.pack ? 'pack' : 'width',
-    travelMapShelf
+    travelMapShelf,
+    deskCalendar
   );
   return {
     stage: size,
@@ -532,7 +535,8 @@ export const widePlan = (
       : allocateUpperShelves(
           cycleBooks(samples, 5, 76),
           'width',
-          center.travelMapShelf
+          center.travelMapShelf,
+          center.deskCalendar
         ).rows;
 
   const rest = center.remainder;

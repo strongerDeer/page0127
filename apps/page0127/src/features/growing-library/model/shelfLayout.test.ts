@@ -43,15 +43,19 @@ describe('고정 탁상 달력', () => {
   const options = { pack: true, reserveDeskCalendar: true, showBookends: true };
 
   it('왼쪽 책장이 3단이 되면 맨 위 칸 오른쪽을 달력에 내준다', () => {
-    const books = many(240);
+    const books = many(360);
     const before = roomPlan(4, books, options);
     expect(before.deskCalendar).toBeUndefined();
 
     for (const stage of [5, 6, LAST_STAGE]) {
       const plan = roomPlan(stage, books, options);
       const calendar = plan.deskCalendar!;
-      expect(calendar.shelfLabel).toBe(stage === 5 ? '왼쪽 3단' : '왼쪽 4단');
-      const row = plan.wall.find(({ label }) => label === calendar.shelfLabel)!;
+      const expected =
+        stage === 5 ? '왼쪽 3단' : stage === 6 ? '왼쪽 4단' : '상단 1칸';
+      expect(calendar.shelfLabel).toBe(expected);
+      const row = [...plan.wall, ...plan.upper].find(
+        ({ label }) => label === calendar.shelfLabel
+      )!;
       expect(calendar.bottom).toBe(row.b);
       expect(row.slots.length).toBeGreaterThan(0);
       expect(row.slots.every(({ x, w }) => x + w <= calendar.bookRight)).toBe(
@@ -72,21 +76,39 @@ describe('고정 탁상 달력', () => {
       options
     );
     const calendar = plan.deskCalendar!;
-    expect(calendar.shelfLabel).toBe('왼쪽 5단');
-    const row = plan.wall.find(({ label }) => label === calendar.shelfLabel)!;
+    expect(calendar.shelfLabel).toBe('맨 위 2칸');
+    const { row, x } = expanded!.top[1];
+    expect(x).toBe(blueBookcase.cabinets.left.rows[0].x);
+    expect(calendar.bottom).toBe(row.b);
     expect(row.slots.every(({ x, w }) => x + w <= calendar.bookRight)).toBe(
       true
     );
     expect(overflow).toBe(0);
+    const arranged = [
+      ...expanded!.wings.left,
+      ...expanded!.wings.right,
+      ...expanded!.top.map(({ row }) => row),
+      ...plan.wall,
+      ...plan.upper,
+    ].flatMap(({ slots }) => slots.map(({ book }) => book.id));
+    expect(arranged).toEqual(books.map(({ id }) => id));
+  });
+
+  it('양옆을 숨긴 가운데 보기에서는 화면 안의 상단 칸에 달력을 둔다', () => {
+    const { plan, expanded } = planWideRoom(
+      many(500, { w: 60 }),
+      blueBookcase,
+      {
+        ...options,
+        keepDeskCalendarInCenter: true,
+      }
+    );
+    expect(expanded?.top).toHaveLength(5);
+    expect(plan.deskCalendar?.shelfLabel).toBe('상단 1칸');
+    const row = plan.upper[0];
     expect(
-      placed([
-        ...plan.wall,
-        ...plan.upper,
-        ...expanded!.wings.left,
-        ...expanded!.wings.right,
-        ...expanded!.top.map(({ row }) => row),
-      ])
-    ).toBe(books.length);
+      row.slots.every(({ x, w }) => x + w <= plan.deskCalendar!.bookRight)
+    ).toBe(true);
   });
 });
 

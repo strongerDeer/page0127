@@ -2,6 +2,7 @@ import {
   allocate,
   type AllocateMode,
   CABINET_SHELVES,
+  deskCalendarAt,
   LAST_STAGE,
   type RoomPlan,
   roomPlan,
@@ -19,6 +20,9 @@ import {
 import type { blueBookcase } from '../config/walnutBookcase';
 
 type BookcaseArt = typeof blueBookcase;
+type GrowingRoomOptions = RoomPlanOptions & {
+  keepDeskCalendarInCenter?: boolean;
+};
 export const ROOM_SHELF_LIMIT = 500;
 export const DESK_STACK_MAX = 5;
 export const FLOOR_STACK_MAX = 8;
@@ -77,7 +81,11 @@ const compactCabinet = (side: Side, art: BookcaseArt) => {
   };
 };
 
-const upperExtension = (art: BookcaseArt, books: ShelfBook[]) => {
+const upperExtension = (
+  art: BookcaseArt,
+  books: ShelfBook[],
+  reserveDeskCalendar: boolean
+) => {
   const top = art.upper;
   const height = 66;
   const y = top.y - height;
@@ -101,8 +109,13 @@ const upperExtension = (art: BookcaseArt, books: ShelfBook[]) => {
       label: `맨 위 ${i + 1}칸`,
     };
   });
-  const { rows, remainder } = allocate(frames, books, 'pack');
+  // 바깥 확장 열이 추가돼도 달력의 가로 기준은 창 바로 왼쪽 열이다.
+  const deskCalendar = reserveDeskCalendar
+    ? deskCalendarAt(frames[1])
+    : undefined;
+  const { rows, remainder } = allocate(frames, books, 'pack', deskCalendar);
   return {
+    deskCalendar,
     shelves: columns.map(({ x, w, crop }, i) => ({
       x,
       y,
@@ -139,7 +152,7 @@ const planRecentCenter = (
 export const expandedGrowthPlan = (
   books: ShelfBook[],
   original: BookcaseArt,
-  options: RoomPlanOptions = {}
+  options: GrowingRoomOptions = {}
 ) => {
   const left = compactCabinet('left', original);
   const right = compactCabinet('right', original);
@@ -154,10 +167,6 @@ export const expandedGrowthPlan = (
       ? { ...book, h: maxHeight, w: book.w * (maxHeight / book.h) }
       : book
   );
-  const center = planRecentCenter(fitted, {
-    ...options,
-    cabinetShelves: { left: left.frames, right: right.frames },
-  });
   const packWing = (
     side: Side,
     lower: ShelfFrame[],
@@ -167,15 +176,34 @@ export const expandedGrowthPlan = (
     const [top] = wingFrames(side, { x, w }, { x, w }).slice(-1);
     return allocate([...lower, top], remaining, 'pack');
   };
-  const leftWing = packWing('left', left.frames, center.remainder);
-  const rightWing = packWing('right', right.frames, leftWing.remainder);
-  const extension = rightWing.remainder.length
-    ? upperExtension(art, rightWing.remainder)
+  const packShelves = (reserveDeskCalendar: boolean) => {
+    const center = planRecentCenter(fitted, {
+      ...options,
+      reserveDeskCalendar,
+      cabinetShelves: { left: left.frames, right: right.frames },
+    });
+    const leftWing = packWing('left', left.frames, center.remainder);
+    const rightWing = packWing('right', right.frames, leftWing.remainder);
+    return { center, leftWing, rightWing };
+  };
+  const packed = packShelves(!!options.reserveDeskCalendar);
+  const opensTop = packed.rightWing.remainder.length > 0;
+  const moveCalendar =
+    opensTop &&
+    !!options.reserveDeskCalendar &&
+    !options.keepDeskCalendarInCenter;
+  const { center, leftWing, rightWing } = moveCalendar
+    ? packShelves(false)
+    : packed;
+  // 윗줄이 열린 뒤 기존 달력 자리를 책에 돌려줘도 윗줄은 유지한다.
+  const extension = opensTop
+    ? upperExtension(art, rightWing.remainder, moveCalendar)
     : undefined;
   const remainder = extension?.remainder ?? rightWing.remainder;
 
   const plan: RoomPlan = {
     ...center,
+    deskCalendar: extension?.deskCalendar ?? center.deskCalendar,
     stage: { ...center.stage, left: 5, right: 5, name: '6단 확장 책장' },
     remainder,
   };
@@ -210,7 +238,7 @@ const leastAdjustment = <T extends { overflow: number }>(
 export const planWideRoom = (
   books: ShelfBook[],
   art: BookcaseArt,
-  options: RoomPlanOptions = {}
+  options: GrowingRoomOptions = {}
 ) => {
   const center = planRecentCenter(books, options);
   const wings = {
