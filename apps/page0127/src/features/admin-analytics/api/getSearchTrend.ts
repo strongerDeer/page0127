@@ -93,31 +93,3 @@ export async function getBlogSearch(
     return toError('Search Console 글별 조회', e);
   }
 }
-
-export type SearchClicksCompare =
-  { status: 'ok'; current: number; previous: number } | ScFailure;
-
-/** 이번 주 한눈에 — 두 기간의 검색 클릭 합계. pageContains 를 주면 그 주소만(블로그) */
-export async function getSearchClicksCompare(
-  current: DateRange,
-  previous: DateRange,
-  pageContains?: string
-): Promise<SearchClicksCompare> {
-  await assertAdmin();
-  const config = getScConfig();
-  if (!config.ok) return { status: 'unconfigured', missing: config.missing };
-  try {
-    const total = async (r: DateRange) => {
-      const rows = await runSearchAnalytics(config.siteUrl, {
-        startDate: r.from,
-        endDate: r.to,
-        pageContains,
-      });
-      return rows[0]?.clicks ?? 0;
-    };
-    const [cur, prev] = await Promise.all([total(current), total(previous)]);
-    return { status: 'ok', current: cur, previous: prev };
-  } catch (e) {
-    return toError('Search Console 합계 조회', e);
-  }
-}

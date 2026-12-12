@@ -18,15 +18,6 @@ describe('glanceRanges', () => {
     ]);
     expect(r.current.includesToday).toBe(false);
   });
-
-  it('검색은 3일 앞당긴다', () => {
-    const r = glanceRanges(now);
-    expect([r.searchCurrent.from, r.searchCurrent.to]).toEqual([
-      '2026-11-21',
-      '2026-11-27',
-    ]);
-    expect(r.searchPrevious.to).toBe('2026-11-20');
-  });
 });
 
 describe('glanceDelta', () => {

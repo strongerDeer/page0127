@@ -14,8 +14,8 @@ import type { ReactNode } from 'react';
  * 회원·신고·도서 검수·에러·AI 비용·콘텐츠 편집은 개인정보·운영 작업이라 메뉴에서 뺐다.
  */
 const NAV = [
-  { href: '/demo/admin/analytics', label: '유입분석', icon: LineChart },
   { href: '/demo/admin', label: '대시보드', icon: LayoutDashboard },
+  { href: '/demo/admin/analytics', label: '유입분석', icon: LineChart },
   { href: '/demo/admin/quality', label: '품질', icon: Gauge },
 ] as const;
 

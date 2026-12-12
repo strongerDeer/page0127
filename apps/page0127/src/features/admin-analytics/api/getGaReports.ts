@@ -17,6 +17,9 @@ import {
   REPORTS,
   type ReportTable,
   toRunReportRequest,
+  VISIT_METRIC_REPORT_KEYS,
+  type VisitMetricComparison,
+  type VisitMetricReports,
 } from '../lib/ga4Reports';
 import { cacheGaResult } from '../lib/gaCache';
 import { fetchWithGaRetry, mapWithConcurrency } from '../lib/gaRetry';
@@ -29,19 +32,18 @@ const BATCH_SIZE = 5;
 // batch 하나가 보고서 5개라 2개씩 보내면 이 화면 혼자 한도를 거의 다 썼고, 대시보드의 GA 칸·
 // 새로고침과 조금만 겹쳐도 429 가 났다(2026-12-01 운영). 1~2초 늦어지는 대신 여유를 남긴다
 const BATCH_CONCURRENCY = 1;
+const visitMetricKeys = new Set<ReportKey>(VISIT_METRIC_REPORT_KEYS);
+const visitMetricDefs = REPORTS.filter(({ key }) => visitMetricKeys.has(key));
 
 export type GaResult =
   | {
       status: 'ok';
       reports: Record<ReportKey, ReportTable>;
-      /** 바로 앞 같은 길이 기간의 요약 — 타일의 증감 표시용 */
-      previousSummary: ReportTable;
       /**
-       * 증감 비교용 "이번" 요약 — 오늘(집계 중)을 뺀 끝난 날들. 오늘이 없으면 summary 와 같다.
-       * 오늘 하루만 고르면 견줄 날이 없어 null
+       * 오늘을 제외한 기간과 그 직전 같은 길이 기간의 방문 지표.
+       * 오늘만 선택하면 비교할 기간이 없어 null.
        */
-      comparableSummary: ReportTable | null;
-      previous: DateRange;
+      comparison: VisitMetricComparison | null;
     }
   /** 설정이 비었다 — 화면이 빠진 변수 이름을 보여 준다 */
   | { status: 'unconfigured'; missing: string[] }
@@ -50,8 +52,7 @@ export type GaResult =
 /**
  * GA4 Data API 로 유입분석 보고서를 한꺼번에 받는다.
  *
- * 15개(+ 앞 기간 요약 1개)를 따로 부르면 GA 의 "속성당 동시 요청 10개" 한도에 걸릴 수 있어
- * 5개씩 묶은 batch 요청으로 보낸다.
+ * GA 속성의 동시 요청 한도를 지키기 위해 5개씩 묶은 batch를 순차로 보낸다.
  */
 async function loadGaReports(range: DateRange): Promise<GaResult> {
   const propertyId = process.env.GA4_PROPERTY_ID;
@@ -60,23 +61,24 @@ async function loadGaReports(range: DateRange): Promise<GaResult> {
 
   // 증감은 끝난 날끼리 — 오늘이 들면 어제까지로 자른 기간과 그 앞 같은 길이를 견준다
   const comparable = comparableRange(range);
-  const previous = previousRange(comparable ?? range);
-  const summaryDef = REPORTS.find((d) => d.key === 'summary');
-  // 'previousSummary' = 앞 기간 요약, 'comparableSummary' = 오늘 뺀 이번 요약 — 나머지는 고른 기간
   type Job = {
-    key: ReportKey | 'previousSummary' | 'comparableSummary';
+    period: 'selected' | 'previous' | 'comparable';
     def: ReportDef;
     range: DateRange;
   };
-  const jobs: Job[] = REPORTS.map((def) => ({ key: def.key, def, range }));
-  if (summaryDef && comparable) {
-    jobs.push({ key: 'previousSummary', def: summaryDef, range: previous });
-    if (comparable !== range)
-      jobs.push({
-        key: 'comparableSummary',
-        def: summaryDef,
-        range: comparable,
-      });
+  const jobs: Job[] = REPORTS.map((def) => ({
+    period: 'selected',
+    def,
+    range,
+  }));
+  if (comparable) {
+    const previous = previousRange(comparable);
+    for (const def of visitMetricDefs) {
+      jobs.push({ period: 'previous', def, range: previous });
+      if (comparable !== range) {
+        jobs.push({ period: 'comparable', def, range: comparable });
+      }
+    }
   }
 
   const batches: Job[][] = [];
@@ -111,25 +113,37 @@ async function loadGaReports(range: DateRange): Promise<GaResult> {
           throw new Error(`GA4 조회 실패 (${res.status}): ${await res.text()}`);
         }
         const json = (await res.json()) as { reports?: { rows?: GaRow[] }[] };
-        return batch.map(
-          (j, i) =>
-            [j.key, parseReport(j.def, json.reports?.[i]?.rows)] as const
-        );
+        const reports = json.reports;
+        if (reports?.length !== batch.length) {
+          throw new Error('GA4 응답에 요청한 보고서가 누락됐어요.');
+        }
+        return batch.map(({ period, def }, i) => ({
+          period,
+          key: def.key,
+          table: parseReport(def, reports[i].rows),
+        }));
       }
     );
-    const { previousSummary, comparableSummary, ...reports } =
-      Object.fromEntries(responses.flat()) as Record<
-        ReportKey | 'previousSummary' | 'comparableSummary',
-        ReportTable
-      >;
+    const entries = responses.flat();
+    const tables = (period: Job['period']) =>
+      Object.fromEntries(
+        entries
+          .filter((entry) => entry.period === period)
+          .map(({ key, table }) => [key, table])
+      );
+    const reports = tables('selected') as Record<ReportKey, ReportTable>;
     return {
       status: 'ok',
       reports,
-      previousSummary: previousSummary ?? { rows: [] },
-      comparableSummary: comparable
-        ? (comparableSummary ?? reports.summary)
+      comparison: comparable
+        ? {
+            current:
+              comparable === range
+                ? reports
+                : (tables('comparable') as VisitMetricReports),
+            previous: tables('previous') as VisitMetricReports,
+          }
         : null,
-      previous,
     };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
@@ -139,7 +153,10 @@ async function loadGaReports(range: DateRange): Promise<GaResult> {
 }
 
 // 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
-const cached = cacheGaResult(loadGaReports, 'ga-reports-device-resolution');
+const cached = cacheGaResult(
+  loadGaReports,
+  'ga-reports-visit-metric-comparison'
+);
 
 /** 유입분석 보고서 — 관리자만. 실제 조회는 loadGaReports */
 export async function getGaReports(range: DateRange): Promise<GaResult> {

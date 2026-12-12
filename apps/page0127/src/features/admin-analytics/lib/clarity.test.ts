@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  sumClaritySessions,
   summarizeClarityDay,
   summarizeClarityRange,
   topProblemPages,
@@ -91,15 +90,6 @@ describe('summarizeClarityRange', () => {
       { date: '2026-12-01', sessions: 1 },
       { date: '2026-12-02', sessions: 9 },
     ]);
-  });
-
-  it('sumClaritySessions', () => {
-    expect(
-      sumClaritySessions([
-        { totals: totals(3, 0), byUrl: [] },
-        { totals: totals(4, 0), byUrl: [] },
-      ])
-    ).toBe(7);
   });
 });
 

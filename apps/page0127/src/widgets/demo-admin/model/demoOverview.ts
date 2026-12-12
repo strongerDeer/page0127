@@ -8,7 +8,7 @@ import { toKstDateKey } from '@/shared/lib/date';
 
 import {
   summarizeActivity,
-  summarizeBeta,
+  summarizeMemberStatus,
 } from '@/features/admin-overview/lib/activity';
 import {
   type AttentionItem,
@@ -53,7 +53,7 @@ export const demoOverview = (p: DemoPopulation, now: Date): AdminOverview => {
       p.visits.filter((v) => v.visit_date >= monthStart),
       period
     ),
-    beta: summarizeBeta(
+    memberStatus: summarizeMemberStatus(
       p.members.map((m) => ({ id: m.id, createdAt: kstKey(m.createdAt) })),
       p.books.map((b) => b.user_id),
       p.visits.filter((v) => v.visit_date >= monthStart),

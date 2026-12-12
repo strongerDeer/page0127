@@ -1,4 +1,10 @@
-import { adminInk } from '@/shared/lib/admin/adminChartColors';
+import {
+  Activity,
+  ExternalLink,
+  Keyboard,
+  type LucideIcon,
+  Quote,
+} from 'lucide-react';
 
 import {
   type FeatureStep,
@@ -13,6 +19,9 @@ import type { TrendPoint } from '../lib/trend';
 /** GA 이벤트별 횟수·사용자 — admin-analytics 의 EventTotals 와 같은 모양(feature 끼리 import 하지 않으려고 따로 적는다) */
 type GaTotals = Record<string, { count: number; users: number }>;
 
+const sentenceBar = 'bg-chart-1/85';
+const typingBar = 'bg-chart-6';
+
 const n = (v: number) => v.toLocaleString('ko-KR');
 
 const Kpi = ({ value, label }: { value: string; label: string }) => (
@@ -26,11 +35,11 @@ const Kpi = ({ value, label }: { value: string; label: string }) => (
 const GaFunnel = ({
   steps,
   totals,
-  color,
+  barClassName,
 }: {
   steps: FeatureStep[];
   totals: GaTotals | null;
-  color: string;
+  barClassName: string;
 }) => {
   if (!totals) {
     return (
@@ -66,10 +75,9 @@ const GaFunnel = ({
             <span className='truncate'>{s.label}</span>
             <span className='h-3 rounded-sm bg-line/60'>
               <span
-                className='block h-full rounded-sm'
+                className={`block h-full rounded-sm ${barClassName}`}
                 style={{
                   width: `${t.users > 0 ? Math.max(pct, 2) : 0}%`,
-                  backgroundColor: color,
                 }}
               />
             </span>
@@ -87,12 +95,12 @@ const GaFunnel = ({
 /** 날짜별 작은 막대 — 기간이 길어도 한 줄에 들어가게 칸 폭을 나눠 쓴다 */
 const DailyBars = ({
   points,
-  color,
   unit,
+  barClassName,
 }: {
   points: TrendPoint[];
-  color: string;
   unit: string;
+  barClassName: string;
 }) => {
   const max = Math.max(1, ...points.map((p) => p.count));
   return (
@@ -106,10 +114,9 @@ const DailyBars = ({
           <span
             key={p.date}
             title={`${p.label} · ${p.count}${unit}`}
-            className='min-w-0 flex-1 rounded-t-[2px]'
+            className={`min-w-0 flex-1 rounded-t-[2px] ${p.count > 0 ? barClassName : 'bg-line'}`}
             style={{
               height: `${p.count > 0 ? Math.max((p.count / max) * 100, 6) : 2}%`,
-              backgroundColor: p.count > 0 ? color : 'var(--color-line)',
             }}
           />
         ))}
@@ -124,23 +131,32 @@ const DailyBars = ({
 
 const Card = ({
   title,
+  icon: Icon,
   href,
   children,
 }: {
   title: string;
+  icon: LucideIcon;
   href: string;
   children: React.ReactNode;
 }) => (
   <div className='min-w-0 space-y-4 rounded-lg border border-line p-4'>
     <div className='flex items-baseline justify-between gap-2'>
-      <h3 className='text-sm font-medium'>{title}</h3>
+      <h3 className='flex items-center gap-2 text-sm font-semibold'>
+        <Icon
+          aria-hidden
+          className='size-4 shrink-0 text-neutral-500 dark:text-neutral-400'
+        />
+        {title}
+      </h3>
       <a
         href={href}
         target='_blank'
         rel='noopener noreferrer'
-        className='text-xs text-text-subtle underline'
+        className='inline-flex shrink-0 items-center gap-1 text-xs text-text-subtle underline'
       >
         페이지 열기
+        <ExternalLink aria-hidden className='size-3' />
       </a>
     </div>
     {children}
@@ -171,14 +187,18 @@ export const FeatureUsageCards = ({
   periodLabel: string;
 }) => (
   <section>
-    <h2 className='mb-3 text-sm font-medium'>
-      새 기능은 잘 쓰이나?{' '}
-      <span className='font-normal text-text-subtle'>
-        ({periodLabel} · 운영자 제외)
+    <h2 className='mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold'>
+      <Activity
+        aria-hidden
+        className='size-4 text-neutral-500 dark:text-neutral-400'
+      />
+      기능 이용
+      <span className='text-xs font-normal text-text-subtle'>
+        {periodLabel} · 운영자 제외
       </span>
     </h2>
     <div className='grid gap-3 lg:grid-cols-2'>
-      <Card title='오늘의 문장' href='/sentence'>
+      <Card title='오늘의 문장' icon={Quote} href='/sentence'>
         {usage.sentence ? (
           <>
             <div className='grid grid-cols-2 gap-3'>
@@ -190,8 +210,8 @@ export const FeatureUsageCards = ({
             </div>
             <DailyBars
               points={usage.sentence.daily}
-              color={adminInk.primary}
               unit='번'
+              barClassName={sentenceBar}
             />
           </>
         ) : (
@@ -202,12 +222,12 @@ export const FeatureUsageCards = ({
           <GaFunnel
             steps={SENTENCE_STEPS}
             totals={ga}
-            color={adminInk.primary}
+            barClassName={sentenceBar}
           />
         </div>
       </Card>
 
-      <Card title='온라인 필사' href='/typing/little-prince'>
+      <Card title='온라인 필사' icon={Keyboard} href='/typing/little-prince'>
         {usage.typing ? (
           <>
             <div className='grid grid-cols-3 gap-3'>
@@ -226,8 +246,8 @@ export const FeatureUsageCards = ({
             </div>
             <DailyBars
               points={usage.typing.daily}
-              color={adminInk.violet}
               unit='쪽'
+              barClassName={typingBar}
             />
             {usage.typing.byWork.length > 0 && (
               <div>
@@ -254,7 +274,7 @@ export const FeatureUsageCards = ({
         )}
         <div>
           <SubLabel>GA · 비회원 포함 · 첫 단계 사람 수 기준</SubLabel>
-          <GaFunnel steps={TYPING_STEPS} totals={ga} color={adminInk.violet} />
+          <GaFunnel steps={TYPING_STEPS} totals={ga} barClassName={typingBar} />
         </div>
       </Card>
     </div>

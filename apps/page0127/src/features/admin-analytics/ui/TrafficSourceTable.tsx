@@ -10,6 +10,7 @@ import {
 import { toSignupChannel } from '@/shared/lib/attribution/signupChannel';
 
 import { formatMetric, type ReportTable } from '../lib/ga4Reports';
+import { trafficSourceBrands } from './trafficSourceBrands';
 
 const MEDIA = {
   '(none)': {
@@ -40,7 +41,6 @@ const MEDIA = {
 } as const;
 
 const OTHER_SOURCES: Readonly<Record<string, string>> = {
-  youtube: '유튜브',
   'news.hada.io': '긱뉴스',
   disquiet: '디스콰이엇',
 };
@@ -74,8 +74,8 @@ export const TrafficSourceTable = ({ table }: { table: ReportTable }) => {
       <tbody className='divide-y divide-line'>
         {table.rows.map((row) => {
           const [source = '', medium = '', campaign = ''] = row.raw;
-          const direct = source === '(direct)';
           const channel = toSignupChannel({ source, medium });
+          const direct = source === '(direct)' || channel === '직접 방문';
           const missingSource = !source || source === '(not set)';
           const sourceName = direct
             ? '직접 방문'
@@ -93,29 +93,46 @@ export const TrafficSourceTable = ({ table }: { table: ReportTable }) => {
                 label: medium === '(not set)' || !medium ? '유형 미상' : medium,
                 style: 'bg-line/60 text-text-body',
               };
+          const brand = trafficSourceBrands[channel];
           const Icon = kind.icon;
           const customCampaign = campaign && !/^\(.*\)$/.test(campaign);
+          const details = [
+            !direct && kind.label,
+            !direct && !missingSource && source !== sourceName && source,
+            customCampaign && `캠페인 ${row.labels[2]}`,
+          ]
+            .filter(Boolean)
+            .join(' · ');
           return (
             <tr key={JSON.stringify(row.raw)}>
               <th scope='row' className='py-2 pr-2 text-left font-normal'>
-                <span className='flex items-start gap-2'>
+                <span className='flex items-center gap-2'>
                   <span
-                    className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md ${kind.style}`}
+                    className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md ${brand ? 'bg-muted text-text-strong' : kind.style}`}
                   >
-                    <Icon aria-hidden className='size-3.5' />
+                    {brand ? (
+                      <svg
+                        aria-hidden
+                        viewBox='0 0 24 24'
+                        className='size-3.5'
+                        fill={brand.fill}
+                      >
+                        <path d={brand.path} />
+                      </svg>
+                    ) : (
+                      <Icon aria-hidden className='size-3.5' />
+                    )}
                   </span>
-                  <span className='min-w-0 wrap-anywhere'>
-                    <span className='block font-medium text-text-strong'>
+                  <span
+                    className='min-w-0 truncate'
+                    title={details ? `${sourceName} · ${details}` : sourceName}
+                  >
+                    <span className='font-medium text-text-strong'>
                       {sourceName}
                     </span>
-                    <span className='block text-text-subtle'>
-                      {kind.label}
-                      {!direct &&
-                        !missingSource &&
-                        source !== sourceName &&
-                        ` · ${source}`}
-                      {customCampaign && ` · 캠페인 ${row.labels[2]}`}
-                    </span>
+                    {details && (
+                      <span className='text-text-subtle'> · {details}</span>
+                    )}
                   </span>
                 </span>
               </th>

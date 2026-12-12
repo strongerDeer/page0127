@@ -12,6 +12,7 @@ import {
   type ReportKey,
   REPORTS,
   type ReportTable,
+  type VisitMetricReports,
 } from '@/features/admin-analytics/lib/ga4Reports';
 
 import type { DemoPopulation } from './demoPopulation';
@@ -84,29 +85,21 @@ const summaryOf = (p: DemoPopulation, range: DateRange): ReportTable => {
   ]);
 };
 
-export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
-  const daily = humanDailyUsers(p, range);
-  const summary = summaryOf(p, range);
+const demoVisitMetrics = (summary: ReportTable): VisitMetricReports => {
   const [users, sessions, views] = summary.rows[0].values;
-  const human = Math.round(users * 0.82);
-  const ga = (key: string) => key.replaceAll('-', '');
   const [mobileUsers, desktopUsers] = split(users, [0.74, 0.26]);
-
-  const reports: Reports = {
+  return {
     summary,
-    daily: table(
-      'daily',
-      daily.map((d) =>
-        row([ga(d.key)], [d.users + 2 + Math.round(wobble(d.key, 3) * 4)])
-      )
-    ),
     humanSummary: table('humanSummary', [
-      row([], [human, Math.round(sessions * 0.85), Math.round(views * 0.88)]),
+      row(
+        [],
+        [
+          Math.round(users * 0.82),
+          Math.round(sessions * 0.85),
+          Math.round(views * 0.88),
+        ]
+      ),
     ]),
-    humanDaily: table(
-      'humanDaily',
-      daily.map((d) => row([ga(d.key)], [d.users]))
-    ),
     channel: table(
       'channel',
       (
@@ -120,6 +113,33 @@ export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
       ).map(([name, s]) =>
         row([name], [Math.round(sessions * s), Math.round(users * s)])
       )
+    ),
+    device: table('device', [
+      row(['mobile'], [mobileUsers]),
+      row(['desktop'], [desktopUsers]),
+    ]),
+  };
+};
+
+export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
+  const daily = humanDailyUsers(p, range);
+  const summary = summaryOf(p, range);
+  const visitMetrics = demoVisitMetrics(summary);
+  const [users, sessions, views] = summary.rows[0].values;
+  const human = visitMetrics.humanSummary.rows[0].values[0];
+  const ga = (key: string) => key.replaceAll('-', '');
+
+  const reports: Reports = {
+    ...visitMetrics,
+    daily: table(
+      'daily',
+      daily.map((d) =>
+        row([ga(d.key)], [d.users + 2 + Math.round(wobble(d.key, 3) * 4)])
+      )
+    ),
+    humanDaily: table(
+      'humanDaily',
+      daily.map((d) => row([ga(d.key)], [d.users]))
     ),
     sourceMedium: table(
       'sourceMedium',
@@ -181,10 +201,6 @@ export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
         [Math.round(sessions * 0.08), 0.62]
       ),
     ]),
-    device: table('device', [
-      row(['mobile'], [mobileUsers]),
-      row(['desktop'], [desktopUsers]),
-    ]),
     browser: table('browser', [
       row(['Safari'], [Math.round(users * 0.46)]),
       row(['Chrome'], [Math.round(users * 0.34)]),
@@ -240,11 +256,17 @@ export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
   };
 
   const comparable = comparableRange(range);
-  const previous = previousRange(comparable ?? range);
   return {
     reports,
-    previousSummary: summaryOf(p, previous),
-    comparableSummary: comparable ? summaryOf(p, comparable) : null,
+    comparison: comparable
+      ? {
+          current:
+            comparable === range
+              ? visitMetrics
+              : demoVisitMetrics(summaryOf(p, comparable)),
+          previous: demoVisitMetrics(summaryOf(p, previousRange(comparable))),
+        }
+      : null,
   };
 };
 

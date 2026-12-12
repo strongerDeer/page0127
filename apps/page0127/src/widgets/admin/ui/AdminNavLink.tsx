@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { ExternalLink } from 'lucide-react';
+
 import { cn } from '@/shared/lib/utils';
 
 import { formatAdminBadge, isActiveAdminHref } from '../model/adminNav';
@@ -20,6 +22,7 @@ type AdminNavLinkProps = {
    */
   icon: ReactNode;
   count?: number;
+  openInNewTab?: AdminNavItem['openInNewTab'];
 };
 
 /**
@@ -31,6 +34,7 @@ export const AdminNavLink = ({
   label,
   icon,
   count,
+  openInNewTab,
 }: AdminNavLinkProps) => {
   const pathname = usePathname();
   const active = isActiveAdminHref(pathname, href);
@@ -39,14 +43,25 @@ export const AdminNavLink = ({
   return (
     <Link
       href={href}
+      target={openInNewTab ? '_blank' : undefined}
+      rel={openInNewTab ? 'noopener noreferrer' : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex shrink-0 items-center gap-2 whitespace-nowrap rounded px-3 py-2 text-sm hover:bg-accent',
-        active && 'bg-accent font-medium'
+        'flex shrink-0 items-center gap-2 whitespace-nowrap rounded px-3 py-2 text-sm hover:bg-muted',
+        active && 'bg-muted font-semibold'
       )}
     >
       {icon}
       {label}
+      {openInNewTab && (
+        <>
+          <ExternalLink
+            aria-hidden
+            className='size-3.5 shrink-0 text-neutral-500 dark:text-neutral-400'
+          />
+          <span className='sr-only'> (새 탭)</span>
+        </>
+      )}
       {badge && (
         <span className='ml-auto min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-medium leading-5 text-white tabular-nums'>
           {badge}

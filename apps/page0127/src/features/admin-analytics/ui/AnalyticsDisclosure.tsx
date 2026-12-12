@@ -1,8 +1,63 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+
+const DisclosureGroup = createContext<{
+  command: { open: boolean };
+  setCommand: (command: { open: boolean }) => void;
+} | null>(null);
+
+export const AnalyticsDisclosureGroup = ({
+  children,
+}: {
+  children: ReactNode;
+}) => {
+  const [command, setCommand] = useState({ open: true });
+  return (
+    <DisclosureGroup.Provider value={{ command, setCommand }}>
+      {children}
+    </DisclosureGroup.Provider>
+  );
+};
+
+export const AnalyticsDisclosureControls = () => {
+  const group = useContext(DisclosureGroup);
+  if (!group) return null;
+
+  return (
+    <div
+      role='group'
+      aria-label='상세 항목 펼침 설정'
+      className='inline-flex flex-wrap gap-1.5'
+    >
+      <button
+        type='button'
+        onClick={() => group.setCommand({ open: false })}
+        className='inline-flex min-h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-medium hover:bg-muted'
+      >
+        <ChevronsDownUp aria-hidden className='size-3.5' />
+        모두 접기
+      </button>
+      <button
+        type='button'
+        onClick={() => group.setCommand({ open: true })}
+        className='inline-flex min-h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs font-medium hover:bg-muted'
+      >
+        <ChevronsUpDown aria-hidden className='size-3.5' />
+        모두 펼치기
+      </button>
+    </div>
+  );
+};
 
 export const AnalyticsDisclosure = ({
   title,
@@ -18,6 +73,11 @@ export const AnalyticsDisclosure = ({
   children: ReactNode;
 }) => {
   const ref = useRef<HTMLDetailsElement>(null);
+  const command = useContext(DisclosureGroup)?.command;
+
+  useEffect(() => {
+    if (command && ref.current) ref.current.open = command.open;
+  }, [command]);
 
   useEffect(() => {
     if (!id) return;
@@ -35,6 +95,7 @@ export const AnalyticsDisclosure = ({
     <details
       id={id}
       ref={ref}
+      open={command?.open ?? true}
       className='group/disclosure scroll-mt-4 rounded-lg border border-line bg-background open:border-primary/30'
     >
       <summary

@@ -1,4 +1,9 @@
-import { ShareBars } from './ShareBars';
+import { Globe } from 'lucide-react';
+
+import { AdminPageLink } from '@/shared/ui/AdminPageLink';
+
+import { AcquisitionCard } from './AcquisitionCard';
+import { trafficSourceBrands } from './trafficSourceBrands';
 
 import type { SignupChannelsResult } from '../api/getSignupChannels';
 
@@ -25,38 +30,49 @@ export const SignupChannelPanel = ({
   }
   const recorded = result.landingPages.reduce((sum, row) => sum + row.count, 0);
   return (
-    <div className='min-w-0 space-y-2'>
-      <ShareBars
-        title='가입자가 처음 들어온 페이지'
-        wrapLabels
-        caption={`가입 ${number(result.total)}명 · 첫 페이지 기록 ${number(recorded)}명${result.landingPages.length > 5 ? ' · 상위 5곳' : ''}`}
+    <div className='grid min-w-0 gap-3 sm:grid-cols-2'>
+      <AcquisitionCard
+        kind='page'
+        caption={`가입 ${number(result.total)}명 중 첫 페이지 기록 ${number(recorded)}명${result.landingPages.length > 5 ? ' · 상위 5곳' : ''}`}
         items={result.landingPages.slice(0, 5).map(({ path, count }) => ({
           key: path,
-          label: path,
-          page: { path, title: pageTitles?.get(path) },
-          value: count,
-          display: `${number(count)}명`,
+          label: <AdminPageLink path={path} title={pageTitles?.get(path)} />,
+          count: `${number(count)}명`,
         }))}
         emptyText='이 기간 가입자의 첫 방문 페이지 기록이 없어요.'
       />
-      <details className='rounded-lg border border-line'>
-        <summary className='cursor-pointer px-4 py-2.5 text-sm font-medium'>
-          가입자 유입 채널
-        </summary>
-        <div className='px-3 pb-3'>
-          <ShareBars
-            title='가입자가 처음 들어온 길'
-            caption='첫 방문 출처 · 운영자, 체험 및 테스트 계정 제외'
-            items={result.rows.map((r) => ({
-              key: r.channel,
-              label: r.channel,
-              value: r.count,
-              display: `${number(r.count)}명`,
-            }))}
-            emptyText='이 기간 가입자 없음'
-          />
-        </div>
-      </details>
+      <AcquisitionCard
+        kind='channel'
+        caption='실제 가입자의 첫 방문 출처'
+        items={result.rows.map(({ channel, count }) => {
+          const brand = trafficSourceBrands[channel];
+          return {
+            key: channel,
+            label: (
+              <span className='flex items-center gap-1.5'>
+                {brand ? (
+                  <svg
+                    aria-hidden
+                    viewBox='0 0 24 24'
+                    className='size-3.5 shrink-0'
+                    fill={brand.fill}
+                  >
+                    <path d={brand.path} />
+                  </svg>
+                ) : (
+                  <Globe
+                    aria-hidden
+                    className='size-3.5 shrink-0 text-text-subtle'
+                  />
+                )}
+                {channel}
+              </span>
+            ),
+            count: `${number(count)}명`,
+          };
+        })}
+        emptyText='이 기간 가입자 없음'
+      />
     </div>
   );
 };

@@ -1,6 +1,5 @@
 import { ctaLocationLabel, toLoginPromptClicks } from '../lib/gaEvents';
-import { AnalyticsDisclosure } from './AnalyticsDisclosure';
-import { ShareBars } from './ShareBars';
+import { AcquisitionCard } from './AcquisitionCard';
 
 import type { CtaLocationRow, EventRow, PeriodPair } from '../lib/gaEvents';
 import type { DateRange } from '@/shared/lib/admin/dateRange';
@@ -24,10 +23,9 @@ export const LoginPromptPanel = ({
   rows: CtaLocationRow[] | null;
   range: DateRange;
 }) => (
-  <ShareBars
-    title='로그인·가입 버튼을 누른 곳'
-    wrapLabels
-    caption={`계측 중인 안내 버튼의 클릭 · ${range.from === range.to ? range.from : `${range.from} ~ ${range.to}`}`}
+  <AcquisitionCard
+    kind='button'
+    caption={`안내 버튼 클릭 수 · ${range.label}`}
     emptyText={
       rows === null
         ? '버튼별 클릭을 불러오지 못했어요.'
@@ -37,8 +35,7 @@ export const LoginPromptPanel = ({
       ({ location, label, count }) => ({
         key: location,
         label,
-        value: count,
-        display: `${n(count)}회`,
+        count: `${n(count)}회`,
       })
     )}
   />
@@ -169,7 +166,8 @@ export const EventFunnelPanel = ({
           </table>
         )}
       </section>
-      <AnalyticsDisclosure title='전체 버튼·배너 클릭 비교'>
+      <section className='rounded-lg border border-line p-3'>
+        <h3 className='mb-2 text-sm font-medium'>버튼·배너 클릭 비교</h3>
         {ctaLocations === null ? (
           <p className='text-xs text-text-subtle'>
             버튼별 클릭 기록을 불러오지 못했어요.
@@ -197,7 +195,7 @@ export const EventFunnelPanel = ({
               ))}
           </ul>
         )}
-      </AnalyticsDisclosure>
+      </section>
     </div>
   );
 };

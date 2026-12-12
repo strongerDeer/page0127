@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, ListChecks } from 'lucide-react';
 
 import type { AttentionItem } from '../lib/attention';
 
@@ -12,16 +12,19 @@ const TONE_CLS: Record<AttentionItem['tone'], string> = {
   warn: 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100',
 };
 
-/** 홈 맨 위 — 손댈 것만. 없으면 한 줄로 "없음"을 말해 화면이 비어 보이지 않게 한다 */
-export const AttentionList = ({ items }: AttentionListProps) => (
-  <section>
-    <h2 className='mb-3 text-sm font-medium'>오늘 볼 것</h2>
-    {items.length === 0 ? (
-      <p className='flex items-center gap-2 rounded-lg border border-line p-4 text-sm text-text-subtle'>
-        <CheckCircle2 aria-hidden className='size-4 text-emerald-600' />
-        처리할 일 없음
-      </p>
-    ) : (
+/** 홈 맨 위 — 바로 확인할 일이 있을 때만 표시한다. */
+export const AttentionList = ({ items }: AttentionListProps) => {
+  if (items.length === 0) return null;
+
+  return (
+    <section>
+      <h2 className='mb-3 flex items-center gap-2 text-sm font-semibold'>
+        <ListChecks
+          aria-hidden
+          className='size-4 text-neutral-500 dark:text-neutral-400'
+        />
+        오늘 볼 것
+      </h2>
       <ul className='flex flex-col gap-2'>
         {items.map((item) => (
           <li key={item.key}>
@@ -31,13 +34,11 @@ export const AttentionList = ({ items }: AttentionListProps) => (
             >
               <AlertTriangle aria-hidden className='size-5' />
               <span className='text-sm font-medium'>{item.text}</span>
-              <span className='ml-auto text-xs text-text-subtle'>
-                확인하기 →
-              </span>
+              <ArrowRight aria-hidden className='ml-auto size-4 shrink-0' />
             </Link>
           </li>
         ))}
       </ul>
-    )}
-  </section>
-);
+    </section>
+  );
+};

@@ -4,7 +4,7 @@ import { AI_BUDGET_WARN_PERCENT } from '@/shared/lib/admin/config';
  * 홈 맨 위 "오늘 볼 것" — 사람이 손을 대야 하는 것만 고른다.
  *
  * 원칙: **0 이면 안 보인다.** "신고 0건"·"회귀 0건" 줄을 매일 보여 주면 정작 1건이 생겼을 때
- * 눈에 안 띈다. 처리할 게 하나도 없으면 "처리할 일 없음" 한 줄만 남긴다.
+ * 눈에 안 띈다. 처리할 일이 없으면 구역을 표시하지 않는다.
  */
 
 export type AttentionSources = {
