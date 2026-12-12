@@ -1,4 +1,6 @@
-import { adminInk } from '@/shared/lib/admin/adminChartColors';
+import { Filter } from 'lucide-react';
+
+import { AdminMetricHelp } from '@/shared/ui/AdminMetricHelp';
 
 import type { FunnelSummary } from '../lib/funnel';
 
@@ -9,14 +11,6 @@ type FunnelPanelProps = {
 
 const pct = (rate: number | null): string =>
   rate === null ? '—' : `${Math.round(rate * 100)}%`;
-
-/** 단계별 띠 색과 그 위 글자색 — 위에서 아래로 블루 → 스카이 → 민트 → 퍼플 */
-const BAND = [
-  { bg: adminInk.primary, fg: '#ffffff' },
-  { bg: adminInk.sky, fg: '#0b2447' },
-  { bg: adminInk.mint, fg: '#06302a' },
-  { bg: adminInk.violet, fg: '#ffffff' },
-] as const;
 
 /** 띠가 너무 좁아지면 글자가 안 들어간다 — 최소 폭 */
 const MIN_WIDTH = 0.28;
@@ -43,12 +37,30 @@ export const FunnelPanel = ({ funnel, periodLabel }: FunnelPanelProps) => {
 
   return (
     <section>
-      <h2 className='mb-3 text-sm font-medium'>
-        가입 퍼널{' '}
-        <span className='font-normal text-text-subtle'>
-          ({periodLabel} 가입자 · 운영자 제외 · 지금까지 한 번이라도)
-        </span>
-      </h2>
+      <div className='mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
+        <h2 className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
+          <Filter
+            aria-hidden
+            className='size-4 text-neutral-500 dark:text-neutral-400'
+          />
+          가입 후 활동
+          <span className='text-xs font-normal text-text-subtle'>
+            {periodLabel} 가입자
+          </span>
+        </h2>
+        <div className='ml-auto'>
+          <AdminMetricHelp>
+            <p>
+              선택 기간에 가입한 회원이 각 단계를 지금까지 한 번이라도
+              완료했는지 봐요. 운영자는 제외해요.
+            </p>
+            <p className='mt-1'>
+              막대의 비율은 전체 가입자 기준이고, 단계 사이의 비율은 바로 앞
+              단계 기준이에요.
+            </p>
+          </AdminMetricHelp>
+        </div>
+      </div>
 
       {signups === 0 ? (
         <p className='rounded-lg border border-line p-4 text-center text-sm text-text-subtle'>
@@ -59,7 +71,6 @@ export const FunnelPanel = ({ funnel, periodLabel }: FunnelPanelProps) => {
           {/* 깔때기 — 띠 폭 = 가입자 대비, 띠 사이 = 앞 단계에서 몇 % 남았나 (HJ, 2026-11-24) */}
           <ol className='flex flex-col items-center rounded-lg border border-line p-4 lg:col-span-2'>
             {funnel.steps.map((s, i) => {
-              const band = BAND[i % BAND.length];
               const worst = s.key === worstKey;
               return (
                 <li key={s.key} className='flex w-full flex-col items-center'>
@@ -76,11 +87,9 @@ export const FunnelPanel = ({ funnel, periodLabel }: FunnelPanelProps) => {
                     </p>
                   )}
                   <div
-                    className='flex h-9 items-center justify-center rounded-md px-2 text-sm font-medium tabular-nums'
+                    className='flex h-9 items-center justify-center rounded-md border border-line bg-muted px-2 text-sm font-medium text-text-strong tabular-nums'
                     style={{
                       width: `${Math.max(s.ofSignups ?? 0, MIN_WIDTH) * 100}%`,
-                      backgroundColor: band.bg,
-                      color: band.fg,
                     }}
                   >
                     <span className='truncate'>
@@ -104,7 +113,7 @@ export const FunnelPanel = ({ funnel, periodLabel }: FunnelPanelProps) => {
             <p className='mt-0.5 text-xs text-text-subtle'>
               {a.eligible === 0
                 ? '가입 후 24시간이 지난 사람이 아직 없습니다'
-                : `${a.eligible}명 중 ${a.activated}명 · 가입 직후 서재를 채웠나`}
+                : `${a.eligible}명 중 ${a.activated}명`}
             </p>
           </div>
         </div>

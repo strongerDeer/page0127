@@ -2,12 +2,46 @@
 
 import { useId, useState } from 'react';
 
-import { ChevronDown } from 'lucide-react';
+import {
+  Activity,
+  Bell,
+  BookMarked,
+  BookOpen,
+  CalendarDays,
+  ChevronDown,
+  Gift,
+  Keyboard,
+  Library,
+  ListChecks,
+  type LucideIcon,
+  MousePointer2,
+  Quote,
+  Share2,
+  Trophy,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 
 import { addDays, shortDate } from '@/shared/lib/admin/dateRange';
 
 import type { GaEventTimelineResult } from '../api/getGaEventTimeline';
 import type { TimelineRow } from '../lib/eventTimeline';
+
+const GROUP_ICONS: Partial<Record<string, LucideIcon>> = {
+  sentence: Quote,
+  typing: Keyboard,
+  'book-calendar': CalendarDays,
+  'official-library': Library,
+  'taste-test': ListChecks,
+  'year-cheer': Gift,
+  home: BookOpen,
+  signup: UserPlus,
+  cta: MousePointer2,
+  books: BookMarked,
+  social: Users,
+  return: Bell,
+  spread: Share2,
+};
 
 const views = [
   ['daily', '선택 기간'],
@@ -27,43 +61,68 @@ const Count = ({ count }: { count: number }) => (
   </>
 );
 
-const Breakdown = ({
+const formatPeriod = (from: string, to: string) =>
+  from === to ? from : `${from} ~ ${to}`;
+
+const BarBreakdown = ({
   label,
+  period,
   counts,
+  maxCount,
   formatBucket,
+  describeBucket = formatBucket,
 }: {
   label: string;
+  period: string;
   counts: number[];
+  maxCount: number;
   formatBucket: (index: number) => string;
-}) => {
-  const entries = counts
-    .map((count, index) => ({ count, index }))
-    .filter(({ count }) => count > 0)
-    .reverse();
-
-  return (
-    <div className='rounded-md border border-line bg-background px-3 py-2'>
-      <p className='mb-1.5 text-xs font-semibold text-text-body'>{label}</p>
-      {entries.length > 0 ? (
-        <dl className='grid gap-x-6 gap-y-1.5 text-sm min-[380px]:grid-cols-2'>
-          {entries.map(({ index, count }) => (
-            <div
-              key={index}
-              className='flex justify-between gap-2 tabular-nums'
-            >
-              <dt className='text-text-subtle'>{formatBucket(index)}</dt>
-              <dd className='font-medium text-text-strong'>
-                <Count count={count} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className='text-xs text-text-subtle'>발생 기록 없음</p>
-      )}
-    </div>
-  );
-};
+  describeBucket?: (index: number) => string;
+}) => (
+  <figure className='min-w-0 rounded-md border border-line bg-background px-3 py-2'>
+    <figcaption className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs'>
+      <span className='font-semibold text-text-body'>{label}</span>
+      <span className='text-text-subtle tabular-nums'>{period}</span>
+    </figcaption>
+    <ol
+      aria-label={label}
+      tabIndex={0}
+      className='relative mt-1 flex items-end gap-1 overflow-x-auto overscroll-x-contain rounded-sm pb-1 focus-visible:outline-2 focus-visible:outline-primary'
+    >
+      {counts.map((count, index) => (
+        <li
+          key={index}
+          className='min-w-6 flex-1 text-center text-[10px] tabular-nums sm:min-w-8 sm:text-xs'
+          title={`${describeBucket(index)} · ${formatCount(count)}회`}
+        >
+          <span className='flex h-24 items-end justify-center border-b border-line'>
+            <span className='flex w-full flex-col items-center gap-0.5'>
+              {count > 0 && (
+                <span
+                  aria-hidden
+                  className='block w-full truncate text-text-body'
+                >
+                  {formatCount(count)}
+                </span>
+              )}
+              <span
+                aria-hidden
+                className={`w-3/5 max-w-10 rounded-t ${count > 0 ? 'bg-primary' : 'bg-line'}`}
+                style={{
+                  height: `${count > 0 ? Math.max(2, (68 * count) / maxCount) : 1}px`,
+                }}
+              />
+            </span>
+          </span>
+          <span className='mt-1 block text-text-subtle'>
+            {formatBucket(index)}
+          </span>
+          <span className='sr-only'> {formatCount(count)}회</span>
+        </li>
+      ))}
+    </ol>
+  </figure>
+);
 
 const formatHour = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
@@ -71,29 +130,34 @@ const EventRow = ({
   row,
   view,
   todayCount,
+  today,
   days,
 }: {
   row: TimelineRow;
   view: View;
   todayCount: number;
+  today: string;
   days: string[];
 }) => {
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const hourly = view === 'hourly';
   const countCell = 'px-1.5 py-2.5 text-right tabular-nums sm:px-3';
-  const spansYears = days[0].slice(0, 4) !== days.at(-1)?.slice(0, 4);
+  const maxCount = Math.max(1, ...row.counts);
 
   return (
     <>
-      <tr className='border-b border-line/70'>
+      <tr
+        className={`border-b border-line/70 hover:bg-primary/5 focus-within:bg-primary/5 ${expanded ? 'bg-primary/5' : ''}`}
+      >
         <th scope='row' className='p-0 text-left font-medium'>
           <button
             type='button'
             aria-expanded={expanded}
             aria-controls={detailsId}
+            title={row.caption}
             onClick={() => setExpanded((open) => !open)}
-            className='group flex min-h-11 w-full items-center gap-1 rounded-sm px-1.5 py-2.5 text-left text-sm leading-snug text-text-strong hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary sm:gap-2 sm:px-3'
+            className='group flex min-h-11 w-full items-center gap-1 rounded-sm px-1.5 py-2.5 text-left text-sm leading-snug text-text-strong focus-visible:outline-2 focus-visible:outline-primary sm:gap-2 sm:px-3'
           >
             <ChevronDown
               aria-hidden='true'
@@ -118,35 +182,34 @@ const EventRow = ({
       </tr>
       <tr id={detailsId} hidden={!expanded} className='border-b border-line/70'>
         <td colSpan={hourly ? 4 : 2} className='bg-primary/5 px-2 py-3 sm:px-3'>
-          {expanded && (
-            <>
-              {hourly ? (
-                <div className='grid gap-2.5 md:grid-cols-2'>
-                  <Breakdown
-                    label='오늘 시간대별'
-                    counts={row.counts.slice(24)}
-                    formatBucket={formatHour}
-                  />
-                  <Breakdown
-                    label='어제 시간대별'
-                    counts={row.counts.slice(0, 24)}
-                    formatBucket={formatHour}
-                  />
-                </div>
-              ) : (
-                <Breakdown
-                  label='날짜별 발생 횟수'
-                  counts={row.counts}
-                  formatBucket={(index) =>
-                    spansYears ? days[index] : shortDate(days[index])
-                  }
+          {expanded &&
+            (hourly ? (
+              <div className='grid min-w-0 grid-cols-1 gap-2'>
+                <BarBreakdown
+                  label='어제 시간대별'
+                  period={addDays(today, -1)}
+                  counts={row.counts.slice(0, 24)}
+                  maxCount={maxCount}
+                  formatBucket={formatHour}
                 />
-              )}
-              <p className='mt-2 text-xs wrap-anywhere text-text-subtle'>
-                GA4 <code>{row.caption}</code>
-              </p>
-            </>
-          )}
+                <BarBreakdown
+                  label='오늘 시간대별'
+                  period={today}
+                  counts={row.counts.slice(24)}
+                  maxCount={maxCount}
+                  formatBucket={formatHour}
+                />
+              </div>
+            ) : (
+              <BarBreakdown
+                label='날짜별 발생 횟수'
+                period={formatPeriod(days[0], days.at(-1) ?? days[0])}
+                counts={row.counts}
+                maxCount={maxCount}
+                formatBucket={(index) => shortDate(days[index])}
+                describeBucket={(index) => days[index]}
+              />
+            ))}
         </td>
       </tr>
     </>
@@ -182,11 +245,9 @@ export const EventTimelinePanel = ({
   );
   const firstDay = result.days[0];
   const lastDay = result.days.at(-1) ?? firstDay;
-  const selectedPeriod =
-    firstDay === lastDay ? firstDay : `${firstDay} ~ ${lastDay}`;
   const period = hourly
     ? `${shortDate(addDays(result.today, -1))}–${shortDate(result.today)} · 한국 시간`
-    : selectedPeriod;
+    : formatPeriod(firstDay, lastDay);
 
   return (
     <div className='min-w-0 rounded-lg border border-line p-3 sm:p-4'>
@@ -215,7 +276,8 @@ export const EventTimelinePanel = ({
         className={`mb-4 grid grid-cols-2 gap-2.5 ${hourly && top ? 'sm:grid-cols-3' : ''}`}
       >
         <div className='min-w-0 rounded-lg border border-primary/20 bg-primary/5 p-3 sm:px-4'>
-          <dt className='text-xs font-medium text-text-body'>
+          <dt className='flex items-center gap-1.5 text-xs font-medium text-text-body'>
+            <Activity aria-hidden className='size-3.5 text-primary' />
             {hourly ? '오늘 발생' : '기간 내 발생'}
           </dt>
           <dd className='mt-1 text-2xl font-semibold tabular-nums text-text-strong'>
@@ -224,7 +286,10 @@ export const EventTimelinePanel = ({
         </div>
         {hourly && (
           <div className='min-w-0 rounded-lg border border-line p-3 sm:px-4'>
-            <dt className='text-xs font-medium text-text-body'>어제 발생</dt>
+            <dt className='flex items-center gap-1.5 text-xs font-medium text-text-body'>
+              <CalendarDays aria-hidden className='size-3.5 text-text-subtle' />
+              어제 발생
+            </dt>
             <dd className='mt-1 text-2xl font-semibold tabular-nums text-text-strong'>
               <Count count={total - todayTotal} />
             </dd>
@@ -234,7 +299,8 @@ export const EventTimelinePanel = ({
           <div
             className={`min-w-0 rounded-lg border border-line p-3 sm:px-4 ${hourly ? 'col-span-2 sm:col-span-1' : ''}`}
           >
-            <dt className='text-xs font-medium text-text-body'>
+            <dt className='flex items-center gap-1.5 text-xs font-medium text-text-body'>
+              <Trophy aria-hidden className='size-3.5 text-text-subtle' />
               {hourly ? '어제·오늘 최다' : '기간 내 최다'}
             </dt>
             <dd className='mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5'>
@@ -311,6 +377,7 @@ export const EventTimelinePanel = ({
                 ({ row }) => showZero || row.total > 0
               );
               if (rows.length === 0) return null;
+              const Icon = GROUP_ICONS[group.key] ?? Activity;
 
               return (
                 <tbody
@@ -323,7 +390,13 @@ export const EventTimelinePanel = ({
                       colSpan={hourly ? 4 : 2}
                       className='px-2 py-1.5 text-left text-xs font-semibold text-text-body sm:px-3'
                     >
-                      {group.label}
+                      <span className='flex items-center gap-2'>
+                        <Icon
+                          aria-hidden
+                          className='size-3.5 shrink-0 text-primary'
+                        />
+                        {group.label}
+                      </span>
                     </th>
                   </tr>
                   {rows.map(({ row, todayCount }) => (
@@ -332,6 +405,7 @@ export const EventTimelinePanel = ({
                       row={row}
                       view={view}
                       todayCount={todayCount}
+                      today={result.today}
                       days={result.days}
                     />
                   ))}

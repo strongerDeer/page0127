@@ -1,5 +1,5 @@
 /**
- * DAU·WAU·MAU·고착도와 베타 현황 — 어드민 홈 맨 위 숫자.
+ * DAU·WAU·MAU·고착도와 회원 현황 — 어드민 홈 맨 위 숫자.
  *
  * 전부 "순 사용자"(같은 사람은 한 번)다. 예전 "최근 7일 방문"은 연인원이라
  * 3일 온 1명이 3으로 세져 WAU 로 읽으면 틀렸다.
@@ -19,16 +19,11 @@ export type ActivitySummary = {
   mau: number;
   /** 30일 평균 DAU ÷ MAU. MAU 가 0 이면 null */
   stickiness: number | null;
-  /** 어제까지 14일 DAU — 카드 안 추세선 */
-  dauSeries: number[];
   /** 그제 DAU — DAU 카드 증감 */
   prevDau: number;
   /** 그 전 7일 WAU — WAU 카드 증감 */
   prevWau: number;
 };
-
-/** 추세선 길이 — 2주면 요일 패턴이 두 번 보여 "주말이라 낮은지" 구분된다 */
-export const SPARK_DAYS = 14;
 
 /** 'YYYY-MM-DD' 에 n 일 더하기 (UTC 로 계산해 시간대·서머타임 영향 없음) */
 export const addDays = (dateKey: string, n: number): string => {
@@ -59,10 +54,6 @@ export const summarizeActivity = (
     wau: uniqueUsers(visits, p.weekStart, p.yesterday).size,
     mau,
     stickiness: mau === 0 ? null : dauSum / 30 / mau,
-    dauSeries: Array.from({ length: SPARK_DAYS }, (_, i) => {
-      const day = addDays(p.yesterday, i - (SPARK_DAYS - 1));
-      return uniqueUsers(visits, day, day).size;
-    }),
     prevDau: uniqueUsers(
       visits,
       addDays(p.yesterday, -1),
@@ -76,34 +67,35 @@ export const summarizeActivity = (
   };
 };
 
-export type BetaStatus = {
+export type MemberStatus = {
   /** 운영자를 뺀 회원 수 */
   members: number;
   /** 책을 1권 이상 넣은 회원 */
   withBooks: number;
   /** 최근 3일(오늘 포함) 한 번도 안 온 회원 — 가입 3일이 안 된 사람은 빼고 센다 */
   idle: number;
+  /** 최근 3일이 시작되기 전에 가입한 회원 수 */
+  idleEligible: number;
   /** 알림(웹푸시)을 켠 회원 — 아이폰은 홈 화면에 설치해야만 켤 수 있어 설치의 신호이기도 하다 */
   withPush: number;
 };
 
-export const summarizeBeta = (
+export const summarizeMemberStatus = (
   members: { id: string; createdAt: string }[],
   bookOwnerIds: string[],
   visits: Visit[],
   p: { today: string; recentStart: string },
   pushUserIds: string[] = []
-): BetaStatus => {
+): MemberStatus => {
   const owners = new Set(bookOwnerIds);
   const pushUsers = new Set(pushUserIds);
   const recent = uniqueUsers(visits, p.recentStart, p.today);
+  const eligible = members.filter((m) => m.createdAt < p.recentStart);
   return {
     members: members.length,
     withBooks: members.filter((m) => owners.has(m.id)).length,
-    // 가입일(KST)이 최근 3일 안이면 아직 "멈췄다"고 볼 수 없다
-    idle: members.filter(
-      (m) => m.createdAt < p.recentStart && !recent.has(m.id)
-    ).length,
+    idle: eligible.filter((m) => !recent.has(m.id)).length,
+    idleEligible: eligible.length,
     // 한 사람이 폰·노트북에서 켜면 구독이 둘이라 회원 기준으로 센다
     withPush: members.filter((m) => pushUsers.has(m.id)).length,
   };

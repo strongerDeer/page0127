@@ -87,13 +87,6 @@ export const summarizeClarityDay = (totals: unknown): ClarityDaySummary => ({
   ) as Record<ClarityProblemKey, number | null>,
 });
 
-/** 여러 날 세션 합 — 이번 주 한눈에 칸 */
-export const sumClaritySessions = (payloads: ClarityPayloadLike[]): number =>
-  payloads.reduce(
-    (sum, p) => sum + (summarizeClarityDay(p.totals).sessions ?? 0),
-    0
-  );
-
 export type ClarityRangeSummary = {
   days: number;
   sessions: number;

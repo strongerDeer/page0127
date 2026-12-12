@@ -9,9 +9,9 @@ import { toKstDateKey } from '@/shared/lib/date';
 
 import {
   type ActivitySummary,
-  type BetaStatus,
+  type MemberStatus,
   summarizeActivity,
-  summarizeBeta,
+  summarizeMemberStatus,
   type Visit,
 } from '../lib/activity';
 import {
@@ -26,7 +26,7 @@ import {
  * 지금까지 홈은 링크 카드 세 장뿐이라, "어제 몇 명 왔고 몇 권 등록됐나"를 보려면
  * 화면을 다섯 개 돌아야 했다. 매일 볼 것은 한 화면에 있어야 실제로 매일 본다.
  *
- * 전부 운영자(ADMIN_EMAILS)를 뺀다 — 베타 10명 사이에 운영자가 책 10권을 넣으면
+ * 전부 운영자(ADMIN_EMAILS)를 뺀다 — 회원 10명 사이에 운영자가 책 10권을 넣으면
  * "어제 등록 10권"이 되어 반응을 잘못 읽는다. 퍼널·재방문과 같은 사람들을 세야 숫자가 맞는다.
  *
  * service_role 로 읽는다 — RLS 는 본인 것만 보여주므로 전체 집계가 안 된다.
@@ -43,8 +43,8 @@ export type AdminOverview = {
 
   /** DAU·WAU·MAU·고착도 (로그인 회원, 순 사용자). 조회 실패면 null */
   activity: ActivitySummary | null;
-  /** 베타 현황 (사람 단위). 조회 실패면 null */
-  beta: BetaStatus | null;
+  /** 회원 현황 (사람 단위). 조회 실패면 null */
+  memberStatus: MemberStatus | null;
 
   members: { yesterday: number };
   books: { total: number; yesterday: number };
@@ -153,9 +153,9 @@ export const getOverview = async (): Promise<AdminOverview> => {
     today,
     pendingReports,
     activity: visits ? summarizeActivity(visits, period) : null,
-    beta:
+    memberStatus:
       visits && memberRows && bookOwners
-        ? summarizeBeta(
+        ? summarizeMemberStatus(
             memberRows.map((m) => ({
               id: m.id,
               createdAt: toKstDateKey(new Date(m.created_at)),

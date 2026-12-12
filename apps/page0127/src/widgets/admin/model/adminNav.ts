@@ -10,6 +10,7 @@ export type AdminNavItem = {
   label: string;
   icon: LucideIcon;
   badge?: AdminNavBadgeKey;
+  openInNewTab?: boolean;
 };
 
 export type AdminNavGroup = {

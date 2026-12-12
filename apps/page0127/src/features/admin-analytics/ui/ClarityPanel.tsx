@@ -9,7 +9,6 @@ import {
   summarizeClarityRange,
   topProblemPages,
 } from '../lib/clarity';
-import { AnalyticsDisclosure } from './AnalyticsDisclosure';
 
 import type { ClarityDay } from '../api/getMetricSnapshots';
 
@@ -140,7 +139,8 @@ export const ClarityPanel = ({ days, pageTitles }: ClarityPanelProps) => {
           </>
         )}
       </section>
-      <AnalyticsDisclosure title='수집 현황과 날짜별 세션'>
+      <section className='min-w-0 space-y-2 rounded-lg border border-line p-3'>
+        <h3 className='text-sm font-medium'>수집 현황</h3>
         <p className='text-xs text-text-subtle'>
           평균 스크롤 {pct(summary.scrollDepth)} · 활성 시간{' '}
           {summary.activeTime === null
@@ -182,7 +182,7 @@ export const ClarityPanel = ({ days, pageTitles }: ClarityPanelProps) => {
             </li>
           ))}
         </ol>
-      </AnalyticsDisclosure>
+      </section>
     </div>
   );
 };

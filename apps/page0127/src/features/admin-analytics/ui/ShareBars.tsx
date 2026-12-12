@@ -22,8 +22,6 @@ type ShareBarsProps = {
   items: ShareBarItem[];
   emptyText?: string;
   wrapLabels?: boolean;
-  /** 가장 큰 항목 막대만 민트로 — 요일처럼 "언제가 제일 많나"를 보는 칸 */
-  highlightMax?: boolean;
 };
 
 /**
@@ -39,7 +37,6 @@ export const ShareBars = ({
   items,
   emptyText = '데이터 없음',
   wrapLabels = false,
-  highlightMax = false,
 }: ShareBarsProps) => {
   const max = Math.max(0, ...items.map((i) => i.value));
   const total = items.reduce((a, i) => a + i.value, 0);
@@ -57,20 +54,22 @@ export const ShareBars = ({
             return (
               <li key={item.key} className='text-xs'>
                 <div className='flex items-baseline justify-between gap-3'>
-                  <span
-                    className={`min-w-0 ${wrapLabels ? 'wrap-anywhere' : 'truncate'}`}
-                    title={item.label}
-                  >
-                    {item.page ? (
-                      <AdminPageLink
-                        path={item.page.path}
-                        title={item.page.title}
-                      />
-                    ) : (
-                      item.label
-                    )}
+                  <span className='flex min-w-0 items-baseline gap-1.5'>
+                    <span
+                      className={`min-w-0 ${wrapLabels && !item.page ? 'wrap-anywhere' : 'truncate'}`}
+                      title={item.label}
+                    >
+                      {item.page ? (
+                        <AdminPageLink
+                          path={item.page.path}
+                          title={item.page.title}
+                        />
+                      ) : (
+                        item.label
+                      )}
+                    </span>
                     {item.badge && (
-                      <span className='ml-1.5 rounded bg-amber-100 px-1 py-0.5 text-[10px] text-amber-800'>
+                      <span className='shrink-0 rounded bg-amber-100 px-1 py-0.5 text-[10px] text-amber-800'>
                         {item.badge}
                       </span>
                     )}
@@ -86,11 +85,7 @@ export const ShareBars = ({
                     className='h-1.5 rounded-full'
                     style={{
                       width: `${max > 0 ? (item.value / max) * 100 : 0}%`,
-                      // 어드민 차트 공용 블루
-                      backgroundColor:
-                        highlightMax && max > 0 && item.value === max
-                          ? adminInk.mint
-                          : adminInk.primary,
+                      backgroundColor: adminInk.primary,
                     }}
                   />
                 </div>

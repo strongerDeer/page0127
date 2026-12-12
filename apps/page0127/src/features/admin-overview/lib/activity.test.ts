@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { summarizeActivity, summarizeBeta, type Visit } from './activity';
+import {
+  summarizeActivity,
+  summarizeMemberStatus,
+  type Visit,
+} from './activity';
 
 const period = {
   today: '2026-10-27',
@@ -31,18 +35,13 @@ describe('summarizeActivity', () => {
     expect(s.stickiness).toBeCloseTo(5 / 30 / 3);
   });
 
-  it('14일 DAU 추세와 그제 DAU·그 전 주 WAU 를 낸다', () => {
+  it('그제 DAU와 그 전 주 WAU를 낸다', () => {
     const visits = [
       ...v('a', '2026-10-25', '2026-10-26', '2026-10-15'),
       ...v('b', '2026-10-25', '2026-10-13'),
       ...v('c', '2026-10-12'),
     ];
     const s = summarizeActivity(visits, period);
-    expect(s.dauSeries).toHaveLength(14);
-    // 마지막 칸 = 어제(10/26), 첫 칸 = 10/13
-    expect(s.dauSeries.at(-1)).toBe(1);
-    expect(s.dauSeries.at(-2)).toBe(2);
-    expect(s.dauSeries[0]).toBe(1);
     expect(s.prevDau).toBe(2);
     // 그 전 7일 = 10/13~10/19 → a, b
     expect(s.prevWau).toBe(2);
@@ -53,15 +52,17 @@ describe('summarizeActivity', () => {
   });
 });
 
-describe('summarizeBeta', () => {
+describe('summarizeMemberStatus', () => {
   it('책 넣은 회원·최근 3일 안 온 회원·알림 켠 회원을 센다', () => {
     const members = [
       { id: 'a', createdAt: '2026-10-01' },
       { id: 'b', createdAt: '2026-10-01' },
+      // 관찰 기간 첫날 가입 — 미방문 비율의 분모에서 빠진다
+      { id: 'boundary', createdAt: period.recentStart },
       // 어제 가입 — 아직 멈췄다고 보지 않는다
       { id: 'new', createdAt: '2026-10-26' },
     ];
-    const s = summarizeBeta(
+    const s = summarizeMemberStatus(
       members,
       ['a', 'a', 'x'],
       v('a', '2026-10-27'),
@@ -69,6 +70,12 @@ describe('summarizeBeta', () => {
       // 같은 회원의 기기 두 대는 한 명, 운영자 구독은 회원 목록에 없어 빠진다
       ['b', 'b', 'admin']
     );
-    expect(s).toEqual({ members: 3, withBooks: 1, idle: 1, withPush: 1 });
+    expect(s).toEqual({
+      members: 4,
+      withBooks: 1,
+      idle: 1,
+      idleEligible: 2,
+      withPush: 1,
+    });
   });
 });

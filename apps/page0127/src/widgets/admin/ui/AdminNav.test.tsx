@@ -15,12 +15,23 @@ describe('AdminNav', () => {
     <AdminNav badges={{ reports: 2, books: 0, members: 120 }} />
   );
 
-  it('유입분석이 첫 메뉴, 품질은 점검 묶음 뒤쪽', () => {
+  it('대시보드와 유입분석이 첫 메뉴, 품질은 점검 묶음 뒤쪽', () => {
     const order = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    expect(order[0]).toBe('/admin/analytics');
+    expect(order.slice(0, 2)).toEqual(['/admin', '/admin/analytics']);
     expect(order.indexOf('/admin/quality')).toBeGreaterThan(
       order.indexOf('/admin/reports')
     );
+  });
+
+  it('독서 자서전만 새 탭으로 열고 아이콘과 접근성 안내를 함께 표시한다', () => {
+    const link = html.match(
+      /<a[^>]*href="\/dashboard\/autobiography"[\s\S]*?<\/a>/
+    )?.[0];
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noopener noreferrer"');
+    expect(link).toContain('lucide-external-link');
+    expect(link).toContain('(새 탭)');
+    expect(html.match(/target="_blank"/g)).toHaveLength(1);
   });
 
   it('하위 주소에서도 그 메뉴에 aria-current', () => {
