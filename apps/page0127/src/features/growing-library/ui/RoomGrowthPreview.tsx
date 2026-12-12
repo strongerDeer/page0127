@@ -75,11 +75,12 @@ export const RoomGrowthPreview = ({
   const [trial, setTrial] = useState<RoomDecor['choices']>({});
   const { plan, wings, stage, overflow, expanded } = useMemo(() => {
     const books = SAMPLE_BOOKS.slice(0, count);
-    const stage = stageForBooks(books);
-    const center = roomPlan(stage, books, { pack: true });
+    const options = { reserveDeskCalendar: true };
+    const stage = stageForBooks(books, options);
+    const center = roomPlan(stage, books, { ...options, pack: true });
     if (center.remainder.length) {
       const art = style === 'brown' ? walnutBookcase : blueBookcase;
-      return { ...planWideRoom(books, art), stage };
+      return { ...planWideRoom(books, art, options), stage };
     }
     return {
       plan: center,

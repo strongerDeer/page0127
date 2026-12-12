@@ -742,16 +742,18 @@ export const GrowingLibraryPreview = ({
   }, [previousBooks, shelfBooks]);
   const stageGrew =
     !!previousBooks &&
-    stageForBooks(recentShelfBooks(previousBooks)) !==
-      stageForBooks(shelfBooks);
+    stageForBooks(recentShelfBooks(previousBooks), {
+      reserveDeskCalendar: showCalendar,
+    }) !== stageForBooks(shelfBooks, { reserveDeskCalendar: showCalendar });
 
   const shelfOptions = useMemo(
     () => ({
       reserveTravelMap: hasTravelShelf,
+      reserveDeskCalendar: showCalendar,
       authorCollection,
       showBookends,
     }),
-    [hasTravelShelf, authorCollection, showBookends]
+    [hasTravelShelf, showCalendar, authorCollection, showBookends]
   );
   const centerPlan = useMemo(
     () =>
@@ -777,6 +779,7 @@ export const GrowingLibraryPreview = ({
     const before = shelfBooks.filter(({ id }) => id !== insertingBookId);
     const options = {
       reserveTravelMap: tasteEvidenceBooks(before, 'travel-map').length > 0,
+      reserveDeskCalendar: showCalendar,
       authorCollection:
         activeRoomPersonality === 'one-author'
           ? authorCollectionFor(before)
@@ -795,6 +798,7 @@ export const GrowingLibraryPreview = ({
     shelfBooks,
     activeRoomPersonality,
     showBookends,
+    showCalendar,
   ]);
   const finishVisiblePlacement = useCallback(
     (id: string) => {
@@ -834,7 +838,9 @@ export const GrowingLibraryPreview = ({
       const stage = ROOM_STAGES[demoStage - 1];
       const count = stage.range ? demoEarlyCount : stage.count;
       return {
-        plan: roomPlan(demoStage, samples.slice(0, count)),
+        plan: roomPlan(demoStage, samples.slice(0, count), {
+          reserveDeskCalendar: showCalendar,
+        }),
         wings: undefined,
         overflow: 0,
         expanded: undefined,
@@ -868,6 +874,7 @@ export const GrowingLibraryPreview = ({
     demoStage,
     demoEarlyCount,
     timelapseStep,
+    showCalendar,
     roomStyle,
     shelfOptions,
     centerPlan,
@@ -1111,15 +1118,16 @@ export const GrowingLibraryPreview = ({
     const end = timelineBooks.filter((book) =>
       isOnShelfBy(book.completedOn, card.year, TIMELAPSE_STEPS - 1)
     );
+    const options = { reserveDeskCalendar: showCalendar };
     return {
       startCount: start.length,
-      from: shelfCount(stageForBooks(recentShelfBooks(start))),
-      to: shelfCount(stageForBooks(recentShelfBooks(end))),
+      from: shelfCount(stageForBooks(recentShelfBooks(start), options)),
+      to: shelfCount(stageForBooks(recentShelfBooks(end), options)),
       props: unlockedBetween(start.length, end.length).map(
         (id) => roomReward(id)?.name ?? id
       ),
     };
-  }, [timelineBooks, card.year]);
+  }, [timelineBooks, card.year, showCalendar]);
   // 올해의 책 — 내 책은 공유 카드와 같은 책, 데모는 예시 책 중 표지로 세운 책(앞 100권엔 없어 전체에서 고른다)
   const recapYearBook =
     source === 'mine'

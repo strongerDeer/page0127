@@ -1,3 +1,5 @@
+import { DESK_CALENDAR } from './calendar';
+
 /**
  * 자라는 서재 — 책을 어느 선반 어느 자리에 꽂을지 계산한다.
  *
@@ -246,6 +248,13 @@ export type RoomPlan = {
   /** 창 위 3칸(11칸 단계에서만) */
   upper: ShelfRow[];
   travelMapShelf?: ShelfFrame;
+  deskCalendar?: {
+    shelfLabel: string;
+    cx: number;
+    bottom: number;
+    scale: number;
+    bookRight: number;
+  };
   authorShelf?: { name: string; frame: ShelfFrame };
   bookendShelf?: { label: string; left: number; right: number; bottom: number };
   /** 자리가 없어 못 꽂은 책 */
@@ -255,13 +264,15 @@ export type RoomPlan = {
 export type RoomPlanOptions = {
   pack?: boolean;
   reserveTravelMap?: boolean;
+  reserveDeskCalendar?: boolean;
   authorCollection?: AuthorCollection;
   showBookends?: boolean;
   cabinetShelves?: Record<Side, ShelfFrame[]>;
 };
 
-const positionBookends = (rows: ShelfRow[]) => {
-  const row = [...rows].reverse().find(({ l, r, slots }) => {
+const positionBookends = (rows: ShelfRow[], excludedShelf?: string) => {
+  const row = [...rows].reverse().find(({ label, l, r, slots }) => {
+    if (label === excludedShelf) return false;
     const first = slots[0];
     const last = slots.at(-1);
     return (
@@ -350,30 +361,59 @@ export const roomPlan = (
       [left[i], right[i]].filter((frame): frame is ShelfFrame => !!frame)
   ).flat();
   const frames = size.ledges ? WALL_LEDGES.slice(0, size.ledges) : cabinets;
+  // 벽 달력이 가려지는 3단부터 창 왼쪽 책장의 맨 위 칸 오른쪽을 비워 둔다.
+  const calendarFrame =
+    options.reserveDeskCalendar && (size.left ?? 0) >= 3
+      ? left.at(-1)
+      : undefined;
+  const calendarScale = 1.6;
+  const calendarWidth = DESK_CALENDAR.w * calendarScale;
+  const deskCalendar = calendarFrame && {
+    shelfLabel: calendarFrame.label,
+    cx: calendarFrame.r - 3 - calendarWidth / 2,
+    bottom: calendarFrame.b,
+    scale: calendarScale,
+    bookRight: calendarFrame.r - 6 - calendarWidth,
+  };
 
   const shown = options.pack
     ? books
     : books.slice(0, Math.min(books.length, size.count));
-  const authorRow = findAuthorRow(frames, shown, options.authorCollection);
+  const authorRow = findAuthorRow(
+    frames.filter((frame) => frame !== calendarFrame),
+    shown,
+    options.authorCollection
+  );
   const authorIds = new Set(authorRow?.row.slots.map(({ book }) => book.id));
   const onWall = allocate(
-    frames.filter((frame) => frame !== authorRow?.frame),
+    frames
+      .filter((frame) => frame !== authorRow?.frame)
+      .map((frame) =>
+        frame === calendarFrame && deskCalendar
+          ? { ...frame, r: deskCalendar.bookRight }
+          : frame
+      ),
     shown.filter(({ id }) => !authorIds.has(id)),
     options.pack ? 'pack' : shown.length <= 48 ? 'count' : 'width'
   );
-  const wall = authorRow
+  const orderedWall = authorRow
     ? frames.map((frame) =>
         frame === authorRow.frame
           ? authorRow.row
           : onWall.rows.find(({ label }) => label === frame.label)!
       )
     : onWall.rows;
+  const wall = calendarFrame
+    ? orderedWall.map((row) =>
+        row.label === calendarFrame.label ? { ...row, r: calendarFrame.r } : row
+      )
+    : orderedWall;
   const authorShelf = authorRow && {
     name: authorRow.name,
     frame: authorRow.frame,
   };
   const arranged = options.showBookends
-    ? positionBookends(wall)
+    ? positionBookends(wall, deskCalendar?.shelfLabel)
     : { rows: wall };
   const rest = [...onWall.remainder, ...books.slice(shown.length)];
 
@@ -382,6 +422,7 @@ export const roomPlan = (
       stage: size,
       wall: arranged.rows,
       upper: [],
+      deskCalendar,
       authorShelf,
       bookendShelf: arranged.bookendShelf,
       remainder: rest,
@@ -400,6 +441,7 @@ export const roomPlan = (
     wall: arranged.rows,
     upper: onTop.rows,
     travelMapShelf,
+    deskCalendar,
     authorShelf,
     bookendShelf: arranged.bookendShelf,
     remainder: onTop.remainder,

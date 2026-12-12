@@ -218,7 +218,7 @@ const RewardCard = ({
             {variants.map((variant) => {
               const swatch =
                 style === 'brown' && variant.id === 'rug'
-                  ? 'repeating-linear-gradient(#9b755a 0 4px, #e8d5b9 4px 8px)'
+                  ? 'repeating-linear-gradient(#223b66 0 4px, #e8d5b9 4px 8px)'
                   : REWARD_SWATCHES[variant.id];
               return (
                 <button

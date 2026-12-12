@@ -39,6 +39,57 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
 
+describe('고정 탁상 달력', () => {
+  const options = { pack: true, reserveDeskCalendar: true, showBookends: true };
+
+  it('왼쪽 책장이 3단이 되면 맨 위 칸 오른쪽을 달력에 내준다', () => {
+    const books = many(240);
+    const before = roomPlan(4, books, options);
+    expect(before.deskCalendar).toBeUndefined();
+
+    for (const stage of [5, 6, LAST_STAGE]) {
+      const plan = roomPlan(stage, books, options);
+      const calendar = plan.deskCalendar!;
+      expect(calendar.shelfLabel).toBe(stage === 5 ? '왼쪽 3단' : '왼쪽 4단');
+      const row = plan.wall.find(({ label }) => label === calendar.shelfLabel)!;
+      expect(calendar.bottom).toBe(row.b);
+      expect(row.slots.length).toBeGreaterThan(0);
+      expect(row.slots.every(({ x, w }) => x + w <= calendar.bookRight)).toBe(
+        true
+      );
+      expect(plan.bookendShelf?.label).not.toBe(row.label);
+      expect(
+        placed([...plan.wall, ...plan.upper]) + plan.remainder.length
+      ).toBe(books.length);
+    }
+  });
+
+  it('6단까지 자라도 왼쪽 책장의 달력 위치를 확보하고 500권을 모두 꽂는다', () => {
+    const books = many(500, { w: 60 });
+    const { plan, expanded, overflow } = planWideRoom(
+      books,
+      blueBookcase,
+      options
+    );
+    const calendar = plan.deskCalendar!;
+    expect(calendar.shelfLabel).toBe('왼쪽 5단');
+    const row = plan.wall.find(({ label }) => label === calendar.shelfLabel)!;
+    expect(row.slots.every(({ x, w }) => x + w <= calendar.bookRight)).toBe(
+      true
+    );
+    expect(overflow).toBe(0);
+    expect(
+      placed([
+        ...plan.wall,
+        ...plan.upper,
+        ...expanded!.wings.left,
+        ...expanded!.wings.right,
+        ...expanded!.top.map(({ row }) => row),
+      ])
+    ).toBe(books.length);
+  });
+});
+
 describe('성장 단계 고르기(꽉 채워 다 들어가는 가장 작은 단계)', () => {
   it('0권·1권은 벽 선반 1단 — 첫 책이 꽂힐 자리', () => {
     expect(stageForBooks([])).toBe(1);

@@ -107,7 +107,7 @@ import {
   WinterLights,
 } from './SeasonEffects';
 import { LaptopScreenEmission, TasteProp, tastePropAspect } from './TasteProp';
-import { DESK_CALENDAR, DeskCalendar, WallCalendar } from './WallCalendar';
+import { DeskCalendar, WallCalendar } from './WallCalendar';
 
 import type { CalendarMonth } from '../model/calendar';
 import type { CatAppearance } from '../model/catSpot';
@@ -1441,70 +1441,10 @@ const flowerLedgeFor = (
   };
 };
 
-/**
- * 탁상 달력 자리 — 큰 달력부터 시도한다. 책 없는 칸을 먼저 보고,
- * 거기에 둘 수 없으면 책 옆의 넓은 틈을 찾는다.
- */
-const calendarSpot = (
-  rows: ShelfRow[],
-  reservedRows: (number | undefined)[]
-): { cx: number; bottom: number; rowIndex: number; scale: number } | null => {
-  const gaps = rows
-    .map((row, rowIndex) => {
-      const last = row.slots.at(-1);
-      const start = last ? last.x + last.w : row.l;
-      return { row, rowIndex, start, gap: row.r - start };
-    })
-    .filter(({ rowIndex }) => !reservedRows.includes(rowIndex))
-    // 맨 아래 칸은 책상·스탠드·사람에 가려서 뒤로 미룬다
-    .sort(
-      (a, b) =>
-        Number(a.row.b > DESK_HIDES_BELOW) -
-          Number(b.row.b > DESK_HIDES_BELOW) || b.gap - a.gap
-    );
-  for (const scale of [1.6, 1]) {
-    const width = DESK_CALENDAR.w * scale;
-    const minGap = width + scale + 2; // 왼쪽 그림자와 오른쪽 여백 포함
-    const minHeight = DESK_CALENDAR.h * scale + 2;
-    const emptyIndex = rows.findLastIndex(
-      (row, rowIndex) =>
-        !reservedRows.includes(rowIndex) &&
-        !row.slots.length &&
-        row.r - row.l >= minGap &&
-        row.b - row.t > minHeight
-    );
-    if (emptyIndex >= 0) {
-      const row = rows[emptyIndex];
-      return {
-        cx: (row.l + row.r) / 2,
-        bottom: row.b,
-        rowIndex: emptyIndex,
-        scale,
-      };
-    }
-    const best = gaps.find(
-      ({ row, gap }) => gap >= minGap && row.b - row.t > minHeight
-    );
-    if (best) {
-      return {
-        cx: best.row.r - 2 - width / 2,
-        bottom: best.row.b,
-        rowIndex: best.rowIndex,
-        scale,
-      };
-    }
-  }
-  return null;
-};
-
-/** 탁상 달력과 취향 소품을 놓고, 책장에 남는 빈 칸에는 화분과 항아리를 둔다. */
 const EmptyShelfDecor = ({
   rows,
   placements = [],
   fillEmptyShelves = true,
-  calendar,
-  onCalendarClick,
-  deskCalendar,
   reservedRows = [],
   onTasteClick,
   expandedTaste,
@@ -1514,14 +1454,9 @@ const EmptyShelfDecor = ({
   onTasteClick?: LibrarySceneProps['onTasteClick'];
   expandedTaste?: LibrarySceneProps['expandedTaste'];
   fillEmptyShelves?: boolean;
-  calendar?: CalendarMonth | null;
-  onCalendarClick?: () => void;
-  /** calendarSpot 결과 — 장면에서 한 번 구해 벽걸이 달력을 그릴지도 함께 정한다 */
-  deskCalendar?: ReturnType<typeof calendarSpot>;
   reservedRows?: (number | undefined)[];
 }) => {
   const tasteRows = new Set(placements.map((spot) => spot.rowIndex));
-  if (deskCalendar) tasteRows.add(deskCalendar.rowIndex);
   for (const row of reservedRows) {
     if (row !== undefined) tasteRows.add(row);
   }
@@ -1533,15 +1468,6 @@ const EmptyShelfDecor = ({
             <ShelfDecor key={`${row.label}-${i}`} row={row} index={i} />
           ) : null
         )}
-      {calendar && deskCalendar && (
-        <DeskCalendar
-          calendar={calendar}
-          onOpen={onCalendarClick}
-          cx={deskCalendar.cx}
-          bottom={deskCalendar.bottom}
-          scale={deskCalendar.scale}
-        />
-      )}
       {placements.map(({ id, cx, bottom, size }) => (
         <TasteProp
           key={id}
@@ -2053,14 +1979,19 @@ const Wing = ({
   side,
   layout,
   walnut,
+  showVase,
   insertingBookId,
 }: {
   side: Side;
   layout: ReturnType<typeof wingLayout>;
   walnut: boolean;
+  showVase: boolean;
   insertingBookId?: string;
 }) => {
   const { cabinet, top, x, w, crop, rows } = layout;
+  const displayShelf = showVase
+    ? rows.findLast(({ slots }) => !slots.length)
+    : undefined;
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
       <g data-wing-shelves>
@@ -2089,7 +2020,7 @@ const Wing = ({
             insertingBookId={insertingBookId}
           />
         ))}
-        <EmptyShelfDecor rows={rows} />
+        {displayShelf && <ShelfDecor row={displayShelf} index={1} />}
         {rows.map((row, i) => (
           <CompartmentShade key={i} row={row} />
         ))}
@@ -2839,13 +2770,10 @@ export const LibraryScene = ({
     ? decorRows.findIndex((row) => row.label === plan.bookendShelf?.label)
     : undefined;
   const reservedShelfRows = [mapShelfRow, authorShelfRow, bookendShelfRow];
-  // 책장 왼쪽이 3단 이상이면 벽걸이 달력 자리(창 왼쪽 벽)가 책장 뒤로 가려진다 → 책장 위 탁상 달력으로
-  // 칸에 자리가 하나도 없으면 책장 왼쪽 벽에 달력을 건다.
-  const deskCalendar =
-    calendar && (stage.left ?? 0) >= 3
-      ? calendarSpot(decorRows, reservedShelfRows)
-      : null;
-  const calendarOnShelf = !!deskCalendar;
+  const deskCalendar = calendar ? plan.deskCalendar : undefined;
+  const calendarRow = deskCalendar
+    ? decorRows.findIndex(({ label }) => label === deskCalendar.shelfLabel)
+    : undefined;
   const hasScienceGlobe = tastes.includes('science-globe');
   const hasLaptop = tastes.includes('development-laptop');
   const firstLedge = stage.ledges ? decorRows[0] : undefined;
@@ -2855,7 +2783,7 @@ export const LibraryScene = ({
         Boolean(stage.ledges),
         GLOBE_WIDTH,
         GLOBE_HEIGHT,
-        [deskCalendar?.rowIndex, ...reservedShelfRows]
+        [calendarRow, ...reservedShelfRows]
       ) ??
       (firstLedge && authorShelfRow !== 0
         ? extendLedge(firstLedge, GLOBE_WIDTH)
@@ -2863,7 +2791,7 @@ export const LibraryScene = ({
     : null;
   const topicRows = [
     ...reservedShelfRows,
-    deskCalendar?.rowIndex,
+    calendarRow,
     globeOnShelf?.rowIndex,
   ];
   const signatureOnShelf = personality
@@ -3248,34 +3176,6 @@ export const LibraryScene = ({
     deskBooks?.reading.length ? { x: deskStackCx - 18, w: 36 } : null,
   ];
   const clockOnDesk = showClock && deskVisible;
-  const deskCalendarFallback = (() => {
-    if (!calendar || !wide || calendarOnShelf || !deskPart) return null;
-    const left = deskPart.x + 20;
-    const right = deskPart.x + deskPart.w - 20;
-    const bottom = deskPart.y + 6;
-    const obstacles = [
-      ...deskItems,
-      taskTarget,
-      clockOnDesk ? DESK_CLOCK : null,
-    ];
-    for (const scale of [1.5, 1]) {
-      const w = DESK_CALENDAR.w * scale;
-      const cx = [left, right].find((center) =>
-        obstacles.every(
-          (part) =>
-            !part ||
-            center + w / 2 <= part.x - 1 ||
-            center - w / 2 >= part.x + part.w + 1
-        )
-      );
-      if (cx !== undefined) return { cx, bottom, scale };
-    }
-    return { cx: left, bottom, scale: 1 };
-  })();
-  if (deskCalendarFallback) {
-    const w = (DESK_CALENDAR.w + 4) * deskCalendarFallback.scale;
-    deskItems.push({ x: deskCalendarFallback.cx - w / 2, w });
-  }
   const yearDisplayOnShelf =
     yearDisplay &&
     [
@@ -3570,12 +3470,8 @@ export const LibraryScene = ({
         .filter(({ place }) => place === 'window')
         .map(({ node }) => node)}
       {shownCat?.visiting && cat}
-      {calendar && !calendarOnShelf && !deskCalendarFallback && (
-        <WallCalendar
-          calendar={calendar}
-          onOpen={onCalendarClick}
-          besideBookcase={(stage.left ?? 0) >= 3}
-        />
+      {calendar && !deskCalendar && (
+        <WallCalendar calendar={calendar} onOpen={onCalendarClick} />
       )}
       {profilePhoto &&
         (profilePhotoStyle === 'cd' ? (
@@ -3589,6 +3485,7 @@ export const LibraryScene = ({
           side={side}
           layout={layout}
           walnut={walnut}
+          showVase={side === 'right' && !vase}
           insertingBookId={insertingBookId}
         />
       ))}
@@ -3695,13 +3592,8 @@ export const LibraryScene = ({
           <Volumes
             key={row.label}
             row={
-              index === deskCalendar?.rowIndex
-                ? fillShelfRow(
-                    row,
-                    deskCalendar.cx -
-                      (DESK_CALENDAR.w * deskCalendar.scale) / 2 -
-                      2
-                  )
+              deskCalendar && index === calendarRow
+                ? fillShelfRow(row, deskCalendar.bookRight)
                 : occupiedShelfRows.includes(index)
                   ? row
                   : fillShelfRow(row)
@@ -3745,13 +3637,19 @@ export const LibraryScene = ({
         <EmptyShelfDecor
           rows={flowerLedge ? [...decorRows, flowerLedge] : decorRows}
           placements={placedShelfTastes}
-          fillEmptyShelves={!stage.ledges}
-          calendar={calendarOnShelf ? calendar : null}
-          onCalendarClick={onCalendarClick}
-          deskCalendar={deskCalendar}
+          fillEmptyShelves={!stage.ledges && !wide}
           reservedRows={topicRows}
           onTasteClick={onTasteClick}
           expandedTaste={expandedTaste}
+        />
+      )}
+      {calendar && deskCalendar && (
+        <DeskCalendar
+          calendar={calendar}
+          onOpen={onCalendarClick}
+          cx={deskCalendar.cx}
+          bottom={deskCalendar.bottom}
+          scale={deskCalendar.scale}
         />
       )}
       {globeOnShelf && globe}
@@ -3973,13 +3871,6 @@ export const LibraryScene = ({
         <g data-layer='clock'>
           <DeskClock minutes={minutes} glow={lampGlow} />
         </g>
-      )}
-      {calendar && deskCalendarFallback && (
-        <DeskCalendar
-          calendar={calendar}
-          onOpen={onCalendarClick}
-          {...deskCalendarFallback}
-        />
       )}
       {topicProps
         .filter(({ place }) => place === 'floor')

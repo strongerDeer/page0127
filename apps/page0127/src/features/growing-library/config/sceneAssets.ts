@@ -130,7 +130,7 @@ export type AvatarGender = 'woman' | 'man';
 
 export { type AvatarHairstyle } from '../model/roomAvatarLook';
 
-// 의상에 칠해진 피부를 옷깃 선에서 걷어내고 머리 그림의 목만 보인다.
+// 의상에 칠해진 피부를 옷깃 선에서 걷어내고 공통 목이 옷깃 뒤에 놓이게 한다.
 const COLLAR_EDGES: Record<AvatarGender, Record<BackgroundSeason, string>> = {
   man: {
     autumn: 'M0 355H301C316 358 336 363 354 363C373 363 394 358 409 355H660',
@@ -152,7 +152,7 @@ const HAIR_FRAME = { x: 198, y: 56, w: 312, h: 472 };
 const HEADPHONE_FRAME = { x: 247, y: 109, w: 214, h: 190 };
 
 export type AvatarLayer = {
-  kind: 'hair' | 'outfit' | 'hair-ends' | 'headphones';
+  kind: 'neck' | 'hair' | 'outfit' | 'hair-ends' | 'headphones';
   part: ScenePart;
   clip?: { d: string; transform?: string };
 };
@@ -183,13 +183,34 @@ export const avatarLayersFor = (
   headphones: boolean
 ): AvatarLayer[] => {
   const root = '/images/library-preview/avatar-layers';
+  const partHair = (style: AvatarHairstyle) =>
+    avatarOverlay(
+      anchor,
+      `${root}/hair-v4/${gender}-${style}-${hairColor}.webp`,
+      HAIR_FRAME
+    );
+  // 머리 PNG에 그려진 목의 아래쪽은 기본 머리의 피부로 통일한다.
+  const hairCoversNeck =
+    gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves');
+  const neckTop = gender === 'man'
+    ? (hairstyle === 'long' ? 360 : 338)
+    : (hairstyle === 'bob' ? 365 : 354);
+  const neck: AvatarLayer = {
+    kind: 'neck',
+    part: partHair('default'),
+    clip: avatarClip(`M198 ${neckTop - 2}H510V528H198Z`, HAIR_FRAME),
+  };
   const hair: AvatarLayer = {
     kind: 'hair',
-    part: avatarOverlay(
-      anchor,
-      `${root}/hair-v4/${gender}-${hairstyle}-${hairColor}.webp`,
-      HAIR_FRAME
-    ),
+    part: partHair(hairstyle),
+    clip: hairCoversNeck
+      ? undefined
+      : avatarClip(
+          hairstyle === 'pony'
+            ? `M198 56H510V${neckTop}H389V528H320V${neckTop}H198Z`
+            : `M198 56H510V${neckTop}H198Z`,
+          HAIR_FRAME
+        ),
   };
   const outfit: AvatarLayer = {
     kind: 'outfit',
@@ -199,10 +220,7 @@ export const avatarLayersFor = (
       AVATAR_ART_BOUNDS
     ),
   };
-  const layers =
-    gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
-      ? [outfit, hair]
-      : [hair, outfit];
+  const layers = hairCoversNeck ? [outfit, hair] : [neck, hair, outfit];
 
   // 옷깃 앞에는 머리카락 끝만 올리고 목은 옷깃 뒤에 둔다.
   if (hairstyle === 'pony') {
