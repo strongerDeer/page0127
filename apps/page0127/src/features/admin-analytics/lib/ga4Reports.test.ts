@@ -63,6 +63,45 @@ describe('parseReport', () => {
     expect(table.rows[0].labels).toEqual(['Boardman', '미국']);
     expect(table.rows[0].raw).toEqual(['Boardman', 'US']);
   });
+  it('국내 도시는 한글로 표시하고 해외 및 미등록 도시의 원본은 읽을 수 있다', () => {
+    const cities = [
+      ['Busan', 'KR'],
+      ['Seoul', 'KR'],
+      ['Gimpo-si', 'KR'],
+      ['Yangpyeong-gun', 'KR'],
+      ['Seoul', 'US'],
+      ['Unnamed', 'KR'],
+    ];
+    const rows = cities.map((dimensions) => ({
+      dimensionValues: dimensions.map((value) => ({ value })),
+      metricValues: [{ value: '1' }],
+    }));
+    expect(
+      parseReport(def('city'), rows).rows.map(({ labels }) => labels)
+    ).toEqual([
+      ['부산', '대한민국'],
+      ['서울', '대한민국'],
+      ['김포시', '대한민국'],
+      ['양평군', '대한민국'],
+      ['Seoul', '미국'],
+      ['Unnamed', '대한민국'],
+    ]);
+  });
+  it('해상도와 GA가 기록한 기기 유형을 같이 읽는다', () => {
+    const definition = def('resolution');
+    expect(toRunReportRequest(definition, range).dimensions).toEqual([
+      { name: 'screenResolution' },
+      { name: 'deviceCategory' },
+    ]);
+    expect(
+      parseReport(definition, [
+        {
+          dimensionValues: [{ value: '412x915' }, { value: 'mobile' }],
+          metricValues: [{ value: '4' }],
+        },
+      ]).rows[0]?.labels
+    ).toEqual(['412x915', '모바일']);
+  });
   it('rows 가 없으면(데이터 0) 빈 표', () => {
     expect(parseReport(def('gender')).rows).toEqual([]);
   });

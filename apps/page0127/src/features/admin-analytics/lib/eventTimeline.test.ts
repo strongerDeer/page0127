@@ -1,21 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
+import { type DateRange, listDateKeys } from '@/shared/lib/admin/dateRange';
 import { CTA_LOCATIONS } from '@/shared/lib/analytics/trackEvent';
 
 import {
   CATALOG_EVENTS,
-  heatDays,
-  heatLevel,
-  MAX_HEAT_DAYS,
   parseDailyEvents,
   parseEventTotals,
   parseHourlyEvents,
   parseLocationTotals,
   parseRealtimeEvents,
+  toDailyEventsRequest,
   toLocationTotalsRequest,
 } from './eventTimeline';
-
-import type { DateRange } from '@/shared/lib/admin/dateRange';
 
 const range = (from: string, to: string, days: number): DateRange => ({
   preset: 'custom',
@@ -74,11 +71,26 @@ describe('eventTimeline', () => {
     expect(signup?.rows.find((r) => r.name === 'cta_click')?.total).toBe(5);
   });
 
-  it('긴 기간은 끝에서 31일만 칸으로 그린다', () => {
-    const days = heatDays(range('2026-01-01', '2026-03-31', 90));
-    expect(days).toHaveLength(MAX_HEAT_DAYS);
-    expect(days.at(-1)).toBe('2026-03-31');
-    expect(heatDays(range('2026-11-20', '2026-11-26', 7))).toHaveLength(7);
+  it('31일을 넘는 선택 기간도 첫날과 마지막 날을 집계한다', () => {
+    const selected = range('2025-12-12', '2026-12-12', 366);
+    const days = listDateKeys(selected);
+    const request = toDailyEventsRequest(selected);
+    const groups = parseDailyEvents(
+      [
+        row(['typing_start', '20251212', '(not set)'], 4),
+        row(['typing_start', '20261212', '(not set)'], 3),
+      ],
+      days
+    );
+
+    expect(request.dateRanges).toEqual([
+      { startDate: '2025-12-12', endDate: '2026-12-12' },
+    ]);
+    const typing = find(groups, 'typing_start');
+    expect(typing?.counts).toHaveLength(366);
+    expect(typing?.counts[0]).toBe(4);
+    expect(typing?.counts.at(-1)).toBe(3);
+    expect(typing?.total).toBe(7);
   });
 
   it('날짜 칸: 0건인 날도 칸을 깔고, 목록에 없는 날은 버린다', () => {
@@ -111,13 +123,6 @@ describe('eventTimeline', () => {
     expect(r?.counts[14]).toBe(1);
     expect(r?.counts[24 + 9]).toBe(2);
     expect(r?.total).toBe(3);
-  });
-
-  it('진하기는 줄의 최댓값 기준 0~4', () => {
-    expect(heatLevel(0, 10)).toBe(0);
-    expect(heatLevel(1, 10)).toBe(1);
-    expect(heatLevel(6, 10)).toBe(3);
-    expect(heatLevel(10, 10)).toBe(4);
   });
 
   it('실시간: 이름을 화면 이름으로 바꾸고 많은 순', () => {

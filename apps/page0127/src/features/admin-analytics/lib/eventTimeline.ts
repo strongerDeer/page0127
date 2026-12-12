@@ -294,9 +294,6 @@ const resolveRow = (name: string, location: string): string | undefined => {
   return hit && rowId(hit);
 };
 
-/** 이 칸 수를 넘는 긴 기간은 마지막 날들만 칸으로 그린다(30일이면 한 줄에 들어간다) */
-export const MAX_HEAT_DAYS = 31;
-
 const eventFilter = {
   filter: {
     fieldName: 'eventName',
@@ -304,16 +301,9 @@ const eventFilter = {
   },
 };
 
-/** 그릴 날짜들 — 기간이 길면 끝에서 MAX_HEAT_DAYS 일만 */
-export const heatDays = (range: DateRange): string[] => {
-  const days = Math.min(range.days, MAX_HEAT_DAYS);
-  const start = addDays(range.to, -(days - 1));
-  return Array.from({ length: days }, (_, i) => addDays(start, i));
-};
-
 /** 이벤트 × 날짜별 횟수 */
-export const toDailyEventsRequest = (days: string[]) => ({
-  dateRanges: [{ startDate: days[0], endDate: days.at(-1) }],
+export const toDailyEventsRequest = ({ from, to }: DateRange) => ({
+  dateRanges: [{ startDate: from, endDate: to }],
   // location: cta_click 을 줄별로 나누려고. 다른 이벤트는 '(not set)' 으로 온다
   dimensions: [
     { name: 'eventName' },
@@ -322,7 +312,7 @@ export const toDailyEventsRequest = (days: string[]) => ({
   ],
   metrics: [{ name: 'eventCount' }],
   dimensionFilter: eventFilter,
-  limit: 5000,
+  limit: 25000,
 });
 
 /**
@@ -420,19 +410,6 @@ export const parseHourlyEvents = (
     counts.set(id, c);
   }
   return toGroups(counts, 48);
-};
-
-/**
- * 칸 색 진하기 0~4. 판 전체 최댓값 기준이면 cta_click 같은 큰 이벤트가 작은 이벤트를 다 흐리게 만들어서
- * **줄마다** 그 줄의 최댓값으로 나눈다 — "이 이벤트가 언제 몰렸나"를 보는 판이다.
- */
-export const heatLevel = (count: number, rowMax: number): 0 | 1 | 2 | 3 | 4 => {
-  if (count <= 0 || rowMax <= 0) return 0;
-  const ratio = count / rowMax;
-  if (ratio > 0.75) return 4;
-  if (ratio > 0.5) return 3;
-  if (ratio > 0.25) return 2;
-  return 1;
 };
 
 /** 실시간(지난 30분) — 이벤트별 횟수. 목록에 있는 이벤트만, 많은 순 */

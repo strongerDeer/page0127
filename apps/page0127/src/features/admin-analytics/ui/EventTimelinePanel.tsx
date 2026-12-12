@@ -1,248 +1,345 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 
-import { adminInk } from '@/shared/lib/admin/adminChartColors';
-import { shortDate } from '@/shared/lib/admin/dateRange';
+import { ChevronDown } from 'lucide-react';
 
-import { heatLevel, type TimelineGroup } from '../lib/eventTimeline';
+import { addDays, shortDate } from '@/shared/lib/admin/dateRange';
 
 import type { GaEventTimelineResult } from '../api/getGaEventTimeline';
+import type { TimelineRow } from '../lib/eventTimeline';
 
-type View = 'daily' | 'hourly';
+const views = [
+  ['daily', '선택 기간'],
+  ['hourly', '어제·오늘 시간별'],
+] as const;
 
-/** 진하기 0~4 → 브랜드 블루의 불투명도. 0 은 빈 칸(선 색) */
-const LEVEL_OPACITY = [0, 0.25, 0.45, 0.7, 1] as const;
+type View = (typeof views)[number][0];
 
-const n = (v: number) => v.toLocaleString('ko-KR');
+const formatCount = (count: number) => count.toLocaleString('ko-KR');
+const sum = (counts: number[]) =>
+  counts.reduce((total, count) => total + count, 0);
 
-const Cell = ({
-  count,
-  max,
-  title,
+const Count = ({ count }: { count: number }) => (
+  <>
+    {formatCount(count)}
+    <span className='ml-0.5 text-xs font-normal'>회</span>
+  </>
+);
+
+const Breakdown = ({
+  label,
+  counts,
+  formatBucket,
 }: {
-  count: number;
-  max: number;
-  title: string;
+  label: string;
+  counts: number[];
+  formatBucket: (index: number) => string;
 }) => {
-  const level = heatLevel(count, max);
-  return (
-    <td className='p-px'>
-      <span
-        title={title}
-        aria-label={title}
-        className='block h-3 w-full min-w-[5px] rounded-[2px] bg-line/70 sm:h-3.5'
-        style={
-          level > 0
-            ? {
-                backgroundColor: adminInk.primary,
-                opacity: LEVEL_OPACITY[level],
-              }
-            : undefined
-        }
-      />
-    </td>
-  );
-};
-
-const Grid = ({
-  groups,
-  columns,
-  columnTitle,
-  header,
-}: {
-  groups: TimelineGroup[];
-  columns: number;
-  /** 칸 i 의 이름(툴팁) — '11/26' · '오늘 14시' */
-  columnTitle: (i: number) => string;
-  /** 머리줄 칸 i 에 적을 짧은 글자 (빈 문자열이면 비움) */
-  header: (i: number) => string;
-}) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [overflows, setOverflows] = useState(false);
-
-  // 카드보다 표가 넓을 때(폰)만 옆으로 민다. 맥은 스크롤바를 숨겨서 밀 수 있는지 안 보이고
-  // 앞쪽(어제)만 보여 "잘렸다"로 읽힌다(HJ 2026-11-29) → 처음엔 오른쪽 끝(가장 최근)으로 맞추고 안내를 띄운다.
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const check = () => setOverflows(el.scrollWidth > el.clientWidth + 1);
-    el.scrollLeft = el.scrollWidth;
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [columns]);
+  const entries = counts
+    .map((count, index) => ({ count, index }))
+    .filter(({ count }) => count > 0)
+    .reverse();
 
   return (
-    <div>
-      {overflows && (
-        <p className='mb-1 text-right text-[11px] text-text-subtle'>
-          ← 옆으로 밀면 앞 칸이 보여요
-        </p>
+    <div className='rounded-md border border-line bg-background px-3 py-2'>
+      <p className='mb-1.5 text-xs font-semibold text-text-body'>{label}</p>
+      {entries.length > 0 ? (
+        <dl className='grid gap-x-6 gap-y-1.5 text-sm min-[380px]:grid-cols-2'>
+          {entries.map(({ index, count }) => (
+            <div
+              key={index}
+              className='flex justify-between gap-2 tabular-nums'
+            >
+              <dt className='text-text-subtle'>{formatBucket(index)}</dt>
+              <dd className='font-medium text-text-strong'>
+                <Count count={count} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className='text-xs text-text-subtle'>발생 기록 없음</p>
       )}
-      <div ref={scrollRef} className='overflow-x-auto'>
-        {/* 칸 수가 적은 날짜별(7일)도 카드 폭을 꽉 채우게 칸이 늘어난다 — 왼쪽에만 붙으면 오른쪽이 비어 보인다(HJ 2026-11-26).
-        칸 최소 폭은 5px — 창이 좁아도 PC 폭(약 520px 이상)에선 48칸이 한 화면에 들어간다 */}
-        <table className='w-full border-separate border-spacing-0 text-sm'>
-          <thead>
-            <tr className='text-[10px] text-text-subtle'>
-              <th className='sticky left-0 z-10 w-28 bg-background' />
-              {Array.from({ length: columns }, (_, i) => (
-                <th key={i} className='p-0 text-left font-normal'>
-                  <span className='block min-w-[5px] overflow-visible whitespace-nowrap'>
-                    {header(i)}
-                  </span>
-                </th>
-              ))}
-              {/* 합계는 오른쪽에 붙여 둔다 — 밀어도 항상 보이게 */}
-              <th className='sticky right-0 z-10 w-10 bg-background pl-1.5 text-right font-normal'>
-                합계
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => (
-              <GroupRows
-                key={g.key}
-                group={g}
-                columns={columns}
-                columnTitle={columnTitle}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 };
 
-const GroupRows = ({
-  group,
-  columns,
-  columnTitle,
-}: {
-  group: TimelineGroup;
-  columns: number;
-  columnTitle: (i: number) => string;
-}) => (
-  <>
-    <tr>
-      <td
-        colSpan={columns + 2}
-        className='pb-1 pt-3 text-xs font-medium text-text-subtle'
-      >
-        {/* 칸 전체를 덮는 td 는 sticky 가 안 먹어서, 글자만 왼쪽에 붙인다 — 밀어도 묶음 이름이 보이게 */}
-        <span className='sticky left-0'>{group.label}</span>
-      </td>
-    </tr>
-    {group.rows.map((r) => {
-      const max = Math.max(0, ...r.counts);
-      return (
-        <tr key={r.id} className={r.total === 0 ? 'opacity-50' : undefined}>
-          <td className='sticky left-0 z-10 max-w-28 bg-background py-0.5 pr-2'>
-            <span className='block truncate'>{r.label}</span>
-            <span
-              title={r.caption}
-              className='block truncate font-mono text-[10px] text-text-subtle'
-            >
-              {r.caption}
-            </span>
-          </td>
-          {r.counts.slice(0, columns).map((c, i) => (
-            <Cell
-              key={i}
-              count={c}
-              max={max}
-              title={`${columnTitle(i)} · ${r.label} ${n(c)}회`}
-            />
-          ))}
-          <td className='sticky right-0 z-10 bg-background pl-1.5 text-right tabular-nums'>
-            {n(r.total)}
-          </td>
-        </tr>
-      );
-    })}
-  </>
-);
+const formatHour = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
-/**
- * 이벤트 현황 — 어떤 이벤트가 언제 났나(HJ 2026-11-26 A안).
- * 칸 진하기는 줄마다 그 이벤트의 가장 많은 칸 기준이라, 큰 이벤트끼리 견주는 표가 아니라
- * "이 이벤트가 언제 몰렸나"를 보는 판이다. 숫자 비교는 합계 열로 한다.
- */
+const EventRow = ({
+  row,
+  view,
+  todayCount,
+  days,
+}: {
+  row: TimelineRow;
+  view: View;
+  todayCount: number;
+  days: string[];
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
+  const hourly = view === 'hourly';
+  const countCell = 'px-1.5 py-2.5 text-right tabular-nums sm:px-3';
+  const spansYears = days[0].slice(0, 4) !== days.at(-1)?.slice(0, 4);
+
+  return (
+    <>
+      <tr className='border-b border-line/70'>
+        <th scope='row' className='p-0 text-left font-medium'>
+          <button
+            type='button'
+            aria-expanded={expanded}
+            aria-controls={detailsId}
+            onClick={() => setExpanded((open) => !open)}
+            className='group flex min-h-11 w-full items-center gap-1 rounded-sm px-1.5 py-2.5 text-left text-sm leading-snug text-text-strong hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary sm:gap-2 sm:px-3'
+          >
+            <ChevronDown
+              aria-hidden='true'
+              className='size-3.5 shrink-0 -rotate-90 text-text-subtle group-aria-expanded:rotate-0'
+            />
+            {row.label}
+          </button>
+        </th>
+        {hourly && (
+          <>
+            <td className={`${countCell} font-semibold text-text-strong`}>
+              {formatCount(todayCount)}
+            </td>
+            <td className={`${countCell} text-text-subtle`}>
+              {formatCount(row.total - todayCount)}
+            </td>
+          </>
+        )}
+        <td className={`${countCell} font-semibold text-text-strong`}>
+          {formatCount(row.total)}
+        </td>
+      </tr>
+      <tr id={detailsId} hidden={!expanded} className='border-b border-line/70'>
+        <td colSpan={hourly ? 4 : 2} className='bg-primary/5 px-2 py-3 sm:px-3'>
+          {expanded && (
+            <>
+              {hourly ? (
+                <div className='grid gap-2.5 md:grid-cols-2'>
+                  <Breakdown
+                    label='오늘 시간대별'
+                    counts={row.counts.slice(24)}
+                    formatBucket={formatHour}
+                  />
+                  <Breakdown
+                    label='어제 시간대별'
+                    counts={row.counts.slice(0, 24)}
+                    formatBucket={formatHour}
+                  />
+                </div>
+              ) : (
+                <Breakdown
+                  label='날짜별 발생 횟수'
+                  counts={row.counts}
+                  formatBucket={(index) =>
+                    spansYears ? days[index] : shortDate(days[index])
+                  }
+                />
+              )}
+              <p className='mt-2 text-xs wrap-anywhere text-text-subtle'>
+                GA4 <code>{row.caption}</code>
+              </p>
+            </>
+          )}
+        </td>
+      </tr>
+    </>
+  );
+};
+
 export const EventTimelinePanel = ({
   result,
 }: {
   result: GaEventTimelineResult;
 }) => {
-  const [view, setView] = useState<View>('hourly');
+  const [view, setView] = useState<View>('daily');
+  const [showZero, setShowZero] = useState(false);
+
   if (result.status !== 'ok') return null;
 
-  const groups = view === 'daily' ? result.daily : result.hourly;
-  const empty = groups.every((g) => g.rows.every((r) => r.total === 0));
+  const hourly = view === 'hourly';
+  const groups = (hourly ? result.hourly : result.daily).map((group) => ({
+    ...group,
+    rows: group.rows.map((row) => ({
+      row,
+      todayCount: hourly ? sum(row.counts.slice(24)) : 0,
+    })),
+  }));
+  const events = groups.flatMap((group) =>
+    group.rows.map((event) => ({ ...event, groupLabel: group.label }))
+  );
+  const total = sum(events.map(({ row }) => row.total));
+  const todayTotal = sum(events.map(({ todayCount }) => todayCount));
+  const top = events.reduce<(typeof events)[number] | undefined>(
+    (most, event) => (event.row.total > (most?.row.total ?? 0) ? event : most),
+    undefined
+  );
+  const firstDay = result.days[0];
+  const lastDay = result.days.at(-1) ?? firstDay;
+  const selectedPeriod =
+    firstDay === lastDay ? firstDay : `${firstDay} ~ ${lastDay}`;
+  const period = hourly
+    ? `${shortDate(addDays(result.today, -1))}–${shortDate(result.today)} · 한국 시간`
+    : selectedPeriod;
 
   return (
-    <div className='rounded-lg border border-line p-4'>
-      <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
-        <div role='group' aria-label='보기' className='flex gap-1 text-xs'>
-          {(
-            [
-              ['hourly', '어제·오늘 시간별'],
-              ['daily', '날짜별'],
-            ] as const
-          ).map(([key, label]) => (
+    <div className='min-w-0 rounded-lg border border-line p-3 sm:p-4'>
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+        <div
+          role='group'
+          aria-label='이벤트 보기'
+          className='inline-flex gap-0.5 rounded-lg border border-line p-0.5 text-sm'
+        >
+          {views.map(([key, label]) => (
             <button
               key={key}
               type='button'
               aria-pressed={view === key}
               onClick={() => setView(key)}
-              className='rounded-md border border-line px-2.5 py-1 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-medium'
+              className='min-h-9 rounded-md px-3 text-text-body hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-primary/10 aria-pressed:font-semibold aria-pressed:text-text-strong'
             >
               {label}
             </button>
           ))}
         </div>
-        <span className='text-xs text-text-subtle'>
-          {view === 'daily'
-            ? `${shortDate(result.days[0])} ~ ${shortDate(result.days.at(-1) ?? result.days[0])}`
-            : '앞 24칸 어제 · 뒤 24칸 오늘'}{' '}
-          · 진할수록 그 이벤트가 많이 난 칸 · GA는 몇 시간 늦게 채워져요
-        </span>
+        <p className='text-xs tabular-nums text-text-subtle'>{period}</p>
       </div>
 
-      {empty ? (
-        <p className='py-6 text-center text-sm text-text-subtle'>
+      <dl
+        className={`mb-4 grid grid-cols-2 gap-2.5 ${hourly && top ? 'sm:grid-cols-3' : ''}`}
+      >
+        <div className='min-w-0 rounded-lg border border-primary/20 bg-primary/5 p-3 sm:px-4'>
+          <dt className='text-xs font-medium text-text-body'>
+            {hourly ? '오늘 발생' : '기간 내 발생'}
+          </dt>
+          <dd className='mt-1 text-2xl font-semibold tabular-nums text-text-strong'>
+            <Count count={hourly ? todayTotal : total} />
+          </dd>
+        </div>
+        {hourly && (
+          <div className='min-w-0 rounded-lg border border-line p-3 sm:px-4'>
+            <dt className='text-xs font-medium text-text-body'>어제 발생</dt>
+            <dd className='mt-1 text-2xl font-semibold tabular-nums text-text-strong'>
+              <Count count={total - todayTotal} />
+            </dd>
+          </div>
+        )}
+        {top && (
+          <div
+            className={`min-w-0 rounded-lg border border-line p-3 sm:px-4 ${hourly ? 'col-span-2 sm:col-span-1' : ''}`}
+          >
+            <dt className='text-xs font-medium text-text-body'>
+              {hourly ? '어제·오늘 최다' : '기간 내 최다'}
+            </dt>
+            <dd className='mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5'>
+              <span className='text-sm font-semibold text-text-strong'>
+                {top.groupLabel} · {top.row.label}
+              </span>
+              <span className='text-base font-semibold tabular-nums text-text-strong'>
+                <Count count={top.row.total} />
+              </span>
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      <div className='mb-2 flex flex-wrap items-center justify-between gap-x-4'>
+        <p className='text-xs text-text-subtle'>
+          GA4 집계는 몇 시간 늦을 수 있어요.
+        </p>
+        <label className='inline-flex min-h-9 cursor-pointer items-center gap-2 text-xs font-medium text-text-body'>
+          <input
+            type='checkbox'
+            checked={showZero}
+            onChange={(event) => setShowZero(event.target.checked)}
+            className='size-4 accent-primary'
+          />
+          0회 이벤트도 보기
+        </label>
+      </div>
+
+      {total === 0 && !showZero ? (
+        <p className='rounded-lg border border-dashed border-line px-3 py-6 text-center text-sm text-text-subtle'>
           이 기간에 기록된 이벤트가 없어요.
         </p>
-      ) : view === 'daily' ? (
-        <Grid
-          groups={groups}
-          columns={result.days.length}
-          columnTitle={(i) => shortDate(result.days[i])}
-          // 2주 이하면 매일, 길면 7일마다(첫 칸 포함) — 칸이 좁아 매일 적으면 겹친다
-          header={(i) =>
-            result.days.length <= 14 || i % 7 === 0
-              ? // 날 숫자만 — 월은 위 기간 표기에 있고, 폰에서 'MM/DD' 는 칸끼리 겹친다
-                String(Number(result.days[i].slice(8, 10)))
-              : ''
-          }
-        />
       ) : (
-        <Grid
-          groups={groups}
-          columns={48}
-          columnTitle={(i) => `${i < 24 ? '어제' : '오늘'} ${i % 24}시`}
-          header={(i) =>
-            i === 0
-              ? '어제'
-              : i === 24
-                ? '오늘'
-                : i % 6 === 0
-                  ? `${i % 24}`
-                  : ''
-          }
-        />
+        <div className='overflow-hidden rounded-lg border border-line'>
+          <table key={view} className='w-full table-fixed text-sm'>
+            <caption className='sr-only'>
+              이벤트별 발생 횟수. 이벤트명을 누르면 발생 내역을 볼 수 있어요.
+            </caption>
+            <thead className='border-b border-line bg-primary/5 text-xs text-text-body'>
+              <tr>
+                <th
+                  scope='col'
+                  className='px-2 py-2.5 text-left font-medium sm:px-3'
+                >
+                  이벤트
+                </th>
+                {hourly && (
+                  <>
+                    <th
+                      scope='col'
+                      className='w-11 px-1.5 py-2.5 text-right font-semibold text-text-strong sm:w-24 sm:px-3'
+                    >
+                      오늘
+                    </th>
+                    <th
+                      scope='col'
+                      className='w-11 px-1.5 py-2.5 text-right font-medium sm:w-24 sm:px-3'
+                    >
+                      어제
+                    </th>
+                  </>
+                )}
+                <th
+                  scope='col'
+                  className='w-11 px-1.5 py-2.5 text-right font-medium sm:w-24 sm:px-3'
+                >
+                  합계
+                </th>
+              </tr>
+            </thead>
+            {groups.map((group) => {
+              const rows = group.rows.filter(
+                ({ row }) => showZero || row.total > 0
+              );
+              if (rows.length === 0) return null;
+
+              return (
+                <tbody
+                  key={group.key}
+                  className='border-b border-line last:border-b-0'
+                >
+                  <tr className='border-b border-line/70 bg-primary/5'>
+                    <th
+                      scope='rowgroup'
+                      colSpan={hourly ? 4 : 2}
+                      className='px-2 py-1.5 text-left text-xs font-semibold text-text-body sm:px-3'
+                    >
+                      {group.label}
+                    </th>
+                  </tr>
+                  {rows.map(({ row, todayCount }) => (
+                    <EventRow
+                      key={row.id}
+                      row={row}
+                      view={view}
+                      todayCount={todayCount}
+                      days={result.days}
+                    />
+                  ))}
+                </tbody>
+              );
+            })}
+          </table>
+        </div>
       )}
     </div>
   );

@@ -1,5 +1,7 @@
 import { type DateRange, MAX_RANGE_DAYS } from '@/shared/lib/admin/dateRange';
 
+import { koreanCityName } from './koreanCities';
+
 /**
  * 유입분석 화면이 GA4 에 물어볼 질문 목록과, 대답을 표로 바꾸는 순수 함수.
  *
@@ -187,9 +189,10 @@ export const REPORTS: ReportDef[] = [
   {
     key: 'resolution',
     title: '해상도',
-    dimensions: ['screenResolution'],
+    dimensions: ['screenResolution', 'deviceCategory'],
+    columnLabel: '해상도 · 기기 유형',
     metrics: [users],
-    limit: 10,
+    limit: 15,
   },
   {
     key: 'gender',
@@ -304,7 +307,14 @@ export const parseReport = (
   rows: gaRows.map((r) => {
     const raw = (r.dimensionValues ?? []).map((d) => d.value ?? '');
     return {
-      labels: raw.map((v, i) => translateDimension(def.dimensions[i], v)),
+      labels: raw.map((v, i) => {
+        const dimension = def.dimensions[i];
+        const korean =
+          dimension === 'city' && raw[1] === 'KR'
+            ? koreanCityName(v)
+            : undefined;
+        return korean ?? translateDimension(dimension, v);
+      }),
       raw,
       values: (r.metricValues ?? []).map((m) => Number(m.value ?? 0)),
     };
@@ -320,6 +330,7 @@ const DEVICE: Record<string, string> = {
   mobile: '모바일',
   desktop: '데스크톱',
   tablet: '태블릿',
+  'smart tv': '스마트 TV',
 };
 
 /**

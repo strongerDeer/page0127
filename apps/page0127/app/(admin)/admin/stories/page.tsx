@@ -7,8 +7,10 @@ import {
   parseDateRange,
   type RangeSearchParams,
 } from '@/shared/lib/admin/dateRange';
+import { AdminPageLink } from '@/shared/ui/AdminPageLink';
 
 import { formatStoryShortDate } from '@/entities/story';
+import { storyPath } from '@/entities/story/model/paths';
 
 import { getLatestBlogIndex } from '@/features/admin-analytics/api/getMetricSnapshots';
 import { getBlogSearch } from '@/features/admin-analytics/api/getSearchTrend';
@@ -112,10 +114,10 @@ export default async function AdminStoriesPage({
       ) : (
         <ul className='divide-y divide-line rounded-md border border-line'>
           {stories.map((story) => (
-            <li key={story.id}>
+            <li key={story.id} className='flex flex-wrap items-center'>
               <Link
                 href={`/admin/stories/${story.id}`}
-                className='flex items-center gap-3 p-3 hover:bg-accent'
+                className='flex min-w-0 basis-full items-center gap-3 p-3 hover:bg-accent sm:flex-1'
               >
                 <span
                   className={`shrink-0 rounded px-2 py-0.5 text-xs ${story.isPublished ? 'bg-primary/10 text-primary' : 'bg-muted text-text-subtle'}`}
@@ -127,7 +129,7 @@ export default async function AdminStoriesPage({
                     {story.title}
                   </span>
                   <span className='block truncate text-xs text-text-subtle'>
-                    {story.bookTitle || '독서 이야기'} · /blog/{story.slug}
+                    {story.bookTitle || '독서 이야기'}
                   </span>
                   {story.isPublished && (
                     <StorySignals
@@ -158,6 +160,14 @@ export default async function AdminStoriesPage({
                   {formatStoryShortDate(story.updatedAt)} 수정
                 </span>
               </Link>
+              {story.isPublished && (
+                <div className='min-w-0 px-3 pb-3 text-xs sm:max-w-48 sm:pb-0'>
+                  <AdminPageLink
+                    path={storyPath(story.slug)}
+                    title='공개 글 열기'
+                  />
+                </div>
+              )}
             </li>
           ))}
         </ul>

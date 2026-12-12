@@ -1,5 +1,6 @@
 import type { GaRow } from './ga4Reports';
 import type { DateRange } from '@/shared/lib/admin/dateRange';
+import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
 
 /**
  * 가입 유도 개편(2026-10-08~12) 효과 측정 — GA 이벤트를 깔때기 순서로 센다.
@@ -31,6 +32,7 @@ export type FunnelEventName = (typeof FUNNEL_EVENTS)[number]['name'];
 
 const CURRENT = 'current';
 const PREVIOUS = 'previous';
+const SELECTED = 'selected';
 
 const dateRanges = (range: DateRange, prev: DateRange) => [
   { startDate: range.from, endDate: range.to, name: CURRENT },
@@ -56,8 +58,17 @@ export const toEventsRequest = (range: DateRange, prev: DateRange) => ({
  * ⚠️ GA 관리 > 맞춤 정의 에 이벤트 범위 측정기준 `location` 이 등록돼 있어야 받을 수 있다.
  * 없으면 GA 가 400 을 주므로, 다른 보고서와 묶지 않고 따로 보낸다.
  */
-export const toCtaLocationRequest = (range: DateRange, prev: DateRange) => ({
-  dateRanges: dateRanges(range, prev),
+export const toCtaLocationRequest = (
+  range: DateRange,
+  prev: DateRange,
+  selected: DateRange
+) => ({
+  dateRanges: [
+    ...dateRanges(range, prev),
+    ...(range.to === selected.to
+      ? []
+      : [{ startDate: selected.from, endDate: selected.to, name: SELECTED }]),
+  ],
   dimensions: [{ name: 'customEvent:location' }],
   metrics: [{ name: 'eventCount' }],
   dimensionFilter: {
@@ -66,7 +77,7 @@ export const toCtaLocationRequest = (range: DateRange, prev: DateRange) => ({
       stringFilter: { value: 'cta_click' },
     },
   },
-  limit: 20,
+  limit: 1000,
 });
 
 export type PeriodPair = { current: number; previous: number };
@@ -121,8 +132,67 @@ export const parseEvents = (rows?: GaRow[]): EventRow[] => {
 
 export type CtaLocationRow = { location: string; count: PeriodPair };
 
-export const parseCtaLocations = (rows?: GaRow[]): CtaLocationRow[] =>
-  [...splitByRange(rows, 1).entries()]
+const LOGIN_PROMPTS = [
+  ['library_bottom', '공개 서재 · 내 책장 만들기'],
+  ['official_library_sticky', '공식 서재 · 나도 이런 서재 만들기'],
+  ['sentence_join', '오늘의 문장 · 가입하고 모으기'],
+  ['typing_progress_login', '온라인 필사 · 진행 저장 로그인'],
+  ['typing_rank_login', '온라인 필사 · 랭킹 로그인'],
+  ['compatibility_guest_login', '독서 궁합 · 비회원 로그인'],
+] as const satisfies readonly (readonly [CtaLocation, string])[];
+
+const OTHER_CTA_LABELS: Readonly<Record<string, string>> = {
+  rating_nudge: '별점 남기기',
+  cover_belt: '홈 표지 띠지 배너',
+  hero_banner: '홈 히어로 배너',
+  gnb_official_library: '메뉴에서 공식 서재 열기',
+  taste_test_join: '성향 테스트 결과 화면 버튼',
+  year_cheer_entry: '연말 응원 카드 열기',
+  in_app_notice: '외부 브라우저로 열기',
+  library_chemi: '공개 서재에서 독서 궁합 열기',
+  library_taste: '공개 서재에서 성향 테스트 열기',
+  sentence_book: '오늘의 문장에서 책 열기',
+  sentence_calendar: '오늘의 문장에서 내 달력 열기',
+  blog_my_record: '책 이야기에서 내 기록 열기',
+  book_info_yes24_addon: '책 정보에서 예스24 열기',
+  blog_yes24_addon: '책 이야기에서 예스24 열기',
+  recap_more: '독서 회상 더 보기',
+  book_event_ticket: '책 달력 예매하기',
+  book_event_link: '책 달력 공식 페이지 열기',
+  book_event_poster: '책 달력 포스터 열기',
+  book_event_report: '책 달력 제보하기',
+  book_event_today_line: '오늘의 문장에서 책 달력 열기',
+  story_official_library: '책 이야기에서 공식 서재 열기',
+  official_taste_cta: '공식 서재에서 나도 분석받기',
+};
+
+export const ctaLocationLabel = (location: string): string =>
+  LOGIN_PROMPTS.find(([key]) => key === location)?.[1] ??
+  (Object.hasOwn(OTHER_CTA_LABELS, location)
+    ? OTHER_CTA_LABELS[location]
+    : location);
+
+export const toLoginPromptClicks = (rows: CtaLocationRow[]) =>
+  rows.flatMap(({ location, count }) => {
+    const prompt = LOGIN_PROMPTS.find(([key]) => key === location);
+    return prompt && count.current > 0
+      ? [{ location, label: prompt[1], count: count.current }]
+      : [];
+  });
+
+export const parseCtaLocations = (
+  rows: GaRow[],
+  selected = false
+): CtaLocationRow[] =>
+  [
+    ...splitByRange(
+      rows.filter((row) => {
+        const name = row.dimensionValues?.at(-1)?.value;
+        return selected ? name === SELECTED : name !== SELECTED;
+      }),
+      1
+    ).entries(),
+  ]
     .map(([location, v]) => ({
       location:
         location === '(not set)' || location === '' ? '(알 수 없음)' : location,

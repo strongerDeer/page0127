@@ -29,12 +29,13 @@ describe('HeroAbPanel', () => {
     expect(html).not.toContain('<table');
   });
 
-  it('단계별 사용자 수와 첫 단계 대비 비율을 보인다', () => {
+  it('이벤트별 사용자 수를 그대로 보인다', () => {
     const html = renderToStaticMarkup(
       <HeroAbPanel range={range} rows={rows([40, 20], [50, 10])} />
     );
-    expect(html).toContain('(50%)'); // A: 20 / 40
-    expect(html).toContain('(20%)'); // B: 10 / 50
+    expect(html).toContain('20명');
+    expect(html).toContain('10명');
+    expect(html).not.toMatch(/\d+%/);
     expect(html).not.toContain('아직 판단하기 이릅니다');
   });
 

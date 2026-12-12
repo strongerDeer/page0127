@@ -1,12 +1,23 @@
 import {
+  Globe,
+  Monitor,
+  Repeat2,
+  ScreenShare,
+  Smartphone,
+  Tablet,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
+
+import {
   changeRate,
   type DateRange,
   shortDate,
 } from '@/shared/lib/admin/dateRange';
+import { adminPagePath } from '@/shared/lib/admin/pageReference';
 import { DonutShare } from '@/shared/ui/AdminDonutShare';
 
 import {
-  CHANNELS,
   formatMetric,
   type ReportKey,
   REPORTS,
@@ -21,10 +32,12 @@ import {
   weekdayAverages,
   weekOverWeek,
 } from '../lib/insights';
+import { AnalyticsDisclosure } from './AnalyticsDisclosure';
 import { DailyUsersChart } from './DailyUsersChart';
 import { InsightList } from './InsightList';
 import { ReportTableCard } from './ReportTableCard';
 import { type ShareBarItem, ShareBars } from './ShareBars';
+import { TrafficSourceTable } from './TrafficSourceTable';
 
 import type { AdminEvent } from '@/features/admin-events/api/getAdminEvents';
 import type { ReactNode } from 'react';
@@ -38,11 +51,7 @@ type GaInsightsViewProps = {
   comparableSummary: ReportTable | null;
   /** 운영 기록 — 일별 차트에 세로선으로 찍는다 */
   events?: AdminEvent[];
-  /**
-   * '어디서 오나?'에 함께 둘 가입자 출처 칸(DB). 방문(GA)과 가입(DB)은 출처가 달라
-   * 데이터는 페이지가 따로 받아 Suspense 로 흘려 넣는다 — 이 컴포넌트는 자리만 준다
-   */
-  signupSlot?: ReactNode;
+  pageTitles?: ReadonlyMap<string, string>;
 };
 
 /** 증감 표기 — 비율 지표는 %p(포인트), 개수는 % */
@@ -86,7 +95,7 @@ export const GaInsightsView = ({
   previousSummary,
   comparableSummary,
   events = [],
-  signupSlot,
+  pageTitles,
 }: GaInsightsViewProps) => {
   // 추이·증감 해석은 "사람 추정(한국)" 선으로 한다 — 전체 선은 봇이 하루 수십 명씩 끼어 출렁인다
   const allDaily = fillDaily(reports.daily, range);
@@ -147,101 +156,90 @@ export const GaInsightsView = ({
     },
   ];
 
+  const insights = buildInsights(reports, completeDaily, range.label);
+  const warnings = insights.filter(({ tone }) => tone === 'warn');
+  const context = insights.filter(({ tone }) => tone !== 'warn');
+  const page = (path: string) => ({
+    path,
+    title: pageTitles?.get(adminPagePath(path) ?? ''),
+  });
+
   return (
     <>
-      <InsightList
-        insights={buildInsights(reports, completeDaily, range.label)}
-      />
-
-      <p className='text-xs text-text-subtle'>
-        이 화면은 GA4 기준이라 로그인하지 않은 방문까지 셉니다. 회원만 센
-        DAU·MAU 는 어드민 홈에 있어요.
-      </p>
-
-      <dl className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'>
-        {tiles.map((t) => (
-          <div key={t.label} className='rounded-lg border border-line p-3'>
-            <dt className='text-xs text-text-subtle'>{t.label}</dt>
-            <dd className='mt-1 text-lg font-medium tabular-nums'>{t.value}</dd>
-            <dd className='mt-0.5 text-[11px] text-text-subtle'>{t.hint}</dd>
-            {'change' in t && t.change && (
-              <dd className='mt-0.5 text-[11px] font-medium text-text-strong'>
-                {t.change}
-              </dd>
-            )}
-          </div>
-        ))}
-      </dl>
-
-      <Section title='사람이 늘고 있나?' cols={1}>
-        <DailyUsersChart
-          points={chartPoints}
-          weekOverWeek={wow}
-          markers={events.map((e) => ({
-            label: shortDate(e.date),
-            title: e.title,
-          }))}
+      {warnings.length > 0 && (
+        <InsightList
+          title='확인할 변화'
+          insights={warnings}
+          pageTitles={pageTitles}
         />
-        <DonutShare
-          title='처음 온 사람 / 다시 온 사람'
-          caption='사람 추정(한국) 기준. 가입하지 않은 방문자도 셉니다 — 회원 재방문은 대시보드에서. 한 사람이 기간 안에 처음 오고 또 오면 양쪽에 다 잡혀 합이 사용자 수보다 클 수 있어요.'
-          items={toBars(reports.newVsReturning).filter(
-            (b) => b.key !== '(not set)' && b.key !== ''
-          )}
-          centerLabel='명(중복)'
-          emptyText='데이터 없음'
-        />
-      </Section>
-
-      {/* 방문(GA 채널)과 가입(DB 첫 방문 출처)을 한 질문 아래 — 예전엔 두 섹션이 떨어져 있었다 */}
-      <Section title='어디서 오나?' cols={1}>
-        {signupSlot}
-        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
-          <DonutShare
-            title='들어온 길 (채널)'
-            caption='세션 기준. GA 가 방문마다 어떤 길로 왔는지 자동으로 분류한 것 — 이름에 마우스를 올리면 풀이가 보여요'
+      )}
+      <AnalyticsDisclosure title='방문·유입 통계'>
+        <div className='grid grid-cols-1 items-start gap-3 md:grid-cols-2'>
+          <VisitorMix table={reports.newVsReturning} />
+          <ShareBars
+            title='방문 채널'
+            caption='방문 세션 기준'
             items={reports.channel.rows.map((r) => ({
               key: r.raw[0],
               label: r.labels[0],
-              hint: CHANNELS[r.raw[0]]?.desc,
               value: r.values[0],
+              display: `${formatMetric(r.values[0], 'int')}세션`,
             }))}
-            centerLabel='세션'
-          />
-          <ReportTableCard
-            def={defOf('sourceMedium')}
-            table={reports.sourceMedium}
           />
         </div>
-      </Section>
+        <AnalyticsDisclosure title='상세 유입 출처·캠페인'>
+          <TrafficSourceTable table={reports.sourceMedium} />
+        </AnalyticsDisclosure>
 
-      <Section title='공유가 사람을 데려오나?' cols={1}>
-        <ShareBars
-          title='공유 링크로 들어온 방문'
-          caption='세션 기준. 받은 사람이 카톡·인스타 앱 안에서 열면 앱 이름이, 사파리·크롬으로 열면 "앱 모름"으로 잡힙니다. 이미지(스토리) 공유는 링크가 없어 여기 안 잡혀요.'
-          items={reports.shares.rows.map((r) => ({
-            key: r.raw.join('|'),
-            label: r.labels.join(' · '),
-            value: r.values[0],
-            display: `${r.values[0]}세션 · ${r.values[1]}명`,
-          }))}
-        />
-      </Section>
+        <AnalyticsDisclosure title='전체 방문 지표'>
+          <dl className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'>
+            {tiles.map((t) => (
+              <div key={t.label} className='rounded-lg border border-line p-3'>
+                <dt className='text-xs text-text-subtle'>{t.label}</dt>
+                <dd className='mt-1 text-lg font-medium tabular-nums'>
+                  {t.value}
+                </dd>
+                <dd className='mt-0.5 text-[11px] text-text-subtle'>
+                  {t.hint}
+                </dd>
+                {'change' in t && t.change && (
+                  <dd className='mt-0.5 text-[11px] font-medium text-text-strong'>
+                    {t.change}
+                  </dd>
+                )}
+              </div>
+            ))}
+          </dl>
+          {context.length > 0 && (
+            <InsightList title='지표 해석 참고' insights={context} />
+          )}
+        </AnalyticsDisclosure>
 
-      {/*
-        매일 보는 질문(사람이 늘었나·어디서 오나·공유)만 펼쳐 두고, 가끔 보는 것은 '더 보기'로 접는다(HJ 12/1 종합판).
-        <details> 는 JS 없이 열리고 닫혀 서버 컴포넌트 그대로 쓸 수 있다
-      */}
-      <details className='group rounded-lg border border-line'>
-        <summary className='cursor-pointer select-none p-3 text-sm font-medium'>
-          더 보기 — 홈 화면 앱 · 접속 위치 · 많이 본 페이지·이탈률 · 기기·요일 ·
-          세부 표
-        </summary>
-        <div className='space-y-6 border-t border-line p-3'>
-          <Section title='홈 화면 앱으로 쓰나?' cols={1}>
-            <AppUsageTiles table={reports.appUsage} />
-          </Section>
+        <Section title='방문자 추이' cols={1}>
+          <DailyUsersChart
+            points={chartPoints}
+            weekOverWeek={wow}
+            markers={events.map((e) => ({
+              label: shortDate(e.date),
+              title: e.title,
+            }))}
+          />
+        </Section>
 
+        <Section title='공유가 사람을 데려오나?' cols={1}>
+          <ShareBars
+            title='공유 링크로 들어온 방문'
+            caption='세션 기준. 받은 사람이 카톡·인스타 앱 안에서 열면 앱 이름이, 사파리·크롬으로 열면 "앱 모름"으로 잡힙니다. 이미지(스토리) 공유는 링크가 없어 여기 안 잡혀요.'
+            items={reports.shares.rows.map((r) => ({
+              key: r.raw.join('|'),
+              label: r.labels.join(' · '),
+              value: r.values[0],
+              display: `${r.values[0]}세션 · ${r.values[1]}명`,
+            }))}
+          />
+        </Section>
+
+        <AnalyticsDisclosure title='국가·도시'>
           <Section title='어디서 접속하나?'>
             <ShareBars
               title='국가'
@@ -250,6 +248,7 @@ export const GaInsightsView = ({
             />
             <ShareBars
               title='도시'
+              wrapLabels
               caption='데이터센터 표시는 사람이 아니라 서버(봇·측정 도구)일 가능성이 큰 곳'
               items={reports.city.rows.map((r) => ({
                 key: r.raw.join('|'),
@@ -261,19 +260,26 @@ export const GaInsightsView = ({
               }))}
             />
           </Section>
-
+        </AnalyticsDisclosure>
+        <AnalyticsDisclosure title='많이 본 페이지·첫 페이지 이탈'>
           <Section title='어디서 머물고, 어디서 떠나나?'>
             <ShareBars
               title='많이 본 페이지'
               caption='페이지뷰 기준'
-              items={toBars(reports.pages)}
+              items={toBars(reports.pages).map((item) => ({
+                ...item,
+                page: page(item.key),
+              }))}
+              wrapLabels
             />
             <ShareBars
               title='첫 페이지별 이탈률'
+              wrapLabels
               caption='그 페이지로 들어와 아무것도 안 하고 떠난 비율. 막대가 길수록 손볼 곳'
               items={reports.landingBounce.rows.map((r) => ({
                 key: r.raw[0],
                 label: r.labels[0],
+                page: page(r.raw[0]),
                 value: r.values[1],
                 display: `${formatMetric(r.values[1], 'percent')} · ${r.values[0]}세션`,
                 // 4세션 중 4명이 떠나도 100% 다 — 해석 규칙과 같은 10세션 기준으로 경고한다
@@ -281,7 +287,8 @@ export const GaInsightsView = ({
               }))}
             />
           </Section>
-
+        </AnalyticsDisclosure>
+        <AnalyticsDisclosure title='기기·브라우저·해상도'>
           <Section title='어떤 환경에서 보나?'>
             <DonutShare
               title='기기'
@@ -302,20 +309,123 @@ export const GaInsightsView = ({
             />
           </Section>
 
-          <Section title='세부 표 — 브라우저 · OS · 해상도 · 성별 · 연령'>
-            {(['browser', 'os', 'resolution', 'gender', 'age'] as const).map(
-              (key) => (
-                <ReportTableCard
-                  key={key}
-                  def={defOf(key)}
-                  table={reports[key]}
+          <Section title='접속 환경'>
+            <ReportTableCard
+              def={defOf('browser')}
+              table={reports.browser}
+              icon={Globe}
+            />
+            <ReportTableCard
+              def={defOf('os')}
+              table={reports.os}
+              icon={ScreenShare}
+            />
+            <ReportTableCard
+              def={defOf('resolution')}
+              table={reports.resolution}
+              icon={Monitor}
+              renderLabel={(row) => (
+                <ResolutionLabel
+                  resolution={row.labels[0]}
+                  device={row.raw[1]}
+                  category={row.labels[1]}
                 />
-              )
-            )}
+              )}
+            />
           </Section>
-        </div>
-      </details>
+          <AnalyticsDisclosure title='성별·연령'>
+            <Section title='인구통계'>
+              <ReportTableCard
+                def={defOf('gender')}
+                table={reports.gender}
+                icon={UsersRound}
+              />
+              <ReportTableCard
+                def={defOf('age')}
+                table={reports.age}
+                icon={UserRound}
+              />
+            </Section>
+          </AnalyticsDisclosure>
+        </AnalyticsDisclosure>
+        <AnalyticsDisclosure title='홈 화면 앱 이용'>
+          <AppUsageTiles table={reports.appUsage} />
+        </AnalyticsDisclosure>
+        <a
+          href='https://analytics.google.com/'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='text-xs text-text-subtle underline underline-offset-2'
+        >
+          GA 콘솔에서 더 보기
+        </a>
+      </AnalyticsDisclosure>
     </>
+  );
+};
+
+const VisitorMix = ({ table }: { table: ReportTable }) => (
+  <div className='rounded-lg border border-line p-4'>
+    <h3 className='text-sm font-medium'>방문자 유형</h3>
+    {table.rows.length > 0 ? (
+      <>
+        <dl className='mt-3 grid grid-cols-2 gap-2'>
+          {[
+            { type: 'new', label: '처음 온 사람', icon: UserRound },
+            { type: 'returning', label: '다시 온 사람', icon: Repeat2 },
+          ].map(({ type, label, icon: Icon }) => (
+            <div key={type} className='rounded-md bg-primary/5 p-2.5'>
+              <dt className='flex items-center gap-1.5 text-xs text-text-subtle'>
+                <Icon aria-hidden className='size-3.5 shrink-0' />
+                {label}
+              </dt>
+              <dd className='mt-1 text-lg font-semibold tabular-nums'>
+                {formatMetric(
+                  table.rows.find((r) => r.raw[0] === type)?.values[0] ?? 0,
+                  'int'
+                )}
+                명
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className='mt-2 text-xs text-text-subtle'>
+          국내 방문 기준 · 같은 사람이 두 유형에 포함될 수 있어요.
+        </p>
+      </>
+    ) : (
+      <p className='mt-2 text-xs text-text-subtle'>
+        이 기간의 방문자 유형 기록이 없어요.
+      </p>
+    )}
+  </div>
+);
+
+const ResolutionLabel = ({
+  resolution,
+  device,
+  category,
+}: {
+  resolution: string;
+  device?: string;
+  category?: string;
+}) => {
+  const Icon =
+    device === 'mobile' ? Smartphone : device === 'tablet' ? Tablet : Monitor;
+  return (
+    <span className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+      <span className='font-medium tabular-nums'>
+        {resolution.replace(/x/gi, '×')}
+      </span>
+      <span className='inline-flex items-center gap-1 rounded bg-primary/5 px-1.5 py-0.5 text-text-subtle'>
+        {category && device && device !== '(not set)' && (
+          <Icon aria-hidden className='size-3.5' />
+        )}
+        {category && device && device !== '(not set)'
+          ? category
+          : '기기 유형 미상'}
+      </span>
+    </span>
   );
 };
 

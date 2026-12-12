@@ -117,12 +117,20 @@ export const SearchTrendChart = ({
     <p className='text-xs text-text-subtle'>
       하늘색 = 노출(검색 결과에 뜬 횟수, 왼쪽 축) · 파랑 = 클릭(오른쪽 축).{' '}
       {lastDate
-        ? `${shortDate(lastDate)}까지 들어옴 — 그 뒤 며칠은 아직 안 들어온 것(2~3일 늦음)이에요.`
+        ? `${shortDate(lastDate)}까지 집계`
         : '이 기간엔 아직 검색 데이터가 없어요.'}
     </p>
-    <div className='grid grid-cols-1 gap-3 lg:grid-cols-2'>
-      <Panel title='사이트 전체' points={all} />
-      <Panel title='블로그(/blog)' points={blog} />
-    </div>
+    {lastDate && (
+      <div className='grid grid-cols-1 gap-3 lg:grid-cols-2'>
+        <Panel
+          title='사이트 전체'
+          points={all.filter((point) => point.date <= lastDate)}
+        />
+        <Panel
+          title='블로그'
+          points={blog.filter((point) => point.date <= lastDate)}
+        />
+      </div>
+    )}
   </div>
 );

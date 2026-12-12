@@ -1,3 +1,4 @@
+import { fetchAll } from '@/shared/api/fetchAll';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 import { type DateRange, toUtcBounds } from '@/shared/lib/admin/dateRange';
@@ -8,14 +9,27 @@ import {
 
 import {
   countSignupChannels,
+  countSignupLandingPages,
   type SignupChannelCount,
 } from '../lib/signupChannels';
 
 import type { AttributionLike } from '@/shared/lib/attribution/signupChannel';
 
 export type SignupChannelsResult =
-  | { status: 'ok'; total: number; rows: SignupChannelCount[] }
+  | {
+      status: 'ok';
+      total: number;
+      rows: SignupChannelCount[];
+      landingPages: ReturnType<typeof countSignupLandingPages>;
+    }
   | { status: 'error'; message: string };
+
+type SignupAttribution = NonNullable<AttributionLike> & {
+  user_id: string;
+  landing_path: string | null;
+};
+
+const ID_CHUNK = 100;
 
 /**
  * 기간 안 가입자가 처음 어디서 왔나 — 우리 DB 기준(GA 와 달리 실제 가입한 사람만).
@@ -32,31 +46,35 @@ export const getSignupChannels = async (
   const { gte, lt } = toUtcBounds(range);
   const excluded = await getAdminUserIds();
 
-  let query = supabase
-    .from('profiles')
-    .select('id')
-    .gte('created_at', gte)
-    .lt('created_at', lt)
-    .limit(1000);
-  if (excluded.length > 0) query = query.not('id', 'in', toInFilter(excluded));
-  const { data: members, error } = await query;
-  if (error) return { status: 'error', message: error.message };
+  const members = await fetchAll<{ id: string }>((from, to) => {
+    let query = supabase
+      .from('profiles')
+      .select('id')
+      .gte('created_at', gte)
+      .lt('created_at', lt);
+    if (excluded.length > 0)
+      query = query.not('id', 'in', toInFilter(excluded));
+    return query.order('id').range(from, to);
+  }, 'signup-channels');
+  if (!members) return { status: 'error', message: '가입자 조회 실패' };
 
-  const ids = members.map((m) => m.id as string);
-  const attributions = new Map<string, NonNullable<AttributionLike>>();
-  if (ids.length > 0) {
+  const ids = members.map((m) => m.id);
+  const attributions = new Map<string, SignupAttribution>();
+  for (let offset = 0; offset < ids.length; offset += ID_CHUNK) {
     const { data, error: attrError } = await supabase
       .from('signup_attributions')
-      .select('user_id, source, medium, referrer_host')
-      .in('user_id', ids);
+      .select('user_id, source, medium, referrer_host, landing_path')
+      .in('user_id', ids.slice(offset, offset + ID_CHUNK));
     if (attrError) return { status: 'error', message: attrError.message };
-    for (const r of data)
-      attributions.set(r.user_id as string, r as NonNullable<AttributionLike>);
+    for (const r of data) attributions.set(r.user_id, r);
   }
 
   return {
     status: 'ok',
     total: ids.length,
     rows: countSignupChannels(ids, attributions),
+    landingPages: countSignupLandingPages(
+      Array.from(attributions.values(), (row) => row.landing_path)
+    ),
   };
 };

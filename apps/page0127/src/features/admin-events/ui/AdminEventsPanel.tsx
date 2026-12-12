@@ -33,9 +33,8 @@ export const AdminEventsPanel = ({
 }: AdminEventsPanelProps) => {
   const outside = recent.filter((e) => e.date < from || e.date > to);
   return (
-    <div className='rounded-lg border border-line p-4'>
-      <div className='text-sm font-medium'>이 기간 운영 기록</div>
-      <p className='mt-0.5 text-xs text-text-subtle'>
+    <div>
+      <p className='text-xs text-text-subtle'>
         공유·모집 글·기능 출시처럼 숫자에 영향을 줄 만한 일을 남겨 두세요.
       </p>
 

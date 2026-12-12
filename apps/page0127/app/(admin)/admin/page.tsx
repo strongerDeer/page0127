@@ -1,5 +1,7 @@
 import { Suspense } from 'react';
 
+import Link from 'next/link';
+
 import { ErrorBoundary } from '@repo/ui';
 
 import { MONTHLY_BUDGET_KRW, USD_TO_KRW } from '@/shared/lib/admin/config';
@@ -230,8 +232,14 @@ const FunnelSection = async ({ range }: RangeProps) => {
     );
   }
   return (
-    <div id='funnel' className='scroll-mt-4'>
+    <div id='funnel' className='space-y-2 scroll-mt-4'>
       <FunnelPanel funnel={funnel} periodLabel={range.label} />
+      <Link
+        href={`/admin/analytics?${toRangeQuery(range)}#signup-entry`}
+        className='inline-flex min-h-9 items-center text-sm font-medium text-text-strong underline underline-offset-4'
+      >
+        가입자가 처음 들어온 페이지 보기
+      </Link>
     </div>
   );
 };
