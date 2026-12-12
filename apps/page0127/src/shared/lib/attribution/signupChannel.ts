@@ -4,6 +4,7 @@
 export type SignupChannel =
   | '인스타그램'
   | '스레드'
+  | '유튜브'
   | '페이스북'
   | '카카오톡'
   | '네이버'
@@ -24,6 +25,7 @@ export type AttributionLike = {
 const BY_SOURCE: [RegExp, SignupChannel][] = [
   [/^(ig|instagram)/, '인스타그램'],
   [/^threads/, '스레드'],
+  [/^youtube$/, '유튜브'],
   [/^(fb|facebook)/, '페이스북'],
   [/^(kakao|kakaotalk)/, '카카오톡'],
   [/^naver/, '네이버'],
@@ -38,6 +40,7 @@ const BY_SOURCE: [RegExp, SignupChannel][] = [
 const BY_HOST: [RegExp, SignupChannel][] = [
   [/(^|\.)instagram\.com$/, '인스타그램'],
   [/(^|\.)threads\.(net|com)$/, '스레드'],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, '유튜브'],
   [/(^|\.)(facebook\.com|fb\.me)$/, '페이스북'],
   [/(^|\.)kakao\.com$/, '카카오톡'],
   [/(^|\.)naver\.(com|me)$/, '네이버'],
