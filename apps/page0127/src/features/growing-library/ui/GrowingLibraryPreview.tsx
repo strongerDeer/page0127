@@ -259,12 +259,25 @@ type View = 'room' | 'wide';
 
 const DESKTOP_RECORDS = '(min-width: 1440px)';
 const desktopRecordsSnapshot = () => window.matchMedia(DESKTOP_RECORDS).matches;
+const WIDE_ROOM_VIEWPORT = '(min-width: 768px) and (min-aspect-ratio: 5/4)';
+const wideRoomSnapshot = () => window.matchMedia(WIDE_ROOM_VIEWPORT).matches;
 const desktopRecordsServerSnapshot = () => true;
-const subscribeDesktopRecords = (listener: () => void) => {
-  const query = window.matchMedia(DESKTOP_RECORDS);
-  query.addEventListener('change', listener);
-  return () => query.removeEventListener('change', listener);
+const wideRoomServerSnapshot = () => false;
+const subscribeRoomViewport = (listener: () => void) => {
+  const records = window.matchMedia(DESKTOP_RECORDS);
+  const wideRoom = window.matchMedia(WIDE_ROOM_VIEWPORT);
+  records.addEventListener('change', listener);
+  wideRoom.addEventListener('change', listener);
+  return () => {
+    records.removeEventListener('change', listener);
+    wideRoom.removeEventListener('change', listener);
+  };
 };
+
+const rug = sceneAssets.props.find(({ id }) => id === 'rug')!;
+const ROOM_FOCUS_BOTTOM = rug.y + rug.h;
+const ROOM_TOOLBAR_CLEARANCE = 56;
+const ROOM_FLOOR_CLEARANCE = 16;
 
 const DEMO_URL = '/images/library-preview/demo-books.json';
 const SEASON_INTERVAL_MS = 2200;
@@ -358,15 +371,23 @@ export const GrowingLibraryPreview = ({
   const closeReadingGoal = useCallback(() => setReadingGoalOpen(false), []);
   const refreshReadingGoal = useCallback(() => router.refresh(), [router]);
   const [fitRoom, setFitRoom] = useState(books.length === 0);
+  const [zoomRoom, setZoomRoom] = useState(false);
   const [bookFinder, setBookFinder] = useState<BookFinderMode | null>(null);
   const [bookToFind, setBookToFind] = useState<ShelfBook>();
   const [growthStyle, setGrowthStyle] = useState<RoomStyle | null>(null);
   const desktopRecords = useSyncExternalStore(
-    subscribeDesktopRecords,
+    subscribeRoomViewport,
     desktopRecordsSnapshot,
     desktopRecordsServerSnapshot
   );
-  const [showDesktopRecords, setShowDesktopRecords] = useState(true);
+  const wideRoomViewport = useSyncExternalStore(
+    subscribeRoomViewport,
+    wideRoomSnapshot,
+    wideRoomServerSnapshot
+  );
+  const [showDesktopRecords, setShowDesktopRecords] = useState<boolean | null>(
+    null
+  );
   const profileOpener = useRef<HTMLButtonElement | null>(null);
   const [roomPanel, setRoomPanel] = useState<
     'profile' | 'settings' | 'decor' | 'guestbook' | 'calendar' | null
@@ -458,17 +479,7 @@ export const GrowingLibraryPreview = ({
     DEFAULT_ROOM_PERSONALITY
   );
   const [usePersonalityLandscape, setUsePersonalityLandscape] = useState(true);
-  const [requestedView, setView] = useState<View>(() => {
-    if (!presentation) return 'room';
-    const hasMap = tasteEvidenceBooks(books, 'travel-map').length > 0;
-    const shown = recentShelfBooks(books);
-    const options = { reserveTravelMap: hasMap };
-    const plan = roomPlan(stageForBooks(shown, options), shown, {
-      ...options,
-      pack: true,
-    });
-    return plan.remainder.length > 0 ? 'wide' : 'room';
-  });
+  const [requestedView, setView] = useState<View>('room');
   const [demoBooks, setDemoBooks] = useState<ShelfBook[] | null>(null);
   const [demoError, setDemoError] = useState(false);
   const [demoStage, setDemoStage] = useState(1);
@@ -750,10 +761,16 @@ export const GrowingLibraryPreview = ({
       }),
     [shelfBooks, shelfOptions]
   );
+  const hasExpansion = centerPlan.remainder.length > 0;
   const openWideForPlacement =
-    source === 'mine' &&
-    Boolean(insertingBookId && centerPlan.remainder.length);
-  const view = openWideForPlacement ? 'wide' : requestedView;
+    source === 'mine' && Boolean(insertingBookId) && hasExpansion;
+  const view = presentation
+    ? timelapseStep === null && hasExpansion
+      ? 'wide'
+      : 'room'
+    : openWideForPlacement
+      ? 'wide'
+      : requestedView;
   const expandingFrom = useMemo(() => {
     if (!presentation || !openWideForPlacement || !insertingBookId) return;
 
@@ -781,11 +798,18 @@ export const GrowingLibraryPreview = ({
   ]);
   const finishVisiblePlacement = useCallback(
     (id: string) => {
-      if (openWideForPlacement) setView('wide');
+      if (!presentation && openWideForPlacement) setView('wide');
       if (expandingFrom) setFitRoom(true);
       finishPlacement(id);
     },
-    [expandingFrom, finishPlacement, openWideForPlacement, setFitRoom, setView]
+    [
+      expandingFrom,
+      finishPlacement,
+      openWideForPlacement,
+      presentation,
+      setFitRoom,
+      setView,
+    ]
   );
   const showFullRoom =
     fitRoom || timelapseStep !== null || Boolean(expandingFrom);
@@ -1026,6 +1050,7 @@ export const GrowingLibraryPreview = ({
       setView('wide');
     }
     setFitRoom(false);
+    setZoomRoom(true);
     // A second visit to the same title starts a new camera move and highlight.
     setBookToFind({ ...book });
   };
@@ -1343,7 +1368,7 @@ export const GrowingLibraryPreview = ({
   const showRecordRail =
     presentation &&
     desktopRecords &&
-    showDesktopRecords &&
+    (showDesktopRecords ?? !wideRoomViewport) &&
     !timelapseActive &&
     roomPanel !== 'profile';
   const roomRecords = (embedded: boolean) =>
@@ -1447,6 +1472,7 @@ export const GrowingLibraryPreview = ({
           label={sceneLabel}
           immersive={Boolean(presentation)}
           fit={showFullRoom}
+          frameWindow={Boolean(presentation) && wideRoomViewport && !zoomRoom}
           keepGoalInView={Boolean(readingGoal)}
           insertingBook={insertingBook}
           expandingFrom={expandingFrom}
@@ -1470,20 +1496,6 @@ export const GrowingLibraryPreview = ({
                     <ArrowLeft size={15} aria-hidden='true' />
                   </Link>
                 )}
-                {!timelapseActive &&
-                  (scene.overflow > 0 || view === 'wide') && (
-                    <button
-                      className={roomOverlayAction}
-                      type='button'
-                      aria-label={
-                        view === 'room' ? '양옆 책장 펼치기' : '가운데 서재'
-                      }
-                      onClick={() => setView(view === 'room' ? 'wide' : 'room')}
-                      disabled={Boolean(expandingFrom)}
-                    >
-                      {view === 'room' ? '양옆 책장' : '가운데 서재'}
-                    </button>
-                  )}
                 {timelapseActive ? (
                   <button
                     className={roomOverlayAction}
@@ -1500,7 +1512,10 @@ export const GrowingLibraryPreview = ({
                     className={roomOverlayAction}
                     type='button'
                     aria-pressed={showFullRoom}
-                    onClick={() => setFitRoom((fitted) => !fitted)}
+                    onClick={() => {
+                      setFitRoom(!showFullRoom);
+                      setZoomRoom(false);
+                    }}
                     disabled={Boolean(expandingFrom)}
                   >
                     {showFullRoom ? (
@@ -1509,6 +1524,19 @@ export const GrowingLibraryPreview = ({
                       <Minimize2 size={14} aria-hidden='true' />
                     )}
                     전체 구도
+                  </button>
+                )}
+                {!timelapseActive && wideRoomViewport && (
+                  <button
+                    className={roomOverlayAction}
+                    type='button'
+                    onClick={() => {
+                      setFitRoom(false);
+                      setZoomRoom(showFullRoom || !zoomRoom);
+                    }}
+                    disabled={Boolean(expandingFrom)}
+                  >
+                    {zoomRoom && !showFullRoom ? '기본 보기' : '확대'}
                   </button>
                 )}
               </>
@@ -1695,7 +1723,7 @@ export const GrowingLibraryPreview = ({
           <div
             role='group'
             aria-label='서재에서 책 찾기'
-            className='absolute top-14 left-1/2 z-10 flex -translate-x-1/2 gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md'
+            className={`absolute z-10 flex gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md ${wideRoomViewport ? 'top-3 left-3' : 'top-14 left-1/2 -translate-x-1/2'}`}
           >
             <button
               type='button'
@@ -1860,6 +1888,7 @@ export const GrowingLibraryPreview = ({
             readingCount={deskBooks.reading.length}
             visitor={visitorView}
             hideOnDesktop={Boolean(showRecordRail)}
+            compact={wideRoomViewport}
             unreadGuestbookCount={unreadGuestbookCount}
             onGuestbook={
               guestbook &&
@@ -2845,6 +2874,7 @@ const Panorama = ({
   label,
   immersive,
   fit,
+  frameWindow,
   keepGoalInView,
   insertingBook,
   expandingFrom,
@@ -2860,6 +2890,7 @@ const Panorama = ({
   wide: boolean;
   immersive: boolean;
   fit: boolean;
+  frameWindow: boolean;
   keepGoalInView: boolean;
   insertingBook?: ShelfBook;
   expandingFrom?: RoomPlan;
@@ -2888,11 +2919,14 @@ const Panorama = ({
     pending?: { left: number; top: number };
   } | null>(null);
   const [selected, setSelected] = useState(0.5);
+  const [hasHorizontalTravel, setHasHorizontalTravel] = useState(false);
   const windowPositionRef = useRef(0.5);
   const windowTopRef = useRef<number | undefined>(undefined);
   const suppressClick = useRef(false);
   const canPan = immersive ? !fit : wide;
   const widthRatio = wide ? PANORAMA_WIDTH / SCENE_WIDTH : 1;
+  const zoomWidth = `max(${wide ? 100 : 116}cqw, 65cqh)`;
+  const focusWidth = `calc((100cqh - ${ROOM_TOOLBAR_CLEARANCE + ROOM_FLOOR_CLEARANCE}px) * ${SCENE_WIDTH} / ${ROOM_FOCUS_BOTTOM - WINDOW_FRAME.y})`;
 
   const goTo = useCallback((next: number, smooth = false) => {
     const frame = frameRef.current;
@@ -2918,6 +2952,7 @@ const Panorama = ({
     frame.style.setProperty('--room-initial-y', '0px');
     const resetCamera = () => {
       const travel = frame.scrollWidth - frame.clientWidth;
+      setHasHorizontalTravel(travel > 1);
       const viewport = frame.getBoundingClientRect();
       const goal =
         keepGoalInView && immersive && !fit
@@ -2955,18 +2990,22 @@ const Panorama = ({
           sceneMatrix.f -
           viewport.top +
           frame.scrollTop;
-        const windowBottom = windowTop + WINDOW_FRAME.h * sceneMatrix.d;
-        const toolbarClearance = 56;
-        // Preserve the desk framing unless the top of the window is clipped.
-        // Very shallow viewports still start at the window when it cannot fit.
-        const latestTop = windowTop - toolbarClearance;
+        const latestTop = windowTop - ROOM_TOOLBAR_CLEARANCE;
+        const bottom = frameWindow
+          ? ROOM_FOCUS_BOTTOM + ROOM_FLOOR_CLEARANCE / sceneMatrix.d
+          : WINDOW_FRAME.y + WINDOW_FRAME.h;
         const earliestTop = Math.min(
           latestTop,
-          windowBottom - frame.clientHeight
+          windowTop +
+            (bottom - WINDOW_FRAME.y) * sceneMatrix.d -
+            frame.clientHeight
         );
         windowTopRef.current = Math.max(
           0,
-          Math.min(verticalTravel, Math.min(Math.max(defaultTop, earliestTop), latestTop))
+          Math.min(
+            verticalTravel,
+            Math.min(Math.max(defaultTop, earliestTop), latestTop)
+          )
         );
       }
       goTo(0.5);
@@ -2987,7 +3026,7 @@ const Panorama = ({
     });
     observer.observe(frame);
     return () => observer.disconnect();
-  }, [wide, immersive, fit, keepGoalInView, goTo]);
+  }, [wide, immersive, fit, frameWindow, keepGoalInView, goTo]);
 
   useLayoutEffect(() => {
     if (!insertingBook) return;
@@ -3213,9 +3252,12 @@ const Panorama = ({
               ? ({
                   '--room-width': fit
                     ? `min(${100 / widthRatio}cqw, 56.25cqh)`
-                    : `max(${wide ? 100 : 116}cqw, 65cqh)`,
+                    : frameWindow
+                      ? `min(${zoomWidth}, max(56.25cqh, ${focusWidth}))`
+                      : zoomWidth,
                   '--room-ratio': widthRatio,
-                  willChange: wide && canPan ? 'transform, translate' : undefined,
+                  willChange:
+                    wide && canPan ? 'transform, translate' : undefined,
                   transform: fit
                     ? undefined
                     : 'translate(var(--room-initial-x, calc((100cqw - var(--room-width) * var(--room-ratio)) / 2)), var(--room-initial-y, calc((100cqh - var(--room-width) * 16 / 9) * .68)))',
@@ -3253,18 +3295,20 @@ const Panorama = ({
                 aria-hidden='true'
                 className='mx-0.5 h-4 w-px shrink-0 bg-white/30'
               />
-              {VIEWPOINTS.map((item, index) => (
-                <button
-                  key={item.value}
-                  type='button'
-                  aria-label={item.label}
-                  aria-pressed={selected === item.value}
-                  onClick={() => goTo(item.value, true)}
-                  className={roomOverlayAction}
-                >
-                  {['왼쪽', '창가', '오른쪽'][index]}
-                </button>
-              ))}
+              {VIEWPOINTS.map((item, index) =>
+                item.value === 0.5 || hasHorizontalTravel ? (
+                  <button
+                    key={item.value}
+                    type='button'
+                    aria-label={item.label}
+                    aria-pressed={selected === item.value}
+                    onClick={() => goTo(item.value, true)}
+                    className={roomOverlayAction}
+                  >
+                    {['왼쪽', '창가', '오른쪽'][index]}
+                  </button>
+                ) : null
+              )}
             </>
           )}
         </nav>

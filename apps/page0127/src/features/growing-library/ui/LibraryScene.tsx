@@ -1045,7 +1045,7 @@ const BookArt = ({
       height={slot.h}
       preserveAspectRatio={fillCover ? 'none' : FIT[art.kind]}
       style={
-        art.kind === 'cover'
+        art.kind === 'cover' && !fillCover
           ? { filter: 'drop-shadow(0.35px 0.35px 0.3px #0004)' }
           : undefined
       }
@@ -1108,11 +1108,21 @@ const Volume = ({
           aria-hidden='true'
           data-book-shelf-contact=''
           cx={slot.x + slot.w / 2}
-          cy={slot.y + slot.h + 0.22}
-          rx={slot.w * 0.5 + 0.16}
-          ry={book.kind === 'cover' ? 1.12 : 0.65}
+          cy={slot.y + slot.h + (book.kind === 'cover' ? 0.55 : 0.22)}
+          rx={slot.w * 0.5 + (book.kind === 'cover' ? 0.9 : 0.16)}
+          ry={book.kind === 'cover' ? 1.7 : 0.65}
           fill='url(#gl-book-shelf-contact)'
           opacity={inserting ? 0 : book.kind === 'cover' ? 1 : 0.65}
+          pointerEvents='none'
+        />
+      )}
+      {onShelf && book.kind === 'cover' && (
+        <rect
+          x={slot.x + slot.w}
+          y={slot.y + 0.6}
+          width={1.4}
+          height={slot.h - 0.6}
+          fill='url(#gl-cover-cast)'
           pointerEvents='none'
         />
       )}
@@ -1122,6 +1132,24 @@ const Volume = ({
         sources={sources}
         fillCover={onShelf && book.kind === 'cover'}
       />
+      {onShelf && book.kind === 'cover' && (
+        <g data-cover-shadow='' aria-hidden='true' pointerEvents='none'>
+          <rect
+            x={slot.x + slot.w - 1.65}
+            y={slot.y}
+            width={1.65}
+            height={slot.h}
+            fill='url(#gl-cover-edge)'
+          />
+          <rect
+            x={slot.x}
+            y={slot.y + slot.h - 3.6}
+            width={slot.w}
+            height={3.6}
+            fill='url(#gl-cover-foot)'
+          />
+        </g>
+      )}
       {slot.book.kind === 'spine' && (
         <rect
           x={slot.x}
@@ -1895,6 +1923,18 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop offset='.65' stopColor={shelfShade} stopOpacity={0.14} />
         <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
       </radialGradient>
+      <linearGradient id='gl-cover-cast'>
+        <stop stopColor={shelfShade} stopOpacity={0.42} />
+        <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id='gl-cover-edge'>
+        <stop stopColor={shelfShade} stopOpacity={0} />
+        <stop offset='1' stopColor={shelfShade} stopOpacity={0.29} />
+      </linearGradient>
+      <linearGradient id='gl-cover-foot' x2='0' y2='1'>
+        <stop stopColor={shelfShade} stopOpacity={0} />
+        <stop offset='1' stopColor={shelfShade} stopOpacity={0.24} />
+      </linearGradient>
       <radialGradient id='gl-contact-wall'>
         <stop stopColor='#726570' stopOpacity={0.35} />
         <stop offset='1' stopColor='#726570' stopOpacity={0} />
