@@ -3143,10 +3143,6 @@ export const LibraryScene = ({
   const splitChair = avatarPart ? chairPart : undefined;
   const chairClipId = `${sceneId}-chair`;
   const deskPart = standing.find((part) => part.id === 'desk');
-  const deskCalendarFallback =
-    calendar && wide && !calendarOnShelf && deskPart
-      ? { cx: deskPart.x + 20, bottom: deskPart.y + 6 }
-      : null;
   const radio =
     personality === 'others-day'
       ? parts.props.find((part) => part.id === 'radio')
@@ -3250,9 +3246,36 @@ export const LibraryScene = ({
       w: 30,
     },
     deskBooks?.reading.length ? { x: deskStackCx - 18, w: 36 } : null,
-    deskCalendarFallback && { x: deskCalendarFallback.cx - 13, w: 26 },
   ];
   const clockOnDesk = showClock && deskVisible;
+  const deskCalendarFallback = (() => {
+    if (!calendar || !wide || calendarOnShelf || !deskPart) return null;
+    const left = deskPart.x + 20;
+    const right = deskPart.x + deskPart.w - 20;
+    const bottom = deskPart.y + 6;
+    const obstacles = [
+      ...deskItems,
+      taskTarget,
+      clockOnDesk ? DESK_CLOCK : null,
+    ];
+    for (const scale of [1.5, 1]) {
+      const w = DESK_CALENDAR.w * scale;
+      const cx = [left, right].find((center) =>
+        obstacles.every(
+          (part) =>
+            !part ||
+            center + w / 2 <= part.x - 1 ||
+            center - w / 2 >= part.x + part.w + 1
+        )
+      );
+      if (cx !== undefined) return { cx, bottom, scale };
+    }
+    return { cx: left, bottom, scale: 1 };
+  })();
+  if (deskCalendarFallback) {
+    const w = (DESK_CALENDAR.w + 4) * deskCalendarFallback.scale;
+    deskItems.push({ x: deskCalendarFallback.cx - w / 2, w });
+  }
   const yearDisplayOnShelf =
     yearDisplay &&
     [
@@ -3955,7 +3978,6 @@ export const LibraryScene = ({
         <DeskCalendar
           calendar={calendar}
           onOpen={onCalendarClick}
-          scale={1}
           {...deskCalendarFallback}
         />
       )}

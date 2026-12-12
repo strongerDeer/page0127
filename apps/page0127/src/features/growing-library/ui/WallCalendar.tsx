@@ -166,9 +166,7 @@ export const WallCalendar = ({
       />
       <circle cx={x + w / 2} cy={y - 7.1} r={0.9} fill='#c9a878' />
       <circle cx={x + w / 2 - 0.22} cy={y - 7.37} r={0.28} fill='#fff0d5' />
-      {onOpen && (
-        <CalendarCarrot right={x + w} top={y} width={WALL_CARROT_WIDTH} />
-      )}
+      <CalendarCarrot right={x + w} top={y} width={WALL_CARROT_WIDTH} />
       <g filter={`url(#${shadow})`}>
         <rect
           x={x + 0.5}
@@ -392,9 +390,7 @@ export const DeskCalendar = ({
         fill='#1d3346'
         opacity={0.2}
       />
-      {onOpen && (
-        <CalendarCarrot right={x + w} top={y} width={DESK_CARROT_WIDTH} />
-      )}
+      <CalendarCarrot right={x + w} top={y} width={DESK_CARROT_WIDTH} />
       <image
         href='/images/library-preview/props/desk-calendar-body-v2.webp'
         x={x}
@@ -427,7 +423,7 @@ export const DeskCalendar = ({
       <text
         x={x + labelInset}
         y={labelBaseline}
-        fontSize={3.5}
+        fontSize={3.9}
         fontWeight={750}
         fill='#70472e'
         fontFamily='system-ui, sans-serif'
@@ -438,7 +434,7 @@ export const DeskCalendar = ({
         x={x + w - labelInset}
         y={labelBaseline}
         textAnchor='end'
-        fontSize={2.1}
+        fontSize={2.7}
         fontWeight={700}
         letterSpacing={0.15}
         fill='#80573d'
