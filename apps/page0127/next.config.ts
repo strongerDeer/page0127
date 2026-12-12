@@ -192,6 +192,11 @@ const nextConfig: NextConfig = {
       ['sentence', '/sentence'],
       ['typing', '/typing/little-prince'],
       ['typing/little-prince', '/typing/little-prince', 'typing'],
+      [
+        'typing/christmas-carol',
+        '/typing/christmas-carol',
+        'christmas_carol_typing',
+      ],
       ['blog', '/blog'],
     ];
     // 유튜브는 채널 링크에 이미 걸려 있는 utm(utm_source=youtube&utm_medium=channel)과 같은 값을 써야
