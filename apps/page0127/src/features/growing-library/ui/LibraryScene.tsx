@@ -79,6 +79,7 @@ import {
 } from '../model/tasteProps';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 import { DEFAULT_HEIGHT_MM } from '../model/toShelfBook';
+import { wingShelfDecor } from '../model/wingShelfDecor';
 import { AvatarLayers } from './AvatarLayers';
 import {
   DESK_STACK_CX,
@@ -1237,7 +1238,7 @@ const Volumes = ({
  * 빈 칸 소품(HJ, 2026-12-07) — 책이 없는 칸에 화분·항아리를 번갈아 놓는다.
  * 벽에 거는 세로 액자는 칸 안에 문짝처럼 서 보여서, 고양이는 바닥 고양이와 두 마리로 보여서 뺐다(HJ, 2026-12-07).
  * 책이 적은 서재는 빈 칸이 대부분이라 쓸쓸해 보였다. 소품이 있으면 "덜 찬 책장"이 아니라 "꾸민 책장"이 된다.
- * 지금은 방에 쓰는 소품 그림을 줄여 재사용한다(12일 GPT 그림이 오면 선반용 소품으로 바꾼다).
+ * 기본 구도의 빈 칸에는 방에 쓰는 소품 그림을 줄여 재사용한다.
  * 칸 순서로 소품을 정해서 새로고침해도 같은 자리에 같은 소품이 있다.
  */
 const SHELF_DECOR = [
@@ -1979,19 +1980,15 @@ const Wing = ({
   side,
   layout,
   walnut,
-  showVase,
   insertingBookId,
 }: {
   side: Side;
   layout: ReturnType<typeof wingLayout>;
   walnut: boolean;
-  showVase: boolean;
   insertingBookId?: string;
 }) => {
   const { cabinet, top, x, w, crop, rows } = layout;
-  const displayShelf = showVase
-    ? rows.findLast(({ slots }) => !slots.length)
-    : undefined;
+  const decorations = side === 'right' ? wingShelfDecor(rows) : [];
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
       <g data-wing-shelves>
@@ -2020,7 +2017,22 @@ const Wing = ({
             insertingBookId={insertingBookId}
           />
         ))}
-        {displayShelf && <ShelfDecor row={displayShelf} index={1} />}
+        {decorations.map(({ id, objects }) => (
+          <g key={id} data-shelf-object-group={id}>
+            {objects.map(({ file, cx, bottom, shadow, part }) => (
+              <g key={file} data-shelf-object={file}>
+                <ellipse
+                  cx={cx + 0.7}
+                  cy={bottom}
+                  rx={shadow}
+                  ry={1.2}
+                  fill='url(#gl-contact-wall)'
+                />
+                <ImagePart part={part} />
+              </g>
+            ))}
+          </g>
+        ))}
         {rows.map((row, i) => (
           <CompartmentShade key={i} row={row} />
         ))}
@@ -3485,7 +3497,6 @@ export const LibraryScene = ({
           side={side}
           layout={layout}
           walnut={walnut}
-          showVase={side === 'right' && !vase}
           insertingBookId={insertingBookId}
         />
       ))}

@@ -24,6 +24,7 @@ import {
   widePlan,
   WING_CAPACITY,
 } from './shelfLayout';
+import { wingShelfDecor } from './wingShelfDecor';
 
 const book = (i: number, extra: Partial<ShelfBook> = {}): ShelfBook => ({
   id: `b${i}`,
@@ -39,6 +40,32 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
   Array.from({ length: n }, (_, i) => book(i, extra));
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
+
+describe('오른쪽 확장 책장 소품', () => {
+  it('향수 네 병과 사선 석고상 세 개를 각각 한 칸에 놓고 가운데를 비운다', () => {
+    const { rows } = placeWingBooks('right', [], blueBookcase);
+    const decorations = wingShelfDecor(rows);
+    expect(decorations.map(({ id, objects }) => [id, objects.length])).toEqual([
+      ['casts', 3],
+      ['accessories', 2],
+      ['perfume', 4],
+      ['ornament', 2],
+    ]);
+    const perfumes = decorations.find(({ id }) => id === 'perfume')!.objects;
+    expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(1);
+  });
+
+  it('책이 한 권이라도 놓이는 칸의 소품만 사라진다', () => {
+    const { rows } = placeWingBooks('right', [book(0)], blueBookcase);
+    expect(wingShelfDecor(rows).map(({ id }) => id)).toEqual([
+      'accessories',
+      'perfume',
+      'ornament',
+    ]);
+    const full = placeWingBooks('right', many(500), blueBookcase);
+    expect(wingShelfDecor(full.rows)).toEqual([]);
+  });
+});
 
 describe('고정 탁상 달력', () => {
   const options = { pack: true, reserveDeskCalendar: true, showBookends: true };
