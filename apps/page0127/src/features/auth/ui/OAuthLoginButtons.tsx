@@ -18,11 +18,13 @@ import {
 } from '@/features/auth/model/providers';
 import { InAppBrowserNotice } from '@/features/auth/ui/InAppBrowserNotice';
 
+import type { AuthEntry } from '@/shared/lib/attribution/authEntry';
 import type { InAppBrowser } from '@/shared/lib/auth/inAppBrowser';
 
 type OAuthLoginButtonsProps = {
   /** 로그인 후 돌아갈 내부 경로. 로그인 페이지가 ?redirect= 에서 받아 넘긴다 */
   next?: string | null;
+  authEntry?: AuthEntry['source'];
   /**
    * 서버가 User-Agent 로 판정한 앱 안 브라우저(로그인 페이지).
    * 넘기지 않으면(소개 페이지 등 정적 화면) 마운트 뒤 브라우저에서 판정한다.
@@ -48,6 +50,7 @@ export const OAuthLoginButtons = ({
   next,
   inAppBrowser: serverInAppBrowser,
   ctaLocation,
+  authEntry,
 }: OAuthLoginButtonsProps) => {
   const { login, pendingProvider, isLoading, error } = useOAuthLogin();
   const [clientInAppBrowser, setClientInAppBrowser] =
@@ -84,7 +87,7 @@ export const OAuthLoginButtons = ({
             onClick={() => {
               if (ctaLocation)
                 trackEvent('cta_click', { location: ctaLocation, label });
-              login(provider, next);
+              login(provider, next, authEntry);
             }}
           >
             {isPending ? (

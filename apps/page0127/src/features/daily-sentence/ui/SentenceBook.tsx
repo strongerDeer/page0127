@@ -19,6 +19,7 @@ import {
   type CtaLocation,
   trackEvent,
 } from '@/shared/lib/analytics/trackEvent';
+import { withAuthEntry } from '@/shared/lib/attribution/authEntry';
 
 import {
   dailyScore,
@@ -692,7 +693,10 @@ export const SentenceBook = ({
                 <div className={styles.guestJoin}>
                   <Link
                     className={styles.joinBtn}
-                    href='/login?next=/sentence'
+                    href={withAuthEntry(
+                      '/login?next=/sentence',
+                      'sentence_join'
+                    )}
                     onClick={() => trackCta('sentence_join')}
                   >
                     가입하고 문장 모으기 <span aria-hidden>→</span>
