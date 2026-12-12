@@ -4,7 +4,10 @@ import { useEffect, useRef } from 'react';
 
 import { usePathname, useSearchParams } from 'next/navigation';
 
-import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import {
+  type CtaLocation,
+  trackEvent,
+} from '@/shared/lib/analytics/trackEvent';
 
 import { readSignupMethod, SIGNUP_WELCOME_PARAM } from '../model/signupWelcome';
 
@@ -16,7 +19,7 @@ import { readSignupMethod, SIGNUP_WELCOME_PARAM } from '../model/signupWelcome';
  * router.replace 대신 history.replaceState 를 쓰는 이유: 서버 컴포넌트를
  * 다시 불러오지 않고 주소만 고친다(Next 가 useSearchParams 와 동기화한다).
  */
-export const SignupTracker = () => {
+export const SignupTracker = ({ location }: { location?: CtaLocation }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const method = readSignupMethod(searchParams.get(SIGNUP_WELCOME_PARAM));
@@ -26,7 +29,7 @@ export const SignupTracker = () => {
     if (method === null || sent.current) return;
     sent.current = true;
 
-    trackEvent('sign_up', { method });
+    trackEvent('sign_up', { method, ...(location ? { location } : {}) });
 
     const params = new URLSearchParams(window.location.search);
     params.delete(SIGNUP_WELCOME_PARAM);
@@ -36,7 +39,7 @@ export const SignupTracker = () => {
       '',
       `${pathname}${query ? `?${query}` : ''}${window.location.hash}`
     );
-  }, [method, pathname]);
+  }, [location, method, pathname]);
 
   return null;
 };

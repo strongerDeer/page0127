@@ -31,6 +31,8 @@ import {
   StoryBookCard,
 } from '@/widgets/story';
 
+import { ReadingStatsRecordLink } from './ReadingStatsRecordLink';
+
 import type { Metadata } from 'next';
 
 type PageProps = {
@@ -151,6 +153,14 @@ export default async function StoryPage({ params }: PageProps) {
         story={story}
         isReview={isReview}
         renderMyRecord={() => <MyRecordBlock />}
+        afterParagraph={
+          slug === 'korea-reading-stats-2025'
+            ? {
+                endsWith: '다음에 읽을 한 권을 골라 보세요.',
+                content: <ReadingStatsRecordLink />,
+              }
+            : undefined
+        }
         beforeBody={
           bookId && (
             <StoryBookCard

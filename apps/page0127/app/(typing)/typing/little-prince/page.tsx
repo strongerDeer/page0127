@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 import { buildFaqPageJsonLd } from '@/shared/lib/seo/structuredData';
@@ -5,6 +7,7 @@ import { buildFaqPageJsonLd } from '@/shared/lib/seo/structuredData';
 import { LITTLE_PRINCE_BOOK, LITTLE_PRINCE_FAQ } from '@/entities/typing';
 import { getTypingWork } from '@/entities/typing/content/works';
 
+import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import {
   TypingBookIntro,
   TypingHero,
@@ -15,6 +18,7 @@ import {
   TypingRoom,
 } from '@/features/typing';
 import { getTypingState } from '@/features/typing/api/getTypingState';
+import { readTypingResume } from '@/features/typing/model/typingResume';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
@@ -90,9 +94,20 @@ const faqJsonLd = buildFaqPageJsonLd(LITTLE_PRINCE_FAQ);
 
 const TITLE_PARTS = ['『어린 왕자』', '온라인 필사'] as const;
 
-const TypingLittlePrincePage = async () => {
+const TypingLittlePrincePage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    resume?: string | string[];
+    sheet?: string | string[];
+  }>;
+}) => {
   const work = getTypingWork('little-prince')!;
   const state = await getTypingState(work.id);
+  const { resume, sheet } = await searchParams;
+  const initialResume = state.memberId
+    ? readTypingResume(work, resume, sheet)
+    : null;
   const doneKeys = state.records.map((r) => r.page_key);
   const sheetTitles = Object.fromEntries(
     [...work.fullSheets, ...work.famousSheets].map((x) => [x.key, x.title])
@@ -107,6 +122,11 @@ const TypingLittlePrincePage = async () => {
     >
       <JsonLd data={pageJsonLd} />
       <JsonLd data={faqJsonLd} />
+      {initialResume && (
+        <Suspense fallback={null}>
+          <SignupTracker location='typing_result_login' />
+        </Suspense>
+      )}
       {/* 바깥은 page-width(사이트 공통 여백), 안쪽 필사 칸은 max-w-5xl */}
       <main className='page-width pb-20 pt-8 sm:pt-12'>
         <div className='mx-auto flex w-full max-w-5xl flex-col gap-8'>
@@ -130,6 +150,7 @@ const TypingLittlePrincePage = async () => {
               rankOptIn={state.rankOptIn}
               initialDoneKeys={doneKeys}
               speedRanking={state.rankings.speed}
+              initialResume={initialResume}
             />
           </div>
 
