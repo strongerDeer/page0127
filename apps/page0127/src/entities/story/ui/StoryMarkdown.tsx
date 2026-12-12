@@ -208,6 +208,7 @@ const chartSource = (node: ExtraProps['node']): string | null => {
 
 type StoryMarkdownProps = {
   body: string;
+  afterParagraph?: { endsWith: string; content: ReactNode };
   /** 어드민 미리보기 — 틀린 차트 블록의 이유를 보여 준다(공개 페이지는 조용히 건너뛴다) */
   preview?: boolean;
   /**
@@ -250,6 +251,7 @@ type StoryMarkdownProps = {
  */
 export const StoryMarkdown = ({
   body,
+  afterParagraph,
   preview = false,
   renderMyRecord,
   headingLevel = 3,
@@ -285,6 +287,19 @@ export const StoryMarkdown = ({
               <Paragraph>{children}</Paragraph>
             </div>
           );
+      }
+      const lastChild = node?.children.at(-1);
+      if (
+        afterParagraph &&
+        lastChild?.type === 'text' &&
+        lastChild.value.trimEnd().endsWith(afterParagraph.endsWith)
+      ) {
+        return (
+          <>
+            <Paragraph>{children}</Paragraph>
+            {afterParagraph.content}
+          </>
+        );
       }
       return <Paragraph>{children}</Paragraph>;
     },

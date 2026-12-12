@@ -58,8 +58,26 @@ export const EVENT_GROUPS: {
     events: [
       { name: 'typing_start', label: '필사 시작' },
       { name: 'typing_page_complete', label: '쪽 완료' },
+      {
+        name: 'cta_click',
+        label: '필사 결과에서 로그인',
+        locations: ['typing_result_login'],
+      },
+      { name: 'typing_page_saved', label: '로그인 후 필사 저장' },
       { name: 'typing_chapter_complete', label: '장 완료' },
       { name: 'typing_rank_join', label: '랭킹 등록' },
+    ],
+  },
+  {
+    key: 'reading-stats',
+    label: '독서량 글',
+    events: [
+      { name: 'blog_reading_stats_record_view', label: '책 기록 링크 노출' },
+      {
+        name: 'cta_click',
+        label: '책 기록 링크 클릭',
+        locations: ['blog_reading_stats_record'],
+      },
     ],
   },
   {

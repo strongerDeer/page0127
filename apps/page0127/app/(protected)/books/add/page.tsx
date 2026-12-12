@@ -73,6 +73,7 @@ import {
   ManualBookFields,
 } from '@/features/book-review/ui/ManualBookForm';
 import { SelectionBar } from '@/features/bulk-management/ui/SelectionBar';
+import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 
 import type { Book, ProviderBook } from '@/entities/book';
 import type { QuoteDraftInput } from '@/features/book-quote';
@@ -112,6 +113,7 @@ const AddBookPage = () => {
   const initialStatus =
     searchParams.get('status') === 'reading' ? 'reading' : 'completed';
   const fromGrowingLibrary = searchParams.get('from') === 'room';
+  const fromReadingStats = searchParams.get('from') === 'reading-stats';
   const libraryPath = fromGrowingLibrary ? '/library/room' : '/books';
   const router = useRouter();
   // 직접 등록은 검색과 다른 화면이다 — 주소에 남겨 뒤로 가기로 검색에 돌아올 수 있게 한다
@@ -565,7 +567,12 @@ const AddBookPage = () => {
         trackEvent('review_save', { edit: false, from: 'register' });
       }
       if (formData.status === 'completed') {
-        trackEvent('book_complete', { from: 'register' });
+        trackEvent('book_complete', {
+          from: 'register',
+          ...(fromReadingStats
+            ? { location: 'blog_reading_stats_record' }
+            : {}),
+        });
       }
 
       // 상태 초기화
@@ -783,6 +790,9 @@ const AddBookPage = () => {
 
   return (
     <ErrorBoundary>
+      {fromReadingStats && (
+        <SignupTracker location='blog_reading_stats_record' />
+      )}
       <PageContainer>
         <div className='mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2'>
           <h1 className='heading-1'>책 추가</h1>
