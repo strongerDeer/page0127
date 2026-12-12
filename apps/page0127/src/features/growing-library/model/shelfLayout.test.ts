@@ -41,15 +41,16 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
 
-describe('오른쪽 확장 책장 소품', () => {
-  it('향수 네 병과 사선 석고상 세 개를 각각 한 칸에 놓고 가운데를 비운다', () => {
+describe('양쪽 확장 책장 소품', () => {
+  it('향수 네 병과 사선 석고상 세 개를 각각 한 칸에 놓는다', () => {
     const { rows } = placeWingBooks('right', [], blueBookcase);
-    const decorations = wingShelfDecor(rows);
+    const decorations = wingShelfDecor('right', rows);
     expect(decorations.map(({ id, objects }) => [id, objects.length])).toEqual([
       ['casts', 3],
-      ['accessories', 2],
+      ['tissue-case', 1],
+      ['tulips', 1],
       ['perfume', 4],
-      ['ornament', 2],
+      ['armillary', 1],
     ]);
     const perfumes = decorations.find(({ id }) => id === 'perfume')!.objects;
     expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(1);
@@ -57,13 +58,30 @@ describe('오른쪽 확장 책장 소품', () => {
 
   it('책이 한 권이라도 놓이는 칸의 소품만 사라진다', () => {
     const { rows } = placeWingBooks('right', [book(0)], blueBookcase);
-    expect(wingShelfDecor(rows).map(({ id }) => id)).toEqual([
-      'accessories',
+    expect(wingShelfDecor('right', rows).map(({ id }) => id)).toEqual([
+      'tissue-case',
+      'tulips',
       'perfume',
-      'ornament',
+      'armillary',
     ]);
     const full = placeWingBooks('right', many(500), blueBookcase);
-    expect(wingShelfDecor(full.rows)).toEqual([]);
+    expect(wingShelfDecor('right', full.rows)).toEqual([]);
+  });
+
+  it('양쪽의 빈 칸에 서로 다른 소품을 두고 서재 취향 소품과 겹치지 않는다', () => {
+    const left = placeWingBooks('left', [], blueBookcase).rows;
+    const right = placeWingBooks('right', [], blueBookcase).rows;
+    const leftDecor = wingShelfDecor('left', left, 'photo-album');
+    const rightDecor = wingShelfDecor('right', right);
+    expect(leftDecor).toHaveLength(left.length);
+    expect(rightDecor).toHaveLength(right.length);
+    const ids = [...leftDecor, ...rightDecor].flatMap(({ objects }) =>
+      objects.map(({ id }) => id)
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).not.toContain('photo-album');
+    expect(ids).toContain('knitting');
+    expect(ids).toContain('david-plaster-bust-v2');
   });
 });
 

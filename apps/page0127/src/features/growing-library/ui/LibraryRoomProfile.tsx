@@ -161,7 +161,7 @@ export const LibraryRoomWidget = ({
 }) => (
   <aside
     aria-label='서재 요약'
-    className={`absolute right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid max-h-[65svh] w-fit max-w-[calc(100%-1.5rem)] gap-3 overflow-y-auto rounded-2xl p-2.5 text-left sm:right-5 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${compact ? '' : 'lg:w-[390px] lg:p-4'} ${widgetGlass} ${hideOnDesktop ? 'min-[1440px]:hidden' : ''}`}
+    className={`absolute right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid max-h-[65svh] w-fit max-w-[calc(100%-1.5rem)] gap-3 overflow-y-auto rounded-2xl p-2.5 text-left sm:right-5 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${compact ? '' : 'lg:w-[390px] lg:p-4'} ${widgetGlass} ${hideOnDesktop ? 'min-[1024px]:hidden' : ''}`}
   >
     {compact ? (
       <button

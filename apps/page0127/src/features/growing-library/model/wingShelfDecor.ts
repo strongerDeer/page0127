@@ -1,4 +1,6 @@
-import type { ShelfRow } from './shelfLayout';
+import { ROOM_SIGNATURE_PROPS } from '../config/sceneAssets';
+
+import type { ShelfRow, Side } from './shelfLayout';
 
 const ASSET_ROOT = '/images/library-preview/props/wing-shelf';
 
@@ -7,65 +9,134 @@ const CANVAS_TO_ART = 256 / 208;
 const FOOT = 232 / 256;
 
 type ShelfObject = {
-  file: string;
-  size: number;
+  id: string;
+  src: string;
+  w: number;
+  h: number;
+  foot: number;
   at: number;
   shadow: number;
 };
 
-const ornament: ShelfObject[] = [
-  { file: 'brass-armillary-v1', size: 44, at: 0.31, shadow: 10 },
-  { file: 'pebble-tulip-vase-v1', size: 47, at: 0.73, shadow: 9 },
+const sprite = (
+  id: string,
+  size: number,
+  at: number,
+  shadow: number
+): ShelfObject => ({
+  id,
+  src: `${ASSET_ROOT}/${id}.webp`,
+  w: size * CANVAS_TO_ART,
+  h: size * CANVAS_TO_ART,
+  foot: FOOT,
+  at,
+  shadow,
+});
+
+const signature = (
+  prop: keyof typeof ROOM_SIGNATURE_PROPS,
+  at: number
+): ShelfObject => {
+  const art = ROOM_SIGNATURE_PROPS[prop];
+  return { ...art, foot: 1, at, shadow: art.w * 0.35 };
+};
+
+type DecorGroup = { id: string; objects: ShelfObject[]; offset?: number };
+
+const rightBottom: DecorGroup[] = [
+  {
+    id: 'casts',
+    objects: [
+      sprite('agrippa-plaster-bust-v3', 43, 0.19, 9),
+      sprite('venus-plaster-head-v3', 43, 0.5, 9),
+      sprite('julien-plaster-head-v3', 43, 0.81, 9),
+    ],
+    offset: -1,
+  },
+  {
+    id: 'tissue-case',
+    objects: [sprite('ceramic-tissue-case-v2', 53, 0.48, 21)],
+    offset: 1.5,
+  },
+  { id: 'tulips', objects: [sprite('pebble-tulip-vase-v1', 43, 0.63, 9)] },
 ];
-const perfume: ShelfObject[] = [
-  { file: 'amber-perfume-bottle-v2', size: 29, at: 0.16, shadow: 10 },
-  { file: 'sage-perfume-bottle-v1', size: 39, at: 0.4, shadow: 4 },
-  { file: 'rose-perfume-bottle-v1', size: 27, at: 0.61, shadow: 8 },
-  { file: 'blue-perfume-bottle-v1', size: 36, at: 0.84, shadow: 7 },
+const rightTop: DecorGroup[] = [
+  {
+    id: 'perfume',
+    objects: [
+      sprite('amber-perfume-bottle-v2', 29, 0.16, 10),
+      sprite('sage-perfume-bottle-v1', 39, 0.4, 4),
+      sprite('rose-perfume-bottle-v1', 27, 0.61, 8),
+      sprite('blue-perfume-bottle-v1', 36, 0.84, 7),
+    ],
+    offset: 1.2,
+  },
+  {
+    id: 'armillary',
+    objects: [sprite('brass-armillary-v1', 44, 0.54, 10)],
+    offset: 1.4,
+  },
 ];
-const accessories: ShelfObject[] = [
-  { file: 'ceramic-tissue-case-v2', size: 53, at: 0.31, shadow: 21 },
-  { file: 'bookmark-tray-v2', size: 37, at: 0.77, shadow: 15 },
+const leftBottom: DecorGroup[] = [
+  { id: 'stones', objects: [signature('stones', 0.61)], offset: -1 },
+  {
+    id: 'stationery',
+    objects: [signature('ink', 0.35), sprite('bookmark-tray-v2', 37, 0.68, 15)],
+    offset: 1.5,
+  },
+  { id: 'magnifier', objects: [signature('magnifier', 0.39)] },
+  { id: 'photo-album', objects: [signature('photoAlbum', 0.6)], offset: 1.2 },
 ];
-const casts: ShelfObject[] = [
-  { file: 'agrippa-plaster-bust-v3', size: 43, at: 0.19, shadow: 9 },
-  { file: 'venus-plaster-head-v3', size: 43, at: 0.5, shadow: 9 },
-  { file: 'julien-plaster-head-v3', size: 43, at: 0.81, shadow: 9 },
-];
+const david: DecorGroup = {
+  id: 'david',
+  objects: [sprite('david-plaster-bust-v2', 43, 0.44, 9)],
+  offset: 1.4,
+};
+const letters: DecorGroup = {
+  id: 'letters',
+  objects: [signature('letters', 0.37)],
+};
+const gears: DecorGroup = { id: 'gears', objects: [signature('gears', 0.39)] };
 
 /** Rows run bottom to top. Keep each group on its own shelf as the room grows. */
-export const wingShelfDecor = (rows: readonly ShelfRow[]) => {
+export const wingShelfDecor = (
+  side: Side,
+  rows: readonly ShelfRow[],
+  activeSignature?: string
+) => {
   if (rows.length < 5) return [];
+  const compact = rows.length > 5;
+  const groups =
+    side === 'left'
+      ? [...leftBottom, ...(compact ? [letters] : []), david]
+      : [...rightBottom, ...(compact ? [gears] : []), ...rightTop];
 
-  const groups = [
-    { id: 'casts', row: rows[0], objects: casts, offset: -1 },
-    { id: 'accessories', row: rows[1], objects: accessories, offset: 1.5 },
-    { id: 'perfume', row: rows.at(-2)!, objects: perfume, offset: 1.2 },
-    { id: 'ornament', row: rows.at(-1)!, objects: ornament, offset: 1.4 },
-  ];
-
-  return groups.flatMap(({ id, row, objects, offset }) => {
+  return groups.flatMap(({ id, objects, offset = 0 }, index) => {
+    const row = rows[index];
     if (row.slots.length) return [];
 
+    const remaining = objects.filter((object) => object.id !== activeSignature);
+    const visible = remaining.length
+      ? remaining
+      : [signature('knitting', objects[0].at)];
     const scale = Math.min(1, (row.r - row.l) / 109);
     const bottom = row.b + offset;
     return [
       {
         id,
-        objects: objects.map(({ file, size, at, shadow }) => {
-          const side = size * scale * CANVAS_TO_ART;
+        objects: visible.map(({ id, src, w, h, foot, at, shadow }) => {
           const cx = row.l + (row.r - row.l) * at;
           return {
-            file,
+            id,
             cx,
             bottom,
             shadow: shadow * scale,
             part: {
-              src: `${ASSET_ROOT}/${file}.webp`,
-              x: cx - side / 2,
-              y: bottom - side * FOOT,
-              w: side,
-              h: side,
+              src,
+              x: cx - (w * scale) / 2,
+              y: bottom - h * scale * foot,
+              w: w * scale,
+              h: h * scale,
             },
           };
         }),

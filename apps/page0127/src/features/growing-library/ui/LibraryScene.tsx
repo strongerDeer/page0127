@@ -1980,15 +1980,17 @@ const Wing = ({
   side,
   layout,
   walnut,
+  activeSignature,
   insertingBookId,
 }: {
   side: Side;
   layout: ReturnType<typeof wingLayout>;
   walnut: boolean;
+  activeSignature?: string;
   insertingBookId?: string;
 }) => {
   const { cabinet, top, x, w, crop, rows } = layout;
-  const decorations = side === 'right' ? wingShelfDecor(rows) : [];
+  const decorations = wingShelfDecor(side, rows, activeSignature);
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
       <g data-wing-shelves>
@@ -2019,8 +2021,8 @@ const Wing = ({
         ))}
         {decorations.map(({ id, objects }) => (
           <g key={id} data-shelf-object-group={id}>
-            {objects.map(({ file, cx, bottom, shadow, part }) => (
-              <g key={file} data-shelf-object={file}>
+            {objects.map(({ id: objectId, cx, bottom, shadow, part }) => (
+              <g key={objectId} data-shelf-object={objectId}>
                 <ellipse
                   cx={cx + 0.7}
                   cy={bottom}
@@ -3497,6 +3499,7 @@ export const LibraryScene = ({
           side={side}
           layout={layout}
           walnut={walnut}
+          activeSignature={shelfPersonalityProp?.id ?? personalityDeskProp?.id}
           insertingBookId={insertingBookId}
         />
       ))}
