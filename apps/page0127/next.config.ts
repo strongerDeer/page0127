@@ -210,6 +210,16 @@ const nextConfig: NextConfig = {
         destination: `/typing/little-prince?${youtubeUtm}&utm_campaign=little_prince_typing`,
         permanent: false,
       },
+      {
+        source: '/yt/sentence',
+        destination: `/sentence?${youtubeUtm}&utm_campaign=sentence`,
+        permanent: false,
+      },
+      {
+        source: '/yt/typing/christmas-carol',
+        destination: `/typing/christmas-carol?${youtubeUtm}&utm_campaign=christmas_carol_typing`,
+        permanent: false,
+      },
       { source: '/yt/home', destination: `/?${youtubeUtm}`, permanent: false },
     ];
     const profileRedirects = profileSources.flatMap(([prefix, source]) => {
