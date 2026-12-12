@@ -196,10 +196,14 @@ const nextConfig: NextConfig = {
     ];
     // 유튜브는 채널 링크에 이미 걸려 있는 utm(utm_source=youtube&utm_medium=channel)과 같은 값을 써야
     // GA 집계가 끊기지 않는다. 그래서 social·profile 규칙에 섞지 않고 따로 둔다.
-    // 채널 프로필의 '책 이야기'를 /yt/blog로 옮길 때까지 /yt는 책 이야기로 연결한다.
+    // /yt는 채널 프로필의 홈 주소이고 /yt/home도 기존 링크를 위해 홈으로 연결한다.
     const youtubeUtm = 'utm_source=youtube&utm_medium=channel';
     const youtubeRedirects = [
-      { source: '/yt', destination: `/blog?${youtubeUtm}`, permanent: false },
+      {
+        source: '/yt',
+        destination: `/?${youtubeUtm}&utm_campaign=home`,
+        permanent: false,
+      },
       {
         source: '/yt/blog',
         destination: `/blog?${youtubeUtm}`,
