@@ -1,7 +1,12 @@
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
+import { toKstDateKey } from '@/shared/lib/date';
 
-import { maskEmail } from '../lib/memberStats';
+import {
+  maskEmail,
+  RECENT_VISIT_DAYS,
+  visitWindowStart,
+} from '../lib/memberStats';
 import { isCurrentlySuspended } from '../lib/suspension';
 
 export type AdminActionLog = {
@@ -25,6 +30,8 @@ export type MemberDetail = {
   suspendedUntil: string | null;
   provider: string | null;
   lastSignInAt: string | null;
+  /** 최근 7일의 날짜별 첫 접속 시각. 조회 실패 시 null */
+  recentFirstVisits: string[] | null;
   /** 체험 계정(is_demo) — 시드 스크립트가 켜며 어드민에서 바꾸지 않는다 */
   isDemo: boolean;
   /** 운영자 테스트 계정(is_test) — 회원 수·지표·탈퇴 기록에서 빠진다 */
@@ -51,7 +58,8 @@ export async function getMemberDetail(
     console.error('[admin] 회원 상세 조회 실패:', error.message);
   if (!p) return null;
 
-  const [books, usage, authUser, actions] = await Promise.all([
+  const now = new Date();
+  const [books, usage, authUser, actions, visits] = await Promise.all([
     supabase
       .from('books')
       .select('id', { count: 'exact', head: true })
@@ -67,6 +75,13 @@ export async function getMemberDetail(
       .eq('target_user_id', id)
       .order('created_at', { ascending: false })
       .limit(10),
+    supabase
+      .from('user_daily_visits')
+      .select('first_visit_at')
+      .eq('user_id', id)
+      .gte('visit_date', visitWindowStart(now, RECENT_VISIT_DAYS))
+      .lte('visit_date', toKstDateKey(now))
+      .order('visit_date', { ascending: false }),
   ]);
   if (books.error)
     console.error('[admin] 상세 등록 책 수 조회 실패:', books.error.message);
@@ -76,6 +91,8 @@ export async function getMemberDetail(
     console.error('[admin] 상세 Auth 조회 실패:', authUser.error.message);
   if (actions.error)
     console.error('[admin] 상세 관리 기록 조회 실패:', actions.error.message);
+  if (visits.error)
+    console.error('[admin] 상세 방문 기록 조회 실패:', visits.error.message);
 
   const provider = authUser.data.user?.app_metadata.provider;
 
@@ -87,10 +104,12 @@ export async function getMemberDetail(
     createdAt: p.created_at,
     bookCount: books.count ?? 0,
     aiUsageCount: usage.count ?? 0,
-    suspended: isCurrentlySuspended(p.status, p.suspended_until, new Date()),
+    suspended: isCurrentlySuspended(p.status, p.suspended_until, now),
     suspendedUntil: p.suspended_until,
     provider: typeof provider === 'string' ? provider : null,
     lastSignInAt: authUser.data.user?.last_sign_in_at ?? null,
+    recentFirstVisits:
+      visits.data?.map((visit) => visit.first_visit_at) ?? null,
     isDemo: p.is_demo === true,
     isTest: p.is_test === true,
     recentActions: (actions.data ?? []).map((a) => ({

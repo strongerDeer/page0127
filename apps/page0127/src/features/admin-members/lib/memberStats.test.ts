@@ -5,7 +5,9 @@ import {
   formatKstDateTime,
   maskEmail,
   providerLabel,
+  RECENT_VISIT_DAYS,
   summarizeVisits,
+  visitWindowStart,
 } from './memberStats';
 
 describe('maskEmail', () => {
@@ -26,15 +28,39 @@ describe('maskEmail', () => {
 });
 
 describe('summarizeVisits', () => {
-  it('회원별 활동일 수와 마지막 방문일을 낸다 (행 순서와 무관)', () => {
+  it('행 순서와 무관하게 최근 방문일의 첫 접속 시각을 유지한다', () => {
     const map = summarizeVisits([
-      { user_id: 'a', visit_date: '2026-10-02' },
-      { user_id: 'a', visit_date: '2026-10-03' },
-      { user_id: 'a', visit_date: '2026-09-20' },
-      { user_id: 'b', visit_date: '2026-10-01' },
+      {
+        user_id: 'a',
+        visit_date: '2026-10-02',
+        first_visit_at: '2026-10-02T00:30:00Z',
+      },
+      {
+        user_id: 'a',
+        visit_date: '2026-10-03',
+        first_visit_at: '2026-10-02T16:30:00Z',
+      },
+      {
+        user_id: 'a',
+        visit_date: '2026-09-20',
+        first_visit_at: '2026-09-20T03:00:00Z',
+      },
+      {
+        user_id: 'b',
+        visit_date: '2026-10-01',
+        first_visit_at: '2026-10-01T06:45:00Z',
+      },
     ]);
-    expect(map.get('a')).toEqual({ activeDays: 3, lastVisit: '2026-10-03' });
-    expect(map.get('b')).toEqual({ activeDays: 1, lastVisit: '2026-10-01' });
+    expect(map.get('a')).toEqual({
+      activeDays: 3,
+      lastVisit: '2026-10-03',
+      firstVisitAt: '2026-10-02T16:30:00Z',
+    });
+    expect(map.get('b')).toEqual({
+      activeDays: 1,
+      lastVisit: '2026-10-01',
+      firstVisitAt: '2026-10-01T06:45:00Z',
+    });
     expect(map.get('c')).toBeUndefined();
   });
 });
@@ -44,6 +70,17 @@ describe('formatKstDateTime', () => {
     const s = formatKstDateTime('2026-10-03T23:30:00Z');
     expect(s).toContain('2026. 10. 4.');
     expect(s).toContain('8:30');
+  });
+});
+
+describe('visitWindowStart', () => {
+  it('한국 자정에 오늘을 포함한 최근 7일의 시작일을 갱신한다', () => {
+    expect(
+      visitWindowStart(new Date('2026-12-11T14:59:59Z'), RECENT_VISIT_DAYS)
+    ).toBe('2026-12-05');
+    expect(
+      visitWindowStart(new Date('2026-12-11T15:00:00Z'), RECENT_VISIT_DAYS)
+    ).toBe('2026-12-06');
   });
 });
 

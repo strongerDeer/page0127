@@ -72,6 +72,10 @@ const LastSeen = ({
 // 칸 공통 — 숫자 칸은 오른쪽, 글 칸은 왼쪽 정렬. 머리글도 같은 쪽으로 맞춘다
 const th = 'whitespace-nowrap px-3 py-2 font-normal';
 const td = 'whitespace-nowrap px-3 py-2.5';
+const visitTimeFormat = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  timeStyle: 'short',
+});
 
 type MemberTableProps = {
   /** 번호는 각 행의 number(가입 순서) — 정렬을 바꿔도 사람마다 그대로다 */
@@ -91,8 +95,11 @@ export const MemberTable = ({ rows }: MemberTableProps) => {
           <tr className='border-b border-line text-xs text-text-subtle'>
             <th className={`${th} w-10 text-right`}>#</th>
             <th className={`${th} text-left`}>회원</th>
-            <th className={`${th} text-left`} title='처음 들어온 사이트·앱'>
-              들어온 길
+            <th
+              className={`${th} text-left`}
+              title='가입 전 처음 들어온 사이트·앱'
+            >
+              가입 유입
             </th>
             <th className={`${th} text-left`}>로그인</th>
             <th className={`${th} text-left`}>가입일</th>
@@ -163,6 +170,14 @@ export const MemberTable = ({ rows }: MemberTableProps) => {
               </td>
               <td className={`${td} tabular-nums`}>
                 <LastSeen lastSeen={m.lastSeen} today={today} />
+                {m.firstVisitAt && (
+                  <time
+                    className='mt-0.5 block text-xs text-text-subtle'
+                    dateTime={m.firstVisitAt}
+                  >
+                    첫 접속 {visitTimeFormat.format(new Date(m.firstVisitAt))}
+                  </time>
+                )}
               </td>
               <td className={`${td} text-right tabular-nums`}>
                 {m.activeDays}일
