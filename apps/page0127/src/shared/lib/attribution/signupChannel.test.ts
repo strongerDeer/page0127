@@ -34,6 +34,15 @@ describe('toSignupChannel', () => {
     ).toBe('구글');
   });
 
+  it.each([
+    { source: 'YouTube', medium: 'channel' },
+    { source: 'www.youtube.com', medium: 'referral' },
+    { source: 'youtu.be', medium: 'referral' },
+  ])('유튜브 유입을 별도로 표시한다 ($source)', (attribution) => {
+    expect(toSignupChannel(attribution)).toBe('유튜브');
+    expect(signupChannelLabel(attribution)).toBe('유튜브');
+  });
+
   it('기록 없음·기타', () => {
     expect(toSignupChannel(null)).toBe('기록 없음');
     expect(
