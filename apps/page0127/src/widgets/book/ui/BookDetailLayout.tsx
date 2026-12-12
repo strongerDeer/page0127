@@ -14,6 +14,7 @@ import { isRated, RATING_MAX, toCoverSource } from '@/entities/book';
 import { formatBookCategory } from '@/entities/book/model/bookFacts';
 import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
+import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 
 import type { Book } from '@/entities/book';
 import type { BookStats } from '@/entities/book/model/bookStats';
@@ -75,7 +76,11 @@ export const BookDetailLayout = ({
       <BookCover
         {...toCoverSource(book)}
         title={book.title}
-        author={book.author}
+        fallback={
+          <span aria-hidden='true' className='absolute inset-0'>
+            <FallbackBookCover title={book.title} author={book.author} />
+          </span>
+        }
         size='full'
         className={`${styles.coverFrame} relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full md:[&:has(>img)]:aspect-auto md:[&>img]:h-auto md:[&>img]:w-full md:[&>img]:max-w-full`}
         sizes='200px'

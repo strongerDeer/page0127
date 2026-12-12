@@ -123,7 +123,6 @@ export const BookFeedGrid = ({
                   <div className='absolute inset-x-4 inset-y-1.5 flex justify-center'>
                     <div className='aspect-[20/29] h-full max-w-full'>
                       <FallbackBookCover
-                        bookId={book.id}
                         title={book.title}
                         author={book.author}
                       />

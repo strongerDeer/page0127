@@ -24,7 +24,6 @@ type CoverProps = Parameters<typeof BookListItem.Cover>[0];
 const render = (props: Partial<CoverProps>) =>
   renderToStaticMarkup(
     <BookListItem.Cover
-      id={book.id}
       href='/books/info/b1'
       title={book.title}
       author={book.author}

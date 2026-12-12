@@ -1,0 +1,40 @@
+/* 표지 이미지가 없는 책의 먹청색 천 장정. */
+.binding {
+  position: relative;
+  border-radius: 5px 5px 4px 4px / 3px;
+  background:
+    linear-gradient(90deg, #10162246, transparent 23% 74%, #1016224a),
+    var(--book-jacket-surface);
+  box-shadow:
+    inset 0 0 0 1px #ffffff22,
+    0 1px 3px #27201720;
+}
+
+.binding::after {
+  position: absolute;
+  inset: auto 22% 11px;
+  height: 1px;
+  background: var(--book-jacket-rule);
+  box-shadow: 0 2px var(--book-jacket-rule);
+  pointer-events: none;
+  content: "";
+}
+
+.character {
+  position: relative;
+}
+
+.comma {
+  position: absolute;
+  right: -0.13em;
+  bottom: 0.29em;
+  font-size: 0.78em;
+  line-height: 1;
+  letter-spacing: 0;
+  writing-mode: horizontal-tb;
+}
+
+.space {
+  font-size: 0;
+  letter-spacing: 0;
+}
