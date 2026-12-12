@@ -274,6 +274,12 @@ const VIEWPOINTS = [
   { value: 1, label: '오른쪽 책장' },
 ] as const;
 
+const viewpointAt = (position: number, windowPosition: number) => {
+  if (position < windowPosition / 2) return 0;
+  if (position > (1 + windowPosition) / 2) return 1;
+  return 0.5;
+};
+
 /**
  * 자라는 서재 미리보기 — 장면 + 조작 패널.
  *
@@ -2876,10 +2882,12 @@ const Panorama = ({
     y: number;
     left: number;
     top: number;
+    pending?: ScrollToOptions;
   } | null>(null);
-  const [position, setPosition] = useState(0.5);
-  const [windowPosition, setWindowPosition] = useState(0.5);
+  const dragFrame = useRef<number | null>(null);
+  const [selected, setSelected] = useState(0.5);
   const windowPositionRef = useRef(0.5);
+  const windowTopRef = useRef<number | undefined>(undefined);
   const [dragging, setDragging] = useState(false);
   const suppressClick = useRef(false);
   const canPan = immersive ? !fit : wide;
@@ -2893,8 +2901,12 @@ const Panorama = ({
     const reduce = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
-    frame.scrollTo({ left, behavior: smooth && !reduce ? 'smooth' : 'auto' });
-    setPosition(target);
+    frame.scrollTo({
+      left,
+      top: next === 0.5 ? windowTopRef.current : undefined,
+      behavior: smooth && !reduce ? 'smooth' : 'auto',
+    });
+    setSelected(next);
   }, []);
 
   // Position the scrollable room before the first client paint.
@@ -2917,10 +2929,9 @@ const Panorama = ({
         travel > 0 && goalLeft !== null
           ? Math.min(0.5, Math.max(0, (goalLeft - 8) / travel))
           : 0.5;
+      const sceneMatrix = frame.querySelector('svg')?.getScreenCTM();
       const windowMatrix =
-        goalPosition < 0.5 && frame.clientWidth < 640
-          ? frame.querySelector('svg')?.getScreenCTM()
-          : null;
+        goalPosition < 0.5 && frame.clientWidth < 640 ? sceneMatrix : null;
       // Leave 1px at the right edge to allow for scroll rounding on phones.
       const minimumWindowPosition = windowMatrix
         ? Math.min(
@@ -2934,12 +2945,31 @@ const Panorama = ({
           )
         : 0;
       windowPositionRef.current = Math.max(goalPosition, minimumWindowPosition);
-      setWindowPosition(windowPositionRef.current);
+      const verticalTravel = frame.scrollHeight - frame.clientHeight;
+      const defaultTop = immersive && !fit ? verticalTravel * 0.68 : 0;
+      windowTopRef.current = undefined;
+      if (immersive && !fit && frame.clientWidth >= 640 && sceneMatrix) {
+        const windowTop =
+          WINDOW_FRAME.y * sceneMatrix.d +
+          sceneMatrix.f -
+          viewport.top +
+          frame.scrollTop;
+        const windowBottom = windowTop + WINDOW_FRAME.h * sceneMatrix.d;
+        const toolbarClearance = 56;
+        // Preserve the desk framing unless the top of the window is clipped.
+        // Very shallow viewports still start at the window when it cannot fit.
+        const latestTop = windowTop - toolbarClearance;
+        const earliestTop = Math.min(
+          latestTop,
+          windowBottom - frame.clientHeight
+        );
+        windowTopRef.current = Math.max(
+          0,
+          Math.min(verticalTravel, Math.min(Math.max(defaultTop, earliestTop), latestTop))
+        );
+      }
       goTo(0.5);
-      frame.scrollTop =
-        immersive && !fit
-          ? (frame.scrollHeight - frame.clientHeight) * 0.68
-          : 0;
+      if (windowTopRef.current === undefined) frame.scrollTop = defaultTop;
       if (!wide) {
         centerScale.current = frame.querySelector('svg')?.getScreenCTM()?.a;
       }
@@ -3018,12 +3048,55 @@ const Panorama = ({
     };
   }, [insertingBook, onPlacementEnd, wide, fit, expandingFrom]);
 
-  const selected =
-    position < windowPosition / 2
-      ? 0
-      : position > (1 + windowPosition) / 2
-        ? 1
-        : 0.5;
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || !wide || !canPan || insertingBook || !window.IntersectionObserver) {
+      return;
+    }
+    const shelves = frame.querySelectorAll('[data-shelf]');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.toggleAttribute(
+            'data-offscreen-shelf',
+            !entry.isIntersecting
+          );
+        }
+      },
+      // Paint shortly before a shelf enters the view during a quick swipe.
+      { root: frame, rootMargin: '112px 80px' }
+    );
+    for (const shelf of shelves) observer.observe(shelf);
+    return () => {
+      observer.disconnect();
+      for (const shelf of shelves) shelf.removeAttribute('data-offscreen-shelf');
+    };
+  }, [canPan, children, insertingBook, wide]);
+
+  const applyDrag = () => {
+    if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
+    dragFrame.current = null;
+    const drag = dragRef.current;
+    if (drag?.pending) {
+      frameRef.current?.scrollTo(drag.pending);
+      drag.pending = undefined;
+    }
+  };
+
+  const finishDrag = (pointerId: number) => {
+    if (dragRef.current?.id !== pointerId) return;
+    applyDrag();
+    dragRef.current = null;
+    setDragging(false);
+  };
+
+  useEffect(
+    () => () => {
+      if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
+      dragFrame.current = null;
+    },
+    []
+  );
 
   return (
     <>
@@ -3054,7 +3127,9 @@ const Panorama = ({
           const frame = event.currentTarget;
           const travel = frame.scrollWidth - frame.clientWidth;
           if (canPan && travel > 0)
-            setPosition(Math.min(1, Math.max(0, frame.scrollLeft / travel)));
+            setSelected(
+              viewpointAt(frame.scrollLeft / travel, windowPositionRef.current)
+            );
         }}
         onPointerDown={(event) => {
           suppressClick.current = false;
@@ -3079,22 +3154,16 @@ const Panorama = ({
             event.currentTarget.setPointerCapture(event.pointerId);
             setDragging(true);
           }
-          event.currentTarget.scrollTo({
-            left: drag.left - dx,
-            top: drag.top - dy,
-          });
+          drag.pending = { left: drag.left - dx, top: drag.top - dy };
+          if (dragFrame.current === null)
+            dragFrame.current = requestAnimationFrame(applyDrag);
         }}
-        onPointerUp={() => {
-          dragRef.current = null;
-          setDragging(false);
-        }}
+        onPointerUp={(event) => finishDrag(event.pointerId)}
+        onPointerCancel={(event) => finishDrag(event.pointerId)}
         onPointerLeave={() => {
           if (!suppressClick.current) dragRef.current = null;
         }}
-        onLostPointerCapture={() => {
-          dragRef.current = null;
-          setDragging(false);
-        }}
+        onLostPointerCapture={(event) => finishDrag(event.pointerId)}
         onClickCapture={(event) => {
           if (suppressClick.current && event.detail > 0) {
             event.stopPropagation();
@@ -3104,7 +3173,7 @@ const Panorama = ({
       >
         <div
           ref={artRef}
-          className={`pointer-events-none select-none ${immersive ? 'relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))]' : 'h-full'}`}
+          className={`pointer-events-none select-none [&_[data-offscreen-shelf]]:invisible ${immersive ? 'relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))]' : 'h-full'}`}
           style={
             immersive
               ? ({

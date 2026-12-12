@@ -2771,14 +2771,16 @@ export const LibraryScene = ({
   const sunlight = overcast
     ? 0
     : { dawn: 0.23, day: 1, dusk: 0.42, night: 0 }[period];
-  // 장마철엔 해가 없으니 낮에도 햇빛 무늬를 다 지운다
-  const sunErase = overcast ? 1 : light.sunPatches;
+  // 밤과 장마에는 햇살 무늬가 없는 같은 구도의 바탕을 쓴다.
+  const diffuse = overcast || period === 'night';
+  const sunErase = diffuse ? 0 : light.sunPatches;
+  const redrawWindowFrame = walnut || diffuse || sunErase > 0;
   const sharedSea = background === SEA_CLOUDS_BACKGROUND;
   const floorMaskId =
-    sharedSea && sunErase < 1 ? `${sceneId}-floor-light` : undefined;
+    sharedSea && !diffuse && sunErase < 1 ? `${sceneId}-floor-light` : undefined;
   const surface = (
     <RoomSurface
-      room={room}
+      room={diffuse ? { ...room, src: roomArt.diffuse } : room}
       softening={roomArt.sunlightSoftening}
       strength={sunErase}
       mask={floorMaskId ? `url(#${floorMaskId})` : undefined}
@@ -3373,7 +3375,7 @@ export const LibraryScene = ({
             </mask>
           </>
         )}
-        {(walnut || sunErase > 0) && (
+        {redrawWindowFrame && (
           <clipPath id='gl-room-window-frame'>
             <rect
               x={WINDOW_FRAME.x - 8}
@@ -3391,7 +3393,7 @@ export const LibraryScene = ({
       <g data-layer='room'>
         <g>
           {surface}
-          {(walnut || sunErase > 0) && (
+          {redrawWindowFrame && (
             // 창틀만 다시 그리면 조명 보정으로 틀이 흐려지지 않고 벽의 위치도 그대로다.
             <g clipPath='url(#gl-room-window-frame)'>
               <ImagePart part={alignedWindow} />

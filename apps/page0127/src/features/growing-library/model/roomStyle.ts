@@ -38,6 +38,7 @@ export const readRoomStyle = (
 
 export const WALNUT_ROOM = {
   src: '/images/library-preview/room-walnut-day-detail-v2.webp',
+  diffuse: '/images/library-preview/room-walnut-diffuse-v1.webp',
   sunlightSoftening:
     '/images/library-preview/room-walnut-sun-softening-v2.webp',
   // 원화의 바깥 창틀 폭과 유리 높이를 블루 창에 맞춘다.
@@ -46,5 +47,6 @@ export const WALNUT_ROOM = {
 
 export const BLUE_ROOM = {
   src: '/images/library-preview/room-blue-day-detail-v2.webp',
+  diffuse: '/images/library-preview/room-blue-diffuse-v1.webp',
   sunlightSoftening: '/images/library-preview/room-blue-sun-softening-v2.webp',
 };
