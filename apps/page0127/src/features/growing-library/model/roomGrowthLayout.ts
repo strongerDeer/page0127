@@ -12,7 +12,6 @@ import {
   type ShelfRow,
   type Side,
   UPPER_SHELVES,
-  WING_CAPACITY,
   wingFrames,
 } from './shelfLayout';
 
@@ -213,18 +212,17 @@ export const planWideRoom = (
   options: RoomPlanOptions = {}
 ) => {
   const center = planRecentCenter(books, options);
-  const wings = {
-    left: center.remainder.slice(0, WING_CAPACITY),
-    right: center.remainder.slice(WING_CAPACITY),
-  };
-  if (
-    wings.right.length <= WING_CAPACITY &&
-    placeWingBooks('left', wings.left, art).remainder.length === 0 &&
-    placeWingBooks('right', wings.right, art).remainder.length === 0
-  ) {
+  // 기존 높이로 왼쪽을 먼저 채우고, 오른쪽까지 자리가 부족할 때만 6단으로 확장한다.
+  const left = placeWingBooks('left', center.remainder, art);
+  const right = placeWingBooks('right', left.remainder, art);
+  if (!right.remainder.length) {
+    const leftCount = center.remainder.length - left.remainder.length;
     return {
       plan: { ...center, remainder: [] },
-      wings,
+      wings: {
+        left: center.remainder.slice(0, leftCount),
+        right: left.remainder,
+      },
       expanded: undefined,
       overflow: 0,
     };

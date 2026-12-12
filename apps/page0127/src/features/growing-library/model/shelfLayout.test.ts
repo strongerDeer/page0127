@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { blueBookcase } from '../config/walnutBookcase';
 import {
   expandedGrowthPlan,
+  placeWingBooks,
   planWideRoom,
   recentShelfBooks,
 } from './roomGrowthLayout';
@@ -449,6 +450,54 @@ describe('양옆 확장', () => {
     expect(wings?.left).toEqual(books.slice(0, 6));
     expect(wings?.right).toEqual([]);
   });
+
+  it.each([25, 45])(
+    '책등이 %imm일 때 실제 칸 폭으로 오른쪽까지 채운 뒤 6단으로 확장한다',
+    (width) => {
+      const books = many(800, { w: width });
+      const options = { reserveDeskCalendar: true };
+      const center = roomPlan(LAST_STAGE, books, { ...options, pack: true });
+      const centerCount = placed([...center.wall, ...center.upper]);
+      const legacyLeft = placeWingBooks('left', books, blueBookcase);
+      const legacyRight = placeWingBooks(
+        'right',
+        legacyLeft.remainder,
+        blueBookcase
+      );
+      const leftCount = placed(legacyLeft.rows);
+      const rightCount = placed(legacyRight.rows);
+      const fullCount = centerCount + leftCount + rightCount;
+
+      const firstRight = planWideRoom(
+        books.slice(0, centerCount + leftCount + 1),
+        blueBookcase,
+        options
+      );
+      expect(firstRight.expanded).toBeUndefined();
+      expect(firstRight.wings?.left).toEqual(books.slice(0, leftCount));
+      expect(firstRight.wings?.right).toEqual([books[leftCount]]);
+
+      const full = planWideRoom(
+        books.slice(0, fullCount),
+        blueBookcase,
+        options
+      );
+      expect(full.expanded).toBeUndefined();
+      expect(full.wings?.right).toEqual(
+        books.slice(leftCount, leftCount + rightCount)
+      );
+      expect(full.overflow).toBe(0);
+
+      const next = planWideRoom(
+        books.slice(0, fullCount + 1),
+        blueBookcase,
+        options
+      );
+      expect(next.expanded).toBeDefined();
+      expect(next.overflow).toBe(0);
+      expect(next.plan.deskCalendar?.shelfLabel).toBe('왼쪽 1단');
+    }
+  );
 
   it('6단과 맨 위 5칸으로 확장해도 최근 책은 가운데에 두고 500권을 다 꽂는다', () => {
     const books = many(500, { demo: true }).map((item, index) =>
