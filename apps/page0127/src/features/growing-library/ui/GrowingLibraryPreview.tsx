@@ -2891,7 +2891,6 @@ const Panorama = ({
   const [selected, setSelected] = useState(0.5);
   const windowPositionRef = useRef(0.5);
   const windowTopRef = useRef<number | undefined>(undefined);
-  const [dragging, setDragging] = useState(false);
   const suppressClick = useRef(false);
   const canPan = immersive ? !fit : wide;
   const widthRatio = wide ? PANORAMA_WIDTH / SCENE_WIDTH : 1;
@@ -3080,14 +3079,7 @@ const Panorama = ({
     if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
     dragFrame.current = null;
     const drag = dragRef.current;
-    if (!drag?.pending) return;
-    if (drag.preview) {
-      const { left, top } = drag.pending;
-      drag.preview.style.translate = `${drag.left - left}px ${drag.top - top}px`;
-      if (drag.maxLeft > 0) {
-        setSelected(viewpointAt(left / drag.maxLeft, windowPositionRef.current));
-      }
-    } else {
+    if (drag?.pending) {
       frameRef.current?.scrollTo(drag.pending);
       drag.pending = undefined;
     }
@@ -3101,8 +3093,11 @@ const Panorama = ({
     dragRef.current = null;
     // Commit the scroll and clear the preview in the same frame.
     drag.preview?.style.removeProperty('translate');
-    if (drag.pending) frameRef.current?.scrollTo(drag.pending);
-    setDragging(false);
+    const frame = frameRef.current;
+    if (frame) {
+      frame.style.cursor = canPan ? 'grab' : '';
+      if (drag.pending) frame.scrollTo(drag.pending);
+    }
   };
 
   useEffect(
@@ -3136,9 +3131,10 @@ const Panorama = ({
           overscrollBehavior: immersive ? 'none' : undefined,
           overscrollBehaviorX: 'none',
           touchAction: 'pan-x pan-y',
-          cursor: canPan ? (dragging ? 'grabbing' : 'grab') : undefined,
+          cursor: canPan ? 'grab' : undefined,
         }}
         onScroll={(event) => {
+          if (dragRef.current?.preview && suppressClick.current) return;
           const frame = event.currentTarget;
           const travel = frame.scrollWidth - frame.clientWidth;
           if (canPan && travel > 0)
@@ -3171,14 +3167,18 @@ const Panorama = ({
             if (Math.hypot(dx, dy) < 6) return;
             suppressClick.current = true;
             event.currentTarget.setPointerCapture(event.pointerId);
-            setDragging(true);
+            event.currentTarget.style.cursor = 'grabbing';
           }
           drag.pending = {
             left: Math.min(drag.maxLeft, Math.max(0, drag.left - dx)),
             top: Math.min(drag.maxTop, Math.max(0, drag.top - dy)),
           };
-          if (dragFrame.current === null)
+          if (drag.preview) {
+            const { left, top } = drag.pending;
+            drag.preview.style.translate = `${drag.left - left}px ${drag.top - top}px`;
+          } else if (dragFrame.current === null) {
             dragFrame.current = requestAnimationFrame(applyDrag);
+          }
         }}
         onPointerUp={(event) => finishDrag(event.pointerId)}
         onPointerCancel={(event) => finishDrag(event.pointerId)}
