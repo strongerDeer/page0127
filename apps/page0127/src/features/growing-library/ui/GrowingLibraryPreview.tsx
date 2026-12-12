@@ -2887,7 +2887,6 @@ const Panorama = ({
     preview: HTMLDivElement | null;
     pending?: { left: number; top: number };
   } | null>(null);
-  const dragFrame = useRef<number | null>(null);
   const [selected, setSelected] = useState(0.5);
   const windowPositionRef = useRef(0.5);
   const windowTopRef = useRef<number | undefined>(undefined);
@@ -3075,38 +3074,95 @@ const Panorama = ({
     };
   }, [canPan, children, insertingBook, wide]);
 
-  const applyDrag = () => {
-    if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
-    dragFrame.current = null;
-    const drag = dragRef.current;
-    if (drag?.pending) {
-      frameRef.current?.scrollTo(drag.pending);
-      drag.pending = undefined;
-    }
-  };
-
-  const finishDrag = (pointerId: number) => {
-    const drag = dragRef.current;
-    if (drag?.id !== pointerId) return;
-    if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
-    dragFrame.current = null;
-    dragRef.current = null;
-    // Commit the scroll and clear the preview in the same frame.
-    drag.preview?.style.removeProperty('translate');
+  useEffect(() => {
     const frame = frameRef.current;
-    if (frame) {
-      frame.style.cursor = canPan ? 'grab' : '';
-      if (drag.pending) frame.scrollTo(drag.pending);
-    }
-  };
+    if (!frame || !canPan) return;
+    const preview =
+      wide && immersive && CSS.supports('translate', '1px')
+        ? artRef.current
+        : null;
+    let dragFrame: number | null = null;
 
-  useEffect(
-    () => () => {
-      if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
-      dragFrame.current = null;
-    },
-    []
-  );
+    const applyDrag = () => {
+      dragFrame = null;
+      const drag = dragRef.current;
+      if (drag?.pending) {
+        frame.scrollTo(drag.pending);
+        drag.pending = undefined;
+      }
+    };
+    const finishDrag = (pointerId: number) => {
+      const drag = dragRef.current;
+      if (drag?.id !== pointerId) return;
+      if (dragFrame !== null) cancelAnimationFrame(dragFrame);
+      dragFrame = null;
+      dragRef.current = null;
+      // Commit the scroll and clear the preview in the same frame.
+      drag.preview?.style.removeProperty('translate');
+      frame.style.cursor = 'grab';
+      if (drag.pending) frame.scrollTo(drag.pending);
+    };
+    const onDown = (event: PointerEvent) => {
+      suppressClick.current = false;
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      dragRef.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: frame.scrollLeft,
+        top: frame.scrollTop,
+        maxLeft: frame.scrollWidth - frame.clientWidth,
+        maxTop: frame.scrollHeight - frame.clientHeight,
+        preview,
+      };
+    };
+    const onMove = (event: PointerEvent) => {
+      const drag = dragRef.current;
+      if (!drag || drag.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x;
+      const dy = immersive ? event.clientY - drag.y : 0;
+      if (!suppressClick.current) {
+        if (Math.hypot(dx, dy) < 6) return;
+        suppressClick.current = true;
+        frame.setPointerCapture(event.pointerId);
+        frame.style.cursor = 'grabbing';
+      }
+      drag.pending = {
+        left: Math.min(drag.maxLeft, Math.max(0, drag.left - dx)),
+        top: Math.min(drag.maxTop, Math.max(0, drag.top - dy)),
+      };
+      if (drag.preview) {
+        event.stopPropagation();
+        const { left, top } = drag.pending;
+        drag.preview.style.translate = `${drag.left - left}px ${drag.top - top}px`;
+      } else if (dragFrame === null) {
+        dragFrame = requestAnimationFrame(applyDrag);
+      }
+    };
+    const onEnd = (event: PointerEvent) => finishDrag(event.pointerId);
+    const onLeave = () => {
+      if (!suppressClick.current) dragRef.current = null;
+    };
+
+    frame.addEventListener('pointerdown', onDown);
+    frame.addEventListener('pointermove', onMove, true);
+    frame.addEventListener('pointerup', onEnd);
+    frame.addEventListener('pointercancel', onEnd);
+    frame.addEventListener('pointerleave', onLeave);
+    frame.addEventListener('lostpointercapture', onEnd);
+    return () => {
+      frame.removeEventListener('pointerdown', onDown);
+      frame.removeEventListener('pointermove', onMove, true);
+      frame.removeEventListener('pointerup', onEnd);
+      frame.removeEventListener('pointercancel', onEnd);
+      frame.removeEventListener('pointerleave', onLeave);
+      frame.removeEventListener('lostpointercapture', onEnd);
+      if (dragFrame !== null) cancelAnimationFrame(dragFrame);
+      preview?.style.removeProperty('translate');
+      dragRef.current = null;
+      suppressClick.current = false;
+    };
+  }, [canPan, immersive, wide]);
 
   return (
     <>
@@ -3142,50 +3198,6 @@ const Panorama = ({
               viewpointAt(frame.scrollLeft / travel, windowPositionRef.current)
             );
         }}
-        onPointerDown={(event) => {
-          suppressClick.current = false;
-          if (!canPan || event.pointerType !== 'mouse' || event.button !== 0)
-            return;
-          const frame = event.currentTarget;
-          dragRef.current = {
-            id: event.pointerId,
-            x: event.clientX,
-            y: event.clientY,
-            left: frame.scrollLeft,
-            top: frame.scrollTop,
-            maxLeft: frame.scrollWidth - frame.clientWidth,
-            maxTop: frame.scrollHeight - frame.clientHeight,
-            preview: wide && immersive ? artRef.current : null,
-          };
-        }}
-        onPointerMove={(event) => {
-          const drag = dragRef.current;
-          if (!drag || drag.id !== event.pointerId) return;
-          const dx = event.clientX - drag.x;
-          const dy = immersive ? event.clientY - drag.y : 0;
-          if (!suppressClick.current) {
-            if (Math.hypot(dx, dy) < 6) return;
-            suppressClick.current = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            event.currentTarget.style.cursor = 'grabbing';
-          }
-          drag.pending = {
-            left: Math.min(drag.maxLeft, Math.max(0, drag.left - dx)),
-            top: Math.min(drag.maxTop, Math.max(0, drag.top - dy)),
-          };
-          if (drag.preview) {
-            const { left, top } = drag.pending;
-            drag.preview.style.translate = `${drag.left - left}px ${drag.top - top}px`;
-          } else if (dragFrame.current === null) {
-            dragFrame.current = requestAnimationFrame(applyDrag);
-          }
-        }}
-        onPointerUp={(event) => finishDrag(event.pointerId)}
-        onPointerCancel={(event) => finishDrag(event.pointerId)}
-        onPointerLeave={() => {
-          if (!suppressClick.current) dragRef.current = null;
-        }}
-        onLostPointerCapture={(event) => finishDrag(event.pointerId)}
         onClickCapture={(event) => {
           if (suppressClick.current && event.detail > 0) {
             event.stopPropagation();
