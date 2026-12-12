@@ -185,27 +185,40 @@ const nextConfig: NextConfig = {
       ['ig', 'instagram'],
       ['th', 'threads'],
     ];
-    // [짧은 주소 뒤 이름, 도착 경로] — 새 링크는 여기 한 줄만 추가하면 모든 플랫폼에 생긴다.
-    const profileLinks: ReadonlyArray<[string, string]> = [
+    // 새 필사 주소에 작품명을 붙여도 기존 프로필 링크와 같은 utm_content로 집계한다.
+    const profileLinks: ReadonlyArray<
+      [suffix: string, path: string, content?: string]
+    > = [
       ['sentence', '/sentence'],
       ['typing', '/typing/little-prince'],
+      ['typing/little-prince', '/typing/little-prince', 'typing'],
       ['blog', '/blog'],
     ];
     // 유튜브는 채널 링크에 이미 걸려 있는 utm(utm_source=youtube&utm_medium=channel)과 같은 값을 써야
     // GA 집계가 끊기지 않는다. 그래서 social·profile 규칙에 섞지 않고 따로 둔다.
-    // 쇼츠 설명 링크는 눌리지 않아 채널 프로필 링크 1개(/yt → 책 이야기)가 입구다.
+    // 채널 프로필의 '책 이야기'를 /yt/blog로 옮길 때까지 /yt는 책 이야기로 연결한다.
     const youtubeUtm = 'utm_source=youtube&utm_medium=channel';
     const youtubeRedirects = [
       { source: '/yt', destination: `/blog?${youtubeUtm}`, permanent: false },
+      {
+        source: '/yt/blog',
+        destination: `/blog?${youtubeUtm}`,
+        permanent: false,
+      },
+      {
+        source: '/yt/typing/little-prince',
+        destination: `/typing/little-prince?${youtubeUtm}&utm_campaign=little_prince_typing`,
+        permanent: false,
+      },
       { source: '/yt/home', destination: `/?${youtubeUtm}`, permanent: false },
     ];
     const profileRedirects = profileSources.flatMap(([prefix, source]) => {
       const utm = `utm_source=${source}&utm_medium=social&utm_campaign=profile`;
       return [
         { source: `/${prefix}`, destination: `/?${utm}`, permanent: false },
-        ...profileLinks.map(([name, path]) => ({
-          source: `/${prefix}/${name}`,
-          destination: `${path}?${utm}&utm_content=${name}`,
+        ...profileLinks.map(([suffix, path, content = suffix]) => ({
+          source: `/${prefix}/${suffix}`,
+          destination: `${path}?${utm}&utm_content=${content}`,
           permanent: false,
         })),
       ];
