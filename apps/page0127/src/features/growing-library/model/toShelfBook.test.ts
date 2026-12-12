@@ -4,6 +4,7 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 import { maskPrivateBooks } from '@/entities/book/model/maskPrivateBook';
 import { SPINE_TONE_COLORS } from '@/entities/book/model/spineTone';
 
+import { withSeriesDimensions } from './shelfSeriesDimensions';
 import {
   compareShelfOrder,
   COVER_WIDTH_MM,
@@ -109,6 +110,68 @@ describe('toShelfBook', () => {
     expect(shelf.color).toBe(PRIVATE_BOOK_COLOR);
     expect(shelf.h).toBe(DEFAULT_HEIGHT_MM);
     expect(shelf.id).not.toContain('9788936439651');
+  });
+});
+
+describe('시리즈 판형', () => {
+  const volume = (title: string, isbn: string, pageCount = 192) =>
+    createTestBook({
+      title,
+      isbn,
+      author: '작가 이름',
+      publisher: '출판사',
+      rating: 4,
+      page_count: pageCount,
+      thickness_mm: null,
+    });
+
+  it('실측치가 없어도 같은 시리즈는 높이가 같고 두께는 각 권의 쪽수에 따른다', () => {
+    const books = [
+      volume('나루토 NARUTO 1', '9788936439651'),
+      volume('나루토 naruto 2권', '9788936439652', 256),
+      volume('나루토 NARUTO ３ (완결)', '9788936439653'),
+    ];
+    const catalog = withSeriesDimensions(books, new Map());
+    const shelf = books.map((book) =>
+      toShelfBook(book, catalog.get(book.isbn))
+    );
+
+    expect(new Set(shelf.map(({ h }) => h)).size).toBe(1);
+    expect(shelf[0].w).not.toEqual(shelf[1].w);
+  });
+
+  it('같은 시리즈의 실측 판형을 사용하고 확인된 다른 판형을 그대로 둔다', () => {
+    const first = volume('만화 시리즈 1', '9788936439651');
+    const second = volume('만화 시리즈 2', '9788936439652');
+    const third = volume('만화 시리즈 3', '9788936439653');
+    const known = { width_mm: 112, height_mm: 175, thickness_mm: 17 };
+    const alternate = { width_mm: 128, height_mm: 198, thickness_mm: 20 };
+    const source = new Map([[first.isbn, known]]);
+
+    const result = withSeriesDimensions([first, second], source);
+    expect(result.get(second.isbn)).toEqual({ ...known, thickness_mm: null });
+    expect(source.has(second.isbn)).toBe(false);
+    source.set(third.isbn, alternate);
+    const mixed = withSeriesDimensions([first, second, third], source);
+    expect(mixed.get(first.isbn)).toEqual(known);
+    expect(mixed.get(third.isbn)).toEqual(alternate);
+  });
+
+  it('같은 권의 중복판과 출판사나 판형 이름이 다른 책은 묶지 않는다', () => {
+    const first = volume('만화 시리즈 1', '9788936439651');
+    const duplicate = volume('만화 시리즈 1권', '9788936439652');
+    const collected = volume('만화 시리즈 완전판 2', '9788936439653');
+    const otherPublisher = {
+      ...volume('만화 시리즈 2', '9788936439654'),
+      publisher: '다른 출판사',
+    };
+
+    expect(
+      withSeriesDimensions(
+        [first, duplicate, collected, otherPublisher],
+        new Map()
+      ).size
+    ).toBe(0);
   });
 });
 

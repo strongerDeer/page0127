@@ -1,3 +1,8 @@
+import {
+  type ShelfSeriesBook,
+  withSeriesDimensions,
+} from '../model/shelfSeriesDimensions';
+
 import type { CatalogBookDimensions } from '../model/toShelfBook';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -5,7 +10,7 @@ import 'server-only';
 
 export async function getShelfBookDimensions(
   supabase: SupabaseClient,
-  books: ReadonlyArray<{ isbn: string | null }>
+  books: readonly ShelfSeriesBook[]
 ) {
   const isbns = [
     ...new Set(
@@ -30,5 +35,5 @@ export async function getShelfBookDimensions(
       dimensions.set(isbn, size);
     }
   }
-  return dimensions;
+  return withSeriesDimensions(books, dimensions);
 }
