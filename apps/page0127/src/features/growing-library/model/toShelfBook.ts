@@ -27,6 +27,9 @@ const COVER_RATIO = COVER_WIDTH_MM / DEFAULT_HEIGHT_MM;
 // 판형 정보가 없으면 국내 단행본 높이 범위에서 ISBN마다 같은 추정값을 쓴다.
 const ESTIMATED_HEIGHTS_MM = [188, 195, 203, 207, 210, 215, 220, 225] as const;
 
+export const estimateShelfHeight = (key: string, width?: number) =>
+  width ? width / COVER_RATIO : ESTIMATED_HEIGHTS_MM[spineTone(key)];
+
 /** 북커버 씌운 비공개 책의 바탕색 — 무슨 책인지 드러나지 않게 모두 같은 색 */
 export const PRIVATE_BOOK_COLOR = '#cbbfae';
 
@@ -125,12 +128,10 @@ function shelfBookFromRecord(
     : toSpineSource(book);
   const catalog = isPrivate ? undefined : dimensions;
   const recordedWidth = positive(catalog?.width_mm);
-  const estimatedHeight = isPrivate
+  const height = isPrivate
     ? DEFAULT_HEIGHT_MM
-    : ESTIMATED_HEIGHTS_MM[spineTone(book.isbn || book.id)];
-  const height =
-    positive(catalog?.height_mm) ??
-    (recordedWidth ? recordedWidth / COVER_RATIO : estimatedHeight);
+    : (positive(catalog?.height_mm) ??
+      estimateShelfHeight(book.isbn || book.id, recordedWidth));
   const width = recordedWidth ?? height * COVER_RATIO;
   // 가장 낮은 벽 선반에도 담을 수 있도록 큰 판형은 같은 비율로 줄인다.
   const scale = Math.min(1, 285 / height, 280 / width);

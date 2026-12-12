@@ -1,3 +1,5 @@
+import { CoverImage } from '@repo/ui';
+
 import { formatCompletedOn, RATING_LABEL_FALLBACK } from './bookDetailFormat';
 
 import type { ShelfBook } from '../model/shelfLayout';
@@ -27,13 +29,18 @@ export const BookDetailCard = ({
       data-testid='book-detail'
     >
       <div className='flex gap-3'>
-        {detail.cover && (
-          // eslint-disable-next-line @next/next/no-img-element -- 장면과 같은 작은 YES24 사본, 최적화 필요 없음
-          <img
-            src={detail.cover}
-            alt=''
-            className='h-[84px] w-[58px] shrink-0 rounded-sm object-cover shadow-sm'
-          />
+        {(detail.cover || detail.coverFallback) && (
+          <span className='flex h-[84px] w-[58px] shrink-0 items-start justify-center'>
+            <CoverImage
+              src={detail.cover}
+              fallbackSrc={detail.coverFallback}
+              alt=''
+              width={58}
+              height={84}
+              small
+              className='h-auto max-h-full w-auto max-w-full rounded-sm object-contain shadow-sm outline-1 -outline-offset-1 outline-line'
+            />
+          </span>
         )}
         <div className='min-w-0 flex-1'>
           <p className='text-[15px] font-semibold text-text-strong wrap-anywhere'>

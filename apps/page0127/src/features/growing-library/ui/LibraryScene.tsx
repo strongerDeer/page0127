@@ -1955,9 +1955,8 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
       </linearGradient>
       {/* 시계 숫자의 흰 빛 — 숫자를 흐리게 한 겹 깔고 그 위에 또렷한 숫자 */}
       <filter id='gl-clock-glow' x='-20%' y='-60%' width='140%' height='220%'>
-        <feGaussianBlur in='SourceGraphic' stdDeviation='0.55' result='blur' />
+        <feGaussianBlur in='SourceGraphic' stdDeviation='0.33' result='blur' />
         <feMerge>
-          <feMergeNode in='blur' />
           <feMergeNode in='blur' />
           <feMergeNode in='SourceGraphic' />
         </feMerge>
@@ -2222,7 +2221,7 @@ const ClockDigits = ({
   const screenH = h - 4.2;
   // 기울임(skewX -6°)은 숫자 아래쪽을 왼쪽으로 밀어서, 평균 밀림(높이 절반만큼)을 되돌려 준다.
   const slant = Math.tan((6 * Math.PI) / 180) * (DIGIT.h / 2);
-  const left = x + (w - total) / 2 + slant;
+  const left = x + (w - total) / 2;
   const top = y + 1.6 + (screenH - DIGIT.h) / 2;
   const starts = [
     left,
@@ -2243,15 +2242,15 @@ const ClockDigits = ({
       fill={CLOCK_DIGIT_COLOR}
     >
       {digits.map((digit, i) => {
-        const rects = segmentRects(starts[i], top);
+        const rects = segmentRects(0, 0);
         return (
-          <g key={i} transform={`skewX(-6) translate(${top * 0.105} 0)`}>
+          <g key={i} transform={`translate(${starts[i] + slant} ${top}) skewX(-6)`}>
             {(Object.keys(rects) as (keyof typeof rects)[]).map((name) => (
               <rect
                 key={name}
                 {...rects[name]}
                 rx={DIGIT.t / 2}
-                opacity={SEGMENTS_ON[digit].includes(name) ? 1 : 0.08}
+                opacity={SEGMENTS_ON[digit].includes(name) ? 1 : 0.035}
               />
             ))}
           </g>
@@ -2277,7 +2276,7 @@ const ClockDigits = ({
 
 /**
  * 탁상 디지털 시계 — 몸통·화면·숫자를 코드로 그린다(그림 파일 없음).
- * 숫자는 SVG <text> 라 시각이 바뀌면 글자만 바뀐다. 밤에는 화면 빛이 조금 번진다.
+ * 시각이 바뀌면 켜진 세그먼트만 바뀐다. 밤에는 화면 빛이 조금 번진다.
  */
 const DeskClock = ({ minutes, glow }: { minutes: number; glow: number }) => {
   const { x, y, w, h } = DESK_CLOCK;
@@ -2304,6 +2303,7 @@ const DeskClock = ({ minutes, glow }: { minutes: number; glow: number }) => {
         strokeWidth={0.5}
       />
       <rect
+        data-clock-screen='true'
         x={x + 1.6}
         y={y + 1.6}
         width={w - 3.2}

@@ -76,24 +76,26 @@ const widgetGlass =
   'border border-white/45 border-t-white/85 border-l-white/70 bg-[#eff5ff]/95 bg-[radial-gradient(ellipse_at_top_left,#ffffff5c_0%,transparent_60%),linear-gradient(145deg,#ffffff20,transparent_55%,#d9e8ff35)] text-text-strong shadow-[0_14px_34px_-12px_#18263f66,inset_0_1px_0_#ffffff7a,inset_0_-1px_0_#ffffff33] backdrop-blur-[22px] backdrop-saturate-150 supports-[backdrop-filter:blur(1px)]:bg-[#eff5ff]/52 [--text-strong:#142a4c] [--text-subtle:#334967] dark:border-white/18 dark:border-t-white/40 dark:border-l-white/30 dark:bg-[#152641]/95 dark:bg-[radial-gradient(ellipse_at_top_left,#e0edff24_0%,transparent_60%)] dark:supports-[backdrop-filter:blur(1px)]:bg-[#152641]/67 dark:[--text-strong:#f4f8ff] dark:[--text-subtle:#d0def4]';
 
 export const RoomBookCover = ({ book }: { book: ShelfBook }) => (
-  <CoverImage
-    src={book.detail?.cover}
-    fallbackSrc={book.detail?.coverFallback}
-    alt=''
-    width={52}
-    height={74}
-    small
-    className='h-[74px] w-[52px] rounded-sm object-contain'
-    fallback={
-      <span
-        aria-hidden='true'
-        className='grid h-[74px] w-[52px] shrink-0 place-items-center rounded-sm border-l-4 border-l-black/15 px-1 text-center text-[9px] leading-tight text-[#172036]'
-        style={{ backgroundColor: book.color }}
-      >
-        <span className='line-clamp-4 wrap-anywhere'>{book.title}</span>
-      </span>
-    }
-  />
+  <span className='flex h-[74px] w-[52px] shrink-0 items-center justify-center'>
+    <CoverImage
+      src={book.detail?.cover}
+      fallbackSrc={book.detail?.coverFallback}
+      alt=''
+      width={52}
+      height={74}
+      small
+      className='h-auto max-h-full w-auto max-w-full rounded-sm object-contain outline-1 -outline-offset-1 outline-line'
+      fallback={
+        <span
+          aria-hidden='true'
+          className='grid size-full place-items-center rounded-sm border-l-4 border-l-black/15 px-1 text-center text-[9px] leading-tight text-[#172036]'
+          style={{ backgroundColor: book.color }}
+        >
+          <span className='line-clamp-4 wrap-anywhere'>{book.title}</span>
+        </span>
+      }
+    />
+  </span>
 );
 
 export type LibraryRoomIdentity = {
