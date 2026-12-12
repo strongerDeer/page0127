@@ -1150,7 +1150,7 @@ export const TypingRoom = ({
               <div className={s.saveNote} role='status'>
                 {result.offerLogin && (
                   <p>
-                    다음 쪽부터 자동으로 기록돼요.{' '}
+                    로그인하면 다음 쪽부터 자동으로 기록돼요.{' '}
                     <CtaLink
                       href={typingResumeLoginHref(work, mode, nextSheetIndex())}
                       prefetch={false}
