@@ -22,6 +22,7 @@ export type Insight = {
   title: string;
   /** 그래서 뭘 하나 */
   action: string;
+  pagePath?: string;
 };
 
 /**
@@ -245,6 +246,7 @@ export const buildInsights = (
   if (worstLanding) {
     out.push({
       tone: 'warn',
+      pagePath: worstLanding.raw[0],
       title: `${worstLanding.labels[0]} 로 들어온 사람의 ${pct(worstLanding.values[1])}가 바로 떠났습니다`,
       action:
         '그 페이지 첫 화면에서 다음에 할 일(가입·책 둘러보기)이 바로 보이는지 확인합니다.',

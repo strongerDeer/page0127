@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseDateRange, previousRange } from '@/shared/lib/admin/dateRange';
+import {
+  comparableRange,
+  parseDateRange,
+  previousRange,
+} from '@/shared/lib/admin/dateRange';
 
 import {
   FUNNEL_EVENTS,
@@ -8,8 +12,10 @@ import {
   parseCtaLocations,
   parseEvents,
   parseHeroAb,
+  toCtaLocationRequest,
   toEventsRequest,
   toHeroAbRequest,
+  toLoginPromptClicks,
 } from './gaEvents';
 
 const row = (dims: string[], metrics: number[]) => ({
@@ -60,6 +66,39 @@ describe('parseCtaLocations', () => {
       '(알 수 없음)',
     ]);
     expect(out[0].count).toEqual({ current: 5, previous: 2 });
+  });
+
+  it('클릭 순위에는 선택 기간 전체를 쓰고, 기간 비교에는 집계 중인 오늘을 빼서 센다', () => {
+    const selected = parseDateRange(
+      { range: '7d' },
+      new Date('2026-10-21T03:00:00Z')
+    );
+    const current = comparableRange(selected)!;
+    expect(
+      toCtaLocationRequest(current, previousRange(current), selected).dateRanges
+    ).toEqual([
+      { startDate: '2026-10-15', endDate: '2026-10-20', name: 'current' },
+      { startDate: '2026-10-09', endDate: '2026-10-14', name: 'previous' },
+      { startDate: '2026-10-15', endDate: '2026-10-21', name: 'selected' },
+    ]);
+    const rows = [
+      row(['library_bottom', 'selected'], [7]),
+      row(['in_app_notice', 'selected'], [9]),
+      row(['library_bottom', 'current'], [5]),
+      row(['library_bottom', 'previous'], [2]),
+      row(['typing_rank_login', 'previous'], [1]),
+    ];
+    expect(parseCtaLocations(rows)[0]?.count).toEqual({
+      current: 5,
+      previous: 2,
+    });
+    expect(toLoginPromptClicks(parseCtaLocations(rows, true))).toEqual([
+      {
+        location: 'library_bottom',
+        label: '공개 서재 · 내 책장 만들기',
+        count: 7,
+      },
+    ]);
   });
 });
 

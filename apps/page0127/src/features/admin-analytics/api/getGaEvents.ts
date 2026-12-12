@@ -45,6 +45,7 @@ export type GaEventsResult =
       events: EventRow[];
       /** null = GA 에 location 맞춤 측정기준이 없어 못 받음 */
       ctaLocations: CtaLocationRow[] | null;
+      selectedCtaLocations: CtaLocationRow[] | null;
       /** 홈 히어로 A/B. null = GA 에 사용자 범위 측정기준 hero_variant 가 없어 못 받음 */
       heroAb: HeroAbRow[] | null;
       /** DB 가입(프로필 생성) 수 — GA sign_up 과 나란히 본다. null = 조회 실패 */
@@ -127,7 +128,7 @@ async function loadGaEvents(range: DateRange): Promise<GaEventsResult> {
         runReport(
           propertyId,
           token,
-          toCtaLocationRequest(current, previous)
+          toCtaLocationRequest(current, previous, range)
         ).catch((e: unknown) => {
           console.error(
             '[admin] CTA 위치 조회 실패(맞춤 측정기준 location 확인):',
@@ -154,6 +155,9 @@ async function loadGaEvents(range: DateRange): Promise<GaEventsResult> {
       comparable: comparable !== null,
       events: parseEvents(eventRows),
       ctaLocations: ctaRows ? parseCtaLocations(ctaRows) : null,
+      selectedCtaLocations: ctaRows
+        ? parseCtaLocations(ctaRows, current.to !== range.to)
+        : null,
       heroAb: heroAbRows ? parseHeroAb(heroAbRows) : null,
       dbSignups:
         curSignups === null || prevSignups === null
@@ -168,7 +172,7 @@ async function loadGaEvents(range: DateRange): Promise<GaEventsResult> {
 }
 
 // 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
-const cached = cacheGaResult(loadGaEvents, 'ga-events');
+const cached = cacheGaResult(loadGaEvents, 'ga-events-selected-cta');
 
 /** 가입 유도 이벤트 깔때기 — 관리자만. 실제 조회는 loadGaEvents */
 export async function getGaEvents(range: DateRange): Promise<GaEventsResult> {

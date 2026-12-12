@@ -198,10 +198,10 @@ export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
       row(['Windows'], [Math.round(users * 0.09)]),
     ]),
     resolution: table('resolution', [
-      row(['390x844'], [Math.round(users * 0.28)]),
-      row(['393x852'], [Math.round(users * 0.21)]),
-      row(['1512x982'], [Math.round(users * 0.12)]),
-      row(['412x915'], [Math.round(users * 0.1)]),
+      row(['390x844', 'mobile'], [Math.round(users * 0.28)]),
+      row(['393x852', 'mobile'], [Math.round(users * 0.21)]),
+      row(['1512x982', 'desktop'], [Math.round(users * 0.12)]),
+      row(['412x915', 'mobile'], [Math.round(users * 0.1)]),
     ]),
     // 실제처럼 성별·연령은 비어 있다 — 방문자가 적으면 GA 가 숨긴다(화면이 이유를 보여 준다)
     gender: table('gender', []),
@@ -269,9 +269,14 @@ export const demoSignupChannels = (
     total,
     channels.map(([, s]) => s)
   );
+  const landingCounts = split(total, [0.45, 0.25, 0.18, 0.12]);
   return {
     status: 'ok',
     total,
+    landingPages: ['/sentence', '/typing/little-prince', '/', '/page0127']
+      .map((path, i) => ({ path, count: landingCounts[i] }))
+      .filter(({ count }) => count > 0)
+      .sort((a, b) => b.count - a.count),
     rows: channels
       .map(([channel], i) => ({ channel, count: counts[i] }))
       .filter((r) => r.count > 0)

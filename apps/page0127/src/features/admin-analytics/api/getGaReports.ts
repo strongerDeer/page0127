@@ -139,7 +139,7 @@ async function loadGaReports(range: DateRange): Promise<GaResult> {
 }
 
 // 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
-const cached = cacheGaResult(loadGaReports, 'ga-reports');
+const cached = cacheGaResult(loadGaReports, 'ga-reports-device-resolution');
 
 /** 유입분석 보고서 — 관리자만. 실제 조회는 loadGaReports */
 export async function getGaReports(range: DateRange): Promise<GaResult> {

@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense } from 'react';
+import { Suspense } from 'react';
 
 import { Skeleton } from '@repo/ui';
 
@@ -9,6 +9,10 @@ import {
   type RangeSearchParams,
 } from '@/shared/lib/admin/dateRange';
 
+import { storyPath } from '@/entities/story/model/paths';
+import { getPublishedStories } from '@/entities/story/server';
+
+import { getBookPageTitles } from '@/features/admin-analytics/api/getBookPageTitles';
 import { getGaEvents } from '@/features/admin-analytics/api/getGaEvents';
 import { getGaEventTimeline } from '@/features/admin-analytics/api/getGaEventTimeline';
 import { getGaRealtime } from '@/features/admin-analytics/api/getGaRealtime';
@@ -17,8 +21,12 @@ import { getClarityDays } from '@/features/admin-analytics/api/getMetricSnapshot
 import { getSearchQueries } from '@/features/admin-analytics/api/getSearchQueries';
 import { getSearchTrend } from '@/features/admin-analytics/api/getSearchTrend';
 import { getSignupChannels } from '@/features/admin-analytics/api/getSignupChannels';
+import { AnalyticsDisclosure } from '@/features/admin-analytics/ui/AnalyticsDisclosure';
 import { ClarityPanel } from '@/features/admin-analytics/ui/ClarityPanel';
-import { EventFunnelPanel } from '@/features/admin-analytics/ui/EventFunnelPanel';
+import {
+  EventFunnelPanel,
+  LoginPromptPanel,
+} from '@/features/admin-analytics/ui/EventFunnelPanel';
 import { EventTimelinePanel } from '@/features/admin-analytics/ui/EventTimelinePanel';
 import {
   GaInsightsView,
@@ -36,11 +44,20 @@ import {
 } from '@/features/admin-events/api/getAdminEvents';
 import { AdminEventsPanel } from '@/features/admin-events/ui/AdminEventsPanel';
 
-import { PartialDayNotice } from '@/widgets/admin/ui/PartialDayNotice';
 import { PeriodPicker } from '@/widgets/admin/ui/PeriodPicker';
 
 // 매 요청마다 GA 를 새로 조회한다 — 관리자만 보는 화면이라 호출 수가 적다
 export const dynamic = 'force-dynamic';
+
+const loadPageTitles = async () =>
+  new Map(
+    (await getPublishedStories().catch(() => [])).map((story) => [
+      storyPath(story.slug),
+      story.title,
+    ])
+  );
+
+type PageTitlesPromise = ReturnType<typeof loadPageTitles>;
 
 type AdminAnalyticsPageProps = { searchParams: Promise<RangeSearchParams> };
 
@@ -74,49 +91,46 @@ export default async function AdminAnalyticsPage({
   const notesPromise = getAdminEvents(range);
   // 실제 가입자의 첫 방문 출처 — DB 라 GA 한도와 무관, 나란히
   const signupChannelsPromise = getSignupChannels(range);
+  const pageTitles = loadPageTitles();
   // 실시간은 기간과 무관하고 쿼터도 따로라 보고서를 기다리지 않는다
   const realtimePromise = getGaRealtime();
 
   return (
     <section className='space-y-6'>
-      <div>
+      <div className='space-y-2'>
         <h1 className='text-base font-medium'>유입분석</h1>
-        <p className='mt-1 text-sm text-text-subtle'>
-          {range.label}({range.from} ~ {range.to}) · GA4 · Search Console.
-          검색어는 2~3일 늦게 들어와 마지막 며칠이 비는 게 정상입니다.{' '}
-          <a
-            href='https://analytics.google.com/'
-            target='_blank'
-            rel='noopener noreferrer'
-            className='underline'
-          >
-            GA 콘솔에서 더 보기
-          </a>
-        </p>
+        <PeriodPicker
+          basePath='/admin/analytics'
+          range={range}
+          maxDate={kstToday(now)}
+        />
+        {range.includesToday && (
+          <p role='note' className='text-xs text-text-subtle'>
+            오늘 집계 중
+            {range.days > 1 && ' · 기간 비교는 집계가 끝난 날짜 기준'}
+          </p>
+        )}
       </div>
 
-      <Suspense fallback={<Skeleton className='h-20' />}>
-        <RealtimeBlock promise={realtimePromise} />
-      </Suspense>
-
-      <PeriodPicker
-        basePath='/admin/analytics'
-        range={range}
-        maxDate={kstToday(now)}
-      />
-
-      {range.includesToday && <PartialDayNotice />}
-
-      <Suspense
-        key={`notes-${range.from}-${range.to}`}
-        fallback={<Skeleton className='h-24' />}
-      >
-        <NotesBlock
-          promise={notesPromise}
-          range={range}
-          today={kstToday(now)}
-        />
-      </Suspense>
+      <div id='signup-entry' className='scroll-mt-4'>
+        <Section title='어디서 로그인·가입이 시작되나?' cols={2}>
+          <Suspense
+            key={`signup-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-40' />}
+          >
+            <SignupChannelBlock
+              promise={signupChannelsPromise}
+              pageTitles={pageTitles}
+            />
+          </Suspense>
+          <Suspense
+            key={`login-prompts-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-40' />}
+          >
+            <LoginPromptBlock promise={eventsPromise} range={range} />
+          </Suspense>
+        </Section>
+      </div>
 
       {/* key: 기간을 바꾸면 이전 기간 숫자 대신 다시 스켈레톤을 보여 준다 */}
       <Suspense
@@ -127,38 +141,33 @@ export default async function AdminAnalyticsPage({
           promise={gaPromise}
           notesPromise={notesPromise}
           range={range}
-          signupSlot={
-            // 가입자 출처는 DB 라 GA 보다 먼저 올 수 있다 — 따로 흘려 넣는다
-            <Suspense
-              key={`signup-${range.from}-${range.to}`}
-              fallback={<Skeleton className='h-32' />}
-            >
-              <SignupChannelBlock promise={signupChannelsPromise} />
-            </Suspense>
-          }
+          pageTitles={pageTitles}
         />
       </Suspense>
 
-      <Section title='어떤 이벤트가 언제 났나?' cols={1}>
-        <Suspense
-          key={`tl-${range.from}-${range.to}`}
-          fallback={<Skeleton className='h-64' />}
-        >
-          <EventTimelineBlock promise={timelinePromise} />
-        </Suspense>
-      </Section>
+      <div className='space-y-2'>
+        <AnalyticsDisclosure title='이벤트 발생 내역'>
+          <Suspense
+            key={`tl-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-64' />}
+          >
+            <EventTimelineBlock promise={timelinePromise} />
+          </Suspense>
+        </AnalyticsDisclosure>
 
-      <Section title='가입 유도가 효과 있나?' cols={1}>
-        <Suspense
-          key={`ev-${range.from}-${range.to}`}
-          fallback={<BlockSkeleton />}
-        >
-          <GaEventsBlock promise={eventsPromise} range={range} />
-        </Suspense>
-      </Section>
+        <AnalyticsDisclosure title='가입 관련 행동 비교'>
+          <Suspense
+            key={`ev-${range.from}-${range.to}`}
+            fallback={<BlockSkeleton />}
+          >
+            <GaEventsBlock promise={eventsPromise} range={range} />
+          </Suspense>
+        </AnalyticsDisclosure>
 
-      <div id='search' className='scroll-mt-4'>
-        <Section title='구글 검색에서 보이나?' cols={1}>
+        <AnalyticsDisclosure id='search' title='구글 검색'>
+          <p className='text-xs text-text-subtle'>
+            검색 데이터는 2~3일 늦게 들어와요.
+          </p>
           <Suspense
             key={`st-${range.from}-${range.to}`}
             fallback={<Skeleton className='h-48' />}
@@ -171,18 +180,35 @@ export default async function AdminAnalyticsPage({
           >
             <SearchBlock promise={searchPromise} />
           </Suspense>
-        </Section>
-      </div>
+        </AnalyticsDisclosure>
 
-      <div id='clarity' className='scroll-mt-4'>
-        <Section title='화면에서 헤매나? (Clarity)' cols={1}>
+        <AnalyticsDisclosure id='clarity' title='페이지 이용 문제 (Clarity)'>
           <Suspense
             key={`cl-${range.from}-${range.to}`}
             fallback={<Skeleton className='h-40' />}
           >
-            <ClarityBlock promise={clarityPromise} />
+            <ClarityBlock promise={clarityPromise} pageTitles={pageTitles} />
           </Suspense>
-        </Section>
+        </AnalyticsDisclosure>
+
+        <AnalyticsDisclosure title='실시간 방문 · 지난 30분'>
+          <Suspense fallback={<Skeleton className='h-20' />}>
+            <RealtimeBlock promise={realtimePromise} />
+          </Suspense>
+        </AnalyticsDisclosure>
+
+        <AnalyticsDisclosure title='운영 기록'>
+          <Suspense
+            key={`notes-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-24' />}
+          >
+            <NotesBlock
+              promise={notesPromise}
+              range={range}
+              today={kstToday(now)}
+            />
+          </Suspense>
+        </AnalyticsDisclosure>
       </div>
     </section>
   );
@@ -207,9 +233,30 @@ const RealtimeBlock = async ({
 
 const SignupChannelBlock = async ({
   promise,
+  pageTitles,
 }: {
   promise: ReturnType<typeof getSignupChannels>;
-}) => <SignupChannelPanel result={await promise} />;
+  pageTitles: PageTitlesPromise;
+}) => {
+  const [result, titles] = await Promise.all([promise, pageTitles]);
+  return <SignupChannelPanel result={result} pageTitles={titles} />;
+};
+
+const LoginPromptBlock = async ({
+  promise,
+  range,
+}: {
+  promise: ReturnType<typeof getGaEvents>;
+  range: DateRange;
+}) => {
+  const result = await promise;
+  return (
+    <LoginPromptPanel
+      rows={result.status === 'ok' ? result.selectedCtaLocations : null}
+      range={range}
+    />
+  );
+};
 
 const NotesBlock = async ({
   promise,
@@ -236,14 +283,26 @@ const GaReportsBlock = async ({
   promise,
   notesPromise,
   range,
-  signupSlot,
+  pageTitles,
 }: {
   promise: ReturnType<typeof getGaReports>;
   notesPromise: ReturnType<typeof getAdminEvents>;
   range: DateRange;
-  signupSlot: ReactNode;
+  pageTitles: PageTitlesPromise;
 }) => {
-  const [ga, notes] = await Promise.all([promise, notesPromise]);
+  const [ga, notes, titles] = await Promise.all([
+    promise,
+    notesPromise,
+    pageTitles,
+  ]);
+  const books =
+    ga.status === 'ok'
+      ? await getBookPageTitles(
+          [...ga.reports.pages.rows, ...ga.reports.landingBounce.rows].map(
+            (row) => row.raw[0]
+          )
+        )
+      : new Map<string, string>();
   return ga.status === 'ok' ? (
     <GaInsightsView
       reports={ga.reports}
@@ -251,7 +310,7 @@ const GaReportsBlock = async ({
       previousSummary={ga.previousSummary}
       comparableSummary={ga.comparableSummary}
       events={notes ?? []}
-      signupSlot={signupSlot}
+      pageTitles={new Map([...titles, ...books])}
     />
   ) : (
     <SetupNotice
@@ -282,14 +341,9 @@ const GaEventsBlock = async ({
         dbSignups={events.dbSignups}
       />
       {/* 히어로 A/B 는 HERO_AB 가 꺼진 뒤로 새 데이터가 없다 — 지난 결과만 접어 둔다 */}
-      <details className='rounded-lg border border-line'>
-        <summary className='cursor-pointer select-none p-3 text-sm font-medium'>
-          홈 히어로 A/B (지난 실험)
-        </summary>
-        <div className='border-t border-line p-3'>
-          <HeroAbPanel range={range} rows={events.heroAb} />
-        </div>
-      </details>
+      <AnalyticsDisclosure title='지난 홈 A/B 실험'>
+        <HeroAbPanel range={range} rows={events.heroAb} />
+      </AnalyticsDisclosure>
     </div>
   ) : (
     <SetupNotice
@@ -353,6 +407,11 @@ const SearchTrendBlock = async ({
 
 const ClarityBlock = async ({
   promise,
+  pageTitles,
 }: {
   promise: ReturnType<typeof getClarityDays>;
-}) => <ClarityPanel days={await promise} />;
+  pageTitles: PageTitlesPromise;
+}) => {
+  const [days, titles] = await Promise.all([promise, pageTitles]);
+  return <ClarityPanel days={days} pageTitles={titles} />;
+};

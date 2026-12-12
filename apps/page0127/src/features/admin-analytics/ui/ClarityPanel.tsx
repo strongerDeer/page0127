@@ -1,17 +1,22 @@
+import { CircleAlert, CornerUpLeft, Mouse, MousePointer2 } from 'lucide-react';
+
 import { shortDate } from '@/shared/lib/admin/dateRange';
+import { adminPagePath } from '@/shared/lib/admin/pageReference';
+import { AdminPageLink } from '@/shared/ui/AdminPageLink';
 
 import {
   CLARITY_PROBLEMS,
   summarizeClarityRange,
   topProblemPages,
 } from '../lib/clarity';
-import { ShareBars } from './ShareBars';
+import { AnalyticsDisclosure } from './AnalyticsDisclosure';
 
 import type { ClarityDay } from '../api/getMetricSnapshots';
 
 type ClarityPanelProps = {
   /** null = DB 조회 실패 */
   days: ClarityDay[] | null;
+  pageTitles?: ReadonlyMap<string, string>;
 };
 
 const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)}%`);
@@ -21,7 +26,7 @@ const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)}%`);
  * 크론이 매일 0시 20분에 어제치를 저장한다(하루 10번 한도라 화면에서는 부르지 않음).
  * 녹화 영상 자체는 Clarity 사이트에서 — 여기서는 어느 페이지를 열어 볼지 고르는 데 쓴다.
  */
-export const ClarityPanel = ({ days }: ClarityPanelProps) => {
+export const ClarityPanel = ({ days, pageTitles }: ClarityPanelProps) => {
   if (days === null) {
     return (
       <p className='rounded-lg border border-line p-4 text-sm text-text-subtle'>
@@ -47,68 +52,137 @@ export const ClarityPanel = ({ days }: ClarityPanelProps) => {
     );
   }
 
-  const s = summarizeClarityRange(days);
-  const tiles = [
+  const summary = summarizeClarityRange(days);
+  const signals = [
     {
-      label: '세션',
-      value: s.sessions.toLocaleString('ko-KR'),
-      hint: `${s.days}일치 · 봇으로 걸러진 세션 ${s.botSessions.toLocaleString('ko-KR')}개는 따로`,
+      ...CLARITY_PROBLEMS[0],
+      icon: MousePointer2,
+      style: 'bg-amber-100 text-amber-900',
     },
+    { ...CLARITY_PROBLEMS[1], icon: Mouse, style: 'bg-rose-100 text-rose-900' },
     {
-      label: '평균 스크롤 깊이',
-      value: pct(s.scrollDepth),
-      hint: '페이지를 어디까지 내려 봤나',
+      ...CLARITY_PROBLEMS[2],
+      icon: CornerUpLeft,
+      style: 'bg-sky-100 text-sky-900',
     },
-    {
-      label: '활성 시간',
-      value: s.activeTime === null ? '—' : `${Math.round(s.activeTime)}초`,
-      hint: 'Clarity 대시보드 값과 같은 기준',
-    },
-    ...CLARITY_PROBLEMS.slice(0, 3).map((p) => ({
-      label: p.label,
-      value: pct(s.problems[p.key]),
-      hint: `${p.hint} · 세션 비율`,
-    })),
   ];
+  const issues = signals
+    .flatMap((signal) =>
+      topProblemPages(days, signal.key).map((page) => ({ ...page, signal }))
+    )
+    .sort((a, b) => b.affected - a.affected || b.sessions - a.sessions);
+  const max = Math.max(1, ...summary.daily.map((day) => day.sessions));
 
   return (
-    <div className='space-y-3'>
-      <dl className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
-        {tiles.map((t) => (
-          <div key={t.label} className='rounded-lg border border-line p-3'>
-            <dt className='text-xs text-text-subtle'>{t.label}</dt>
-            <dd className='mt-1 text-lg font-medium tabular-nums'>{t.value}</dd>
-            <dd className='mt-0.5 text-[11px] text-text-subtle'>{t.hint}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <ShareBars
-        title='날짜별 세션'
-        items={s.daily.map((d) => ({
-          key: d.date,
-          label: shortDate(d.date),
-          value: d.sessions,
-          display: `${d.sessions}세션`,
-        }))}
-      />
-
-      <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
-        {CLARITY_PROBLEMS.slice(0, 3).map((p) => (
-          <ShareBars
-            key={p.key}
-            title={`${p.label} 많은 페이지`}
-            caption='문제가 생긴 세션 수(추정). 이 주소부터 녹화를 열어 보세요'
-            items={topProblemPages(days, p.key).map((page) => ({
-              key: page.path,
-              label: page.path,
-              value: page.affected,
-              display: `${page.affected} / ${page.sessions}세션`,
-            }))}
-            emptyText='없음 👍'
-          />
-        ))}
-      </div>
+    <div className='min-w-0 space-y-3'>
+      <section className='rounded-lg border border-line p-3'>
+        <div className='flex flex-wrap items-baseline justify-between gap-1.5'>
+          <h3 className='flex items-center gap-2 text-sm font-medium'>
+            <CircleAlert aria-hidden className='size-4 text-text-subtle' /> 먼저
+            확인할 페이지
+          </h3>
+          <p className='text-xs text-text-subtle'>
+            {summary.days}일치 · 수집 {summary.sessions.toLocaleString('ko-KR')}
+            세션
+          </p>
+        </div>
+        {issues.length === 0 ? (
+          <p className='mt-3 text-xs text-text-subtle'>
+            기록된 클릭·뒤로가기 문제가 없어요.
+          </p>
+        ) : (
+          <>
+            <p className='mt-1 text-xs text-text-subtle'>
+              문제 추정 세션이 많은 순서예요. 비율은 해당 페이지의 수집 세션
+              기준이에요.
+            </p>
+            <ul className='mt-2 divide-y divide-line'>
+              {issues.map(({ path, affected, sessions, signal }) => {
+                const Icon = signal.icon;
+                const rate = sessions > 0 ? affected / sessions : 0;
+                return (
+                  <li
+                    key={`${signal.key}:${path}`}
+                    className='grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 py-2.5 text-xs sm:grid-cols-[minmax(0,1fr)_10rem_8rem]'
+                  >
+                    <AdminPageLink
+                      path={path}
+                      title={pageTitles?.get(adminPagePath(path) ?? '')}
+                    />
+                    <span
+                      className={`col-start-1 row-start-2 inline-flex w-fit items-center gap-1 rounded px-1.5 py-0.5 sm:col-auto sm:row-auto ${signal.style}`}
+                      title={signal.hint}
+                    >
+                      <Icon aria-hidden className='size-3.5 shrink-0' />{' '}
+                      {signal.label}
+                    </span>
+                    <div className='col-start-2 row-start-1 row-span-2 text-right tabular-nums sm:col-auto sm:row-auto sm:row-span-1'>
+                      <span className='font-semibold'>
+                        {affected}/{sessions}세션
+                      </span>
+                      <span className='ml-1 text-text-subtle'>
+                        {(rate * 100).toFixed(0)}%
+                      </span>
+                      <div
+                        aria-hidden
+                        className='mt-1.5 h-1.5 overflow-hidden rounded-full bg-line/60'
+                      >
+                        <div
+                          className='h-full rounded-full bg-primary'
+                          style={{ width: `${Math.min(1, rate) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </section>
+      <AnalyticsDisclosure title='수집 현황과 날짜별 세션'>
+        <p className='text-xs text-text-subtle'>
+          평균 스크롤 {pct(summary.scrollDepth)} · 활성 시간{' '}
+          {summary.activeTime === null
+            ? '—'
+            : `${Math.round(summary.activeTime)}초`}{' '}
+          · 봇 제외 {summary.botSessions.toLocaleString('ko-KR')}세션
+        </p>
+        <p className='text-xs text-text-subtle'>
+          {signals
+            .map(
+              (signal) => `${signal.label} ${pct(summary.problems[signal.key])}`
+            )
+            .join(' · ')}
+        </p>
+        <ol
+          aria-label='날짜별 수집 세션'
+          className='flex items-end gap-2 overflow-x-auto pb-1'
+        >
+          {summary.daily.map(({ date, sessions }) => (
+            <li
+              key={date}
+              className='min-w-11 flex-1 text-center text-xs tabular-nums'
+              title={`${date} · ${sessions}세션`}
+            >
+              <div className='flex h-24 items-end justify-center border-b border-line'>
+                <div className='flex w-full flex-col items-center gap-1'>
+                  <span aria-hidden>{sessions}</span>
+                  <div
+                    aria-hidden
+                    className='w-2/3 max-w-8 rounded-t bg-primary'
+                    style={{ height: `${(sessions / max) * 64}px` }}
+                  />
+                </div>
+              </div>
+              <span className='mt-1 block text-text-subtle'>
+                {shortDate(date)}
+              </span>
+              <span className='sr-only'> {sessions}세션</span>
+            </li>
+          ))}
+        </ol>
+      </AnalyticsDisclosure>
     </div>
   );
 };

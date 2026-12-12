@@ -10,10 +10,6 @@ type HeroAbPanelProps = {
 
 const n = (v: number) => v.toLocaleString('ko-KR');
 
-/** 첫 단계(히어로 봄) 대비 — 첫 단계가 0 이면 비율을 쓰지 않는다 */
-const ofFirst = (value: number, first: number) =>
-  first > 0 ? `${Math.round((value / first) * 100)}%` : '—';
-
 /**
  * 홈 히어로 A/B — 같은 기간 안에서 A(읽은 책 고르기)와 B(인생책 찾기)의 단계별 사용자 수.
  * 설계: docs/superpowers/specs/2026-10-23-life-book-hero-ab-design.md
@@ -42,7 +38,7 @@ export const HeroAbPanel = ({ range, rows }: HeroAbPanelProps) => {
       <div className='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
         <div className='text-sm font-medium'>홈 히어로 A/B</div>
         <span className='text-xs text-text-subtle'>
-          {range.label} · 사용자 수 (히어로 본 사람 대비)
+          {range.label} · 이벤트별 사용자 수
         </span>
       </div>
 
@@ -68,23 +64,12 @@ export const HeroAbPanel = ({ range, rows }: HeroAbPanelProps) => {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.name} className='border-b border-line/60'>
-                  <td className='px-2 py-1.5'>
-                    {r.label}
-                    <span className='ml-1 font-mono text-[11px] text-text-subtle'>
-                      {r.name}
-                    </span>
+                  <td className='px-2 py-1.5'>{r.label}</td>
+                  <td className='px-2 py-1.5 text-right tabular-nums'>
+                    {n(r.a)}명
                   </td>
                   <td className='px-2 py-1.5 text-right tabular-nums'>
-                    {n(r.a)}{' '}
-                    <span className='text-xs text-text-subtle'>
-                      ({ofFirst(r.a, first.a)})
-                    </span>
-                  </td>
-                  <td className='px-2 py-1.5 text-right tabular-nums'>
-                    {n(r.b)}{' '}
-                    <span className='text-xs text-text-subtle'>
-                      ({ofFirst(r.b, first.b)})
-                    </span>
+                    {n(r.b)}명
                   </td>
                 </tr>
               ))}

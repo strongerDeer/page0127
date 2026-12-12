@@ -1,8 +1,10 @@
 import { adminInk } from '@/shared/lib/admin/adminChartColors';
+import { AdminPageLink } from '@/shared/ui/AdminPageLink';
 
 export type ShareBarItem = {
   key: string;
   label: string;
+  page?: { path: string; title?: string };
   /** 라벨 아래 작은 풀이 (채널 설명 등) */
   sub?: string;
   /** 막대 길이를 정하는 값 */
@@ -19,6 +21,7 @@ type ShareBarsProps = {
   caption?: string;
   items: ShareBarItem[];
   emptyText?: string;
+  wrapLabels?: boolean;
   /** 가장 큰 항목 막대만 민트로 — 요일처럼 "언제가 제일 많나"를 보는 칸 */
   highlightMax?: boolean;
 };
@@ -35,6 +38,7 @@ export const ShareBars = ({
   caption,
   items,
   emptyText = '데이터 없음',
+  wrapLabels = false,
   highlightMax = false,
 }: ShareBarsProps) => {
   const max = Math.max(0, ...items.map((i) => i.value));
@@ -53,8 +57,18 @@ export const ShareBars = ({
             return (
               <li key={item.key} className='text-xs'>
                 <div className='flex items-baseline justify-between gap-3'>
-                  <span className='min-w-0 truncate' title={item.label}>
-                    {item.label}
+                  <span
+                    className={`min-w-0 ${wrapLabels ? 'wrap-anywhere' : 'truncate'}`}
+                    title={item.label}
+                  >
+                    {item.page ? (
+                      <AdminPageLink
+                        path={item.page.path}
+                        title={item.page.title}
+                      />
+                    ) : (
+                      item.label
+                    )}
                     {item.badge && (
                       <span className='ml-1.5 rounded bg-amber-100 px-1 py-0.5 text-[10px] text-amber-800'>
                         {item.badge}

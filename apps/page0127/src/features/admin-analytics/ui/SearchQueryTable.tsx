@@ -5,48 +5,100 @@ import type { SearchQueryRow } from '../api/getSearchQueries';
 type SearchQueryTableProps = { rows: SearchQueryRow[] };
 
 export const SearchQueryTable = ({ rows }: SearchQueryTableProps) => (
-  <div className='rounded-lg border border-line p-4'>
-    <div className='text-sm font-medium'>검색어 (클릭 순)</div>
-    <p className='mb-2 mt-0.5 text-xs text-text-subtle'>
-      노출 = 검색 결과에 우리 페이지가 뜬 횟수 · 클릭률 = 노출 중 눌린 비율 ·
-      평균 순위 = 결과 목록에서 몇 번째였나(1이 맨 위). 노출은 많은데 클릭률이
-      낮으면 그 페이지 제목·설명을 다듬을 차례입니다.
+  <div className='rounded-lg border border-line p-3 sm:p-4'>
+    <h3 className='text-sm font-medium'>검색어별 노출 위치</h3>
+    <p className='mb-2 mt-1 text-xs text-text-subtle'>
+      평균 순위 10개당 1페이지로 환산한 예상 위치예요. 실제 검색 화면은 달라질
+      수 있어요.
     </p>
     {rows.length === 0 ? (
       <p className='text-xs text-text-subtle'>
-        데이터 없음 — 검색 노출이 적거나, 데이터가 2~3일 늦게 들어옵니다.
+        이 기간의 검색어 기록이 없어요.
       </p>
     ) : (
-      <table className='w-full text-xs'>
+      <table className='w-full table-fixed text-xs'>
         <thead>
           <tr className='border-b border-line text-left text-text-subtle'>
-            <th className='py-1 font-normal'>검색어</th>
-            <th className='py-1 text-right font-normal'>클릭</th>
-            <th className='py-1 text-right font-normal'>노출</th>
-            <th className='py-1 text-right font-normal'>클릭률</th>
-            <th className='py-1 text-right font-normal'>평균 순위</th>
+            <th scope='col' className='py-2 font-normal'>
+              검색어
+            </th>
+            <th
+              scope='col'
+              className='w-20 py-2 text-right font-normal sm:w-28'
+            >
+              예상 위치
+            </th>
+            <th scope='col' className='w-9 py-2 text-right font-normal sm:w-16'>
+              노출
+            </th>
+            <th scope='col' className='w-9 py-2 text-right font-normal sm:w-16'>
+              클릭
+            </th>
+            <th
+              scope='col'
+              className='hidden w-20 py-2 text-right font-normal sm:table-cell'
+            >
+              클릭률
+            </th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.query} className='border-b border-line last:border-0'>
-              <td className='max-w-0 truncate py-1 pr-2' title={r.query}>
-                {r.query}
-              </td>
-              <td className='py-1 text-right tabular-nums'>
-                {formatMetric(r.clicks, 'int')}
-              </td>
-              <td className='py-1 text-right tabular-nums'>
-                {formatMetric(r.impressions, 'int')}
-              </td>
-              <td className='py-1 text-right tabular-nums'>
-                {formatMetric(r.ctr, 'percent')}
-              </td>
-              <td className='py-1 text-right tabular-nums'>
-                {r.position.toFixed(1)}
-              </td>
-            </tr>
-          ))}
+        <tbody className='divide-y divide-line'>
+          {[...rows]
+            .sort(
+              (a, b) => b.clicks - a.clicks || b.impressions - a.impressions
+            )
+            .map((r) => {
+              const page =
+                r.impressions > 0 &&
+                Number.isFinite(r.position) &&
+                r.position > 0
+                  ? Math.ceil(r.position / 10)
+                  : null;
+              const color =
+                page === 1
+                  ? 'bg-emerald-100 text-emerald-900'
+                  : page === 2
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-line/60 text-text-body';
+              return (
+                <tr key={r.query}>
+                  <th
+                    scope='row'
+                    className='py-2 pr-2 text-left font-medium wrap-anywhere'
+                  >
+                    {r.query}
+                  </th>
+                  <td className='py-2 text-right tabular-nums'>
+                    {page === null ? (
+                      '—'
+                    ) : (
+                      <>
+                        <span
+                          className={`inline-block rounded px-1.5 py-0.5 font-medium ${color}`}
+                        >
+                          약 {page}페이지
+                        </span>
+                        <span className='mt-0.5 block text-[11px] text-text-subtle'>
+                          평균 {r.position.toFixed(1)}위
+                        </span>
+                      </>
+                    )}
+                  </td>
+                  <td className='py-2 text-right tabular-nums'>
+                    {formatMetric(r.impressions, 'int')}
+                  </td>
+                  <td className='py-2 text-right tabular-nums'>
+                    {formatMetric(r.clicks, 'int')}
+                    <span className='block text-[10px] text-text-subtle sm:hidden'>
+                      {formatMetric(r.ctr, 'percent')}
+                    </span>
+                  </td>
+                  <td className='hidden py-2 text-right tabular-nums sm:table-cell'>
+                    {formatMetric(r.ctr, 'percent')}
+                  </td>
+                </tr>
+              );
+            })}
         </tbody>
       </table>
     )}
