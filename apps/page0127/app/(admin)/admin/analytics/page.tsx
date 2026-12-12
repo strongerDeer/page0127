@@ -1,6 +1,14 @@
 import { Suspense } from 'react';
 
 import { Skeleton } from '@repo/ui';
+import {
+  Activity,
+  CalendarDays,
+  ListChecks,
+  MousePointer2,
+  Search,
+  UserPlus,
+} from 'lucide-react';
 
 import {
   type DateRange,
@@ -21,7 +29,11 @@ import { getClarityDays } from '@/features/admin-analytics/api/getMetricSnapshot
 import { getSearchQueries } from '@/features/admin-analytics/api/getSearchQueries';
 import { getSearchTrend } from '@/features/admin-analytics/api/getSearchTrend';
 import { getSignupChannels } from '@/features/admin-analytics/api/getSignupChannels';
-import { AnalyticsDisclosure } from '@/features/admin-analytics/ui/AnalyticsDisclosure';
+import { summarizeClarityRange } from '@/features/admin-analytics/lib/clarity';
+import {
+  AnalyticsDisclosure,
+  AnalyticsMetric,
+} from '@/features/admin-analytics/ui/AnalyticsDisclosure';
 import { ClarityPanel } from '@/features/admin-analytics/ui/ClarityPanel';
 import {
   EventFunnelPanel,
@@ -30,6 +42,7 @@ import {
 import { EventTimelinePanel } from '@/features/admin-analytics/ui/EventTimelinePanel';
 import {
   GaInsightsView,
+  GaTrafficTrend,
   Section,
 } from '@/features/admin-analytics/ui/GaInsightsView';
 import { HeroAbPanel } from '@/features/admin-analytics/ui/HeroAbPanel';
@@ -112,6 +125,20 @@ export default async function AdminAnalyticsPage({
         )}
       </div>
 
+      <section id='visitor-trend' className='scroll-mt-4 space-y-2'>
+        <h2 className='text-sm font-medium'>방문자 추이</h2>
+        <Suspense
+          key={`trend-${range.from}-${range.to}`}
+          fallback={<Skeleton className='h-64' />}
+        >
+          <VisitorTrendBlock
+            promise={gaPromise}
+            notesPromise={notesPromise}
+            range={range}
+          />
+        </Suspense>
+      </section>
+
       <div id='signup-entry' className='scroll-mt-4'>
         <Section title='어디서 로그인·가입이 시작되나?' cols={2}>
           <Suspense
@@ -146,25 +173,29 @@ export default async function AdminAnalyticsPage({
       </Suspense>
 
       <div className='space-y-2'>
-        <AnalyticsDisclosure title='이벤트 발생 내역'>
-          <Suspense
-            key={`tl-${range.from}-${range.to}`}
-            fallback={<Skeleton className='h-64' />}
-          >
-            <EventTimelineBlock promise={timelinePromise} />
-          </Suspense>
-        </AnalyticsDisclosure>
+        <Suspense
+          key={`tl-${range.from}-${range.to}`}
+          fallback={<Skeleton className='h-12' />}
+        >
+          <EventTimelineBlock promise={timelinePromise} />
+        </Suspense>
+        <Suspense
+          key={`ev-${range.from}-${range.to}`}
+          fallback={<Skeleton className='h-12' />}
+        >
+          <GaEventsBlock promise={eventsPromise} range={range} />
+        </Suspense>
 
-        <AnalyticsDisclosure title='가입 관련 행동 비교'>
-          <Suspense
-            key={`ev-${range.from}-${range.to}`}
-            fallback={<BlockSkeleton />}
-          >
-            <GaEventsBlock promise={eventsPromise} range={range} />
-          </Suspense>
-        </AnalyticsDisclosure>
-
-        <AnalyticsDisclosure id='search' title='구글 검색'>
+        <AnalyticsDisclosure
+          id='search'
+          title='구글 검색'
+          icon={<Search />}
+          summary={
+            <Suspense fallback={null}>
+              <SearchHeadline promise={searchTrendPromise} />
+            </Suspense>
+          }
+        >
           <p className='text-xs text-text-subtle'>
             검색 데이터는 2~3일 늦게 들어와요.
           </p>
@@ -182,7 +213,16 @@ export default async function AdminAnalyticsPage({
           </Suspense>
         </AnalyticsDisclosure>
 
-        <AnalyticsDisclosure id='clarity' title='페이지 이용 문제 (Clarity)'>
+        <AnalyticsDisclosure
+          id='clarity'
+          title='페이지 이용 문제 (Clarity)'
+          icon={<MousePointer2 />}
+          summary={
+            <Suspense fallback={null}>
+              <ClarityHeadline promise={clarityPromise} />
+            </Suspense>
+          }
+        >
           <Suspense
             key={`cl-${range.from}-${range.to}`}
             fallback={<Skeleton className='h-40' />}
@@ -191,13 +231,21 @@ export default async function AdminAnalyticsPage({
           </Suspense>
         </AnalyticsDisclosure>
 
-        <AnalyticsDisclosure title='실시간 방문 · 지난 30분'>
+        <AnalyticsDisclosure
+          title='실시간 방문'
+          icon={<Activity />}
+          summary={
+            <Suspense fallback={null}>
+              <RealtimeHeadline promise={realtimePromise} />
+            </Suspense>
+          }
+        >
           <Suspense fallback={<Skeleton className='h-20' />}>
             <RealtimeBlock promise={realtimePromise} />
           </Suspense>
         </AnalyticsDisclosure>
 
-        <AnalyticsDisclosure title='운영 기록'>
+        <AnalyticsDisclosure title='운영 기록' icon={<CalendarDays />}>
           <Suspense
             key={`notes-${range.from}-${range.to}`}
             fallback={<Skeleton className='h-24' />}
@@ -279,6 +327,27 @@ const NotesBlock = async ({
   );
 };
 
+const VisitorTrendBlock = async ({
+  promise,
+  notesPromise,
+  range,
+}: {
+  promise: ReturnType<typeof getGaReports>;
+  notesPromise: ReturnType<typeof getAdminEvents>;
+  range: DateRange;
+}) => {
+  const [result, notes] = await Promise.all([promise, notesPromise]);
+  return result.status === 'ok' ? (
+    <GaTrafficTrend
+      reports={result.reports}
+      range={range}
+      events={notes ?? []}
+    />
+  ) : (
+    <p className='text-xs text-text-subtle'>방문자 추이를 불러오지 못했어요.</p>
+  );
+};
+
 const GaReportsBlock = async ({
   promise,
   notesPromise,
@@ -311,6 +380,7 @@ const GaReportsBlock = async ({
       comparableSummary={ga.comparableSummary}
       events={notes ?? []}
       pageTitles={new Map([...titles, ...books])}
+      showTrend={false}
     />
   ) : (
     <SetupNotice
@@ -329,28 +399,47 @@ const GaEventsBlock = async ({
   range: DateRange;
 }) => {
   const events = await promise;
-  return events.status === 'ok' ? (
-    <div className='space-y-3'>
-      <EventFunnelPanel
-        range={events.current}
-        previous={events.previous}
-        comparable={events.comparable}
-        excludesToday={range.includesToday && events.comparable}
-        events={events.events}
-        ctaLocations={events.ctaLocations}
-        dbSignups={events.dbSignups}
-      />
-      {/* 히어로 A/B 는 HERO_AB 가 꺼진 뒤로 새 데이터가 없다 — 지난 결과만 접어 둔다 */}
-      <AnalyticsDisclosure title='지난 홈 A/B 실험'>
-        <HeroAbPanel range={range} rows={events.heroAb} />
-      </AnalyticsDisclosure>
-    </div>
-  ) : (
-    <SetupNotice
-      source='GA4'
-      missing={events.status === 'unconfigured' ? events.missing : undefined}
-      error={events.status === 'error' ? events.message : undefined}
-    />
+  const signupCount =
+    events.status === 'ok' ? events.dbSignups?.current : undefined;
+  return (
+    <AnalyticsDisclosure
+      title='가입 관련 행동 비교'
+      icon={<UserPlus />}
+      summary={
+        signupCount === undefined ? undefined : (
+          <AnalyticsMetric
+            label='비교 기간 신규 가입'
+            value={`${count(signupCount)}명`}
+          />
+        )
+      }
+    >
+      {events.status === 'ok' ? (
+        <>
+          <EventFunnelPanel
+            range={events.current}
+            previous={events.previous}
+            comparable={events.comparable}
+            excludesToday={range.includesToday && events.comparable}
+            events={events.events}
+            ctaLocations={events.ctaLocations}
+            dbSignups={events.dbSignups}
+          />
+          {/* 히어로 A/B 는 HERO_AB 가 꺼진 뒤로 새 데이터가 없다 — 지난 결과만 접어 둔다 */}
+          <AnalyticsDisclosure title='지난 홈 A/B 실험'>
+            <HeroAbPanel range={range} rows={events.heroAb} />
+          </AnalyticsDisclosure>
+        </>
+      ) : (
+        <SetupNotice
+          source='GA4'
+          missing={
+            events.status === 'unconfigured' ? events.missing : undefined
+          }
+          error={events.status === 'error' ? events.message : undefined}
+        />
+      )}
+    </AnalyticsDisclosure>
   );
 };
 
@@ -360,14 +449,105 @@ const EventTimelineBlock = async ({
   promise: ReturnType<typeof getGaEventTimeline>;
 }) => {
   const result = await promise;
+  const rows =
+    result.status === 'ok'
+      ? result.daily
+          .flatMap((group) => group.rows)
+          .filter((row) => row.total > 0)
+      : null;
+  const total = rows?.reduce((sum, row) => sum + row.total, 0);
+  return (
+    <AnalyticsDisclosure
+      title='이벤트 발생 내역'
+      icon={<ListChecks />}
+      summary={
+        rows && total !== undefined ? (
+          <>
+            <AnalyticsMetric
+              label='이벤트 유형'
+              value={`${count(rows.length)}종`}
+            />
+            <AnalyticsMetric label='총 발생' value={`${count(total)}회`} />
+          </>
+        ) : undefined
+      }
+    >
+      {result.status === 'ok' ? (
+        <EventTimelinePanel result={result} />
+      ) : (
+        <SetupNotice
+          source='GA4'
+          missing={
+            result.status === 'unconfigured' ? result.missing : undefined
+          }
+          error={result.status === 'error' ? result.message : undefined}
+        />
+      )}
+    </AnalyticsDisclosure>
+  );
+};
+
+const count = (value: number) => value.toLocaleString('ko-KR');
+
+const SearchHeadline = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getSearchTrend>;
+}) => {
+  const result = await promise;
+  if (result.status !== 'ok') return '검색 데이터를 불러오지 못했어요.';
+  if (!result.lastDate) return '선택 기간의 검색 기록이 없어요.';
+  const totals = result.all.reduce(
+    (sum, point) => ({
+      impressions: sum.impressions + point.impressions,
+      clicks: sum.clicks + point.clicks,
+    }),
+    { impressions: 0, clicks: 0 }
+  );
+  return (
+    <>
+      <AnalyticsMetric label='노출' value={`${count(totals.impressions)}회`} />
+      <AnalyticsMetric label='클릭' value={`${count(totals.clicks)}회`} />
+    </>
+  );
+};
+
+const ClarityHeadline = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getClarityDays>;
+}) => {
+  const days = await promise;
+  if (days === null) return '이용 기록을 불러오지 못했어요.';
+  if (!days.length) return '선택 기간의 이용 기록이 없어요.';
+  const { sessions, problems } = summarizeClarityRange(days);
+  const quickback = problems.QuickbackClick;
+  return (
+    <>
+      <AnalyticsMetric label='수집' value={`${count(sessions)}세션`} />
+      {quickback !== null && (
+        <AnalyticsMetric
+          label='빠른 뒤로가기'
+          value={`${quickback.toFixed(1)}%`}
+        />
+      )}
+    </>
+  );
+};
+
+const RealtimeHeadline = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getGaRealtime>;
+}) => {
+  const result = await promise;
   return result.status === 'ok' ? (
-    <EventTimelinePanel result={result} />
-  ) : (
-    <SetupNotice
-      source='GA4'
-      missing={result.status === 'unconfigured' ? result.missing : undefined}
-      error={result.status === 'error' ? result.message : undefined}
+    <AnalyticsMetric
+      label='지난 30분'
+      value={`${count(result.activeUsers)}명`}
     />
+  ) : (
+    '실시간 데이터를 불러오지 못했어요.'
   );
 };
 

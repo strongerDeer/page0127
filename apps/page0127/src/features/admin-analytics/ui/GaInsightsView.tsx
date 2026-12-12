@@ -1,4 +1,5 @@
 import {
+  ChartNoAxesCombined,
   Globe,
   Monitor,
   Repeat2,
@@ -32,7 +33,7 @@ import {
   weekdayAverages,
   weekOverWeek,
 } from '../lib/insights';
-import { AnalyticsDisclosure } from './AnalyticsDisclosure';
+import { AnalyticsDisclosure, AnalyticsMetric } from './AnalyticsDisclosure';
 import { DailyUsersChart } from './DailyUsersChart';
 import { InsightList } from './InsightList';
 import { ReportTableCard } from './ReportTableCard';
@@ -52,6 +53,7 @@ type GaInsightsViewProps = {
   /** 운영 기록 — 일별 차트에 세로선으로 찍는다 */
   events?: AdminEvent[];
   pageTitles?: ReadonlyMap<string, string>;
+  showTrend?: boolean;
 };
 
 /** 증감 표기 — 비율 지표는 %p(포인트), 개수는 % */
@@ -96,17 +98,14 @@ export const GaInsightsView = ({
   comparableSummary,
   events = [],
   pageTitles,
+  showTrend = true,
 }: GaInsightsViewProps) => {
   // 추이·증감 해석은 "사람 추정(한국)" 선으로 한다 — 전체 선은 봇이 하루 수십 명씩 끼어 출렁인다
-  const allDaily = fillDaily(reports.daily, range);
-  const daily = fillDaily(reports.humanDaily, range);
-  const chartPoints = daily.map((p, i) => ({
-    ...p,
-    all: allDaily[i]?.users ?? 0,
-  }));
+  const humanDaily = fillDaily(reports.humanDaily, range);
   // 증감·요일 평균은 끝난 날만으로 센다 — 오늘(집계 중)을 넣으면 마지막 7일·그 요일이 낮게 나온다
-  const completeDaily = range.includesToday ? daily.slice(0, -1) : daily;
-  const wow = weekOverWeek(completeDaily);
+  const completeDaily = range.includesToday
+    ? humanDaily.slice(0, -1)
+    : humanDaily;
   const weekdays = weekdayAverages(completeDaily);
   const h = buildHeadline(reports);
   // 증감은 오늘(집계 중)을 뺀 끝난 날끼리 견준다 — 반나절을 꽉 찬 하루와 견주면 무조건 줄어 보인다
@@ -173,7 +172,28 @@ export const GaInsightsView = ({
           pageTitles={pageTitles}
         />
       )}
-      <AnalyticsDisclosure title='방문·유입 통계'>
+      {showTrend && (
+        <section className='space-y-2'>
+          <h2 className='text-sm font-medium'>방문자 추이</h2>
+          <GaTrafficTrend reports={reports} range={range} events={events} />
+        </section>
+      )}
+      <AnalyticsDisclosure
+        title='방문·유입 통계'
+        icon={<ChartNoAxesCombined />}
+        summary={
+          <>
+            <AnalyticsMetric
+              label='국내 방문자'
+              value={`${formatMetric(humanUsers, 'int')}명`}
+            />
+            <AnalyticsMetric
+              label='검색 유입'
+              value={formatMetric(h.searchShare, 'percent')}
+            />
+          </>
+        }
+      >
         <div className='grid grid-cols-1 items-start gap-3 md:grid-cols-2'>
           <VisitorMix table={reports.newVsReturning} />
           <ShareBars
@@ -214,17 +234,6 @@ export const GaInsightsView = ({
             <InsightList title='지표 해석 참고' insights={context} />
           )}
         </AnalyticsDisclosure>
-
-        <Section title='방문자 추이' cols={1}>
-          <DailyUsersChart
-            points={chartPoints}
-            weekOverWeek={wow}
-            markers={events.map((e) => ({
-              label: shortDate(e.date),
-              title: e.title,
-            }))}
-          />
-        </Section>
 
         <Section title='공유가 사람을 데려오나?' cols={1}>
           <ShareBars
@@ -361,6 +370,35 @@ export const GaInsightsView = ({
         </a>
       </AnalyticsDisclosure>
     </>
+  );
+};
+
+export const GaTrafficTrend = ({
+  reports,
+  range,
+  events = [],
+}: {
+  reports: Pick<Reports, 'daily' | 'humanDaily'>;
+  range: DateRange;
+  events?: AdminEvent[];
+}) => {
+  const human = fillDaily(reports.humanDaily, range);
+  const all = fillDaily(reports.daily, range);
+  const points = human.map((point, index) => ({
+    ...point,
+    all: all[index]?.users ?? 0,
+  }));
+  return (
+    <DailyUsersChart
+      points={points}
+      weekOverWeek={weekOverWeek(
+        range.includesToday ? human.slice(0, -1) : human
+      )}
+      markers={events.map((event) => ({
+        label: shortDate(event.date),
+        title: event.title,
+      }))}
+    />
   );
 };
 

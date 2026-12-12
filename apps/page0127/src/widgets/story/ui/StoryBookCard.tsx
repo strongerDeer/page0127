@@ -8,15 +8,17 @@ import { objectParticle } from '@/shared/lib/hangul';
 import { RATING_MAX, toCoverSource } from '@/entities/book';
 import { Yes24AddonLink } from '@/entities/book/ui/Yes24AddonLink';
 
-import type { getStoryBook } from '../api/getStoryBook';
-
 type StoryBookCardProps = {
-  bookId: string;
+  bookId: string | null;
   bookTitle: string;
   author: string;
   /** HJ 별점. 0 이면 그리지 않는다 */
   rating: number;
-  book: Awaited<ReturnType<typeof getStoryBook>>;
+  book: {
+    cover_image: string | null;
+    provider_item_id?: string | null;
+    publisher?: string | null;
+  } | null;
   /** 페이지 위(표지 포함)와 끝(짧은 안내) 두 곳에 쓴다 */
   variant?: 'top' | 'end';
   purchaseLink?: string | null;
@@ -37,7 +39,7 @@ export const StoryBookCard = ({
   variant = 'top',
   purchaseLink,
 }: StoryBookCardProps) => {
-  const href = `/books/info/${bookId}`;
+  const href = bookId ? `/books/info/${bookId}` : null;
 
   if (variant === 'end') {
     // 받침 따라 을/를. 제목이 영문·숫자로 끝나 고를 수 없으면 "이 책을"로 (HJ 2026-11-30 A안)
@@ -52,12 +54,14 @@ export const StoryBookCard = ({
           별점을 책 정보 페이지에서 볼 수 있어요.
         </p>
         <div className='mt-4 flex flex-wrap items-center gap-2'>
-          <Link
-            href={href}
-            className='inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90'
-          >
-            책 정보 보고 서재에 담기
-          </Link>
+          {href && (
+            <Link
+              href={href}
+              className='inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90'
+            >
+              책 정보 보고 서재에 담기
+            </Link>
+          )}
           {purchaseLink && (
             <Yes24AddonLink href={purchaseLink} location='blog_yes24_addon' />
           )}
@@ -97,12 +101,18 @@ export const StoryBookCard = ({
         )}
       </div>
       <div className='col-span-2 flex flex-wrap items-center gap-x-2 gap-y-3 sm:col-span-1 sm:self-start'>
-        <Link
-          href={href}
-          className='inline-flex h-10 items-center rounded-lg border border-line bg-background px-3.5 text-sm font-medium text-text-strong transition-colors hover:bg-muted'
-        >
-          책 정보 보기
-        </Link>
+        {href ? (
+          <Link
+            href={href}
+            className='inline-flex h-10 items-center rounded-lg border border-line bg-background px-3.5 text-sm font-medium text-text-strong transition-colors hover:bg-muted'
+          >
+            책 정보 보기
+          </Link>
+        ) : (
+          <span className='inline-flex h-10 items-center rounded-lg border border-line px-3.5 text-sm text-text-subtle'>
+            책 정보 보기
+          </span>
+        )}
         {purchaseLink && (
           <Yes24AddonLink href={purchaseLink} location='blog_yes24_addon' />
         )}

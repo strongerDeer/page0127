@@ -305,6 +305,12 @@ export default async function AdminHomePage({
 
       <div className='space-y-6 border-t border-line pt-6'>
         <PeriodPicker basePath='/admin' range={range} maxDate={kstToday(now)} />
+        <Link
+          href={`/admin/analytics?${toRangeQuery(range)}#visitor-trend`}
+          className='inline-flex min-h-9 items-center text-sm font-medium underline underline-offset-4'
+        >
+          같은 기간 방문자 추이 보기
+        </Link>
 
         <ErrorBoundary fallback={<FailNotice />}>
           <Suspense key={rangeKey} fallback={<Skeleton height='h-40' />}>

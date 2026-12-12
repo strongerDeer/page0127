@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { Plus } from 'lucide-react';
+import { Check, CircleAlert, Eye, EyeOff, Plus, Search } from 'lucide-react';
 
 import {
   kstToday,
@@ -21,6 +21,10 @@ import {
 } from '@/features/admin-analytics/lib/indexStatus';
 import { getAdminStories } from '@/features/admin-stories/api/getAdminStories';
 import { getStoryEngagement } from '@/features/admin-stories/api/getStoryEngagement';
+import {
+  StorySort,
+  type StorySortValue,
+} from '@/features/admin-stories/ui/StorySort';
 
 import { PeriodPicker } from '@/widgets/admin/ui/PeriodPicker';
 
@@ -30,24 +34,54 @@ import type { StoryEngagement } from '@/features/admin-stories/api/getStoryEngag
 // 조회수는 GA 를 매번 새로 묻는다 — 관리자만 보는 화면이라 호출 수가 적다
 export const dynamic = 'force-dynamic';
 
-type AdminStoriesPageProps = { searchParams: Promise<RangeSearchParams> };
+type AdminStoriesPageProps = {
+  searchParams: Promise<RangeSearchParams & { sort?: string | string[] }>;
+};
 
 /** 1,234 · 0 은 "—" (GA 에 아직 기록이 없는 글) */
 const formatCount = (value: number | undefined) =>
   value ? value.toLocaleString('ko-KR') : '—';
 
-const TONE_CLASS: Record<IndexTone, string> = {
-  good: 'bg-primary/10 text-primary',
-  warn: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  bad: 'bg-destructive/10 text-destructive',
-  unknown: 'bg-muted text-text-subtle',
+const INDEX_STATUS: Record<
+  IndexTone,
+  { icon: typeof Check; className: string }
+> = {
+  good: { icon: Check, className: 'text-text-subtle' },
+  warn: {
+    icon: CircleAlert,
+    className:
+      'bg-amber-100 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200',
+  },
+  bad: {
+    icon: CircleAlert,
+    className: 'bg-destructive/10 font-semibold text-destructive',
+  },
+  unknown: { icon: Search, className: 'text-text-subtle' },
+};
+
+const StoryVisibility = ({ published }: { published: boolean }) => {
+  const Icon = published ? Eye : EyeOff;
+
+  return (
+    <span
+      className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-5 font-semibold ${published ? 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200'}`}
+    >
+      <Icon className='size-3.5' aria-hidden />
+      {published ? '공개' : '비공개'}
+    </span>
+  );
 };
 
 export default async function AdminStoriesPage({
   searchParams,
 }: AdminStoriesPageProps) {
   const now = new Date();
-  const range = parseDateRange(await searchParams, now);
+  const params = await searchParams;
+  const range = parseDateRange(params, now);
+  const sort: StorySortValue =
+    params.sort === 'views' || params.sort === 'impressions'
+      ? params.sort
+      : 'updated';
   // 글 목록(DB)·조회수(GA)·검색(GSC)·색인(크론 스냅샷)·좋아요/댓글(DB)은 서로 기다릴 필요가 없다.
   // 곁가지 숫자는 각자 실패해도 글 목록은 그대로 보인다(결과 타입·null 로 실패를 표현)
   const [stories, views, search, index, engagement] = await Promise.all([
@@ -58,16 +92,27 @@ export default async function AdminStoriesPage({
     getStoryEngagement(),
   ]);
   const indexItems = index?.payload?.items;
+  const metric = (slug: string) => {
+    if (sort === 'views' && views.status === 'ok')
+      return views.bySlug.get(slug)?.views ?? 0;
+    if (sort === 'impressions' && search.status === 'ok')
+      return search.bySlug.get(slug)?.impressions ?? 0;
+    return 0;
+  };
+  const ordered =
+    stories &&
+    [...stories].sort(
+      (a, b) =>
+        metric(b.slug) - metric(a.slug) ||
+        b.updatedAt.localeCompare(a.updatedAt)
+    );
 
   return (
     <section>
       <div className='mb-4 flex items-start justify-between gap-4'>
         <div>
-          <h1 className='mb-1 text-base font-medium'>책 이야기</h1>
-          <p className='text-xs text-text-subtle'>
-            독후감·인물관계도·독서 이야기(/blog). 저장하면 배포 없이 바로 공개
-            페이지에 반영돼요.
-          </p>
+          <h1 className='mb-1 text-xl font-bold tracking-tight'>책 이야기</h1>
+          <p className='text-sm text-text-subtle'>독후감·인물관계도 관리</p>
         </div>
         <Link
           href='/admin/stories/new'
@@ -77,100 +122,123 @@ export default async function AdminStoriesPage({
         </Link>
       </div>
 
-      <div className='mb-3 flex flex-col gap-1.5'>
-        <PeriodPicker
-          basePath='/admin/stories'
-          range={range}
-          maxDate={kstToday(now)}
-        />
-        <p className='text-xs text-text-subtle'>
-          조회 = 기간 안 페이지뷰 · 사람 수 (GA, 한국 접속만 · 하루쯤 늦게
-          반영될 수 있어요)
-          {views.status === 'unconfigured' && ' — GA 설정이 없어 못 불러왔어요'}
-          {views.status === 'error' && ' — 지금은 GA 를 불러오지 못했어요'}
-        </p>
-        <p className='text-xs text-text-subtle'>
-          검색 = 구글 검색 노출 · 클릭 · 평균 순위 · 대표 검색어 (Search
-          Console, 2~3일 늦게 반영)
-          {search.status === 'unconfigured' &&
-            ' — Search Console 설정이 없어요'}
-          {search.status === 'error' &&
-            ' — 지금은 Search Console 을 불러오지 못했어요'}
-          {' · '}색인 ={' '}
-          {index?.date
-            ? `${index.date} 검사 기준 (매일 0시 20분)`
-            : index === null
-              ? '불러오지 못했어요'
-              : '첫 검사 전 (매일 0시 20분에 검사해요)'}
-        </p>
+      <div className='mb-3 space-y-2'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <PeriodPicker
+            basePath='/admin/stories'
+            range={range}
+            maxDate={kstToday(now)}
+            query={sort === 'updated' ? undefined : { sort }}
+          />
+          <StorySort value={sort} />
+        </div>
+        <details className='text-xs text-text-subtle'>
+          <summary className='w-fit cursor-pointer'>
+            조회·검색 지표 기준
+          </summary>
+          <p className='mt-1'>
+            조회는 선택 기간의 국내 페이지뷰와 방문자 수예요. 검색 지표는 2~3일
+            늦게 반영돼요.
+            {views.status !== 'ok' && ' 조회 데이터를 불러오지 못했어요.'}
+            {search.status !== 'ok' && ' 검색 데이터를 불러오지 못했어요.'}
+            {index?.date && ` 색인은 ${index.date} 검사 기준이에요.`}
+          </p>
+        </details>
       </div>
 
-      {stories === null ? (
+      {ordered === null ? (
         <p className='text-sm text-destructive'>
           목록을 불러오지 못했어요. 새로고침해 주세요.
         </p>
-      ) : stories.length === 0 ? (
+      ) : ordered.length === 0 ? (
         <p className='text-sm text-text-subtle'>아직 글이 없어요.</p>
       ) : (
-        <ul className='divide-y divide-line rounded-md border border-line'>
-          {stories.map((story) => (
-            <li key={story.id} className='flex flex-wrap items-center'>
-              <Link
-                href={`/admin/stories/${story.id}`}
-                className='flex min-w-0 basis-full items-center gap-3 p-3 hover:bg-accent sm:flex-1'
-              >
-                <span
-                  className={`shrink-0 rounded px-2 py-0.5 text-xs ${story.isPublished ? 'bg-primary/10 text-primary' : 'bg-muted text-text-subtle'}`}
+        <div className='overflow-hidden rounded-md border border-line'>
+          <div
+            aria-hidden
+            className='hidden grid-cols-[minmax(0,1fr)_5rem_6.75rem_6.5rem] gap-4 border-b border-line bg-muted px-4 py-2 text-xs font-medium text-text-subtle md:grid'
+          >
+            <span>글</span>
+            <span className='text-right'>조회 · 방문자</span>
+            <span className='text-right'>수정일</span>
+            <span className='text-center'>공개 페이지</span>
+          </div>
+          <ul className='divide-y divide-line'>
+            {ordered.map((story) => {
+              const stats =
+                views.status === 'ok'
+                  ? views.bySlug.get(story.slug)
+                  : undefined;
+              return (
+                <li
+                  key={story.id}
+                  className='grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-2 px-3 py-3.5 hover:bg-accent/50 sm:px-4 md:grid-cols-[minmax(0,1fr)_5rem_6.75rem_6.5rem]'
                 >
-                  {story.isPublished ? '공개' : '초안'}
-                </span>
-                <span className='min-w-0 flex-1'>
-                  <span className='block truncate text-sm font-medium'>
-                    {story.title}
-                  </span>
-                  <span className='block truncate text-xs text-text-subtle'>
-                    {story.bookTitle || '독서 이야기'}
-                  </span>
-                  {story.isPublished && (
-                    <StorySignals
-                      search={
-                        search.status === 'ok'
-                          ? search.bySlug.get(story.slug)
-                          : undefined
-                      }
-                      searchOk={search.status === 'ok'}
-                      verdict={indexItems?.[story.slug]?.verdict}
-                      coverage={indexItems?.[story.slug]?.coverageState ?? null}
-                      engagement={engagement?.get(story.id)}
-                    />
-                  )}
-                </span>
-                {views.status === 'ok' && (
-                  <span className='w-20 shrink-0 text-right text-xs tabular-nums text-text-body'>
-                    <b className='font-semibold text-text-strong'>
-                      {formatCount(views.bySlug.get(story.slug)?.views)}
-                    </b>{' '}
-                    조회
-                    <span className='block text-text-subtle'>
-                      {formatCount(views.bySlug.get(story.slug)?.users)}명
-                    </span>
-                  </span>
-                )}
-                <span className='shrink-0 text-xs text-text-subtle'>
-                  {formatStoryShortDate(story.updatedAt)} 수정
-                </span>
-              </Link>
-              {story.isPublished && (
-                <div className='min-w-0 px-3 pb-3 text-xs sm:max-w-48 sm:pb-0'>
-                  <AdminPageLink
-                    path={storyPath(story.slug)}
-                    title='공개 글 열기'
-                  />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                  <div className='col-span-3 min-w-0 md:col-span-1'>
+                    <div className='flex items-start gap-2'>
+                      <StoryVisibility published={story.isPublished} />
+                      <Link
+                        href={`/admin/stories/${story.id}`}
+                        className='min-w-0 break-keep wrap-anywhere text-base leading-snug font-semibold text-text-strong hover:underline'
+                      >
+                        {story.title}
+                      </Link>
+                    </div>
+                    {story.bookTitle && (
+                      <p className='mt-1 text-sm text-text-subtle'>
+                        {story.bookTitle}
+                      </p>
+                    )}
+                    {story.isPublished && (
+                      <StorySignals
+                        search={
+                          search.status === 'ok'
+                            ? search.bySlug.get(story.slug)
+                            : undefined
+                        }
+                        searchOk={search.status === 'ok'}
+                        verdict={indexItems?.[story.slug]?.verdict}
+                        coverage={
+                          indexItems?.[story.slug]?.coverageState ?? null
+                        }
+                        engagement={engagement?.get(story.id)}
+                      />
+                    )}
+                  </div>
+                  <div className='text-xs tabular-nums text-text-subtle md:text-right'>
+                    {stats ? (
+                      <>
+                        <span className='text-sm font-semibold text-text-strong'>
+                          {formatCount(stats.views)} 조회
+                        </span>
+                        <span className='ml-1 md:ml-0 md:block'>
+                          {formatCount(stats.users)}명
+                        </span>
+                      </>
+                    ) : (
+                      <span aria-label='조회 기록 없음'>—</span>
+                    )}
+                  </div>
+                  <div className='text-right text-xs tabular-nums text-text-subtle'>
+                    <time dateTime={story.updatedAt}>
+                      {formatStoryShortDate(story.updatedAt)}
+                    </time>
+                    <span className='md:hidden'> 수정</span>
+                  </div>
+                  <div className='text-center text-xs'>
+                    {story.isPublished && (
+                      <AdminPageLink
+                        path={storyPath(story.slug)}
+                        title='공개 글 열기'
+                        showPath={false}
+                      />
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </section>
   );
@@ -193,12 +261,14 @@ const StorySignals = ({
   engagement,
 }: StorySignalsProps) => {
   const idx = indexLabel(verdict);
+  const { icon: IndexIcon, className } = INDEX_STATUS[idx.tone];
   return (
     <span className='mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-body'>
       <span
-        className={`rounded px-1.5 py-px ${TONE_CLASS[idx.tone]}`}
+        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${className}`}
         title={coverage ?? undefined}
       >
+        <IndexIcon className='size-3.5' aria-hidden />
         {idx.label}
       </span>
       {searchOk && (
