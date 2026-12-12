@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { SegmentedControl, SegmentedControlItem, Switch } from '@repo/ui';
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
+import { withAuthEntry } from '@/shared/lib/attribution/authEntry';
 
 import { setTypingRankOptInAction } from '../api/typingActions';
 import { rankLines } from '../model/rankRows';
@@ -182,7 +183,7 @@ export const TypingRankingCard = ({
             <p>비회원도 결과 창에서 닉네임으로 올릴 수 있어요.</p>
             <CtaLink
               location='typing_rank_login'
-              href={loginHref}
+              href={withAuthEntry(loginHref, 'typing_rank_login')}
               className='mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90'
             >
               로그인하고 랭킹 참여

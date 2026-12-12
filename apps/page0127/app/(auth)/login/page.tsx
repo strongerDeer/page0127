@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from '@repo/ui';
 
+import { resolveAuthEntry } from '@/shared/lib/attribution/authEntry';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { detectInAppBrowser } from '@/shared/lib/auth/inAppBrowser';
 import { getLocalTestLoginEmail } from '@/shared/lib/auth/localTestLogin';
@@ -42,6 +43,7 @@ export const metadata: Metadata = {
 type LoginPageProps = {
   searchParams: Promise<{
     redirect?: string;
+    auth_entry?: string;
     /** `redirect` 의 옛 이름 — 문장·필사·테스트·연말 응원 링크가 이 이름을 써 왔다 */
     next?: string;
     shelf?: string;
@@ -108,9 +110,16 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
         <CardContent>
           {/* 홈 맛보기에서 "저장하기"를 누르고 왔다면 그 맥락을 잇는다 (없으면 안 보인다) */}
           <PendingShelfNotice transfer={transfer} />
-          <OAuthLoginButtons next={redirect} inAppBrowser={inAppBrowser} />
+          <OAuthLoginButtons
+            next={redirect}
+            inAppBrowser={inAppBrowser}
+            authEntry={resolveAuthEntry(params.auth_entry, redirect)?.source}
+          />
           {roomTrial && (
-            <Link href={roomTrial} className='mt-4 block text-center text-sm text-primary underline underline-offset-2'>
+            <Link
+              href={roomTrial}
+              className='mt-4 block text-center text-sm text-primary underline underline-offset-2'
+            >
               미리보기로 돌아가기
             </Link>
           )}

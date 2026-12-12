@@ -1,4 +1,5 @@
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
+import { withAuthEntry } from '@/shared/lib/attribution/authEntry';
 
 import { computeProgress } from '@/entities/typing';
 
@@ -61,7 +62,7 @@ export const TypingProgressCard = ({
           </p>
           <CtaLink
             location='typing_progress_login'
-            href={loginHref}
+            href={withAuthEntry(loginHref, 'typing_progress_login')}
             className='mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90'
           >
             로그인하고 이어 쓰기

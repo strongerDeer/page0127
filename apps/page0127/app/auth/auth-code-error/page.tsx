@@ -1,5 +1,11 @@
 import Link from 'next/link';
 
+import {
+  resolveAuthEntry,
+  withAuthEntry,
+} from '@/shared/lib/attribution/authEntry';
+import { toSafeRedirect } from '@/shared/lib/auth/safeRedirect';
+
 import type { AuthErrorReason } from '@/shared/lib/auth/authErrorReason';
 
 /**
@@ -23,11 +29,21 @@ const toReason = (raw: string | undefined): AuthErrorReason =>
   raw === 'cancelled' || raw === 'expired' ? raw : 'unknown';
 
 type AuthCodeErrorPageProps = {
-  searchParams: Promise<{ reason?: string }>;
+  searchParams: Promise<{
+    reason?: string;
+    auth_entry?: string;
+    next?: string;
+  }>;
 };
 
 const AuthCodeErrorPage = async ({ searchParams }: AuthCodeErrorPageProps) => {
-  const { reason } = await searchParams;
+  const { reason, auth_entry, next } = await searchParams;
+  const entry = resolveAuthEntry(auth_entry, next);
+  const safeNext = entry && toSafeRedirect(next);
+  const login = safeNext
+    ? `/login?next=${encodeURIComponent(safeNext)}`
+    : '/login';
+  const retry = entry ? withAuthEntry(login, entry.source) : login;
 
   return (
     <div className='flex min-h-screen items-center justify-center'>
@@ -39,7 +55,7 @@ const AuthCodeErrorPage = async ({ searchParams }: AuthCodeErrorPageProps) => {
           {MESSAGES[toReason(reason)]}
         </p>
         <Link
-          href='/login'
+          href={retry}
           className='rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90'
         >
           로그인 페이지로 돌아가기
