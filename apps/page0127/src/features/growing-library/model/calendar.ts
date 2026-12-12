@@ -2,6 +2,8 @@
  * 벽걸이 달력(HJ 12/8 "달력도 넣자") — 그달 달력에 책을 다 읽은 날마다 도장을 찍는다.
  * 기록이 방을 꾸미는 page0127. 서재답게, 달력도 "이번 달 내가 읽은 날"을 보여준다.
  */
+export const DESK_CALENDAR = { w: 23.5, h: 21 } as const;
+
 export type CalendarMonth = {
   year: number;
   /** 1~12 */

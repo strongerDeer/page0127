@@ -145,6 +145,7 @@ type RoomProfileDetailsProps = {
 
 export const LibraryRoomWidget = ({
   hideOnDesktop,
+  compact,
   onOpen,
   onGuestbook,
   unreadGuestbookCount,
@@ -152,6 +153,7 @@ export const LibraryRoomWidget = ({
   ...profile
 }: RoomProfileDetailsProps & {
   hideOnDesktop: boolean;
+  compact: boolean;
   onOpen: MouseEventHandler<HTMLButtonElement>;
   onGuestbook?: () => void;
   unreadGuestbookCount?: number;
@@ -159,9 +161,32 @@ export const LibraryRoomWidget = ({
 }) => (
   <aside
     aria-label='서재 요약'
-    className={`absolute right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid max-h-[65svh] w-fit max-w-[calc(100%-1.5rem)] gap-3 overflow-y-auto rounded-2xl p-2.5 text-left sm:right-5 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] lg:w-[390px] lg:p-4 ${widgetGlass} ${hideOnDesktop ? 'min-[1440px]:hidden' : ''}`}
+    className={`absolute right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 grid max-h-[65svh] w-fit max-w-[calc(100%-1.5rem)] gap-3 overflow-y-auto rounded-2xl p-2.5 text-left sm:right-5 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${compact ? '' : 'lg:w-[390px] lg:p-4'} ${widgetGlass} ${hideOnDesktop ? 'min-[1024px]:hidden' : ''}`}
   >
-    <RoomProfileDetails {...profile} onExpand={onOpen} />
+    {compact ? (
+      <button
+        type='button'
+        aria-label='독서 기록 펼치기'
+        onClick={onOpen}
+        className='flex min-w-0 items-center gap-2.5 rounded-lg text-left text-text-strong'
+      >
+        <RoomProfileAvatar name={profile.name} photo={profile.photo} />
+        <span className='min-w-0'>
+          <span className='block max-w-52 truncate text-sm font-semibold'>
+            {profile.name}님의 서재
+          </span>
+          <span className='block text-xs tabular-nums text-text-subtle'>
+            완독 {profile.card.totalCount}권
+          </span>
+        </span>
+        <PanelRightOpen
+          className='size-4 shrink-0 text-primary'
+          aria-hidden='true'
+        />
+      </button>
+    ) : (
+      <RoomProfileDetails {...profile} onExpand={onOpen} />
+    )}
     {onGuestbook && (
       <GuestbookButton
         onClick={onGuestbook}
@@ -170,7 +195,7 @@ export const LibraryRoomWidget = ({
         unreadCount={unreadGuestbookCount}
       />
     )}
-    {readingData && (
+    {!compact && readingData && (
       <div className='hidden space-y-2.5 lg:block'>
         <h3 className='text-sm font-semibold'>지금까지의 기록</h3>
         {readingData.scope === 'public' && (

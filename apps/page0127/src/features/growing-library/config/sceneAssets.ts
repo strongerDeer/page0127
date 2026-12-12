@@ -151,6 +151,12 @@ const AVATAR_ART_BOUNDS = { x: 0, y: 0, w: 660, h: 1392 };
 const HAIR_FRAME = { x: 198, y: 56, w: 312, h: 472 };
 const HEADPHONE_FRAME = { x: 247, y: 109, w: 214, h: 190 };
 
+const REPAINTED_HEADS: Readonly<Partial<Record<string, string>>> = {
+  'woman-blunt-bob-bleach-blonde': 'woman-blunt-bob-bleach-blonde-v5.webp',
+  'man-buzz-natural-black': 'man-buzz-natural-black-v6.webp',
+  'man-two-block-natural-black': 'man-two-block-natural-black-v5.webp',
+};
+
 export type AvatarLayer = {
   kind: 'hair' | 'outfit' | 'hair-ends' | 'headphones';
   part: ScenePart;
@@ -183,11 +189,13 @@ export const avatarLayersFor = (
   headphones: boolean
 ): AvatarLayer[] => {
   const root = '/images/library-preview/avatar-layers';
+  const hairKey = `${gender}-${hairstyle}-${hairColor}`;
+  const hairFile = REPAINTED_HEADS[hairKey] ?? `hair-v4/${hairKey}.webp`;
   const hair: AvatarLayer = {
     kind: 'hair',
     part: avatarOverlay(
       anchor,
-      `${root}/hair-v4/${gender}-${hairstyle}-${hairColor}.webp`,
+      `${root}/${hairFile}`,
       HAIR_FRAME
     ),
   };

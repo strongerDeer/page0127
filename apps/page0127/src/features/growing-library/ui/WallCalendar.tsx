@@ -2,7 +2,11 @@ import { useId } from 'react';
 
 import { CarrotSvg } from '@/features/daily-sentence/ui/CarrotSvg';
 
-import { type CalendarMonth, monthShape } from '../model/calendar';
+import {
+  type CalendarMonth,
+  DESK_CALENDAR,
+  monthShape,
+} from '../model/calendar';
 
 /**
  * 벽걸이 달력(HJ 12/8) — 창 왼쪽 크림색 벽에 못으로 건 종이 달력.
@@ -102,17 +106,12 @@ const CalendarShortcut = ({
   );
 };
 
-export const WallCalendar = ({
-  calendar,
-  onOpen,
-  besideBookcase,
-}: CalendarProps & { besideBookcase?: boolean }) => {
+export const WallCalendar = ({ calendar, onOpen }: CalendarProps) => {
   const id = useId();
   const shadow = `${id}-wall-calendar-shadow`;
   const paper = `${id}-wall-calendar-paper`;
   const header = `${id}-wall-calendar-header`;
-  const { y, w, h } = CALENDAR;
-  const x = besideBookcase ? 5 : CALENDAR.x;
+  const { x, y, w, h } = CALENDAR;
   const { year, month, today, doneDays } = calendar;
   const { firstWeekday, days } = monthShape(year, month);
   const headerH = 22;
@@ -166,9 +165,7 @@ export const WallCalendar = ({
       />
       <circle cx={x + w / 2} cy={y - 7.1} r={0.9} fill='#c9a878' />
       <circle cx={x + w / 2 - 0.22} cy={y - 7.37} r={0.28} fill='#fff0d5' />
-      {onOpen && (
-        <CalendarCarrot right={x + w} top={y} width={WALL_CARROT_WIDTH} />
-      )}
+      <CalendarCarrot right={x + w} top={y} width={WALL_CARROT_WIDTH} />
       <g filter={`url(#${shadow})`}>
         <rect
           x={x + 0.5}
@@ -343,8 +340,6 @@ export const WallCalendar = ({
  * 책장이 3단 이상 자라면 벽걸이 달력 자리가 책장 뒤로 가려져서, 그때부터 이 달력이 책장 소품이 된다.
  * 작아서 날짜 숫자는 빼고, 달 숫자·영어 달 이름·날짜 칸(다 읽은 날은 주황)만 그린다.
  */
-export const DESK_CALENDAR = { w: 23.5, h: 21 } as const;
-
 export const DeskCalendar = ({
   calendar,
   onOpen,
@@ -392,9 +387,7 @@ export const DeskCalendar = ({
         fill='#1d3346'
         opacity={0.2}
       />
-      {onOpen && (
-        <CalendarCarrot right={x + w} top={y} width={DESK_CARROT_WIDTH} />
-      )}
+      <CalendarCarrot right={x + w} top={y} width={DESK_CARROT_WIDTH} />
       <image
         href='/images/library-preview/props/desk-calendar-body-v2.webp'
         x={x}
@@ -427,7 +420,7 @@ export const DeskCalendar = ({
       <text
         x={x + labelInset}
         y={labelBaseline}
-        fontSize={3.5}
+        fontSize={3.9}
         fontWeight={750}
         fill='#70472e'
         fontFamily='system-ui, sans-serif'
@@ -438,7 +431,7 @@ export const DeskCalendar = ({
         x={x + w - labelInset}
         y={labelBaseline}
         textAnchor='end'
-        fontSize={2.1}
+        fontSize={2.7}
         fontWeight={700}
         letterSpacing={0.15}
         fill='#80573d'
