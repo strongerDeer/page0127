@@ -830,6 +830,7 @@ const AddBookPage = () => {
             bookSection={
               <ManualBookFields value={manualDraft} onChange={setManualDraft} />
             }
+            fromRoom={fromGrowingLibrary}
             initialStatus={initialStatus}
             onSubmit={handleManualSubmit}
             quotesSection={
@@ -1048,6 +1049,8 @@ const AddBookPage = () => {
             ) : (
               <BookRegistrationForm
                 book={selectedBook}
+                fromRoom={fromGrowingLibrary}
+                heading={fromGrowingLibrary ? '독서 기록' : undefined}
                 initialStatus={initialStatus}
                 carryOver={carryOver}
                 onSubmit={handleSubmit}

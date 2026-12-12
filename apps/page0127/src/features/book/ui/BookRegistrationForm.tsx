@@ -1,6 +1,13 @@
 'use client';
 
-import { type ReactNode, useEffect, useId, useReducer, useRef } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useReducer,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 
 import { Button } from '@repo/ui';
 import {
@@ -47,6 +54,29 @@ import {
 
 import { RatingPicker } from './RatingPicker';
 
+// 서버에서 그린 폼은 React 제출 핸들러가 연결될 때까지 기본 GET 제출을 막는다.
+const subscribeToHydration = () => () => {};
+const hydratedForm = () => true;
+const serverForm = () => false;
+
+const READ_STATES = [
+  {
+    value: 'completed',
+    label: '완독',
+    placement: '완독일 순으로 책장에 꽂혀요.',
+  },
+  {
+    value: 'reading',
+    label: '읽는 중',
+    placement: '읽는 중인 책은 책상 위에 놓여요.',
+  },
+  {
+    value: 'want_to_read',
+    label: '읽고 싶은 책',
+    placement: '읽고 싶은 책은 책상 옆에 놓여요.',
+  },
+] as const;
+
 type BookRegistrationFormProps = {
   book: ProviderBook;
   onSubmit: (formData: BookFormData) => void;
@@ -54,6 +84,7 @@ type BookRegistrationFormProps = {
   isLoading?: boolean;
   initialData?: Partial<BookFormData>;
   initialStatus?: BookStatus;
+  fromRoom?: boolean;
   // 수정 모드에서만 전달 — 있을 때만 "책 선택부터 다시" 버튼을 보여준다
   onReselectBook?: () => void;
   /**
@@ -305,12 +336,18 @@ export const BookRegistrationForm = ({
   isLoading = false,
   initialData,
   initialStatus = 'completed',
+  fromRoom = false,
   onReselectBook,
   bookSection,
   heading,
   quotesSection,
   carryOver,
 }: BookRegistrationFormProps) => {
+  const isHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    hydratedForm,
+    serverForm
+  );
   const formId = useId();
   const ids = {
     status: `${formId}-status`,
@@ -351,12 +388,12 @@ export const BookRegistrationForm = ({
   const oneLineReviewRef = useRef<HTMLInputElement>(null);
   const hasBookSection = !!bookSection;
   useEffect(() => {
-    if (initialData || hasBookSection) return;
+    if (initialData || hasBookSection || fromRoom) return;
     // preventScroll: 그냥 focus() 하면 입력란이 뷰로 스크롤되고 모바일에서는 키보드가
     // 바로 올라와, 위쪽 표지·제목·저자 미리보기가 화면 밖으로 밀린다. 추가 흐름에서
     // 그 미리보기는 "책을 제대로 골랐나" 를 확인할 유일한 수단이다.
     oneLineReviewRef.current?.focus({ preventScroll: true });
-  }, [initialData, hasBookSection]);
+  }, [initialData, hasBookSection, fromRoom]);
 
   const {
     status,
@@ -381,9 +418,13 @@ export const BookRegistrationForm = ({
 
     const formData: BookFormData = {
       status,
-      rating,
-      is_life_book: isLifeBook,
-      one_line_review: oneLineReview || undefined,
+      ...(status === 'completed' || !fromRoom
+        ? {
+            rating,
+            is_life_book: isLifeBook,
+            one_line_review: oneLineReview || undefined,
+          }
+        : {}),
       // 빈 문자열도 그대로 보낸다 — 서버(트리거)가 '' 를 "메모 지우기"로 처리한다.
       // undefined 로 빼면 수정 화면에서 메모를 비워도 예전 메모가 남는다.
       personal_memo: personalMemo,
@@ -437,6 +478,29 @@ export const BookRegistrationForm = ({
 
     onSubmit(formData);
   };
+
+  const ratingField = (
+    <div className='space-y-3'>
+      <Label id={ids.rating}>
+        <Star className={ICON_CLASS} aria-hidden />
+        {fromRoom ? '별점' : '평가 점수'}
+      </Label>
+      <RatingPicker
+        rating={rating}
+        isLifeBook={isLifeBook}
+        labelledBy={ids.rating}
+        onChange={(score) => dispatch({ type: 'SET_RATING', rating: score })}
+      />
+      {/* 인생책은 오래전에 읽은 경우가 많다. 그대로 저장하면 오늘 날짜로 들어간다 —
+        완독일의 기록 방식에서 바꿀 수 있다는 걸 알린다 */}
+      {isLifeBook && completedPrecision === 'date' && !initialData && (
+        <p className='text-sm text-muted-foreground'>
+          언제 읽었는지 기억나지 않으면 완독일에서 &apos;연도만&apos;이나
+          &apos;잘 모르겠어요&apos;를 고를 수 있어요.
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <Card>
@@ -498,54 +562,94 @@ export const BookRegistrationForm = ({
             </div>
           )}
 
+          {fromRoom && (
+            <fieldset aria-describedby={`${ids.status}-placement`}>
+              <legend className='mb-3 flex items-center gap-2 text-sm font-medium'>
+                <BookOpen className={ICON_CLASS} aria-hidden />
+                독서 상태
+              </legend>
+              <div className='grid grid-cols-3 gap-2'>
+                {READ_STATES.map(({ value, label }) => (
+                  <label key={value} className='min-w-0'>
+                    <input
+                      type='radio'
+                      name={ids.status}
+                      value={value}
+                      checked={status === value}
+                      onChange={() =>
+                        dispatch({ type: 'SET_STATUS', status: value })
+                      }
+                      className='peer sr-only'
+                    />
+                    <span className='flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line px-1.5 text-center text-sm font-medium break-keep text-text-body peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-primary'>
+                      {label}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p
+                id={`${ids.status}-placement`}
+                className='mt-2 text-sm text-text-subtle'
+              >
+                {READ_STATES.find(({ value }) => value === status)?.placement}
+              </p>
+            </fieldset>
+          )}
+
           {/* 필수 배지는 독서 상태에만 표시한다. */}
           <div
             className={cn(
               'grid grid-cols-1 gap-y-5 md:gap-y-0',
               status !== 'want_to_read' && 'md:grid-cols-2',
-              status === 'completed' && 'lg:grid-cols-3'
+              status === 'completed' && !fromRoom && 'lg:grid-cols-3'
             )}
           >
-            <div
-              className={cn(
-                'flex flex-col gap-3 md:block md:space-y-3',
-                status === 'reading' && 'md:pr-3',
-                status === 'completed' &&
-                  'md:col-span-2 md:pb-4 lg:col-span-1 lg:pr-3 lg:pb-0'
-              )}
-            >
-              <Label htmlFor={ids.status} className='md:min-h-5'>
-                <BookOpen className={ICON_CLASS} aria-hidden />
-                독서 상태
-                <RequiredBadge />
-              </Label>
-              <Select
-                value={status}
-                onValueChange={(value) =>
-                  dispatch({
-                    type: 'SET_STATUS',
-                    status: value as BookStatus,
-                  })
-                }
+            {!fromRoom && (
+              <div
+                className={cn(
+                  'flex flex-col gap-3 md:block md:space-y-3',
+                  status === 'reading' && 'md:pr-3',
+                  status === 'completed' &&
+                    'md:col-span-2 md:pb-4 lg:col-span-1 lg:pr-3 lg:pb-0'
+                )}
               >
-                <SelectTrigger id={ids.status} className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='completed'>완독</SelectItem>
-                  <SelectItem value='reading'>읽는 중</SelectItem>
-                  <SelectItem value='want_to_read'>읽고 싶은 책</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+                <Label htmlFor={ids.status} className='md:min-h-5'>
+                  <BookOpen className={ICON_CLASS} aria-hidden />
+                  독서 상태
+                  <RequiredBadge />
+                </Label>
+                <Select
+                  value={status}
+                  onValueChange={(value) =>
+                    dispatch({
+                      type: 'SET_STATUS',
+                      status: value as BookStatus,
+                    })
+                  }
+                >
+                  <SelectTrigger id={ids.status} className='w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {READ_STATES.map(({ value, label }) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             {(status === 'completed' || status === 'reading') && (
               <div
                 className={cn(
                   'space-y-3 md:border-line',
-                  status === 'reading'
-                    ? 'md:border-l md:pl-3'
-                    : 'md:border-t md:pt-4 md:pr-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3'
+                  fromRoom
+                    ? undefined
+                    : status === 'reading'
+                      ? 'md:border-l md:pl-3'
+                      : 'md:border-t md:pt-4 md:pr-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3'
                 )}
               >
                 <div className='flex items-center gap-3 md:min-h-5'>
@@ -673,6 +777,8 @@ export const BookRegistrationForm = ({
             )}
           </div>
 
+          {fromRoom && status === 'completed' && ratingField}
+
           {/* 나만의 메모 */}
           <div className='space-y-3'>
             {/* '나만 보기'는 라벨 밖에 둔다 — 안에 넣으면 입력칸 이름이 "나만의 메모 나만 보기"가 된다 */}
@@ -755,31 +861,7 @@ export const BookRegistrationForm = ({
                   maxLength={ONE_LINE_REVIEW_MAX_LENGTH}
                 />
               </div>
-              <div className='space-y-3'>
-                <Label id={ids.rating}>
-                  <Star className={ICON_CLASS} aria-hidden />
-                  평가 점수
-                </Label>
-                <RatingPicker
-                  rating={rating}
-                  isLifeBook={isLifeBook}
-                  labelledBy={ids.rating}
-                  onChange={(score) =>
-                    dispatch({ type: 'SET_RATING', rating: score })
-                  }
-                />
-                {/* 인생책은 오래전에 읽은 경우가 많다. 그대로 저장하면 오늘 날짜로 들어간다 —
-                  완독일의 기록 방식에서 바꿀 수 있다는 걸 알린다 */}
-                {isLifeBook &&
-                  completedPrecision === 'date' &&
-                  !initialData && (
-                    <p className='text-sm text-muted-foreground'>
-                      언제 읽었는지 기억나지 않으면 완독일에서
-                      &apos;연도만&apos;이나 &apos;잘 모르겠어요&apos;를 고를 수
-                      있어요.
-                    </p>
-                  )}
-              </div>
+              {!fromRoom && ratingField}
             </>
           )}
 
@@ -826,7 +908,11 @@ export const BookRegistrationForm = ({
             >
               취소
             </Button>
-            <Button type='submit' disabled={isLoading} className='flex-[2]'>
+            <Button
+              type='submit'
+              disabled={!isHydrated || isLoading}
+              className='flex-[2]'
+            >
               {isLoading
                 ? initialData
                   ? '수정 중...'
