@@ -7,7 +7,7 @@ import type { LinkCardData } from '@/entities/story';
 const BLOG_PREFIX = '/blog/';
 
 /**
- * 필사 페이지 카드 — 작품 데이터에 한 줄 소개가 없어 문구는 여기서 고정한다.
+ * 필사 페이지 카드 — 작품 데이터에 한 줄 소개가 없어 문구는 여기서 고정한다. 그림은 그 페이지의 OG 그림.
  * 경로는 작품 목록(content/works.ts)의 path 와 같아야 한다. 없는 작품은 카드가 안 그려진다.
  */
 const TYPING_CARDS: Record<
@@ -75,9 +75,8 @@ export const getLinkCards = async (
       cta: '필사하러 가기',
       title: `${work.title} 필사`,
       description: typing.description,
-      image: work.art
-        ? { src: work.art.hero.still, width: 1080, height: 337 }
-        : null,
+      // 카톡 미리보기와 같은 그림 — 필사 페이지의 opengraph-image(1200×630)를 그대로 쓴다(HJ 2026-12-13 A안)
+      image: { src: `${path}/opengraph-image`, width: 1200, height: 630 },
     };
   }
   return cards;
