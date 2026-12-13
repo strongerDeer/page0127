@@ -14,12 +14,15 @@ import {
   type ReportTable,
   type VisitMetricReports,
 } from '@/features/admin-analytics/lib/ga4Reports';
+import {
+  type Reports,
+  weekdayDailyReportRange,
+} from '@/features/admin-analytics/lib/insights';
 
 import type { DemoPopulation } from './demoPopulation';
 import type { GaRealtimeResult } from '@/features/admin-analytics/api/getGaRealtime';
 import type { SearchQueryRow } from '@/features/admin-analytics/api/getSearchQueries';
 import type { SignupChannelsResult } from '@/features/admin-analytics/api/getSignupChannels';
-import type { Reports } from '@/features/admin-analytics/lib/insights';
 import type { SignupChannel } from '@/shared/lib/attribution/signupChannel';
 
 /**
@@ -123,6 +126,9 @@ const demoVisitMetrics = (summary: ReportTable): VisitMetricReports => {
 
 export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
   const daily = humanDailyUsers(p, range);
+  const humanDailyRange = weekdayDailyReportRange(range);
+  const humanDaily =
+    humanDailyRange === range ? daily : humanDailyUsers(p, humanDailyRange);
   const summary = summaryOf(p, range);
   const visitMetrics = demoVisitMetrics(summary);
   const [users, sessions, views] = summary.rows[0].values;
@@ -139,7 +145,7 @@ export const demoGaReports = (p: DemoPopulation, range: DateRange) => {
     ),
     humanDaily: table(
       'humanDaily',
-      daily.map((d) => row([ga(d.key)], [d.users]))
+      humanDaily.map((d) => row([ga(d.key)], [d.users]))
     ),
     sourceMedium: table(
       'sourceMedium',
