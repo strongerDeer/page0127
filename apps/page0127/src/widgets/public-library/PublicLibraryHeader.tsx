@@ -582,7 +582,9 @@ export const PublicLibraryHeader = ({
               </div>
 
               {isOwnProfile && (
-                <div className='mt-4 flex flex-wrap items-center gap-2'>
+                <div
+                  className={`${styles.ownerActions} mt-4 flex flex-wrap items-center gap-2`}
+                >
                   {hasShareableBooks && (
                     <ShareSheetButton
                       location='library'
@@ -599,7 +601,6 @@ export const PublicLibraryHeader = ({
                         <Button
                           type='button'
                           aria-haspopup='dialog'
-                          className='max-sm:h-11'
                           onClick={openShare}
                         >
                           <Download aria-hidden />
@@ -615,7 +616,12 @@ export const PublicLibraryHeader = ({
                         서재 관리
                       </IntentPrefetchLink>
                     </Button>
-                    <Button asChild variant='outline' size='icon-md'>
+                    <Button
+                      asChild
+                      variant='outline'
+                      size='icon-md'
+                      className={styles.settingsButton}
+                    >
                       <IntentPrefetchLink
                         href='/settings'
                         aria-label='설정'

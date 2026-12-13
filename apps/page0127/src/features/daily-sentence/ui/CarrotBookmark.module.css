@@ -4,37 +4,30 @@
  * z-index 는 부모 쪽 쌓임 순서(표지가 나중)에 맡기고 여기선 0 으로 둔다.
  */
 .carrot {
+  --carrot-peek: 45%;
   position: absolute;
-  right: 6%;
+  right: 8%;
   top: 0;
   /* 폭은 부모(책) 폭의 17% — 너무 작거나 크지 않게 40~60px 로 묶는다 */
   width: clamp(40px, 17%, 60px);
-  /* 자기 높이의 절반쯤 위로 — 잎과 어깨만 표지 위로 나온다 (transform 은 hover 가 쓰므로 translate 로) */
-  translate: 0 -47.8%;
+  /* 잎과 어깨만 표지 위로 나온다. */
+  translate: 0 calc(-1 * var(--carrot-peek));
   aspect-ratio: 60 / 98;
   z-index: 0;
   transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 .svg {
+  --book-wiggle-lift: 4px;
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* 말풍선 — 당근 왼쪽. 남색 면 + 흰 글씨, 꼬리는 당근 쪽 */
+/* 당근 그림만 흔들리고 말풍선은 제자리에 둔다. */
 .bubble {
-  position: absolute;
-  right: calc(100% + 10px);
-  top: 4%;
-  padding: 6px 11px;
-  border-radius: 14px;
-  background: var(--navy-900);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
+  right: calc(100% + 8px);
+  bottom: calc(100% - var(--carrot-peek) + 7px);
   pointer-events: none;
   transition: transform 0.3s ease;
   /* 하이드레이션 뒤에 붙으므로 살짝 떠오르며 나타난다 */
@@ -48,25 +41,8 @@
   }
 }
 
-.bubble::after {
-  content: "";
-  position: absolute;
-  right: -6px;
-  bottom: 7px;
-  border: 7px solid transparent;
-  border-left-color: var(--navy-900);
-  border-right: 0;
-}
-
-.carrot:hover,
-.carrot:focus-visible {
-  transform: translateY(-12px) rotate(-3deg);
-}
-
-/* 오늘 이미 뽑았으면 당근은 움직이지 않는다 — 다시 보러 가는 입구로만 */
-.carrot[data-drawn]:hover,
-.carrot[data-drawn]:focus-visible {
-  transform: none;
+.carrot:not([data-drawn]):is(:hover, :focus-visible) {
+  transform: translateY(-4px);
 }
 
 .carrot:hover .bubble,
@@ -82,12 +58,8 @@
 
 @media (prefers-color-scheme: dark) {
   .bubble {
-    background: var(--gray-0);
-    color: var(--navy-900);
-  }
-
-  .bubble::after {
-    border-left-color: var(--gray-0);
+    --book-bubble-bg: var(--gray-0);
+    --book-bubble-ink: var(--navy-900);
   }
 }
 
@@ -96,5 +68,10 @@
   .bubble {
     transition: none;
     animation: none;
+  }
+
+  .carrot:not([data-drawn]):is(:hover, :focus-visible),
+  .carrot:is(:hover, :focus-visible) .bubble {
+    transform: none;
   }
 }

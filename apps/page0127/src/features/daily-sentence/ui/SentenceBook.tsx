@@ -39,6 +39,7 @@ import type { TodaySentenceState } from '../api/getTodaySentenceState';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 
 import styles from './SentenceBook.module.css';
+import coverDetails from '@/shared/ui/BookCoverDetails.module.css';
 
 /**
  * 연출 시간표(ms) — 당근 쏙(0) → 표지 넘김·책장 후루룩(0.4s~) → 펼친 면 문장 → 그 쪽으로 확대(3.4s) → 종이 쪽(3.9s)
@@ -383,7 +384,7 @@ export const SentenceBook = ({
 
   return (
     <div
-      className={styles.root}
+      className={`${styles.root} ${coverDetails.defaults}`}
       data-variant={variant}
       data-theme={theme ?? undefined}
     >
@@ -409,7 +410,10 @@ export const SentenceBook = ({
               )}
               {/* 책 뒤 해돋이(새해 첫 문장 N3) — 리스와 같은 자리 */}
               {theme === 'newyear' && <NewYearSun className={styles.sun} />}
-              <div className={styles.edges} aria-hidden />
+              <div
+                className={`${coverDetails.pageEdges} ${styles.edges}`}
+                aria-hidden
+              />
               <div className={styles.inner} aria-hidden>
                 <div className={styles.innerHead}>
                   <span>오늘의 문장.</span>
@@ -417,13 +421,16 @@ export const SentenceBook = ({
                 </div>
                 <p className={styles.innerText}>{peek}</p>
               </div>
-              <div className={styles.bubble} aria-hidden>
+              <div
+                className={`${coverDetails.bubble} ${styles.bubble}`}
+                aria-hidden
+              >
                 당근을 뽑아 보세요!
               </div>
               <button
                 ref={carrotRef}
                 type='button'
-                className={styles.carrot}
+                className={`${styles.carrot} ${coverDetails.wiggle}`}
                 aria-label='당근 뽑고 오늘의 문장 펼치기'
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
@@ -453,12 +460,14 @@ export const SentenceBook = ({
                 <div className={styles.back} />
                 <div className={styles.front}>
                   <div className={styles.hinge} />
-                  <p className={styles.title}>
-                    책 사이에 끼워 둔
-                    <br />
-                    오늘의 <em>한 줄</em>
-                  </p>
-                  <div className={styles.rule}>하루 한 번, 당근을 뽑아요</div>
+                  <div className={styles.coverCopy}>
+                    <p className={styles.title}>
+                      책 사이에 끼워 둔
+                      <br />
+                      오늘의 <em>한 줄</em>
+                    </p>
+                    <div className={styles.rule}>하루 한 번, 당근을 뽑아요</div>
+                  </div>
                   <div className={styles.mark}>{shortDate}</div>
                   <Image
                     className={styles.seal}
