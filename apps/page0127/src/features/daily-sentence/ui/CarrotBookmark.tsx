@@ -11,9 +11,10 @@ import { AUTO_DRAW_KEY, LAST_DRAWN_KEY } from '../model/useDailySentenceDraw';
 import { CarrotSvg } from './CarrotSvg';
 
 import styles from './CarrotBookmark.module.css';
+import coverDetails from '@/shared/ui/BookCoverDetails.module.css';
 
 type CarrotBookmarkProps = {
-  /** 말풍선 문구 — 홈 표지 기본은 "오늘의 문장 뽑기!" */
+  /** 뽑기 전 말풍선 문구 */
   label?: string;
   className?: string;
 };
@@ -28,12 +29,12 @@ const noopSubscribe = () => () => {};
  * (HJ 11/24: 페이지로 넘어가서 한 번 더 뽑는 건 별로).
  * 새 탭·새로고침이면 /sentence 랜딩 전체 화면이 뜬다. scroll={false}: 모달이 뜰 때 뒤 홈이 맨 위로 튀지 않게.
  *
- * 오늘 이미 뽑았으면(이 브라우저 기록) 당근은 움직이지 않고 말풍선이 "오늘의 문장 보기"로 바뀐다(HJ 11/24).
+ * 오늘 이미 뽑았으면(이 브라우저 기록) 말풍선이 "오늘의 문장 보기"로 바뀐다.
  * 홈은 모두에게 같은 화면으로 캐시되므로 브라우저가 판단한다 — 서버 HTML 과 첫 렌더는 말풍선 없이,
  * 하이드레이션 뒤에 맞는 문구로 나타난다(문구가 번쩍 바뀌어 보이지 않게).
  */
 export const CarrotBookmark = ({
-  label = '오늘의 문장 뽑기!',
+  label = '당근을 뽑아 보세요!',
   className,
 }: CarrotBookmarkProps) => {
   const [lastDrawn] = useLocalStorage<string | null>(LAST_DRAWN_KEY, null);
@@ -61,11 +62,14 @@ export const CarrotBookmark = ({
       aria-label={drawnToday ? '오늘의 문장 보기' : '오늘의 문장 뽑기'}
     >
       {hydrated && (
-        <span aria-hidden='true' className={styles.bubble}>
+        <span
+          aria-hidden='true'
+          className={`${coverDetails.bubble} ${styles.bubble}`}
+        >
           {drawnToday ? '오늘의 문장 보기' : label}
         </span>
       )}
-      <CarrotSvg className={styles.svg} />
+      <CarrotSvg className={`${styles.svg} ${coverDetails.wiggle}`} />
     </Link>
   );
 };

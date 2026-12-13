@@ -15,6 +15,7 @@ import type { HeroCover, HeroSlide } from '@/entities/banner/types';
 import type { CSSProperties } from 'react';
 
 import styles from './AboutHero.module.css';
+import coverDetails from '@/shared/ui/BookCoverDetails.module.css';
 
 type AboutHeroProps = {
   /** "내 책장 만들어 보기"가 갈 곳 — 홈에선 같은 페이지의 맛보기 장(#book-ch-first-impression) */
@@ -80,15 +81,14 @@ export const AboutHero = ({
           className={`${styles.book} ${belts.length > 1 ? styles.bookWithControls : ''}`}
         >
           {/* 책 몸통: 종이 단면(오른쪽·아래)과 표지 안쪽의 첫 쪽 */}
-          <div aria-hidden='true' className={styles.pagesBottom} />
-          <div aria-hidden='true' className={styles.pagesEdge} />
+          <div aria-hidden='true' className={coverDetails.pageEdges} />
           <div aria-hidden='true' data-cover-leaf='' className={styles.leaf}>
             <span className={styles.leafChapter}>제1장</span>
             <span className={styles.leafTitle}>왜 page0127.인가요</span>
           </div>
 
           {/* 오늘의 문장 입구 — 책장 사이에 꽂힌 당근(HJ 2026-11-24). 표지(lid)보다 먼저 그려 표지 뒤에 깔린다 */}
-          <CarrotBookmark />
+          <CarrotBookmark className={styles.coverAccessory} />
 
           <div data-cover-lid='' className={styles.cover}>
             <div className={styles.front} style={frontStyle}>
@@ -177,7 +177,7 @@ export const AboutHero = ({
           {belts.length > 1 && (
             <div
               {...{ [BELT_CONTROLS_SLOT]: '' }}
-              className={styles.beltControlsSlot}
+              className={`${styles.beltControlsSlot} ${styles.coverAccessory}`}
             />
           )}
         </div>

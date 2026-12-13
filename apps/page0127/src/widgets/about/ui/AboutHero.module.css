@@ -36,8 +36,8 @@
 
 @media (prefers-color-scheme: dark) {
   .desk {
-    --cover-page-edge: #9b978f;
-    --cover-page-seam: #75716b;
+    --book-page-paper: #9b978f;
+    --book-page-line: #75716b;
     --endpaper-color: var(--muted);
     --endpaper-ink: rgb(255 255 255 / 0.08);
     background: var(--card);
@@ -95,40 +95,11 @@
   }
 }
 
-/* 종이 단면 — 오른쪽과 아래로 살짝 보인다 */
-.pagesEdge,
-.pagesBottom {
-  position: absolute;
-  background: repeating-linear-gradient(
-    var(--dir),
-    var(--cover-page-edge, #f6f8fb) 0 1.5px,
-    var(--cover-page-seam, rgb(0 0 0 / 0.11)) 1.5px 2.2px
-  );
-}
-
-.pagesEdge {
-  --dir: to right;
-  top: 1.2%;
-  bottom: 1.2%;
-  right: -8px;
-  width: 9px;
-  border-radius: 0 3px 3px 0;
-}
-
-.pagesBottom {
-  --dir: to bottom;
-  left: 3%;
-  right: -8px;
-  bottom: -6px;
-  height: 7px;
-  border-radius: 0 0 4px 2px;
-}
-
 /* 표지 안쪽의 첫 쪽 — 펼치면 다음 장 제목이 보인다 */
 .leaf {
   position: absolute;
   inset: 0;
-  border-radius: 2px 6px 6px 2px;
+  border-radius: 4px 10px 10px 4px;
   background: #fbfcfe;
   display: flex;
   flex-direction: column;
@@ -175,7 +146,7 @@
 
 .front {
   box-shadow: 0 20px 34px -18px rgb(16 32 64 / 0.45);
-  border-radius: 3px 8px 8px 3px;
+  border-radius: 4px 10px 10px 4px;
   background: var(--cover);
   color: var(--cover-ink);
   display: flex;
@@ -214,7 +185,7 @@
 
 .endpaper {
   transform: rotateY(180deg);
-  border-radius: 8px 3px 3px 8px;
+  border-radius: 10px 4px 4px 10px;
   background-color: var(--endpaper-color, #e6eff9);
   background-image: radial-gradient(
     circle at 1px 1px,
@@ -542,21 +513,30 @@
   justify-content: center;
 }
 
+.coverAccessory {
+  opacity: var(--cover-accessory-opacity, 1);
+  visibility: var(--cover-accessory-visibility, inherit);
+}
+
 /* 버튼 줄만큼 책 아래를 비워 둔다 — 아래 문장·버튼과 겹치지 않게(낮은 창에서 겹쳤다) */
 .bookWithControls {
   margin-bottom: 26px;
 }
 
-/* ❚❚ 버튼과 점 — 책 밖, 표지 바로 아래(띠지 그림·문구를 가리지 않게, 2026-12-01 HJ) */
+/* 재생 제어와 페이지 표시 — 표지 바로 아래 */
 .beltControls {
+  --belt-current: var(--blue-700);
+  --belt-inactive: var(--navy-500);
+  --belt-playback: var(--navy-700);
   display: flex;
   align-items: center;
-  color: var(--text-subtle);
 }
 
 @media (prefers-color-scheme: dark) {
   .beltControls {
-    color: var(--navy-300);
+    --belt-current: var(--blue-300);
+    --belt-inactive: var(--navy-300);
+    --belt-playback: var(--blue-50);
   }
 }
 
@@ -570,22 +550,43 @@
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
   cursor: pointer;
+}
+
+.beltControl {
+  margin-inline-end: 6px;
+  color: var(--belt-playback);
+}
+
+.beltControl svg {
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.beltDot {
+  color: var(--belt-inactive);
 }
 
 .beltDot::before {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
   border: 1.5px solid currentColor;
-  opacity: 0.6;
+}
+
+.beltDot:hover,
+.beltDotActive {
+  color: var(--belt-current);
 }
 
 .beltDotActive::before {
+  width: 16px;
   background: currentColor;
-  opacity: 1;
 }
 
 .beltControl:focus-visible,
@@ -717,6 +718,12 @@
       animation-range: contain 0% contain 25%;
     }
 
+    .coverAccessory {
+      animation: fade-out linear both;
+      animation-timeline: --desk;
+      animation-range: contain 0% contain 10%;
+    }
+
     .hint {
       display: block;
     }
@@ -757,7 +764,8 @@
 
 :global([data-book="on"]) .book,
 :global([data-book="on"]) .cover,
-:global([data-book="on"]) .cta {
+:global([data-book="on"]) .cta,
+:global([data-book="on"]) .coverAccessory {
   animation: none;
 }
 

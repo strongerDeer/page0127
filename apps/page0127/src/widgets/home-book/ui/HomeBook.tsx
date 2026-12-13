@@ -591,6 +591,15 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
 
       // 표지: 열리면서 책 속으로 들어간다
       if (k === 0 && cover.book && cover.lid) {
+        const accessoryOpacity = 1 - ease(seg(t, 0, 0.15));
+        cover.book.style.setProperty(
+          '--cover-accessory-opacity',
+          String(accessoryOpacity)
+        );
+        cover.book.style.setProperty(
+          '--cover-accessory-visibility',
+          accessoryOpacity > 0 ? 'inherit' : 'hidden'
+        );
         const open = ease(seg(t, 0, 0.55));
         const zoom = ease(seg(t, 0.25, 1));
         if (t > 0) {
@@ -974,6 +983,8 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       html.style.scrollSnapType = '';
       delete root.dataset.book;
       root.querySelectorAll('[data-book-twin]').forEach((el) => el.remove());
+      cover.book?.style.removeProperty('--cover-accessory-opacity');
+      cover.book?.style.removeProperty('--cover-accessory-visibility');
       [
         cover.book,
         cover.lid,
