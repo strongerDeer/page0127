@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { preload } from 'react-dom';
 
 import type { ScenePart } from '../config/sceneAssets';
 
@@ -33,6 +34,7 @@ export const RoomDesk = ({
   walnut: boolean;
 }) => {
   const id = useId();
+  preload(walnutDesk, { as: 'image', fetchPriority: 'high' });
   const shape = `${id}-desk-shape`;
   const finish = `${id}-desk-finish`;
   return (
