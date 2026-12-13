@@ -66,6 +66,7 @@
 .book {
   /* 표지 안의 글자와 장식은 줄어든 뒤의 실제 폭을 기준으로 한다. */
   --bw: 100cqw;
+  --cover-accessory-opacity: 1;
   position: relative;
   height: min(56svh, 540px);
   aspect-ratio: 7 / 10;
@@ -514,8 +515,11 @@
 }
 
 .coverAccessory {
-  opacity: var(--cover-accessory-opacity, 1);
-  visibility: var(--cover-accessory-visibility, inherit);
+  opacity: var(--cover-accessory-opacity);
+}
+
+.book[data-cover-accessories-hidden] .coverAccessory {
+  visibility: hidden;
 }
 
 /* 버튼 줄만큼 책 아래를 비워 둔다 — 아래 문장·버튼과 겹치지 않게(낮은 창에서 겹쳤다) */

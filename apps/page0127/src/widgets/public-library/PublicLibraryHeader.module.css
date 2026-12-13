@@ -14,7 +14,8 @@
   }
 }
 
-.ownerActions :global([data-slot="button"]) {
+.ownerActions :global([data-slot="button"]),
+.band :global([data-feature-banner] [data-slot="button"]) {
   height: var(--library-action-height);
 }
 

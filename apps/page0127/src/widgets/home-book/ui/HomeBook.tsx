@@ -596,9 +596,9 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
           '--cover-accessory-opacity',
           String(accessoryOpacity)
         );
-        cover.book.style.setProperty(
-          '--cover-accessory-visibility',
-          accessoryOpacity > 0 ? 'inherit' : 'hidden'
+        cover.book.toggleAttribute(
+          'data-cover-accessories-hidden',
+          accessoryOpacity === 0
         );
         const open = ease(seg(t, 0, 0.55));
         const zoom = ease(seg(t, 0.25, 1));
@@ -984,7 +984,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       delete root.dataset.book;
       root.querySelectorAll('[data-book-twin]').forEach((el) => el.remove());
       cover.book?.style.removeProperty('--cover-accessory-opacity');
-      cover.book?.style.removeProperty('--cover-accessory-visibility');
+      cover.book?.removeAttribute('data-cover-accessories-hidden');
       [
         cover.book,
         cover.lid,

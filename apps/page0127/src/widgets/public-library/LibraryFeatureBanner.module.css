@@ -116,7 +116,6 @@
   /* 요소 이름까지 붙여 우선순위를 Button 의 px-4 보다 높인다 */
   flex: 0 1 auto;
   min-width: 0;
-  height: var(--library-action-height, 2.25rem);
   padding-inline: 12px;
   font-size: 0.875rem;
   white-space: nowrap;

@@ -72,7 +72,7 @@ export const AboutHero = ({
   return (
     <section
       aria-labelledby='about-title'
-      className={styles.desk}
+      className={`${styles.desk} ${coverDetails.defaults}`}
       data-cover-member={member ? '' : undefined}
     >
       <div className={styles.stage}>

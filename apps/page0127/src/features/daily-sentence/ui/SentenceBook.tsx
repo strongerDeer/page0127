@@ -384,7 +384,7 @@ export const SentenceBook = ({
 
   return (
     <div
-      className={styles.root}
+      className={`${styles.root} ${coverDetails.defaults}`}
       data-variant={variant}
       data-theme={theme ?? undefined}
     >

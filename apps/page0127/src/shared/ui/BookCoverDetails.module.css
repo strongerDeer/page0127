@@ -1,3 +1,13 @@
+/* 표지마다 테마 색을 덮어쓸 수 있게 공통 기본값의 명시도를 낮춘다. */
+:where(.defaults) {
+  --book-page-paper: initial;
+  --book-page-line: initial;
+  --book-edges-shadow: 0 0 transparent;
+  --book-bubble-bg: var(--navy-900);
+  --book-bubble-ink: #fff;
+  --book-wiggle-lift: 7px;
+}
+
 /* 오른쪽과 아래 종이 단면은 한 모서리에서 이어진다. */
 .pageEdges {
   position: absolute;
@@ -10,15 +20,15 @@
     inset 0 0 0 1px var(--book-page-line, #cdd1d4),
     inset 0 0 0 2px var(--book-page-paper, #eeede8),
     inset 0 0 0 3px var(--book-page-line, #dbddd9),
-    var(--book-edges-shadow, 0 0 transparent);
+    var(--book-edges-shadow);
 }
 
 .bubble {
   position: absolute;
   padding: 6px 11px;
   border-radius: 999px;
-  background: var(--book-bubble-bg, var(--navy-900));
-  color: var(--book-bubble-ink, #fff);
+  background: var(--book-bubble-bg);
+  color: var(--book-bubble-ink);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
@@ -50,12 +60,12 @@
     transform: rotate(6deg);
   }
   84% {
-    transform: rotate(-5deg) translateY(calc(var(--book-wiggle-lift, 7px) * -0.7));
+    transform: rotate(-5deg) translateY(calc(var(--book-wiggle-lift) * -0.7));
   }
   90% {
-    transform: rotate(10deg) translateY(calc(-1 * var(--book-wiggle-lift, 7px)));
+    transform: rotate(10deg) translateY(calc(-1 * var(--book-wiggle-lift)));
   }
   95% {
-    transform: rotate(2deg) translateY(calc(var(--book-wiggle-lift, 7px) * -0.3));
+    transform: rotate(2deg) translateY(calc(var(--book-wiggle-lift) * -0.3));
   }
 }
