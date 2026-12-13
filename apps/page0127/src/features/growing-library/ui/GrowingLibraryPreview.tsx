@@ -274,7 +274,8 @@ const defaultRecordsSnapshot = () =>
   window.matchMedia(DEFAULT_DESKTOP_RECORDS).matches;
 const WIDE_ROOM_VIEWPORT = '(min-width: 768px) and (min-aspect-ratio: 5/4)';
 const wideRoomSnapshot = () => window.matchMedia(WIDE_ROOM_VIEWPORT).matches;
-const desktopRecordsServerSnapshot = () => true;
+// 브라우저 너비를 알기 전에는 옆 패널을 위한 서재 축소를 적용하지 않는다.
+const desktopRecordsServerSnapshot = () => false;
 const wideRoomServerSnapshot = () => false;
 const subscribeRoomViewport = (listener: () => void) => {
   const records = window.matchMedia(DESKTOP_RECORDS);
