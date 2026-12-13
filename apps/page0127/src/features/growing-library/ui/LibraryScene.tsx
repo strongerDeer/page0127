@@ -2065,77 +2065,30 @@ const RoomSurface = ({
   </g>
 );
 
-/** 확장 모드의 양옆 벽·바닥 — 방 그림을 좌우로 뒤집어 잇고, 바닥 이음매는 그라디언트로 흐린다 */
+const ROOM_FLOOR_TOP = 694;
+
+/** 벽만 좌우로 이어 그린다. 바닥의 햇살은 아래에서 한 장으로 펼친다. */
 const SideWalls = ({ surface }: { surface: React.ReactNode }) => {
-  const m = Math.max(PANORAMA_MARGIN.left, PANORAMA_MARGIN.right);
-  // 가운데 그림 뒤까지 이어 그려 축소 화면에서 경계선이 드러나지 않게 한다.
   const overlap = 1.2;
   return (
     <g data-layer='side-walls' clipPath='url(#gl-side-walls)'>
-      <g transform={`translate(${overlap} 0) scale(-1 1)`}>{surface}</g>
-      <g transform={`translate(${2 * SCENE_WIDTH - overlap} 0) scale(-1 1)`}>
-        {surface}
-      </g>
       <defs>
-        {/* 가운데 창과 SVG 좌우 여백까지 닿는 큰 원본은 실제 확장 폭 안에서만 보인다. */}
         <clipPath id='gl-side-walls'>
           <rect
             x={-PANORAMA_MARGIN.left}
             width={PANORAMA_MARGIN.left + overlap}
-            height={SCENE_HEIGHT}
+            height={ROOM_FLOOR_TOP + 1}
           />
           <rect
             x={SCENE_WIDTH - overlap}
             width={PANORAMA_MARGIN.right + overlap}
-            height={SCENE_HEIGHT}
+            height={ROOM_FLOOR_TOP + 1}
           />
         </clipPath>
-        <linearGradient id='gl-left-floor-blend'>
-          <stop offset='.88' stopColor='white' />
-          <stop offset='1' stopColor='white' stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id='gl-right-floor-blend'>
-          <stop stopColor='white' stopOpacity={0} />
-          <stop offset='.18' stopColor='white' />
-        </linearGradient>
-        <mask
-          id='gl-left-floor'
-          maskUnits='userSpaceOnUse'
-          x={-m}
-          y={696}
-          width={m}
-          height={264}
-        >
-          <rect
-            x={-m}
-            y={696}
-            width={m}
-            height={264}
-            fill='url(#gl-left-floor-blend)'
-          />
-        </mask>
-        <mask
-          id='gl-right-floor'
-          maskUnits='userSpaceOnUse'
-          x={SCENE_WIDTH}
-          y={696}
-          width={m}
-          height={264}
-        >
-          <rect
-            x={SCENE_WIDTH}
-            y={696}
-            width={m}
-            height={264}
-            fill='url(#gl-right-floor-blend)'
-          />
-        </mask>
       </defs>
-      <g mask='url(#gl-left-floor)'>
-        <g transform='translate(-423 0)'>{surface}</g>
-      </g>
-      <g mask='url(#gl-right-floor)'>
-        <g transform='translate(183 0)'>{surface}</g>
+      <g transform={`translate(${overlap} 0) scale(-1 1)`}>{surface}</g>
+      <g transform={`translate(${2 * SCENE_WIDTH - overlap} 0) scale(-1 1)`}>
+        {surface}
       </g>
     </g>
   );
@@ -3403,6 +3356,21 @@ export const LibraryScene = ({
       <g data-layer='room'>
         <g>
           {surface}
+          {wide && (
+            <svg
+              data-layer='panoramic-floor'
+              x={viewX}
+              y={ROOM_FLOOR_TOP}
+              width={viewW}
+              height={SCENE_HEIGHT - ROOM_FLOOR_TOP}
+              viewBox={`0 ${ROOM_FLOOR_TOP} ${SCENE_WIDTH} ${SCENE_HEIGHT - ROOM_FLOOR_TOP}`}
+              preserveAspectRatio='none'
+              overflow='hidden'
+              aria-hidden='true'
+            >
+              {surface}
+            </svg>
+          )}
           {redrawWindowFrame && (
             // 창틀만 다시 그리면 조명 보정으로 틀이 흐려지지 않고 벽의 위치도 그대로다.
             <g clipPath='url(#gl-room-window-frame)'>
