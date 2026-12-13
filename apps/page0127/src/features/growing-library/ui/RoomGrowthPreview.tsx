@@ -18,6 +18,7 @@ import {
   shelfCount,
   stageForBooks,
 } from '../model/shelfLayout';
+import { shelfPropReservations } from '../model/shelfPropReservations';
 import { type AvatarChoice, LibraryScene } from './LibraryScene';
 
 import type { CalendarMonth } from '../model/calendar';
@@ -73,9 +74,17 @@ export const RoomGrowthPreview = ({
   const [count, setCount] = useState(0);
   const [style, setStyle] = useState(initialStyle);
   const [trial, setTrial] = useState<RoomDecor['choices']>({});
-  const { plan, wings, stage, overflow, expanded } = useMemo(() => {
+  const placed = roomDecorFor(
+    { shelf: null, choices: { ...decor?.choices, ...trial } },
+    count
+  );
+  const showVase = Boolean(placed.vase);
+  const { plan, stage, overflow, expanded } = useMemo(() => {
     const books = SAMPLE_BOOKS.slice(0, count);
-    const options = { reserveDeskCalendar: true };
+    const options = {
+      reserveDeskCalendar: true,
+      reserveProps: shelfPropReservations([], undefined, showVase),
+    };
     const stage = stageForBooks(books, options);
     const center = roomPlan(stage, books, { ...options, pack: true });
     if (center.remainder.length) {
@@ -84,21 +93,16 @@ export const RoomGrowthPreview = ({
     }
     return {
       plan: center,
-      wings: undefined,
       stage,
       overflow: 0,
       expanded: undefined,
     };
-  }, [count, style]);
-  const placed = roomDecorFor(
-    { shelf: null, choices: { ...decor?.choices, ...trial } },
-    count
-  );
+  }, [count, style, showVase]);
   const props = {
     ...DEFAULT_PROPS,
     ...DESK_SETUPS[decor?.deskSetup ?? 'reading'],
     ...lockedProps(count),
-    vase: Boolean(placed.vase),
+    vase: showVase,
   };
   const newest = ROOM_REWARDS.filter((reward) => reward.count <= count).at(-1);
   const next = nextMilestone(count);
@@ -174,7 +178,6 @@ export const RoomGrowthPreview = ({
         <LibraryScene
           label={`예시 책 ${count - overflow}권을 꽂은 ${plan.stage.name}`}
           plan={plan}
-          wings={wings}
           expandedBookcase={expanded}
           verticalFrame={
             expanded?.top.length
@@ -198,9 +201,7 @@ export const RoomGrowthPreview = ({
         <div className='mx-auto flex min-h-14 w-full max-w-[760px] flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 sm:px-5'>
           <div className='text-sm text-text-subtle'>
             <p className='font-semibold text-text-strong'>
-              {expanded
-                ? `6단 책장${expanded.top.length ? ` · 상단 ${expanded.top.length}칸 추가` : ''}`
-                : `${shelfCount(stage)}칸${wings ? ' · 양옆 책장 확장' : ''}`}
+              {expanded ? plan.stage.name : `${shelfCount(stage)}칸`}
             </p>
             <p className='text-xs'>
               {overflow > 0

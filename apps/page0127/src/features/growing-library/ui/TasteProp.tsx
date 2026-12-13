@@ -1,5 +1,6 @@
 import {
   BOOK_TOPIC_ASSETS,
+  SHELF_TASTE_ART,
   TASTE_GLOBE,
   TASTE_LAPTOP,
   TASTE_WORLD_MAP,
@@ -10,20 +11,12 @@ import {
   type TasteId,
 } from '../model/tasteProps';
 
-const SHELF_ART = '/images/library-preview/props/taste';
 const TASTE_ART: Record<TasteId, { src: string; aspect: number }> = {
   ...BOOK_TOPIC_ASSETS,
+  ...SHELF_TASTE_ART,
   'science-globe': TASTE_GLOBE,
   'development-laptop': TASTE_LAPTOP,
   'travel-map': TASTE_WORLD_MAP,
-  candle: { src: `${SHELF_ART}/candle-v1.webp`, aspect: 58 / 320 },
-  flowers: { src: `${SHELF_ART}/flowers-v1.webp`, aspect: 227 / 320 },
-  frame: { src: `${SHELF_ART}/frame-v1.webp`, aspect: 281 / 320 },
-  teapot: { src: `${SHELF_ART}/teapot-v1.webp`, aspect: 320 / 210 },
-  flask: { src: `${SHELF_ART}/flask-v1.webp`, aspect: 220 / 320 },
-  brushes: { src: `${SHELF_ART}/brushes-v1.webp`, aspect: 152 / 320 },
-  trophy: { src: `${SHELF_ART}/trophy-v1.webp`, aspect: 320 / 249 },
-  hourglass: { src: `${SHELF_ART}/hourglass-v1.webp`, aspect: 219 / 320 },
 };
 
 export const tastePropAspect = (id: TasteId) => TASTE_ART[id].aspect;

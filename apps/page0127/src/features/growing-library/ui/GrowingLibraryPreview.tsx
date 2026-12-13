@@ -129,6 +129,7 @@ import {
   stageForBooks,
   widePlan,
 } from '../model/shelfLayout';
+import { shelfPropReservations } from '../model/shelfPropReservations';
 import {
   nextTaste,
   TASTE_GENRE,
@@ -179,7 +180,9 @@ import { RoomAvatarLookControls } from './RoomAvatarLookControls';
 import { RoomAvatarPicker, type RoomAvatarSelection } from './RoomAvatarPicker';
 import { RoomGrowthPreview } from './RoomGrowthPreview';
 import { RoomGuestbook } from './RoomGuestbook';
+import { RoomSelect } from './RoomSelect';
 import { RoomStylePicker } from './RoomStylePicker';
+import { RoomTimePicker } from './RoomTimePicker';
 import { TimelapseBadge, YearRecap } from './SceneOverlays';
 import {
   BOOK_FINDER_LABEL,
@@ -193,6 +196,14 @@ import type { RoomReadingData } from '../model/roomReadingData';
 import type { ShareCardInfo } from '../model/shareCard';
 import type { Badge, BadgeId } from '@/features/badge/model/badges';
 import type { CalendarSentenceState } from '@/features/daily-sentence/api/getCalendarSentence';
+
+const ROOM_SETTINGS_SECTIONS = [
+  { id: 'style', label: '스타일' },
+  { id: 'avatar', label: '아바타' },
+  { id: 'decor', label: '소품' },
+  { id: 'personality', label: '독서 성향' },
+] as const;
+type RoomSettingsSection = (typeof ROOM_SETTINGS_SECTIONS)[number]['id'];
 
 export type GrowingLibraryPreviewProps = {
   /** 선반에 꽂을 실제 책(먼저 다 읽은 책부터). 공개 범위 규칙은 서버에서 이미 적용됐다 */
@@ -225,7 +236,7 @@ export type GrowingLibraryPreviewProps = {
   roomAvatar?: AvatarGender | null;
   roomAvatarLook?: RoomAvatarLook;
   avatarSelection?: RoomAvatarSelection;
-  roomSettings?: ReactNode;
+  roomSettings?: Record<Exclude<RoomSettingsSection, 'decor'>, ReactNode>;
   roomDecor?: RoomDecor;
   decorCatalog?: (previewGrowth: (style: RoomStyle) => void) => ReactNode;
   openDecorOnLoad?: boolean;
@@ -260,7 +271,8 @@ const defaultRecordsSnapshot = () =>
   window.matchMedia(DEFAULT_DESKTOP_RECORDS).matches;
 const WIDE_ROOM_VIEWPORT = '(min-width: 768px) and (min-aspect-ratio: 5/4)';
 const wideRoomSnapshot = () => window.matchMedia(WIDE_ROOM_VIEWPORT).matches;
-const desktopRecordsServerSnapshot = () => true;
+// 브라우저 너비를 알기 전에는 옆 패널을 위한 서재 축소를 적용하지 않는다.
+const desktopRecordsServerSnapshot = () => false;
 const wideRoomServerSnapshot = () => false;
 const subscribeRoomViewport = (listener: () => void) => {
   const records = window.matchMedia(DESKTOP_RECORDS);
@@ -398,7 +410,22 @@ export const GrowingLibraryPreview = ({
   const profileOpener = useRef<HTMLButtonElement | null>(null);
   const [roomPanel, setRoomPanel] = useState<
     'profile' | 'settings' | 'decor' | 'guestbook' | 'calendar' | null
-  >(openDecorOnLoad ? 'decor' : openSettingsOnLoad ? 'settings' : null);
+  >(
+    openDecorOnLoad
+      ? roomSettings
+        ? 'settings'
+        : 'decor'
+      : openSettingsOnLoad
+        ? 'settings'
+        : null
+  );
+  const [roomSettingsSection, setRoomSettingsSection] =
+    useState<RoomSettingsSection>(
+      openDecorOnLoad ? 'decor' : openSettingsOnLoad ? 'personality' : 'style'
+    );
+  const [roomSettingsReturn, setRoomSettingsReturn] = useState<
+    'profile' | null
+  >(null);
   const [guestbookReturn, setGuestbookReturn] = useState<'profile' | null>(
     null
   );
@@ -517,6 +544,7 @@ export const GrowingLibraryPreview = ({
   }));
   const [playing, setPlaying] = useState(false);
   const [followNow, setFollowNow] = useState(!personalityPreview);
+  const [roomTime, setRoomTime] = useState<number | null>(null);
   const followRoomCalendar = Boolean(presentation && followNow);
   const [minutes, setMinutes] = useState(
     personalityPreview ? 720 : initialMinutes
@@ -716,21 +744,32 @@ export const GrowingLibraryPreview = ({
       source === 'mine' ? timelapseBooks.filter((book) => book.detail) : [],
     [source, timelapseBooks]
   );
+  const tastes = useMemo(() => unlockedTastes(tasteBooks), [tasteBooks]);
+  const placedRewards =
+    roomDecor && source === 'mine'
+      ? roomDecorFor(roomDecor, timelapseBooks.length)
+      : null;
+  const reserveVase = Boolean(
+    placedRewards?.vase ||
+      (props.vase && (!unlockByRecord || isUnlocked('vase', timelapseBooks.length)))
+  );
   const travelBooks = useMemo(
     () => tasteEvidenceBooks(tasteBooks, 'travel-map'),
     [tasteBooks]
   );
   const hasTravelShelf = travelBooks.length > 0;
-  const activeRoomPersonality =
-    source === 'mine' && timelapseStep === null
+  const selectedRoomPersonality =
+    source === 'mine'
       ? ownerRoom
         ? (ownerRoom.personality ?? undefined)
         : personalityPreview
           ? roomPersonality
           : undefined
       : undefined;
-  const roomLook = activeRoomPersonality
-    ? ROOM_LOOKS[activeRoomPersonality]
+  const activeRoomPersonality =
+    timelapseStep === null ? selectedRoomPersonality : undefined;
+  const roomLook = selectedRoomPersonality
+    ? ROOM_LOOKS[selectedRoomPersonality]
     : undefined;
   const personalityLandscape =
     !windowCity && usePersonalityLandscape ? roomLook?.landscape : undefined;
@@ -769,8 +808,16 @@ export const GrowingLibraryPreview = ({
       reserveDeskCalendar: showCalendar,
       authorCollection,
       showBookends,
+      reserveProps: shelfPropReservations(
+        tastes.map(({ id }) => id),
+        activeRoomPersonality,
+        reserveVase
+      ),
     }),
-    [hasTravelShelf, showCalendar, authorCollection, showBookends]
+    [
+      hasTravelShelf, showCalendar, authorCollection, showBookends, tastes,
+      activeRoomPersonality, reserveVase,
+    ]
   );
   const centerPlan = useMemo(
     () =>
@@ -795,13 +842,18 @@ export const GrowingLibraryPreview = ({
 
     const before = shelfBooks.filter(({ id }) => id !== insertingBookId);
     const options = {
+      ...shelfOptions,
       reserveTravelMap: tasteEvidenceBooks(before, 'travel-map').length > 0,
-      reserveDeskCalendar: showCalendar,
       authorCollection:
         activeRoomPersonality === 'one-author'
           ? authorCollectionFor(before)
           : undefined,
-      showBookends,
+      reserveProps: shelfPropReservations(
+        unlockedTastes(tasteBooks.filter(({ id }) => id !== insertingBookId))
+          .map(({ id }) => id),
+        activeRoomPersonality,
+        reserveVase
+      ),
     };
     const plan = roomPlan(stageForBooks(before, options), before, {
       ...options,
@@ -814,8 +866,9 @@ export const GrowingLibraryPreview = ({
     insertingBookId,
     shelfBooks,
     activeRoomPersonality,
-    showBookends,
-    showCalendar,
+    shelfOptions,
+    tasteBooks,
+    reserveVase,
   ]);
   const finishVisiblePlacement = useCallback(
     (id: string) => {
@@ -864,11 +917,14 @@ export const GrowingLibraryPreview = ({
       };
     }
     if (source === 'mine' && (view === 'wide' || centerPlan.remainder.length)) {
-      const full = planWideRoom(
-        shelfBooks,
-        roomStyle === 'brown' ? walnutBookcase : blueBookcase,
-        shelfOptions
-      );
+      const full = {
+        ...planWideRoom(
+          shelfBooks,
+          roomStyle === 'brown' ? walnutBookcase : blueBookcase,
+          shelfOptions
+        ),
+        wings: undefined,
+      };
       if (view === 'wide') return full;
       const centerCount = [...full.plan.wall, ...full.plan.upper].reduce(
         (count, row) => count + row.slots.length,
@@ -977,10 +1033,6 @@ export const GrowingLibraryPreview = ({
   const milestoneProps = unlockByRecord
     ? { ...roomProps, ...lockedProps(recordCount) }
     : roomProps;
-  const placedRewards =
-    roomDecor && source === 'mine'
-      ? roomDecorFor(roomDecor, recordCount)
-      : null;
   const shownProps: PropVisibility = {
     ...milestoneProps,
     ...(hasCatBooks || adoptedHere ? { cat: props.cat !== false } : {}),
@@ -1016,7 +1068,6 @@ export const GrowingLibraryPreview = ({
   const hasScienceShelf = evidenceFor('science-globe').length > 0;
   const hasDevelopmentShelf =
     evidenceFor('development-laptop').length > 0 && shownProps.desk !== false;
-  const tastes = unlockedTastes(tasteBooks);
   const upcomingTaste = nextTaste(tasteBooks);
   const selectedBook = selectedBookId
     ? (shelfBooks.find((book) => book.id === selectedBookId) ??
@@ -1132,8 +1183,11 @@ export const GrowingLibraryPreview = ({
           const book = samples.find((candidate) => candidate.kind === 'cover');
           return book ? { title: book.title, cover: book.art } : null;
         })();
-  const sceneMinutes = frame?.minutes ?? minutes;
+  const sceneMinutes = frame?.minutes ?? roomTime ?? minutes;
   const lampLevel = frame?.lamp ?? 1;
+  const showRoomTime = Boolean(
+    presentation && !presentation.settingsIntro && !timelapseActive
+  );
   // 고양이 — 평소엔 20초마다, 돌려보기 중엔 달이 바뀔 때마다 다음 자리로
   const roamSpots = CAT_ROAMS[timeOfDayAt(sceneMinutes)];
   const roamIndex = timelapseActive
@@ -1396,11 +1450,13 @@ export const GrowingLibraryPreview = ({
         yearBook={yearBook}
         candidates={yearCandidates}
         visitor={visitorView}
+        canAddBook={canCompleteDeskBook}
         shelfLimit={realCount > ROOM_SHELF_LIMIT ? ROOM_SHELF_LIMIT : undefined}
         onSettings={
           roomSettings || presentation.settingsIntro
             ? () => {
                 setLoadDemo(true);
+                setRoomSettingsReturn(embedded ? null : 'profile');
                 setRoomPanel('settings');
               }
             : undefined
@@ -1713,6 +1769,11 @@ export const GrowingLibraryPreview = ({
                 <YearRecap
                   {...recap}
                   yearBook={recapYearBook}
+                  profile={
+                    source === 'mine'
+                      ? { name: ownerName, photo: profilePhoto }
+                      : undefined
+                  }
                   showSummary={frame.phase === 'recap'}
                 />
               ) : (
@@ -1731,36 +1792,48 @@ export const GrowingLibraryPreview = ({
             }
           />
         </Panorama>
-        {canUseBookFinder && (
+        {(canUseBookFinder || showRoomTime) && (
           <div
             role='group'
-            aria-label='서재에서 책 찾기'
+            aria-label={showRoomTime ? '서재 보기 도구' : '서재에서 책 찾기'}
             className={`absolute z-10 flex gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md ${wideRoomViewport ? 'top-3 left-3' : 'top-14 left-1/2 -translate-x-1/2'}`}
           >
-            <button
-              type='button'
-              aria-haspopup='dialog'
-              className={`${roomOverlayAction} min-h-11 px-3`}
-              onClick={() => setBookFinder('recent')}
-            >
-              <History size={14} aria-hidden='true' />
-              최근 완독
-            </button>
-            <button
-              type='button'
-              aria-haspopup='dialog'
-              className={`${roomOverlayAction} min-h-11 px-3`}
-              onClick={() => setBookFinder('life')}
-            >
-              <Heart size={14} aria-hidden='true' />
-              인생책
-            </button>
+            {canUseBookFinder && (
+              <>
+                <button
+                  type='button'
+                  aria-haspopup='dialog'
+                  className={`${roomOverlayAction} min-h-11 px-3`}
+                  onClick={() => setBookFinder('recent')}
+                >
+                  <History size={14} aria-hidden='true' />
+                  최근 완독
+                </button>
+                <button
+                  type='button'
+                  aria-haspopup='dialog'
+                  className={`${roomOverlayAction} min-h-11 px-3`}
+                  onClick={() => setBookFinder('life')}
+                >
+                  <Heart size={14} aria-hidden='true' />
+                  인생책
+                </button>
+              </>
+            )}
+            {showRoomTime && (
+              <RoomTimePicker
+                now={minutes}
+                selected={roomTime}
+                onChange={setRoomTime}
+                triggerClassName={`${roomOverlayAction} min-h-11 px-3`}
+              />
+            )}
           </div>
         )}
         {showFirstBookPrompt && (
           <section
             aria-label='빈 서재 안내'
-            className='absolute top-16 left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-items-center gap-2 rounded-2xl border border-white/60 bg-[#fffaf0]/90 px-4 py-3 text-center text-[#293d5b] shadow-lg shadow-[#4c422d]/15 backdrop-blur-md sm:top-20 sm:px-5'
+            className={`absolute left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-items-center gap-2 rounded-2xl border border-white/60 bg-[#fffaf0]/90 px-4 py-3 text-center text-[#293d5b] shadow-lg shadow-[#4c422d]/15 backdrop-blur-md sm:px-5 ${showRoomTime && !wideRoomViewport ? 'top-28' : 'top-16 sm:top-20'}`}
           >
             {showAvatarPrompt && avatarSelection ? (
               <RoomAvatarPicker {...avatarSelection} />
@@ -2236,19 +2309,35 @@ export const GrowingLibraryPreview = ({
       {roomSettings && roomPanel === 'settings' && (
         <RoomRecordDialog
           label='서재 꾸미기'
-          onClose={() => setRoomPanel(desktopRecords ? null : 'profile')}
+          onClose={() => setRoomPanel(roomSettingsReturn)}
           panel
         >
-          <div className='mx-auto w-full max-w-[550px] px-4 pt-4'>
-            <button
-              type='button'
-              className='mb-3 w-full rounded-lg border border-line bg-card p-3 text-left text-sm font-semibold text-text-strong hover:bg-sunken'
-              onClick={() => setRoomPanel('decor')}
+          <div className='sticky top-[61px] z-20 border-b border-line bg-card px-4 py-2'>
+            <div
+              className='flex gap-1 rounded-lg bg-sunken p-0.5'
+              role='group'
+              aria-label='꾸미기 항목'
             >
-              소품 목록과 배치
-            </button>
+              {ROOM_SETTINGS_SECTIONS.filter(
+                ({ id }) => id === 'decor' || roomSettings[id]
+              ).map(({ id, label }) => (
+                <button
+                  key={id}
+                  type='button'
+                  className='min-h-10 min-w-0 flex-1 rounded-md px-1 text-sm font-medium text-text-subtle hover:text-text-strong aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm'
+                  aria-pressed={roomSettingsSection === id}
+                  onClick={() => setRoomSettingsSection(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div>{roomSettings}</div>
+          {roomSettingsSection === 'decor' ? (
+            decorCatalog?.(setGrowthStyle)
+          ) : (
+            <div className='pt-4'>{roomSettings[roomSettingsSection]}</div>
+          )}
         </RoomRecordDialog>
       )}
 
@@ -2282,9 +2371,9 @@ export const GrowingLibraryPreview = ({
               {personalityPreview && (
                 <label className='grid w-full max-w-[390px] gap-1 px-1 text-sm font-semibold text-text-strong'>
                   독서 성향
-                  <select
+                  <RoomSelect
                     value={roomPersonality}
-                    className='min-h-10 w-full rounded-md border border-line bg-card px-3 text-sm text-text-strong'
+                    className='min-h-10 text-sm'
                     onChange={(event) => {
                       const id = event.target.value as RoomPersonality;
                       setRoomPersonality(id);
@@ -2305,7 +2394,7 @@ export const GrowingLibraryPreview = ({
                         ))}
                       </optgroup>
                     ))}
-                  </select>
+                  </RoomSelect>
                 </label>
               )}
 

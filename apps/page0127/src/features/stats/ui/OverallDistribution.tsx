@@ -13,6 +13,7 @@ import type { RatingDistribution } from '@/entities/book';
 type OverallDistributionProps = {
   /** 전체 통계(RatingDistribution)도, 한 해 통계(RatingReadingData)도 받는다 — 권수만 쓴다 */
   ratings: Pick<RatingDistribution, 'rating' | 'is_life_book' | 'count'>[];
+  showEmptyRatings?: boolean;
 };
 
 // 평점 숫자 → 라벨. isLifeBook 이 참이면 "인생책"이고, 0도 점수가 아니라 "평가 안 함"이다.
@@ -20,9 +21,32 @@ type OverallDistributionProps = {
 const ratingLabel = (rating: number, isLifeBook: boolean) =>
   isLifeBook ? '인생책' : isRated(rating) ? `${rating}점` : '평가 안 함';
 
-export const OverallDistribution = ({ ratings }: OverallDistributionProps) => {
-  // count 0인 평점은 숨기고, 최댓값 기준으로 막대 폭 정규화
-  const rows = ratings.filter((r) => r.count > 0);
+const expectedRatings = [
+  { rating: 5, is_life_book: true },
+  ...[5, 4, 3, 2, 1].map((rating) => ({ rating, is_life_book: false })),
+];
+
+export const OverallDistribution = ({
+  ratings,
+  showEmptyRatings = false,
+}: OverallDistributionProps) => {
+  const nonEmptyRatings = ratings.filter((row) => row.count > 0);
+  const rows = showEmptyRatings
+    ? [
+        ...expectedRatings.map((rating) => ({
+          ...rating,
+          count:
+            ratings.find(
+              (row) =>
+                row.rating === rating.rating &&
+                row.is_life_book === rating.is_life_book
+            )?.count ?? 0,
+        })),
+        ...nonEmptyRatings.filter(
+          (row) => !row.is_life_book && !isRated(row.rating)
+        ),
+      ]
+    : nonEmptyRatings;
   const max = Math.max(...rows.map((r) => r.count), 1);
 
   if (rows.length === 0) {

@@ -26,7 +26,6 @@ import {
   CHAIR_FOREGROUND,
   FLOOR_LAMP_SHADE,
   PERSONALITY_ASSETS,
-  type PropPart,
   ROOM_SIGNATURE_PROPS,
   type SceneAnchor,
   sceneAssets,
@@ -69,6 +68,7 @@ import {
   type Side,
   WALL_LEDGES,
 } from '../model/shelfLayout';
+import { SHELF_SIGNATURES } from '../model/shelfPropReservations';
 import {
   BOOK_TOPIC_IDS,
   isShelfTaste,
@@ -138,10 +138,10 @@ export type PropPlacement = {
   flip?: boolean;
 };
 
-const placeProp = (
-  part: PropPart,
+const placeProp = <T extends ScenePart>(
+  part: T,
   placement: PropPlacement | undefined
-): PropPart & { flip?: boolean } => {
+): T & { flip?: boolean } => {
   if (!placement) return part;
   const w = placement.w ?? part.w;
   const scale = w / part.w;
@@ -472,6 +472,7 @@ const CrossfadeWindow = ({
           <g
             key={layer}
             className={i > 0 ? 'gl-window-in' : undefined}
+            data-export-exclude={i < layers.length - 1 ? '' : undefined}
             onAnimationEnd={
               i > 0
                 ? () =>
@@ -1299,12 +1300,6 @@ const deskSignature: Partial<Record<RoomPersonality, SignatureArt>> = {
   kindness: ROOM_SIGNATURE_PROPS.letters,
 };
 
-const shelfSignature: Partial<Record<RoomPersonality, SignatureArt>> = {
-  'how-world': ROOM_SIGNATURE_PROPS.gears,
-  history: ROOM_SIGNATURE_PROPS.photoAlbum,
-  'one-field': ROOM_SIGNATURE_PROPS.magnifier,
-};
-
 type TasteSpot = { cx: number; bottom: number; size: number; rowIndex: number };
 const GLOBE_HEIGHT = TASTE_GLOBE.heightMm * SHELF_UNIT;
 const GLOBE_WIDTH = GLOBE_HEIGHT * TASTE_GLOBE.aspect;
@@ -1866,6 +1861,10 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop stopColor='#726570' stopOpacity={0.35} />
         <stop offset='1' stopColor='#726570' stopOpacity={0} />
       </radialGradient>
+      <radialGradient id='gl-contact-shelf'>
+        <stop stopColor={shelfShade} stopOpacity={0.65} />
+        <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
+      </radialGradient>
       {/* 책상 윗면 — 책상 위 그림자가 책상 밖으로 번지지 않게 자른다 */}
       <clipPath id='gl-desk-surface'>
         <path
@@ -2024,11 +2023,12 @@ const Wing = ({
             {objects.map(({ id: objectId, cx, bottom, shadow, part }) => (
               <g key={objectId} data-shelf-object={objectId}>
                 <ellipse
+                  aria-hidden='true'
                   cx={cx + 0.7}
                   cy={bottom}
                   rx={shadow}
-                  ry={1.2}
-                  fill='url(#gl-contact-wall)'
+                  ry={1.35}
+                  fill='url(#gl-contact-shelf)'
                 />
                 <ImagePart part={part} />
               </g>
@@ -2773,6 +2773,14 @@ export const LibraryScene = ({
   );
   const { stage } = plan;
   const decorRows = [...plan.wall, ...plan.upper];
+  const reservedProps = new Map<string, TasteSpot & PropShelfSpot>(
+    decorRows.flatMap(({ props, b }, rowIndex) =>
+      (props ?? []).map(({ id, cx, height }) => [
+        id,
+        { cx, bottom: b, rowIndex, size: height },
+      ] as const)
+    )
+  );
   const travelMapShelf = plan.travelMapShelf;
   const mapShelfRow = travelMapShelf
     ? decorRows.findIndex((row) => row.label === travelMapShelf.label)
@@ -2783,7 +2791,12 @@ export const LibraryScene = ({
   const bookendShelfRow = plan.bookendShelf
     ? decorRows.findIndex((row) => row.label === plan.bookendShelf?.label)
     : undefined;
-  const reservedShelfRows = [mapShelfRow, authorShelfRow, bookendShelfRow];
+  const reservedShelfRows = [
+    mapShelfRow,
+    authorShelfRow,
+    bookendShelfRow,
+    ...Array.from(reservedProps.values(), ({ rowIndex }) => rowIndex),
+  ];
   const deskCalendar = calendar ? plan.deskCalendar : undefined;
   const calendarRow = deskCalendar
     ? decorRows.findIndex(({ label }) => label === deskCalendar.shelfLabel)
@@ -2792,7 +2805,7 @@ export const LibraryScene = ({
   const hasLaptop = tastes.includes('development-laptop');
   const firstLedge = stage.ledges ? decorRows[0] : undefined;
   const globeOnShelf = hasScienceGlobe
-    ? (propShelfSpot(
+    ? (reservedProps.get('science-globe') ?? propShelfSpot(
         decorRows,
         Boolean(stage.ledges),
         GLOBE_WIDTH,
@@ -2809,16 +2822,16 @@ export const LibraryScene = ({
     globeOnShelf?.rowIndex,
   ];
   const signatureOnShelf = personality
-    ? shelfSignature[personality]
+    ? SHELF_SIGNATURES[personality]
     : undefined;
   const signatureShelfSpot = signatureOnShelf
-    ? propShelfSpot(
+    ? (reservedProps.get(signatureOnShelf.id) ?? propShelfSpot(
         decorRows,
         Boolean(stage.ledges),
         signatureOnShelf.w,
         signatureOnShelf.h,
         topicRows
-      )
+      ))
     : null;
   if (signatureShelfSpot) topicRows.push(signatureShelfSpot.rowIndex);
   const topicProps = BOOK_TOPIC_IDS.filter((id) => tastes.includes(id)).map(
@@ -2827,13 +2840,13 @@ export const LibraryScene = ({
       const shelf =
         id === 'astronomy-telescope'
           ? null
-          : propShelfSpot(
+          : (reservedProps.get(id) ?? propShelfSpot(
               decorRows,
               Boolean(stage.ledges),
               size * aspect,
               size,
               topicRows
-            );
+            ));
       if (shelf) topicRows.push(shelf.rowIndex);
       const position = shelf
         ? { cx: shelf.cx, bottom: shelf.bottom, place: 'shelf' }
@@ -2863,19 +2876,26 @@ export const LibraryScene = ({
           ...eligibleShelfTastes.filter((id) => id !== preferredShelfTaste),
         ]
       : eligibleShelfTastes;
-  const placedShelfTastes = shelfTastes.length
-    ? tasteSpots(decorRows)
+  const unreservedTastes = shelfTastes.filter((id) => !reservedProps.has(id));
+  const placedShelfTastes: ShelfTastePlacement[] = shelfTastes.flatMap((id) => {
+    const reserved = reservedProps.get(id);
+    return reserved ? [{ id, ...reserved }] : [];
+  });
+  if (unreservedTastes.length) {
+    placedShelfTastes.push(
+      ...tasteSpots(decorRows)
         .filter(({ rowIndex }) => !topicRows.includes(rowIndex))
-        .slice(0, shelfTastes.length)
+        .slice(0, unreservedTastes.length)
         .map((spot, index) =>
           sizeShelfTaste(
-            shelfTastes[index],
+            unreservedTastes[index],
             spot,
             decorRows[spot.rowIndex],
             Boolean(stage.ledges)
           )
         )
-    : [];
+    );
+  }
   const wide = showExpansion && Boolean(wings || expandedBookcase);
   const topExtension = wide ? (expandedBookcase?.top ?? []) : [];
   const flowerLedge =
@@ -2897,10 +2917,10 @@ export const LibraryScene = ({
     (part) => part.id === 'vase' && isPropVisible(part, props)
   );
   const vaseSpot = vase
-    ? propShelfSpot(decorRows, Boolean(stage.ledges), vase.w, vase.h, [
+    ? (reservedProps.get(vase.id) ?? propShelfSpot(decorRows, Boolean(stage.ledges), vase.w, vase.h, [
         ...topicRows,
         ...placedShelfTastes.map(({ rowIndex }) => rowIndex),
-      ])
+      ]))
     : null;
   if (vaseSpot) topicRows.push(vaseSpot.rowIndex);
 
@@ -2987,10 +3007,36 @@ export const LibraryScene = ({
   const rewardsByProp = new Map(
     Object.values(placedRewards ?? {}).map((reward) => [reward.prop, reward])
   );
+  const plant = parts.props.find(({ id }) => id === 'plant')!;
+  const plantPlacement =
+    propPositions?.plant ??
+    (wide
+      ? { y: Math.max(plant.y, bookcase.cabinets.right.base.y + 4) }
+      : undefined);
+  const seasonalArt =
+    season && hasShelvedBooks && (season !== 'winter' || hasChristmasBooks)
+      ? SEASON_FLOOR_PROPS[season]
+      : undefined;
+  let seasonProp: ScenePart | undefined;
+  if (seasonalArt) {
+    const anchor = placeProp(plant, plantPlacement);
+    const w = Math.min(seasonalArt.w, anchor.w + 17);
+    const h = (seasonalArt.h * w) / seasonalArt.w;
+    seasonProp = placeProp(
+      {
+        ...seasonalArt,
+        src: walnut && season === 'winter' ? walnutWinterTree : seasonalArt.src,
+        x: anchor.x + anchor.w - w,
+        y: anchor.y + anchor.h - h,
+      },
+      { w, h }
+    );
+  }
   const visibleProps = parts.props
     .filter(
       (part) =>
         part.id !== 'vase' &&
+        (!seasonProp || part.id !== 'plant') &&
         (personality !== 'others-day' || part.id !== 'radio') &&
         (!wide || part.id !== 'print-olive') &&
         (hasShelvedBooks || part.id !== 'rug') &&
@@ -3007,11 +3053,7 @@ export const LibraryScene = ({
               ? ROOM_SIGNATURE_PROPS.novel.src
               : undefined;
       const placement =
-        propPositions?.[part.id] ??
-        // 양옆 책장이 생기면 화분은 가장 낮은 책 선반 아래로 내린다.
-        (part.id === 'plant' && wide
-          ? { y: Math.max(part.y, bookcase.cabinets.right.base.y + 4) }
-          : undefined);
+        part.id === 'plant' ? plantPlacement : propPositions?.[part.id];
       const ratio = walnut ? WALNUT_PROP_ASPECT[part.id] : undefined;
       const width = ratio ? part.h * ratio : part.w;
       const positioned = placeProp(
@@ -3159,15 +3201,6 @@ export const LibraryScene = ({
     deskLamp && deskPart ? deskLightGeometry(deskPart, taskTarget) : null;
   const lampOn = Boolean(lampLayout);
   const floorLamp = standing.find((part) => part.id === 'floor-lamp');
-  const defaultSeasonProp =
-    season && hasShelvedBooks && (season !== 'winter' || hasChristmasBooks)
-      ? SEASON_FLOOR_PROPS[season]
-      : undefined;
-  const seasonProp = defaultSeasonProp && {
-    ...defaultSeasonProp,
-    src:
-      walnut && season === 'winter' ? walnutWinterTree : defaultSeasonProp.src,
-  };
   const yearWidth = 20;
   // 책상 위에 읽는 중 책이 쌓이면 컵은 그 더미 맨 위로 올라간다(HJ 12/8)
   const mugLift =

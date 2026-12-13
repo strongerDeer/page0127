@@ -5,6 +5,8 @@ import { ReadingBalanceCard } from '@/features/stats/ui/ReadingBalanceCard';
 import { ReadingJourneyCard } from '@/features/stats/ui/ReadingJourneyCard';
 import { YearlyTrendChart } from '@/features/stats/ui/YearlyTrendChart';
 
+import { RoomSelect } from './RoomSelect';
+
 import type { RoomReadingData } from '../model/roomReadingData';
 
 const title = 'text-base font-semibold text-text-strong';
@@ -44,7 +46,7 @@ export const RoomReadingStatistics = ({
             {selection ? `${selection.year}년 월별 완독` : '연도별 완독 추이'}
           </h3>
           {data.years.length > 0 && (
-            <select
+            <RoomSelect
               aria-label='독서 기록 기간'
               value={selectedYear ?? ''}
               onChange={(event) =>
@@ -52,7 +54,7 @@ export const RoomReadingStatistics = ({
                   event.target.value ? Number(event.target.value) : null
                 )
               }
-              className='rounded-md border border-line bg-card px-2 py-1.5 text-xs text-text-strong'
+              className='min-h-9 text-sm'
             >
               <option value=''>전체</option>
               {data.years.map(({ year }) => (
@@ -60,7 +62,7 @@ export const RoomReadingStatistics = ({
                   {year}년
                 </option>
               ))}
-            </select>
+            </RoomSelect>
           )}
         </div>
         {selection ? (
@@ -103,6 +105,7 @@ export const RoomReadingStatistics = ({
         </h3>
         <OverallDistribution
           ratings={selection?.ratings ?? data.overall.ratingDistribution}
+          showEmptyRatings
         />
       </section>
 

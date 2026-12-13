@@ -175,7 +175,12 @@ export const expandedGrowthPlan = (
 
   const plan: RoomPlan = {
     ...center,
-    stage: { ...center.stage, left: 5, right: 5, name: '6단 확장 책장' },
+    stage: {
+      ...center.stage,
+      left: 5,
+      right: 5,
+      name: extension ? '7단 확장 책장' : '6단 확장 책장',
+    },
     remainder,
   };
   const expanded: BookcaseExpansion = {
@@ -211,27 +216,8 @@ export const planWideRoom = (
   art: BookcaseArt,
   options: RoomPlanOptions = {}
 ) => {
-  const center = planRecentCenter(books, options);
-  // 기존 높이로 왼쪽을 먼저 채우고, 오른쪽까지 자리가 부족할 때만 6단으로 확장한다.
-  const left = placeWingBooks('left', center.remainder, art);
-  const right = placeWingBooks('right', left.remainder, art);
-  if (!right.remainder.length) {
-    const leftCount = center.remainder.length - left.remainder.length;
-    return {
-      plan: { ...center, remainder: [] },
-      wings: {
-        left: center.remainder.slice(0, leftCount),
-        right: left.remainder,
-      },
-      expanded: undefined,
-      overflow: 0,
-    };
-  }
-
-  const arrange = (volumes: ShelfBook[]) => ({
-    ...expandedGrowthPlan(volumes, art, options),
-    wings: undefined,
-  });
+  // 양옆을 처음 열 때는 6단, 오른쪽도 다 차면 맨 위를 한 단 더 연다.
+  const arrange = (volumes: ShelfBook[]) => expandedGrowthPlan(volumes, art, options);
   const expanded = arrange(books);
   if (!expanded.overflow) return expanded;
 

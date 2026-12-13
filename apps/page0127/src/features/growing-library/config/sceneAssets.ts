@@ -80,6 +80,18 @@ export const BOOK_TOPIC_ASSETS = {
   },
 } as const;
 
+const SHELF_TASTE_PATH = '/images/library-preview/props/taste';
+export const SHELF_TASTE_ART = {
+  candle: { src: `${SHELF_TASTE_PATH}/candle-v1.webp`, aspect: 58 / 320 },
+  flowers: { src: `${SHELF_TASTE_PATH}/flowers-v1.webp`, aspect: 227 / 320 },
+  frame: { src: `${SHELF_TASTE_PATH}/frame-v1.webp`, aspect: 281 / 320 },
+  teapot: { src: `${SHELF_TASTE_PATH}/teapot-v1.webp`, aspect: 320 / 210 },
+  flask: { src: `${SHELF_TASTE_PATH}/flask-v1.webp`, aspect: 220 / 320 },
+  brushes: { src: `${SHELF_TASTE_PATH}/brushes-v1.webp`, aspect: 152 / 320 },
+  trophy: { src: `${SHELF_TASTE_PATH}/trophy-v1.webp`, aspect: 320 / 249 },
+  hourglass: { src: `${SHELF_TASTE_PATH}/hourglass-v1.webp`, aspect: 219 / 320 },
+} as const;
+
 export const ROOM_LOOK_ASSETS = {
   linenRug: '/images/library-preview/props/personality-rug-linen-v1.webp',
   gridRug: '/images/library-preview/props/personality-rug-grid-v1.webp',
@@ -267,13 +279,14 @@ export const CHAIR_FOREGROUND = {
   },
 } as const;
 
-/** 오른쪽 앞바닥의 기존 기준점 (462, 905)에 소품의 받침을 맞춘다. */
-export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
+/** 계절 소품의 배치 기준은 오른쪽 바닥의 화분 자리다. */
+export const SEASON_FLOOR_PROPS: Record<
+  BackgroundSeason,
+  Omit<ScenePart, 'x' | 'y'>
+> = {
   spring: {
     id: 'season-spring',
     src: '/images/library-preview/props/spring-cherry-blossoms-v2.webp',
-    x: 423.8,
-    y: 786,
     w: 82.1,
     h: 120,
     shadow: { surface: 'floor', contacts: [[-2.9, -1, 14, 3.2, 0.23]] },
@@ -281,8 +294,6 @@ export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
   summer: {
     id: 'season-summer',
     src: '/images/library-preview/props/summer-standing-fan-v2.webp',
-    x: 419.1,
-    y: 744.3,
     w: 84.5,
     h: 162,
     shadow: { surface: 'floor', contacts: [[0.7, -1.3, 28, 4.3, 0.24]] },
@@ -290,8 +301,6 @@ export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
   autumn: {
     id: 'season-autumn',
     src: '/images/library-preview/props/autumn-leaf-basket-v2.webp',
-    x: 428.8,
-    y: 840.8,
     w: 67.5,
     h: 65,
     shadow: { surface: 'floor', contacts: [[-0.6, -0.8, 24, 4.2, 0.24]] },
@@ -299,8 +308,6 @@ export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
   winter: {
     id: 'season-winter',
     src: '/images/library-preview/props/winter-christmas-tree-v3.webp',
-    x: 392.7,
-    y: 706.6,
     w: 137.7,
     h: 200,
     shadow: { surface: 'floor', contacts: [[0.5, -1.6, 32, 5.4, 0.26]] },

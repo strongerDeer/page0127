@@ -58,23 +58,27 @@ const rightBottom: DecorGroup[] = [
     objects: [sprite('ceramic-tissue-case-v2', 53, 0.48, 21)],
     offset: 1.5,
   },
-  { id: 'tulips', objects: [sprite('pebble-tulip-vase-v1', 43, 0.63, 9)] },
+  {
+    id: 'tulips',
+    objects: [sprite('pebble-tulip-vase-v1', 41, 0.58, 8)],
+    offset: 1.8,
+  },
 ];
 const rightTop: DecorGroup[] = [
   {
     id: 'perfume',
     objects: [
-      sprite('amber-perfume-bottle-v2', 29, 0.16, 10),
-      sprite('sage-perfume-bottle-v1', 39, 0.4, 4),
-      sprite('rose-perfume-bottle-v1', 27, 0.61, 8),
-      sprite('blue-perfume-bottle-v1', 36, 0.84, 7),
+      sprite('amber-perfume-bottle-v2', 21, 0.26, 8),
+      sprite('sage-perfume-bottle-v1', 28, 0.42, 4),
+      sprite('rose-perfume-bottle-v1', 20, 0.57, 6.5),
+      sprite('blue-perfume-bottle-v1', 25, 0.74, 6),
     ],
     offset: 1.2,
   },
   {
     id: 'armillary',
-    objects: [sprite('brass-armillary-v1', 44, 0.54, 10)],
-    offset: 1.4,
+    objects: [sprite('brass-armillary-v2', 41, 0.5, 11)],
+    offset: 1.9,
   },
 ];
 const leftBottom: DecorGroup[] = [

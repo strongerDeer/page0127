@@ -1,10 +1,6 @@
 import { useId } from 'react';
 
-/**
- * 1년 돌려보기 달 표시(HJ 12/8) — 공유 카드와 같은 모양으로, 바닥 쪽 어두운 띠에
- * "○○님의 서재"를 크게, 그 아래 그달·권수를 둔다. 오른쪽 아래(공유 카드의 "올해의 책" 자리)엔
- * 그달 다 읽은 책 표지를 겹쳐 세운다. 영상으로 저장해도 누구 서재인지, 무슨 책을 읽었는지 남는다.
- */
+/** 돌려보기 화면과 저장 영상에 공통으로 쓰는 SVG 텍스트. */
 const CARD_FONT =
   "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
 const COVER = { w: 56, h: 84, step: 16, max: 3 } as const;
@@ -286,19 +282,68 @@ export const TimelapseBadge = ({
   );
 };
 
-/** 마지막 밤 장면에는 한 해 완독 수와 확인할 수 있는 월별 기록을 남긴다. */
+const RecapProfile = ({
+  name,
+  photo,
+}: {
+  name: string;
+  photo: string | null;
+}) => {
+  const clip = useId();
+  const characters = Array.from(name);
+  const label =
+    characters.length > 20 ? `${characters.slice(0, 19).join('')}…` : name;
+
+  return (
+    <g data-layer='recap-profile' aria-label={`${name}님의 프로필`}>
+      <clipPath id={clip}>
+        <circle cx={39} cy={801} r={15} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`} aria-hidden='true'>
+        <circle cx={39} cy={801} r={15} fill='#354967' />
+        <circle cx={39} cy={798} r={4} fill='#e3eaf6' />
+        <ellipse cx={39} cy={810} rx={7.5} ry={6.5} fill='#e3eaf6' />
+        {photo && (
+          <image
+            href={photo}
+            x={24}
+            y={786}
+            width={30}
+            height={30}
+            preserveAspectRatio='xMidYMid slice'
+          />
+        )}
+      </g>
+      <circle
+        cx={39}
+        cy={801}
+        r={15}
+        fill='none'
+        stroke='#fff'
+        strokeOpacity={0.48}
+      />
+      <text x={64} y={807} fontSize={18} fontWeight={700} fill='#fff'>
+        {label}
+      </text>
+    </g>
+  );
+};
+
+/** 마지막 밤 장면에는 서재 주인과 한 해 독서 기록을 남긴다. */
 export const YearRecap = ({
   yearCount,
   bestMonth,
   bestMonthCount,
   yearBook,
   showSummary,
+  profile,
 }: {
   yearCount: number;
   bestMonth: number | null;
   bestMonthCount: number;
   yearBook: { title: string; cover: string | null } | null;
   showSummary: boolean;
+  profile?: { name: string; photo: string | null };
 }) => {
   const box = { x: 456, y: 826, w: 64, h: 94 };
   const title =
@@ -318,9 +363,10 @@ export const YearRecap = ({
         </linearGradient>
       </defs>
       <ReplayHeader />
-      <rect x={0} y={760} width={540} height={200} fill='url(#gl-recap-band)' />
+      <rect x={0} y={740} width={540} height={220} fill='url(#gl-recap-band)' />
       {showSummary && (
         <g className='gl-season-in'>
+          {profile && <RecapProfile {...profile} />}
           <text x={24} y={842} fontSize={16} fontWeight={700} fill='#fff'>
             한 해 결산
           </text>
