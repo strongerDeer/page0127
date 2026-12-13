@@ -286,6 +286,7 @@ export type RoomPlan = {
   travelMapShelf?: ShelfFrame;
   deskCalendar?: DeskCalendarPlacement;
   authorShelf?: { name: string; frame: ShelfFrame };
+  lifeBookShelf?: ShelfFrame;
   bookendShelf?: { label: string; left: number; right: number; bottom: number };
   /** 자리가 없어 못 꽂은 책 */
   remainder: ShelfBook[];
@@ -299,6 +300,7 @@ export type RoomPlanOptions = {
   showBookends?: boolean;
   cabinetShelves?: Record<Side, ShelfFrame[]>;
   reserveProps?: readonly ShelfPropReservation[];
+  reserveLifeBookShelf?: boolean;
 };
 
 const positionBookends = (rows: ShelfRow[], excludedShelf?: string) => {
@@ -432,8 +434,11 @@ export const roomPlan = (
   const travelMapShelf = size.upper && options.reserveTravelMap
     ? TRAVEL_MAP_SHELF
     : undefined;
+  const lifeBookShelf = size.upper && options.reserveLifeBookShelf
+    ? UPPER_SHELVES[1]
+    : undefined;
   const topFrames = size.upper
-    ? UPPER_SHELVES.filter((frame) => frame !== travelMapShelf)
+    ? UPPER_SHELVES.filter((frame) => frame !== travelMapShelf && frame !== lifeBookShelf)
     : [];
   const reservable = [...frames.slice(2), ...topFrames, ...frames.slice(0, 2)]
     .filter((frame) => frame !== calendarFrame && frame !== authorRow?.frame);
@@ -486,6 +491,7 @@ export const roomPlan = (
     wall: arranged.rows,
     upper: onTop.rows,
     travelMapShelf,
+    lifeBookShelf,
     deskCalendar,
     authorShelf,
     bookendShelf: arranged.bookendShelf,

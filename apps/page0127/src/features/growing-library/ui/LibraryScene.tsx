@@ -66,7 +66,6 @@ import {
   type ShelfRow,
   type ShelfSlot,
   type Side,
-  TOP_SHELF_CROPS,
   WALL_LEDGES,
 } from '../model/shelfLayout';
 import { SHELF_SIGNATURES } from '../model/shelfPropReservations';
@@ -1961,7 +1960,6 @@ const wingLayout = (
   const cabinet = art.cabinets[side];
   const top = art.upper;
   const { x, w } = cabinet.rows[cabinet.rows.length - 1];
-  const crop = TOP_SHELF_CROPS[side === 'left' ? 0 : 2];
   const { rows, remainder } = packedRows
     ? { rows: packedRows, remainder: [] }
     : placeWingBooks(side, books, art, balanceBooks ? 'width' : 'pack');
@@ -1970,7 +1968,6 @@ const wingLayout = (
     top,
     x,
     w,
-    crop,
     rows: rows.map((row) => fillShelfRow(row)),
     remainder,
   };
@@ -1989,26 +1986,10 @@ const Wing = ({
   activeSignature?: string;
   insertingBookId?: string;
 }) => {
-  const { cabinet, top, x, w, crop, rows } = layout;
+  const { cabinet, rows } = layout;
   const decorations = wingShelfDecor(side, rows, activeSignature);
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
-      <g data-wing-shelves>
-        {cabinet.rows.map((row) => (
-          <ImagePart key={row.y} part={row} />
-        ))}
-        <svg
-          x={x}
-          y={top.y}
-          width={w}
-          height={top.h}
-          viewBox={`${crop.x} ${top.y} ${crop.w} ${top.h}`}
-          preserveAspectRatio='none'
-          overflow='hidden'
-        >
-          <ImagePart part={top} />
-        </svg>
-      </g>
       <ImagePart part={cabinet.base} />
       <g data-wing-books>
         {rows.map((row, i) => (
@@ -2035,9 +2016,6 @@ const Wing = ({
               </g>
             ))}
           </g>
-        ))}
-        {rows.map((row, i) => (
-          <CompartmentShade key={i} row={row} />
         ))}
       </g>
     </g>
@@ -2095,43 +2073,79 @@ const SideWalls = ({ surface }: { surface: React.ReactNode }) => {
   );
 };
 
-/** 확장부의 테두리 두 장 사이를 인접한 나무 면으로 이어 준다. */
-const BookcaseJoins = ({
-  art,
-  extraTop,
+/** 양끝의 테두리는 원화 비율을 유지하고, 판과 안쪽 배경만 폭에 맞춘다. */
+const WideShelfArtwork = ({
+  part,
+  x,
+  width,
+  y = part.y,
+  height = part.h,
+  backWidth = part.w - 24,
 }: {
-  art: typeof blueBookcase;
-  extraTop?: { y: number; h: number };
-}) => (
+  part: ScenePart;
+  x: number;
+  width: number;
+  y?: number;
+  height?: number;
+  backWidth?: number;
+}) => {
+  const edge = 12;
+  const pieces = [
+    { x, width: edge, sourceX: part.x, sourceWidth: edge },
+    {
+      x: x + edge - 0.15,
+      width: width - edge * 2 + 0.3,
+      sourceX: part.x + edge,
+      sourceWidth: backWidth,
+    },
+    {
+      x: x + width - edge,
+      width: edge,
+      sourceX: part.x + part.w - edge,
+      sourceWidth: edge,
+    },
+  ];
+  return (
+    <g data-layer='wide-shelf-panel' aria-hidden='true'>
+      {pieces.map(({ x, width, sourceX, sourceWidth }) => (
+        <svg
+          key={x}
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          viewBox={`${sourceX} ${part.y} ${sourceWidth} ${part.h}`}
+          preserveAspectRatio='none'
+          overflow='hidden'
+        >
+          <ImagePart part={part} />
+        </svg>
+      ))}
+    </g>
+  );
+};
+
+/** 서랍장과 하부 수납장의 맞댄 면을 같은 나뭇결로 이어 준다. */
+const BookcaseBaseJoins = ({ art }: { art: typeof blueBookcase }) => (
   <g data-layer='bookcase-joins' aria-hidden='true'>
     {(['left', 'right'] as const).map((side) => {
-      const { base, rows } = art.cabinets[side];
+      const { base } = art.cabinets[side];
       const left = side === 'left';
       const edge = left ? base.x : base.x + base.w;
-      const parts = [base, ...rows, art.upper].map((part) => ({
-        part,
-        y: part.y,
-        h: part.h,
-      }));
-      if (extraTop) parts.push({ part: art.upper, ...extraTop });
 
       return (
-        <g key={side} data-join={side}>
-          {parts.map(({ part, y, h }) => (
-            <svg
-              key={y}
-              x={edge - 1.5}
-              y={y}
-              width={3.6}
-              height={h}
-              viewBox={`${left ? part.x + 2.2 : part.x + part.w - 6} ${part.y} 3.6 ${part.h}`}
-              preserveAspectRatio='none'
-              overflow='hidden'
-            >
-              <ImagePart part={part} />
-            </svg>
-          ))}
-        </g>
+        <svg
+          key={side}
+          x={edge - 1.5}
+          y={base.y}
+          width={3.6}
+          height={base.h}
+          viewBox={`${left ? base.x + 2.2 : base.x + base.w - 6} ${base.y} 3.6 ${base.h}`}
+          preserveAspectRatio='none'
+          overflow='hidden'
+        >
+          <ImagePart part={base} />
+        </svg>
       );
     })}
   </g>
@@ -2953,6 +2967,27 @@ export const LibraryScene = ({
       }))
     : [];
   const cabinetBookRows = [...plan.wall, ...plan.upper];
+  const wideShadeRows: ShelfFrame[] = [];
+  for (const { side, layout } of wingLayouts) {
+    const columns = plan.wall.filter((_, index) => index % 2 === (side === 'left' ? 0 : 1));
+    columns.forEach((row, index) => {
+      const outer = layout.rows[index];
+      const offset = WING_OFFSETS[side];
+      wideShadeRows.push({
+        ...row,
+        l: Math.min(row.l, outer.l + offset),
+        r: Math.max(row.r, outer.r + offset),
+      });
+    });
+  }
+  if (wide) {
+    wideShadeRows.push({ label: '창 위 선반', l: -59, r: 592, t: 218, b: 274 });
+    if (topExtension.length) {
+      const left = topExtension[0].row;
+      const right = topExtension.at(-1)!.row;
+      wideShadeRows.push({ ...left, label: '맨 위 선반', r: right.r });
+    }
+  }
   const nightBookRows = [
     ...(stage.ledges ? [] : cabinetBookRows),
     ...wingLayouts.flatMap(({ side, layout }) =>
@@ -3537,6 +3572,36 @@ export const LibraryScene = ({
         ) : (
           <WallPhoto src={profilePhoto} />
         ))}
+      {wide && (
+        <g data-layer='wide-bookcase'>
+          {wingLayouts.flatMap(({ side, layout }) =>
+            layout.cabinet.rows.map((part) => (
+              <WideShelfArtwork
+                key={`${side}-${part.y}`}
+                part={part}
+                x={part.x + (side === 'left' ? WING_OFFSETS.left : 0)}
+                width={part.w + Math.abs(WING_OFFSETS[side])}
+              />
+            ))
+          )}
+          <WideShelfArtwork
+            part={bookcase.upper}
+            x={bookcase.upper.x + WING_OFFSETS.left}
+            width={PANORAMA_WIDTH - 9}
+            backWidth={112}
+          />
+          {topExtension[0] && (
+            <WideShelfArtwork
+              part={bookcase.upper}
+              x={topExtension[0].x}
+              width={PANORAMA_WIDTH - 9}
+              y={topExtension[0].y}
+              height={topExtension[0].h}
+              backWidth={112}
+            />
+          )}
+        </g>
+      )}
       {wingLayouts.map(({ side, layout }) => (
         <Wing
           key={side}
@@ -3556,7 +3621,7 @@ export const LibraryScene = ({
       </g>
       <g data-layer='shelves'>
         {/* 돌려보기 중 책장이 자라면 새 칸이 서서히 나타난다 */}
-        {shelfRows.map((part) => (
+        {!wide && shelfRows.map((part) => (
           <g
             key={`${part.x}-${part.y}`}
             className={freshBookIds ? 'gl-appear' : undefined}
@@ -3564,7 +3629,7 @@ export const LibraryScene = ({
             <ImagePart part={part} />
           </g>
         ))}
-        {stage.upper && (
+        {!wide && stage.upper && (
           <g className={freshBookIds ? 'gl-appear' : undefined}>
             <ImagePart part={bookcase.upper} />
           </g>
@@ -3572,30 +3637,18 @@ export const LibraryScene = ({
       </g>
       {topExtension.length > 0 && (
         <g data-layer='top-shelf-extension'>
-          {topExtension.map(({ x, y, w, h, crop, row }) => (
+          {topExtension.map(({ row }) => (
             <g key={row.label} data-top-shelf='true'>
-              <svg
-                x={x}
-                y={y}
-                width={w}
-                height={h}
-                viewBox={`${crop.x} ${bookcase.upper.y} ${crop.w} ${bookcase.upper.h}`}
-                preserveAspectRatio='none'
-                overflow='hidden'
-              >
-                <ImagePart part={bookcase.upper} />
-              </svg>
               <Volumes
                 row={fillShelfRow(row)}
                 walnut={walnut}
                 insertingBookId={insertingBookId}
               />
-              <CompartmentShade row={row} />
             </g>
           ))}
         </g>
       )}
-      {wide && <BookcaseJoins art={bookcase} extraTop={topExtension[0]} />}
+      {wide && <BookcaseBaseJoins art={bookcase} />}
       {tastes.includes('travel-map') && (
         <g data-map-placement={travelMapShelf ? 'shelf' : 'wall'}>
           <TasteProp
@@ -3663,6 +3716,30 @@ export const LibraryScene = ({
           />
         ))}
       </g>
+      {wide && plan.lifeBookShelf && (
+        <g data-layer='life-book-shelf' aria-label='인생책'>
+          <rect
+            x={249}
+            y={plan.lifeBookShelf.t + 3}
+            width={42}
+            height={10}
+            rx={1.5}
+            fill={walnut ? '#d9b57e' : '#f2dfbc'}
+            stroke={walnut ? '#956a49' : '#cebb96'}
+            strokeWidth={0.55}
+          />
+          <text
+            x={270}
+            y={plan.lifeBookShelf.t + 10.1}
+            textAnchor='middle'
+            fontSize={6.2}
+            fontWeight={700}
+            fill='#523b2b'
+          >
+            인생책
+          </text>
+        </g>
+      )}
       {topicProps
         .filter(({ place }) => place === 'shelf')
         .map(({ node }) => node)}
@@ -3717,7 +3794,7 @@ export const LibraryScene = ({
       )}
       {!stage.ledges && (
         <g data-layer='compartment-shade'>
-          {[...plan.wall, ...plan.upper].map((row) => (
+          {(wide ? wideShadeRows : cabinetBookRows).map((row) => (
             <CompartmentShade key={row.label} row={row} />
           ))}
         </g>

@@ -608,11 +608,13 @@ describe('양옆 확장', () => {
       ...expanded!.top.map(({ row }) => row),
     ].flatMap(({ slots }) => slots);
     expect(overflow).toBe(0);
-    expect([...extensions, ...center].map(({ book }) => book.id)).toEqual(
-      books.slice(23).map(({ id }) => id)
+    expect(new Set([...extensions, ...center].map(({ book }) => book.id))).toEqual(
+      new Set(books.slice(23).map(({ id }) => id))
     );
     expect(extensions[0].book.kind).toBe('spine');
-    expect(center.at(-1)?.book.kind).toBe('cover');
+    const featured = plan.upper.find(({ label }) => label === plan.lifeBookShelf?.label);
+    expect(featured?.slots.length).toBeGreaterThan(0);
+    expect(featured?.slots.every(({ book }) => book.detail?.lifeBook && book.kind === 'cover')).toBe(true);
   });
 
   it('책등이 모두 두꺼워도 최근 500권을 꽂을 수 있다', () => {

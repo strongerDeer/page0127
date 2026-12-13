@@ -51,6 +51,14 @@ const SAMPLE_BOOKS: ShelfBook[] = Array.from(
         ],
       art: null,
       demo: true,
+      detail: index % 52 === 26 ? {
+        author: null,
+        cover: null,
+        rating: null,
+        lifeBook: true,
+        review: null,
+        completedOn: null,
+      } : undefined,
     };
   }
 );

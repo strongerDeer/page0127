@@ -154,9 +154,35 @@ export const expandedGrowthPlan = (
       ? { ...book, h: maxHeight, w: book.w * (maxHeight / book.h) }
       : book
   );
-  const center = planRecentCenter(fitted, {
+  const lifeFrame = UPPER_SHELVES[1];
+  const lifeHeight = (lifeFrame.b - lifeFrame.t - 15) / SHELF_UNIT;
+  const featured = fitted.filter((book) => book.detail?.lifeBook)
+    .slice(-5)
+    .map((book): ShelfBook => {
+      const height = Math.min(book.h, lifeHeight);
+      const cover = book.detail?.cover;
+      const width = book.kind === 'cover' ? book.w * (height / book.h) : height * 0.66;
+      return {
+        ...book,
+        kind: 'cover',
+        art: cover ?? (book.kind === 'cover' ? book.art : null),
+        fallbackArt: book.detail?.coverFallback,
+        w: width,
+        h: height,
+      };
+    });
+  const [lifeRow] = allocate([lifeFrame], featured, 'pack').rows;
+  const ids = new Set(lifeRow.slots.map(({ book }) => book.id));
+  const firstLife = lifeRow.slots[0];
+  const lastLife = lifeRow.slots.at(-1);
+  if (firstLife && lastLife) {
+    const offset = (lifeFrame.l + lifeFrame.r - firstLife.x - lastLife.x - lastLife.w) / 2;
+    lifeRow.slots = lifeRow.slots.map((slot) => ({ ...slot, x: slot.x + offset }));
+  }
+  const center = planRecentCenter(fitted.filter(({ id }) => !ids.has(id)), {
     ...options,
     cabinetShelves: { left: left.frames, right: right.frames },
+    reserveLifeBookShelf: ids.size > 0,
   });
   const packWing = (
     side: Side,
@@ -176,6 +202,7 @@ export const expandedGrowthPlan = (
 
   const plan: RoomPlan = {
     ...center,
+    upper: ids.size ? [...center.upper, lifeRow].sort((a, b) => a.l - b.l) : center.upper,
     stage: {
       ...center.stage,
       left: 5,
