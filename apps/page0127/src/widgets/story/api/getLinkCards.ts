@@ -7,19 +7,26 @@ import type { LinkCardData } from '@/entities/story';
 const BLOG_PREFIX = '/blog/';
 
 /**
- * 필사 페이지 카드 — 작품 데이터에 한 줄 소개가 없어 문구는 여기서 고정한다. 그림은 그 페이지의 OG 그림.
+ * 필사 페이지 카드 — 작품 데이터에 한 줄 소개가 없어 문구는 여기서 고정한다. 그림은 카톡 미리보기와 같은 OG 그림을 정적 파일(public/typing/og-*.webp, 1200×630)로 복사해 둔 것 —
+ * Next 가 opengraph-image 주소 끝에 해시를 붙여(…/opengraph-image-72wu05) 코드에서 주소를 만들 수 없다. OG 그림 디자인을 바꾸면 이 파일도 다시 만든다.
  * 경로는 작품 목록(content/works.ts)의 path 와 같아야 한다. 없는 작품은 카드가 안 그려진다.
  */
 const TYPING_CARDS: Record<
   string,
-  { workId: 'little-prince' | 'christmas-carol-ko'; description: string }
+  {
+    workId: 'little-prince' | 'christmas-carol-ko';
+    description: string;
+    image: string;
+  }
 > = {
   '/typing/little-prince': {
     workId: 'little-prince',
+    image: '/typing/og-little-prince.webp',
     description: '『어린 왕자』를 한 쪽씩 따라 치며 읽어 보세요.',
   },
   '/typing/christmas-carol': {
     workId: 'christmas-carol-ko',
+    image: '/typing/og-christmas-carol.webp',
     description: '한글과 영어로 『크리스마스 캐럴』을 따라 쳐 볼 수 있어요.',
   },
 };
@@ -75,8 +82,7 @@ export const getLinkCards = async (
       cta: '필사하러 가기',
       title: `${work.title} 필사`,
       description: typing.description,
-      // 카톡 미리보기와 같은 그림 — 필사 페이지의 opengraph-image(1200×630)를 그대로 쓴다(HJ 2026-12-13 A안)
-      image: { src: `${path}/opengraph-image`, width: 1200, height: 630 },
+      image: { src: typing.image, width: 1200, height: 630 },
     };
   }
   return cards;
