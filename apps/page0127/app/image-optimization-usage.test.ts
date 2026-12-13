@@ -53,6 +53,8 @@ const EXEMPT_FILES: string[] = [
   'src/widgets/story/ui/StoryListItem.tsx',
   // 책 정보 페이지 → 책 이야기 카드 — 같은 대표 이미지·관계도 그림을 unoptimized 로 그린다
   'src/widgets/story/ui/StoryLinkBanner.tsx',
+  // 본문 링크 카드 — 책 이야기 대표 이미지·public/typing 표지 같은 미리 줄인 그림만 unoptimized 로 그린다
+  'src/entities/story/ui/BodyLinkCard.tsx',
   // 필사 페이지 아래 '다른 작품' 카드 — public/typing 의 150px 로컬 WebP 얼굴만 unoptimized 로 그린다
   'src/features/typing/ui/TypingOtherWorks.tsx',
   // 서재 상단 배너의 성향 그림 — public/images/taste-types 의 320px 로컬 WebP 만 unoptimized 로 그린다
