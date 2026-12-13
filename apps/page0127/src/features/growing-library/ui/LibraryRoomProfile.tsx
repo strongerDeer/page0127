@@ -1,9 +1,20 @@
+import { useCallback, useState } from 'react';
+
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
-import { CoverImage } from '@repo/ui';
+import {
+  CoverImage,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@repo/ui';
 import {
   BookOpen,
+  BookPlus,
+  ChevronDown,
   Download,
   Film,
   LibraryBig,
@@ -11,7 +22,6 @@ import {
   PanelRightOpen,
   Play,
   Settings,
-  Settings2,
   Sparkles,
   Target,
   UserRoundCheck,
@@ -21,6 +31,8 @@ import {
 import { RenderWhenNear } from '@/shared/ui/RenderWhenNear';
 
 import { ReadingJourneyCard } from '@/features/stats/ui/ReadingJourneyCard';
+
+import { RoomSelect } from './RoomSelect';
 
 import type { RoomReadingData } from '../model/roomReadingData';
 import type { ShareCardInfo } from '../model/shareCard';
@@ -424,6 +436,7 @@ type Props = {
   candidates: ShelfBook[];
   visitor: boolean;
   shelfLimit?: number;
+  canAddBook: boolean;
   onSettings?: () => void;
   settingsLabel?: string;
   onOpenBook: (book: ShelfBook) => void;
@@ -437,6 +450,148 @@ type Props = {
   unreadGuestbookCount?: number;
   saving: boolean;
   saveFailed: boolean;
+};
+
+const RoomProfileMenu = ({
+  canAddBook,
+  visitor,
+  username,
+  card,
+  onSettings,
+  settingsLabel,
+  onPlayYear,
+  onSaveCard,
+  onSaveVideo,
+  videoFailed,
+  onGuestbook,
+  canLeaveGuestbookNote,
+  unreadGuestbookCount,
+  saving,
+  saveFailed,
+}: Pick<
+  Props,
+  | 'canAddBook'
+  | 'visitor'
+  | 'username'
+  | 'card'
+  | 'onSettings'
+  | 'settingsLabel'
+  | 'onPlayYear'
+  | 'onSaveCard'
+  | 'onSaveVideo'
+  | 'videoFailed'
+  | 'onGuestbook'
+  | 'canLeaveGuestbookNote'
+  | 'unreadGuestbookCount'
+  | 'saving'
+  | 'saveFailed'
+>) => {
+  const [menuContainer, setMenuContainer] = useState<HTMLElement | null>(null);
+  const attachMenu = useCallback((button: HTMLButtonElement | null) => {
+    if (button) setMenuContainer(button.closest('dialog'));
+  }, []);
+  const canManage = !visitor && Boolean(username);
+
+  return (
+    <div className='space-y-2 border-b border-line-soft pb-4'>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger
+          ref={attachMenu}
+          className={`${action} gap-2 px-3.5`}
+        >
+          서재 메뉴
+          <ChevronDown size={15} className='ml-1' aria-hidden='true' />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align='start'
+          sideOffset={6}
+          collisionPadding={12}
+          portalContainer={menuContainer}
+          className='w-52 rounded-lg'
+        >
+          {canAddBook && (
+            <DropdownMenuItem asChild className='min-h-10'>
+              <Link href='/books/add?from=room'>
+                <BookPlus aria-hidden='true' />책 추가
+              </Link>
+            </DropdownMenuItem>
+          )}
+          {onSettings && (
+            <DropdownMenuItem onSelect={onSettings} className='min-h-10'>
+              <Sparkles aria-hidden='true' />
+              {settingsLabel ?? '미리보기 설정'}
+            </DropdownMenuItem>
+          )}
+          {username && (
+            <DropdownMenuItem onSelect={onGuestbook} className='min-h-10'>
+              <MessageSquare aria-hidden='true' />
+              {unreadGuestbookCount
+                ? `새 방명록 (${unreadGuestbookCount})`
+                : canLeaveGuestbookNote
+                  ? '방명록 남기기'
+                  : '방명록'}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            disabled={card.yearCount === 0}
+            onSelect={onPlayYear}
+            className='min-h-10'
+          >
+            <Play aria-hidden='true' />
+            {card.year}년 돌려보기
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={saving}
+            onSelect={onSaveCard}
+            className='min-h-10'
+          >
+            <Download aria-hidden='true' />
+            공유 카드 저장
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={card.yearCount === 0}
+            onSelect={onSaveVideo}
+            className='min-h-10'
+          >
+            <Film aria-hidden='true' />
+            영상 저장
+          </DropdownMenuItem>
+          {canManage && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild className='min-h-10'>
+                <Link href='/library/manage'>
+                  <LibraryBig aria-hidden='true' />
+                  서재 관리
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild className='min-h-10'>
+                <Link href='/settings'>
+                  <Settings aria-hidden='true' />
+                  계정 설정
+                </Link>
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {saving && (
+        <p role='status' className='text-sm text-text-subtle'>
+          이미지 만드는 중…
+        </p>
+      )}
+      {videoFailed && (
+        <p role='alert' className='text-sm text-text-strong'>
+          영상을 만들지 못했어요. 다시 눌러 주세요.
+        </p>
+      )}
+      {saveFailed && (
+        <p role='alert' className='text-sm text-text-strong'>
+          이미지를 만들지 못했어요. 다시 눌러 주세요.
+        </p>
+      )}
+    </div>
+  );
 };
 
 export const LibraryRoomProfile = ({
@@ -454,6 +609,7 @@ export const LibraryRoomProfile = ({
   candidates,
   visitor,
   shelfLimit,
+  canAddBook,
   onSettings,
   settingsLabel,
   onOpenBook,
@@ -487,89 +643,28 @@ export const LibraryRoomProfile = ({
       readingCount={reading.length}
       visitor={visitor}
     />
-    {username && (
-      <div>
-        <GuestbookButton
-          label={canLeaveGuestbookNote ? '방명록 남기기' : '방명록'}
-          primary={canLeaveGuestbookNote}
-          unreadCount={unreadGuestbookCount}
-          onClick={onGuestbook}
-        />
-      </div>
-    )}
+    <RoomProfileMenu
+      canAddBook={canAddBook}
+      visitor={visitor}
+      username={username}
+      card={card}
+      onSettings={onSettings}
+      settingsLabel={settingsLabel}
+      onPlayYear={onPlayYear}
+      onSaveCard={onSaveCard}
+      onSaveVideo={onSaveVideo}
+      videoFailed={videoFailed}
+      onGuestbook={onGuestbook}
+      canLeaveGuestbookNote={canLeaveGuestbookNote}
+      unreadGuestbookCount={unreadGuestbookCount}
+      saving={saving}
+      saveFailed={saveFailed}
+    />
     {shelfLimit && (
       <p className='text-xs text-text-subtle'>
         책장에는 최근 완독 {shelfLimit}권을 보여줘요.
       </p>
     )}
-    <div className='flex flex-wrap gap-2 border-b border-line-soft pb-4'>
-      <button
-        className='inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50'
-        type='button'
-        disabled={card.yearCount === 0}
-        onClick={onPlayYear}
-      >
-        <Play size={16} aria-hidden='true' />
-        {card.year}년 돌려보기
-      </button>
-      <button
-        className={`${action} gap-1.5 px-3.5`}
-        type='button'
-        disabled={saving}
-        onClick={onSaveCard}
-      >
-        <Download size={16} aria-hidden='true' />
-        {saving ? '이미지 만드는 중…' : '공유 카드 저장'}
-      </button>
-      <button
-        type='button'
-        className={`${action} gap-1.5 px-3.5`}
-        disabled={card.yearCount === 0}
-        onClick={onSaveVideo}
-      >
-        <Film size={16} aria-hidden='true' />
-        영상 저장
-      </button>
-      {videoFailed && (
-        <p role='alert' className='w-full text-sm text-text-strong'>
-          영상을 만들지 못했어요. 다시 눌러 주세요.
-        </p>
-      )}
-      {saveFailed && (
-        <p role='alert' className='w-full text-sm text-text-strong'>
-          이미지를 만들지 못했어요. 다시 눌러 주세요.
-        </p>
-      )}
-    </div>
-    <div className='flex flex-wrap items-center gap-2 text-sm'>
-      {!visitor && username && (
-        <>
-          <Link href='/library/manage' className={`${action} gap-1.5`}>
-            <LibraryBig size={15} aria-hidden='true' />
-            서재 관리
-          </Link>
-          <Link
-            href='/settings'
-            aria-label='설정'
-            title='설정'
-            className='grid size-10 place-items-center rounded-full border border-line text-text-strong hover:bg-sunken'
-          >
-            <Settings size={16} aria-hidden='true' />
-          </Link>
-        </>
-      )}
-      {onSettings && (
-        <button
-          type='button'
-          aria-label={settingsLabel}
-          title={settingsLabel}
-          onClick={onSettings}
-          className='grid size-10 place-items-center rounded-full border border-line text-text-strong hover:bg-sunken'
-        >
-          <Settings2 size={16} aria-hidden='true' />
-        </button>
-      )}
-    </div>
     {readingData && (
       <RenderWhenNear placeholder={<ReadingStatisticsPlaceholder />}>
         <RoomReadingStatistics data={readingData} year={card.year} />
@@ -617,10 +712,10 @@ export const LibraryRoomProfile = ({
             </summary>
             <label className='mt-2 grid gap-1.5 text-text-subtle'>
               {card.year}년 완독한 책
-              <select
+              <RoomSelect
                 value={yearBook?.id ?? ''}
                 onChange={(event) => onPickYearBook(event.target.value)}
-                className='min-h-10 w-full min-w-0 rounded-md border border-line bg-card px-2 text-text-strong'
+                className='min-h-10'
               >
                 <option value='' disabled>
                   책 선택
@@ -648,7 +743,7 @@ export const LibraryRoomProfile = ({
                       </option>
                     ))}
                 </optgroup>
-              </select>
+              </RoomSelect>
             </label>
             <p className='mt-2 text-xs text-text-subtle'>
               선택은 이 미리보기에 적용돼요.
