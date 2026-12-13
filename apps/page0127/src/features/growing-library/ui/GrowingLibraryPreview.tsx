@@ -621,26 +621,22 @@ export const GrowingLibraryPreview = ({
     const last = TIMELAPSE_FRAMES.length - 1;
     const timer = setTimeout(() => {
       const next = timelapseFrame + 1;
-      if (next < last) {
+      const showNext = () => {
         setTimelapseFrame(next);
-        return;
-      }
-
-      const showRecap = () => {
-        setTimelapseFrame(last);
-        setTimelapsePlaying(false);
+        if (next === last) setTimelapsePlaying(false);
       };
       if (
+        TIMELAPSE_FRAMES[next].phase !== 'lights-out' ||
         !document.startViewTransition ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ) {
-        showRecap();
+        showNext();
         return;
       }
 
       const root = document.documentElement;
       root.classList.add('gl-replay-finale');
-      const transition = document.startViewTransition(() => flushSync(showRecap));
+      const transition = document.startViewTransition(() => flushSync(showNext));
       const clearTransition = () => root.classList.remove('gl-replay-finale');
       void transition.finished.then(clearTransition, clearTransition);
     }, TIMELAPSE_FRAMES[timelapseFrame].duration);
@@ -1127,9 +1123,6 @@ export const GrowingLibraryPreview = ({
     setOpenTaste(null);
     tasteOpener.current?.focus();
   };
-  // 마지막 컷(12월 밤) = 한 해 결산
-  const isRecapFrame =
-    timelapseFrame !== null && timelapseFrame === TIMELAPSE_FRAMES.length - 1;
   const recap = yearSummary(timelineBooks, card.year);
   // 올해의 책 — 내 책은 공유 카드와 같은 책, 데모는 예시 책 중 표지로 세운 책(앞 100권엔 없어 전체에서 고른다)
   const recapYearBook =
@@ -1716,8 +1709,12 @@ export const GrowingLibraryPreview = ({
             overlay={
               timelapseActive &&
               view === 'room' &&
-              (isRecapFrame ? (
-                <YearRecap {...recap} yearBook={recapYearBook} />
+              (frame?.phase ? (
+                <YearRecap
+                  {...recap}
+                  yearBook={recapYearBook}
+                  showSummary={frame.phase === 'recap'}
+                />
               ) : (
                 <TimelapseBadge
                   covers={timelapseBooks

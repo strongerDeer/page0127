@@ -27,6 +27,7 @@ export type TimelapseFrame = {
   lamp: number;
   duration: number;
   transition?: number;
+  phase?: 'lights-out' | 'recap';
 };
 
 export const TIMELAPSE_FINALE_TRANSITION_MS = 1200;
@@ -42,8 +43,17 @@ export const TIMELAPSE_FRAMES: TimelapseFrame[] = [
     step: TIMELAPSE_STEPS - 1,
     minutes: 22 * 60,
     lamp: 0,
-    duration: 4200,
+    phase: 'lights-out',
+    duration: TIMELAPSE_FINALE_TRANSITION_MS,
     transition: TIMELAPSE_FINALE_TRANSITION_MS,
+  },
+  {
+    step: TIMELAPSE_STEPS - 1,
+    minutes: 22 * 60,
+    lamp: 0,
+    phase: 'recap',
+    duration: 3000,
+    transition: 400,
   },
 ];
 

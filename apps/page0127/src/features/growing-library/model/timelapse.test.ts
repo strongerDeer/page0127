@@ -29,9 +29,9 @@ describe('1년 돌려보기', () => {
   });
 
   it('1월 낮부터 12월 낮까지 보여 주고 마지막에만 불을 끈 밤으로 전환한다', () => {
-    const months = TIMELAPSE_FRAMES.slice(0, -1);
-    const finale = TIMELAPSE_FRAMES.at(-1)!;
-    expect(TIMELAPSE_FRAMES).toHaveLength(TIMELAPSE_STEPS);
+    const months = TIMELAPSE_FRAMES.slice(0, -2);
+    const [lightsOut, recap] = TIMELAPSE_FRAMES.slice(-2);
+    expect(TIMELAPSE_FRAMES).toHaveLength(TIMELAPSE_STEPS + 1);
     expect(months.map(({ step }) => step)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
     ]);
@@ -41,13 +41,21 @@ describe('1년 돌려보기', () => {
           timeOfDayAt(minutes) === 'day' && transition === undefined
       )
     ).toBe(true);
-    expect(finale).toMatchObject({
+    expect(lightsOut).toMatchObject({
       step: 12,
       lamp: 0,
+      phase: 'lights-out',
+      duration: TIMELAPSE_FINALE_TRANSITION_MS,
       transition: TIMELAPSE_FINALE_TRANSITION_MS,
     });
-    expect(timeOfDayAt(finale.minutes)).toBe('night');
-    expect(finale.duration).toBeGreaterThan(TIMELAPSE_FINALE_TRANSITION_MS);
+    expect(recap).toMatchObject({
+      step: 12,
+      lamp: 0,
+      phase: 'recap',
+      minutes: lightsOut.minutes,
+    });
+    expect(timeOfDayAt(lightsOut.minutes)).toBe('night');
+    expect(recap.duration).toBeGreaterThan(recap.transition!);
   });
 
   it('데모 1년치는 1월 1일 1권에서 12월 100권까지 쌓인다', () => {

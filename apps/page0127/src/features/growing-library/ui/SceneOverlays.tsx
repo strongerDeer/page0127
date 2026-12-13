@@ -292,11 +292,13 @@ export const YearRecap = ({
   bestMonth,
   bestMonthCount,
   yearBook,
+  showSummary,
 }: {
   yearCount: number;
   bestMonth: number | null;
   bestMonthCount: number;
   yearBook: { title: string; cover: string | null } | null;
+  showSummary: boolean;
 }) => {
   const box = { x: 456, y: 826, w: 64, h: 94 };
   const title =
@@ -304,7 +306,10 @@ export const YearRecap = ({
       ? `${yearBook.title.slice(0, 11)}…`
       : yearBook?.title;
   return (
-    <g data-layer='year-recap' fontFamily={CARD_FONT}>
+    <g
+      data-layer={showSummary ? 'year-recap' : 'replay-outro'}
+      fontFamily={CARD_FONT}
+    >
       <defs>
         <linearGradient id='gl-recap-band' x1='0' y1='0' x2='0' y2='1'>
           <stop stopColor='#141c30' stopOpacity={0} />
@@ -314,78 +319,80 @@ export const YearRecap = ({
       </defs>
       <ReplayHeader />
       <rect x={0} y={760} width={540} height={200} fill='url(#gl-recap-band)' />
-      <g>
-        <text x={24} y={842} fontSize={16} fontWeight={700} fill='#fff'>
-          한 해 결산
-        </text>
-        {yearCount > 0 && (
-          <text
-            x={24}
-            y={895}
-            fontSize={48}
-            fontWeight={800}
-            fill='#ffd98a'
-            letterSpacing={-1}
-          >
-            {`+${yearCount}권`}
+      {showSummary && (
+        <g className='gl-season-in'>
+          <text x={24} y={842} fontSize={16} fontWeight={700} fill='#fff'>
+            한 해 결산
           </text>
-        )}
-        {bestMonth !== null && (
-          <text x={24} y={925} fontSize={17} fill='#fff' opacity={0.9}>
-            {`가장 많이 읽은 달 ${bestMonth}월 · ${bestMonthCount}권`}
-          </text>
-        )}
-        {yearBook?.cover && (
-          <g data-layer='recap-year-book'>
+          {yearCount > 0 && (
             <text
-              x={box.x + box.w / 2}
-              y={box.y - 9}
-              textAnchor='middle'
-              fontSize={11}
-              fontWeight={700}
-              fill='#fff'
-              opacity={0.92}
+              x={24}
+              y={895}
+              fontSize={48}
+              fontWeight={800}
+              fill='#ffd98a'
+              letterSpacing={-1}
             >
-              올해의 책
+              {`+${yearCount}권`}
             </text>
-            <rect
-              x={box.x + 1.5}
-              y={box.y + 2}
-              width={box.w}
-              height={box.h}
-              rx={2}
-              fill='#000'
-              opacity={0.3}
-            />
-            <rect
-              x={box.x - 2}
-              y={box.y - 2}
-              width={box.w + 4}
-              height={box.h + 4}
-              rx={2}
-              fill='#fff'
-            />
-            <image
-              href={yearBook.cover}
-              x={box.x}
-              y={box.y}
-              width={box.w}
-              height={box.h}
-              preserveAspectRatio='xMidYMid slice'
-            />
-            <text
-              x={box.x + box.w / 2}
-              y={box.y + box.h + 16}
-              textAnchor='middle'
-              fontSize={10.5}
-              fill='#fff'
-              opacity={0.85}
-            >
-              {title}
+          )}
+          {bestMonth !== null && (
+            <text x={24} y={925} fontSize={17} fill='#fff' opacity={0.9}>
+              {`가장 많이 읽은 달 ${bestMonth}월 · ${bestMonthCount}권`}
             </text>
-          </g>
-        )}
-      </g>
+          )}
+          {yearBook?.cover && (
+            <g data-layer='recap-year-book'>
+              <text
+                x={box.x + box.w / 2}
+                y={box.y - 9}
+                textAnchor='middle'
+                fontSize={11}
+                fontWeight={700}
+                fill='#fff'
+                opacity={0.92}
+              >
+                올해의 책
+              </text>
+              <rect
+                x={box.x + 1.5}
+                y={box.y + 2}
+                width={box.w}
+                height={box.h}
+                rx={2}
+                fill='#000'
+                opacity={0.3}
+              />
+              <rect
+                x={box.x - 2}
+                y={box.y - 2}
+                width={box.w + 4}
+                height={box.h + 4}
+                rx={2}
+                fill='#fff'
+              />
+              <image
+                href={yearBook.cover}
+                x={box.x}
+                y={box.y}
+                width={box.w}
+                height={box.h}
+                preserveAspectRatio='xMidYMid slice'
+              />
+              <text
+                x={box.x + box.w / 2}
+                y={box.y + box.h + 16}
+                textAnchor='middle'
+                fontSize={10.5}
+                fill='#fff'
+                opacity={0.85}
+              >
+                {title}
+              </text>
+            </g>
+          )}
+        </g>
+      )}
     </g>
   );
 };
