@@ -148,9 +148,6 @@ export type FormState = {
 };
 
 // ─── Action 타입 정의 ──────────────────────────────────────────────
-// useReducer를 쓰는 핵심 이유:
-//   SET_STATUS 액션 하나로 status 변경 + showStartDate/startDate 초기화를
-//   원자적으로 처리 → useState였다면 set 3번 필요
 type FormAction =
   | { type: 'SET_STATUS'; status: BookStatus }
   | { type: 'SET_COMPLETED_PRECISION'; precision: CompletedPrecision }
@@ -170,14 +167,8 @@ type FormAction =
 export function formReducer(state: FormState, action: FormAction): FormState {
   switch (action.type) {
     case 'SET_STATUS':
-      return {
-        ...state,
-        status: action.status,
-        // 상태 변경 시 시작일 관련 필드 동시 초기화
-        // → useState 3번 호출 없이 한 번의 dispatch로 처리
-        showStartDate: false,
-        startDate: '',
-      };
+      // 상태를 바꿔도 시작일 입력은 유지한다. 저장 여부는 toStartDateField에서 정한다.
+      return { ...state, status: action.status };
     case 'SET_COMPLETED_PRECISION':
       // 다른 칸의 값은 지우지 않는다 — 눌러 보고 돌아왔을 때 입력이 남아 있어야 한다.
       // 무엇을 저장할지는 제출할 때 정밀도 하나로 정한다(toCompletedFields)
@@ -318,7 +309,6 @@ export const toCompletedFields = (
  *
  * 학습 포인트:
  * - useReducer로 복잡한 폼 상태 관리
- * - SET_STATUS 액션이 연쇄 초기화를 한 번에 처리 (원자적 상태 전환)
  * - 상태별 조건부 필드 표시 (UX 개선)
  *
  * 등록 폼 배치:

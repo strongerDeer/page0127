@@ -25,6 +25,41 @@ const base: FormState = {
   isPublic: true,
 };
 
+describe('formReducer · SET_STATUS', () => {
+  const reading: FormState = {
+    ...base,
+    startDate: '2026-12-08',
+    showStartDate: true,
+  };
+
+  it('읽는 중에서 완독으로 바꿔도 시작일을 표시하고 그대로 저장한다', () => {
+    const completed = formReducer(reading, {
+      type: 'SET_STATUS',
+      status: 'completed',
+    });
+
+    expect(completed).toMatchObject({
+      status: 'completed',
+      showStartDate: true,
+    });
+    expect(toStartDateField(completed)).toBe('2026-12-08');
+  });
+
+  it('읽고 싶은 책은 시작일을 비워 저장하고, 저장 전에 읽는 중으로 돌아오면 입력을 유지한다', () => {
+    const wanted = formReducer(reading, {
+      type: 'SET_STATUS',
+      status: 'want_to_read',
+    });
+    expect(toStartDateField(wanted)).toBeNull();
+
+    const resumed = formReducer(wanted, {
+      type: 'SET_STATUS',
+      status: 'reading',
+    });
+    expect(toStartDateField(resumed)).toBe('2026-12-08');
+  });
+});
+
 describe('formReducer · TOGGLE_START_DATE', () => {
   it('시작일을 켜면 비어 있던 날짜가 오늘로 채워진다', () => {
     const next = formReducer(base, {
