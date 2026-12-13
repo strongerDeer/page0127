@@ -10,8 +10,10 @@ import { isAllowedImageSrc, readImageSize } from '../model/bodyImage';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
 import { readImageGroup } from '../model/imageGroup';
+import { parseLinkCardMarker } from '../model/linkCardMarker';
 import { isMapMarkerText } from '../model/mapMarker';
 import { splitSpoilers } from '../model/spoilerBlock';
+import { BodyLinkCard } from './BodyLinkCard';
 import {
   AgeTableChart,
   BarChart,
@@ -23,6 +25,7 @@ import {
 } from './StoryChart';
 
 import type { MyRecordChart } from '../model/chartBlock';
+import type { LinkCardData } from '../model/linkCardMarker';
 import type { StoryImage as StoryImageData } from '../model/types';
 import type { ReactNode } from 'react';
 
@@ -240,6 +243,14 @@ type StoryMarkdownProps = {
    * 안 넘기면(어드민 미리보기) 그림을 한 장씩 세로로 그리고 "공개 페이지에서는 슬라이드"라고 알려 준다.
    */
   renderImageSlider?: (images: StoryImageData[]) => ReactNode;
+  /**
+   * `[[링크카드 /경로]]` 한 줄 자리에 그릴 카드 정보(HJ 2026-12-13 B안, model/linkCardMarker).
+   *
+   * 정보(제목·설명·썸네일)는 DB·정적 데이터라 서버 페이지가 미리 찾아 경로별로 넘긴다 —
+   * 이 컴포넌트는 훅·요청 없이 그리기만 한다(어드민 미리보기에서도 그대로 쓰려고).
+   * 정보가 없는 경로는 공개 페이지에서 아무것도 그리지 않고, 미리보기에서는 이유를 알려 준다.
+   */
+  linkCards?: Record<string, LinkCardData>;
 };
 
 /**
@@ -257,6 +268,7 @@ export const StoryMarkdown = ({
   headingLevel = 3,
   renderCharacterMap,
   renderImageSlider,
+  linkCards,
   onHeadingNavigate,
 }: StoryMarkdownProps) => {
   const withCharts: Components = {
@@ -268,6 +280,19 @@ export const StoryMarkdown = ({
         return renderCharacterMap ? (
           <div className='mt-10 first:mt-0'>{renderCharacterMap()}</div>
         ) : null;
+      // `[[링크카드 /경로]]` 만 있는 문단 → 가로형 링크 카드. <p> 를 통째로 바꿔 <a> 블록이 <p> 안에 안 들어가게 한다
+      const cardPath =
+        typeof children === 'string' ? parseLinkCardMarker(children) : null;
+      if (cardPath) {
+        const card = linkCards?.[cardPath];
+        if (card) return <BodyLinkCard card={card} />;
+        return preview ? (
+          <p className='mt-6 rounded-lg border border-dashed border-destructive p-3 text-sm text-destructive'>
+            링크 카드를 못 찾았어요: {cardPath} — 공개된 글·필사 페이지 주소만
+            카드가 돼요.
+          </p>
+        ) : null;
+      }
       // 그림만 2장 이상 붙어 있는 문단 → 카드 슬라이드. 관계도처럼 <p> 를 통째로 바꿔 끼운다
       const group = readImageGroup(node, SUPABASE_URL);
       if (group) {

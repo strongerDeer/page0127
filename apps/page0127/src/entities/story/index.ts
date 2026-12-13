@@ -1,4 +1,8 @@
 export type { MyRecordChart } from './model/chartBlock';
+export {
+  collectLinkCardPaths,
+  type LinkCardData,
+} from './model/linkCardMarker';
 export { mapCardAlt, ownCardAlt } from './model/mapCardAlt';
 export { hasMapMarker, MAP_MARKER } from './model/mapMarker';
 export { mapThumb } from './model/mapThumb';
