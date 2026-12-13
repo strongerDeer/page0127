@@ -103,6 +103,7 @@ export const RoomReadingStatistics = ({
         </h3>
         <OverallDistribution
           ratings={selection?.ratings ?? data.overall.ratingDistribution}
+          showEmptyRatings
         />
       </section>
 
