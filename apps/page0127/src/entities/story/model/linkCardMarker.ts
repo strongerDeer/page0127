@@ -24,8 +24,10 @@ export type LinkCardData = {
   image: { src: string; width: number; height: number } | null;
   /** 이미지 CSS object-position — 기본 가운데 */
   imagePosition?: string;
-  /** 카드 위 작은 글자 — "책 이야기" / "필사" */
+  /** 카드 위 작은 글자 — "책 이야기" / "필사" (앞에 page0127. 가 붙는다) */
   label: string;
+  /** 카드 아래 줄 — "책 이야기 읽기" / "필사하러 가기" */
+  cta: string;
 };
 
 const MARKER = /^\[\[링크카드\s+(\/[a-z0-9][a-z0-9/-]*)\]\]$/;

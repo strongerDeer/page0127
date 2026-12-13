@@ -57,6 +57,7 @@ export const getLinkCards = async (
       cards[path] = {
         href: path,
         label: '책 이야기',
+        cta: '책 이야기 읽기',
         title: story.title,
         description: story.description,
         image,
@@ -71,6 +72,7 @@ export const getLinkCards = async (
     cards[path] = {
       href: path,
       label: '필사',
+      cta: '필사하러 가기',
       title: `${work.title} 필사`,
       description: typing.description,
       image: work.art

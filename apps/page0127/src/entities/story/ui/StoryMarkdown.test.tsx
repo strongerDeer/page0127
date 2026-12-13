@@ -252,6 +252,7 @@ describe('StoryMarkdown 링크 카드', () => {
     '/blog/small-things': {
       href: '/blog/small-things',
       label: '책 이야기',
+      cta: '책 이야기 읽기',
       title: '『이처럼 사소한 것들』 줄거리와 결말 해석',
       description: '설명',
       image: null,
@@ -268,10 +269,10 @@ describe('StoryMarkdown 링크 카드', () => {
       { linkCards }
     );
     expect(html).toContain('줄거리와 결말 해석');
-    expect(html).toContain('바로가기');
+    expect(html).toContain('책 이야기 읽기');
     // 일반 링크는 카드가 아니라 파란 밑줄 링크
     expect(html).toContain('underline');
-    expect(html.match(/바로가기/g)).toHaveLength(1);
+    expect(html.match(/책 이야기 읽기/g)).toHaveLength(1);
   });
 
   it('정보를 못 찾은 경로는 공개 페이지에서 아무것도 안 그리고, 미리보기는 이유를 알려 준다', () => {
