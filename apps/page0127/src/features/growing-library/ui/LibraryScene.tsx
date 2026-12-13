@@ -38,6 +38,7 @@ import {
 } from '../config/sceneAssets';
 import {
   blueBookcase,
+  expandedBookcaseArtwork,
   WALNUT_PROP_ASPECT,
   walnutBookcase,
   walnutPropImages,
@@ -1979,18 +1980,20 @@ const Wing = ({
   walnut,
   activeSignature,
   insertingBookId,
+  drawStorage,
 }: {
   side: Side;
   layout: ReturnType<typeof wingLayout>;
   walnut: boolean;
   activeSignature?: string;
   insertingBookId?: string;
+  drawStorage: boolean;
 }) => {
   const { cabinet, rows } = layout;
   const decorations = wingShelfDecor(side, rows, activeSignature);
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
-      <ImagePart part={cabinet.base} />
+      {drawStorage && <ImagePart part={cabinet.base} />}
       <g data-wing-books>
         {rows.map((row, i) => (
           <Volumes
@@ -2908,6 +2911,9 @@ export const LibraryScene = ({
   }
   const wide = showExpansion && Boolean(wings || expandedBookcase);
   const topExtension = wide ? (expandedBookcase?.top ?? []) : [];
+  const paintedBookcase = wide && expandedBookcase
+    ? expandedBookcaseArtwork[roomStyle]
+    : undefined;
   const flowerLedge =
     shelfTastes.includes('flowers') &&
     !placedShelfTastes.some(({ id }) => id === 'flowers')
@@ -3572,7 +3578,25 @@ export const LibraryScene = ({
         ) : (
           <WallPhoto src={profilePhoto} />
         ))}
-      {wide && (
+      {paintedBookcase && (
+        <g data-layer='painted-bookcase' aria-hidden='true'>
+          <ImagePart part={paintedBookcase} />
+          {topExtension[0] && (
+            <svg
+              x={paintedBookcase.x}
+              y={topExtension[0].y}
+              width={paintedBookcase.w}
+              height={topExtension[0].h}
+              viewBox={`${paintedBookcase.x} ${paintedBookcase.y} ${paintedBookcase.w} ${bookcase.upper.h}`}
+              preserveAspectRatio='none'
+              overflow='hidden'
+            >
+              <ImagePart part={paintedBookcase} />
+            </svg>
+          )}
+        </g>
+      )}
+      {wide && !paintedBookcase && (
         <g data-layer='wide-bookcase'>
           {wingLayouts.flatMap(({ side, layout }) =>
             layout.cabinet.rows.map((part) => (
@@ -3610,10 +3634,11 @@ export const LibraryScene = ({
           walnut={walnut}
           activeSignature={shelfPersonalityProp?.id ?? personalityDeskProp?.id}
           insertingBookId={insertingBookId}
+          drawStorage={!paintedBookcase}
         />
       ))}
       <g data-layer='storage'>
-        {storageParts.map((part) => (
+        {!paintedBookcase && storageParts.map((part) => (
           <g key={part.id} className={freshBookIds ? 'gl-appear' : undefined}>
             <ImagePart part={part} />
           </g>
@@ -3648,7 +3673,7 @@ export const LibraryScene = ({
           ))}
         </g>
       )}
-      {wide && <BookcaseBaseJoins art={bookcase} />}
+      {wide && !paintedBookcase && <BookcaseBaseJoins art={bookcase} />}
       {tastes.includes('travel-map') && (
         <g data-map-placement={travelMapShelf ? 'shelf' : 'wall'}>
           <TasteProp
