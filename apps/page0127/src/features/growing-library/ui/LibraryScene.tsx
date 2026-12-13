@@ -66,6 +66,7 @@ import {
   type ShelfRow,
   type ShelfSlot,
   type Side,
+  TOP_SHELF_CROPS,
   WALL_LEDGES,
 } from '../model/shelfLayout';
 import { SHELF_SIGNATURES } from '../model/shelfPropReservations';
@@ -1960,7 +1961,7 @@ const wingLayout = (
   const cabinet = art.cabinets[side];
   const top = art.upper;
   const { x, w } = cabinet.rows[cabinet.rows.length - 1];
-  const crop = { x, w };
+  const crop = TOP_SHELF_CROPS[side === 'left' ? 0 : 2];
   const { rows, remainder } = packedRows
     ? { rows: packedRows, remainder: [] }
     : placeWingBooks(side, books, art, balanceBooks ? 'width' : 'pack');
@@ -2093,6 +2094,48 @@ const SideWalls = ({ surface }: { surface: React.ReactNode }) => {
     </g>
   );
 };
+
+/** 확장부의 테두리 두 장 사이를 인접한 나무 면으로 이어 준다. */
+const BookcaseJoins = ({
+  art,
+  extraTop,
+}: {
+  art: typeof blueBookcase;
+  extraTop?: { y: number; h: number };
+}) => (
+  <g data-layer='bookcase-joins' aria-hidden='true'>
+    {(['left', 'right'] as const).map((side) => {
+      const { base, rows } = art.cabinets[side];
+      const left = side === 'left';
+      const edge = left ? base.x : base.x + base.w;
+      const parts = [base, ...rows, art.upper].map((part) => ({
+        part,
+        y: part.y,
+        h: part.h,
+      }));
+      if (extraTop) parts.push({ part: art.upper, ...extraTop });
+
+      return (
+        <g key={side} data-join={side}>
+          {parts.map(({ part, y, h }) => (
+            <svg
+              key={y}
+              x={edge - 1.5}
+              y={y}
+              width={3.6}
+              height={h}
+              viewBox={`${left ? part.x + 2.2 : part.x + part.w - 6} ${part.y} 3.6 ${part.h}`}
+              preserveAspectRatio='none'
+              overflow='hidden'
+            >
+              <ImagePart part={part} />
+            </svg>
+          ))}
+        </g>
+      );
+    })}
+  </g>
+);
 
 /** 책상 조명과 아바타 사이. 숫자는 화면 가운데에 맞춘다. */
 export const DESK_CLOCK = { x: 208.5, y: 592.4, w: 22.5, h: 12 } as const;
@@ -3552,6 +3595,7 @@ export const LibraryScene = ({
           ))}
         </g>
       )}
+      {wide && <BookcaseJoins art={bookcase} extraTop={topExtension[0]} />}
       {tastes.includes('travel-map') && (
         <g data-map-placement={travelMapShelf ? 'shelf' : 'wall'}>
           <TasteProp

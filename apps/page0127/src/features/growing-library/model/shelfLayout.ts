@@ -516,6 +516,13 @@ export const stageForBooks = (
 /** 양옆 확장 책장 한 쪽이 담는 권수(시안 wide-shelf.js 의 116권) */
 export const WING_CAPACITY = 116;
 
+// 상단 원화에서 각 칸막이의 중앙을 경계로 쓴다.
+export const TOP_SHELF_CROPS = [
+  { x: 65, w: 134.5 },
+  { x: 199.5, w: 138 },
+  { x: 337.5, w: 135.5 },
+] as const;
+
 /**
  * 양옆 확장 책장의 칸 — 가운데 책장 칸을 offset 만큼 옮기고, 창 위 칸 하나를 이어 붙인다.
  * 창 위 칸은 가운데 책장 폭에 맞게 눌러 그려지므로(그림을 잘라 늘림) 칸 좌표도 같은 비율로 바꾼다.
@@ -523,7 +530,7 @@ export const WING_CAPACITY = 116;
 export const wingFrames = (
   side: Side,
   cabinetRow: { x: number; w: number },
-  crop = side === 'left' ? { x: 60, w: 138 } : { x: 334, w: 143 }
+  crop = TOP_SHELF_CROPS[side === 'left' ? 0 : 2]
 ): ShelfFrame[] => {
   const fromTop = UPPER_SHELVES[side === 'left' ? 0 : 2];
   const mapX = (value: number) =>

@@ -11,6 +11,7 @@ import {
   type ShelfFrame,
   type ShelfRow,
   type Side,
+  TOP_SHELF_CROPS,
   UPPER_SHELVES,
   wingFrames,
 } from './shelfLayout';
@@ -33,7 +34,7 @@ export const placeWingBooks = (
   mode: AllocateMode = 'pack'
 ) => {
   const { x, w } = art.cabinets[side].rows.at(-1)!;
-  return allocate(wingFrames(side, { x, w }, { x, w }), books, mode);
+  return allocate(wingFrames(side, { x, w }), books, mode);
 };
 type UpperExtension = {
   crop: { x: number; w: number };
@@ -81,12 +82,12 @@ const upperExtension = (art: BookcaseArt, books: ShelfBook[]) => {
   const height = 66;
   const y = top.y - height;
   const columns = [
-    { x: -65, w: 130, source: 0, crop: { x: 65, w: 132 } },
-    { x: 65, w: 132, source: 0, crop: { x: 65, w: 132 } },
-    { x: 197, w: 148, source: 1, crop: { x: 197, w: 148 } },
-    { x: 345, w: 128, source: 2, crop: { x: 345, w: 128 } },
-    { x: 473, w: 128, source: 2, crop: { x: 345, w: 128 } },
-  ];
+    { x: -65, w: 130, source: 0 },
+    { x: 65, w: 132, source: 0 },
+    { x: 197, w: 148, source: 1 },
+    { x: 345, w: 128, source: 2 },
+    { x: 473, w: 128, source: 2 },
+  ].map((column) => ({ ...column, crop: TOP_SHELF_CROPS[column.source] }));
   const frames = columns.map(({ x, w, source, crop }, i): ShelfFrame => {
     const frame = UPPER_SHELVES[source];
     const across = (position: number) => x + ((position - crop.x) * w) / crop.w;
@@ -163,7 +164,7 @@ export const expandedGrowthPlan = (
     remaining: ShelfBook[]
   ) => {
     const { x, w } = original.cabinets[side].rows[3];
-    const [top] = wingFrames(side, { x, w }, { x, w }).slice(-1);
+    const top = wingFrames(side, { x, w }).at(-1)!;
     return allocate([...lower, top], remaining, 'pack');
   };
   const leftWing = packWing('left', left.frames, center.remainder);
