@@ -148,7 +148,7 @@ export const ReadingGoalCard = ({
   );
 };
 
-const ReplayHeader = ({ children }: { children: React.ReactNode }) => (
+const ReplayHeader = ({ children }: { children?: React.ReactNode }) => (
   <g>
     <defs>
       <linearGradient id='gl-replay-header' x1='0' y1='0' x2='0' y2='1'>
@@ -157,25 +157,26 @@ const ReplayHeader = ({ children }: { children: React.ReactNode }) => (
       </linearGradient>
     </defs>
     <rect width={540} height={76} fill='url(#gl-replay-header)' />
+    <text
+      x={20}
+      y={36}
+      fontFamily="Georgia, 'Times New Roman', serif"
+      fontSize={15}
+      fontWeight={700}
+      fill='#fff'
+      opacity={0.8}
+    >
+      page0127.
+    </text>
     {children}
   </g>
 );
 
 export const TimelapseBadge = ({
-  owner,
-  label,
   month,
-  count,
-  note,
   covers = [],
 }: {
-  owner: string;
-  /** "2026년 4월" */
-  label: string;
   month: number;
-  count: number;
-  /** "이번 달 +3권", "책장이 늘었어요!" */
-  note?: string;
   /** 그달 다 읽은 책 표지 주소 */
   covers?: string[];
 }) => {
@@ -199,10 +200,7 @@ export const TimelapseBadge = ({
         </linearGradient>
       </defs>
       <ReplayHeader>
-        <g
-          data-replay-month={month}
-          aria-label={month ? `${month}월` : '재생 시작'}
-        >
+        <g data-replay-month={month} aria-label={`${month}월`}>
           {Array.from({ length: 12 }, (_, index) => {
             const step = index + 1;
             const x = 182 + index * 15;
@@ -217,33 +215,11 @@ export const TimelapseBadge = ({
                   fill={step <= month ? '#ffd98a' : '#fff'}
                   opacity={step === month ? 1 : step < month ? 0.65 : 0.23}
                 />
-                {step === month && (
-                  <text
-                    x={x + 5.5}
-                    y={42}
-                    textAnchor='middle'
-                    fill='#ffd98a'
-                    fontSize={10}
-                  >
-                    {step}
-                  </text>
-                )}
               </g>
             );
           })}
         </g>
       </ReplayHeader>
-      <text
-        x={20}
-        y={36}
-        fontFamily="Georgia, 'Times New Roman', serif"
-        fontSize={15}
-        fontWeight={700}
-        fill='#fff'
-        opacity={0.8}
-      >
-        page0127.
-      </text>
       <rect
         x={0}
         y={780}
@@ -251,45 +227,11 @@ export const TimelapseBadge = ({
         height={180}
         fill='url(#gl-timelapse-band)'
       />
-      <text
-        x={24}
-        y={872}
-        fontSize={27}
-        fontWeight={800}
-        fill='#fff'
-        letterSpacing={-0.5}
-      >
-        {`${owner}님의 서재`}
+      <text x={24} y={903} fontSize={37} fontWeight={800} fill='#fff'>
+        {`${month}월`}
       </text>
-      <text x={24} y={900} fontSize={14} fill='#fff' opacity={0.88}>
-        {`${label} · 지금까지 ${count}권 다 읽음`}
-      </text>
-      {note && (
-        <text
-          key={note + label}
-          className='gl-season-in'
-          x={24}
-          y={922}
-          fontSize={13}
-          fontWeight={700}
-          fill='#ffd98a'
-        >
-          {note}
-        </text>
-      )}
       {shown.length > 0 && (
-        <g key={label} className='gl-season-in' data-layer='timelapse-covers'>
-          <text
-            x={right - (COVER.w + (shown.length - 1) * COVER.step) / 2}
-            y={top - 10}
-            textAnchor='middle'
-            fontSize={10.5}
-            fontWeight={700}
-            fill='#fff'
-            opacity={0.9}
-          >
-            이번 달 읽은 책
-          </text>
+        <g key={month} className='gl-season-in' data-layer='timelapse-covers'>
           {shown.map((src, i) => {
             const x = firstX + i * COVER.step;
             const y = top + (shown.length - 1 - i) * 4;
@@ -344,52 +286,23 @@ export const TimelapseBadge = ({
   );
 };
 
-/**
- * 한 해 결산(HJ 12/8) — 돌려보기 마지막 컷(12월 밤). 달 표시와 같은 자리·같은 띠에
- * "○○님의 2026년"과 올해 숫자를, 오른쪽 아래엔 올해의 책 표지 한 권을 둔다.
- * 띠는 달 표시와 똑같이 그려서 바뀌는 순간 글자만 서서히 바뀌어 보인다.
- */
+/** 마지막 밤 장면에는 한 해 완독 수와 확인할 수 있는 월별 기록을 남긴다. */
 export const YearRecap = ({
-  owner,
-  year,
-  totalCount,
+  yearCount,
   bestMonth,
   bestMonthCount,
   yearBook,
-  yearBookReview,
-  shelfFrom,
-  shelfTo,
-  newProps = [],
-  startCount,
 }: {
-  owner: string;
-  year: number;
   yearCount: number;
-  totalCount: number;
   bestMonth: number | null;
   bestMonthCount: number;
   yearBook: { title: string; cover: string | null } | null;
-  yearBookReview?: string | null;
-  /** 1월 1일과 12월의 선반 칸 수 */
-  shelfFrom: number;
-  shelfTo: number;
-  /** 올해 새로 생긴 소품 이름 */
-  newProps?: string[];
-  /** 1월 1일에 꽂혀 있던 책 수 */
-  startCount: number;
 }) => {
   const box = { x: 456, y: 826, w: 64, h: 94 };
-  const props =
-    newProps.length > 4
-      ? `${newProps.slice(0, 4).join('·')} 외 ${newProps.length - 4}개`
-      : newProps.join('·');
   const title =
     yearBook && yearBook.title.length > 12
       ? `${yearBook.title.slice(0, 11)}…`
       : yearBook?.title;
-  const review = Array.from(yearBookReview?.trim().replace(/\s+/g, ' ') ?? '');
-  const quote =
-    review.length > 30 ? `${review.slice(0, 29).join('')}…` : review.join('');
   return (
     <g data-layer='year-recap' fontFamily={CARD_FONT}>
       <defs>
@@ -399,81 +312,30 @@ export const YearRecap = ({
           <stop offset='1' stopColor='#141c30' stopOpacity={0.82} />
         </linearGradient>
       </defs>
-      <ReplayHeader>
-        <text
-          data-replay-year-heading
-          x={270}
-          y={40}
-          textAnchor='middle'
-          fill='#ffd98a'
-          fontSize={quote ? 13 : 25}
-          fontWeight={700}
-          fontFamily="Georgia, 'Times New Roman', serif"
-        >
-          {quote ? `“${quote}”` : year}
+      <ReplayHeader />
+      <rect x={0} y={760} width={540} height={200} fill='url(#gl-recap-band)' />
+      <g>
+        <text x={24} y={842} fontSize={16} fontWeight={700} fill='#fff'>
+          한 해 결산
         </text>
-      </ReplayHeader>
-      <text
-        x={20}
-        y={36}
-        fontFamily="Georgia, 'Times New Roman', serif"
-        fontSize={15}
-        fontWeight={700}
-        fill='#fff'
-        opacity={0.8}
-      >
-        page0127.
-      </text>
-      <rect x={0} y={720} width={540} height={240} fill='url(#gl-recap-band)' />
-      <g className='gl-season-in'>
-        <text x={24} y={790} fontSize={13} fontWeight={700} fill='#ffd98a'>
-          {`${year} 한 해 결산`}
-        </text>
-        <text
-          x={24}
-          y={822}
-          fontSize={27}
-          fontWeight={800}
-          fill='#fff'
-          letterSpacing={-0.5}
-        >
-          {`${owner}님의 ${year}년`}
-        </text>
-        <text x={24} y={850} fontSize={14} fill='#fff' opacity={0.92}>
-          {`책 ${startCount}권 → ${totalCount}권 `}
-          <tspan fontWeight={800} fill='#ffd98a'>
-            {`+${totalCount - startCount}권`}
-          </tspan>
-          {' 늘었어요'}
-        </text>
-        {bestMonth !== null && (
-          <text x={24} y={872} fontSize={13} fill='#fff' opacity={0.75}>
-            {`가장 많이 읽은 달 ${bestMonth}월(${bestMonthCount}권)`}
+        {yearCount > 0 && (
+          <text
+            x={24}
+            y={895}
+            fontSize={48}
+            fontWeight={800}
+            fill='#ffd98a'
+            letterSpacing={-1}
+          >
+            {`+${yearCount}권`}
           </text>
         )}
-        <line
-          x1={24}
-          x2={424}
-          y1={888}
-          y2={888}
-          stroke='#fff'
-          strokeOpacity={0.18}
-        />
-        <text x={24} y={910} fontSize={13} fill='#fff' opacity={0.92}>
-          <tspan fontWeight={700} fill='#ffd98a'>
-            책장
-          </tspan>
-          {shelfFrom === shelfTo
-            ? `  ${shelfTo}단 그대로`
-            : `  ${shelfFrom}단 → ${shelfTo}단 (+${shelfTo - shelfFrom}단)`}
-        </text>
-        <text x={24} y={932} fontSize={13} fill='#fff' opacity={0.92}>
-          <tspan fontWeight={700} fill='#ffd98a'>
-            새 소품
-          </tspan>
-          {props ? `  ${props}` : '  올해는 없어요'}
-        </text>
-        {yearBook && (
+        {bestMonth !== null && (
+          <text x={24} y={925} fontSize={17} fill='#fff' opacity={0.9}>
+            {`가장 많이 읽은 달 ${bestMonth}월 · ${bestMonthCount}권`}
+          </text>
+        )}
+        {yearBook?.cover && (
           <g data-layer='recap-year-book'>
             <text
               x={box.x + box.w / 2}
@@ -503,24 +365,14 @@ export const YearRecap = ({
               rx={2}
               fill='#fff'
             />
-            {yearBook.cover ? (
-              <image
-                href={yearBook.cover}
-                x={box.x}
-                y={box.y}
-                width={box.w}
-                height={box.h}
-                preserveAspectRatio='xMidYMid slice'
-              />
-            ) : (
-              <rect
-                x={box.x}
-                y={box.y}
-                width={box.w}
-                height={box.h}
-                fill='#5b6f9a'
-              />
-            )}
+            <image
+              href={yearBook.cover}
+              x={box.x}
+              y={box.y}
+              width={box.w}
+              height={box.h}
+              preserveAspectRatio='xMidYMid slice'
+            />
             <text
               x={box.x + box.w / 2}
               y={box.y + box.h + 16}

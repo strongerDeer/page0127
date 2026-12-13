@@ -2377,7 +2377,7 @@ const ImacGlow = ({
   computer: ScenePart;
   avatarSilhouette?: React.ReactNode;
   glow: number;
-  /** 화면이 켜진 정도(0~1) — 돌려보기 시작에 서서히 켜진다 */
+  /** 화면이 켜진 정도(0~1) */
   level?: number;
 }) => {
   const { x, y, w, h } = IMAC_SCREEN;
@@ -4000,16 +4000,31 @@ export const LibraryScene = ({
         width={viewW}
         height={SCENE_HEIGHT}
       />
+      {lampLevel === 0 && (
+        <g data-layer='ceiling-lights-off' fill={walnut ? '#8b6d53' : '#a39780'}>
+          {/* 이미지에 그려진 등 테두리를 살리고 전구 면만 어둡게 한다. */}
+          <ellipse cx={270} cy={23.5} rx={12.8} ry={4.5} />
+          <ellipse cx={270} cy={108.4} rx={11.7} ry={4.1} />
+          <ellipse cx={270} cy={171.2} rx={10.6} ry={3.8} />
+        </g>
+      )}
       <RoomLightLayer
         minutes={minutes}
         viewX={viewX}
         viewW={viewW}
         roomStyle={roomStyle}
       />
-      {season === 'winter' && seasonProp && period === 'night' && (
-        <ChristmasTreeLights tree={seasonProp} walnut={walnut} />
+      {season === 'winter' &&
+        seasonProp &&
+        period === 'night' &&
+        lampLevel > 0 && <ChristmasTreeLights tree={seasonProp} walnut={walnut} />}
+      {laptop && (
+        <LaptopScreenEmission
+          {...laptop}
+          glow={laptopGlow}
+          off={lampLevel === 0}
+        />
       )}
-      {laptop && <LaptopScreenEmission {...laptop} glow={laptopGlow} />}
       {floorLamp && (
         // 플로어 램프 = 독서등(HJ 12/8) — 저녁·밤엔 갓에서 의자·사람 쪽으로 비스듬히 빛이 떨어진다.
         // 늘 그려 두고 낮엔 투명하게 — 밤이 되면 서서히 켜진다
@@ -4021,7 +4036,9 @@ export const LibraryScene = ({
         </g>
       )}
       {season === 'winter' && (
-        <WinterLights glow={light.shade ? 0.5 + 0.5 * light.lampGlow : 0} />
+        <WinterLights
+          glow={light.shade ? (0.5 + 0.5 * light.lampGlow) * lampLevel : 0}
+        />
       )}
       {light.shade ? (
         <ShelfNightLights rows={nightBookRows} glow={lampGlow} />

@@ -4,10 +4,12 @@ import {
   demoCountAt,
   demoYear,
   isOnShelfBy,
+  TIMELAPSE_FINALE_TRANSITION_MS,
   TIMELAPSE_FRAMES,
   TIMELAPSE_STEPS,
   yearSummary,
 } from './timelapse';
+import { timeOfDayAt } from './timeOfDay';
 
 describe('1년 돌려보기', () => {
   it('지난해 책과 날짜 모르는 책은 처음부터 꽂혀 있다', () => {
@@ -26,22 +28,26 @@ describe('1년 돌려보기', () => {
     expect(isOnShelfBy('2027-01-01', 2026, 12)).toBe(false);
   });
 
-  it('밤에 불이 켜지며 시작해 1~12월을 지나 12월 밤으로 끝난다', () => {
-    const first = TIMELAPSE_FRAMES[0];
-    const last = TIMELAPSE_FRAMES.at(-1)!;
-    expect(first).toMatchObject({ step: 0, night: true, lamp: 0 });
-    const lamps = TIMELAPSE_FRAMES.filter((f) => f.step === 0).map(
-      (f) => f.lamp
-    );
-    expect(lamps).toEqual([...lamps].sort((a, b) => a - b));
-    expect(last).toMatchObject({
-      step: TIMELAPSE_STEPS - 1,
-      night: true,
-      lamp: 1,
+  it('1월 낮부터 12월 낮까지 보여 주고 마지막에만 불을 끈 밤으로 전환한다', () => {
+    const months = TIMELAPSE_FRAMES.slice(0, -1);
+    const finale = TIMELAPSE_FRAMES.at(-1)!;
+    expect(TIMELAPSE_FRAMES).toHaveLength(TIMELAPSE_STEPS);
+    expect(months.map(({ step }) => step)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+    ]);
+    expect(
+      months.every(
+        ({ minutes, transition }) =>
+          timeOfDayAt(minutes) === 'day' && transition === undefined
+      )
+    ).toBe(true);
+    expect(finale).toMatchObject({
+      step: 12,
+      lamp: 0,
+      transition: TIMELAPSE_FINALE_TRANSITION_MS,
     });
-    const months = TIMELAPSE_FRAMES.filter((f) => !f.night).map((f) => f.step);
-    expect(months).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(TIMELAPSE_FRAMES.find((f) => f.step === 1)!.hold).toBe(3);
+    expect(timeOfDayAt(finale.minutes)).toBe('night');
+    expect(finale.duration).toBeGreaterThan(TIMELAPSE_FINALE_TRANSITION_MS);
   });
 
   it('데모 1년치는 1월 1일 1권에서 12월 100권까지 쌓인다', () => {

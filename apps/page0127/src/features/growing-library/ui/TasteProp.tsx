@@ -73,16 +73,29 @@ export const LaptopScreenEmission = ({
   bottom,
   size,
   glow,
+  off = false,
 }: {
   cx: number;
   bottom: number;
   size: number;
   glow: number;
+  off?: boolean;
 }) => (
-  <LaptopDisplayLight
-    transform={tasteTransform(cx, bottom, size)}
-    opacity={glow * 0.38}
-  />
+  off ? (
+    <path
+      data-layer='laptop-screen-off'
+      d={LAPTOP_DISPLAY}
+      transform={tasteTransform(cx, bottom, size)}
+      fill='#0b1022'
+      opacity={0.92}
+      pointerEvents='none'
+    />
+  ) : (
+    <LaptopDisplayLight
+      transform={tasteTransform(cx, bottom, size)}
+      opacity={glow * 0.38}
+    />
+  )
 );
 
 export const TasteProp = ({

@@ -82,7 +82,6 @@ import {
   nextMilestone,
   roomReward,
   unlockCount,
-  unlockedBetween,
 } from '../model/milestones';
 import {
   currentDeskSetup,
@@ -127,7 +126,6 @@ import {
   type RoomPlan,
   roomPlan,
   type ShelfBook,
-  shelfCount,
   stageForBooks,
   widePlan,
 } from '../model/shelfLayout';
@@ -143,10 +141,8 @@ import {
 import {
   demoYear,
   isOnShelfBy,
-  stepLabel,
+  TIMELAPSE_FINALE_TRANSITION_MS,
   TIMELAPSE_FRAMES,
-  TIMELAPSE_NIGHT_MINUTES,
-  TIMELAPSE_STEPS,
   yearSummary,
 } from '../model/timelapse';
 import {
@@ -619,15 +615,35 @@ export const GrowingLibraryPreview = ({
     return () => clearInterval(timer);
   }, [playing]);
 
-  // 1년 돌려보기 재생 — 컷마다 0.8초 × hold 만큼 머물고, 마지막 컷(12월 밤)에서 멈춘다
+  // 영상 저장과 같은 시간표를 쓰고 마지막 컷에서 멈춘다.
   useEffect(() => {
     if (!timelapsePlaying || timelapseFrame === null) return;
     const last = TIMELAPSE_FRAMES.length - 1;
     const timer = setTimeout(() => {
       const next = timelapseFrame + 1;
-      if (next >= last) setTimelapsePlaying(false);
-      setTimelapseFrame(Math.min(next, last));
-    }, 800 * TIMELAPSE_FRAMES[timelapseFrame].hold);
+      if (next < last) {
+        setTimelapseFrame(next);
+        return;
+      }
+
+      const showRecap = () => {
+        setTimelapseFrame(last);
+        setTimelapsePlaying(false);
+      };
+      if (
+        !document.startViewTransition ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        showRecap();
+        return;
+      }
+
+      const root = document.documentElement;
+      root.classList.add('gl-replay-finale');
+      const transition = document.startViewTransition(() => flushSync(showRecap));
+      const clearTransition = () => root.classList.remove('gl-replay-finale');
+      void transition.finished.then(clearTransition, clearTransition);
+    }, TIMELAPSE_FRAMES[timelapseFrame].duration);
     return () => clearTimeout(timer);
   }, [timelapsePlaying, timelapseFrame]);
 
@@ -751,12 +767,6 @@ export const GrowingLibraryPreview = ({
       shelfBooks.filter((book) => !before.has(book.id)).map((b) => b.id)
     );
   }, [previousBooks, shelfBooks]);
-  const stageGrew =
-    !!previousBooks &&
-    stageForBooks(recentShelfBooks(previousBooks), {
-      reserveDeskCalendar: showCalendar,
-    }) !== stageForBooks(shelfBooks, { reserveDeskCalendar: showCalendar });
-
   const shelfOptions = useMemo(
     () => ({
       reserveTravelMap: hasTravelShelf,
@@ -1121,24 +1131,6 @@ export const GrowingLibraryPreview = ({
   const isRecapFrame =
     timelapseFrame !== null && timelapseFrame === TIMELAPSE_FRAMES.length - 1;
   const recap = yearSummary(timelineBooks, card.year);
-  // 책장이 얼마나 자랐는지·올해 생긴 소품 — 1월 1일 책과 12월 책을 비교한다
-  const recapGrowth = useMemo(() => {
-    const start = timelineBooks.filter((book) =>
-      isOnShelfBy(book.completedOn, card.year, 0)
-    );
-    const end = timelineBooks.filter((book) =>
-      isOnShelfBy(book.completedOn, card.year, TIMELAPSE_STEPS - 1)
-    );
-    const options = { reserveDeskCalendar: showCalendar };
-    return {
-      startCount: start.length,
-      from: shelfCount(stageForBooks(recentShelfBooks(start), options)),
-      to: shelfCount(stageForBooks(recentShelfBooks(end), options)),
-      props: unlockedBetween(start.length, end.length).map(
-        (id) => roomReward(id)?.name ?? id
-      ),
-    };
-  }, [timelineBooks, card.year, showCalendar]);
   // 올해의 책 — 내 책은 공유 카드와 같은 책, 데모는 예시 책 중 표지로 세운 책(앞 100권엔 없어 전체에서 고른다)
   const recapYearBook =
     source === 'mine'
@@ -1147,10 +1139,8 @@ export const GrowingLibraryPreview = ({
           const book = samples.find((candidate) => candidate.kind === 'cover');
           return book ? { title: book.title, cover: book.art } : null;
         })();
-  // 돌려보기 밤 컷은 22시로 — 방이 어두워지고 아이맥·독서등이 lamp 만큼 켜진다
-  const sceneMinutes =
-    timelapseActive && frame?.night ? TIMELAPSE_NIGHT_MINUTES : minutes;
-  const lampLevel = timelapseActive && frame ? frame.lamp : 1;
+  const sceneMinutes = frame?.minutes ?? minutes;
+  const lampLevel = frame?.lamp ?? 1;
   // 고양이 — 평소엔 20초마다, 돌려보기 중엔 달이 바뀔 때마다 다음 자리로
   const roamSpots = CAT_ROAMS[timeOfDayAt(sceneMinutes)];
   const roamIndex = timelapseActive
@@ -1238,9 +1228,8 @@ export const GrowingLibraryPreview = ({
       const { recordTimelapse } = await import('../lib/recordTimelapse');
       await recordTimelapse({
         getSvg: () => figureRef.current?.querySelector('svg'),
-        steps: TIMELAPSE_FRAMES.length,
+        frames: TIMELAPSE_FRAMES,
         showStep: (step) => flushSync(() => setTimelapseFrame(step)),
-        holdFor: (index) => TIMELAPSE_FRAMES[index].hold,
         filename: `page0127-${card.ownerName}-${card.year}`,
       });
       setRecording('idle');
@@ -1491,6 +1480,14 @@ export const GrowingLibraryPreview = ({
         }
       >
         {presentation && <h1 className='sr-only'>{ownerName}님의 서재</h1>}
+        {timelapseActive && (
+          <style>{`
+            .gl-replay-finale::view-transition-group(root) {
+              animation-duration: ${TIMELAPSE_FINALE_TRANSITION_MS}ms;
+              animation-timing-function: linear;
+            }
+          `}</style>
+        )}
         {!presentation &&
           ownerRoom &&
           (scene.overflow > 0 || view === 'wide') && (
@@ -1720,23 +1717,9 @@ export const GrowingLibraryPreview = ({
               timelapseActive &&
               view === 'room' &&
               (isRecapFrame ? (
-                <YearRecap
-                  owner={card.ownerName}
-                  year={card.year}
-                  totalCount={timelapseBooks.length}
-                  yearBook={recapYearBook}
-                  yearBookReview={
-                    source === 'mine' ? yearBook?.detail?.review : undefined
-                  }
-                  shelfFrom={recapGrowth.from}
-                  shelfTo={recapGrowth.to}
-                  newProps={recapGrowth.props}
-                  startCount={recapGrowth.startCount}
-                  {...recap}
-                />
+                <YearRecap {...recap} yearBook={recapYearBook} />
               ) : (
                 <TimelapseBadge
-                  owner={card.ownerName}
                   covers={timelapseBooks
                     .filter((book) => freshBookIds?.has(book.id))
                     .map(
@@ -1745,16 +1728,7 @@ export const GrowingLibraryPreview = ({
                         (book.kind === 'cover' ? book.art : null)
                     )
                     .filter((cover): cover is string => !!cover)}
-                  label={stepLabel(card.year, timelapseStep)}
                   month={timelapseStep}
-                  count={timelapseBooks.length}
-                  note={
-                    stageGrew
-                      ? '책장이 늘었어요!'
-                      : freshBookIds?.size
-                        ? `이번 달 +${freshBookIds.size}권`
-                        : undefined
-                  }
                 />
               ))
             }
