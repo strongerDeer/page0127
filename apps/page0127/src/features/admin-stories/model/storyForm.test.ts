@@ -152,6 +152,25 @@ describe('validateStoryInput', () => {
     expect(result.value.map_cards).toHaveLength(1);
   });
 
+  it('관계도 카드의 순서와 카드별 설명을 저장값에 그대로 넣는다', () => {
+    const cards = [
+      {
+        src: '/images/stories/daeonsil/character-map.webp',
+        width: 1080,
+        height: 1350,
+        alt: '세 유령',
+      },
+      { src: BUCKET_SRC, width: 1080, height: 1350, alt: '두 가족' },
+      { src: BUCKET_SRC, width: 1080, height: 1350, alt: '' },
+    ];
+    const result = validateStoryInput(
+      input({ mapCards: cards }),
+      SUPABASE,
+      '책'
+    );
+    expect(result).toMatchObject({ ok: true, value: { map_cards: cards } });
+  });
+
   it('책 없는 글: 별점은 0 으로, 그림 대체 글은 글 제목으로', () => {
     const result = validateStoryInput(
       input({
