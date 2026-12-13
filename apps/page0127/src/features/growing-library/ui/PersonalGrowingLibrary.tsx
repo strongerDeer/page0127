@@ -27,6 +27,7 @@ import {
 import { LazyRoomDecorCatalog } from './LazyRoomDecorCatalog';
 import { RoomAvatarLookControls } from './RoomAvatarLookControls';
 import { RoomAvatarPicker } from './RoomAvatarPicker';
+import { RoomSelect } from './RoomSelect';
 import { RoomStylePicker } from './RoomStylePicker';
 
 import type { AvatarGender } from '../config/sceneAssets';
@@ -190,225 +191,224 @@ export const PersonalGrowingLibrary = ({
     });
   };
 
-  const settings = (
-    <>
-      {avatarSelection && (
-        <div className='mx-auto mb-3 w-full max-w-[550px] px-4'>
-          <div className='rounded-lg border border-line bg-card p-3 text-text-strong'>
-            <RoomAvatarPicker {...avatarSelection} />
-            {currentAvatar && onSaveAvatarLook && (
-              <div className='mt-3 space-y-3 border-t border-line pt-3'>
-                <RoomAvatarLookControls
-                  avatar={currentAvatar}
-                  look={look}
-                  season={room.initialSeason}
-                  disabled={savingLook}
-                  onChange={(next) => {
-                    setLookDraft(next);
-                    setLookMessage('');
-                  }}
-                />
-                <div className='flex flex-wrap items-center gap-2'>
-                  <Button
-                    type='button'
-                    size='sm'
-                    disabled={!lookDraft || savingLook}
-                    onClick={saveLook}
-                  >
-                    {savingLook ? '저장 중…' : '아바타 저장'}
-                  </Button>
-                  {lookDraft && (
-                    <Button
-                      type='button'
-                      size='sm'
-                      variant='outline'
-                      disabled={savingLook}
-                      onClick={() => setLookDraft(undefined)}
-                    >
-                      변경 취소
-                    </Button>
-                  )}
-                </div>
-                {lookMessage && (
-                  <p role='status' className='text-xs text-text-body'>
-                    {lookMessage}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-      <section
-        aria-labelledby='room-personality-title'
-        className='mx-auto mb-3 w-full max-w-[550px] px-4'
-      >
-        <div className='grid gap-3 rounded-lg border border-line bg-card p-4'>
-          <div>
-            <h2
-              id='room-personality-title'
-              className='text-sm font-semibold text-text-strong'
-            >
-              방에 적용한 독서 성향
-            </h2>
-            <p className='mt-1 text-sm text-text-body' aria-live='polite'>
-              {roomPersonalityType(applied?.slug)?.name ?? '기본 서재'}
-            </p>
-          </div>
-
-          {preview ? (
-            <p
-              role='status'
-              className='rounded-md bg-accent px-3 py-2 text-sm text-text-strong'
-            >
-              미리보는 성향 · {preview.name}
-            </p>
-          ) : (
-            candidate && (
-              <div className='grid gap-1 text-sm'>
-                {candidates.length > 1 ? (
-                  <label className='grid gap-1.5 text-text-body'>
-                    미리볼 결과
-                    <select
-                      className='min-h-10 w-full rounded-md border border-line bg-card px-2 text-text-strong'
-                      value={candidate.source}
-                      onChange={(event) => {
-                        setSelectedSource(
-                          event.target.value === 'test' ? 'test' : 'analysis'
-                        );
-                        setError('');
-                      }}
-                    >
-                      {candidates.map((item) => (
-                        <option key={item.source} value={item.source}>
-                          {SOURCE_LABEL[item.source]} · {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <p className='text-text-body'>
-                    {SOURCE_LABEL[candidate.source]} · {candidate.name}
-                  </p>
-                )}
-                {candidate.family && (
-                  <p className='text-text-subtle'>
-                    이전 AI 분석의 ‘{candidate.family}’ 계열을 대표하는
-                    방이에요.
-                  </p>
-                )}
-              </div>
-            )
-          )}
-
-          {(preview || candidate) && (
-            <div className='flex flex-wrap gap-2'>
+  const avatarSettings = avatarSelection && (
+    <div className='mx-auto mb-3 w-full max-w-[550px] px-4'>
+      <div className='rounded-lg border border-line bg-card p-3 text-text-strong'>
+        <RoomAvatarPicker {...avatarSelection} />
+        {currentAvatar && onSaveAvatarLook && (
+          <div className='mt-3 space-y-3 border-t border-line pt-3'>
+            <RoomAvatarLookControls
+              avatar={currentAvatar}
+              look={look}
+              season={room.initialSeason}
+              disabled={savingLook}
+              onChange={(next) => {
+                setLookDraft(next);
+                setLookMessage('');
+              }}
+            />
+            <div className='flex flex-wrap items-center gap-2'>
               <Button
                 type='button'
                 size='sm'
-                disabled={saving || savingStyle}
-                onClick={
-                  preview
-                    ? apply
-                    : () => {
-                        if (!candidate) return;
-                        setError('');
-                        setPreviewId(candidate.id);
-                      }
-                }
+                disabled={!lookDraft || savingLook}
+                onClick={saveLook}
               >
-                {saving
-                  ? '적용 중…'
-                  : preview
-                    ? '이 성향 적용하기'
-                    : '새 성향으로 꾸며보기'}
+                {savingLook ? '저장 중…' : '아바타 저장'}
               </Button>
-              {preview && (
+              {lookDraft && (
                 <Button
                   type='button'
                   size='sm'
                   variant='outline'
-                  disabled={saving}
-                  onClick={() => {
-                    setPreviewId(null);
-                    setError('');
-                  }}
+                  disabled={savingLook}
+                  onClick={() => setLookDraft(undefined)}
                 >
-                  현재 방으로 돌아가기
+                  변경 취소
                 </Button>
               )}
             </div>
-          )}
-
-          {error && (
-            <p role='alert' className='text-sm text-text-strong'>
-              {error}
-            </p>
-          )}
-          {results.length === 0 && (
-            <p className='text-sm text-text-body'>
-              <Link
-                className='font-medium underline underline-offset-2'
-                href='/taste-test'
-              >
-                독서 성향 테스트
-              </Link>
-              {' 또는 AI 분석을 마치면 성향에 어울리는 방을 볼 수 있어요.'}
-            </p>
-          )}
-        </div>
-      </section>
-      <section
-        aria-labelledby='room-style-title'
-        className='mx-auto mb-3 w-full max-w-[550px] px-4'
-      >
-        <div className='grid gap-2 rounded-lg border border-line bg-card p-3'>
+            {lookMessage && (
+              <p role='status' className='text-xs text-text-body'>
+                {lookMessage}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  const personalitySettings = (
+    <section
+      aria-labelledby='room-personality-title'
+      className='mx-auto mb-3 w-full max-w-[550px] px-4'
+    >
+      <div className='grid gap-3 rounded-lg border border-line bg-card p-4'>
+        <div>
           <h2
-            id='room-style-title'
+            id='room-personality-title'
             className='text-sm font-semibold text-text-strong'
           >
-            서재 스타일
+            방에 적용한 독서 성향
           </h2>
-          <RoomStylePicker
-            value={shownStyle}
-            disabled={savingStyle || saving}
-            onChange={(style) => {
-              setStyleDraft(style === savedStyle ? null : style);
-              setStyleError('');
-            }}
-          />
-          {shownStyle !== savedStyle && (
-            <div className='flex flex-wrap gap-2'>
+          <p className='mt-1 text-sm text-text-body' aria-live='polite'>
+            {roomPersonalityType(applied?.slug)?.name ?? '기본 서재'}
+          </p>
+        </div>
+
+        {preview ? (
+          <p
+            role='status'
+            className='rounded-md bg-accent px-3 py-2 text-sm text-text-strong'
+          >
+            미리보는 성향 · {preview.name}
+          </p>
+        ) : (
+          candidate && (
+            <div className='grid gap-1 text-sm'>
+              {candidates.length > 1 ? (
+                <label className='grid gap-1.5 text-text-body'>
+                  미리볼 결과
+                  <RoomSelect
+                    className='min-h-10'
+                    value={candidate.source}
+                    onChange={(event) => {
+                      setSelectedSource(
+                        event.target.value === 'test' ? 'test' : 'analysis'
+                      );
+                      setError('');
+                    }}
+                  >
+                    {candidates.map((item) => (
+                      <option key={item.source} value={item.source}>
+                        {SOURCE_LABEL[item.source]} · {item.name}
+                      </option>
+                    ))}
+                  </RoomSelect>
+                </label>
+              ) : (
+                <p className='text-text-body'>
+                  {SOURCE_LABEL[candidate.source]} · {candidate.name}
+                </p>
+              )}
+              {candidate.family && (
+                <p className='text-text-subtle'>
+                  이전 AI 분석의 ‘{candidate.family}’ 계열을 대표하는 방이에요.
+                </p>
+              )}
+            </div>
+          )
+        )}
+
+        {(preview || candidate) && (
+          <div className='flex flex-wrap gap-2'>
+            <Button
+              type='button'
+              size='sm'
+              disabled={saving || savingStyle}
+              onClick={
+                preview
+                  ? apply
+                  : () => {
+                      if (!candidate) return;
+                      setError('');
+                      setPreviewId(candidate.id);
+                    }
+              }
+            >
+              {saving
+                ? '적용 중…'
+                : preview
+                  ? '이 성향 적용하기'
+                  : '새 성향으로 꾸며보기'}
+            </Button>
+            {preview && (
               <Button
-                size='sm'
                 type='button'
-                disabled={savingStyle || saving}
-                onClick={saveStyle}
-              >
-                {savingStyle ? '적용 중…' : '이 스타일 적용하기'}
-              </Button>
-              <Button
                 size='sm'
-                type='button'
                 variant='outline'
-                disabled={savingStyle}
+                disabled={saving}
                 onClick={() => {
-                  setStyleDraft(null);
-                  setStyleError('');
+                  setPreviewId(null);
+                  setError('');
                 }}
               >
-                스타일 미리보기 취소
+                현재 방으로 돌아가기
               </Button>
-            </div>
-          )}
-          {styleError && (
-            <p role='alert' className='text-sm text-text-strong'>
-              {styleError}
-            </p>
-          )}
-        </div>
-      </section>
-    </>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <p role='alert' className='text-sm text-text-strong'>
+            {error}
+          </p>
+        )}
+        {results.length === 0 && (
+          <p className='text-sm text-text-body'>
+            <Link
+              className='font-medium underline underline-offset-2'
+              href='/taste-test'
+            >
+              독서 성향 테스트
+            </Link>
+            {' 또는 AI 분석을 마치면 성향에 어울리는 방을 볼 수 있어요.'}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+  const styleSettings = (
+    <section
+      aria-labelledby='room-style-title'
+      className='mx-auto mb-3 w-full max-w-[550px] px-4'
+    >
+      <div className='grid gap-2 rounded-lg border border-line bg-card p-3'>
+        <h2
+          id='room-style-title'
+          className='text-sm font-semibold text-text-strong'
+        >
+          서재 스타일
+        </h2>
+        <RoomStylePicker
+          value={shownStyle}
+          disabled={savingStyle || saving}
+          onChange={(style) => {
+            setStyleDraft(style === savedStyle ? null : style);
+            setStyleError('');
+          }}
+        />
+        {shownStyle !== savedStyle && (
+          <div className='flex flex-wrap gap-2'>
+            <Button
+              size='sm'
+              type='button'
+              disabled={savingStyle || saving}
+              onClick={saveStyle}
+            >
+              {savingStyle ? '적용 중…' : '이 스타일 적용하기'}
+            </Button>
+            <Button
+              size='sm'
+              type='button'
+              variant='outline'
+              disabled={savingStyle}
+              onClick={() => {
+                setStyleDraft(null);
+                setStyleError('');
+              }}
+            >
+              스타일 미리보기 취소
+            </Button>
+          </div>
+        )}
+        {styleError && (
+          <p role='alert' className='text-sm text-text-strong'>
+            {styleError}
+          </p>
+        )}
+      </div>
+    </section>
   );
 
   return (
@@ -419,7 +419,11 @@ export const PersonalGrowingLibrary = ({
         personality: preview?.slug ?? applied?.slug ?? null,
         style: shownStyle,
       }}
-      roomSettings={settings}
+      roomSettings={{
+        style: styleSettings,
+        avatar: avatarSettings,
+        personality: personalitySettings,
+      }}
       roomDecor={shownDecor}
       roomAvatar={currentAvatar}
       roomAvatarLook={look}
@@ -438,7 +442,7 @@ export const PersonalGrowingLibrary = ({
             setDecorDraft(next);
           }}
           actions={
-            <div className='sticky top-[3.75rem] z-10 flex flex-wrap items-center gap-2 bg-card py-2'>
+            <div className='sticky top-[122px] z-10 flex flex-wrap items-center gap-2 bg-card py-2'>
               <Button
                 type='button'
                 size='sm'
