@@ -1,5 +1,7 @@
 import { CalendarDays } from 'lucide-react';
 
+import { type DateRange, shortDate } from '@/shared/lib/admin/dateRange';
+
 import type { WeekdayAverage } from '../lib/insights';
 
 const formatAverage = (value: number) =>
@@ -10,11 +12,14 @@ const formatAverage = (value: number) =>
 
 export const WeekdayVisitorsPlot = ({
   weekdays,
+  range,
 }: {
   weekdays: WeekdayAverage[];
+  range: DateRange | null;
 }) => {
   const peak = Math.max(0, ...weekdays.map(({ avg }) => avg));
   const days = weekdays.reduce((sum, { count }) => sum + count, 0);
+  const showCounts = weekdays.some(({ count }) => count > 1);
   const dailyAverage =
     days > 0
       ? weekdays.reduce((sum, { avg, count }) => sum + avg * count, 0) / days
@@ -29,7 +34,19 @@ export const WeekdayVisitorsPlot = ({
       </h3>
       <div className='mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs'>
         <p className='text-text-subtle'>
-          국내 방문자 하루 평균(명) · 오늘 제외
+          국내 방문자 하루 평균(명)
+          {range && (
+            <>
+              {' · '}
+              <time dateTime={range.from}>{shortDate(range.from)}</time>
+              {range.from !== range.to && (
+                <>
+                  {'–'}
+                  <time dateTime={range.to}>{shortDate(range.to)}</time>
+                </>
+              )}
+            </>
+          )}
         </p>
         {days > 0 && (
           <p className='flex items-center gap-1.5 font-medium text-primary tabular-nums'>
@@ -87,12 +104,14 @@ export const WeekdayVisitorsPlot = ({
                   <div aria-hidden className='mt-2 text-xs font-medium'>
                     {label}
                   </div>
-                  <div
-                    aria-hidden
-                    className='mt-0.5 text-[11px] text-text-subtle'
-                  >
-                    {count}일
-                  </div>
+                  {showCounts && (
+                    <div
+                      aria-hidden
+                      className='mt-0.5 text-[11px] text-text-subtle'
+                    >
+                      {count}일
+                    </div>
+                  )}
                 </li>
               );
             })}

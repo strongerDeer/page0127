@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { parseDateRange } from '@/shared/lib/admin/dateRange';
 
-import { REPORTS, toRunReportRequest } from '../lib/ga4Reports';
+import { HUMAN_FILTER, REPORTS, toRunReportRequest } from '../lib/ga4Reports';
 import { getGaReports } from './getGaReports';
 
 vi.mock('@/shared/lib/admin/assertAdmin', () => ({ assertAdmin: vi.fn() }));
@@ -14,7 +14,7 @@ vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load }));
 
 type Batch = ReturnType<typeof toRunReportRequest>[];
 const batches: Batch[] = [];
-const now = new Date('2026-12-12T04:00:00Z');
+const now = new Date('2026-12-13T04:00:00Z');
 
 beforeEach(() => {
   batches.length = 0;
@@ -46,11 +46,18 @@ describe('방문 지표 기간 비교', () => {
       });
 
     expect(batches.every((batch) => batch.length <= 5)).toBe(true);
-    expect(requestsFor('2026-12-06', '2026-12-12')).toHaveLength(
-      REPORTS.length
+    expect(requestsFor('2026-12-07', '2026-12-13')).toHaveLength(
+      REPORTS.length - 1
     );
-    const current = requestsFor('2026-12-06', '2026-12-11');
-    const previous = requestsFor('2026-11-30', '2026-12-05');
+    // 요일 차트에 지난 일요일을 포함하기 위해 국내 일별 방문자만 하루 더 조회한다.
+    const history = requestsFor('2026-12-06', '2026-12-13');
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({
+      dimensions: [{ name: 'date' }],
+      dimensionFilter: HUMAN_FILTER,
+    });
+    const current = requestsFor('2026-12-07', '2026-12-12');
+    const previous = requestsFor('2026-12-01', '2026-12-06');
     expect(current).toHaveLength(4);
     expect(
       previous.map(({ dateRanges: _dates, ...request }) => request)
