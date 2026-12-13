@@ -57,6 +57,30 @@ export const EditingWins: Story = {
     ).toHaveTextContent('완독');
   },
 };
+export const FinishReading: Story = {
+  name: '읽는 중에서 완독으로 수정해도 시작일 유지',
+  args: {
+    initialData: { status: 'reading', start_date: '2026-12-08' },
+    onSubmit: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const status = canvas.getByRole('combobox', { name: /독서 상태/ });
+    await expect(status).toHaveTextContent('읽는 중');
+    await userEvent.click(status);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole('option', { name: '완독' }));
+
+    await expect(
+      await canvas.findByRole('switch', { name: '시작일' })
+    ).toBeChecked();
+    await expect(canvas.getByLabelText('시작 날짜')).toHaveValue('2026-12-08');
+    await userEvent.click(canvas.getByRole('button', { name: '수정하기' }));
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'completed', start_date: '2026-12-08' })
+    );
+  },
+};
 export const Completed: Story = {
   name: '완독 등록 — 필수/선택 구분',
   args: { initialStatus: 'completed' },
