@@ -13,7 +13,8 @@ import { RumTrendChart } from '@/features/admin-quality/ui/RumTrendChart';
 import { SeoPanel } from '@/features/admin-quality/ui/SeoPanel';
 
 export default async function AdminQualityPage() {
-  const { latest, records, fieldHistory, rum } = await getQualityDashboard();
+  const { latest, previous, records, fieldHistory, rum } =
+    await getQualityDashboard();
 
   if (!latest) {
     return (
@@ -34,15 +35,15 @@ export default async function AdminQualityPage() {
       <div className='flex items-baseline justify-between'>
         <h1 className='text-base font-medium'>품질</h1>
         <span className='text-xs text-text-subtle'>
-          측정 {new Date(latest.timestamp).toLocaleString('ko-KR')} ·{' '}
-          {latest.gitRef}
+          측정{' '}
+          {new Date(latest.timestamp).toLocaleString('ko-KR', {
+            timeZone: 'Asia/Seoul',
+          })}{' '}
+          · {latest.gitRef}
         </span>
       </div>
 
-      <RegressionBanner
-        record={latest}
-        previous={records.length >= 2 ? records[records.length - 2] : undefined}
-      />
+      <RegressionBanner record={latest} previous={previous} />
 
       {/* 리포트는 이 페이지의 결론이라 맨 위에 둔다 — 아래 표·차트는 그 근거다.
           맨 끝에 있을 땐 할 일까지 스크롤을 다 내려야 했다 */}

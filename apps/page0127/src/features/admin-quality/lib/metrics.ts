@@ -1,3 +1,5 @@
+import { toKstDateKey } from '@/shared/lib/date';
+
 import { type Verdict, verdict } from './verdict';
 
 import type { PageMetrics, QualityRecord } from '@repo/quality/types';
@@ -79,7 +81,13 @@ export const METRICS: Record<MetricKey, MetricDef> = {
   },
 };
 
-export const METRIC_ORDER: MetricKey[] = ['perf', 'lcp', 'lcpReal', 'weight', 'cls'];
+export const METRIC_ORDER: MetricKey[] = [
+  'perf',
+  'lcp',
+  'lcpReal',
+  'weight',
+  'cls',
+];
 
 // 페이지 선 색 — dataviz 카테고리 순서(파랑·주황·아쿠아·노랑·마젠타…). 페이지 순번대로 배정.
 export const PAGE_PALETTE = [
@@ -95,13 +103,10 @@ export const PAGE_PALETTE = [
 export const pagesOf = (r: QualityRecord, ff: FormFactor): PageMetrics[] =>
   ff === 'mobile' ? r.pages : (r.desktopPages ?? []);
 
-// ISO 타임스탬프 → 'MM/DD' (x축 라벨용).
-export const weekLabel = (iso: string): string => {
-  const d = new Date(iso);
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${m}/${day}`;
-};
+export const RECENT_MEASUREMENT_COUNT = 8;
+
+export const measurementDateLabel = (iso: string): string =>
+  toKstDateKey(new Date(iso)).slice(5).replace('-', '/');
 
 export type MetricSeries = { page: string; values: (number | null)[] };
 
@@ -197,7 +202,7 @@ export const buildTrendPayload = (records: QualityRecord[]): TrendPayload => {
   }
 
   return {
-    weeks: records.map((r) => weekLabel(r.timestamp)),
+    weeks: records.map((r) => measurementDateLabel(r.timestamp)),
     pages,
     urls,
     mobile,

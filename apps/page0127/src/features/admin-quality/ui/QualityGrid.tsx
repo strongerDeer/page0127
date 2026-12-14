@@ -5,6 +5,7 @@ import {
   METRIC_ORDER,
   METRICS,
   PAGE_PALETTE,
+  RECENT_MEASUREMENT_COUNT,
   seriesDelta,
 } from '../lib/metrics';
 
@@ -174,7 +175,10 @@ const GridTable = ({
                     return (
                       <td key={mk} className='py-2.5 pr-4'>
                         <div className='flex items-center gap-3'>
-                          <Sparkline values={values} stroke={DIR_COLOR[dir]} />
+                          <Sparkline
+                            values={values.slice(-RECENT_MEASUREMENT_COUNT)}
+                            stroke={DIR_COLOR[dir]}
+                          />
                           <div className='flex flex-col'>
                             <span
                               className={
@@ -236,8 +240,8 @@ export const QualityGrid = ({ data }: { data: TrendPayload }) => {
       <div>
         <h2 className='text-sm font-medium'>한눈에 — 페이지별 지표</h2>
         <p className='mt-0.5 text-xs text-text-subtle'>
-          선 색: <span className='text-emerald-700'>초록=개선</span> ·{' '}
-          <span className='text-red-600'>빨강=악화</span>. 점 색은
+          이전 측정값과 비교 <span className='text-emerald-700'>초록=개선</span>{' '}
+          · <span className='text-red-600'>빨강=악화</span>. 점 색은
           판정(양호/주의/위험).
         </p>
       </div>
