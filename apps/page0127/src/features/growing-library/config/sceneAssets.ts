@@ -212,7 +212,7 @@ export const avatarLayersFor = (
   };
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v11.webp` },
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v12.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
