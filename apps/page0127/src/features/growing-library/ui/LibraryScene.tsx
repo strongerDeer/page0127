@@ -407,7 +407,7 @@ const ChairLayerClips = ({ id }: { id: string }) => {
 const ChairBlanket = ({ chair }: { chair: ScenePart & { artFilter?: string } }) => {
   // 담요 크기는 등받이 폭과 별개로 유지하고, 왼쪽 접힌 부분을 봉 위에 건다.
   const foldId = useId();
-  const w = chair.h * 0.315;
+  const w = CHAIR_BLANKET.sceneWidth;
   const scale = w / CHAIR_BLANKET.width;
   const railTop = chair.y + chair.h * (3 / 538);
   const art = {
@@ -3256,8 +3256,11 @@ export const LibraryScene = ({
         walnut && part.id === 'rug' && positioned.src === part.src && !reward?.finish;
       const defaultWalnutDecor = walnut && positioned.src === part.src &&
         (part.id === 'plant' || part.id === 'mug');
+      const chairDrop = part.id === 'chair' && avatar === 'woman' ? 11 : 0;
       const placed = {
         ...positioned,
+        y: positioned.y + chairDrop,
+        h: positioned.h - chairDrop,
         artFilter:
           walnut && part.id === 'chair'
             ? `url(#${walnutChairFilter})`

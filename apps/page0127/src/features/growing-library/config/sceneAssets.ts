@@ -202,9 +202,10 @@ export const avatarLayersFor = (
       HAIR_FRAME
     ),
   };
+  const outfitVersion = gender === 'woman' ? 'v6' : 'v5';
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v5.webp` },
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-${outfitVersion}.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
@@ -301,6 +302,7 @@ export const SEASON_FLOOR_PROPS = {
 
 export const CHAIR_BLANKET = {
   src: '/images/library-preview/props/winter-chair-blanket-v3.webp',
+  sceneWidth: 42.21,
   width: 382,
   height: 380,
   // 말린 왼쪽 끝에서 봉이 보이고, 앞면 천 아래부터 봉이 가려진다.
@@ -316,23 +318,26 @@ type SceneAssets = {
   props: PropPart[];
 };
 
-const AVATAR_ANCHOR: SceneAnchor = {
-  x: 215,
-  y: 503,
-  w: 110,
-  h: 242,
-  id: 'avatar',
-  shadow: {
-    surface: 'floor',
-    contacts: [
-      [-3.4, -13.65, 7.9, 2.05, 0.68],
-      [11.1, -13.65, 7.9, 2.05, 0.68],
-    ],
-  },
+const avatarAnchor = (y: number, h: number): SceneAnchor => {
+  const footContact = 731.35 - (y + h);
+  return {
+    x: 215,
+    y,
+    w: 110,
+    h,
+    id: 'avatar',
+    shadow: {
+      surface: 'floor',
+      contacts: [
+        [-3.4, footContact, 7.9, 2.05, 0.68],
+        [11.1, footContact, 7.9, 2.05, 0.68],
+      ],
+    },
+  };
 };
 
 export const sceneAssets: SceneAssets = {
-  avatars: { woman: AVATAR_ANCHOR, man: AVATAR_ANCHOR },
+  avatars: { woman: avatarAnchor(522, 222), man: avatarAnchor(503, 242) },
   room: {
     src: '/images/library-preview/room-skirt-3x.webp',
     x: 0,
