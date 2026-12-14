@@ -26,13 +26,14 @@ import {
   BOOK_TOPIC_ASSETS,
   CHAIR_BLANKET,
   CHAIR_FOREGROUND,
+  CHRISTMAS_TREE_PROP,
   FLOOR_LAMP_SHADE,
   PERSONALITY_ASSETS,
   ROOM_SIGNATURE_PROPS,
   type SceneAnchor,
   sceneAssets,
   type ScenePart,
-  SEASON_FLOOR_PROPS,
+  seasonalKumquat,
   type ShadowSurface,
   TASTE_GLOBE,
   TASTE_LAPTOP,
@@ -3214,10 +3215,9 @@ export const LibraryScene = ({
     (wide
       ? { y: Math.max(plant.y, bookcase.cabinets.right.base.y + 4) }
       : undefined);
-  const seasonalArt =
-    season && hasShelvedBooks && (season !== 'winter' || hasChristmasBooks)
-      ? SEASON_FLOOR_PROPS[season]
-      : undefined;
+  const seasonalArt = season && hasShelvedBooks
+    ? (season === 'winter' && hasChristmasBooks ? CHRISTMAS_TREE_PROP : seasonalKumquat(season))
+    : undefined;
   let seasonProp: (ScenePart & { artFilter?: string }) | undefined;
   if (seasonalArt) {
     const anchor = placeProp(plant, plantPlacement);
@@ -3231,7 +3231,7 @@ export const LibraryScene = ({
     seasonProp = {
       id: seasonalArt.id,
       src: seasonalArt.src,
-      artFilter: walnut && season === 'winter' ? `url(#${walnutDecorFilter})` : undefined,
+      artFilter: walnut ? `url(#${walnutDecorFilter})` : undefined,
       x: anchor.x + anchor.w / 2 - w * contact.x,
       y: bottom - h * contact.y,
       w,
@@ -4363,8 +4363,7 @@ export const LibraryScene = ({
         viewW={viewW}
         roomStyle={roomStyle}
       />
-      {season === 'winter' &&
-        seasonProp &&
+      {seasonProp?.id === CHRISTMAS_TREE_PROP.id &&
         period === 'night' &&
         lampLevel > 0 && <ChristmasTreeLights tree={seasonProp} walnut={walnut} />}
       {laptop && (
