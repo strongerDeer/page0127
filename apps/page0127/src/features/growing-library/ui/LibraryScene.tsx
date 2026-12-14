@@ -48,7 +48,7 @@ import {
   walnutWinterTreeContact,
 } from '../config/walnutBookcase';
 import { isPropVisible, type PropVisibility } from '../model/props';
-import { type AvatarHairColor, type AvatarOutfit, avatarWardrobe } from '../model/roomAvatarLook';
+import { type AvatarHairColor, type AvatarOutfit, type AvatarOutfitColor, avatarWardrobe } from '../model/roomAvatarLook';
 import {
   type BookcaseExpansion,
   EXPANDED_PROFILE_CD,
@@ -188,6 +188,7 @@ export type LibrarySceneProps = {
   hairstyle?: AvatarHairstyle;
   hairColor?: AvatarHairColor;
   outfit?: AvatarOutfit;
+  outfitColor?: AvatarOutfitColor;
   headphones?: boolean;
   props: PropVisibility;
   /** 창밖 배경 그림 주소 */
@@ -2753,6 +2754,7 @@ export const LibraryScene = ({
   hairstyle = 'default',
   hairColor = 'natural-black',
   outfit = 'season',
+  outfitColor = 'default',
   headphones = false,
   props,
   background,
@@ -2825,7 +2827,7 @@ export const LibraryScene = ({
       }
     : room;
   const roomLook = personality ? ROOM_LOOKS[personality] : undefined;
-  const wardrobe = avatarWardrobe(outfit, season ?? 'autumn');
+  const wardrobe = avatarWardrobe(outfit, season ?? 'autumn', outfitColor);
   const period = timeOfDayAt(minutes);
   const light = ROOM_LIGHT[period];
   const lighthouseGlow = { dawn: 0.12, day: 0, dusk: 0.38, night: 0.82 }[period];

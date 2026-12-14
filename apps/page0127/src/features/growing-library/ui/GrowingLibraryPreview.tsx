@@ -1867,6 +1867,7 @@ export const GrowingLibraryPreview = ({
                 : avatarLook.hairColor[sceneAvatar]
             }
             outfit={avatarLook.outfit}
+            outfitColor={avatarLook.outfitColor}
             headphones={avatarLook.headphones}
             props={shownProps}
             background={

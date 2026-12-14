@@ -1,4 +1,4 @@
-import type { AvatarHairColor, AvatarHairstyle } from '../model/roomAvatarLook';
+import type { AvatarGarment, AvatarHairColor, AvatarHairstyle } from '../model/roomAvatarLook';
 import type { BackgroundSeason } from './backgrounds';
 
 /**
@@ -148,23 +148,6 @@ export type AvatarGender = 'woman' | 'man';
 
 export { type AvatarHairstyle } from '../model/roomAvatarLook';
 
-// 의상에 칠해진 피부를 옷깃 선에서 걷어내고 머리 그림의 목만 보인다.
-const COLLAR_EDGES: Record<AvatarGender, Record<BackgroundSeason, string>> = {
-  man: {
-    autumn: 'M0 355H301C316 358 336 363 354 363C373 363 394 358 409 355H660',
-    winter: 'M0 354H301C314 358 334 364 354 364C374 364 397 357 409 354H660',
-    spring: 'M0 355H300C318 358 331 361 354 361C376 361 391 358 409 355H660',
-    summer: 'M0 368H297C317 373 331 378 354 378C378 378 392 373 414 368H660',
-  },
-  woman: {
-    autumn: 'M0 376H306C320 379 336 384 353 384C371 384 389 380 407 376H660',
-    winter: 'M0 358H307C320 363 337 367 353 367C370 367 389 363 401 358H660',
-    spring: 'M0 380H309C322 383 339 388 353 388C372 388 390 383 404 380H660',
-    summer: 'M0 383H303C318 388 335 393 353 393C373 393 393 388 409 383H660',
-  },
-};
-const AVATAR_ART_BOUNDS = { x: 0, y: 0, w: 660, h: 1392 };
-
 // 긴 생머리의 공통 프레임. 정수리 y118, 귀 중심 y254, 목 중심 x354.
 const HAIR_FRAME = { x: 198, y: 56, w: 312, h: 472 };
 const HEADPHONE_FRAME = { x: 247, y: 109, w: 214, h: 190 };
@@ -201,14 +184,16 @@ const avatarOverlay = (
 export const avatarLayersFor = (
   anchor: SceneAnchor,
   gender: AvatarGender,
-  season: BackgroundSeason,
+  garment: AvatarGarment,
   hairstyle: AvatarHairstyle,
   hairColor: AvatarHairColor,
   headphones: boolean
 ): AvatarLayer[] => {
   const root = '/images/library-preview/avatar-layers';
   const hairKey = `${gender}-${hairstyle}-${hairColor}`;
-  const hairFile = REPAINTED_HEADS[hairKey] ?? `hair-v4/${hairKey}.webp`;
+  const hairFile = gender === 'man' && hairstyle === 'long'
+    ? `${hairKey}-v2.webp`
+    : (REPAINTED_HEADS[hairKey] ?? `hair-v4/${hairKey}.webp`);
   const hair: AvatarLayer = {
     kind: 'hair',
     part: avatarOverlay(
@@ -219,11 +204,7 @@ export const avatarLayersFor = (
   };
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${season}-v1.webp` },
-    clip: avatarClip(
-      `${COLLAR_EDGES[gender][season]}V1392H0Z`,
-      AVATAR_ART_BOUNDS
-    ),
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v3.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
@@ -245,7 +226,7 @@ export const avatarLayersFor = (
       kind: 'hair-ends',
       part: avatarOverlay(
         anchor,
-        `${root}/hair-v4/man-long-${hairColor}-ends.webp`,
+        `${root}/man-long-${hairColor}-ends-v2.webp`,
         HAIR_FRAME
       ),
     });
@@ -339,31 +320,17 @@ type SceneAssets = {
   props: PropPart[];
 };
 
+const AVATAR_ANCHOR: SceneAnchor = {
+  x: 215,
+  y: 503,
+  w: 110,
+  h: 242,
+  id: 'avatar',
+  shadow: { surface: 'floor', contacts: [[0, -20, 14, 3.3, 0.41]] },
+};
+
 export const sceneAssets: SceneAssets = {
-  avatars: {
-    woman: {
-      x: 215,
-      y: 512,
-      w: 110,
-      h: 232,
-      id: 'avatar',
-      shadow: {
-        surface: 'floor',
-        contacts: [[0, -19, 14, 3.3, 0.41]],
-      },
-    },
-    man: {
-      x: 215,
-      y: 512,
-      w: 110,
-      h: 232,
-      id: 'avatar',
-      shadow: {
-        surface: 'floor',
-        contacts: [[0, -19, 14, 3.3, 0.41]],
-      },
-    },
-  },
+  avatars: { woman: AVATAR_ANCHOR, man: AVATAR_ANCHOR },
   room: {
     src: '/images/library-preview/room-skirt-3x.webp',
     x: 0,
