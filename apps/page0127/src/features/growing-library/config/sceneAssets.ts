@@ -208,11 +208,11 @@ export const avatarLayersFor = (
   return layers;
 };
 
-/** 아치형 독서등 그림(289 × 479)에서 갓 아랫면의 가운데와 폭 */
+/** 리넨 플로어 램프 원화(282 × 948)에서 갓 아랫면의 가운데와 폭 */
 export const FLOOR_LAMP_SHADE = {
-  x: 219.5 / 289,
-  y: 138 / 479,
-  width: 133 / 289,
+  x: 207.5 / 282,
+  y: 135.5 / 948,
+  width: 132 / 282,
 } as const;
 
 /** chair.webp 원본 좌표에서 아바타 앞을 가리는 등받이와 좌판 */
@@ -433,14 +433,17 @@ export const sceneAssets: SceneAssets = {
       id: 'floor-lamp',
       label: '플로어 램프 (책상등 대신)',
       excludes: ['desk-lamp'],
-      src: '/images/library-preview/props/floor-lamp-arched-v2.webp',
-      x: 118,
-      y: 484.8,
-      w: 131,
-      h: 217,
+      src: '/images/library-preview/props/floor-lamp-linen-v3.webp',
+      x: 113,
+      y: 564,
+      w: 41.46,
+      h: 139.38,
       shadow: {
         surface: 'floor',
-        contacts: [[-34, -1.8, 27, 3.2, 0.5]],
+        contacts: [
+          [-9.5, -1.25, 10.4, 1.45, 0.53],
+          [-9.5, -1, 12.3, 2.3, 0.17],
+        ],
       },
       defaultVisible: false,
     },

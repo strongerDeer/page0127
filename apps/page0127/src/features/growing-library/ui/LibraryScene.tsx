@@ -562,22 +562,22 @@ const CrossfadeWindow = ({
   );
 };
 
-/** 독서등 빛 — 갓 둘레 작은 빛 + 의자 쪽으로 퍼지는 빛줄기 + 바닥의 동그란 빛 */
+/** 리넨 갓과 책상 왼쪽 윗면에 떨어지는 플로어 램프의 빛 */
 const FloorLampGlow = ({
   lamp,
+  desk,
   strength,
 }: {
   lamp: Pick<ScenePart, 'x' | 'y' | 'w' | 'h'> & { flip?: boolean };
+  desk?: Pick<ScenePart, 'x' | 'y'>;
   strength: number;
 }) => {
+  const gradient = `${useId()}-floor-lamp`;
+  const fill = `url(#${gradient})`;
   const shadeX = lamp.flip ? 1 - FLOOR_LAMP_SHADE.x : FLOOR_LAMP_SHADE.x;
   const sx = lamp.x + lamp.w * shadeX;
   const sy = lamp.y + lamp.h * FLOOR_LAMP_SHADE.y;
   const shadeWidth = lamp.w * FLOOR_LAMP_SHADE.width;
-  // 갓에서 시작한 빛은 의자 왼쪽과 그 아래 러그에 닿는다.
-  const targetX = 249;
-  const targetY = lamp.y + lamp.h + 36;
-  const beam = `M${sx - 5} ${sy} L${sx + 6} ${sy} L${targetX + 45} ${targetY - 7} L${targetX - 45} ${targetY + 7} Z`;
   return (
     <g
       data-layer='floor-lamp-glow'
@@ -585,51 +585,31 @@ const FloorLampGlow = ({
       opacity={strength}
     >
       <defs>
-        <radialGradient id='gl-floor-lamp' fy='0.3'>
-          <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.8} />
+        <radialGradient id={gradient}>
+          <stop offset='0' stopColor='#ffdfab' stopOpacity={0.65} />
+          <stop offset='0.55' stopColor='#ffd098' stopOpacity={0.25} />
           <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
         </radialGradient>
-        <linearGradient
-          id='gl-floor-lamp-beam'
-          gradientUnits='userSpaceOnUse'
-          x1={sx}
-          y1={sy}
-          x2={targetX}
-          y2={targetY}
-        >
-          <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.7} />
-          <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
-        </linearGradient>
-        <filter
-          id='gl-floor-lamp-blur'
-          x='-20%'
-          y='-20%'
-          width='140%'
-          height='140%'
-        >
-          <feGaussianBlur stdDeviation={6} />
-        </filter>
       </defs>
       <ellipse
         cx={sx}
-        cy={sy - 2}
-        rx={shadeWidth * 0.6}
-        ry={shadeWidth * 0.33}
-        fill='url(#gl-floor-lamp)'
+        cy={sy}
+        rx={shadeWidth * 0.63}
+        ry={shadeWidth * 0.29}
+        fill={fill}
       />
-      <path
-        d={beam}
-        fill='url(#gl-floor-lamp-beam)'
-        filter='url(#gl-floor-lamp-blur)'
-      />
-      <ellipse
-        cx={targetX}
-        cy={targetY}
-        rx={58}
-        ry={9}
-        fill='url(#gl-floor-lamp)'
-        opacity={0.6}
-      />
+      {desk && (
+        <g clipPath='url(#gl-desk-surface)'>
+          <ellipse
+            cx={desk.x + 12.5}
+            cy={desk.y + 4}
+            rx={24}
+            ry={4.4}
+            fill={fill}
+            opacity={0.55}
+          />
+        </g>
+      )}
     </g>
   );
 };
@@ -4416,11 +4396,10 @@ export const LibraryScene = ({
         />
       )}
       {floorLamp && (
-        // 플로어 램프 = 독서등(HJ 12/8) — 저녁·밤엔 갓에서 의자·사람 쪽으로 비스듬히 빛이 떨어진다.
-        // 늘 그려 두고 낮엔 투명하게 — 밤이 되면 서서히 켜진다
         <g className='gl-fade' opacity={light.shade ? 1 : 0}>
           <FloorLampGlow
             lamp={floorLamp}
+            desk={deskVisible ? deskPart : undefined}
             strength={(0.55 + 0.4 * light.lampGlow) * lampLevel}
           />
         </g>
