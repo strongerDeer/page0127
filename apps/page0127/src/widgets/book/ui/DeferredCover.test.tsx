@@ -50,6 +50,13 @@ describe('전체 도서 표지 늦게 받기', () => {
     expect(html).toContain('alt="소년이 온다"');
   });
 
+  it('일반 밀도 표지에는 M, 고밀도에는 L 사본을 제공한다', () => {
+    const html = render({ cover: 'https://image.yes24.com/goods/123456/L' });
+    expect(html).toContain('sizes="(max-width: 1100px) 104px, 128px"');
+    expect(html).toContain('/goods/123456/M 128w');
+    expect(html).toContain('/goods/123456/L 256w');
+  });
+
   it('옵션을 켜지 않은 목록은 그대로 이미지 태그를 그린다', () => {
     const html = render({});
     expect(html).not.toContain('data-cover-placeholder');
