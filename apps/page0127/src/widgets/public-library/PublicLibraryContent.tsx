@@ -21,14 +21,8 @@ import { countPublicCompatibilityBooks } from '@/entities/compatibility/model/an
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 
-import { BadgeSummary } from '@/features/badge';
 import { useRepairMissingSpines } from '@/features/book/model/useRepairMissingSpines';
-import { CoachTipHost } from '@/features/onboarding';
-import {
-  pickUnratedCompleted,
-  RatingNudgeCard,
-  toRatingNudge,
-} from '@/features/rating-nudge';
+import { pickUnratedCompleted, toRatingNudge } from '@/features/rating-nudge';
 
 import { LibraryView } from '@/widgets/library/LibraryView';
 
@@ -52,6 +46,19 @@ import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
 import type { ComponentProps, ReactNode } from 'react';
+
+// 방문자가 받는 기본 서재에는 주인 전용 안내와 하단 배지 UI를 싣지 않는다.
+const RatingNudgeCard = dynamic(() =>
+  import('@/features/rating-nudge/ui/RatingNudgeCard').then(
+    (m) => m.RatingNudgeCard
+  )
+);
+const CoachTipHost = dynamic(() =>
+  import('@/features/onboarding/ui/CoachTip').then((m) => m.CoachTipHost)
+);
+const BadgeSummary = dynamic(() =>
+  import('@/features/badge/ui/BadgeSummary').then((m) => m.BadgeSummary)
+);
 
 const ReadingGoalDialog = dynamic(() =>
   import('@/features/profile/ui/ReadingGoalDialog').then(
@@ -251,28 +258,6 @@ export const PublicLibraryContent = ({
   // 달력: 방문자는 공개만(books 가 이미 공개만 온다), 주인은 비공개까지 — 반투명으로 그린다
   const calendarBooks = isOwnProfile ? books : publicBooks;
 
-  // 균형 카드: 통계와 같은 집합(재독 합침)으로 올해와 작년을 센다.
-  // 가린 책은 분야를 모르니 뺀다 — 넣으면 엉뚱한 분야(기타)가 채워진다
-  const balanceSourceBooks = useMemo(
-    () => shelfSourceBooks.filter((book) => !book.is_masked),
-    [shelfSourceBooks]
-  );
-  const balanceBooks = useMemo(
-    () => ({
-      current: dedupeReadings(
-        filterBooksByLibraryYear(balanceSourceBooks, selectedYear, currentYear)
-      ),
-      previous: dedupeReadings(
-        filterBooksByLibraryYear(
-          balanceSourceBooks,
-          selectedYear - 1,
-          currentYear
-        )
-      ),
-    }),
-    [balanceSourceBooks, selectedYear, currentYear]
-  );
-
   // 로그인하지 않은 방문자 — 가입 길(VisitorCta)을 보여 줄 대상
   const isVisitor = !currentUserId;
   const ownerName = profile.nickname || username;
@@ -402,7 +387,7 @@ export const PublicLibraryContent = ({
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}
           wishlistBooks={wishlistBooks}
-          balanceBooks={balanceBooks}
+          allBooks={shelfSourceBooks}
           // books 는 주인이면 비공개·읽고 싶어요까지, 방문자면 공개분 + 가린 비공개 완독 책
           isLibraryEmpty={books.length === 0}
         />
