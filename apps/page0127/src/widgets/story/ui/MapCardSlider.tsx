@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import Image from 'next/image';
-
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 
 import { mapCardAlt, type StoryImage } from '@/entities/story';
+import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 type MapCardSliderProps = {
   cards: StoryImage[];
@@ -123,17 +122,17 @@ export const MapCardSlider = ({
                     index === selected ? 'cursor-zoom-in' : 'cursor-pointer'
                   }`}
                 >
-                  <Image
+                  <StoryPreviewImage
                     src={card.src}
                     width={card.width}
                     height={card.height}
                     alt={altOf(index)}
-                    sizes='(min-width: 768px) 500px, 86vw'
+                    sizes='(min-width: 768px) 500px, calc(86vw - 32px)'
                     className='h-auto w-full rounded-xl border border-line'
-                    // 미리 줄인 webp 를 그대로 쓴다 — Vercel 이미지 변환 한도를 쓰지 않는다
-                    unoptimized
-                    // 첫 카드만 바로 받는다. 나머지는 넘길 때 받는다(lazy)
-                    priority={priority && index === 0}
+                    loading='lazy'
+                    fetchPriority={
+                      index === 0 ? (priority ? 'high' : 'auto') : 'low'
+                    }
                     draggable={false}
                   />
                   <span className='sr-only'>

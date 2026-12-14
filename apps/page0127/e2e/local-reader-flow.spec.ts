@@ -297,15 +297,14 @@ for (const { path, api, message, empty } of [
         body: JSON.stringify(failing ? { error: 'test failure' } : []),
       })
     );
-    if (path === '/feed') await page.clock.install();
+    await page.clock.install();
     await page.goto(path);
-    if (path === '/feed') {
-      // 첫 페이지는 서버가 빈 목록으로 전달한다. 캐시 만료 후 재접속 조회에 장애를 낸다.
-      await expect(page.getByText(empty, { exact: true })).toBeVisible();
-      await page.clock.fastForward(35000);
-      await page.context().setOffline(true);
-      await page.context().setOffline(false);
-    }
+
+    // 첫 페이지는 서버가 빈 목록으로 전달한다. 캐시 만료 후 재접속 조회에 장애를 낸다.
+    await expect(page.getByText(empty, { exact: true })).toBeVisible();
+    await page.clock.fastForward(35000);
+    await page.context().setOffline(true);
+    await page.context().setOffline(false);
     const alert = page.getByRole('alert').filter({ hasText: message });
     await expect(alert).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(empty, { exact: true })).toHaveCount(0);

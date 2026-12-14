@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 
-import { getCurrentUser, getSupabaseClient } from '../_helpers/auth';
-import { loadNotificationTargets } from '../_helpers/notificationTargets';
+import { getCurrentUser } from '../_helpers/auth';
+import { readNotifications } from '../_helpers/readNotifications';
 import { errorResponse, successResponse } from '../_helpers/response';
 
 /**
@@ -20,8 +20,6 @@ import { errorResponse, successResponse } from '../_helpers/response';
  */
 export async function GET(request: NextRequest) {
   try {
-    const supabase = await getSupabaseClient();
-
     // 인증 확인
     const { user, error: authError } = await getCurrentUser();
     if (authError) return authError;
@@ -32,84 +30,21 @@ export async function GET(request: NextRequest) {
     const offset = parseInt(searchParams.get('offset') || '0');
     const is_read = searchParams.get('is_read');
 
-    // 알림 조회 쿼리 구성
-    let query = supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user!.id)
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
-
-    const envelopeId = searchParams.get('envelope');
-    if (envelopeId) {
-      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(envelopeId))
-        return errorResponse('메시지 주소를 확인해 주세요.', 400);
-      query = query.eq('id', envelopeId);
-    }
-
-    // is_read 필터 (선택적)
-    if (is_read !== null) {
-      query = query.eq('is_read', is_read === 'true');
-    }
-
-    const { data: notifications, error } = await query;
-
-    if (error) {
-      console.error('알림 조회 에러:', error);
-      return errorResponse(error.message);
-    }
-
-    // 알림이 없으면 빈 배열 반환
-    if (!notifications || notifications.length === 0) {
-      return successResponse([]);
-    }
-
-    // actor 프로필 정보 조회 (별도로)
-    const actorIds = [...new Set(notifications.map((n) => n.actor_id))];
-    // 알림이 가리키는 책 제목·답글 여부 — 프로필과 함께 읽는다
-    const [{ data: profiles, error: profileError }, targetOf] =
-      await Promise.all([
-        supabase
-          .from('profiles')
-          .select('id, nickname, photo_url, username')
-          .in('id', actorIds),
-        loadNotificationTargets(supabase, notifications),
-      ]);
-
-    if (profileError) {
-      console.error('프로필 조회 에러:', profileError);
-    }
-
-    const envelopeIds = notifications
-      .filter((n) => n.type === 'reading_nudge')
-      .map((n) => n.id);
-    const { data: envelopes, error: envelopeError } = envelopeIds.length
-      ? await supabase
-          .from('reading_envelopes')
-          .select('notification_id, kind, saved_book_id, saved_at, accepted_at')
-          .in('notification_id', envelopeIds)
-          .eq('user_id', user!.id)
-      : { data: [], error: null };
-    if (envelopeError) return errorResponse('책 메시지를 불러오지 못했어요.');
-    const envelopeMap = new Map(
-      (envelopes ?? []).map((e) => [e.notification_id, e])
+    const envelopeId = searchParams.get('envelope') || undefined;
+    if (
+      envelopeId &&
+      !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(envelopeId)
+    )
+      return errorResponse('메시지 주소를 확인해 주세요.', 400);
+    return successResponse(
+      await readNotifications({
+        userId: user!.id,
+        limit,
+        offset,
+        envelopeId,
+        is_read: is_read === null ? undefined : is_read === 'true',
+      })
     );
-    // 프로필 정보 매핑
-    const profileMap = new Map(profiles?.map((p) => [p.id, p]) || []);
-
-    const notificationsWithActor = notifications.map((notification) => ({
-      ...notification,
-      target: targetOf(notification),
-      envelope: envelopeMap.get(notification.id) ?? null,
-      actor: profileMap.get(notification.actor_id) || {
-        id: notification.actor_id,
-        nickname: '알 수 없음',
-        photo_url: null,
-        username: null,
-      },
-    }));
-
-    return successResponse(notificationsWithActor);
   } catch {
     return errorResponse('알림 조회에 실패했어요.');
   }

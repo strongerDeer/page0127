@@ -3,9 +3,10 @@
 import { useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 
 import { Maximize2 } from 'lucide-react';
+
+import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 import { MapCardSlider } from './MapCardSlider';
 
@@ -51,7 +52,7 @@ const CharacterMapViewer = dynamic(
  *
  * - 확대 창은 <dialog>: ESC 닫기·포커스 가두기·배경 막기를 브라우저가 해 준다
  * - 확대·이동(핀치·+/−·두 번 탭)은 CharacterMapViewer 가 맡는다. 연 그림(전체 또는 보던 카드)만 넘긴다
- * - 이미지는 미리 줄인 webp 를 그대로 쓴다(unoptimized) — Vercel 이미지 변환 한도를 쓰지 않는다
+ * - 화면 폭에 따라 둘 중 하나는 숨겨진다. preload 대신 lazy와 fetchPriority로 보이는 쪽만 먼저 받고 확대 창은 원본을 쓴다.
  */
 export const CharacterMap = ({
   full,
@@ -83,15 +84,15 @@ export const CharacterMap = ({
           className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${hasCards ? 'max-md:hidden' : ''}`}
           aria-label={`${label} 크게 보기`}
         >
-          <Image
+          <StoryPreviewImage
             src={full.src}
             width={full.width}
             height={full.height}
             alt={full.alt}
             sizes='(min-width: 768px) 720px, 100vw'
             className='h-auto w-full'
-            unoptimized
-            priority={priority}
+            loading='lazy'
+            fetchPriority={priority ? 'high' : 'auto'}
           />
           <span className='absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-text-strong/80 px-3 py-1.5 text-xs text-background'>
             <Maximize2 aria-hidden='true' className='size-3.5' />

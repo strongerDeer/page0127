@@ -10,7 +10,10 @@ import { getTypingWork } from '@/entities/typing/content/works';
 import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import { getTypingState } from '@/features/typing/api/getTypingState';
 import { readTypingResume } from '@/features/typing/model/typingResume';
-import { LittlePrinceRoom } from '@/features/typing/ui/LittlePrinceRoom';
+import {
+  LittlePrinceRoom,
+  LoadingRoom,
+} from '@/features/typing/ui/LittlePrinceRoom';
 import { TypingBookIntro } from '@/features/typing/ui/TypingBookIntro';
 import { TypingHero } from '@/features/typing/ui/TypingHero';
 import { TypingOtherWorks } from '@/features/typing/ui/TypingOtherWorks';
@@ -92,17 +95,22 @@ const faqJsonLd = buildFaqPageJsonLd(LITTLE_PRINCE_FAQ);
 
 const TITLE_PARTS = ['『어린 왕자』', '온라인 필사'] as const;
 
-const TypingLittlePrincePage = async ({
-  searchParams,
-}: {
+type PageProps = {
   searchParams: Promise<{
     resume?: string | string[];
     sheet?: string | string[];
   }>;
-}) => {
-  const work = getTypingWork('little-prince')!;
-  const state = await getTypingState(work.id);
-  const { resume, sheet } = await searchParams;
+};
+const work = getTypingWork('little-prince')!;
+
+async function Practice({
+  statePromise,
+  searchParams,
+}: PageProps & { statePromise: ReturnType<typeof getTypingState> }) {
+  const [state, { resume, sheet }] = await Promise.all([
+    statePromise,
+    searchParams,
+  ]);
   const initialResume = state.memberId
     ? readTypingResume(work, resume, sheet)
     : null;
@@ -115,6 +123,50 @@ const TypingLittlePrincePage = async ({
   );
 
   return (
+    <>
+      {initialResume && (
+        <Suspense fallback={null}>
+          <SignupTracker location='typing_result_login' />
+        </Suspense>
+      )}
+      {/* 치기 전에 1~3위를 먼저 보여 준다(HJ 2026-11-26 A안). 표지 단추는 띠부터 보이게 여기로 내린다 */}
+      <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
+        <TypingRankStrip rows={state.rankings.speed} />
+        <LittlePrinceRoom
+          memberId={state.memberId}
+          rankOptIn={state.rankOptIn}
+          initialDoneKeys={doneKeys}
+          speedRanking={state.rankings.speed}
+          initialResume={initialResume}
+        />
+      </div>
+
+      {/* 랭킹 먼저, 진행도 다음(HJ 2026-11-26) */}
+      <div className='grid gap-6 md:grid-cols-2'>
+        <TypingRankingCard
+          // 결과 창에서 순위 참여를 켜면 새로 고친 값으로 스위치를 다시 그린다
+          key={String(state.rankOptIn)}
+          sheetTitles={sheetTitles}
+          memberId={state.memberId}
+          rankOptIn={state.rankOptIn}
+          rankings={state.rankings}
+          loginHref={LOGIN_HREF}
+        />
+        <TypingProgressCard
+          work={work}
+          doneKeys={doneKeys}
+          memberId={state.memberId}
+          loginHref={LOGIN_HREF}
+        />
+      </div>
+    </>
+  );
+}
+
+const TypingLittlePrincePage = ({ searchParams }: PageProps) => {
+  // 순위와 내 기록이 도착하기 전에도 정지 표지와 시작 버튼을 보낸다.
+  const statePromise = getTypingState(work.id);
+  return (
     <StandaloneShell
       title='온라인 필사'
       loginHref={LOGIN_HREF}
@@ -123,11 +175,6 @@ const TypingLittlePrincePage = async ({
     >
       <JsonLd data={pageJsonLd} />
       <JsonLd data={faqJsonLd} />
-      {initialResume && (
-        <Suspense fallback={null}>
-          <SignupTracker location='typing_result_login' />
-        </Suspense>
-      )}
       {/* 바깥은 page-width(사이트 공통 여백), 안쪽 필사 칸은 max-w-5xl */}
       <main className='page-width pb-20 pt-8 sm:pt-12'>
         <div className='mx-auto flex w-full max-w-5xl flex-col gap-8'>
@@ -142,36 +189,25 @@ const TypingLittlePrincePage = async ({
             art={work.art?.hero}
           />
 
-          {/* 치기 전에 1~3위를 먼저 보여 준다(HJ 2026-11-26 A안). 표지 단추는 띠부터 보이게 여기로 내린다 */}
-          <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
-            <TypingRankStrip rows={state.rankings.speed} />
-            <LittlePrinceRoom
-              memberId={state.memberId}
-              rankOptIn={state.rankOptIn}
-              initialDoneKeys={doneKeys}
-              speedRanking={state.rankings.speed}
-              initialResume={initialResume}
-            />
-          </div>
-
-          {/* 랭킹 먼저, 진행도 다음(HJ 2026-11-26) */}
-          <div className='grid gap-6 md:grid-cols-2'>
-            <TypingRankingCard
-              // 결과 창에서 순위 참여를 켜면 새로 고친 값으로 스위치를 다시 그린다
-              key={String(state.rankOptIn)}
-              sheetTitles={sheetTitles}
-              memberId={state.memberId}
-              rankOptIn={state.rankOptIn}
-              rankings={state.rankings}
-              loginHref={LOGIN_HREF}
-            />
-            <TypingProgressCard
-              work={work}
-              doneKeys={doneKeys}
-              memberId={state.memberId}
-              loginHref={LOGIN_HREF}
-            />
-          </div>
+          <Suspense
+            fallback={
+              <>
+                <div
+                  id='typing-start'
+                  className='flex scroll-mt-6 flex-col gap-3'
+                >
+                  <div
+                    className='h-[100px] rounded-2xl bg-card sm:h-[46px]'
+                    aria-hidden
+                  />
+                  <LoadingRoom />
+                </div>
+                <div aria-hidden className='h-[640px] md:h-[320px]' />
+              </>
+            }
+          >
+            <Practice statePromise={statePromise} searchParams={searchParams} />
+          </Suspense>
 
           <TypingBookIntro book={LITTLE_PRINCE_BOOK} />
 

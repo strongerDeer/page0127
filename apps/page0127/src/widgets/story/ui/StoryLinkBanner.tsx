@@ -1,10 +1,9 @@
-import Image from 'next/image';
-
 import { ArrowRight } from 'lucide-react';
 
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { mapThumb } from '@/entities/story/model/mapThumb';
+import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 import type { StorySummary } from '@/entities/story';
 
@@ -44,13 +43,13 @@ const StoryCardImage = ({ story }: { story: BannerStory }) => {
 
   return (
     <div className='relative aspect-[1200/630] shrink-0 overflow-hidden border-b border-line-soft bg-sunken @min-[36rem]/story:aspect-auto @min-[36rem]/story:w-[min(38%,20rem)] @min-[36rem]/story:border-r @min-[36rem]/story:border-b-0'>
-      <Image
+      <StoryPreviewImage
         src={image.src}
         width={image.width}
         height={image.height}
         alt=''
         aria-hidden='true'
-        unoptimized
+        sizes='(min-width: 640px) 320px, calc(100vw - 48px)'
         className='absolute inset-0 size-full object-cover'
         style={{ objectPosition }}
       />

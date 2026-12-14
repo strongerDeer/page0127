@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import dynamic from 'next/dynamic';
+
 import { Button } from '@repo/ui';
 import {
   AlertDialog,
@@ -34,12 +36,15 @@ import { nameInitials } from '@/entities/profile/model/displayName';
 import { ProfileLink } from '@/entities/profile/ui/ProfileLink';
 import { useCurrentUserContext } from '@/entities/user';
 
-import { ReportCommentDialog } from '@/features/report/ui/ReportCommentDialog';
-
 import { isPendingComment } from '../model/optimisticCache';
 
 import type { CommentTarget } from '@/entities/comment';
 
+const ReportCommentDialog = dynamic(() =>
+  import('@/features/report/ui/ReportCommentDialog').then(
+    (m) => m.ReportCommentDialog
+  )
+);
 type CommentItemProps = {
   comment: Comment;
   target: CommentTarget;
@@ -144,7 +149,9 @@ export const CommentItem = ({
           <Avatar className={isReply ? 'size-6' : 'size-8'}>
             <AvatarImage src={comment.user?.photoUrl || undefined} alt='' />
             <AvatarFallback className={isReply ? 'text-[10px]' : 'text-xs'}>
-              {comment.user?.nickname ? nameInitials(comment.user.nickname) : '?'}
+              {comment.user?.nickname
+                ? nameInitials(comment.user.nickname)
+                : '?'}
             </AvatarFallback>
           </Avatar>
         </ProfileLink>
@@ -157,7 +164,9 @@ export const CommentItem = ({
                 username={comment.user?.username ?? null}
                 className={cn(
                   'text-sm font-medium',
-                  comment.user ? 'text-text-strong hover:underline' : 'text-text-subtle'
+                  comment.user
+                    ? 'text-text-strong hover:underline'
+                    : 'text-text-subtle'
                 )}
               >
                 {name}
@@ -293,7 +302,7 @@ export const CommentItem = ({
       </AlertDialog>
 
       {/* 신고는 남의 댓글에만 뜬다 — 본인 댓글이면 메뉴에 항목 자체가 없다 */}
-      {!isAuthor && (
+      {!isAuthor && isReportOpen && (
         <ReportCommentDialog
           commentId={comment.id}
           commentType={target.type === 'story' ? 'story' : 'book'}
