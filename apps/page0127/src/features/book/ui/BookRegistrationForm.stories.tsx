@@ -80,7 +80,7 @@ export const EditingWins: Story = {
 
     const tabStops = [
       ...[1, 2, 3, 4, 5].map((score) =>
-        canvas.getByRole('button', { name: `${score}점`, exact: true })
+        canvas.getByRole('button', { name: new RegExp(`^${score}점$`) })
       ),
       canvas.getByRole('button', { name: '평가 안 함' }),
       canvas.getByRole('button', { name: '인생책' }),
