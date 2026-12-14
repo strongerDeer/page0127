@@ -454,7 +454,14 @@ export const PublicBookShelf = ({
             prefetch={false}
             href={getHref(book)}
             className={itemClassName}
-            aria-label={isReading ? `${book.title} (읽는 중)` : undefined}
+            // 지연 로딩 중에는 이미지 alt가 없다. 비공개 책은 기존 북커버의 안내를 읽는다.
+            aria-label={
+              isReading
+                ? `${book.title} (읽는 중)`
+                : deferOffscreenImages && book.is_public !== false
+                  ? book.title
+                  : undefined
+            }
             aria-describedby={`shelf-tip-${book.id}`}
           >
             {itemBody}

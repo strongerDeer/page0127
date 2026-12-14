@@ -93,8 +93,8 @@ describe('PublicBookShelf — 화면 밖 이미지 늦게 받기', () => {
       <PublicBookShelf books={books} deferOffscreenImages />
     );
 
-    expect(html).toContain('소년이 온다');
-    expect(html).toContain('채식주의자');
+    expect(html).toMatch(/<a [^>]*aria-label="소년이 온다"/);
+    expect(html).toMatch(/<a [^>]*aria-label="채식주의자"/);
     expect(html).toContain('role="tooltip"');
   });
 

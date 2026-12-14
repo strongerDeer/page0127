@@ -21,6 +21,7 @@ describe('ReadingNowStrip', () => {
         books={[
           createTestBook({
             title: '대온실 수리 보고서',
+            cover_image: 'https://example.com/cover.jpg',
             status: 'reading',
             start_date: '2026-10-02',
           }),
@@ -29,6 +30,13 @@ describe('ReadingNowStrip', () => {
         bookHref={href}
       />
     );
+
+  it('초기 HTML에 표지 요청 없이 링크와 이미지 자리를 남긴다', () => {
+    const html = render();
+    expect(html).not.toContain('<img');
+    expect(html).toContain('href="/me/');
+    expect(html).toContain('h-21 w-14');
+  });
 
   it('표지를 크게(56×84), 제목은 말풍선으로만 — 시작일은 말풍선 안(M/D~)', () => {
     const html = render();
