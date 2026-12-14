@@ -89,7 +89,7 @@ export const ProfileDropdown = ({
           // 테두리는 키보드로 왔을 때만(focus-visible). focus 로 두면 마우스로 눌러도 굵은 파란 고리가 남았다.
           // 마우스를 올리면 살짝 어두워져 누를 수 있는 곳임을 알린다.
           // 얇은 회색 테두리는 늘 둔다 — 흰 바탕 프로필 그림이 머리글 흰 바탕에 묻혀 동그라미가 안 보였다(HJ "테두리 필요").
-          className='rounded-full border border-line transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 data-[state=open]:brightness-95'
+          className='flex items-center justify-center rounded-full border border-line transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 data-[state=open]:brightness-95'
         >
           <Avatar>
             <AvatarImage src={photoUrl || undefined} alt='' />
