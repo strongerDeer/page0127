@@ -169,6 +169,13 @@ const avatarOverlay = (
   h: (h / 1392) * anchor.h,
 });
 
+const WOMAN_HAIR_FOLDERS: Partial<Record<AvatarHairstyle, string>> = {
+  bob: 'hair-v16',
+  waves: 'hair-v16',
+  long: 'hair-v17',
+  'blunt-bob': 'hair-v17',
+};
+
 export const avatarLayersFor = (
   anchor: SceneAnchor,
   gender: AvatarGender,
@@ -178,14 +185,14 @@ export const avatarLayersFor = (
   headphones: boolean
 ): AvatarLayer[] => {
   const root = '/images/library-preview/avatar-layers';
-  const outfitVersion = garment === 'summer' ? 'v16' : 'v14';
-  const wave = gender === 'woman' && (hairstyle === 'bob' || hairstyle === 'waves');
-  const hairFolder = wave ? 'hair-v16' : 'hair-v13';
+  const hairFolder = gender === 'woman'
+    ? (WOMAN_HAIR_FOLDERS[hairstyle] ?? 'hair-v13')
+    : 'hair-v13';
   // 머리와 목 피부는 몸 원화에 포함하고, 모든 머리 모양은 공통 프레임에 겹친다.
   const layers: AvatarLayer[] = [
     {
       kind: 'outfit',
-      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-${outfitVersion}.webp` },
+      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v17.webp` },
     },
     {
       kind: 'hair',
