@@ -17,7 +17,7 @@ import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Button } from '@repo/ui';
+import { Button, Popover, PopoverContent, PopoverTrigger } from '@repo/ui';
 import { isAxiosError } from 'axios';
 import {
   ArrowLeft,
@@ -30,6 +30,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Target,
   X,
 } from 'lucide-react';
@@ -320,6 +321,8 @@ const VIEWPOINTS = [
   { value: 1, label: '오른쪽 책장' },
 ] as const;
 
+const VIEWPOINT_BUTTON_LABELS = ['왼쪽', '창가', '오른쪽'] as const;
+
 const viewpointAt = (position: number, windowPosition: number) => {
   if (position < windowPosition / 2) return 0;
   if (position > (1 + windowPosition) / 2) return 1;
@@ -410,6 +413,8 @@ export const GrowingLibraryPreview = ({
   const [roomZoom, setRoomZoom] = useState(1);
   const [shelfOrder, setShelfOrder] = useState<ShelfOrder>('completed');
   const [bookFinder, setBookFinder] = useState<BookFinderMode | null>(null);
+  const bookFinderOpener = useRef<HTMLButtonElement>(null);
+  const mobileViewTrigger = useRef<HTMLButtonElement>(null);
   const [bookToFind, setBookToFind] = useState<ShelfBook>();
   const [growthStyle, setGrowthStyle] = useState<RoomStyle | null>(null);
   const desktopRecords = useSyncExternalStore(
@@ -1535,6 +1540,73 @@ export const GrowingLibraryPreview = ({
   const hasSidePanel = Boolean(showRecordRail || sideDialogOpen);
   const viewingToolsOnSide =
     wideRoomViewport && (!canSortShelves || !hasSidePanel);
+  const changeShelfOrder = (value: string) => {
+    setBookToFind(undefined);
+    setShelfOrder(value === 'category' ? 'category' : 'completed');
+  };
+  const viewingTools = (closeOptions?: () => void) => {
+    const toolButton = closeOptions ? mobileViewAction : `${roomOverlayAction} min-h-11 px-3`;
+    const openFinder = (mode: BookFinderMode, opener: HTMLButtonElement) => {
+      bookFinderOpener.current = closeOptions ? mobileViewTrigger.current : opener;
+      closeOptions?.();
+      setBookFinder(mode);
+    };
+    return (
+      <>
+        {canUseBookFinder && (
+          <>
+            <button
+              type='button'
+              aria-haspopup='dialog'
+              className={toolButton}
+              onClick={(event) => openFinder('recent', event.currentTarget)}
+            >
+              <History size={14} aria-hidden='true' />
+              최근 완독
+            </button>
+            <button
+              type='button'
+              aria-haspopup='dialog'
+              className={toolButton}
+              onClick={(event) => openFinder('life', event.currentTarget)}
+            >
+              <Heart size={14} aria-hidden='true' />
+              인생책
+            </button>
+          </>
+        )}
+        {!closeOptions && showRoomTime && (
+          <RoomTimePicker
+            now={minutes}
+            selected={roomTime}
+            onChange={setRoomTime}
+            triggerClassName={toolButton}
+          />
+        )}
+        {canSortShelves && (
+          <label
+            className={closeOptions
+              ? 'flex items-center justify-between gap-2 border-t border-line pt-2 text-sm'
+              : '[&>span>svg]:size-3 [&>span>svg]:text-white/80'}
+          >
+            {closeOptions && '책장 정렬'}
+            <RoomSelect
+              aria-label='책장 정렬'
+              value={shelfOrder}
+              disabled={Boolean(insertingBook || expandingFrom)}
+              onChange={(event) => changeShelfOrder(event.target.value)}
+              className={closeOptions
+                ? 'min-h-10 cursor-pointer text-sm'
+                : 'min-h-11 cursor-pointer rounded-full border-transparent bg-transparent ps-2.5 pe-8 text-xs text-white [color-scheme:dark] hover:bg-white/15'}
+            >
+              <option value='completed'>완독순</option>
+              <option value='category'>카테고리순</option>
+            </RoomSelect>
+          </label>
+        )}
+      </>
+    );
+  };
   const roomRecords = (embedded: boolean) =>
     presentation && (
       <LibraryRoomProfile
@@ -1681,6 +1753,17 @@ export const GrowingLibraryPreview = ({
             canUseBookFinder && !insertingBook ? bookToFind : undefined
           }
           onShelfBookMissing={openBookRecord}
+          mobileViewTrigger={mobileViewTrigger}
+          mobileViewingTools={canUseBookFinder || canSortShelves ? viewingTools : undefined}
+          mobileTimeControl={showRoomTime && (
+            <RoomTimePicker
+              now={minutes}
+              selected={roomTime}
+              onChange={setRoomTime}
+              triggerClassName={compactRoomAction}
+              iconOnly
+            />
+          )}
           toolbarActions={
             presentation && (
               <>
@@ -1689,7 +1772,7 @@ export const GrowingLibraryPreview = ({
                     href={presentation.profileHref}
                     aria-label='공개 서재로 돌아가기'
                     title='공개 서재로 돌아가기'
-                    className={roomOverlayAction}
+                    className={compactRoomAction}
                   >
                     <ArrowLeft size={15} aria-hidden='true' />
                   </Link>
@@ -1730,8 +1813,10 @@ export const GrowingLibraryPreview = ({
                   </>
                 ) : (
                   <button
-                    className={roomOverlayAction}
+                    className={compactRoomAction}
                     type='button'
+                    aria-label='전체 구도'
+                    title='전체 구도'
                     aria-pressed={showFullRoom}
                     onClick={() => {
                       setFitRoom(!showFullRoom);
@@ -1741,11 +1826,11 @@ export const GrowingLibraryPreview = ({
                     disabled={Boolean(expandingFrom)}
                   >
                     {showFullRoom ? (
-                      <Maximize2 className='max-[359px]:hidden' size={14} aria-hidden='true' />
+                      <Maximize2 size={15} aria-hidden='true' />
                     ) : (
-                      <Minimize2 className='max-[359px]:hidden' size={14} aria-hidden='true' />
+                      <Minimize2 size={15} aria-hidden='true' />
                     )}
-                    전체 구도
+                    <span className='max-lg:sr-only'>전체 구도</span>
                   </button>
                 )}
               </>
@@ -1930,69 +2015,17 @@ export const GrowingLibraryPreview = ({
             aria-label={
               showRoomTime || canSortShelves ? '서재 보기 도구' : '서재에서 책 찾기'
             }
-            className={`absolute z-10 flex items-center gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md ${
+            className={`absolute z-10 hidden items-center gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md lg:flex ${
               viewingToolsOnSide ? 'top-3 left-3' : 'top-14 left-1/2 -translate-x-1/2'
-            } ${
-              viewingToolsOnSide && canSortShelves
-                ? 'max-[959px]:top-14 max-[959px]:left-1/2 max-[959px]:-translate-x-1/2'
-                : ''
             }`}
           >
-            {canUseBookFinder && (
-              <>
-                <button
-                  type='button'
-                  aria-haspopup='dialog'
-                  className={`${roomOverlayAction} min-h-11 px-3`}
-                  onClick={() => setBookFinder('recent')}
-                >
-                  <History size={14} aria-hidden='true' />
-                  최근 완독
-                </button>
-                <button
-                  type='button'
-                  aria-haspopup='dialog'
-                  className={`${roomOverlayAction} min-h-11 px-3`}
-                  onClick={() => setBookFinder('life')}
-                >
-                  <Heart size={14} aria-hidden='true' />
-                  인생책
-                </button>
-              </>
-            )}
-            {showRoomTime && (
-              <RoomTimePicker
-                now={minutes}
-                selected={roomTime}
-                onChange={setRoomTime}
-                triggerClassName={`${roomOverlayAction} min-h-11 px-3`}
-              />
-            )}
-            {canSortShelves && (
-              <span className='[&>span>svg]:size-3 [&>span>svg]:text-white/80'>
-                <RoomSelect
-                  aria-label='책장 정렬'
-                  value={shelfOrder}
-                  disabled={Boolean(insertingBook || expandingFrom)}
-                  onChange={(event) => {
-                    setBookToFind(undefined);
-                    setShelfOrder(
-                      event.target.value === 'category' ? 'category' : 'completed'
-                    );
-                  }}
-                  className='min-h-11 cursor-pointer rounded-full border-transparent bg-transparent ps-2.5 pe-8 text-xs text-white [color-scheme:dark] hover:bg-white/15'
-                >
-                  <option value='completed'>완독순</option>
-                  <option value='category'>카테고리순</option>
-                </RoomSelect>
-              </span>
-            )}
+            {viewingTools()}
           </div>
         )}
         {showFirstBookPrompt && (
           <section
             aria-label='빈 서재 안내'
-            className={`absolute left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-items-center gap-2 rounded-2xl border border-white/60 bg-[#fffaf0]/90 px-4 py-3 text-center text-[#293d5b] shadow-lg shadow-[#4c422d]/15 backdrop-blur-md sm:px-5 ${showRoomTime && !wideRoomViewport ? 'top-28' : 'top-16 sm:top-20'}`}
+            className={`absolute left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-items-center gap-2 rounded-2xl border border-white/60 bg-[#fffaf0]/90 px-4 py-3 text-center text-[#293d5b] shadow-lg shadow-[#4c422d]/15 backdrop-blur-md sm:px-5 ${showRoomTime && !wideRoomViewport ? 'lg:top-28' : 'lg:top-20'} top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)]`}
           >
             {showAvatarPrompt && avatarSelection ? (
               <RoomAvatarPicker {...avatarSelection} />
@@ -2335,6 +2368,7 @@ export const GrowingLibraryPreview = ({
           {canUseBookFinder && bookFinder && (
             <RoomRecordDialog
               label={BOOK_FINDER_LABEL[bookFinder]}
+              restoreFocusRef={bookFinderOpener}
               onClose={() => setBookFinder(null)}
               showHeading
               sheet
@@ -2978,6 +3012,10 @@ export const GrowingLibraryPreview = ({
 const roomOverlayAction =
   'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-2.5 text-xs font-medium whitespace-nowrap text-white hover:bg-white/15 aria-pressed:bg-white/25 disabled:opacity-50 max-[360px]:px-1.5';
 
+const compactRoomAction = `${roomOverlayAction} max-lg:h-11 max-lg:w-10 max-lg:px-0`;
+const mobileViewAction =
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-sm text-text-body hover:bg-sunken aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary';
+
 const PreviewSettings = ({
   presentation,
   onClose,
@@ -3149,6 +3187,9 @@ const Panorama = ({
   onShelfBookMissing,
   surround,
   toolbarActions,
+  mobileViewTrigger,
+  mobileViewingTools,
+  mobileTimeControl,
   children,
 }: {
   wide: boolean;
@@ -3170,6 +3211,9 @@ const Panorama = ({
   onShelfBookMissing: (id: string) => void;
   surround: string;
   toolbarActions?: ReactNode;
+  mobileViewTrigger: RefObject<HTMLButtonElement | null>;
+  mobileViewingTools?: (close: () => void) => ReactNode;
+  mobileTimeControl?: ReactNode;
   label: string;
   children: ReactNode;
 }) => {
@@ -3190,12 +3234,13 @@ const Panorama = ({
   } | null>(null);
   const [selected, setSelected] = useState(0.5);
   const [hasHorizontalTravel, setHasHorizontalTravel] = useState(false);
+  const [showViewOptions, setShowViewOptions] = useState(false);
   const windowPositionRef = useRef(0.5);
   const windowTopRef = useRef<number | undefined>(undefined);
   const suppressClick = useRef(false);
   const canPan = immersive ? !fit : wide;
   const widthRatio = wide ? PANORAMA_WIDTH / SCENE_WIDTH : 1;
-  const zoomWidth = `max(${wide ? 100 : 116}cqw, 65cqh)`;
+  const zoomWidth = `max(${wide ? 100 : 116}cqw, var(--room-viewport-zoom, 65cqh))`;
   const focusWidth = `calc((100cqh - ${ROOM_TOOLBAR_CLEARANCE + ROOM_FLOOR_CLEARANCE}px) * ${SCENE_WIDTH} / ${ROOM_FOCUS_BOTTOM - WINDOW_FRAME.y})`;
   // Keep the preview's zoom when the settings panel opens and closes.
   const cameraWidth = cameraPanelWidth
@@ -3282,19 +3327,18 @@ const Panorama = ({
       const verticalTravel = frame.scrollHeight - frame.clientHeight;
       const defaultTop = immersive && !fit ? verticalTravel * 0.68 : 0;
       windowTopRef.current = undefined;
-      if (
-        immersive &&
-        !fit &&
-        (frame.clientWidth >= 640 || fitWidth) &&
-        sceneMatrix
-      ) {
+      if (immersive && !fit && sceneMatrix) {
         const windowTop =
           WINDOW_FRAME.y * sceneMatrix.d +
           sceneMatrix.f -
           viewport.top +
           frame.scrollTop;
         const latestTop = windowTop - ROOM_TOOLBAR_CLEARANCE;
-        const bottom = frameWindow
+        const phoneViewport = frame.clientWidth < 640;
+        const preferredTop = phoneViewport
+          ? windowTop - Math.max(ROOM_TOOLBAR_CLEARANCE + 44, frame.clientHeight * 0.13)
+          : defaultTop;
+        const bottom = frameWindow || phoneViewport
           ? ROOM_FOCUS_BOTTOM + ROOM_FLOOR_CLEARANCE / sceneMatrix.d
           : WINDOW_FRAME.y + WINDOW_FRAME.h;
         const earliestTop = Math.min(
@@ -3307,7 +3351,7 @@ const Panorama = ({
           0,
           Math.min(
             verticalTravel,
-            Math.min(Math.max(defaultTop, earliestTop), latestTop)
+            Math.min(Math.max(preferredTop, earliestTop), latestTop)
           )
         );
       }
@@ -3564,7 +3608,7 @@ const Panorama = ({
       >
         <div
           ref={artRef}
-          className={`pointer-events-none select-none [&_[data-offscreen-shelf]]:invisible ${immersive ? 'relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))]' : 'h-full'}`}
+          className={`pointer-events-none select-none [&_[data-offscreen-shelf]]:invisible ${immersive ? 'relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))] max-sm:[--room-viewport-zoom:70cqh]' : 'h-full'}`}
           style={
             immersive
               ? ({
@@ -3602,13 +3646,13 @@ const Panorama = ({
       {immersive ? (
         <nav
           aria-label='서재 보기'
-          className='absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md'
+          className='absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md max-lg:top-[max(0.75rem,env(safe-area-inset-top))] max-lg:max-w-[calc(100%-1rem)] max-lg:gap-0'
         >
           {toolbarActions}
           {onZoomChange && (
             <div role='group' aria-label='서재 배율' className='flex shrink-0 items-center'>
               <button
-                className={roomOverlayAction}
+                className={compactRoomAction}
                 type='button'
                 aria-label='서재 축소'
                 title='서재 축소'
@@ -3621,7 +3665,7 @@ const Panorama = ({
                 {fit ? '맞춤' : `${Math.round(zoom * 100)}%`}
               </output>
               <button
-                className={roomOverlayAction}
+                className={compactRoomAction}
                 type='button'
                 aria-label='서재 확대'
                 title='서재 확대'
@@ -3632,8 +3676,63 @@ const Panorama = ({
               </button>
             </div>
           )}
+          {mobileTimeControl && (
+            <div className='lg:hidden'>{mobileTimeControl}</div>
+          )}
+          {(canPan || mobileViewingTools) && (
+            <div className='lg:hidden'>
+              <Popover open={showViewOptions} onOpenChange={setShowViewOptions}>
+                <PopoverTrigger
+                  ref={mobileViewTrigger}
+                  type='button'
+                  aria-label='서재 보기 옵션'
+                  title='서재 보기 옵션'
+                  className={compactRoomAction}
+                >
+                  <SlidersHorizontal size={16} aria-hidden='true' />
+                </PopoverTrigger>
+                <PopoverContent
+                  aria-label='서재 보기 옵션'
+                  align='end'
+                  sideOffset={8}
+                  collisionPadding={12}
+                  onCloseAutoFocus={(event) => {
+                    if (document.querySelector('dialog:modal')) event.preventDefault();
+                  }}
+                  className='grid w-[min(19rem,calc(100vw-1.5rem))] gap-2 rounded-2xl border-line p-3 motion-reduce:animate-none lg:hidden'
+                >
+                  {canPan && (
+                    <div
+                      role='group'
+                      aria-label='서재 위치'
+                      className='grid auto-cols-fr grid-flow-col gap-1.5'
+                    >
+                      {VIEWPOINTS.map(({ value, label }, index) =>
+                        value === 0.5 || hasHorizontalTravel ? (
+                          <button
+                            key={value}
+                            type='button'
+                            aria-label={label}
+                            aria-pressed={selected === value}
+                            className={mobileViewAction}
+                            onClick={() => {
+                              goTo(value, true);
+                              setShowViewOptions(false);
+                            }}
+                          >
+                            {VIEWPOINT_BUTTON_LABELS[index]}
+                          </button>
+                        ) : null
+                      )}
+                    </div>
+                  )}
+                  {mobileViewingTools?.(() => setShowViewOptions(false))}
+                </PopoverContent>
+              </Popover>
+            </div>
+          )}
           {canPan && (
-            <>
+            <div className='hidden items-center gap-0.5 lg:flex'>
               <span
                 aria-hidden='true'
                 className='mx-0.5 h-4 w-px shrink-0 bg-white/30'
@@ -3648,11 +3747,11 @@ const Panorama = ({
                     onClick={() => goTo(item.value, true)}
                     className={roomOverlayAction}
                   >
-                    {['왼쪽', '창가', '오른쪽'][index]}
+                    {VIEWPOINT_BUTTON_LABELS[index]}
                   </button>
                 ) : null
               )}
-            </>
+            </div>
           )}
         </nav>
       ) : (
