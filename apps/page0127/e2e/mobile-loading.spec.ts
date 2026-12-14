@@ -73,3 +73,33 @@ test('공지의 지난 이력은 펼친 직후 보이고 다시 접힌다', asyn
   await toggle.click();
   await expect(entry).toBeHidden();
 });
+
+test('책 이야기의 관계도는 스크립트가 실행되기 전에도 모바일 화면 폭을 늘리지 않는다', async ({
+  page,
+}) => {
+  await page.route('**/*', (route) =>
+    route.request().resourceType() === 'script'
+      ? route.abort()
+      : route.continue()
+  );
+  const response = await page.goto('/blog/daeonsil-repair-report', {
+    waitUntil: 'domcontentloaded',
+  });
+  test.skip(
+    response?.status() === 404,
+    '테스트 DB에 해당 책 이야기가 없습니다.'
+  );
+  expect(response?.ok()).toBeTruthy();
+  const slider = page.locator(
+    '#character-map [aria-roledescription="carousel"]'
+  );
+  test.skip(
+    (await slider.count()) === 0,
+    '이 환경에 모바일 관계도 카드가 없습니다.'
+  );
+  await expect(slider).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(390);
+  await expect(slider.locator('img').first()).toBeVisible();
+});

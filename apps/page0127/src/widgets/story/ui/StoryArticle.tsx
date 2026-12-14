@@ -1,6 +1,6 @@
-import Link from 'next/link';
-
 import { ChevronDown } from 'lucide-react';
+
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import {
   formatStoryDate,
@@ -75,6 +75,7 @@ export const StoryArticle = ({
             full={story.mapImage}
             cards={story.mapCards}
             title={mapTitle}
+            priority={false}
           />
         </section>
       )}
@@ -114,9 +115,9 @@ export const StoryArticle = ({
     <article className='mx-auto flex max-w-[720px] flex-col gap-10'>
       <header className='flex flex-col gap-3'>
         <nav aria-label='현재 위치' className='text-sm text-text-subtle'>
-          <Link href='/blog' className='hover:text-text-strong'>
+          <IntentPrefetchLink href='/blog' className='hover:text-text-strong'>
             책 이야기
-          </Link>
+          </IntentPrefetchLink>
           {story.bookTitle && (
             <>
               <span aria-hidden='true'> › </span>

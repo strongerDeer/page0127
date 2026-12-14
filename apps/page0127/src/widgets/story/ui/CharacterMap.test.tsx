@@ -50,3 +50,20 @@ it.each([
     expect(html).not.toContain('/_next/image');
   }
 );
+
+it('초기 렌더부터 스크린리더 문구를 슬라이드 영역 안에 두고 먼 카드의 자리를 유지한다', () => {
+  const cards = Array.from({ length: 4 }, (_, i) => ({
+    src: '/images/stories/card' + i + '.webp',
+    width: 1800,
+    height: 2250,
+    alt: '설명 ' + i,
+  }));
+  const html = renderToStaticMarkup(
+    <CharacterMap full={null} cards={cards} title='책' />
+  );
+  expect(html).toContain('class="relative overflow-hidden"');
+  expect(html.match(/data-distant="true"/g)).toHaveLength(2);
+  expect(html.match(/aspect-ratio:1800 \/ 2250/g)).toHaveLength(4);
+  expect(html.match(/이 카드로 넘기기/g)).toHaveLength(3);
+  for (const card of cards) expect(html).toContain('alt="' + card.alt + '"');
+});
