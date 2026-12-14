@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+
+import { blueBookcase } from '../config/walnutBookcase';
+import { groupShelfBooksByCategory, planUnexpandedRoom, planWideRoom } from './roomGrowthLayout';
+import {
+  allocate,
+  SHELF_CATEGORY_DIVIDER_GAP,
+  SHELF_CATEGORY_DIVIDER_SIZE,
+  type ShelfBook,
+} from './shelfLayout';
+
+const book = (id: string, category?: string | null): ShelfBook => ({
+  id,
+  title: id,
+  category,
+  kind: 'spine',
+  color: '#57432b',
+  w: 17,
+  h: 210,
+  art: null,
+});
+
+describe('카테고리순 책장', () => {
+  it('기존 대분류에 맞게 묶고 같은 카테고리 안에서는 원래 완독 순서를 유지한다', () => {
+    const books = [
+      book('private', null),
+      book('novel-1', '국내도서>소설/시/희곡>한국소설'),
+      book('comic', '국내도서>학습만화>컴퓨터'),
+      book('novel-2', '국내도서-소설/시/희곡'),
+      book('essay', '에세이'),
+      book('unclassified'),
+    ];
+    const ids = (items: readonly ShelfBook[]) => items.map(({ id }) => id);
+
+    expect(ids(groupShelfBooksByCategory(books).books)).toEqual([
+      'novel-1', 'novel-2', 'essay', 'comic', 'private', 'unclassified',
+    ]);
+    expect(ids(books)).toEqual([
+      'private', 'novel-1', 'comic', 'novel-2', 'essay', 'unclassified',
+    ]);
+  });
+
+  it('가운데 책장이 가득 차면 선택한 정렬에서 이어지는 책을 확장 칸에 꽂는다', () => {
+    const books = Array.from({ length: 340 }, (_, index): ShelfBook => ({
+      ...book(String(index), index < 180 ? '소설' : '에세이'),
+      w: 28,
+    }));
+    const shelfIds = ({ plan }: ReturnType<typeof planWideRoom>) =>
+      [...plan.wall, ...plan.upper].flatMap(({ slots }) =>
+        slots.map(({ book }) => book.id)
+      );
+
+    const completed = planWideRoom(books, blueBookcase);
+    const byCategory = planWideRoom(books, blueBookcase, { centerOrder: 'start' });
+
+    expect(completed.overflow).toBe(0);
+    expect(byCategory.overflow).toBe(0);
+    expect(shelfIds(completed)[0]).not.toBe(books[0].id);
+    expect(shelfIds(byCategory)[0]).toBe(books[0].id);
+    expect(byCategory.expanded.wings.left[0].slots[0].book.id).toBe(books[shelfIds(byCategory).length].id);
+  });
+
+  it('분야 첫 책 옆에만 전체 권수 박스를 두고 다른 줄에는 반복하지 않는다', () => {
+    const { books, dividers } = groupShelfBooksByCategory([
+      book('novel-1', '소설'),
+      book('essay', '에세이'),
+      book('novel-2', '소설'),
+      book('novel-3', '소설'),
+    ]);
+    const frames = [
+      { label: '첫 칸', l: 0, r: 34, t: 0, b: 64 },
+      { label: '둘째 칸', l: 0, r: 72, t: 0, b: 64 },
+    ];
+    const { rows, remainder } = allocate(frames, books, 'pack', undefined, dividers);
+
+    expect(remainder).toEqual([]);
+    expect(rows.map(({ slots }) => slots.map(({ book, categoryDivider }) => [
+      book.id,
+      categoryDivider,
+    ]))).toEqual([
+      [
+        ['novel-1', { label: '소설/시/희곡', count: 3 }],
+        ['novel-2', undefined],
+      ],
+      [
+        ['novel-3', undefined],
+        ['essay', { label: '에세이', count: 1 }],
+      ],
+    ]);
+
+    const [novel, essay] = rows[1].slots;
+    const dividerLeft = essay.x - SHELF_CATEGORY_DIVIDER_SIZE - SHELF_CATEGORY_DIVIDER_GAP;
+    expect(dividerLeft).toBeGreaterThan(novel.x + novel.w);
+    expect(essay.x + essay.w).toBeLessThan(frames[1].r);
+    expect(allocate(frames, books, 'pack').rows.flatMap(({ slots }) => slots)
+      .every(({ categoryDivider }) => !categoryDivider)).toBe(true);
+  });
+
+  it('분야 박스와 책 한 권이 함께 들어갈 공간이 없으면 둘 다 다음 칸으로 넘긴다', () => {
+    const { books, dividers } = groupShelfBooksByCategory([book('essay', '에세이')]);
+    const frames = [
+      { label: '좁은 칸', l: 0, r: 25, t: 0, b: 40 },
+      { label: '다음 칸', l: 0, r: 42, t: 0, b: 40 },
+    ];
+    const { rows, remainder } = allocate(frames, books, 'pack', undefined, dividers);
+
+    expect(rows[0].slots).toEqual([]);
+    expect(rows[1].slots[0]).toMatchObject({
+      book: { id: 'essay' },
+      categoryDivider: { label: '에세이', count: 1 },
+    });
+    expect(remainder).toEqual([]);
+  });
+
+  it('169권이 기존 책장에 들어가면 카테고리 정렬과 인생책으로 인해 확장하지 않는다', () => {
+    const books = Array.from({ length: 169 }, (_, index) =>
+      book(String(index), index < 84 ? '소설' : '에세이')
+    );
+    books[0].detail = {
+      author: null, cover: null, rating: 5, lifeBook: true, review: null, completedOn: null,
+    };
+    const grouped = groupShelfBooksByCategory(books);
+    const ids = [books[0].id];
+    expect(planUnexpandedRoom(books, { featuredLifeBookIds: ids }).remainder).toEqual([]);
+    const category = planUnexpandedRoom(grouped.books, {
+      featuredLifeBookIds: ids,
+      categoryDividers: grouped.dividers,
+    });
+    expect(category.remainder).toEqual([]);
+  });
+
+  it('확장 선반에서 인생책은 정렬에 관계없이 같은 순서로 진열하며 분야 박스를 한 번만 둔다', () => {
+    const books = Array.from({ length: 340 }, (_, index): ShelfBook => ({
+      ...book(String(index), index < 170 ? '소설' : '에세이'),
+      w: 28,
+    }));
+    const featured = [books[172], books[167], books[180]];
+    for (const book of featured) {
+      book.detail = {
+        author: null, cover: null, rating: 5, lifeBook: true, review: null, completedOn: null,
+      };
+    }
+    const grouped = groupShelfBooksByCategory(books);
+    const plan = planWideRoom(grouped.books, blueBookcase, {
+      centerOrder: 'start',
+      categoryDividers: grouped.dividers,
+      featuredLifeBookIds: featured.map(({ id }) => id),
+    });
+    const display = plan.plan.upper.find(({ label }) => label === plan.plan.lifeBookShelf?.label);
+    expect(display?.slots.map(({ book }) => book.id)).toEqual(featured.map(({ id }) => id));
+    const rows = [...plan.plan.wall, ...plan.plan.upper, ...plan.expanded.wings.left, ...plan.expanded.wings.right, ...plan.expanded.top.map(({ row }) => row)];
+    const markers = rows.flatMap(({ slots }) => slots.flatMap(({ categoryDivider }) => categoryDivider ?? []));
+    expect(markers).toEqual([
+      { label: '소설/시/희곡', count: 169 },
+      { label: '에세이', count: 168 },
+    ]);
+    expect(rows.flatMap(({ slots }) => slots).length).toBe(books.length);
+  });
+});

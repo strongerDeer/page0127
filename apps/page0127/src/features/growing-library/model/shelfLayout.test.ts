@@ -6,6 +6,7 @@ import {
   placeWingBooks,
   planWideRoom,
   recentShelfBooks,
+  WING_OFFSETS,
 } from './roomGrowthLayout';
 import { authorCollectionFor } from './roomPersonality';
 import {
@@ -16,6 +17,8 @@ import {
   LAST_STAGE,
   ROOM_STAGES,
   roomPlan,
+  SHELF_CATEGORY_DIVIDER_GAP,
+  SHELF_CATEGORY_DIVIDER_SIZE,
   type ShelfBook,
   shelfCount,
   stageForBooks,
@@ -42,6 +45,49 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
 
+describe('확장 책장 프로필 CD', () => {
+  it('CD 공간 양옆에 분야 구분판과 책을 배치한다', () => {
+    const [a, b, c] = many(3, { w: 100 });
+    const dividers = new Map([[b.id, { label: '인문학', count: 2 }]]);
+    const [row] = allocate(
+      [{ l: -25, r: 115, t: 218, b: 274, label: '상단', bookGap: { l: 5, r: 49 } }],
+      [a, b, c],
+      'pack',
+      undefined,
+      dividers
+    ).rows;
+
+    expect(row.slots).toHaveLength(3);
+    expect(row.slots[0].x + row.slots[0].w).toBeLessThanOrEqual(5);
+    expect(row.slots[1].x - SHELF_CATEGORY_DIVIDER_SIZE - SHELF_CATEGORY_DIVIDER_GAP)
+      .toBeGreaterThanOrEqual(49);
+  });
+
+  it.each([240, 470])('책 %i권을 보존하며 실제 맨 위의 선반만 비운다', (count) => {
+    const books = many(count, { w: 41 });
+    const plain = planWideRoom(books, blueBookcase);
+    const withCd = planWideRoom(books, blueBookcase, { reserveProfileCd: true });
+    const reservedFloor = withCd.expanded.top[0]?.row ?? withCd.expanded.wings.left.at(-1)!;
+    const offset = withCd.expanded.top.length ? 0 : WING_OFFSETS.left;
+    const floors = [
+      ...withCd.plan.wall,
+      ...withCd.plan.upper,
+      ...Object.values(withCd.expanded.wings).flat(),
+      ...withCd.expanded.top.map(({ row }) => row),
+    ];
+
+    expect(plain.expanded.top.length > 0).toBe(count === 470);
+    expect(withCd.expanded.top.length > 0).toBe(count === 470);
+    expect(plain.expanded.wings.left.at(-1)?.bookGap).toBeUndefined();
+    expect(floors.filter(({ bookGap }) => bookGap)).toEqual([reservedFloor]);
+    expect(reservedFloor.bookGap).toEqual({ l: 5 - offset, r: 49 - offset });
+    expect(reservedFloor.slots.every(({ x, w }) => x + offset + w <= 5 || x + offset >= 49))
+      .toBe(true);
+    expect(withCd.overflow).toBe(0);
+    expect(new Set(floors.flatMap(({ slots }) => slots.map(({ book }) => book.id))).size).toBe(count);
+  });
+});
+
 describe('양쪽 확장 책장 소품', () => {
   it('향수 네 병과 사선 석고상 세 개를 각각 한 칸에 놓는다', () => {
     const { rows } = placeWingBooks('right', [], blueBookcase);
@@ -54,10 +100,14 @@ describe('양쪽 확장 책장 소품', () => {
       ['armillary', 1],
     ]);
     const perfumes = decorations.find(({ id }) => id === 'perfume')!.objects;
-    expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(1);
     expect(Math.max(...perfumes.map(({ part }) => part.h))).toBeLessThan(35);
-    expect(decorations[2].objects[0].bottom).toBeGreaterThan(rows[2].b);
-    expect(decorations[4].objects[0].bottom).toBeGreaterThan(rows[4].b);
+    expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(4);
+    decorations.forEach(({ objects }, index) => {
+      for (const { bottom } of objects) {
+        expect(rows[index].b - bottom).toBeGreaterThanOrEqual(1);
+        expect(rows[index].b - bottom).toBeLessThan(3);
+      }
+    });
   });
 
   it('책이 한 권이라도 놓이는 칸의 소품만 사라진다', () => {
@@ -85,7 +135,8 @@ describe('양쪽 확장 책장 소품', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).not.toContain('photo-album');
     expect(ids).toContain('knitting');
-    expect(ids).toContain('david-plaster-bust-v2');
+    expect(ids).toContain('document-tray');
+    expect(ids).not.toContain('david-plaster-bust-v2');
   });
 });
 

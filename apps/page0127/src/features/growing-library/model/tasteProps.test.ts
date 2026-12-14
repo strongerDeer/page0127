@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   nextTaste,
+  tasteCounts,
   tasteEvidenceBooks,
   tasteOf,
   unlockedTastes,
@@ -11,6 +12,8 @@ describe('취향 소품', () => {
   it('분류 경로의 가장 좁은 칸부터 본다 — 소설/시/희곡>한국시 는 시', () => {
     expect(tasteOf('국내도서>소설/시/희곡>한국시')).toBe('flowers');
     expect(tasteOf('국내도서>소설/시/희곡>한국소설')).toBe('candle');
+    expect(tasteOf('국내도서>소설/시/희곡>과학소설(SF)')).toBe('candle');
+    expect(tasteOf('국내도서-시')).toBe('flowers');
     expect(tasteOf('국내도서>에세이>한국에세이')).toBe('frame');
     expect(tasteOf('국내도서>여행>국내여행')).toBe('travel-map');
     expect(tasteOf('국내도서>과학>물리학')).toBe('science-globe');
@@ -127,6 +130,22 @@ describe('취향 소품', () => {
     expect(tasteOf('과학>생물학>식물학')).toBe('plants-pot');
     expect(tasteOf('취미>정원 가꾸기')).toBe('plants-pot');
     expect(tasteOf('과학>동식물')).toBe('science-globe');
+  });
+
+  it('석고상은 공개 미술 책 세 권으로 열고 기존 붓꽂이 집계는 보존한다', () => {
+    const art = ['예술/대중문화>미술사', '국내도서-조각', '예술>미술관>전시 도록'].map((category) => ({
+      category, detail: {}, is_public: true,
+    }));
+    const unrelated = ['예술/대중문화', '예술>음악', '미술>사진', '어린이', '건강/취미', '만화', '라이트 노벨']
+      .map((category) => ({ category, detail: {}, is_public: true }));
+    const privateArt = { ...art[0], is_public: false };
+
+    expect(tasteEvidenceBooks([...art.slice(0, 2), privateArt, ...unrelated], 'plaster-bust')).toEqual([]);
+    expect(tasteEvidenceBooks([...art, privateArt, ...unrelated], 'plaster-bust')).toEqual(art);
+    expect(tasteCounts([...art, privateArt, ...unrelated])).toEqual([
+      { id: 'brushes', count: 6 },
+      { id: 'plaster-bust', count: 3 },
+    ]);
   });
 
   it('고양이 주제가 확인된 완독 한 권부터 창가 방문의 근거로 삼는다', () => {

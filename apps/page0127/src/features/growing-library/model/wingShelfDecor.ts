@@ -14,7 +14,9 @@ type ShelfObject = {
   w: number;
   h: number;
   foot: number;
+  artWidth: number;
   at: number;
+  setback?: number;
   shadow: number;
 };
 
@@ -22,14 +24,17 @@ const sprite = (
   id: string,
   size: number,
   at: number,
-  shadow: number
+  shadow: number,
+  setback?: number
 ): ShelfObject => ({
   id,
   src: `${ASSET_ROOT}/${id}.webp`,
   w: size * CANVAS_TO_ART,
   h: size * CANVAS_TO_ART,
   foot: FOOT,
+  artWidth: size,
   at,
+  setback,
   shadow,
 });
 
@@ -38,10 +43,10 @@ const signature = (
   at: number
 ): ShelfObject => {
   const art = ROOM_SIGNATURE_PROPS[prop];
-  return { ...art, foot: 1, at, shadow: art.w * 0.35 };
+  return { ...art, artWidth: art.w, at, shadow: art.w * 0.35 };
 };
 
-type DecorGroup = { id: string; objects: ShelfObject[]; offset?: number };
+type DecorGroup = { id: string; objects: ShelfObject[] };
 
 const rightBottom: DecorGroup[] = [
   {
@@ -51,50 +56,43 @@ const rightBottom: DecorGroup[] = [
       sprite('venus-plaster-head-v3', 43, 0.5, 9),
       sprite('julien-plaster-head-v3', 43, 0.81, 9),
     ],
-    offset: -1,
   },
   {
     id: 'tissue-case',
-    objects: [sprite('ceramic-tissue-case-v2', 53, 0.48, 21)],
-    offset: 1.5,
+    objects: [sprite('ceramic-tissue-case-v2', 53, 0.48, 22)],
   },
   {
     id: 'tulips',
     objects: [sprite('pebble-tulip-vase-v1', 41, 0.58, 8)],
-    offset: 1.8,
   },
 ];
 const rightTop: DecorGroup[] = [
   {
     id: 'perfume',
     objects: [
-      sprite('amber-perfume-bottle-v2', 21, 0.26, 8),
-      sprite('sage-perfume-bottle-v1', 28, 0.42, 4),
-      sprite('rose-perfume-bottle-v1', 20, 0.57, 6.5),
-      sprite('blue-perfume-bottle-v1', 25, 0.74, 6),
+      sprite('amber-perfume-bottle-v2', 20, 0.31, 7, 0.15),
+      sprite('sage-perfume-bottle-v1', 27, 0.45, 3.6, 0.85),
+      sprite('rose-perfume-bottle-v1', 19.5, 0.58, 4.2, 0.25),
+      sprite('blue-perfume-bottle-v1', 23, 0.72, 5, 0.75),
     ],
-    offset: 1.2,
   },
   {
     id: 'armillary',
     objects: [sprite('brass-armillary-v2', 41, 0.5, 11)],
-    offset: 1.9,
   },
 ];
 const leftBottom: DecorGroup[] = [
-  { id: 'stones', objects: [signature('stones', 0.61)], offset: -1 },
+  { id: 'stones', objects: [signature('stones', 0.61)] },
   {
     id: 'stationery',
     objects: [signature('ink', 0.35), sprite('bookmark-tray-v2', 37, 0.68, 15)],
-    offset: 1.5,
   },
   { id: 'magnifier', objects: [signature('magnifier', 0.39)] },
-  { id: 'photo-album', objects: [signature('photoAlbum', 0.6)], offset: 1.2 },
+  { id: 'photo-album', objects: [signature('photoAlbum', 0.6)] },
 ];
-const david: DecorGroup = {
-  id: 'david',
-  objects: [sprite('david-plaster-bust-v2', 43, 0.44, 9)],
-  offset: 1.4,
+const documentTray: DecorGroup = {
+  id: 'document-tray',
+  objects: [signature('documentTray', 0.44)],
 };
 const letters: DecorGroup = {
   id: 'letters',
@@ -112,10 +110,10 @@ export const wingShelfDecor = (
   const compact = rows.length > 5;
   const groups =
     side === 'left'
-      ? [...leftBottom, ...(compact ? [letters] : []), david]
+      ? [...leftBottom, ...(compact ? [letters] : []), documentTray]
       : [...rightBottom, ...(compact ? [gears] : []), ...rightTop];
 
-  return groups.flatMap(({ id, objects, offset = 0 }, index) => {
+  return groups.flatMap(({ id, objects }, index) => {
     const row = rows[index];
     if (row.slots.length) return [];
 
@@ -124,17 +122,32 @@ export const wingShelfDecor = (
       ? remaining
       : [signature('knitting', objects[0].at)];
     const scale = Math.min(1, (row.r - row.l) / 109);
-    const bottom = row.b + offset;
+    const shelfDepth = 1.9;
+    const center = (at: number) => row.l + (row.r - row.l) * at;
+    const halfArt = ({ artWidth }: ShelfObject) => (artWidth * scale) / 2;
+    const left = Math.min(...visible.map((object) => center(object.at) - halfArt(object)));
+    const right = Math.max(...visible.map((object) => center(object.at) + halfArt(object)));
+    const margin = id === 'gears' ? 11 : 7;
+    const towardEnd = side === 'left'
+      ? Math.min(0, row.l + margin - left)
+      : Math.max(0, row.r - margin - right);
     return [
       {
         id,
-        objects: visible.map(({ id, src, w, h, foot, at, shadow }) => {
-          const cx = row.l + (row.r - row.l) * at;
+        objects: visible.map(({ id, src, w, h, foot, at, shadow, setback = 0 }) => {
+          const cx = center(at) + towardEnd;
+          const bottom = row.b - shelfDepth - setback;
+          // The brass model rests on two separate feet.
+          const contacts = id === 'gears'
+            ? [43 / 512, 468.5 / 512].map((at) => ({
+                x: cx + (at - 0.5) * w * scale,
+                radius: 2.05 * scale,
+              }))
+            : [{ x: cx + 0.2, radius: shadow * scale }];
           return {
             id,
-            cx,
             bottom,
-            shadow: shadow * scale,
+            contacts,
             part: {
               src,
               x: cx - (w * scale) / 2,

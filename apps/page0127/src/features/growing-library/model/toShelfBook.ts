@@ -109,6 +109,7 @@ function shelfBookFromRecord(
     : SPINE_TONE_COLORS[spineTone(book.id)];
   const record = {
     category: isPrivate ? null : book.category,
+    is_public: book.is_public,
     completedOn: completedOnOf(book),
     detail: !cover
       ? null

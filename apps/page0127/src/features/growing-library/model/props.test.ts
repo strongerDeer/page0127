@@ -55,6 +55,16 @@ describe('소품 토글', () => {
     expect(currentDeskSetup(props)).toBeNull();
   });
 
+  it('플로어 램프와 책상등 중 마지막으로 선택한 조명만 켠다', () => {
+    const floor = toggleProp(DEFAULT_PROPS, 'floor-lamp', true);
+    expect(isPropVisible(part('floor-lamp'), floor)).toBe(true);
+    expect(isPropVisible(part('desk-lamp'), floor)).toBe(false);
+
+    const desk = toggleProp(floor, 'desk-lamp', true);
+    expect(isPropVisible(part('desk-lamp'), desk)).toBe(true);
+    expect(isPropVisible(part('floor-lamp'), desk)).toBe(false);
+  });
+
   it('항아리를 켜도 책상 조명은 켜진 채로 둔다', () => {
     const props = toggleProp(DEFAULT_PROPS, 'vase', true);
     expect(isPropVisible(part('vase'), props)).toBe(true);

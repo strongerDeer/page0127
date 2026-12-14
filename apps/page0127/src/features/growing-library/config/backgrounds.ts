@@ -8,10 +8,9 @@ export const BACKGROUND_PLACES = [
   { id: 'sea', name: '바다' },
   { id: 'city', name: '빌딩 숲' },
   { id: 'city-distant', name: '멀리 보이는 도심' },
-  { id: 'sky', name: '하늘' },
-  { id: 'coast', name: '해안 도시' },
-  { id: 'garden', name: '정원' },
 ] as const;
+
+type SelectableBackgroundPlace = (typeof BACKGROUND_PLACES)[number]['id'];
 
 export const BACKGROUND_SEASONS = [
   { id: 'spring', name: '봄' },
@@ -20,8 +19,13 @@ export const BACKGROUND_SEASONS = [
   { id: 'winter', name: '겨울' },
 ] as const;
 
-export type BackgroundPlace = (typeof BACKGROUND_PLACES)[number]['id'];
+// 독서 성향 서재는 미리보기 목록 밖의 배경도 사용한다.
+export type BackgroundPlace = SelectableBackgroundPlace | 'sky' | 'coast' | 'garden';
+
 export type BackgroundSeason = (typeof BACKGROUND_SEASONS)[number]['id'];
+
+export const isCoastalBackground = (src: string) =>
+  src.startsWith('/images/library-preview/backgrounds/coast-');
 
 export const COAST_MONSOON_BACKGROUND =
   '/images/library-preview/backgrounds/coast-summer-monsoon-v1.webp';
@@ -30,21 +34,6 @@ export const SEA_CLOUDS_BACKGROUND =
 
 export const SEA_CLOUD_SKY =
   '/images/library-preview/backgrounds/sea-cloud-clear-v2.webp';
-
-export const SEA_CLOUD_LAYERS = [
-  {
-    depth: 'far',
-    src: '/images/library-preview/backgrounds/sea-cloud-far-v1.webp',
-    distance: 5,
-    duration: 260,
-  },
-  {
-    depth: 'near',
-    src: '/images/library-preview/backgrounds/sea-cloud-near-v1.webp',
-    distance: 12,
-    duration: 185,
-  },
-] as const;
 
 const CITY_BACKGROUND_NAMES = {
   city: 'city-buildings',
@@ -56,10 +45,22 @@ export const cityWindowPlace = (
 ): 'city' | 'city-distant' | undefined =>
   value === 'city' || value === 'city-distant' ? value : undefined;
 
-const cityBackground = (place: keyof typeof CITY_BACKGROUND_NAMES, time: 'day' | 'night') =>
-  `/images/library-preview/backgrounds/${CITY_BACKGROUND_NAMES[place]}-${time}-v1.webp`;
+const WINDOW_REPAINT_DIRECTORY = '/images/library-preview/backgrounds/repaint';
+
+const cityBackground = (
+  place: keyof typeof CITY_BACKGROUND_NAMES,
+  season: BackgroundSeason,
+  time: 'day' | 'night'
+) => `${WINDOW_REPAINT_DIRECTORY}/${CITY_BACKGROUND_NAMES[place]}-${season}-${time}-v9.webp`;
+
+export const isRepaintedSeaBackground = (src: string) =>
+  src.startsWith(`${WINDOW_REPAINT_DIRECTORY}/sea-`);
+
+export const isSeaBackground = (src: string) =>
+  src === SEA_CLOUDS_BACKGROUND || isRepaintedSeaBackground(src);
 
 export const isCityBackground = (src: string) =>
+  src.startsWith(`${WINDOW_REPAINT_DIRECTORY}/city-`) ||
   Object.values(CITY_BACKGROUND_NAMES).some((name) =>
     src.startsWith(`/images/library-preview/backgrounds/${name}-`)
   );
@@ -70,6 +71,15 @@ export const SEA_LIGHTHOUSE = {
   y: 436.3,
   w: 2.85,
   h: 8.3,
+} as const;
+
+// 마을 뒤 해안선에 맞춘 등대. 배경은 공통 WINDOW_VIEW의 가운데를 잘라 쓴다.
+export const COAST_LIGHTHOUSE = {
+  src: SEA_LIGHTHOUSE.src,
+  x: 307.6,
+  y: 382.2,
+  w: 1.45,
+  h: 3.9,
 } as const;
 
 const skyUrl = (time: TimeOfDay) =>
@@ -86,10 +96,8 @@ export const backgroundUrl = (
     return skyUrl('day');
   }
   const city = cityWindowPlace(place);
-  if (city) return cityBackground(city, 'day');
-  if (place === 'sea') {
-    return SEA_CLOUDS_BACKGROUND;
-  }
+  if (city) return cityBackground(city, season, 'day');
+  if (place === 'sea') return `${WINDOW_REPAINT_DIRECTORY}/sea-${season}-day-v6.webp`;
   return `/images/library-preview/backgrounds/${place}-${season}.webp`;
 };
 
@@ -97,8 +105,6 @@ export const backgroundUrl = (
  * 하늘은 모든 계절에 네 시간대 그림을 공유한다. 해안 도시에는 봄 시간대 그림이 있다.
  * 전용 그림이 없는 시간대에는 낮 배경에 기존 창 색 막을 씌운다.
  */
-const TIMED_BACKGROUNDS: ReadonlySet<string> = new Set(['coast-spring']);
-
 export const timedBackgroundUrl = (
   place: BackgroundPlace,
   season: BackgroundSeason,
@@ -109,10 +115,10 @@ export const timedBackgroundUrl = (
   }
   const city = cityWindowPlace(place);
   if (city) return time === 'dusk' || time === 'night'
-    ? cityBackground(city, 'night')
+    ? cityBackground(city, season, 'night')
     : null;
-  return TIMED_BACKGROUNDS.has(`${place}-${season}`)
-    ? `/images/library-preview/backgrounds/${place}-${season}-${time}.webp`
+  return place === 'coast' && season === 'spring'
+    ? `/images/library-preview/backgrounds/coast-spring-${time}.webp`
     : null;
 };
 

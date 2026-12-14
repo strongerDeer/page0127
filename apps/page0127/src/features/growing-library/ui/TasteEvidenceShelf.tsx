@@ -3,7 +3,9 @@ import { useEffect, useRef } from 'react';
 import { CoverImage } from '@repo/ui';
 
 import {
+  isTaste,
   TASTE_EVIDENCE,
+  TASTE_GENRE,
   TASTE_THRESHOLD,
   type TasteEvidenceId,
 } from '../model/tasteProps';
@@ -41,12 +43,18 @@ export const TasteEvidenceShelf = ({
   onClose,
   onAdoptCat,
   headingText,
+  onHide,
+  hiding,
+  hideError,
 }: {
   id: TasteEvidenceId;
   books: ShelfBook[];
   onClose: () => void;
   onAdoptCat?: () => void;
   headingText?: string;
+  onHide?: () => void;
+  hiding?: boolean;
+  hideError?: string;
 }) => {
   const shelf = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -91,6 +99,24 @@ export const TasteEvidenceShelf = ({
           접기
         </button>
       </div>
+      {isTaste(id) && (
+        <p className='mb-3 text-sm leading-relaxed text-text-body'>
+          {TASTE_GENRE[id]} 분야의 책을 {TASTE_THRESHOLD}권 이상 완독해 이 소품이 놓였어요.
+        </p>
+      )}
+      {onHide && (
+        <div className='mb-3 space-y-2'>
+          <button
+            type='button'
+            disabled={hiding}
+            onClick={onHide}
+            className='min-h-9 rounded-md border border-line px-3 text-sm text-text-body hover:bg-sunken disabled:opacity-60'
+          >
+            {hiding ? '숨기는 중…' : '이 소품 숨기기'}
+          </button>
+          {hideError && <p role='alert' className='text-xs text-text-body'>{hideError}</p>}
+        </div>
+      )}
       {onAdoptCat && (
         <button
           type='button'

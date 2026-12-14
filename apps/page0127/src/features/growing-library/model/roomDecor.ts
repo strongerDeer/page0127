@@ -4,7 +4,13 @@ import {
   roomReward,
   type RoomRewardSlot,
 } from './milestones';
-import { isShelfTaste, type ShelfTasteId, unlockedTastes } from './tasteProps';
+import {
+  isShelfTaste,
+  isTaste,
+  type ShelfTasteId,
+  type TasteId,
+  unlockedTastes,
+} from './tasteProps';
 
 export const ROOM_DECOR_METADATA_KEY = 'growing_library_decor';
 
@@ -19,6 +25,7 @@ export type RoomDecor = {
   choices: Partial<Record<RoomRewardSlot, string>>;
   shelf: ShelfTasteId | null;
   deskSetup?: RoomDeskSetup;
+  hiddenTastes?: TasteId[];
 };
 
 export const readRoomDecor = (value: unknown): RoomDecor => {
@@ -38,11 +45,32 @@ export const readRoomDecor = (value: unknown): RoomDecor => {
     'deskSetup' in input
       ? ROOM_DESK_OPTIONS.find(({ id }) => id === input.deskSetup)?.id
       : undefined;
+  const hiddenTastes =
+    'hiddenTastes' in input && Array.isArray(input.hiddenTastes)
+      ? [...new Set(input.hiddenTastes.filter(isTaste))]
+      : [];
   return {
     choices,
+    ...(hiddenTastes.length ? { hiddenTastes } : {}),
     ...(deskSetup ? { deskSetup } : {}),
     shelf: 'shelf' in input && isShelfTaste(input.shelf) ? input.shelf : null,
   };
+};
+
+export const isRoomTasteHidden = (decor: RoomDecor | undefined, id: TasteId) =>
+  decor?.hiddenTastes?.includes(id) ?? false;
+
+export const setRoomTasteHidden = (
+  decor: RoomDecor | undefined,
+  id: TasteId,
+  hide: boolean
+): RoomDecor => {
+  const current = decor ?? { choices: {}, shelf: null };
+  const { hiddenTastes, ...rest } = current;
+  const next = new Set(hiddenTastes);
+  if (hide) next.add(id);
+  else next.delete(id);
+  return next.size ? { ...rest, hiddenTastes: [...next] } : rest;
 };
 
 export const roomDecorFor = (decor: RoomDecor, books: number) => {
@@ -59,7 +87,7 @@ export const roomDecorFor = (decor: RoomDecor, books: number) => {
 /** Resolve eligibility from the current distinct completed books. */
 export const eligibleRoomDecor = (
   decor: RoomDecor,
-  completed: { category?: string | null }[]
+  completed: { category?: string | null; is_public?: boolean }[]
 ): RoomDecor => ({
   ...decor,
   choices: Object.fromEntries(

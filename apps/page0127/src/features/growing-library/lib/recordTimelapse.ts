@@ -62,45 +62,52 @@ export const recordTimelapse = async ({
   const chunks: Blob[] = [];
   let recorder: MediaRecorder | null = null;
   let previous: HTMLImageElement | undefined;
+  let stream: MediaStream | undefined;
 
-  for (const [step, frame] of frames.entries()) {
-    showStep(step);
-    await nextPaint();
-    const svg = getSvg();
-    if (!svg) throw new Error('장면을 찾지 못했어요');
-    const { image, height } = await sceneToImage(svg, width, cache);
-    const from = previous;
-    const paint = (elapsed: number) => {
-      if (from && frame.transition && elapsed < frame.transition) {
-        context.drawImage(from, 0, 0, width, height);
-        context.globalAlpha = elapsed / frame.transition;
+  try {
+    for (const [step, frame] of frames.entries()) {
+      showStep(step);
+      await nextPaint();
+      const svg = getSvg();
+      if (!svg) throw new Error('장면을 찾지 못했어요');
+      const { image, height } = await sceneToImage(svg, width, cache);
+      const from = previous;
+      const paint = (elapsed: number) => {
+        if (from && frame.transition && elapsed < frame.transition) {
+          context.drawImage(from, 0, 0, width, height);
+          context.globalAlpha = elapsed / frame.transition;
+        }
+        context.drawImage(image, 0, 0, width, height);
+        context.globalAlpha = 1;
+      };
+      if (!recorder) {
+        canvas.width = width;
+        canvas.height = height;
+        paint(0);
+        stream = canvas.captureStream(FPS);
+        recorder = new MediaRecorder(stream, {
+          mimeType: mimeType || undefined,
+        });
+        recorder.ondataavailable = (event) => chunks.push(event.data);
+        recorder.start();
+      } else {
+        paint(0);
       }
-      context.drawImage(image, 0, 0, width, height);
-      context.globalAlpha = 1;
-    };
-    if (!recorder) {
-      canvas.width = width;
-      canvas.height = height;
-      paint(0);
-      recorder = new MediaRecorder(canvas.captureStream(FPS), {
-        mimeType: mimeType || undefined,
-      });
-      recorder.ondataavailable = (event) => chunks.push(event.data);
-      recorder.start();
-    } else {
-      paint(0);
+      await holdFrame(paint, frame.duration);
+      previous = image;
     }
-    await holdFrame(paint, frame.duration);
-    previous = image;
-  }
 
-  if (!recorder) return;
-  const done = new Promise<void>((resolve) => {
-    recorder!.onstop = () => resolve();
-  });
-  recorder.stop();
-  await done;
-  const type = recorder.mimeType || mimeType || 'video/webm';
-  const extension = type.includes('mp4') ? 'mp4' : 'webm';
-  downloadBlob(new Blob(chunks, { type }), `${filename}.${extension}`);
+    if (!recorder) return;
+    const done = new Promise<void>((resolve) => {
+      recorder!.onstop = () => resolve();
+    });
+    recorder.stop();
+    await done;
+    const type = recorder.mimeType || mimeType || 'video/webm';
+    const extension = type.includes('mp4') ? 'mp4' : 'webm';
+    downloadBlob(new Blob(chunks, { type }), `${filename}.${extension}`);
+  } finally {
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    stream?.getTracks().forEach((track) => track.stop());
+  }
 };

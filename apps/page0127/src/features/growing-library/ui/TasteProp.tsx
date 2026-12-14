@@ -11,7 +11,7 @@ import {
   type TasteId,
 } from '../model/tasteProps';
 
-const TASTE_ART: Record<TasteId, { src: string; aspect: number }> = {
+const TASTE_ART: Record<TasteId, { src: string; aspect: number; foot?: number }> = {
   ...BOOK_TOPIC_ASSETS,
   ...SHELF_TASTE_ART,
   'science-globe': TASTE_GLOBE,
@@ -99,6 +99,7 @@ export const TasteProp = ({
   onSelect,
   expanded,
   screenGlow = 0,
+  shelfContact = false,
 }: {
   id: TasteId;
   /** 바닥 가운데 x */
@@ -110,6 +111,7 @@ export const TasteProp = ({
   onSelect?: (id: TasteEvidenceId, opener: SVGGElement) => void;
   expanded?: boolean;
   screenGlow?: number;
+  shelfContact?: boolean;
 }) => {
   const globe = id === 'science-globe';
   const laptop = id === 'development-laptop';
@@ -120,6 +122,7 @@ export const TasteProp = ({
     : undefined;
   const image = TASTE_ART[id];
   const width = 20 * image.aspect;
+  const contactWidth = width * (id === 'brushes' ? 0.32 : id === 'flowers' || id === 'teapot' ? 0.22 : 0.39);
   return (
     <g
       data-taste={id}
@@ -156,7 +159,19 @@ export const TasteProp = ({
           className='stroke-transparent stroke-1 group-focus-visible/taste:stroke-current'
         />
       )}
-      {!map && (
+      {shelfContact && (
+        <ellipse
+          data-taste-contact=''
+          cx={10}
+          cy={20.05}
+          rx={contactWidth}
+          ry={0.66}
+          fill='#271d16'
+          opacity={0.43}
+          pointerEvents='none'
+        />
+      )}
+      {!map && !shelfContact && (
         <ellipse
           cx={10}
           cy={19.8}
@@ -169,7 +184,7 @@ export const TasteProp = ({
       <image
         href={image.src}
         x={10 - width / 2}
-        y={0}
+        y={image.foot !== undefined ? 20 * (1 - image.foot) : shelfContact ? (id === 'frame' ? 0.125 : 0.07) : 0}
         width={width}
         height={20}
       />

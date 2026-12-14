@@ -214,6 +214,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     presentation: {
       username: profile.username,
       bio: profile.bio,
+      profileEditHref: isOwner && canWrite ? '/settings' : undefined,
       profileHref: `/${encodeURIComponent(profile.username)}`,
       identity: {
         title: identity?.name ?? null,

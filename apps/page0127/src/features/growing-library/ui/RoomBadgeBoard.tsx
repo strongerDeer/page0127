@@ -11,6 +11,8 @@ import { ReadingGoalCard } from './SceneOverlays';
 import type { GuestNote } from '../model/guestbook';
 import type { Badge, BadgeId } from '@/features/badge/model/badges';
 
+import styles from './RoomBadgeBoard.module.css';
+
 const COLUMNS = 3;
 const SLOT_WIDTH = 17;
 const SLOT_HEIGHT = 15;
@@ -135,9 +137,114 @@ const RoomBadgeMagnet = ({
   );
 };
 
+export type RoomBoardEmptyState =
+  | { kind: 'intro'; text: string }
+  | { kind: 'edit'; href: string }
+  | { kind: 'write' }
+  | { kind: 'news' };
+
+const boardIntroLines = (text: string) => {
+  const lineLength = 9;
+  const lines: string[] = [];
+  let remaining = Array.from(text.trim().replace(/\s+/gu, ' '));
+  while (remaining.length && lines.length < 3) {
+    const hasMore = remaining.length > lineLength;
+    if (lines.length === 2 && hasMore) {
+      lines.push(`${remaining.slice(0, lineLength - 1).join('').trimEnd()}…`);
+      break;
+    }
+    const lastSpace = remaining.slice(0, lineLength + 1).lastIndexOf(' ');
+    const length = hasMore && lastSpace >= 4 ? lastSpace : lineLength;
+    lines.push(remaining.slice(0, length).join('').trimEnd());
+    remaining = remaining.slice(length);
+    if (remaining[0] === ' ') remaining.shift();
+  }
+  return lines;
+};
+
+const BoardEmptyContent = ({
+  state,
+  onGuestbook,
+}: {
+  state: RoomBoardEmptyState;
+  onGuestbook?: () => void;
+}) => {
+  const label = state.kind === 'edit' ? '한 줄 소개 쓰기' : '방명록 남기기';
+  const lines = state.kind === 'intro'
+    ? boardIntroLines(state.text)
+    : state.kind === 'edit'
+      ? ['한 줄 소개', '쓰기']
+      : state.kind === 'write'
+        ? ['방명록', '남기기']
+        : ['새소식'];
+  const interactive = state.kind === 'edit' || (state.kind === 'write' && Boolean(onGuestbook));
+  const content = (
+    <>
+      {interactive && (
+        <rect
+          x={8.5}
+          y={-105}
+          width={51}
+          height={62}
+          rx={2}
+          fill='transparent'
+          pointerEvents='all'
+          className='stroke-transparent group-hover/board-empty:stroke-[#7d94ad] group-focus-visible/board-empty:stroke-[#395776]'
+        />
+      )}
+      <text
+        aria-hidden={interactive || undefined}
+        fill={interactive ? '#213e62' : '#25394f'}
+        className={state.kind === 'intro' ? undefined : styles.handwritten}
+        fontWeight={state.kind === 'intro' ? 600 : 400}
+        fontSize={state.kind === 'intro' ? 4.9 : 9.6}
+        textAnchor='middle'
+        pointerEvents='none'
+      >
+        {lines.map((line, index) => (
+          <tspan
+            key={index}
+            x={BOARD_CENTER}
+            y={FACE_CENTER_Y + 2 + (index - (lines.length - 1) / 2) * 8}
+          >
+            {line}
+          </tspan>
+        ))}
+      </text>
+    </>
+  );
+  const linkStyle = 'group/board-empty cursor-pointer outline-hidden';
+  return (
+    <g data-board-empty={state.kind} data-export-exclude={state.kind !== 'intro' || undefined}>
+      {state.kind === 'edit' ? (
+        <a href={state.href} aria-label={label} className={linkStyle}>
+          {content}
+        </a>
+      ) : state.kind === 'write' && onGuestbook ? (
+        <g
+          role='button'
+          tabIndex={0}
+          aria-label={label}
+          aria-haspopup='dialog'
+          className={linkStyle}
+          onClick={onGuestbook}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            if (!event.repeat) onGuestbook();
+          }}
+        >
+          {content}
+        </g>
+      ) : content}
+    </g>
+  );
+};
+
 export const RoomBadgeBoard = ({
   badges,
   notes,
+  emptyState,
   unreadCount,
   readingGoal,
   onReadingGoalClick,
@@ -147,6 +254,7 @@ export const RoomBadgeBoard = ({
 }: {
   badges: Badge[];
   notes: GuestNote[];
+  emptyState?: RoomBoardEmptyState;
   unreadCount: number;
   readingGoal?: { target: number; completed: number };
   onReadingGoalClick?: () => void;
@@ -154,6 +262,8 @@ export const RoomBadgeBoard = ({
   onOpen?: (id: BadgeId) => void;
   onOpenGuestbook?: () => void;
 }) => {
+  const shadowId = useId();
+  const shadowColor = walnut ? '#3b271a' : '#263344';
   const rows = Math.ceil(badges.length / COLUMNS);
   const badgeTop = notes.length
     ? -117 + ((3 - rows) * SLOT_HEIGHT) / 2
@@ -173,6 +283,7 @@ export const RoomBadgeBoard = ({
   const openNotes = notes.length ? onOpenGuestbook : undefined;
   const openUnread = unreadCount > 0 ? onOpenGuestbook : undefined;
   const unreadLabel = unreadCount > 99 ? '99+' : String(unreadCount);
+  const showEmptyState = emptyState && !badges.length && !notes.length;
   const badgeWidth = Math.max(16, 7 + unreadLabel.length * 5);
 
   return (
@@ -180,20 +291,31 @@ export const RoomBadgeBoard = ({
       data-prop='badge-board'
       data-board-placement='floor'
       data-export-exclude={
-        (!readingGoal && !badges.length && !notes.length) || undefined
+        (!readingGoal && !badges.length && !notes.length && emptyState?.kind !== 'intro') ||
+        undefined
       }
       transform='translate(39 716)'
       pointerEvents='none'
     >
       <g aria-hidden='true'>
-        <ellipse
-          cx={BOARD_CENTER}
-          cy={0.15}
-          rx={32}
-          ry={3.4}
-          fill={walnut ? '#3b271a' : '#403629'}
-          opacity={0.19}
-        />
+        <defs>
+          <radialGradient id={shadowId}>
+            <stop stopColor={shadowColor} stopOpacity={0.76} />
+            <stop offset={1} stopColor={shadowColor} stopOpacity={0} />
+          </radialGradient>
+        </defs>
+        <ellipse cx={BOARD_CENTER} cy={0.15} rx={33} ry={3.8} fill={`url(#${shadowId})`} opacity={0.2} />
+        {[5, 63].map((cx) => (
+          <ellipse
+            key={cx}
+            data-board-foot-contact=''
+            cx={cx}
+            cy={-0.4}
+            rx={5.5}
+            ry={1.85}
+            fill={`url(#${shadowId})`}
+          />
+        ))}
         <image href={EASEL_ART} x={2} y={BOARD_TOP} width={64} height={132} />
         <rect
           data-board-face='true'
@@ -211,6 +333,9 @@ export const RoomBadgeBoard = ({
           {...readingGoal}
           onOpen={onReadingGoalClick}
         />
+      )}
+      {showEmptyState && (
+        <BoardEmptyContent state={emptyState} onGuestbook={onOpenGuestbook} />
       )}
       {onOpen && badges[0] && (
         <rect

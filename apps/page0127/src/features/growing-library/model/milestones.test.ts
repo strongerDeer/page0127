@@ -8,7 +8,13 @@ import {
   unlockCount,
   unlockedBetween,
 } from './milestones';
-import { eligibleRoomDecor, readRoomDecor, roomDecorFor } from './roomDecor';
+import {
+  eligibleRoomDecor,
+  isRoomTasteHidden,
+  readRoomDecor,
+  roomDecorFor,
+  setRoomTasteHidden,
+} from './roomDecor';
 
 describe('기록 따라 열리는 소품', () => {
   it('뼈대 소품(책상 등)은 처음부터 열려 있다', () => {
@@ -66,6 +72,21 @@ describe('기록 따라 열리는 소품', () => {
 });
 
 describe('서재 소품 배치', () => {
+  it('유효한 소품만 숨기고 자격이 바뀌어도 숨김 설정을 유지한다', () => {
+    const decor = readRoomDecor({
+      choices: { mug: 'mug-cream' },
+      hiddenTastes: ['brushes', 'brushes', 'unknown'],
+    });
+    expect(decor.hiddenTastes).toEqual(['brushes']);
+    expect(isRoomTasteHidden(eligibleRoomDecor(decor, []), 'brushes')).toBe(
+      true
+    );
+    expect(setRoomTasteHidden(decor, 'brushes', false)).toEqual({
+      choices: { mug: 'mug-cream' },
+      shelf: null,
+    });
+  });
+
   it('빈자리에는 처음 열린 소품을 채우고 같은 자리가 열려도 교체하지 않는다', () => {
     expect(
       roomDecorFor({ choices: {}, shelf: null }, 2)['desk-left']

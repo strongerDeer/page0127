@@ -153,6 +153,40 @@ export const WindowWeather = ({
   );
 };
 
+// 바다 원화의 창 좌표에서 능선과 물가보다 살짝 안쪽을 따라간다.
+const SEA_ISLAND_INTERIOR =
+  'M208 448 C211 447.1 214 446.6 218 446.3 ' +
+  'C223 445.8 229 445.4 233 445.3 C239 444 247 442.5 253 442 ' +
+  'C260 441.7 263 443.1 269 443.1 C276 443 281 440.8 287 439.5 ' +
+  'C291 438.2 295 439.6 300 441.5 C307 444.2 312 445 317 445.1 ' +
+  'C322 445 327 445.9 332 447 L332 448.5 H208 Z';
+
+const SEA_ISLAND_COLOR = {
+  spring: { crest: '#8eae91', slope: '#52939d' },
+  summer: { crest: '#498974', slope: '#2c7176' },
+  autumn: { crest: '#c59a75', slope: '#9c7f70' },
+  winter: { crest: '#d1e2ee', slope: '#9bb8cf' },
+} satisfies Record<BackgroundSeason, { crest: string; slope: string }>;
+
+export const SeaIslandSeason = ({ season }: { season: BackgroundSeason }) => {
+  const gradient = useId();
+  const { crest, slope } = SEA_ISLAND_COLOR[season];
+
+  return (
+    <g data-layer='sea-island-season' data-season={season} aria-hidden='true'>
+      <defs>
+        <linearGradient id={gradient} gradientUnits='userSpaceOnUse' x1={0} x2={0} y1={438} y2={448.5}>
+          <stop offset={0} stopColor={crest} stopOpacity={0.65} />
+          <stop offset={0.48} stopColor={crest} stopOpacity={0.52} />
+          <stop offset={0.74} stopColor={slope} stopOpacity={0.48} />
+          <stop offset={1} stopColor={slope} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={SEA_ISLAND_INTERIOR} fill={`url(#${gradient})`} />
+    </g>
+  );
+};
+
 /**
  * 장마철 창밖(HJ 12/8 "비 온다면 우중충해야") — 맑은 창밖 그림 위에 회색 구름 막을 덮어
  * 하늘을 흐리게, 색을 가라앉힌다. 흐린 날 그림을 받으면 이 막 대신 그 그림을 쓴다.

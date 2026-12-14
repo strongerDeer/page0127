@@ -4,6 +4,7 @@ import {
   demoCountAt,
   demoYear,
   isOnShelfBy,
+  replayMonthBooks,
   TIMELAPSE_FINALE_TRANSITION_MS,
   TIMELAPSE_FRAMES,
   TIMELAPSE_STEPS,
@@ -26,6 +27,26 @@ describe('1년 돌려보기', () => {
     expect(isOnShelfBy('2026', 2026, 11)).toBe(false);
     expect(isOnShelfBy('2026', 2026, 12)).toBe(true);
     expect(isOnShelfBy('2027-01-01', 2026, 12)).toBe(false);
+  });
+
+  it('월별 장면에 해당 월의 공개 표지와 제목 대체 표지를 보여 준다', () => {
+    const by = (id: string, title: string, completedOn: string | null, art: string | null = null) => ({
+      id, title, color: '#415a74', completedOn, art, kind: art ? 'cover' as const : 'spine' as const,
+    });
+    const books = [
+      by('previous', '작년 책', '2025-01-20', '/previous.webp'),
+      by('plain', '표지 없는 책', '2026-01-01'),
+      by('private', '비공개 도서', '2026-01-03'),
+      by('covered', '표지가 있는 책', '2026-01-27', '/book.webp'),
+      by('year-only', '완독 연도만 기록한 책', '2026'),
+      by('unknown', '날짜 모름', null),
+    ];
+    expect(replayMonthBooks(books, 2026, 1).map(({ id, cover }) => [id, cover])).toEqual([
+      ['covered', '/book.webp'],
+      ['plain', null],
+    ]);
+    expect(replayMonthBooks(books, 2026, 2)).toEqual([]);
+    expect(replayMonthBooks(books, 2026, 12).map(({ id }) => id)).toEqual(['year-only']);
   });
 
   it('1월 낮부터 12월 낮까지 보여 주고 마지막에만 불을 끈 밤으로 전환한다', () => {

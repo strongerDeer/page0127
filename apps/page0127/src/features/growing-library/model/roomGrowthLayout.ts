@@ -1,4 +1,10 @@
 import {
+  MAIN_CATEGORIES,
+  type MainCategory,
+  mapToMainCategory,
+} from '@/shared/lib/categoryMapper';
+
+import {
   allocate,
   type AllocateMode,
   CABINET_SHELVES,
@@ -8,9 +14,12 @@ import {
   type RoomPlanOptions,
   SHELF_UNIT,
   type ShelfBook,
+  type ShelfCategoryDivider,
+  type ShelfCategoryDividers,
   type ShelfFrame,
   type ShelfRow,
   type Side,
+  stageForBooks,
   TOP_SHELF_CROPS,
   UPPER_SHELVES,
   wingFrames,
@@ -22,19 +31,53 @@ type BookcaseArt = typeof blueBookcase;
 export const ROOM_SHELF_LIMIT = 500;
 export const DESK_STACK_MAX = 5;
 export const FLOOR_STACK_MAX = 8;
+export const WING_OFFSETS: Record<Side, number> = { left: -130, right: 128 };
+export const EXPANDED_PROFILE_CD = { x: 10, size: 34, aboveFloor: 45, cable: 11 } as const;
+
+const reserveProfileCdSpace = (frame: ShelfFrame, offset = 0): ShelfFrame => ({
+  ...frame,
+  bookGap: {
+    l: EXPANDED_PROFILE_CD.x - 5 - offset,
+    r: EXPANDED_PROFILE_CD.x + EXPANDED_PROFILE_CD.size + 5 - offset,
+  },
+});
 
 /** 서버에서 먼저 완독한 순서로 정렬한 목록의 마지막 500권만 꽂는다. */
 export const recentShelfBooks = <T>(books: T[]) =>
   books.length > ROOM_SHELF_LIMIT ? books.slice(-ROOM_SHELF_LIMIT) : books;
 
+export const groupShelfBooksByCategory = (books: readonly ShelfBook[]) => {
+  const groups = new Map<MainCategory, ShelfBook[]>();
+  for (const book of books) {
+    const category = mapToMainCategory(book.category ?? null);
+    const group = groups.get(category) ?? [];
+    group.push(book);
+    groups.set(category, group);
+  }
+  const dividers = new Map<string, ShelfCategoryDivider>();
+  const ordered = MAIN_CATEGORIES.flatMap((label) => {
+    const group = groups.get(label) ?? [];
+    const divider = { label, count: group.length };
+    if (group[0]) dividers.set(group[0].id, divider);
+    return group;
+  });
+  return { books: ordered, dividers };
+};
+
 export const placeWingBooks = (
   side: Side,
   books: ShelfBook[],
   art: BookcaseArt,
-  mode: AllocateMode = 'pack'
+  mode: AllocateMode = 'pack',
+  categoryDividers?: ShelfCategoryDividers,
+  reserveProfileCd = false
 ) => {
   const { x, w } = art.cabinets[side].rows.at(-1)!;
-  return allocate(wingFrames(side, { x, w }), books, mode);
+  const frames = wingFrames(side, { x, w });
+  if (reserveProfileCd && side === 'left') {
+    frames[frames.length - 1] = reserveProfileCdSpace(frames.at(-1)!, WING_OFFSETS.left);
+  }
+  return allocate(frames, books, mode, undefined, categoryDividers);
 };
 type UpperExtension = {
   crop: { x: number; w: number };
@@ -77,7 +120,12 @@ const compactCabinet = (side: Side, art: BookcaseArt) => {
   };
 };
 
-const upperExtension = (art: BookcaseArt, books: ShelfBook[]) => {
+const upperExtension = (
+  art: BookcaseArt,
+  books: ShelfBook[],
+  categoryDividers?: ShelfCategoryDividers,
+  reserveProfileCd = false
+) => {
   const top = art.upper;
   const height = 66;
   const y = top.y - height;
@@ -101,7 +149,8 @@ const upperExtension = (art: BookcaseArt, books: ShelfBook[]) => {
       label: `맨 위 ${i + 1}칸`,
     };
   });
-  const { rows, remainder } = allocate(frames, books, 'pack');
+  if (reserveProfileCd) frames[0] = reserveProfileCdSpace(frames[0]);
+  const { rows, remainder } = allocate(frames, books, 'pack', undefined, categoryDividers);
   return {
     shelves: columns.map(({ x, w, crop }, i) => ({
       x,
@@ -115,15 +164,15 @@ const upperExtension = (art: BookcaseArt, books: ShelfBook[]) => {
   };
 };
 
-/** 가운데에 들어가는 최신 완독 묶음을 고르고, 오래된 책은 확장 칸으로 보낸다. */
-const planRecentCenter = (
+/** 완독순에서는 최근 완독을 가운데에 두고, 카테고리순은 앞에서부터 채운다. */
+const planCenter = (
   books: ShelfBook[],
   options: RoomPlanOptions
 ): RoomPlan => {
   const arrange = (start: number) =>
     roomPlan(LAST_STAGE, books.slice(start), { ...options, pack: true });
   const allBooks = arrange(0);
-  if (!allBooks.remainder.length) return allBooks;
+  if (!allBooks.remainder.length || options.centerOrder === 'start') return allBooks;
 
   let start = 1;
   let end = books.length;
@@ -133,6 +182,71 @@ const planRecentCenter = (
     else end = middle;
   }
   return { ...arrange(start), remainder: books.slice(0, start) };
+};
+
+const planLifeBooks = (
+  books: ShelfBook[],
+  lifeBookIds?: readonly string[]
+): ShelfRow => {
+  const frame = UPPER_SHELVES[1];
+  const maxHeight = (frame.b - frame.t - 15) / SHELF_UNIT;
+  const byId = new Map(books.map((book) => [book.id, book]));
+  const featured = lifeBookIds
+    ? lifeBookIds.flatMap((id) => {
+        const book = byId.get(id);
+        return book?.detail?.lifeBook ? [book] : [];
+      })
+    : books.filter(({ detail }) => detail?.lifeBook).slice(-5);
+  const covers = featured.map((book): ShelfBook => {
+    const height = Math.min(book.h, maxHeight);
+    const width = book.kind === 'cover' ? book.w * (height / book.h) : height * 0.66;
+    return {
+      ...book,
+      kind: 'cover',
+      art: book.detail?.cover ?? (book.kind === 'cover' ? book.art : null),
+      fallbackArt: book.detail?.coverFallback,
+      w: width,
+      h: height,
+    };
+  });
+  const [row] = allocate([frame], covers, 'pack').rows;
+  const first = row.slots[0];
+  const last = row.slots.at(-1);
+  if (!first || !last) return row;
+  const offset = (frame.l + frame.r - first.x - last.x - last.w) / 2;
+  return { ...row, slots: row.slots.map((slot) => ({ ...slot, x: slot.x + offset })) };
+};
+
+const withoutLifeShelf = (books: ShelfBook[], row: ShelfRow) => {
+  const ids = new Set(row.slots.map(({ book }) => book.id));
+  return books.filter(({ id }) => !ids.has(id));
+};
+
+const addLifeShelf = (plan: RoomPlan, row: ShelfRow): RoomPlan =>
+  row.slots.length
+    ? { ...plan, upper: [...plan.upper, row].sort((a, b) => a.l - b.l) }
+    : plan;
+
+/** 진열 칸은 방의 크기를 키우지 않고 기존 위 선반에 여유가 있을 때 쓴다. */
+export const planUnexpandedRoom = (books: ShelfBook[], options: RoomPlanOptions) => {
+  const stage = stageForBooks(books, options);
+  const ordinary = roomPlan(stage, books, { ...options, pack: true });
+  const lifeBookIds = options.featuredLifeBookIds;
+  if (!ordinary.stage.upper || ordinary.remainder.length || !lifeBookIds?.length) {
+    return ordinary;
+  }
+  const lifeRow = planLifeBooks(books, lifeBookIds);
+  if (!lifeRow.slots.length) return ordinary;
+  const regularBooks = withoutLifeShelf(books, lifeRow);
+  const withLifeBooks = roomPlan(stage, regularBooks, {
+    ...options,
+    pack: true,
+    reserveLifeBookShelf: true,
+    categoryDividers: options.categoryDividers
+      ? groupShelfBooksByCategory(regularBooks).dividers
+      : undefined,
+  });
+  return withLifeBooks.remainder.length ? ordinary : addLifeShelf(withLifeBooks, lifeRow);
 };
 
 /** 같은 창과 책장 외곽을 두고 오래된 책을 양옆과 맨 위에 이어서 꽂는다. */
@@ -154,55 +268,49 @@ export const expandedGrowthPlan = (
       ? { ...book, h: maxHeight, w: book.w * (maxHeight / book.h) }
       : book
   );
-  const lifeFrame = UPPER_SHELVES[1];
-  const lifeHeight = (lifeFrame.b - lifeFrame.t - 15) / SHELF_UNIT;
-  const featured = fitted.filter((book) => book.detail?.lifeBook)
-    .slice(-5)
-    .map((book): ShelfBook => {
-      const height = Math.min(book.h, lifeHeight);
-      const cover = book.detail?.cover;
-      const width = book.kind === 'cover' ? book.w * (height / book.h) : height * 0.66;
-      return {
-        ...book,
-        kind: 'cover',
-        art: cover ?? (book.kind === 'cover' ? book.art : null),
-        fallbackArt: book.detail?.coverFallback,
-        w: width,
-        h: height,
-      };
-    });
-  const [lifeRow] = allocate([lifeFrame], featured, 'pack').rows;
-  const ids = new Set(lifeRow.slots.map(({ book }) => book.id));
-  const firstLife = lifeRow.slots[0];
-  const lastLife = lifeRow.slots.at(-1);
-  if (firstLife && lastLife) {
-    const offset = (lifeFrame.l + lifeFrame.r - firstLife.x - lastLife.x - lastLife.w) / 2;
-    lifeRow.slots = lifeRow.slots.map((slot) => ({ ...slot, x: slot.x + offset }));
-  }
-  const center = planRecentCenter(fitted.filter(({ id }) => !ids.has(id)), {
+  const lifeRow = planLifeBooks(fitted, options.featuredLifeBookIds);
+  const regularBooks = withoutLifeShelf(fitted, lifeRow);
+  const categoryDividers = lifeRow.slots.length && options.categoryDividers
+    ? groupShelfBooksByCategory(regularBooks).dividers
+    : options.categoryDividers;
+  const center = planCenter(regularBooks, {
     ...options,
     cabinetShelves: { left: left.frames, right: right.frames },
-    reserveLifeBookShelf: ids.size > 0,
+    reserveLifeBookShelf: lifeRow.slots.length > 0,
+    categoryDividers,
   });
   const packWing = (
     side: Side,
     lower: ShelfFrame[],
-    remaining: ShelfBook[]
+    remaining: ShelfBook[],
+    reserveCd = false
   ) => {
     const { x, w } = original.cabinets[side].rows[3];
     const top = wingFrames(side, { x, w }).at(-1)!;
-    return allocate([...lower, top], remaining, 'pack');
+    return allocate(
+      [...lower, reserveCd ? reserveProfileCdSpace(top, WING_OFFSETS[side]) : top],
+      remaining,
+      'pack',
+      undefined,
+      categoryDividers
+    );
   };
-  const leftWing = packWing('left', left.frames, center.remainder);
-  const rightWing = packWing('right', right.frames, leftWing.remainder);
-  const extension = rightWing.remainder.length
-    ? upperExtension(art, rightWing.remainder)
-    : undefined;
+  let leftWing = packWing('left', left.frames, center.remainder, options.reserveProfileCd);
+  let rightWing = packWing('right', right.frames, leftWing.remainder);
+  let extension: ReturnType<typeof upperExtension> | undefined;
+
+  if (rightWing.remainder.length) {
+    if (options.reserveProfileCd) {
+      // Moving the CD upstairs frees its previous spot for books.
+      leftWing = packWing('left', left.frames, center.remainder);
+      rightWing = packWing('right', right.frames, leftWing.remainder);
+    }
+    extension = upperExtension(art, rightWing.remainder, categoryDividers, options.reserveProfileCd);
+  }
   const remainder = extension?.remainder ?? rightWing.remainder;
 
   const plan: RoomPlan = {
-    ...center,
-    upper: ids.size ? [...center.upper, lifeRow].sort((a, b) => a.l - b.l) : center.upper,
+    ...addLifeShelf(center, lifeRow),
     stage: {
       ...center.stage,
       left: 5,

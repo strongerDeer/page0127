@@ -6,7 +6,7 @@ import {
   TASTE_GLOBE,
 } from '../config/sceneAssets';
 import { SHELF_UNIT, type ShelfPropReservation } from './shelfLayout';
-import { isShelfTaste, type TasteId } from './tasteProps';
+import { isShelfTaste, type ShelfTasteId, type TasteId } from './tasteProps';
 
 import type { RoomPersonality } from './roomPersonality';
 
@@ -19,6 +19,9 @@ export const SHELF_SIGNATURES: Partial<
 };
 
 const vase = sceneAssets.props.find(({ id }) => id === 'vase')!;
+
+export const shelfTasteHeight = (id: ShelfTasteId) =>
+  id === 'candle' || id === 'flowers' || id === 'plaster-bust' ? 29 : id === 'brushes' ? 27 : 23;
 
 export const shelfPropReservations = (
   tastes: TasteId[],
@@ -35,7 +38,7 @@ export const shelfPropReservations = (
   if (showVase) add(vase.id, vase.h, vase.w / vase.h);
   for (const id of tastes) {
     if (isShelfTaste(id)) {
-      add(id, id === 'candle' || id === 'flowers' ? 29 : 23, SHELF_TASTE_ART[id].aspect);
+      add(id, shelfTasteHeight(id), SHELF_TASTE_ART[id].aspect);
     } else if (id === 'science-globe') {
       add(id, TASTE_GLOBE.heightMm * SHELF_UNIT, TASTE_GLOBE.aspect);
     } else if (id === 'travel-postcards' || id === 'plants-pot') {

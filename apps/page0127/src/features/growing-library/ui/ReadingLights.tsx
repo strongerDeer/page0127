@@ -1,65 +1,82 @@
+import { useId } from 'react';
+
 import type { ScenePart } from '../config/sceneAssets';
-import type { ShelfRow } from '../model/shelfLayout';
+import type { ShelfFrame } from '../model/shelfLayout';
 import type { ReactNode } from 'react';
 
-export const ShelfNightLights = ({
+export const ShelfReadingLights = ({
   rows,
+  continuousShelves = [],
   glow,
 }: {
-  rows: ShelfRow[];
+  rows: ShelfFrame[];
+  continuousShelves?: ShelfFrame[];
   glow: number;
-}) => (
-  <g
-    data-layer='shelf-reading-light'
-    pointerEvents='none'
-    opacity={glow}
-    className='gl-fade'
-  >
-    <defs>
-      <radialGradient id='gl-shelf-reading-pool' fy='.27'>
-        <stop stopColor='#ffd39c' stopOpacity={0.37} />
-        <stop offset='.58' stopColor='#ffd3a0' stopOpacity={0.19} />
-        <stop offset='1' stopColor='#ffca8a' stopOpacity={0} />
-      </radialGradient>
-    </defs>
-    {rows.map(({ l, t, r, b, slots }, index) => {
-      if (slots.length === 0) return null;
-      const width = r - l;
-      const height = b - t;
-      const clip = `gl-shelf-reading-${index}`;
-      return (
-        <g key={clip}>
-          <clipPath id={clip}>
-            <rect x={l} y={t} width={width} height={height} />
+}) => {
+  const id = useId();
+  const poolId = `${id}-pool`;
+  return (
+    <g data-layer='shelf-reading-light' pointerEvents='none'>
+      <defs>
+        <radialGradient id={poolId} fy='.27'>
+          <stop stopColor='#ffd39c' stopOpacity={0.37} />
+          <stop offset='.58' stopColor='#ffd3a0' stopOpacity={0.19} />
+          <stop offset='1' stopColor='#ffca8a' stopOpacity={0} />
+        </radialGradient>
+        {continuousShelves.map(({ l, t, r, b }, index) => (
+          <clipPath key={index} id={`${id}-shelf-${index}`}>
+            <rect x={l} y={t} width={r - l} height={b - t} />
           </clipPath>
-          <ellipse
-            clipPath={`url(#${clip})`}
-            cx={(l + r) / 2}
-            cy={t + height * 0.54}
-            rx={width * 0.67}
-            ry={height * 0.9}
-            fill='url(#gl-shelf-reading-pool)'
-            style={{ mixBlendMode: 'screen' }}
-          />
-          <rect
-            x={l + width * 0.18}
-            y={t + 0.5}
-            width={width * 0.64}
-            height={1.5}
-            rx={0.55}
-            fill='#71533b'
-          />
-          <path
-            d={`M ${l + width * 0.2} ${t + 1.7} h ${width * 0.6}`}
-            stroke='#ffdaa1'
-            strokeWidth={0.58}
-            strokeLinecap='round'
-          />
-        </g>
-      );
-    })}
-  </g>
-);
+        ))}
+      </defs>
+      {rows.map(({ l, t, r, b }, index) => {
+        const width = r - l;
+        const height = b - t;
+        const center = (l + r) / 2;
+        const shelf = continuousShelves.findIndex(
+          (physical) => Math.abs(physical.b - b) <= 1 && center > physical.l && center < physical.r
+        );
+        const clip = shelf >= 0 ? `${id}-shelf-${shelf}` : `${id}-light-${index}`;
+        return (
+          <g key={index}>
+            {shelf < 0 && (
+              <clipPath id={clip}>
+                <rect x={l} y={t} width={width} height={height} />
+              </clipPath>
+            )}
+            <ellipse
+              className='gl-fade'
+              clipPath={`url(#${clip})`}
+              cx={center}
+              cy={t + height * 0.54}
+              rx={width * 0.67}
+              ry={height * 0.9}
+              fill={`url(#${poolId})`}
+              opacity={glow}
+              style={{ mixBlendMode: 'screen' }}
+            />
+            <rect
+              x={l + width * 0.18}
+              y={t + 0.5}
+              width={width * 0.64}
+              height={1.5}
+              rx={0.55}
+              fill='#71533b'
+            />
+            <path
+              className='gl-fade'
+              d={`M ${l + width * 0.2} ${t + 1.7} h ${width * 0.6}`}
+              stroke='#ffdaa1'
+              strokeWidth={0.58}
+              strokeLinecap='round'
+              opacity={0.3 + glow * 0.7}
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
 
 export const deskLightGeometry = (desk: ScenePart, target?: ScenePart) => ({
   cx: target ? target.x + target.w / 2 : desk.x + desk.w / 2,
@@ -210,6 +227,9 @@ export const DeskTaskLight = ({
           <stop offset='.48' stopColor='#ffd293' stopOpacity={0.25} />
           <stop offset='1' stopColor='#ffd293' stopOpacity={0} />
         </radialGradient>
+        <filter id='gl-desk-task-penumbra' x='-12%' width='124%'>
+          <feGaussianBlur stdDeviation='2.5 0.9' />
+        </filter>
         <linearGradient id='gl-desk-task-down' x2='0' y2='100%'>
           <stop stopColor='#ffebc6' stopOpacity={0.33} />
           <stop offset='1' stopColor='#ffe0a8' stopOpacity={0} />
@@ -219,6 +239,7 @@ export const DeskTaskLight = ({
         <path
           d={`M${cx - beamWidth} ${y + 1.5}H${cx + beamWidth}L${cx + beamWidth * 1.48} ${deskY}H${cx - beamWidth * 1.48}Z`}
           fill='url(#gl-desk-task-down)'
+          filter='url(#gl-desk-task-penumbra)'
         />
         <ellipse
           cx={cx}

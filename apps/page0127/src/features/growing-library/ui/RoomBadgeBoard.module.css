@@ -1,0 +1,10 @@
+@font-face {
+  font-family: 'Page0127 Board Pen';
+  src: url('/brand/board-pen-subset.woff2') format('woff2');
+  font-display: swap;
+}
+
+.handwritten {
+  font-family: 'Page0127 Board Pen', 'Nanum Pen Script', cursive;
+  font-weight: 400;
+}

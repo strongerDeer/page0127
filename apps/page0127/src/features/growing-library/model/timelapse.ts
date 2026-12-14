@@ -5,6 +5,10 @@
  * 다 읽은 날을 모르는 책은 "예전부터 있던 책"으로 보고 처음부터 꽂는다.
  * 해만 아는 책(completed_year)은 그해 12월에 꽂는다 — 달을 모르니 끝에 둔다.
  */
+import { PRIVATE_BOOK_TITLE } from '@/entities/book/model/maskPrivateBook';
+
+import type { ShelfBook } from './shelfLayout';
+
 export const TIMELAPSE_STEPS = 13;
 
 export const isOnShelfBy = (
@@ -18,6 +22,36 @@ export const isOnShelfBy = (
   if (bookYear > year) return false;
   const month = completedOn.length >= 7 ? Number(completedOn.slice(5, 7)) : 12;
   return month <= step;
+};
+
+export type ReplayBook = {
+  id: string;
+  title: string;
+  color: string;
+  cover: string | null;
+};
+
+export const replayMonthBooks = (
+  books: readonly Pick<ShelfBook, 'id' | 'title' | 'color' | 'completedOn' | 'detail' | 'kind' | 'art' | 'fallbackArt'>[],
+  year: number,
+  month: number
+): ReplayBook[] => {
+  if (month < 1 || month > 12) return [];
+  return books
+    .filter(
+      (book) =>
+        book.title !== PRIVATE_BOOK_TITLE &&
+        isOnShelfBy(book.completedOn, year, month) &&
+        !isOnShelfBy(book.completedOn, year, month - 1)
+    )
+    .map(({ id, title, color, detail, kind, art, fallbackArt }) => ({
+      id,
+      title,
+      color,
+      cover: detail?.cover ?? detail?.coverFallback ??
+        (kind === 'cover' ? art ?? fallbackArt ?? null : null),
+    }))
+    .sort((a, b) => Number(Boolean(b.cover)) - Number(Boolean(a.cover)));
 };
 
 /** 월별 장면은 정오, 결산은 12월 밤. 재생과 영상 저장이 같은 시간표를 쓴다. */

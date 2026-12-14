@@ -84,10 +84,15 @@ const SHELF_TASTE_PATH = '/images/library-preview/props/taste';
 export const SHELF_TASTE_ART = {
   candle: { src: `${SHELF_TASTE_PATH}/candle-v1.webp`, aspect: 58 / 320 },
   flowers: { src: `${SHELF_TASTE_PATH}/flowers-v1.webp`, aspect: 227 / 320 },
-  frame: { src: `${SHELF_TASTE_PATH}/frame-v1.webp`, aspect: 281 / 320 },
+  frame: { src: `${SHELF_TASTE_PATH}/frame-v2.webp`, aspect: 281 / 320 },
   teapot: { src: `${SHELF_TASTE_PATH}/teapot-v1.webp`, aspect: 320 / 210 },
   flask: { src: `${SHELF_TASTE_PATH}/flask-v1.webp`, aspect: 220 / 320 },
   brushes: { src: `${SHELF_TASTE_PATH}/brushes-v1.webp`, aspect: 152 / 320 },
+  'plaster-bust': {
+    src: '/images/library-preview/props/wing-shelf/david-plaster-bust-v2.webp',
+    aspect: 1,
+    foot: 232 / 256,
+  },
   trophy: { src: `${SHELF_TASTE_PATH}/trophy-v1.webp`, aspect: 320 / 249 },
   hourglass: { src: `${SHELF_TASTE_PATH}/hourglass-v1.webp`, aspect: 219 / 320 },
 } as const;
@@ -99,26 +104,27 @@ export const ROOM_LOOK_ASSETS = {
     '/images/library-preview/props/personality-print-horizon-v1.webp',
 } as const;
 
-const personalityProp = (id: string, w: number, h: number) => ({
+const personalityProp = (id: string, w: number, h: number, version = 1, foot = 1) => ({
   id,
-  src: `/images/library-preview/props/room-prop-${id}-v1.webp`,
+  src: `/images/library-preview/props/room-prop-${id}-v${version}.webp`,
   w,
   h,
+  foot,
 });
 
 export const ROOM_SIGNATURE_PROPS = {
   cushion: personalityProp('cushion', 32, 23),
   novel: personalityProp('novel', 72, 50),
   stones: personalityProp('stones', 34, 15),
-  gears: personalityProp('gears', 30, 29),
+  gears: personalityProp('gears', 32, 32 * 366 / 512, 2, 364 / 366),
   photoAlbum: personalityProp('photo-album', 31, 26),
   magnifier: personalityProp('magnifier', 25, 22),
   bookend: personalityProp('bookend', 10, 27),
   timer: personalityProp('timer', 20, 23),
   ink: personalityProp('ink', 30, 22),
-  documentTray: personalityProp('document-tray', 32, 24),
+  documentTray: personalityProp('document-tray', 32, 32 * 286 / 512, 2, 284 / 286),
   knitting: personalityProp('knitting', 49, 35),
-  letters: personalityProp('letters', 31, 20),
+  letters: personalityProp('letters', 31, 31 * 248 / 512, 2, 246 / 248),
 } as const;
 
 export const PERSONALITY_ASSETS = {
@@ -279,40 +285,42 @@ export const CHAIR_FOREGROUND = {
   },
 } as const;
 
-/** 계절 소품의 배치 기준은 오른쪽 바닥의 화분 자리다. */
-export const SEASON_FLOOR_PROPS: Record<
-  BackgroundSeason,
-  Omit<ScenePart, 'x' | 'y'>
-> = {
+/** 투명 여백을 제외한 받침 중심과 바닥선. 값은 원본 이미지 폭·높이 기준 비율이다. */
+export const SEASON_FLOOR_PROPS = {
   spring: {
     id: 'season-spring',
     src: '/images/library-preview/props/spring-cherry-blossoms-v2.webp',
     w: 82.1,
     h: 120,
-    shadow: { surface: 'floor', contacts: [[-2.9, -1, 14, 3.2, 0.23]] },
+    contact: { x: 0.467, y: 477 / 481, radius: 0.129 },
   },
   summer: {
     id: 'season-summer',
     src: '/images/library-preview/props/summer-standing-fan-v2.webp',
     w: 84.5,
     h: 162,
-    shadow: { surface: 'floor', contacts: [[0.7, -1.3, 28, 4.3, 0.24]] },
+    contact: { x: 0.508, y: 481 / 485, radius: 0.243 },
   },
   autumn: {
     id: 'season-autumn',
     src: '/images/library-preview/props/autumn-leaf-basket-v2.webp',
     w: 67.5,
     h: 65,
-    shadow: { surface: 'floor', contacts: [[-0.6, -0.8, 24, 4.2, 0.24]] },
+    contact: { x: 0.49, y: 339 / 343, radius: 0.218 },
   },
   winter: {
     id: 'season-winter',
     src: '/images/library-preview/props/winter-christmas-tree-v3.webp',
     w: 137.7,
     h: 200,
-    shadow: { surface: 'floor', contacts: [[0.5, -1.6, 32, 5.4, 0.26]] },
+    contact: { x: 0.504, y: 484 / 488, radius: 0.186 },
   },
-};
+} satisfies Record<
+  BackgroundSeason,
+  Pick<ScenePart, 'id' | 'src' | 'w' | 'h'> & {
+    contact: { x: number; y: number; radius: number };
+  }
+>;
 
 export const CHAIR_BLANKET = {
   src: '/images/library-preview/props/winter-chair-blanket-v3.webp',
@@ -496,10 +504,11 @@ export const sceneAssets: SceneAssets = {
       },
       exclusiveGroup: 'wall-frame',
     },
-    // 받침은 이젤과 책상 사이에, 갓은 책상 조명 위에 오도록 놓는다.
+    // 받침은 이젤과 책상 사이에 두고 책상등 대신 사용한다.
     {
       id: 'floor-lamp',
-      label: '플로어 램프',
+      label: '플로어 램프 (책상등 대신)',
+      excludes: ['desk-lamp'],
       src: '/images/library-preview/props/floor-lamp-arched-v2.webp',
       x: 118,
       y: 484.8,
