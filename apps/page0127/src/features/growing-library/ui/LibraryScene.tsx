@@ -383,9 +383,9 @@ const AuthorPlate = ({
   );
 };
 
-const ChairLayerClips = ({ id }: { id: string }) => {
-  const { width, height, front, opening } = CHAIR_FOREGROUND;
-  const path = `${front} ${opening}`;
+const ChairLayerClips = ({ id, woman }: { id: string; woman: boolean }) => {
+  const { width, height, front, opening, womanOpening } = CHAIR_FOREGROUND;
+  const path = `${front} ${woman ? womanOpening : opening}`;
   const scale = `scale(${1 / width} ${1 / height})`;
 
   return (
@@ -401,6 +401,33 @@ const ChairLayerClips = ({ id }: { id: string }) => {
         />
       </clipPath>
     </>
+  );
+};
+
+const ChairSeatContact = ({ chair }: { chair: ScenePart & { flip?: boolean } }) => {
+  const id = useId();
+  const { width, height, front, womanOpening, seatContact } = CHAIR_FOREGROUND;
+  const x = chair.flip ? chair.x + chair.w : chair.x;
+  const scaleX = (chair.flip ? -chair.w : chair.w) / width;
+  return (
+    <g
+      data-layer='chair-seat-contact'
+      aria-hidden='true'
+      pointerEvents='none'
+      transform={`translate(${x} ${chair.y}) scale(${scaleX} ${chair.h / height})`}
+    >
+      <defs>
+        <clipPath id={`${id}-cushion`}>
+          <path d={`${front} ${womanOpening}`} clipRule='evenodd' />
+        </clipPath>
+        <filter id={`${id}-blur`} x='-10%' y='-50%' width='120%' height='200%'>
+          <feGaussianBlur stdDeviation={3.5} />
+        </filter>
+      </defs>
+      <g clipPath={`url(#${id}-cushion)`}>
+        <path d={seatContact} fill='#654734' opacity={0.33} filter={`url(#${id}-blur)`} />
+      </g>
+    </g>
   );
 };
 
@@ -3256,11 +3283,8 @@ export const LibraryScene = ({
         walnut && part.id === 'rug' && positioned.src === part.src && !reward?.finish;
       const defaultWalnutDecor = walnut && positioned.src === part.src &&
         (part.id === 'plant' || part.id === 'mug');
-      const chairDrop = part.id === 'chair' && avatar === 'woman' ? 11 : 0;
       const placed = {
         ...positioned,
-        y: positioned.y + chairDrop,
-        h: positioned.h - chairDrop,
         artFilter:
           walnut && part.id === 'chair'
             ? `url(#${walnutChairFilter})`
@@ -3621,7 +3645,7 @@ export const LibraryScene = ({
             </feComponentTransfer>
           </filter>
         )}
-        {splitChair && <ChairLayerClips id={chairClipId} />}
+        {splitChair && <ChairLayerClips id={chairClipId} woman={avatar === 'woman'} />}
       </defs>
       {wide && <SideWalls surface={surface} />}
       <g data-layer='room'>
@@ -4291,6 +4315,7 @@ export const LibraryScene = ({
             flip={splitChair.flip}
             clipPath={`url(#${chairClipId}-front)`}
           />
+          {avatar === 'woman' && <ChairSeatContact chair={splitChair} />}
         </g>
       )}
       {personality === 'character' && chairPart && (

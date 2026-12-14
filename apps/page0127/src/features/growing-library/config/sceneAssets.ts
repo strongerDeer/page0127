@@ -261,6 +261,8 @@ export const CHAIR_FOREGROUND = {
   // 등받이부터 좌판까지 옆 프레임은 앞에 두고, 가운데 틈만 아바타 뒤에 그린다.
   front: 'M0 0H328V272H0Z',
   opening: 'M49 150H280V194C280 207 266 215 250 220C226 226 195 229 164 229C133 229 102 226 78 220C62 215 49 207 49 194Z',
+  womanOpening: 'M49 150H280V185C273 194 262 201 246 205C222 211 195 213 164 213C133 213 106 211 82 205C66 201 56 194 49 185Z',
+  seatContact: 'M69 197C93 208 128 211 164 212C200 211 235 208 255 198C243 211 209 221 164 222C119 221 85 211 69 197Z',
 } as const;
 
 /** 투명 여백을 제외한 받침 중심과 바닥선. 값은 원본 이미지 폭·높이 기준 비율이다. */
@@ -337,7 +339,7 @@ const avatarAnchor = (y: number, h: number): SceneAnchor => {
 };
 
 export const sceneAssets: SceneAssets = {
-  avatars: { woman: avatarAnchor(522, 222), man: avatarAnchor(503, 242) },
+  avatars: { woman: avatarAnchor(509.6, 235), man: avatarAnchor(503, 242) },
   room: {
     src: '/images/library-preview/room-skirt-3x.webp',
     x: 0,
