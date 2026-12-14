@@ -66,3 +66,22 @@ describe('RegressionBanner', () => {
     expect(html).not.toContain('회귀 1건 감지');
   });
 });
+
+it('LCP 악화는 화면과 초 단위 변화를 먼저 표시하고 판정 근거를 남긴다', () => {
+  const record = {
+    ...make(env('156', '13')),
+    regressions: [
+      {
+        page: 'detail',
+        metric: 'lcp' as const,
+        prev: 2451,
+        curr: 3421,
+        detail: 'detail LCP(실제 스로틀) 2451→3421ms',
+      },
+    ],
+  };
+  const html = renderToStaticMarkup(<RegressionBanner record={record} />);
+  expect(html).toContain('<strong>서재 책 상세</strong>');
+  expect(html).toContain('0.97초 느려졌어요');
+  expect(html).toContain('2451→3421ms');
+});

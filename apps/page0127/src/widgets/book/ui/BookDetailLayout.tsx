@@ -16,6 +16,8 @@ import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 
+import { DETAIL_COVER_SIZES } from './detailCover';
+
 import type { Book } from '@/entities/book';
 import type { BookStats } from '@/entities/book/model/bookStats';
 import type { ReactNode } from 'react';
@@ -83,7 +85,7 @@ export const BookDetailLayout = ({
         }
         size='full'
         className={`${styles.coverFrame} relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full md:[&:has(>img)]:aspect-auto md:[&>img]:h-auto md:[&>img]:w-full md:[&>img]:max-w-full`}
-        sizes='200px'
+        sizes={DETAIL_COVER_SIZES}
         priority
         large
         alt={`${stripSubtitle(book.title)} 표지`}

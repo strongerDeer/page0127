@@ -27,7 +27,7 @@ const fmtMs = (v: number) =>
 
 // 성능 점수(0~100) 판정 — Lighthouse 표준 구간. verdict.ts는 CWV/랩 지표만 다뤄
 // 점수 밴드는 여기서 정의한다.
-const perfVerdict = (v: number): Verdict =>
+export const perfVerdict = (v: number): Verdict =>
   v >= 90 ? 'pass' : v >= 50 ? 'warn' : 'fail';
 
 export const METRICS: Record<MetricKey, MetricDef> = {

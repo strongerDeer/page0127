@@ -39,6 +39,7 @@ import { BookDetailBackLink } from '@/widgets/book/ui/BookDetailLayout';
 import { BookInfoActionRow } from '@/widgets/book/ui/BookInfoActionRow';
 import { BookPublisherDetails } from '@/widgets/book/ui/BookPublisherDetails';
 import { BookReadingList } from '@/widgets/book/ui/BookReadingList';
+import { preloadDetailCover } from '@/widgets/book/ui/detailCover';
 import { ReaderProfiles } from '@/widgets/book/ui/ReaderProfiles';
 import { StoryLinkCard } from '@/widgets/story/ui/StoryLinkCard';
 
@@ -172,8 +173,8 @@ export const generateMetadata = async ({
 const BookDetailPage = async ({ params }: PageProps) => {
   const { username, bookId } = await params;
 
-  const supabase = await createClient();
-  const [profile, currentUser] = await Promise.all([
+  const [supabase, profile, currentUser] = await Promise.all([
+    createClient(),
     getProfileByUsername(username),
     getCurrentUser(),
   ]);
@@ -203,6 +204,7 @@ const BookDetailPage = async ({ params }: PageProps) => {
   }
 
   const book: Book = withPersonalMemo(row);
+  preloadDetailCover(book);
 
   // 책장은 회독을 한 권으로 합쳐 최신 회독만 링크한다 → 옛 회독으로 가는 길을
   // 여기서 되돌려 준다. 방문자에게는 공개된 회독만 보인다.

@@ -340,7 +340,7 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
   return (
     <section className='space-y-3'>
       <div>
-        <h2 className='text-sm font-medium'>추세 자세히 — 지표별</h2>
+        <h2 className='text-base font-bold'>지표별 추세</h2>
         <p className='mt-0.5 text-xs text-text-subtle'>
           한국시간 기준 하루의 마지막 측정만 표시합니다. 페이지 칩으로 선을
           선택하고, 그래프에서 날짜별 값을 확인할 수 있습니다.
