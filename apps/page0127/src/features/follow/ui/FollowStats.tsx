@@ -7,7 +7,7 @@ import { Users } from 'lucide-react';
 
 import { followBroadcast } from '@/shared/lib/broadcastChannel';
 
-import { followApi, followKeys } from '@/entities/follow';
+import { followKeys } from '@/entities/follow/model/queryKeys';
 
 import type { FollowStats as FollowStatsData } from '@/entities/follow';
 
@@ -38,7 +38,10 @@ export const FollowStats = ({
 
   const { data: stats, isLoading } = useQuery({
     queryKey: followKeys.stats(userId),
-    queryFn: () => followApi.getFollowStats(userId),
+    queryFn: async () => {
+      const { followApi } = await import('@/entities/follow/api/followApi');
+      return followApi.getFollowStats(userId);
+    },
     // 서버 값으로 시작하면 staleTime(1분) 동안은 다시 묻지 않는다.
     // 다른 탭·이 탭에서 팔로우하면 아래 무효화로 바로 다시 받는다
     initialData: initialStats,

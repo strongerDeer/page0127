@@ -35,6 +35,7 @@ import { getLatestStoryForBook } from '@/entities/story/server';
 
 import { getPublicReaderTotal } from '@/widgets/book/api/getBookReaders';
 import { getPublicBookToc } from '@/widgets/book/api/getPublicBookToc';
+import { BookInfoComments } from '@/widgets/book/ui/BookConversations';
 import { BookDetailLayout } from '@/widgets/book/ui/BookDetailLayout';
 import { BookEditorNote } from '@/widgets/book/ui/BookEditorNote';
 import { BookInfoActionRow } from '@/widgets/book/ui/BookInfoActionRow';
@@ -55,7 +56,6 @@ import {
   BookReaderReviews,
   Yes24RatingLine,
 } from '@/widgets/book/ui/BookReaderReviews';
-import { GlobalBookCommentSection } from '@/widgets/book/ui/GlobalBookCommentSection';
 import { StoryLinkCard } from '@/widgets/story/ui/StoryLinkCard';
 
 import {
@@ -472,7 +472,7 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
           <CatalogBookToc savedToc={savedToc} extras={yes24} />
         </Suspense>
 
-        <GlobalBookCommentSection
+        <BookInfoComments
           globalBookId={book.id}
           initialComments={commentResult?.comments}
         />

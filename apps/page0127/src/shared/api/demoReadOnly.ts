@@ -1,4 +1,3 @@
-import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 
 import {
@@ -7,6 +6,7 @@ import {
 } from '@/shared/lib/demo/demoAccount';
 
 import { getApiErrorMessage } from './getApiErrorMessage';
+import { isAxiosError } from './isAxiosError';
 
 /**
  * 체험 계정 쓰기 거절을 화면에서 다루는 곳 — 판정·안내·일반 실패 문구 생략을 한데 모은다.

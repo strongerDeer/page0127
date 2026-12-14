@@ -3,7 +3,6 @@
 import { Button } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { apiClient } from '@/shared/api/client';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { useCurrentUserContext } from '@/entities/user';
@@ -34,6 +33,7 @@ const useBookInfoMe = (isbn: string, membershipOnly = false) => {
   const query = useQuery({
     queryKey: membershipOnly ? [...fullKey, 'membership'] : fullKey,
     queryFn: async () => {
+      const { apiClient } = await import('@/shared/api/client');
       const { data } = await apiClient.get<BookInfoMe | null>(
         `/books/info/${encodeURIComponent(isbn)}/me`,
         membershipOnly ? { params: { fields: 'membership' } } : undefined

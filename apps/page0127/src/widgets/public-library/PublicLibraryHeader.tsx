@@ -8,16 +8,6 @@ import { useRouter } from 'next/navigation';
 
 import { Button, isPreOptimizedImageSrc } from '@repo/ui';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@repo/ui';
-import {
   ArrowRight,
   BookOpen,
   ChevronRight,
@@ -71,6 +61,9 @@ import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
 
 import styles from './PublicLibraryHeader.module.css';
 
+const TasteAnalysisDialog = dynamic(() =>
+  import('./TasteAnalysisDialog').then((m) => m.TasteAnalysisDialog)
+);
 const FollowListModal = dynamic(() =>
   import('@/features/follow/ui/FollowListModal').then((m) => m.FollowListModal)
 );
@@ -651,26 +644,11 @@ export const PublicLibraryHeader = ({
       </header>
 
       {isOwnProfile && (
-        <AlertDialog
+        <TasteAnalysisDialog
           open={isAnalyzeDialogOpen}
           onOpenChange={setIsAnalyzeDialogOpen}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>AI 독서 취향 분석</AlertDialogTitle>
-              <AlertDialogDescription>
-                분석에 최대 1분 정도 소요될 수 있어요. 완료될 때까지 이 화면을
-                유지해주세요. 시작할까요?
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>취소</AlertDialogCancel>
-              <AlertDialogAction onClick={doAnalyzeTaste}>
-                시작
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          onConfirm={doAnalyzeTaste}
+        />
       )}
 
       {isAnalyzing && (

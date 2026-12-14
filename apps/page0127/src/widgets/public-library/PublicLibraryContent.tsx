@@ -105,7 +105,7 @@ type PublicLibraryContentProps = {
   /** 달력 아래 완독 줄 오른쪽 — 주인 서재의 문장 서랍·주간 회상 바로가기 */
   calendarSummaryLinks?: ReactNode;
   /** 방문자에게만 — 달마다 모은 문장 개수(글은 나만 보기) */
-  sentenceMonthCounts?: SentenceMonthCounts;
+  sentenceMonthCounts?: Promise<SentenceMonthCounts>;
   /** 해마다 정한 목표 — 전체 보기의 연도별 완독 추이에 겹쳐 그린다 */
   readingGoals?: ReadingGoal[];
 };

@@ -129,9 +129,7 @@ export const BookStreamSection = ({
   }, [bookId, currentUser, loaded]);
 
   return (
-    <section id='book-conversation' className='mt-6 scroll-mt-24'>
-      <h2 className='heading-2 mb-3'>댓글과 활동</h2>
-
+    <>
       {isLoading ? (
         <div className='flex justify-center py-8'>
           <Loader2 className='size-6 animate-spin text-muted-foreground' />
@@ -205,6 +203,6 @@ export const BookStreamSection = ({
           placeholder='이 독서 기록에 댓글 남기기…'
         />
       </div>
-    </section>
+    </>
   );
 };

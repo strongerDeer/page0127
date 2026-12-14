@@ -175,7 +175,7 @@ type LibraryViewProps = {
   /** 달력 아래 완독 줄 오른쪽(주인: 문장 서랍·주간 회상 바로가기) */
   calendarSummaryLinks?: ReactNode;
   /** 방문자 캘린더의 "N월에 모은 문장 N개" — 개수만 */
-  sentenceMonthCounts?: SentenceMonthCounts;
+  sentenceMonthCounts?: Promise<SentenceMonthCounts>;
   /** 해마다 정한 목표 — 연도별 완독 추이에 겹쳐 그린다 */
   readingGoals?: ReadingGoal[];
   /** 배지 줄 — 취향 묶음 맨 아래에 둔다(HJ, 2026-11-11). 예전엔 프로필 바로 아래였다 */
