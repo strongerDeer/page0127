@@ -202,10 +202,9 @@ export const avatarLayersFor = (
       HAIR_FRAME
     ),
   };
-  const outfitVersion = gender === 'woman' ? 'v6' : 'v5';
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-${outfitVersion}.webp` },
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v8.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
@@ -300,7 +299,7 @@ type SceneAssets = {
   props: PropPart[];
 };
 
-const avatarAnchor = (y: number, h: number): SceneAnchor => {
+const avatarAnchor = (y: number, h: number, [leftFoot, rightFoot]: [number, number]): SceneAnchor => {
   const footContact = 731.35 - (y + h);
   return {
     x: 215,
@@ -311,15 +310,18 @@ const avatarAnchor = (y: number, h: number): SceneAnchor => {
     shadow: {
       surface: 'floor',
       contacts: [
-        [-3.4, footContact, 7.9, 2.05, 0.68],
-        [11.1, footContact, 7.9, 2.05, 0.68],
+        [leftFoot, footContact, 7.9, 2.05, 0.68],
+        [rightFoot, footContact, 7.9, 2.05, 0.68],
       ],
     },
   };
 };
 
 export const sceneAssets: SceneAssets = {
-  avatars: { woman: avatarAnchor(509.6, 235), man: avatarAnchor(503, 242) },
+  avatars: {
+    woman: avatarAnchor(509.6, 235, [-3.4, 11.1]),
+    man: avatarAnchor(503, 242, [-7.067, 14.767]),
+  },
   room: {
     src: '/images/library-preview/room-skirt-3x.webp',
     x: 0,
