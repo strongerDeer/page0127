@@ -26,8 +26,14 @@ export const joinShelfSections = (sections: readonly Section[], anchor: 'left' |
   for (const { row, offset = 0, reserved, fixed } of ordered) {
     const first = row.slots[0];
     const last = row.slots.at(-1);
-    const blocked = reserved || row.bookGap || row.props?.length || row.bookRight !== undefined;
-    if (!first || !last || (blocked && !fixed)) {
+    const { bookGap } = row;
+    const blocked = reserved || row.props?.length || row.bookRight !== undefined;
+    // Keep both book groups around the CD fixed. The books beyond it can still
+    // anchor the following section when there is nothing else in the join.
+    const canAnchorAtGap = bookGap && (anchor === 'left'
+      ? last && last.x >= bookGap.r
+      : first && first.x <= bookGap.l);
+    if (!first || !last || (!fixed && (blocked || (bookGap && !canAnchorAtGap)))) {
       previous = undefined;
       continue;
     }
@@ -38,7 +44,7 @@ export const joinShelfSections = (sections: readonly Section[], anchor: 'left' |
     const left = first.x - leadingDivider + offset;
     const right = last.x + last.w + offset;
     let shift = 0;
-    if (!fixed && previous && Math.abs(previous.floor - row.b) <= FLOOR_TOLERANCE) {
+    if (!fixed && !bookGap && previous && Math.abs(previous.floor - row.b) <= FLOOR_TOLERANCE) {
       shift = anchor === 'left'
         ? Math.min(0, previous.edge + BOOK_GAP - left)
         : Math.max(0, previous.edge - BOOK_GAP - right);

@@ -1,9 +1,9 @@
 import { useId } from 'react';
 
 import { WINDOW_VIEW } from '../config/backgrounds';
-import { weatherKind, type WindowWeatherKind } from '../model/season';
 
 import type { BackgroundSeason } from '../config/backgrounds';
+import type { WindowWeatherKind } from '../model/season';
 
 /**
  * 계절 연출 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 장식.
@@ -90,15 +90,7 @@ const Particle = ({ kind, i }: { kind: ParticleKind; i: number }) => {
   }
 };
 
-export const WindowWeather = ({
-  season,
-  rainy = false,
-}: {
-  season: BackgroundSeason;
-  /** 여름 장마철 — 비 + 흐린 창밖 */
-  rainy?: boolean;
-}) => {
-  const kind = weatherKind(season, rainy);
+export const WindowWeather = ({ kind }: { kind: WindowWeatherKind }) => {
   if (kind === 'clear') return null;
   const fall = WINDOW_VIEW.h + 24;
   return (
@@ -343,7 +335,7 @@ export const SeasonTint = ({
   viewW: number;
   height: number;
 }) => {
-  const tint = season === 'summer' && rainy ? RAINY_TINT : SEASON_TINT[season];
+  const tint = rainy ? RAINY_TINT : SEASON_TINT[season];
   return (
     <rect
       data-layer='season-tint'

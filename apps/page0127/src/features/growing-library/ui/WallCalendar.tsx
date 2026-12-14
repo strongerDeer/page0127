@@ -327,7 +327,7 @@ export const WallCalendar = ({ calendar, onOpen }: CalendarProps) => {
           w={w}
           h={h}
           carrotWidth={WALL_CARROT_WIDTH}
-          hasSentence={today !== null && sentenceDays.has(today)}
+          hasSentence={calendar.hasTodaySentence}
           onOpen={onOpen}
         />
       )}
@@ -358,7 +358,7 @@ export const DeskCalendar = ({
   const paperTop = y + 2.15;
   const paperTextureStart = 0.225;
   const paperImageHeight = -paperTop / (1 - paperTextureStart);
-  const { year, month, today, doneDays } = calendar;
+  const { year, month, doneDays } = calendar;
   const { firstWeekday, days } = monthShape(year, month);
   const done = new Set(doneDays);
   const sentenceDays = new Set(calendar.sentenceDays);
@@ -478,7 +478,7 @@ export const DeskCalendar = ({
           w={w}
           h={h}
           carrotWidth={DESK_CARROT_WIDTH}
-          hasSentence={today !== null && sentenceDays.has(today)}
+          hasSentence={calendar.hasTodaySentence}
           onOpen={onOpen}
         />
       )}

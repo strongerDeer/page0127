@@ -48,6 +48,22 @@ describe('연속된 확장 선반', () => {
     expect(center.slots[0].x - last.x - last.w).toBeCloseTo(1.2);
   });
 
+  it('프로필 CD 좌우의 책은 고정하고 CD를 지난 다음 접합부만 닫는다', () => {
+    const [left, center] = makeSections();
+    const withCd = {
+      ...left,
+      bookGap: { l: 14, r: 58 },
+      slots: [left.slots[0], { ...left.slots[1], x: 59 }],
+    };
+    const updated = joinShelfSections([{ row: withCd }, { row: center }], 'left');
+    expect(updated.has(withCd)).toBe(false);
+    const last = withCd.slots[1];
+    expect(updated.get(center)!.slots[0].x - (last.x + last.w)).toBeCloseTo(1.2);
+
+    const beforeCd = { ...withCd, slots: [withCd.slots[0]] };
+    expect(joinShelfSections([{ row: beforeCd }, { row: center }], 'left').size).toBe(0);
+  });
+
   it('책장 이동 좌표와 첫 책 앞의 분야 구분판까지 감안한다', () => {
     const [left, middle] = makeSections();
     const center = {

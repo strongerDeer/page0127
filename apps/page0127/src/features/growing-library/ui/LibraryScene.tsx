@@ -126,6 +126,7 @@ import type { CalendarMonth } from '../model/calendar';
 import type { CatAppearance } from '../model/catSpot';
 import type { GuestNote } from '../model/guestbook';
 import type { roomDecorFor } from '../model/roomDecor';
+import type { WindowWeatherKind } from '../model/season';
 import type { ShareCardInfo } from '../model/shareCard';
 import type { Badge, BadgeId } from '@/features/badge/model/badges';
 
@@ -239,7 +240,7 @@ export type LibrarySceneProps = {
   /** 프로필 사진을 거는 모양 — 나무 액자 또는 CD 케이스(앨범 표지처럼) */
   profilePhotoStyle?: 'frame' | 'cd';
   /** 여름 장마철 — 흐린 창밖·비·햇빛 무늬 없음·회색빛(HJ 12/8 C안) */
-  rainy?: boolean;
+  weather?: WindowWeatherKind;
   /** 새해 기간이면 맞이하는 해 — 창 유리에 흰 마커 글씨 */
   newYear?: number | null;
   /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
@@ -2792,7 +2793,7 @@ export const LibraryScene = ({
   placedRewards,
   season,
   hasChristmasBooks = false,
-  rainy = false,
+  weather = 'clear',
   newYear,
   profilePhoto,
   calendar,
@@ -2835,7 +2836,7 @@ export const LibraryScene = ({
   const lighthouseLampY = lighthouse.y + lighthouse.h * 0.18;
   const cloudOpacity = light.shade ? 0.38 : 0.55;
   const lampGlow = light.lampGlow * lampLevel;
-  const overcast = season === 'summer' && rainy;
+  const overcast = weather === 'rain';
   const sunlight = overcast
     ? 0
     : { dawn: 0.23, day: 1, dusk: 0.42, night: 0 }[period];
@@ -3742,11 +3743,7 @@ export const LibraryScene = ({
           {overcast && !backgroundOvercast && <RainyWindowHaze />}
           {season && (
             <g opacity={season === 'winter' && sharedSea ? 0.6 : 1}>
-              <WindowWeather
-                key={`${season}-${overcast}`}
-                season={season}
-                rainy={overcast}
-              />
+              <WindowWeather key={weather} kind={weather} />
             </g>
           )}
           {newYear && (

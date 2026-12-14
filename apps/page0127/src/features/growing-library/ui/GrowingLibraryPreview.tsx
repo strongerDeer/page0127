@@ -124,11 +124,11 @@ import {
 import { DEFAULT_ROOM_STYLE, type RoomStyle } from '../model/roomStyle';
 import {
   isChristmasBookTitle,
-  isRainySeason,
   newYearOf,
   seasonOfMonth,
   seoulMonthDay,
   WEATHER_LABEL,
+  weatherForTime,
   weatherKind,
 } from '../model/season';
 import { seoulYear } from '../model/shareCard';
@@ -239,7 +239,6 @@ export type GrowingLibraryPreviewProps = {
   /** 서버가 정한 새해 기간(서울 12/31~1/7)이면 맞이하는 해, 아니면 null */
   initialNewYear: number | null;
   /** 서버가 정한 장마철 여부(서울 6/20~7/31) */
-  initialRainy: boolean;
   /** 서버가 정한 오늘(서울) — 벽걸이 달력 */
   initialDate: { month: number; day: number };
   /** 서재 주인 프로필 사진 — 왼쪽 벽 액자 */
@@ -388,7 +387,6 @@ export const GrowingLibraryPreview = ({
   initialMinutes,
   initialSeason,
   initialNewYear,
-  initialRainy,
   initialDate,
   profilePhoto,
   card,
@@ -588,8 +586,9 @@ export const GrowingLibraryPreview = ({
   // 새해 창문 글씨 — 새해 기간엔 켜진 채로 시작, 미리보기에선 언제든 켜 볼 수 있다
   const [showNewYear, setShowNewYear] = useState(initialNewYear !== null);
   const [showPhoto, setShowPhoto] = useState(true);
-  // 여름 날씨 — 미리보기에서 장마와 맑음을 바꿔 볼 수 있다.
-  const [summerRain, setSummerRain] = useState(initialRainy);
+  const [previewPrecipitation, setPreviewPrecipitation] = useState<
+    Partial<Record<BackgroundSeason, boolean>>
+  >({});
   const [showCalendar, setShowCalendar] = useState(true);
   const [photoStyle, setPhotoStyle] = useState<'frame' | 'cd'>('cd');
   const [roamStep, setRoamStep] = useState(0);
@@ -1309,13 +1308,14 @@ export const GrowingLibraryPreview = ({
     ? Math.max(timelapseStep, 1)
     : calendarDate.month;
   const calendarShortcut =
-    !visitorView && !timelapseActive && source === 'mine' && calendarSentence;
+    !timelapseActive && source === 'mine' ? calendarSentence : undefined;
   const calendar = showCalendar
     ? {
         year: calendarYear,
         month: calendarMonth,
         today: timelapseActive ? null : calendarDate.day,
-        sentenceDays: calendarShortcut ? calendarShortcut.days : undefined,
+        sentenceDays: visitorView ? undefined : calendarShortcut?.days,
+        hasTodaySentence: Boolean(calendarShortcut?.modal.today),
         doneDays: doneDaysIn(
           timelineBooks.map((book) => book.completedOn),
           calendarYear,
@@ -1323,11 +1323,14 @@ export const GrowingLibraryPreview = ({
         ),
       }
     : null;
-  const shownRainy = timelapseActive
-    ? timelapseStep === 7
-    : followRoomCalendar
-      ? isRainySeason(liveDate.month, liveDate.day)
-      : summerRain;
+  const precipitationOverride = followRoomCalendar
+    ? undefined
+    : previewPrecipitation[shownSeason];
+  const shownWeather = timelapseActive
+    ? weatherForTime(shownSeason, { year: calendarYear, month: calendarMonth, day: 15 }, 720)
+    : precipitationOverride === undefined
+      ? weatherForTime(shownSeason, { ...calendarDate, year: calendarYear }, minutes)
+      : weatherKind(shownSeason, precipitationOverride);
   const shownNewYear = timelapseActive
     ? timelapseStep === 1
       ? card.year
@@ -1344,7 +1347,7 @@ export const GrowingLibraryPreview = ({
     !personalityLandscape &&
     scenePlace === 'coast' &&
     shownSeason === 'summer' &&
-    shownRainy;
+    shownWeather === 'rain';
   const leaveTimelapse = () => {
     setTimelapsePlaying(false);
     setTimelapseFrame(null);
@@ -1950,7 +1953,7 @@ export const GrowingLibraryPreview = ({
             hasChristmasBooks={tasteBooks.some(({ title }) =>
               isChristmasBookTitle(title)
             )}
-            rainy={shownRainy}
+            weather={shownWeather}
             newYear={shownNewYear}
             profilePhoto={showPhoto ? profilePhoto : null}
             calendar={calendar}
@@ -2088,7 +2091,7 @@ export const GrowingLibraryPreview = ({
             </span>
           )}
           <span className='block' data-testid='weather'>
-            창밖엔 {WEATHER_LABEL[weatherKind(shownSeason, shownRainy)]}
+            창밖엔 {WEATHER_LABEL[shownWeather]}
             {shownSeason === 'winter' ? ', 창 위엔 겨울 전구를 달았어요' : ''}.
           </span>
           {tastes.length > 0 && (
@@ -2593,28 +2596,34 @@ export const GrowingLibraryPreview = ({
                     ))}
                   </div>
                 </fieldset>
-                {shownSeason === 'summer' && (
-                  <div className='mt-2 grid grid-cols-2 gap-1.5'>
+                <fieldset className='mt-2'>
+                  <legend className='px-1 text-[13px] font-semibold'>날씨</legend>
+                  <div className='grid grid-cols-3 gap-1.5'>
                     {(
                       [
-                        [true, '장마(흐림·비)'],
-                        [false, '맑음'],
+                        [undefined, '자동'],
+                        [false, '강수 없음'],
+                        [true, shownSeason === 'winter' ? '눈' : '비'],
                       ] as const
                     ).map(([value, label]) => (
                       <Toggle
                         key={label}
-                        pressed={shownRainy === value}
+                        pressed={precipitationOverride === value}
                         onClick={() => {
                           setFollowNow(false);
-                          setSeason('summer');
-                          setSummerRain(value);
+                          setPlaying(false);
+                          setSeason(shownSeason);
+                          setPreviewPrecipitation((previous) => ({
+                            ...previous,
+                            [shownSeason]: value,
+                          }));
                         }}
                       >
                         {label}
                       </Toggle>
                     ))}
                   </div>
-                )}
+                </fieldset>
                 <div className='mt-2'>
                   <Toggle
                     pressed={playing}
