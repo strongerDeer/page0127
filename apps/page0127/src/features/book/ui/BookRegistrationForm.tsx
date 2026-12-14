@@ -96,8 +96,8 @@ type BookRegistrationFormProps = {
   /** 카드 제목. 주지 않으면 '도서 등록'/'도서 수정'. */
   heading?: string;
   /**
-   * 나만의 메모 아래에 끼울 칸. 도서 등록 화면이 "내가 모은 문장" 입력을 넣는다.
-   * 문장은 books 가 아닌 다른 테이블이라 BookFormData 에 섞지 않고, 값도 부르는 쪽이 쥔다.
+   * 한줄평과 나만의 메모 사이의 "내가 모은 문장" 입력칸.
+   * 문장은 별도 테이블에 저장하므로 값을 부르는 쪽에서 관리한다.
    */
   quotesSection?: ReactNode;
   /**
@@ -314,7 +314,7 @@ export const toCompletedFields = (
  * 등록 폼 배치:
  * - 필수는 독서 상태 하나다(필수 배지). 나머지는 선택이며 접지 않는다
  *   (예전 '더 남기기' 접힘은 완독일·메모를 찾으려면 한 번 더 눌러야 했다).
- * - 시작일·메모·태그는 완독과 읽는 중에서 같은 순서로 두고, 한줄평과 평가 점수는 완독에만 표시한다.
+ * - 완독일 다음에 평가 점수와 한줄평을 두고, 문장·메모·태그는 그 아래에 배치한다.
  * - 완독일은 [날짜 ▾] 선택과 입력칸을 한 줄에 둔다. 비우면 오늘로 채워진다.
  * - 공개 설정은 저장 버튼 바로 위에 둔다: 기본값이 공개(true)라 방금 쓴 문장이
  *   공개 서재에 게시된다. 편리한 기본값과 주의가 필요 없는 결정은 다르다.
@@ -767,7 +767,34 @@ export const BookRegistrationForm = ({
             )}
           </div>
 
-          {fromRoom && status === 'completed' && ratingField}
+          {/* 한줄평과 평가 점수는 완독 기록에만 표시한다. */}
+          {status === 'completed' && (
+            <>
+              {ratingField}
+              <div className='space-y-3'>
+                <Label htmlFor={ids.oneLineReview}>
+                  <Quote className={ICON_CLASS} aria-hidden />이 책을 한
+                  문장으로 남긴다면?
+                </Label>
+                <Input
+                  id={ids.oneLineReview}
+                  ref={oneLineReviewRef}
+                  type='text'
+                  value={oneLineReview}
+                  onChange={(e) =>
+                    dispatch({
+                      type: 'SET_ONE_LINE_REVIEW',
+                      value: e.target.value,
+                    })
+                  }
+                  placeholder='덮고 나서 남은 생각을 그대로 적어도 좋아요'
+                  maxLength={ONE_LINE_REVIEW_MAX_LENGTH}
+                />
+              </div>
+            </>
+          )}
+
+          {quotesSection}
 
           {/* 나만의 메모 */}
           <div className='space-y-3'>
@@ -801,8 +828,6 @@ export const BookRegistrationForm = ({
             />
           </div>
 
-          {quotesSection}
-
           {/* 태그 */}
           <div className='space-y-3'>
             <Label htmlFor={ids.tags}>
@@ -827,33 +852,6 @@ export const BookRegistrationForm = ({
               </p>
             )}
           </div>
-
-          {/* 한줄평과 평가 점수는 완독 기록에만 표시한다. */}
-          {status === 'completed' && (
-            <>
-              <div className='space-y-3'>
-                <Label htmlFor={ids.oneLineReview}>
-                  <Quote className={ICON_CLASS} aria-hidden />이 책을 한
-                  문장으로 남긴다면?
-                </Label>
-                <Input
-                  id={ids.oneLineReview}
-                  ref={oneLineReviewRef}
-                  type='text'
-                  value={oneLineReview}
-                  onChange={(e) =>
-                    dispatch({
-                      type: 'SET_ONE_LINE_REVIEW',
-                      value: e.target.value,
-                    })
-                  }
-                  placeholder='덮고 나서 남은 생각을 그대로 적어도 좋아요'
-                  maxLength={ONE_LINE_REVIEW_MAX_LENGTH}
-                />
-              </div>
-              {!fromRoom && ratingField}
-            </>
-          )}
 
           {/* 공개 설정 — isPublic 기본값이 true 라 저장 버튼 바로 위, 눈에 띄는 카드로 둔다.
               사적인 생각을 적은 사용자가 '공개'라는 단어를 못 본 채 공개 서재에 게시하면 안 된다 */}
