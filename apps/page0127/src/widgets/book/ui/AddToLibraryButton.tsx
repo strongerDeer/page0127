@@ -11,8 +11,6 @@ import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 import { getApiErrorMessage } from '@/shared/api/getApiErrorMessage';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
-import { bookApi, fillMissingSpine } from '@/entities/book';
-
 import { addPendingBook } from '@/features/shelf-preview/model/addPendingBook';
 import { toPendingLoginPath } from '@/features/shelf-preview/model/loginTransfer';
 import {
@@ -90,6 +88,7 @@ export const useWishlistMutation = (
   const router = useRouter();
   return useMutation({
     mutationFn: async (action: 'add' | 'remove') => {
+      const { bookApi } = await import('@/entities/book/api/bookApi');
       if (action === 'remove') {
         await bookApi.removeFromWishlist(book.isbn);
         return false;
@@ -110,7 +109,9 @@ export const useWishlistMutation = (
         status: 'want_to_read',
       });
       // 전체 도서에 책등이 비어 있으면 그대로 복사돼 들어온다 — 담은 뒤 YES24 에서 확인해 채운다
-      void fillMissingSpine(created);
+      void import('@/entities/book/api/fillMissingSpine')
+        .then(({ fillMissingSpine }) => fillMissingSpine(created))
+        .catch(() => console.warn('담은 책의 책등 보완을 미뤘습니다.'));
       return true;
     },
     onSuccess: (isWishlisted) => {

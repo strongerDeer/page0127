@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
+import { shouldResizeStoryImage } from '@/entities/story/model/bodyImage';
 import { mapThumb } from '@/entities/story/model/mapThumb';
 
 import type { StorySummary } from '@/entities/story';
@@ -50,7 +51,8 @@ const StoryCardImage = ({ story }: { story: BannerStory }) => {
         height={image.height}
         alt=''
         aria-hidden='true'
-        unoptimized
+        sizes='(min-width: 640px) 320px, calc(100vw - 48px)'
+        unoptimized={!shouldResizeStoryImage(image)}
         className='absolute inset-0 size-full object-cover'
         style={{ objectPosition }}
       />

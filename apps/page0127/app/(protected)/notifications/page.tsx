@@ -1,6 +1,14 @@
-import { PageContainer, PageHeader } from '@repo/ui';
+import { Suspense } from 'react';
+
+import { redirect } from 'next/navigation';
+
+import { PageContainer, PageHeader, Spinner } from '@repo/ui';
+
+import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { NotificationPage } from '@/features/notification/ui/NotificationPage';
+
+import { readNotifications } from '../../api/_helpers/readNotifications';
 
 /**
  * 알림 전체 목록 페이지
@@ -11,6 +19,23 @@ import { NotificationPage } from '@/features/notification/ui/NotificationPage';
  * - 페이지네이션
  * - 읽음/읽지 않음 필터
  */
+async function FirstNotifications({ envelope }: { envelope?: string }) {
+  const user = await getCurrentUser();
+  if (!user) redirect('/login?redirect=%2Fnotifications');
+  const firstPage = await readNotifications({ userId: user.id }).catch(() => {
+    console.warn('[notifications] 첫 조회 실패, 브라우저에서 재시도합니다.');
+    return undefined;
+  });
+  return (
+    <NotificationPage
+      key={user.id + ':' + (envelope ?? 'list')}
+      initialEnvelopeId={envelope}
+      firstPage={firstPage}
+      userId={user.id}
+    />
+  );
+}
+
 export default async function Notifications({
   searchParams,
 }: {
@@ -21,7 +46,13 @@ export default async function Notifications({
     <PageContainer className='space-y-6'>
       <PageHeader title='알림' />
 
-      <NotificationPage key={envelope ?? 'list'} initialEnvelopeId={envelope} />
+      <Suspense
+        fallback={
+          <Spinner label='알림을 불러오는 중' size='lg' className='py-12' />
+        }
+      >
+        <FirstNotifications envelope={envelope} />
+      </Suspense>
     </PageContainer>
   );
 }

@@ -212,8 +212,10 @@ export const PublicLibraryContent = ({
   // 위시리스트는 내 개인 목록이라 연도·공개여부와 무관하게 전부 모은다
   const wishlistBooks = useMemo(
     () =>
-      dedupeReadings(books.filter((book) => book.status === 'want_to_read')),
-    [books]
+      isWishlistView
+        ? dedupeReadings(books.filter((book) => book.status === 'want_to_read'))
+        : [],
+    [books, isWishlistView]
   );
 
   const stats = useMemo(

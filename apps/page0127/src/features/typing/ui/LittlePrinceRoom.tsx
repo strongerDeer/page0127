@@ -11,7 +11,7 @@ import type { TypingRoom } from './TypingRoom';
 type Props = Omit<ComponentProps<typeof TypingRoom>, 'work'>;
 
 // 시작 화면 크기를 미리 잡아 순위표와 진행도가 밀리지 않게 한다.
-const LoadingRoom = () => (
+export const LoadingRoom = () => (
   <div
     id='typing-room'
     role='status'

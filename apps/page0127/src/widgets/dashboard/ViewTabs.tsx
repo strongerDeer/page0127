@@ -4,11 +4,6 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   segmentedItemClassName,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@repo/ui';
 
 import { coachTarget } from '@/features/onboarding';
@@ -72,33 +67,29 @@ export const ViewTabs = ({
       {/* 연도 — 모바일(또는 연도가 많을 때)은 셀렉트, 그 밖엔 탭.
           둘 다 그려 두고 CSS 로 하나만 보인다. 코치 팁은 보이는 쪽을 찾아 붙는다. */}
       {years.length > 0 && (
-        <Select
+        <select
+          aria-label='연도 선택'
+          data-active={yearActive}
           value={yearActive ? selectedYear.toString() : ''}
-          onValueChange={onChange}
+          onChange={(event) => onChange(event.target.value)}
+          className={`${segmentedItemClassName} cursor-pointer border-0 bg-transparent pr-2 shadow-none ${collapseAlways ? '' : 'sm:hidden'}`}
+          {...(goalYear !== undefined && years.includes(goalYear)
+            ? coachTarget('set-goal')
+            : {})}
         >
-          <SelectTrigger
-            size='sm'
-            aria-label='연도 선택'
-            data-active={yearActive}
-            // 기본 Select 화살표는 회색 + opacity-50 이라 파란 활성 배경에서 거의 안 보였다
-            // → 글자색을 따라가게 하고 불투명하게. 셀렉트인 걸 화살표로 알아본다
-            className={`${segmentedItemClassName} border-0 shadow-none [&_svg:not([class*='text-'])]:text-current [&_svg]:opacity-100 ${
-              collapseAlways ? '' : 'sm:hidden'
-            }`}
-            {...(goalYear !== undefined && years.includes(goalYear)
-              ? coachTarget('set-goal')
-              : {})}
-          >
-            <SelectValue placeholder='연도별' />
-          </SelectTrigger>
-          <SelectContent>
-            {years.map((year) => (
-              <SelectItem key={year} value={year.toString()}>
-                {year}년
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <option value='' disabled hidden>
+            연도별
+          </option>
+          {years.map((year) => (
+            <option
+              key={year}
+              value={year}
+              className='bg-card text-text-strong'
+            >
+              {year}년
+            </option>
+          ))}
+        </select>
       )}
 
       {!collapseAlways &&

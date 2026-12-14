@@ -453,7 +453,7 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
         />
 
         {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
-        <BookInfoRecordPreview book={book} show={showRecordPreview} />
+        {showRecordPreview && <BookInfoRecordPreview book={book} show />}
 
         {hasPublicReviews ? (
           <BookReaderReviews

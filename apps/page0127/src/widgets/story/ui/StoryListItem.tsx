@@ -7,6 +7,7 @@ import {
   storyKindLabel,
   storyPath,
 } from '@/entities/story';
+import { shouldResizeStoryImage } from '@/entities/story/model/bodyImage';
 import { formatChartValue } from '@/entities/story/model/chartBlock';
 
 import type { StorySummary } from '@/entities/story';
@@ -101,7 +102,8 @@ export const StoryListItem = ({
             height={story.coverImage.height}
             alt=''
             aria-hidden='true'
-            unoptimized
+            sizes='(min-width: 640px) 112px, 84px'
+            unoptimized={!shouldResizeStoryImage(story.coverImage)}
             className='size-full object-cover'
             // 위치는 DB CHECK·toCoverPosition 이 "가로% 세로%"만 통과시킨 값이다
             style={{ objectPosition: story.coverPosition }}
@@ -115,7 +117,8 @@ export const StoryListItem = ({
             height={thumb.height}
             alt=''
             aria-hidden='true'
-            unoptimized
+            sizes='(min-width: 640px) 112px, 84px'
+            unoptimized={!shouldResizeStoryImage(thumb)}
             className='size-full object-cover object-top'
           />
         </div>

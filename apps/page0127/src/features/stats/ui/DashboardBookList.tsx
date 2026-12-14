@@ -9,6 +9,7 @@ import {
   useTransition,
 } from 'react';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
 import { Button } from '@repo/ui';
@@ -18,11 +19,6 @@ import {
   PopoverTrigger,
   SegmentedControl,
   SegmentedControlItem,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@repo/ui';
 import {
   LayoutGrid,
@@ -39,8 +35,6 @@ import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 import { compareCompleted } from '@/entities/book';
 
 import { CATEGORY_SORT, orderByCategory } from '../model/orderByCategory';
-import { BookFeedGrid } from './BookFeedGrid';
-import { BookGridItem } from './BookGridItem';
 import {
   BookListFilterInput,
   type BookListFilterInputHandle,
@@ -50,6 +44,14 @@ import { CategoryFilter } from './CategoryFilter';
 import type { Book } from '@/entities/book';
 import type { CategoryReadingData } from '@/entities/book';
 import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
+
+// 기본 책장에는 두 그리드와 피드용 완독 순번 계산이 필요 없다.
+const BookFeedGrid = dynamic(() =>
+  import('./BookFeedGrid').then((m) => m.BookFeedGrid)
+);
+const BookGridItem = dynamic(() =>
+  import('./BookGridItem').then((m) => m.BookGridItem)
+);
 
 type DashboardBookListProps = {
   /** 완독한 책 목록 */
@@ -172,9 +174,10 @@ export const DashboardBookList = ({
   // 필터 적용 전 원본 books(완독 책만 들어온다)를 완독일 오름차순으로 정렬해 번호를 매긴다.
   // (React Compiler가 자동 메모이제이션하므로 수동 useMemo는 쓰지 않는다)
   const rankMap = new Map<string, number>();
-  [...books]
-    .sort((a, b) => compareCompleted(a, b, 'asc'))
-    .forEach((book, index) => rankMap.set(book.id, index + 1));
+  if (viewMode === 'feed')
+    [...books]
+      .sort((a, b) => compareCompleted(a, b, 'asc'))
+      .forEach((book, index) => rankMap.set(book.id, index + 1));
 
   // React Compiler 자동 메모이제이션 → 손으로 쓰던 useMemo·deps 배열 제거 (Day 65)
   // Compiler가 books·필터 조건 의존성을 자동 추적해 같은 입력이면 캐시 반환한다
@@ -389,24 +392,21 @@ export const DashboardBookList = ({
           </SegmentedControlItem>
         </SegmentedControl>
 
-        <Select value={sortOption} onValueChange={handleSortChange}>
-          <SelectTrigger
-            aria-label='정렬 기준'
-            className='w-[105px] border-0 bg-transparent px-2 shadow-none sm:w-[120px]'
-          >
-            <SelectValue placeholder='정렬 선택' />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='created_at-desc'>최신순</SelectItem>
-            <SelectItem value='created_at-asc'>오래된순</SelectItem>
-            <SelectItem value='rating-desc'>별점 높은순</SelectItem>
-            <SelectItem value='rating-asc'>별점 낮은순</SelectItem>
-            <SelectItem value='title-asc'>제목순 (ㄱ-ㅎ)</SelectItem>
-            <SelectItem value='title-desc'>제목순 (ㅎ-ㄱ)</SelectItem>
-            {/* 같은 분야끼리 붙여 꽂고 경계에 칸막이 — 책장에서만 칸막이가 보인다 */}
-            <SelectItem value={CATEGORY_SORT}>분야순</SelectItem>
-          </SelectContent>
-        </Select>
+        <select
+          value={sortOption}
+          onChange={(event) => handleSortChange(event.target.value)}
+          aria-label='정렬 기준'
+          className='h-9 w-[105px] cursor-pointer rounded-md border-0 bg-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring sm:w-[120px] [&_option]:bg-card [&_option]:text-text-strong'
+        >
+          <option value='created_at-desc'>최신순</option>
+          <option value='created_at-asc'>오래된순</option>
+          <option value='rating-desc'>별점 높은순</option>
+          <option value='rating-asc'>별점 낮은순</option>
+          <option value='title-asc'>제목순 (ㄱ-ㅎ)</option>
+          <option value='title-desc'>제목순 (ㅎ-ㄱ)</option>
+          {/* 같은 분야끼리 붙여 꽂고 경계에 칸막이 — 책장에서만 칸막이가 보인다 */}
+          <option value={CATEGORY_SORT}>분야순</option>
+        </select>
       </div>
 
       {isSearchOpen && (

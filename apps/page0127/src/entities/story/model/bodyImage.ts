@@ -30,6 +30,16 @@ export const isAllowedImageSrc = (
   );
 };
 
+// 큰 그림의 미리보기에만 변환을 쓴다. 작은 파일과 다른 환경의 주소는 원본 경로를 유지한다.
+export const shouldResizeStoryImage = ({
+  src,
+  width,
+}: {
+  src: string;
+  width: number;
+}) =>
+  width > 960 && isAllowedImageSrc(src, process.env.NEXT_PUBLIC_SUPABASE_URL);
+
 /**
  * 본문에 넣을 주소 — 올린 그림 주소 뒤에 크기를 붙인다(#1200x630).
  * 크기를 알아야 그림이 뜨기 전에 자리를 잡아 글이 밀리지 않는다(CLS).
