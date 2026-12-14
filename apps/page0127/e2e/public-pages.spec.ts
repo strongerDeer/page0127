@@ -64,6 +64,23 @@ test('모바일에서 긴 검색어의 빈 결과가 가로로 넘치지 않는�
   ).toEqual({ scroll: 390, client: 390 });
 });
 
+test('모바일 목차는 처음 열 때 링크를 불러오고 닫으면 포커스를 돌려준다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: '메뉴 열기', exact: true });
+  await trigger.click();
+  const panel = page.getByRole('dialog', { name: '목차' });
+  await expect(
+    panel.getByRole('navigation', { name: '전체 메뉴' })
+  ).toBeVisible();
+  await expect(panel.getByRole('link', { name: /오늘의 문장/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+});
+
 test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

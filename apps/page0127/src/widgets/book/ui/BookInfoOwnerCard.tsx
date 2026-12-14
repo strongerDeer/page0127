@@ -30,10 +30,13 @@ const useOwnerParams = () => {
   return from && rec ? { from, rec } : null;
 };
 
-const useBookInfoOwner = (isbn: string) => {
-  const owner = useOwnerParams();
+type OwnerProps = {
+  isbn: string;
+  owner: NonNullable<ReturnType<typeof useOwnerParams>>;
+};
+const useBookInfoOwner = ({ isbn, owner }: OwnerProps) => {
   const query = useQuery({
-    queryKey: ['books', 'info-owner', isbn, owner?.from, owner?.rec],
+    queryKey: ['books', 'info-owner', isbn, owner.from, owner.rec],
     queryFn: async () => {
       const { apiClient } = await import('@/shared/api/client');
       const { data } = await apiClient.get<BookInfoOwner | null>(
@@ -42,7 +45,6 @@ const useBookInfoOwner = (isbn: string) => {
       );
       return data;
     },
-    enabled: !!owner,
     staleTime: 1000 * 60,
   });
   return { owner, ...query };
@@ -55,8 +57,15 @@ const useBookInfoOwner = (isbn: string) => {
  * 원래 링크(전체 도서)를 넘겨받아, 서재에서 온 게 아니면 그대로 그린다.
  */
 export const BookInfoBackLink = ({ isbn }: { isbn: string }) => {
-  const { owner, data } = useBookInfoOwner(isbn);
-  if (!owner) return <AllBooksBackLink />;
+  const owner = useOwnerParams();
+  return owner ? (
+    <OwnerBackLink isbn={isbn} owner={owner} />
+  ) : (
+    <AllBooksBackLink />
+  );
+};
+const OwnerBackLink = (props: OwnerProps) => {
+  const { owner, data } = useBookInfoOwner(props);
 
   const name = data?.displayName ?? owner.from;
   return (
@@ -79,9 +88,12 @@ export const AllBooksBackLink = () => (
  * 바탕은 "기록" 표시인 옅은 파랑(RECORD_SURFACE_CLASS) — 내 기록 페이지와 같은 색.
  */
 export const BookInfoOwnerCard = ({ isbn }: { isbn: string }) => {
-  const { owner, data, isPending, isError } = useBookInfoOwner(isbn);
-
-  if (!owner || isError) return null;
+  const owner = useOwnerParams();
+  return owner ? <OwnerCard isbn={isbn} owner={owner} /> : null;
+};
+const OwnerCard = (props: OwnerProps) => {
+  const { data, isPending, isError } = useBookInfoOwner(props);
+  if (isError) return null;
 
   // 자리를 먼저 잡아 카드가 늦게 끼어들며 아래를 밀지 않게(CLS)
   if (isPending) return <Placeholder />;

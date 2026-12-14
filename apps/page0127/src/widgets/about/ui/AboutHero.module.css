@@ -815,6 +815,13 @@
  * 책은 아래 문구와 버튼을 배치하고 남은 높이에 맞춰 비율대로 줄어든다.
  */
 @media (max-width: 640px) {
+  /* JS가 책 모드를 켜기 전에도 같은 여백을 남겨 표지가 아래로 밀리지 않게 한다. */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    :global([data-book-page="cover"]) .stage {
+      padding-top: calc(2.625rem + 46px);
+    }
+  }
+
   :global([data-book="on"]) .stage {
     padding-top: calc(2.625rem + 46px);
   }

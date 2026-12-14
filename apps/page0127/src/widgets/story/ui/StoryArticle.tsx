@@ -9,6 +9,7 @@ import {
   StoryMarkdown,
 } from '@/entities/story';
 
+import { needsSecondTitleLine } from '../model/needsSecondTitleLine';
 import { CharacterList } from './CharacterList';
 import { CharacterMap } from './CharacterMap';
 
@@ -125,7 +126,15 @@ export const StoryArticle = ({
             </>
           )}
         </nav>
-        <h1 className='heading-1 break-keep'>{story.title}</h1>
+        <h1
+          className={
+            needsSecondTitleLine(story.title)
+              ? 'heading-1 break-keep md:min-h-[2lh] md:text-balance'
+              : 'heading-1 break-keep'
+          }
+        >
+          {story.title}
+        </h1>
         <p className='text-sm text-text-subtle'>
           <time dateTime={story.publishedAt}>
             {formatStoryDate(story.publishedAt)}

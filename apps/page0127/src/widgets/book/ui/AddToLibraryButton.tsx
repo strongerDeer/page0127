@@ -142,19 +142,22 @@ export const useWishlistMutation = (
  * - 읽은 책 기록하기(주 버튼): 별점·완독일을 적는 등록 폼으로 간다 — 서비스의 핵심 기록
  * - 읽고 싶어요(보조 버튼): 지금처럼 그 자리에서 바로 담는다
  */
-export const AddToLibraryButton = ({
-  book,
-  isInLibrary,
-  recordAction,
-  isLoggedIn = true,
-  onAdded,
-  className,
-}: AddToLibraryButtonProps) => {
-  const handleGuestWish = useGuestWish(book);
+export const AddToLibraryButton = (props: AddToLibraryButtonProps) =>
+  props.isLoggedIn === false ? (
+    <GuestActions {...props} />
+  ) : (
+    <MemberActions {...props} />
+  );
 
+const GuestActions = (props: AddToLibraryButtonProps) => {
+  const onWish = useGuestWish(props.book);
+  return <Actions {...props} onWish={onWish} isPending={false} />;
+};
+
+const MemberActions = (props: AddToLibraryButtonProps) => {
+  const { book, onAdded, isInLibrary, className } = props;
   const { mutate, isPending } = useWishlistMutation(book, onAdded);
-
-  if (isLoggedIn && isInLibrary) {
+  if (isInLibrary) {
     return (
       <Button
         variant='outline'
@@ -172,11 +175,25 @@ export const AddToLibraryButton = ({
   }
 
   return (
+    <Actions {...props} onWish={() => mutate('add')} isPending={isPending} />
+  );
+};
+const Actions = ({
+  book,
+  recordAction,
+  className,
+  onWish,
+  isPending,
+}: Pick<AddToLibraryButtonProps, 'book' | 'recordAction' | 'className'> & {
+  onWish: () => void;
+  isPending: boolean;
+}) => {
+  return (
     <div className={`flex flex-wrap items-center gap-2 ${className ?? ''}`}>
       <Button
         variant='outline'
         className='h-10 gap-2'
-        onClick={isLoggedIn ? () => mutate('add') : handleGuestWish}
+        onClick={onWish}
         disabled={isPending}
       >
         <Bookmark size={16} aria-hidden />
