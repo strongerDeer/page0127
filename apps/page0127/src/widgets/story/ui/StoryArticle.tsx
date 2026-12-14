@@ -113,7 +113,10 @@ export const StoryArticle = ({
   );
 
   return (
-    <article className='mx-auto flex max-w-[720px] flex-col gap-10'>
+    <article
+      data-story-article=''
+      className='mx-auto flex max-w-[720px] flex-col gap-10'
+    >
       <header className='flex flex-col gap-3'>
         <nav aria-label='현재 위치' className='text-sm text-text-subtle'>
           <IntentPrefetchLink href='/blog' className='hover:text-text-strong'>
@@ -129,7 +132,7 @@ export const StoryArticle = ({
         <h1
           className={
             needsSecondTitleLine(story.title)
-              ? 'heading-1 break-keep md:min-h-[2lh] md:text-balance'
+              ? 'heading-1 break-keep min-h-[2lh] max-[380px]:min-h-[3lh] md:text-balance'
               : 'heading-1 break-keep'
           }
         >

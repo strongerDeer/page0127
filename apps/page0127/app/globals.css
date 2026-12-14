@@ -26,3 +26,8 @@
 html[data-auth='1'] [data-guest-only] {
   display: none !important;
 }
+
+/* 첫 화면 글꼴이 준비될 때까지 본문에만 원래의 시스템 폴백을 유지한다. */
+html[data-story-font-pending] [data-story-article] {
+  font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+}
