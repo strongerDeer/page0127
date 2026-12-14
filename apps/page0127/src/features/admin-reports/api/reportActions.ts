@@ -8,15 +8,17 @@ import { revalidateBookInfoPage } from '@/shared/lib/cache/revalidateBookInfoPag
 
 import type { CommentSource } from './getReports';
 
+type CommentTableSource = Exclude<CommentSource, 'guestbook'>;
+
 /** 댓글 출처 → 표와 신고의 대상 칸 */
 const TABLES = {
   book: { table: 'book_comments', reportColumn: 'comment_id' },
   story: { table: 'story_comments', reportColumn: 'story_comment_id' },
-} as const satisfies Record<CommentSource, { table: string; reportColumn: string }>;
+} as const satisfies Record<CommentTableSource, { table: string; reportColumn: string }>;
 
 const setCommentVisibility = async (
   supabase: ReturnType<typeof createAdminClient>,
-  source: CommentSource,
+  source: CommentTableSource,
   commentId: string,
   isHidden: boolean
 ) => {
@@ -31,6 +33,23 @@ const setCommentVisibility = async (
   // 개인 책 댓글에는 global_book_id가 없다.
   if (data?.global_book_id) revalidateBookInfoPage(data.global_book_id);
   return error;
+};
+
+const moderateGuestbook = async (
+  supabase: ReturnType<typeof createAdminClient>,
+  reportId: string,
+  adminId: string,
+  action: 'hide' | 'restore'
+) => {
+  const { error } = await supabase.rpc('moderate_library_guestbook_report', {
+    p_report_id: reportId,
+    p_admin_id: adminId,
+    p_action: action,
+  });
+  if (error) throw new Error(`방명록 신고 처리 실패: ${error.message}`);
+  revalidatePath('/library/room');
+  revalidatePath('/admin/reports');
+  revalidatePath('/admin', 'layout');
 };
 
 /**
@@ -48,6 +67,7 @@ export async function hideComment(
 ): Promise<void> {
   const admin = await assertAdmin();
   const supabase = createAdminClient();
+  if (source === 'guestbook') return moderateGuestbook(supabase, reportId, admin.id, 'hide');
   const { reportColumn } = TABLES[source];
 
   const hideError = await setCommentVisibility(supabase, source, commentId, true);
@@ -80,6 +100,8 @@ export async function unhideComment(
 ): Promise<void> {
   const admin = await assertAdmin();
   const supabase = createAdminClient();
+
+  if (source === 'guestbook') return moderateGuestbook(supabase, reportId, admin.id, 'restore');
 
   const unhideError = await setCommentVisibility(
     supabase,
@@ -117,7 +139,8 @@ export async function rejectReport(reportId: string): Promise<void> {
       handled_by: admin.id,
       handled_at: new Date().toISOString(),
     })
-    .eq('id', reportId);
+    .eq('id', reportId)
+    .eq('status', 'pending');
   if (error) throw new Error(`신고 반려 실패: ${error.message}`);
 
   revalidatePath('/admin/reports');

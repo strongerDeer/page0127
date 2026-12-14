@@ -1,12 +1,23 @@
 'use server';
 
+import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createClient } from '@/shared/config/supabase/server';
 import {
   DEMO_READ_ONLY_MESSAGE,
   isDemoUser,
 } from '@/shared/lib/demo/demoAccount';
 
-import { GUESTBOOK_MAX_LENGTH } from '../model/guestbook';
+import {
+  isReportReason,
+  REASON_REQUIRING_DETAIL,
+  REPORT_DETAIL_MAX_LENGTH,
+} from '@/entities/report/model/reasons';
+
+import {
+  GUESTBOOK_LIMIT_PER_DAY,
+  GUESTBOOK_LIMIT_PER_ROOM,
+  GUESTBOOK_MAX_LENGTH,
+} from '../model/guestbook';
 import {
   getGuestbookEntry,
   getGuestbookPage,
@@ -43,7 +54,7 @@ export const refreshOwnRoomGuestbookAction = async () => {
     return null;
   const [unreadCount, window] = await Promise.all([
     getGuestbookUnreadCount(client, user.id),
-    getGuestbookWindow(client, user.id),
+    getGuestbookWindow(user.id, user.id),
   ]);
   return { unreadCount, window };
 };
@@ -78,7 +89,7 @@ export const loadGuestbookAction = async (
   const unread = isOpeningOwnGuestbook
     ? await client.rpc('get_unread_library_guestbook_entries')
     : null;
-  const page = await getGuestbookPage(client, roomId, before);
+  const page = await getGuestbookPage(roomId, user.id, before);
   if (!page) return failed(readFailed);
 
   const unreadIds = unread && !unread.error ? (unread.data as string[]) : null;
@@ -122,17 +133,24 @@ export const leaveGuestbookNoteAction = async (
   if (roomId === user.id)
     return failed('다른 사람의 서재에 쪽지를 남길 수 있어요.');
 
-  const { error } = await client.rpc('leave_library_guestbook_note', {
+  const { error } = await createAdminClient().rpc('submit_library_guestbook_note', {
+    p_author_id: user.id,
     p_room_owner_id: roomId,
     p_entry_id: entryId,
     p_body: text,
     p_is_public: isPublic,
   });
+  if (error?.message === 'GUESTBOOK_AUTHOR_LIMIT') {
+    return failed(`24시간 동안 쪽지를 최대 ${GUESTBOOK_LIMIT_PER_DAY}건 남길 수 있어요.`);
+  }
+  if (error?.message === 'GUESTBOOK_ROOM_LIMIT') {
+    return failed(`같은 서재에는 24시간 동안 쪽지를 최대 ${GUESTBOOK_LIMIT_PER_ROOM}건 남길 수 있어요.`);
+  }
   if (error) return failed('쪽지를 저장하지 못했어요. 다시 시도해 주세요.');
 
   const [page, entry] = await Promise.all([
-    getGuestbookPage(client, roomId),
-    getGuestbookEntry(client, entryId),
+    getGuestbookPage(roomId, user.id),
+    getGuestbookEntry(entryId, user.id),
   ]);
   return page && entry ? { ok: true, page, entry } : failed(mutationReadFailed);
 };
@@ -153,7 +171,8 @@ export const setGuestbookWindowNoteAction = async (
     return failed(ROOM_ACCESS_MESSAGE);
   if (isDemoUser(user)) return failed(DEMO_READ_ONLY_MESSAGE);
 
-  const { error } = await client.rpc('set_library_guestbook_window_note', {
+  const { error } = await createAdminClient().rpc('update_library_guestbook_window_note', {
+    p_owner_id: user.id,
     p_entry_id: entryId,
     p_attached: attached,
   });
@@ -165,8 +184,39 @@ export const setGuestbookWindowNoteAction = async (
   if (error) return failed('쪽지 위치를 바꾸지 못했어요. 다시 시도해 주세요.');
 
   const [page, entry] = await Promise.all([
-    getGuestbookPage(client, user.id),
-    getGuestbookEntry(client, entryId),
+    getGuestbookPage(user.id, user.id),
+    getGuestbookEntry(entryId, user.id),
   ]);
   return page && entry ? { ok: true, page, entry } : failed(mutationReadFailed);
+};
+
+export const reportGuestbookNoteAction = async (
+  entryId: unknown,
+  reason: unknown,
+  input: unknown
+) => {
+  if (!isUuid(entryId)) return failed('신고할 쪽지를 다시 선택해 주세요.');
+  if (!isReportReason(reason)) return failed('신고 사유를 골라 주세요.');
+  const detail =
+    typeof input === 'string' ? input.trim().slice(0, REPORT_DETAIL_MAX_LENGTH) : '';
+  if (reason === REASON_REQUIRING_DETAIL && !detail)
+    return failed('어떤 점이 문제인지 적어 주세요.');
+
+  const client = await createClient();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  if (!user) return failed('로그인하면 쪽지를 신고할 수 있어요.');
+  if (!(await canAccessGrowingLibrary(user))) return failed(ROOM_ACCESS_MESSAGE);
+  if (isDemoUser(user)) return failed(DEMO_READ_ONLY_MESSAGE);
+
+  const { data, error } = await createAdminClient().rpc('report_library_guestbook_note', {
+    p_reporter_id: user.id,
+    p_entry_id: entryId,
+    p_reason: reason,
+    p_detail: detail || null,
+  });
+  if (error?.code === '42501') return failed('신고할 수 없는 쪽지예요.');
+  if (error) return failed('신고를 접수하지 못했어요. 다시 시도해 주세요.');
+  return { ok: true as const, alreadyReported: data === false };
 };

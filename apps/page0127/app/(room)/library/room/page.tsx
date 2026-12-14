@@ -132,7 +132,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     isOwner
       ? getRoomPersonalityResult(supabase, user.id, 'analysis')
       : Promise.resolve(null),
-    getGuestbookPage(supabase, profile.id),
+    getGuestbookPage(profile.id, user.id),
     isOwner ? getCalendarSentence(supabase, user.id, now) : null,
     getPublishedRoomAppearance(profile.id, isOwner ? supabase : undefined),
     getPublicTasteHistory(profile.id),
@@ -250,6 +250,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
       roomId: profile.id,
       writer: !isOwner && canWrite ? toDisplayName(viewer) : null,
       canManage: isOwner && canWrite,
+      canReport: canWrite,
       initial: notes,
       unreadCount: unreadGuestbookCount,
     },

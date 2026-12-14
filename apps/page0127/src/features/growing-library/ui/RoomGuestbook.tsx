@@ -3,11 +3,22 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { Check, Lock } from 'lucide-react';
 
 import {
+  isReportReason,
+  REASON_REQUIRING_DETAIL,
+  REPORT_DETAIL_MAX_LENGTH,
+  REPORT_REASONS,
+  type ReportReason,
+} from '@/entities/report/model/reasons';
+
+import {
   leaveGuestbookNoteAction,
   loadGuestbookAction,
+  reportGuestbookNoteAction,
   setGuestbookWindowNoteAction,
 } from '../api/guestbookActions';
 import {
+  GUESTBOOK_LIMIT_PER_DAY,
+  GUESTBOOK_LIMIT_PER_ROOM,
   GUESTBOOK_MAX_LENGTH,
   GUESTBOOK_PAGE_SIZE,
   type GuestbookEntry,
@@ -39,6 +50,12 @@ export const RoomGuestbook = ({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [pending, startTransition] = useTransition();
+  const [reportId, setReportId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState<ReportReason | ''>('');
+  const [reportDetail, setReportDetail] = useState('');
+  const [reportError, setReportError] = useState('');
+  const [reported, setReported] = useState<ReadonlySet<string>>(() => new Set());
+  const [reportPending, startReport] = useTransition();
   const requestId = useRef<string | null>(null);
   const interactionStarted = useRef(false);
   const visibilityHintId = useId();
@@ -144,6 +161,30 @@ export const RoomGuestbook = ({
     });
   };
 
+  const openReport = (id: string) => {
+    setReportId(id);
+    setReportReason('');
+    setReportDetail('');
+    setReportError('');
+  };
+
+  const submitReport = (id: string) => {
+    setReportError('');
+    startReport(async () => {
+      try {
+        const result = await reportGuestbookNoteAction(id, reportReason, reportDetail);
+        if (!result.ok) {
+          setReportError(result.message);
+          return;
+        }
+        setReported((previous) => new Set([...previous, id]));
+        setReportId(null);
+      } catch {
+        setReportError('신고를 접수하지 못했어요. 다시 시도해 주세요.');
+      }
+    });
+  };
+
   const entries = page
     ? mergeEntries(page.window, page.entries).map((entry) =>
         entry.attached && !page.window.some(({ id }) => id === entry.id)
@@ -230,6 +271,9 @@ export const RoomGuestbook = ({
               </p>
             </div>
           </fieldset>
+          <p className='text-xs text-text-subtle'>
+            최근 24시간 동안 최대 {GUESTBOOK_LIMIT_PER_DAY}건, 같은 서재에는 {GUESTBOOK_LIMIT_PER_ROOM}건까지 남길 수 있어요.
+          </p>
           <div className='flex items-center justify-between gap-2 text-xs text-text-subtle'>
             <div>
               <span hidden={!!notice}>
@@ -309,6 +353,84 @@ export const RoomGuestbook = ({
                       </button>
                     )}
                   </div>
+                  {room.canReport && entry.ownedByViewer === false && (
+                    <div className='px-3 pb-1'>
+                      {reported.has(entry.id) ? (
+                        <p role='status' className='text-xs text-text-subtle'>신고를 접수했어요.</p>
+                      ) : reportId === entry.id ? (
+                        <form
+                          aria-label='쪽지 신고'
+                          className='grid gap-2 rounded-lg border border-line p-3'
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            if (!reportPending) submitReport(entry.id);
+                          }}
+                        >
+                          {!entry.isPublic && (
+                            <p className='text-xs text-text-subtle'>
+                              신고한 비공개 쪽지는 관리자가 확인해요.
+                            </p>
+                          )}
+                          <label className='grid gap-1 text-xs'>
+                            신고 사유
+                            <select
+                              required
+                              value={reportReason}
+                              disabled={reportPending}
+                              onChange={(event) => {
+                                const reason = event.target.value;
+                                setReportReason(isReportReason(reason) ? reason : '');
+                              }}
+                              className='min-h-10 rounded-md border border-line bg-card px-2'
+                            >
+                              <option value=''>사유 선택</option>
+                              {REPORT_REASONS.map(({ value, label }) => (
+                                <option key={value} value={value}>{label}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className='grid gap-1 text-xs'>
+                            설명 {reportReason === REASON_REQUIRING_DETAIL ? '(필수)' : '(선택)'}
+                            <textarea
+                              value={reportDetail}
+                              required={reportReason === REASON_REQUIRING_DETAIL}
+                              maxLength={REPORT_DETAIL_MAX_LENGTH}
+                              disabled={reportPending}
+                              onChange={(event) => setReportDetail(event.target.value)}
+                              rows={2}
+                              className='rounded-md border border-line px-2 py-1.5'
+                            />
+                          </label>
+                          {reportError && <p role='alert' className='text-xs'>{reportError}</p>}
+                          <div className='flex justify-end gap-2'>
+                            <button type='button' disabled={reportPending} onClick={() => setReportId(null)} className='min-h-9 px-2 text-xs'>
+                              취소
+                            </button>
+                            <button
+                              type='submit'
+                              disabled={
+                                reportPending || !reportReason ||
+                                (reportReason === REASON_REQUIRING_DETAIL && !reportDetail.trim())
+                              }
+                              className='min-h-9 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50'
+                            >
+                              {reportPending ? '접수 중…' : '신고하기'}
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <button
+                          type='button'
+                          aria-label={`${entry.name}님의 쪽지 신고`}
+                          disabled={reportPending}
+                          className='min-h-9 px-1 text-xs text-text-subtle underline-offset-4 hover:underline disabled:opacity-50'
+                          onClick={() => openReport(entry.id)}
+                        >
+                          신고
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

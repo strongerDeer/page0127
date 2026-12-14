@@ -123,7 +123,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
       ? getReadingGoals(profile.id)
       : Promise.resolve([]),
     isOwnLibrary ? Promise.resolve(null) : getProfile(admin.id),
-    supabase ? getGuestbookPage(supabase, profile.id) : Promise.resolve(null),
+    supabase ? getGuestbookPage(profile.id, admin.id) : Promise.resolve(null),
     supabase && isOwnLibrary
       ? getCalendarSentence(supabase, admin.id, now)
       : null,
@@ -206,6 +206,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
                 writer:
                   visitor && !isDemoUser(admin) ? toDisplayName(visitor) : null,
                 canManage: isOwnLibrary && !isDemoUser(admin),
+                canReport: !isDemoUser(admin),
                 initial: guestbookPage,
               }
         }

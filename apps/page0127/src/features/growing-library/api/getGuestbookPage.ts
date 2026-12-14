@@ -1,3 +1,4 @@
+import { createAdminClient } from '@/shared/config/supabase/admin';
 import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
 
 import { toDisplayName } from '@/entities/profile/model/displayName';
@@ -19,6 +20,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 type NoteRow = {
   id: string;
   body: string;
+  author_id: string | null;
   created_at: string;
   is_public: boolean;
   window_slot: number | null;
@@ -26,9 +28,9 @@ type NoteRow = {
 };
 
 const columns =
-  'id,body,created_at,is_public,window_slot,author:profiles!library_guestbook_entries_author_id_fkey(username,nickname)';
+  'id,body,author_id,created_at,is_public,window_slot,author:profiles!library_guestbook_entries_author_id_fkey(username,nickname)';
 
-const toEntry = (row: NoteRow): GuestbookEntry => {
+const toEntry = (row: NoteRow, viewerId: string): GuestbookEntry => {
   const date = new Date(row.created_at);
   return {
     id: row.id,
@@ -40,30 +42,39 @@ const toEntry = (row: NoteRow): GuestbookEntry => {
     year: seoulYear(date),
     windowSlot: row.window_slot,
     attached: row.window_slot !== null,
+    ownedByViewer: row.author_id === viewerId,
   };
 };
 
-export const getGuestbookWindow = async (client: Client, roomId: string) => {
-  const { data, error } = await client
+// Only callers that verified access to the room may read notes through this client.
+const visibleTo = (viewerId: string) => {
+  const id = quotePostgrestValue(viewerId);
+  return `is_public.eq.true,author_id.eq.${id},room_owner_id.eq.${id}`;
+};
+
+export const getGuestbookWindow = async (roomId: string, viewerId: string) => {
+  const { data, error } = await createAdminClient()
     .from('library_guestbook_entries')
     .select(columns)
+    .eq('is_hidden', false)
     .eq('room_owner_id', roomId)
     .eq('is_public', true)
     .not('window_slot', 'is', null)
     .order('window_slot')
     .returns<NoteRow[]>();
 
-  return error ? null : data.map(toEntry);
+  return error ? null : data.map((row) => toEntry(row, viewerId));
 };
 
 export const getGuestbookPage = async (
-  client: Client,
   roomId: string,
+  viewerId: string,
   before?: GuestbookCursor
 ): Promise<GuestbookPage | null> => {
-  const query = client
+  const query = createAdminClient()
     .from('library_guestbook_entries')
     .select(columns)
+    .eq('is_hidden', false)
     .eq('room_owner_id', roomId)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -72,18 +83,20 @@ export const getGuestbookPage = async (
   if (before) {
     const time = quotePostgrestValue(before.createdAt);
     query.or(
-      `created_at.lt.${time},and(created_at.eq.${time},id.lt.${before.id})`
+      `and(or(${visibleTo(viewerId)}),or(created_at.lt.${time},and(created_at.eq.${time},id.lt.${before.id})))`
     );
+  } else {
+    query.or(visibleTo(viewerId));
   }
 
   const [page, window] = await Promise.all([
     query.returns<NoteRow[]>(),
-    getGuestbookWindow(client, roomId),
+    getGuestbookWindow(roomId, viewerId),
   ]);
 
   if (page.error || !window) return null;
 
-  const entries = page.data.slice(0, GUESTBOOK_PAGE_SIZE).map(toEntry);
+  const entries = page.data.slice(0, GUESTBOOK_PAGE_SIZE).map((row) => toEntry(row, viewerId));
   const last = entries.at(-1);
   return {
     entries,
@@ -95,13 +108,18 @@ export const getGuestbookPage = async (
   };
 };
 
-export const getGuestbookEntry = async (client: Client, id: string) => {
-  const { data, error } = await client
+export const getGuestbookEntry = async (
+  id: string,
+  viewerId: string
+) => {
+  const { data, error } = await createAdminClient()
     .from('library_guestbook_entries')
     .select(columns)
+    .eq('is_hidden', false)
     .eq('id', id)
+    .or(visibleTo(viewerId))
     .maybeSingle<NoteRow>();
-  return !error && data ? toEntry(data) : null;
+  return !error && data ? toEntry(data, viewerId) : null;
 };
 
 export const getGuestbookUnreadCount = async (

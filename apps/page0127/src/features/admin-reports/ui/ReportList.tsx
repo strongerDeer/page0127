@@ -14,7 +14,7 @@ import {
   unhideComment,
 } from '@/features/admin-reports/api/reportActions';
 
-import type { ReportRow } from '@/features/admin-reports/api/getReports';
+import type { CommentSource, ReportRow } from '@/features/admin-reports/api/getReports';
 
 type ReportListProps = {
   reports: ReportRow[];
@@ -24,6 +24,12 @@ const STATUS_LABEL: Record<ReportRow['status'], string> = {
   pending: '미처리',
   resolved: '숨김 처리',
   rejected: '반려',
+};
+
+const SOURCE_LABEL: Record<CommentSource, string> = {
+  book: '책 댓글',
+  story: '책 이야기 댓글',
+  guestbook: '서재 방명록',
 };
 
 /**
@@ -59,7 +65,7 @@ export const ReportList = ({ reports }: ReportListProps) => {
             </span>
             {report.comment && (
               <span className='text-xs text-text-subtle'>
-                {report.comment.source === 'story' ? '책 이야기 댓글' : '책 댓글'}
+                {SOURCE_LABEL[report.comment.source]}
               </span>
             )}
             {report.comment?.isHidden && (
@@ -75,7 +81,7 @@ export const ReportList = ({ reports }: ReportListProps) => {
 
           {/* 신고된 원문 — 판단의 근거다 */}
           <blockquote className='mt-3 border-l-2 border-line-soft pl-3 text-text-body'>
-            {report.comment?.content ?? '(댓글이 삭제되었습니다)'}
+            {report.comment?.content ?? '(신고 대상이 삭제되었습니다)'}
           </blockquote>
 
           <p className='mt-2 text-xs text-text-subtle'>
@@ -125,7 +131,7 @@ export const ReportList = ({ reports }: ReportListProps) => {
                   className='inline-flex items-center gap-1.5 rounded border border-line px-3 py-1.5 text-xs text-destructive hover:bg-accent disabled:opacity-50'
                 >
                   <EyeOff aria-hidden className='size-3.5' />
-                  댓글 숨기기
+                  {report.comment.source === 'guestbook' ? '쪽지 숨기기' : '댓글 숨기기'}
                 </button>
               )}
 
