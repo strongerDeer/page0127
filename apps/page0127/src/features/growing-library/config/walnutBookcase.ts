@@ -6,13 +6,8 @@ export const walnutPropImages: Readonly<Partial<Record<string, string>>> = {
   'cat-house': `${path}/cat-house-detail-v2.webp`,
   desk: `${path}/desk-detail-v2.webp`,
   'desk-lamp': `${path}/desk-lamp.webp`,
-  mug: `${path}/mug-detail-v1.webp`,
-  plant: `${path}/plant-detail-v1.webp`,
   'print-olive': `${path}/print-olive-detail-v1.webp`,
 };
-
-export const walnutWinterTree = `${path}/winter-tree.webp`;
-export const walnutWinterTreeContact = { x: 0.492, y: 1, radius: 0.199 };
 
 const paintedBookcase = (theme: 'blue' | 'walnut'): ScenePart => ({
   src: `/images/library-preview/furniture/expanded/expanded-bookcase-${theme}-v1.webp`,

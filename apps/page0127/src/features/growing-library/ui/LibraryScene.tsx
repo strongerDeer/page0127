@@ -44,8 +44,6 @@ import {
   expandedBookcaseArtwork,
   walnutBookcase,
   walnutPropImages,
-  walnutWinterTree,
-  walnutWinterTreeContact,
 } from '../config/walnutBookcase';
 import { isPropVisible, type PropVisibility } from '../model/props';
 import { type AvatarHairColor, type AvatarOutfit, type AvatarOutfitColor, avatarWardrobe } from '../model/roomAvatarLook';
@@ -1644,42 +1642,23 @@ const CompartmentShade = ({ row }: { row: ShelfFrame }) => {
   );
 };
 
-/** 전구는 블루·브라운 트리 그림에 그려진 위치에 맞춘다. */
-const TREE_BULBS = {
-  blue: [
-    [148, 81],
-    [174, 100],
-    [156, 132],
-    [96, 147],
-    [139, 161],
-    [166, 186],
-    [75, 202],
-    [212, 201],
-    [131, 227],
-    [234, 227],
-    [106, 247],
-    [150, 258],
-    [196, 285],
-    [74, 301],
-  ],
-  brown: [
-    [119, 87],
-    [146, 92],
-    [176, 110],
-    [155, 141],
-    [92, 156],
-    [136, 170],
-    [168, 193],
-    [70, 211],
-    [217, 210],
-    [130, 234],
-    [240, 233],
-    [105, 254],
-    [152, 262],
-    [198, 287],
-    [71, 301],
-  ],
-} as const;
+/** 두 테마에서 사용하는 공통 트리 원화의 전구 좌표. */
+const TREE_BULBS = [
+  [148, 81],
+  [174, 100],
+  [156, 132],
+  [96, 147],
+  [139, 161],
+  [166, 186],
+  [75, 202],
+  [212, 201],
+  [131, 227],
+  [234, 227],
+  [106, 247],
+  [150, 258],
+  [196, 285],
+  [74, 301],
+] as const;
 
 const CHRISTMAS_BULB_LEVELS = [
   0.82, 0.23, 0.51, 0.37, 0.68, 0.29, 0.56,
@@ -1745,7 +1724,7 @@ const ChristmasTreeLights = ({
       document.removeEventListener('visibilitychange', updatePulses);
       stopPulses.forEach((stop) => stop());
     };
-  }, [walnut]);
+  }, []);
 
   return (
     <g
@@ -1842,7 +1821,7 @@ const ChristmasTreeLights = ({
           opacity={0.67}
         />
       </g>
-      {TREE_BULBS[walnut ? 'brown' : 'blue'].map(([x, y], index) => {
+      {TREE_BULBS.map(([x, y], index) => {
         const level =
           CHRISTMAS_BULB_LEVELS[index % CHRISTMAS_BULB_LEVELS.length];
         const transform = `translate(${tree.x + (x / 300) * tree.w} ${tree.y + (y / 435) * tree.h})`;
@@ -2814,6 +2793,7 @@ export const LibraryScene = ({
   const walnut = roomStyle === 'brown';
   const walnutChairFilter = `${sceneId}-walnut-chair`;
   const walnutRugFilter = `${sceneId}-walnut-rug`;
+  const walnutDecorFilter = `${sceneId}-walnut-decor`;
   const bookcase =
     expandedBookcase?.art ?? (walnut ? walnutBookcase : blueBookcase);
   const roomArt = walnut ? WALNUT_ROOM : BLUE_ROOM;
@@ -3224,20 +3204,20 @@ export const LibraryScene = ({
     season && hasShelvedBooks && (season !== 'winter' || hasChristmasBooks)
       ? SEASON_FLOOR_PROPS[season]
       : undefined;
-  let seasonProp: ScenePart | undefined;
+  let seasonProp: (ScenePart & { artFilter?: string }) | undefined;
   if (seasonalArt) {
     const anchor = placeProp(plant, plantPlacement);
     const w = Math.min(seasonalArt.w, anchor.w + 17);
     const h = (seasonalArt.h * w) / seasonalArt.w;
-    const walnutTree = walnut && season === 'winter';
-    const contact = walnutTree ? walnutWinterTreeContact : seasonalArt.contact;
+    const { contact } = seasonalArt;
     const bottom = anchor.y + anchor.h - 1;
     const radius = w * contact.radius;
     const shadowOffsetX = w * (contact.x - 0.5);
     const shadowOffsetY = -h * (1 - contact.y);
     seasonProp = {
       id: seasonalArt.id,
-      src: walnutTree ? walnutWinterTree : seasonalArt.src,
+      src: seasonalArt.src,
+      artFilter: walnut && season === 'winter' ? `url(#${walnutDecorFilter})` : undefined,
       x: anchor.x + anchor.w / 2 - w * contact.x,
       y: bottom - h * contact.y,
       w,
@@ -3287,6 +3267,8 @@ export const LibraryScene = ({
       );
       const defaultWalnutRug =
         walnut && part.id === 'rug' && positioned.src === part.src && !reward?.finish;
+      const defaultWalnutDecor = walnut && positioned.src === part.src &&
+        (part.id === 'plant' || part.id === 'mug');
       const placed = {
         ...positioned,
         artFilter:
@@ -3296,7 +3278,9 @@ export const LibraryScene = ({
               ? `url(#${walnutRugFilter})`
               : reward?.finish
                 ? `url(#${sceneId}-${reward.id})`
-                : undefined,
+                : defaultWalnutDecor
+                  ? `url(#${walnutDecorFilter})`
+                  : undefined,
       };
       return part.id === 'mug' && deskStackCx === DESK_STACK_LEFT_CX
         ? { ...placed, x: deskStackCx - placed.w / 2 }
@@ -3635,6 +3619,15 @@ export const LibraryScene = ({
               <feFuncR type='linear' slope={0.87} intercept={0.15} />
               <feFuncG type='linear' slope={0.86} intercept={0.045} />
               <feFuncB type='linear' slope={0.72} intercept={0.025} />
+            </feComponentTransfer>
+          </filter>
+        )}
+        {walnut && (
+          <filter id={walnutDecorFilter} colorInterpolationFilters='sRGB'>
+            <feComponentTransfer>
+              <feFuncR type='linear' slope={0.97} intercept={0.047} />
+              <feFuncG type='linear' slope={0.94} intercept={0.019} />
+              <feFuncB type='linear' slope={0.88} intercept={0.01} />
             </feComponentTransfer>
           </filter>
         )}
