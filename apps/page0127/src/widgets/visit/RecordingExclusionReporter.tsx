@@ -12,7 +12,7 @@ import {
   markAdminDevice,
 } from '@/shared/lib/analytics/MarkAdminDevice';
 
-import { useCurrentUserContext } from '@/entities/user';
+import { useCurrentUserContext } from '@/entities/user/providers/CurrentUserProvider';
 
 /**
  * 로그인한 계정이 운영자(관리자·테스트 계정)면 이 기기를 Clarity 녹화에서 뺀다.

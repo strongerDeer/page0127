@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { toKstDateKey } from '@/shared/lib/date';
 
-import { useCurrentUserContext } from '@/entities/user';
+import { useCurrentUserContext } from '@/entities/user/providers/CurrentUserProvider';
 
 /**
  * 방문 기록 수집기 — 로그인 사용자의 "오늘 왔다"를 하루 한 번 /api/visit 으로 보낸다.

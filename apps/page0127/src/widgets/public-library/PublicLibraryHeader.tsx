@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -48,11 +49,11 @@ import {
   PERSONALITY_TEASER_IMAGE,
 } from '@/entities/taste-analysis/model/personalityImages';
 
-import { FollowButton, FollowListModal, FollowStats } from '@/features/follow';
+import { FollowButton } from '@/features/follow/ui/FollowButton';
+import { FollowStats } from '@/features/follow/ui/FollowStats';
 import { coachTarget } from '@/features/onboarding';
 import { toLockedAnalysisMessage } from '@/features/rating-nudge';
 import { ShareSheetButton } from '@/features/share';
-import { TasteAnalysisLoading } from '@/features/taste-analysis/ui/TasteAnalysisLoading';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
 import {
@@ -69,6 +70,17 @@ import type { RatingNudge } from '@/features/rating-nudge';
 import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
 
 import styles from './PublicLibraryHeader.module.css';
+
+const FollowListModal = dynamic(() =>
+  import('@/features/follow/ui/FollowListModal').then((m) => m.FollowListModal)
+);
+const TasteAnalysisLoading = dynamic(
+  () =>
+    import('@/features/taste-analysis/ui/TasteAnalysisLoading').then(
+      (m) => m.TasteAnalysisLoading
+    ),
+  { loading: () => <p role='status'>취향을 분석하고 있어요…</p> }
+);
 
 /** 서재 '나는?' 버튼 → 독서 성향 테스트. from 은 GA taste_test_start 의 location 이 된다 */
 const LIBRARY_TASTE_TEST_PATH = `/taste-test?from=${LIBRARY_TASTE_ENTRY}`;
@@ -670,7 +682,7 @@ export const PublicLibraryHeader = ({
         </div>
       )}
 
-      {isOwnProfile && (
+      {isOwnProfile && (followersModalOpen || followingModalOpen) && (
         <>
           <FollowListModal
             userId={profile.id}

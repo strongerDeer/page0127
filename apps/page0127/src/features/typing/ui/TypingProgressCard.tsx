@@ -1,7 +1,7 @@
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { withAuthEntry } from '@/shared/lib/attribution/authEntry';
 
-import { computeProgress } from '@/entities/typing';
+import { computeProgress } from '@/entities/typing/model/pages';
 
 import type { TypingWork } from '@/entities/typing';
 

@@ -1,11 +1,10 @@
 'use client';
 
-import Link from 'next/link';
-
 import { Button } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiClient } from '@/shared/api/client';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { useCurrentUserContext } from '@/entities/user';
 
@@ -174,7 +173,7 @@ export const BookInfoGuestCta = () => {
         읽은 책을 기록하면, 몰랐던 취향이 보이기 시작해요.
       </p>
       <Button asChild className='mt-1'>
-        <Link href='/login'>내 책장 만들기</Link>
+        <IntentPrefetchLink href='/login'>내 책장 만들기</IntentPrefetchLink>
       </Button>
     </div>
   );

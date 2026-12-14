@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { Button } from '@repo/ui';
@@ -10,6 +9,7 @@ import { toast } from 'sonner';
 
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 import { getApiErrorMessage } from '@/shared/api/getApiErrorMessage';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
 
@@ -183,10 +183,10 @@ export const AddToLibraryButton = ({
       </Button>
       {recordAction ?? (
         <Button asChild className='h-10 gap-2'>
-          <Link href={toRecordBookPath(book)}>
+          <IntentPrefetchLink href={toRecordBookPath(book)}>
             <PenLine size={16} aria-hidden />
             읽은 책 기록하기
-          </Link>
+          </IntentPrefetchLink>
         </Button>
       )}
     </div>
