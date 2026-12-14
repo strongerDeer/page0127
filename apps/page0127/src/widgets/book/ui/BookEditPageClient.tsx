@@ -14,6 +14,7 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
 import { isNewlyCompleted } from '@/entities/book/model/completion';
+import { parseQuoteInput } from '@/entities/quote';
 
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
@@ -26,6 +27,11 @@ import {
 import { BookSearchInput } from '@/features/book/ui/BookSearchInput';
 import { BookSearchPagination } from '@/features/book/ui/BookSearchPagination';
 import { BookSearchResultCard } from '@/features/book/ui/BookSearchResultCard';
+import {
+  addQuotesAction,
+  type QuoteDraftInput,
+  QuoteDraftsField,
+} from '@/features/book-quote';
 
 import type { Book, BookInput, ProviderBook } from '@/entities/book';
 
@@ -51,6 +57,7 @@ export const BookEditPageClient = ({
   const { getBookById, updateBook, isLoading, wasDemoBlocked } = useBookCRUD();
   const [book, setBook] = useState<Book | null>(null);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [quoteDrafts, setQuoteDrafts] = useState<QuoteDraftInput[]>([]);
 
   // "책 선택부터 다시" — 검색으로 다른 책을 골라 현재 기록에 덮어씌운다.
   // reselectedBook이 있으면 폼 미리보기·저장 시 원래 book 대신 이 책 정보를 쓴다.
@@ -94,6 +101,15 @@ export const BookEditPageClient = ({
   }, [id, getBookById]);
 
   const handleSubmit = async (formData: BookFormData) => {
+    if (isUpdating) return;
+    const quotesToSave = quoteDrafts.filter((draft) => draft.text.trim());
+    for (const { text, page } of quotesToSave) {
+      const parsed = parseQuoteInput(text, page);
+      if (!parsed.ok) {
+        toast.error(parsed.message);
+        return;
+      }
+    }
     setIsUpdating(true);
 
     // 저장 **전에** 판정해야 한다 — updateBook 이 성공하면 book 은 이미 새 상태다.
@@ -147,11 +163,7 @@ export const BookEditPageClient = ({
         );
         // 이 완독으로 새 뱃지를 받았으면 축하 토스트 — 이동을 막지 않도록 기다리지 않는다
         void notifyNewBadges(id, router.push);
-      } else {
-        toast.success('책 정보를 수정했어요!');
       }
-
-      router.push(`/${username}/${id}`); // 수정한 책 상세로 이동
 
       // 책등 이미지 확인 — 저장을 막지 않도록 결과를 기다리지 않는다. 서버에서 먼저 확인한다
       if (reselectedBook) {
@@ -162,6 +174,29 @@ export const BookEditPageClient = ({
           provider_item_id: reselectedBook.providerItemId,
         });
       }
+
+      if (quotesToSave.length > 0) {
+        const quoteResult = await addQuotesAction(
+          result.isbn,
+          quotesToSave
+        ).catch(() => ({
+          ok: false as const,
+          message: '문장을 저장하지 못했어요.',
+        }));
+        if (!quoteResult.ok) {
+          // 기록은 이미 저장됐다. 화면에 입력을 남겨 문장 저장을 다시 시도할 수 있게 한다.
+          setBook({ ...result, personal_memo: formData.personal_memo ?? null });
+          setReselectedBook(null);
+          toast.error(`책 기록은 저장했어요. ${quoteResult.message}`);
+          setIsUpdating(false);
+          return;
+        }
+        setQuoteDrafts([]);
+        trackEvent('quote_save', { edit: false, from: 'edit' });
+      }
+
+      if (!justCompleted) toast.success('책 정보를 수정했어요!');
+      router.push(`/${username}/${id}`);
     } else if (!wasDemoBlocked()) {
       toast.error('책 수정에 실패했어요.');
     }
@@ -191,7 +226,7 @@ export const BookEditPageClient = ({
   };
 
   // 로딩 중
-  if (isLoading || !book) {
+  if (!book || (isLoading && !isUpdating)) {
     return (
       <ErrorBoundary>
         <PageContainer>
@@ -344,6 +379,11 @@ export const BookEditPageClient = ({
           onCancel={handleCancel}
           onReselectBook={() => setIsReselecting(true)}
           isLoading={isUpdating}
+          quotesSection={
+            <fieldset disabled={isUpdating} className='min-w-0'>
+              <QuoteDraftsField value={quoteDrafts} onChange={setQuoteDrafts} />
+            </fieldset>
+          }
           initialData={{
             status: book.status,
             completed_date: book.completed_date || undefined,
