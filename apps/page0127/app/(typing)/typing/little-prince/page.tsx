@@ -8,17 +8,15 @@ import { LITTLE_PRINCE_BOOK, LITTLE_PRINCE_FAQ } from '@/entities/typing';
 import { getTypingWork } from '@/entities/typing/content/works';
 
 import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
-import {
-  TypingBookIntro,
-  TypingHero,
-  TypingOtherWorks,
-  TypingProgressCard,
-  TypingRankingCard,
-  TypingRankStrip,
-  TypingRoom,
-} from '@/features/typing';
 import { getTypingState } from '@/features/typing/api/getTypingState';
 import { readTypingResume } from '@/features/typing/model/typingResume';
+import { LittlePrinceRoom } from '@/features/typing/ui/LittlePrinceRoom';
+import { TypingBookIntro } from '@/features/typing/ui/TypingBookIntro';
+import { TypingHero } from '@/features/typing/ui/TypingHero';
+import { TypingOtherWorks } from '@/features/typing/ui/TypingOtherWorks';
+import { TypingProgressCard } from '@/features/typing/ui/TypingProgressCard';
+import { TypingRankingCard } from '@/features/typing/ui/TypingRankingCard';
+import { TypingRankStrip } from '@/features/typing/ui/TypingRankStrip';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
@@ -109,8 +107,11 @@ const TypingLittlePrincePage = async ({
     ? readTypingResume(work, resume, sheet)
     : null;
   const doneKeys = state.records.map((r) => r.page_key);
+  const rankedKeys = new Set(state.rankings.speed.map((row) => row.pageKey));
   const sheetTitles = Object.fromEntries(
-    [...work.fullSheets, ...work.famousSheets].map((x) => [x.key, x.title])
+    [...work.fullSheets, ...work.famousSheets]
+      .filter((x) => rankedKeys.has(x.key))
+      .map((x) => [x.key, x.title])
   );
 
   return (
@@ -144,8 +145,7 @@ const TypingLittlePrincePage = async ({
           {/* 치기 전에 1~3위를 먼저 보여 준다(HJ 2026-11-26 A안). 표지 단추는 띠부터 보이게 여기로 내린다 */}
           <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
             <TypingRankStrip rows={state.rankings.speed} />
-            <TypingRoom
-              work={work}
+            <LittlePrinceRoom
               memberId={state.memberId}
               rankOptIn={state.rankOptIn}
               initialDoneKeys={doneKeys}

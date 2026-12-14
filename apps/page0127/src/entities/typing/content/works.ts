@@ -13,43 +13,18 @@ import {
   CHRISTMAS_CAROL_KO_CHAPTERS,
   CHRISTMAS_CAROL_KO_FAMOUS,
 } from './christmasCarolKo';
-import {
-  LITTLE_PRINCE_CHAPTERS,
-  LITTLE_PRINCE_FAMOUS,
-  LITTLE_PRINCE_SOURCE_LENGTHS,
-  LITTLE_PRINCE_TOTAL_CHAPTERS,
-  LITTLE_PRINCE_WORK,
-} from './littlePrince';
+import { littlePrinceWork } from './littlePrinceWork';
 
 /**
  * 필사 작품 목록 — 서버(페이지·서버 액션·공유 그림)만 import 한다.
  *
  * 클라이언트 컴포넌트가 이 파일을 import 하면 모든 작품 본문이 브라우저 번들에 실린다.
- * 그래서 페이지가 getTypingWork() 로 한 작품만 골라 props 로 내려 준다.
+ * 어린 왕자 필사 창은 littlePrinceWork만 따로 불러오고, 캐럴은 서버에서 한 언어만 내려 준다.
  */
 export const CHRISTMAS_CAROL_PATH = '/typing/christmas-carol';
 
 const WORKS: Partial<Record<TypingWorkId, TypingWork>> = {
-  [LITTLE_PRINCE_WORK]: buildTypingWork({
-    id: LITTLE_PRINCE_WORK,
-    lang: 'ko',
-    title: '어린 왕자',
-    path: '/typing/little-prince',
-    unit: '장',
-    art: {
-      hero: {
-        still: '/typing/hero-typing-still.webp',
-        animated: '/typing/hero-typing.webp',
-        alt: '책상에서 타자기를 치는 아이',
-      },
-      faces: '/typing/kid-',
-      storyFace: 'typing-kid-happy.png',
-    },
-    totalChapters: LITTLE_PRINCE_TOTAL_CHAPTERS,
-    chapters: LITTLE_PRINCE_CHAPTERS,
-    famous: LITTLE_PRINCE_FAMOUS,
-    sourceLengths: LITTLE_PRINCE_SOURCE_LENGTHS,
-  }),
+  [littlePrinceWork.id]: littlePrinceWork,
   'christmas-carol-en': buildTypingWork({
     id: 'christmas-carol-en',
     lang: 'en',
