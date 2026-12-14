@@ -152,30 +152,10 @@ export { type AvatarHairstyle } from '../model/roomAvatarLook';
 const HAIR_FRAME = { x: 198, y: 56, w: 312, h: 472 };
 const HEADPHONE_FRAME = { x: 247, y: 109, w: 214, h: 190 };
 
-const REPAINTED_HEADS: Readonly<Partial<Record<string, string>>> = {
-  'woman-default-natural-black': 'woman-default-natural-black-v11.webp',
-  'woman-default-dark-brown': 'woman-default-dark-brown-v11.webp',
-  'woman-default-chestnut': 'woman-default-chestnut-v11.webp',
-  'woman-default-bleach-blonde': 'woman-default-bleach-blonde-v11.webp',
-  'man-default-natural-black': 'man-default-natural-black-v11.webp',
-  'man-default-dark-brown': 'man-default-dark-brown-v11.webp',
-  'man-default-chestnut': 'man-default-chestnut-v11.webp',
-  'man-default-bleach-blonde': 'man-default-bleach-blonde-v11.webp',
-  'woman-blunt-bob-bleach-blonde': 'woman-blunt-bob-bleach-blonde-v5.webp',
-  'man-buzz-natural-black': 'man-buzz-natural-black-v6.webp',
-  'man-two-block-natural-black': 'man-two-block-natural-black-v5.webp',
-};
-
 export type AvatarLayer = {
-  kind: 'hair' | 'outfit' | 'hair-ends' | 'headphones';
+  kind: 'outfit' | 'hair' | 'headphones';
   part: ScenePart;
-  clip?: { d: string; transform?: string };
 };
-
-const avatarClip = (d: string, { x, y, w, h }: SceneAnchor) => ({
-  d,
-  transform: `scale(${1 / w} ${1 / h}) translate(${-x} ${-y})`,
-});
 
 const avatarOverlay = (
   anchor: SceneAnchor,
@@ -198,47 +178,21 @@ export const avatarLayersFor = (
   headphones: boolean
 ): AvatarLayer[] => {
   const root = '/images/library-preview/avatar-layers';
-  const hairKey = `${gender}-${hairstyle}-${hairColor}`;
-  const hairFile = gender === 'man' && hairstyle === 'long'
-    ? `${hairKey}-v2.webp`
-    : (REPAINTED_HEADS[hairKey] ?? `hair-v4/${hairKey}.webp`);
-  const hair: AvatarLayer = {
-    kind: 'hair',
-    part: avatarOverlay(
-      anchor,
-      `${root}/${hairFile}`,
-      HAIR_FRAME
-    ),
-  };
-  const outfit: AvatarLayer = {
-    kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v12.webp` },
-  };
-  const layers =
-    gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
-      ? [outfit, hair]
-      : [hair, outfit];
-
-  // 옷깃 앞에는 머리카락 끝만 올리고 목은 옷깃 뒤에 둔다.
-  if (hairstyle === 'pony') {
-    layers.push({
-      kind: 'hair-ends',
-      part: hair.part,
-      clip: avatarClip(
-        'M320 341H388V406Q388 408 390 411V486H316V411Q319 408 320 405Z',
-        HAIR_FRAME
-      ),
-    });
-  } else if (gender === 'man' && hairstyle === 'long') {
-    layers.push({
-      kind: 'hair-ends',
+  // 머리와 목 피부는 몸 원화에 포함하고, 모든 머리 모양은 공통 프레임에 겹친다.
+  const layers: AvatarLayer[] = [
+    {
+      kind: 'outfit',
+      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v13.webp` },
+    },
+    {
+      kind: 'hair',
       part: avatarOverlay(
         anchor,
-        `${root}/man-long-${hairColor}-ends-v2.webp`,
+        `${root}/hair-v13/${gender}-${hairstyle}-${hairColor}.webp`,
         HAIR_FRAME
       ),
-    });
-  }
+    },
+  ];
 
   if (headphones) {
     layers.push({

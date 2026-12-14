@@ -18,19 +18,7 @@ export const AvatarLayers = ({
   return (
     <>
       {tint && <AvatarOutfitTint id={outfitTint} theme={tint} />}
-      {layers.map(
-        ({ kind, clip }) =>
-          clip && (
-            <clipPath
-              key={kind}
-              id={`${id}-${kind}`}
-              clipPathUnits='objectBoundingBox'
-            >
-              <path d={clip.d} transform={clip.transform} />
-            </clipPath>
-          )
-      )}
-      {layers.map(({ kind, part, clip }) => (
+      {layers.map(({ kind, part }) => (
         <g
           key={kind}
           data-avatar-layer={kind}
@@ -43,7 +31,6 @@ export const AvatarLayers = ({
             width={part.w}
             height={part.h}
             preserveAspectRatio='none'
-            clipPath={clip ? `url(#${id}-${kind})` : undefined}
           />
         </g>
       ))}
