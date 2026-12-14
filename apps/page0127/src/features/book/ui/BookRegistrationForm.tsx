@@ -373,16 +373,12 @@ export const BookRegistrationForm = ({
     isPublic: seed?.is_public !== undefined ? seed.is_public : true,
   });
 
-  // 완독 직후엔 손이 바로 문장으로 가야 한다 — 저장소 관례대로 autoFocus 속성 대신 ref 로 준다.
-  // 수정 화면(initialData)에서는 포커스를 옮기지 않는다: 사용자는 다른 필드를 고치러 왔을 수 있다.
-  const oneLineReviewRef = useRef<HTMLInputElement>(null);
+  const statusTriggerRef = useRef<HTMLButtonElement>(null);
   const hasBookSection = !!bookSection;
   useEffect(() => {
     if (initialData || hasBookSection || fromRoom) return;
-    // preventScroll: 그냥 focus() 하면 입력란이 뷰로 스크롤되고 모바일에서는 키보드가
-    // 바로 올라와, 위쪽 표지·제목·저자 미리보기가 화면 밖으로 밀린다. 추가 흐름에서
-    // 그 미리보기는 "책을 제대로 골랐나" 를 확인할 유일한 수단이다.
-    oneLineReviewRef.current?.focus({ preventScroll: true });
+    // 검색으로 책을 골랐을 때 첫 입력부터 시작하고, 위의 책 미리보기는 화면에 남긴다.
+    statusTriggerRef.current?.focus({ preventScroll: true });
   }, [initialData, hasBookSection, fromRoom]);
 
   const {
@@ -617,7 +613,11 @@ export const BookRegistrationForm = ({
                     })
                   }
                 >
-                  <SelectTrigger id={ids.status} className='w-full'>
+                  <SelectTrigger
+                    ref={statusTriggerRef}
+                    id={ids.status}
+                    className='w-full'
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -778,7 +778,6 @@ export const BookRegistrationForm = ({
                 </Label>
                 <Input
                   id={ids.oneLineReview}
-                  ref={oneLineReviewRef}
                   type='text'
                   value={oneLineReview}
                   onChange={(e) =>

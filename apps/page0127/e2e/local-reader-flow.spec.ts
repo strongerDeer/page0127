@@ -560,6 +560,36 @@ shareTest(
   }
 );
 
+test('데스크톱 헤더의 프로필이 책 추가와 메뉴의 세로 가운데에 맞는다', async ({
+  page,
+  reader,
+}) => {
+  const { error } = await reader.admin
+    .from('profiles')
+    .update({ photo_url: '/images/no-book.jpg' })
+    .eq('id', reader.id);
+  if (error) throw error;
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/books/add');
+  const header = page.getByRole('banner');
+  const profile = header.getByRole('button', { name: '오픈점검 메뉴' });
+  await expect(profile.locator('[data-slot=avatar-image]')).toBeVisible();
+
+  const centerY = (control: typeof profile) =>
+    control.evaluate((element) => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    });
+  const [profileCenter, addBookCenter, menuCenter] = await Promise.all([
+    centerY(profile),
+    centerY(header.getByRole('link', { name: '책 추가', exact: true })),
+    centerY(header.getByRole('button', { name: '메뉴 열기' })),
+  ]);
+  expect(profileCenter).toBeCloseTo(addBookCenter, 0);
+  expect(profileCenter).toBeCloseTo(menuCenter, 0);
+});
+
 shareTest(
   '책 수정에서 추가한 문장은 새로고침 후에도 보인다',
   async ({ page, shareableReader }) => {
@@ -567,10 +597,19 @@ shareTest(
     const quote = '책을 수정하면서 모아 둔 문장';
 
     await page.goto(`${path}/edit`);
-    await page.getByRole('button', { name: '문장 추가', exact: true }).click();
     await page
-      .getByRole('textbox', { name: '문장 1', exact: true })
-      .fill(quote);
+      .getByRole('button', { name: '문장 추가', exact: true })
+      .press('Enter');
+    const quoteInput = page.getByRole('textbox', {
+      name: '문장 1',
+      exact: true,
+    });
+    await expect(quoteInput).toBeFocused();
+    await quoteInput.fill(quote);
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('textbox', { name: '문장 1 쪽수' })
+    ).toBeFocused();
     await page.getByRole('button', { name: '수정하기', exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`${path}$`));

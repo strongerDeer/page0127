@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import {
   Button,
@@ -43,6 +43,7 @@ export const QuoteDraftsField = ({
   onChange,
 }: QuoteDraftsFieldProps) => {
   const id = useId();
+  const nextFocusIndex = useRef<number | null>(null);
   const [pasting, setPasting] = useState(false);
   const remaining = QUOTE_DRAFTS_MAX - value.length;
 
@@ -74,6 +75,11 @@ export const QuoteDraftsField = ({
           <div key={index} className='space-y-2 border-l-2 border-line pl-3'>
             <Textarea
               id={`${id}-${index}`}
+              ref={(input) => {
+                if (!input || nextFocusIndex.current !== index) return;
+                nextFocusIndex.current = null;
+                input.focus();
+              }}
               value={draft.text}
               onChange={(e) => update(index, { text: e.target.value })}
               placeholder='마음에 남은 문장을 적어 주세요'
@@ -117,7 +123,10 @@ export const QuoteDraftsField = ({
             type='button'
             variant='outline'
             size='sm'
-            onClick={() => onChange([...value, { text: '', page: '' }])}
+            onClick={() => {
+              nextFocusIndex.current = value.length;
+              onChange([...value, { text: '', page: '' }]);
+            }}
           >
             <Plus aria-hidden />
             문장 추가
