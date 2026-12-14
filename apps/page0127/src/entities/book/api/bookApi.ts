@@ -1,4 +1,3 @@
-import { apiClient } from '@/shared/api/client';
 import { API_ENDPOINTS } from '@/shared/config/endpoints';
 
 import type { Book, BookCompletionNotes, BookInput, BookStats } from '../types';
@@ -17,6 +16,7 @@ export const bookApi = {
    * POST /api/books
    */
   createBook: async (bookData: BookInput): Promise<Book> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.post<Book>(
       API_ENDPOINTS.books.create,
       bookData
@@ -25,6 +25,7 @@ export const bookApi = {
   },
 
   savePreviewBook: async (bookData: BookInput) => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.post<Book>(
       API_ENDPOINTS.books.create,
       bookData,
@@ -47,6 +48,7 @@ export const bookApi = {
     if (sortBy) params.sortBy = sortBy;
     if (order) params.order = order;
 
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.get<Book[]>(API_ENDPOINTS.books.list, {
       params,
     });
@@ -64,6 +66,7 @@ export const bookApi = {
     isbn: string,
     providerItemId?: string | null
   ): Promise<Book[]> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.get<Book[]>(API_ENDPOINTS.books.list, {
       params: providerItemId ? { isbn, providerItemId } : { isbn },
     });
@@ -77,6 +80,7 @@ export const bookApi = {
   getOwnedKeys: async (
     books: { isbn: string; providerItemId?: string | null }[]
   ): Promise<string[]> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.post<{ owned: string[] }>(
       API_ENDPOINTS.books.owned,
       { books }
@@ -89,6 +93,7 @@ export const bookApi = {
    * GET /api/books?source=manual
    */
   getManualBooks: async (): Promise<Book[]> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.get<Book[]>(API_ENDPOINTS.books.list, {
       params: { source: 'manual' },
     });
@@ -100,6 +105,7 @@ export const bookApi = {
    * GET /api/books/:id
    */
   getBookById: async (id: string): Promise<Book> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.get<Book>(API_ENDPOINTS.books.detail(id));
     return response.data;
   },
@@ -112,6 +118,7 @@ export const bookApi = {
     id: string,
     updates: Partial<BookInput>
   ): Promise<Book> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.patch<Book>(
       API_ENDPOINTS.books.update(id),
       updates
@@ -123,6 +130,7 @@ export const bookApi = {
     id: string,
     notes: BookCompletionNotes
   ): Promise<Book> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.patch<Book>(
       API_ENDPOINTS.books.update(id),
       { status: 'completed', ...notes },
@@ -136,10 +144,12 @@ export const bookApi = {
    * DELETE /api/books/:id
    */
   deleteBook: async (id: string): Promise<void> => {
+    const { apiClient } = await import('@/shared/api/client');
     await apiClient.delete(API_ENDPOINTS.books.delete(id));
   },
 
   removeFromWishlist: async (isbn: string): Promise<void> => {
+    const { apiClient } = await import('@/shared/api/client');
     await apiClient.delete(API_ENDPOINTS.books.wishlist(isbn));
   },
 
@@ -148,6 +158,7 @@ export const bookApi = {
    * GET /api/books/stats
    */
   getBookStats: async (): Promise<BookStats> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.get<BookStats>(API_ENDPOINTS.books.stats);
     return response.data;
   },
@@ -157,6 +168,7 @@ export const bookApi = {
    * POST /api/books/like
    */
   toggleLike: async (bookId: string): Promise<{ liked: boolean }> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.post<{ liked: boolean }>(
       API_ENDPOINTS.books.like,
       { bookId }

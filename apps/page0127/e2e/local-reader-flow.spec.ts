@@ -352,12 +352,31 @@ test('피드 추가 조회 실패 시 기존 기록을 유지하고 실패한 �
       body: JSON.stringify(failed ? { error: 'test failure' } : []),
     });
   });
-  await page.goto('/feed');
-  await expect(page.locator('[data-activity-count]')).toHaveAttribute(
-    'data-activity-count',
-    '20'
-  );
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  // 첫 목록이 보이자마자 끝으로 이동한다. JS가 늦어도 서버 카드와 첫 렌더가 같아야 한다.
+  const hydrationErrors: string[] = [];
+  page.on('pageerror', (error) => {
+    if (/hydration|#418/i.test(error.message))
+      hydrationErrors.push(error.message);
+  });
+  let releaseScripts!: () => void;
+  const scripts = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route('**/_next/static/chunks/**', async (route) => {
+    if (route.request().resourceType() === 'script') await scripts;
+    await route.continue();
+  });
+  try {
+    await page.goto('/feed', { waitUntil: 'commit' });
+    await expect(page.locator('[data-activity-count]')).toHaveAttribute(
+      'data-activity-count',
+      '20'
+    );
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  } finally {
+    releaseScripts();
+  }
   const alert = page
     .getByRole('alert')
     .filter({ hasText: '독서 기록을 불러오지 못했어요.' });
@@ -377,6 +396,7 @@ test('피드 추가 조회 실패 시 기존 기록을 유지하고 실패한 �
   );
   await expect(page.getByText('모든 활동을 불러왔어요')).toBeVisible();
   expect(firstPageRequests).toBe(0);
+  expect(hydrationErrors).toEqual([]);
 });
 
 test('온보딩을 완료하면 공유할 책이 없는 빈 서재에 도착한다', async ({

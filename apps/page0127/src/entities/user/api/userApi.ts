@@ -1,4 +1,3 @@
-import { apiClient } from '@/shared/api/client';
 import { API_ENDPOINTS } from '@/shared/config/endpoints';
 
 import { UserWithFollowInfo } from '@/entities/follow';
@@ -16,6 +15,7 @@ export const userApi = {
    * @param query 검색어 (닉네임 또는 사용자명)
    */
   searchUsers: async (query: string): Promise<UserWithFollowInfo[]> => {
+    const { apiClient } = await import('@/shared/api/client');
     const response = await apiClient.get<UserWithFollowInfo[]>(
       API_ENDPOINTS.users.search,
       {

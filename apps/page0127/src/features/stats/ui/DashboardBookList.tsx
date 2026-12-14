@@ -182,6 +182,10 @@ export const DashboardBookList = ({
   // React Compiler 자동 메모이제이션 → 손으로 쓰던 useMemo·deps 배열 제거 (Day 65)
   // Compiler가 books·필터 조건 의존성을 자동 추적해 같은 입력이면 캐시 반환한다
   const isCategorySort = sortOption === CATEGORY_SORT;
+  const [field, order] = sortOption.split('-');
+  const query = deferredSearchQuery.trim()
+    ? deferredSearchQuery.toLowerCase()
+    : '';
   const sortedBooks = books
     .filter((book) => {
       // 1. 카테고리 필터 확인
@@ -203,8 +207,7 @@ export const DashboardBookList = ({
 
       // 3. 검색어 필터 확인 (제목 + 저자)
       // deferredSearchQuery: 타이핑 중에는 이전 값 유지 → 목록 필터링이 input을 막지 않음
-      if (deferredSearchQuery.trim()) {
-        const query = deferredSearchQuery.toLowerCase();
+      if (query) {
         const titleMatch = book.title.toLowerCase().includes(query);
         const authorMatch = book.author?.toLowerCase().includes(query) ?? false;
 
@@ -216,9 +219,6 @@ export const DashboardBookList = ({
       return true;
     })
     .sort((a, b) => {
-      // 정렬 로직
-      const [field, order] = sortOption.split('-');
-
       // 분야순 — 분야 안에서는 최신순. 분야끼리 묶는 건 아래 orderByCategory 가 한다
       // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
       // 날짜·연도 모두 없는 책은 최신순에선 맨 뒤, 오래된순에선 맨 앞(compareCompleted — 정확히 뒤집기)

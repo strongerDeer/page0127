@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@repo/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 
@@ -60,7 +61,7 @@ export const ActivityList = ({
   // 가상 목록이 "끝 근처를 그렸다"고 알려 줄 때 부른다
   const loadMore = () => {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError)
-      fetchNextPage();
+      void fetchNextPage({ cancelRefetch: false });
   };
 
   if (isLoading) {
@@ -97,6 +98,13 @@ export const ActivityList = ({
       />
       {errorState}
       <div className='py-4'>
+        {hasNextPage && !isFetchingNextPage && !isError && (
+          <div className='flex justify-center'>
+            <Button variant='outline' onClick={loadMore}>
+              다음 기록 보기
+            </Button>
+          </div>
+        )}
         {isFetchingNextPage && (
           <div className='flex items-center justify-center'>
             <Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />

@@ -10,6 +10,8 @@ import {
 
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
+import { observeRestoredWindowOffset } from '@/shared/lib/windowVirtualScroll';
+
 import { ActivityCard } from './ActivityCard';
 
 import type { Activity } from '@/entities/activity';
@@ -68,6 +70,8 @@ export const VirtualActivityRows = ({
   }, []);
 
   const virtualizer = useWindowVirtualizer({
+    initialOffset: 0,
+    observeElementOffset: observeRestoredWindowOffset,
     count: activities.length,
     estimateSize: () => ESTIMATED_CARD_HEIGHT,
     // 첫 응답에도 실제 카드를 그린다. 마운트 후 실제 창 크기와 카드 높이로 교체한다.

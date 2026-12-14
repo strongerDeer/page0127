@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { toIdentityLabel, toReaderCard } from './readerCard';
+import { createTestBook } from '@/entities/book/model/createTestBook';
+
+import { libraryReaderCard, toIdentityLabel, toReaderCard } from './readerCard';
 
 const NOVEL = '국내도서-소설/시/희곡';
 const base = {
@@ -69,4 +71,22 @@ describe('toReaderCard — 숫자 한 줄', () => {
       toReaderCard({ ...base, yearBooks: 2, totalBooks: 2 }).stat
     ).toBeNull();
   });
+});
+
+it('서버 명함은 공개 완독만 재독을 합쳐 센다', () => {
+  const books = [
+    createTestBook({ isbn: 'A', completed_date: '2026-12-10' }),
+    createTestBook({ isbn: 'A', completed_date: '2025-12-10' }),
+    createTestBook({ status: 'reading' }),
+    createTestBook({ is_public: false }),
+    createTestBook({ is_masked: true, is_public: false }),
+  ];
+  expect(libraryReaderCard(books, 2026, null)).toEqual({
+    totalBooks: 1,
+    stat: null,
+    identity: null,
+  });
+  expect(libraryReaderCard(books, 2026, '밤을 읽는 사람').identity?.name).toBe(
+    '밤을 읽는 사람'
+  );
 });
