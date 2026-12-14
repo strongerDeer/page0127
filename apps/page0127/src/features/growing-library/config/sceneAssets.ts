@@ -182,7 +182,7 @@ export const avatarLayersFor = (
   const layers: AvatarLayer[] = [
     {
       kind: 'outfit',
-      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v13.webp` },
+      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v14.webp` },
     },
     {
       kind: 'hair',
