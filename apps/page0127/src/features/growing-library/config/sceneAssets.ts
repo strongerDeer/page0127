@@ -178,9 +178,9 @@ export const avatarLayersFor = (
   headphones: boolean
 ): AvatarLayer[] => {
   const root = '/images/library-preview/avatar-layers';
-  const outfitVersion = garment === 'summer' ? 'v15' : 'v14';
+  const outfitVersion = garment === 'summer' ? 'v16' : 'v14';
   const wave = gender === 'woman' && (hairstyle === 'bob' || hairstyle === 'waves');
-  const hairFolder = wave ? 'hair-v15' : 'hair-v13';
+  const hairFolder = wave ? 'hair-v16' : 'hair-v13';
   // 머리와 목 피부는 몸 원화에 포함하고, 모든 머리 모양은 공통 프레임에 겹친다.
   const layers: AvatarLayer[] = [
     {
