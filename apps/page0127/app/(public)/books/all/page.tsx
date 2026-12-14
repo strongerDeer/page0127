@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import { Button } from '@repo/ui';
 import {
   Pagination,
@@ -14,6 +12,7 @@ import { PageContainer, PageHeader } from '@repo/ui';
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { applyTokenSearch } from '@/shared/lib/tokenSearch';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
 import {
@@ -187,14 +186,18 @@ export default async function GlobalBooksPage(props: {
             variant={sort === 'created_at' ? 'secondary' : 'ghost'}
             size='sm'
           >
-            <Link href={`?sort=created_at&order=desc${qParam}`}>최신순</Link>
+            <IntentPrefetchLink href={`?sort=created_at&order=desc${qParam}`}>
+              최신순
+            </IntentPrefetchLink>
           </Button>
           <Button
             asChild
             variant={sort === 'title' ? 'secondary' : 'ghost'}
             size='sm'
           >
-            <Link href={`?sort=title&order=asc${qParam}`}>제목순</Link>
+            <IntentPrefetchLink href={`?sort=title&order=asc${qParam}`}>
+              제목순
+            </IntentPrefetchLink>
           </Button>
         </div>
       </div>

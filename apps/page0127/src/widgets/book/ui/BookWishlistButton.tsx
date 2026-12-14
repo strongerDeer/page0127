@@ -21,7 +21,23 @@ type BookWishlistButtonProps = {
   isUnavailable: boolean;
 };
 
-export const BookWishlistButton = ({
+// 손님은 로컬에 보관하고 로그인으로 이동한다. 목록의 각 책마다 회원용
+// mutation과 라우터 갱신 상태까지 만들 필요가 없다.
+export const BookWishlistButton = (props: BookWishlistButtonProps) =>
+  props.viewerId ? (
+    <MemberWishlistButton {...props} />
+  ) : (
+    <GuestWishlistButton book={props.book} />
+  );
+
+const GuestWishlistButton = ({
+  book,
+}: Pick<BookWishlistButtonProps, 'book'>) => {
+  const guestWish = useGuestWish(book);
+  return <WishlistButton title={book.title} onClick={guestWish} />;
+};
+
+const MemberWishlistButton = ({
   book,
   viewerId,
   isWishlisted,
@@ -30,7 +46,6 @@ export const BookWishlistButton = ({
 }: BookWishlistButtonProps) => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const guestWish = useGuestWish(book);
   const [saved, setSaved] = useState(isWishlisted);
   const [isRefreshing, startRefresh] = useTransition();
   const { mutate, isPending } = useWishlistMutation(book, (isSaved) => {
@@ -41,7 +56,33 @@ export const BookWishlistButton = ({
     startRefresh(() => router.refresh());
   });
 
-  const isRecordedOnly = isRecorded && !saved;
+  return (
+    <WishlistButton
+      title={book.title}
+      saved={saved}
+      isRecordedOnly={isRecorded && !saved}
+      isUnavailable={isUnavailable}
+      busy={isPending || isRefreshing}
+      onClick={() => mutate(saved ? 'remove' : 'add')}
+    />
+  );
+};
+
+const WishlistButton = ({
+  title,
+  saved = false,
+  isRecordedOnly = false,
+  isUnavailable = false,
+  busy = false,
+  onClick,
+}: {
+  title: string;
+  saved?: boolean;
+  isRecordedOnly?: boolean;
+  isUnavailable?: boolean;
+  busy?: boolean;
+  onClick: () => void;
+}) => {
   const label = isUnavailable
     ? '서재 상태를 확인하지 못했어요'
     : isRecordedOnly
@@ -54,9 +95,9 @@ export const BookWishlistButton = ({
       variant='ghost'
       size='icon-md'
       className='relative z-30 h-8 w-8 rounded-full border border-line bg-card'
-      onClick={viewerId ? () => mutate(saved ? 'remove' : 'add') : guestWish}
-      disabled={isPending || isRefreshing || isRecordedOnly || isUnavailable}
-      aria-label={`${book.title}, ${label}`}
+      onClick={onClick}
+      disabled={busy || isRecordedOnly || isUnavailable}
+      aria-label={`${title}, ${label}`}
       aria-pressed={isRecordedOnly || isUnavailable ? undefined : saved}
       title={saved ? '읽고 싶어요에서 빼기' : label}
     >
