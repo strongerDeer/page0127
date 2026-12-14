@@ -54,6 +54,9 @@ jobs:
     name: staging → 빌드 → 운영
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # 같은 커밋을 다시 빌드하거나 재실행해도 Vercel 배포 ID는 고유해야 한다.
+      PAGE0127_DEPLOYMENT_ID: gh-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -160,11 +163,16 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
 
-      - name: 빌드 결과 확인 (공개 값이 화면 JS 에 들어갔나)
+      - name: 빌드 결과 확인 (배포 ID와 공개 설정)
         if: steps.pick.outputs.skip == 'false'
         env:
           ANON_KEY: ${{ secrets.PRODUCTION_SUPABASE_ANON_KEY }}
         run: |
+          node -e 'const { deploymentId } = require("./.vercel/output/config.json");
+            if (deploymentId !== process.env.PAGE0127_DEPLOYMENT_ID) {
+              console.error("빌드 결과물의 Skew Protection 배포 ID가 일치하지 않습니다.");
+              process.exit(1);
+            }'
           # 값이 빠진 채 빌드되면 로그인·서재가 통째로 안 된다. 올리기 전에 멈춘다.
           for v in "https://sjngwxtykqhlsvxcyqah.supabase.co" "$ANON_KEY"; do
             if ! grep -rqF "$v" .vercel/output/static/_next/static; then

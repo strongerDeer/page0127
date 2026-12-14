@@ -2,6 +2,7 @@
 
 import { Suspense, use, useCallback, useMemo, useState } from 'react';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
@@ -23,7 +24,6 @@ import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analys
 import { BadgeSummary } from '@/features/badge';
 import { useRepairMissingSpines } from '@/features/book/model/useRepairMissingSpines';
 import { CoachTipHost } from '@/features/onboarding';
-import { ReadingGoalDialog } from '@/features/profile/ui/ReadingGoalDialog';
 import {
   pickUnratedCompleted,
   RatingNudgeCard,
@@ -52,6 +52,12 @@ import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
 import type { ComponentProps, ReactNode } from 'react';
+
+const ReadingGoalDialog = dynamic(() =>
+  import('@/features/profile/ui/ReadingGoalDialog').then(
+    (module) => module.ReadingGoalDialog
+  )
+);
 
 const LibraryBadges = ({
   activity,
@@ -143,7 +149,9 @@ export const PublicLibraryContent = ({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isGoalDialogOpen, setIsGoalDialogOpen] = useState(false);
+  const [goalDialog, setGoalDialog] = useState<'idle' | 'open' | 'closed'>(
+    'idle'
+  );
   const yearParam = searchParams.get('year');
   // 위시리스트는 내 서재에서만, 연도와 무관한 별도 탭이다
   const isWishlistView = isOwnProfile && yearParam === 'wishlist';
@@ -160,7 +168,8 @@ export const PublicLibraryContent = ({
     !isAllView && Number.isInteger(parsedYear) ? parsedYear : defaultYear;
   const selectedPeriod = isAllView ? null : selectedYear;
 
-  const handleGoalClose = useCallback(() => setIsGoalDialogOpen(false), []);
+  const handleGoalOpen = () => setGoalDialog('open');
+  const handleGoalClose = useCallback(() => setGoalDialog('closed'), []);
   const handleGoalSuccess = useCallback(() => router.refresh(), [router]);
 
   const availableYears = useMemo(
@@ -364,7 +373,7 @@ export const PublicLibraryContent = ({
               : `${profile.nickname || username}님의 서재 전체`
           }
           username={username}
-          onSetGoal={isOwnProfile ? () => setIsGoalDialogOpen(true) : undefined}
+          onSetGoal={isOwnProfile ? handleGoalOpen : undefined}
           calendarBooks={calendarBooks}
           sentenceDraws={sentenceDraws}
           calendarTodaySlot={calendarTodaySlot}
@@ -407,9 +416,9 @@ export const PublicLibraryContent = ({
           <OfficialLibraryStickyCta />
         )}
 
-        {isOwnProfile && (
+        {isOwnProfile && goalDialog !== 'idle' && (
           <ReadingGoalDialog
-            isOpen={isGoalDialogOpen}
+            isOpen={goalDialog === 'open'}
             onClose={handleGoalClose}
             currentYear={currentYear}
             currentGoal={readingGoal ?? null}
@@ -432,7 +441,7 @@ export const PublicLibraryContent = ({
             actions={{
               'set-goal': {
                 label: '목표 정하기',
-                onClick: () => setIsGoalDialogOpen(true),
+                onClick: handleGoalOpen,
               },
             }}
           />

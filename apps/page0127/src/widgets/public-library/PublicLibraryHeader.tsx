@@ -31,10 +31,6 @@ import {
 import { toast } from 'sonner';
 
 import { toastApiError } from '@/shared/api/demoReadOnly';
-import {
-  type AnalysisProgress,
-  postAnalysisStream,
-} from '@/shared/api/postAnalysisStream';
 import { USAGE_LIMIT_EXCEEDED_MESSAGE } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
@@ -70,6 +66,7 @@ import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { RatingNudge } from '@/features/rating-nudge';
+import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
 
 import styles from './PublicLibraryHeader.module.css';
 
@@ -185,6 +182,8 @@ export const PublicLibraryHeader = ({
 
     try {
       setAnalysisProgress(null);
+      const { postAnalysisStream } =
+        await import('@/shared/api/postAnalysisStream');
       await postAnalysisStream(
         '/taste-analysis/analyze',
         undefined,

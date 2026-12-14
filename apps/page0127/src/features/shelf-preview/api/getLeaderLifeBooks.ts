@@ -23,7 +23,9 @@ import 'server-only';
 const loadLeaderLifeBooks = async (): Promise<LeaderLifeBook[]> => {
   const { data, error } = await createAnonClient().rpc(
     'get_book_ranking_with_delta',
-    { rank_type_param: 'best', limit_count: LEADER_LIFE_BOOKS_LIMIT }
+    { rank_type_param: 'best', limit_count: LEADER_LIFE_BOOKS_LIMIT },
+    // 읽기 전용 RPC라 GET으로 호출하면 연결 타임아웃 때 한 번 재시도한다.
+    { get: true }
   );
   if (error) throw new Error(error.message);
 
