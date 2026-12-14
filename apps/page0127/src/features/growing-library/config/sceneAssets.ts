@@ -437,7 +437,7 @@ export const sceneAssets: SceneAssets = {
       label: '플로어 램프 (책상등 대신)',
       excludes: ['desk-lamp'],
       src: '/images/library-preview/props/floor-lamp-linen-v3.webp',
-      x: 113,
+      x: 107,
       y: 564,
       w: 41.46,
       h: 139.38,
