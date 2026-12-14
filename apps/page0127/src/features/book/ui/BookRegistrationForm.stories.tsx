@@ -48,13 +48,30 @@ export const Reading: Story = {
   },
 };
 export const EditingWins: Story = {
-  name: '기존 기록 수정은 기존 상태 유지',
-  args: { initialData: { status: 'completed' } },
+  name: '완독 기록 수정은 기존 상태와 기록 항목 순서 유지',
+  args: {
+    initialData: { status: 'completed' },
+    quotesSection: <p>내가 모은 문장</p>,
+  },
   play: async ({ canvasElement }) => {
-    // 완독이면 완독일 기록 방식 Select 도 combobox 라 이름으로 고른다
+    const canvas = within(canvasElement);
     await expect(
-      within(canvasElement).getByRole('combobox', { name: /독서 상태/ })
+      canvas.getByRole('combobox', { name: /독서 상태/ })
     ).toHaveTextContent('완독');
+
+    const fields = [
+      canvas.getByText('평가 점수'),
+      canvas.getByLabelText('이 책을 한 문장으로 남긴다면?'),
+      canvas.getByText('내가 모은 문장'),
+      canvas.getByLabelText('나만의 메모'),
+      canvas.getByLabelText('태그'),
+    ];
+    for (const [index, field] of fields.slice(1).entries()) {
+      await expect(
+        fields[index].compareDocumentPosition(field) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
   },
 };
 export const FinishReading: Story = {

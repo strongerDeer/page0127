@@ -560,6 +560,27 @@ shareTest(
   }
 );
 
+shareTest(
+  '책 수정에서 추가한 문장은 새로고침 후에도 보인다',
+  async ({ page, shareableReader }) => {
+    const path = `/${shareableReader.username}/${shareableReader.bookId}`;
+    const quote = '책을 수정하면서 모아 둔 문장';
+
+    await page.goto(`${path}/edit`);
+    await page.getByRole('button', { name: '문장 추가', exact: true }).click();
+    await page
+      .getByRole('textbox', { name: '문장 1', exact: true })
+      .fill(quote);
+    await page.getByRole('button', { name: '수정하기', exact: true }).click();
+
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await page.reload();
+    await expect(
+      page.locator('#my-quotes').getByText(quote, { exact: true })
+    ).toBeVisible();
+  }
+);
+
 test('검색·등록·수정한 기록은 새로고침 후 유지되고 보관하면 방문자에게 숨겨진다', async ({
   page,
   context,
