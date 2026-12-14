@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
 import { Button } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -9,12 +11,15 @@ import { useCurrentUserContext } from '@/entities/user';
 
 import { bookInfoMeKey } from '../model/bookInfoMe';
 import { AddToLibraryButton } from './AddToLibraryButton';
-import { MyBookMemo } from './MyBookMemo';
 import { ReaderProfiles } from './ReaderProfiles';
 
 import type { BookInfoMe } from '../model/bookInfoMe';
 import type { LibraryActionBook } from './AddToLibraryButton';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+
+const MyBookMemo = dynamic(() =>
+  import('./MyBookMemo').then((m) => m.MyBookMemo)
+);
 
 /**
  * 책 정보 페이지의 "나만의 부분" — 브라우저에서 채우는 섬(island)들.
@@ -24,8 +29,7 @@ import type { ReactNode } from 'react';
  * 네 섬이 같은 쿼리 키를 써서 요청은 한 번만 나간다(React Query 중복 제거).
  *
  * 로그인 여부는 CurrentUserProvider(/api/auth/me)가 이미 알고 있다.
- * - undefined: 아직 확인 중 → 자리만 잡는다
- * - null: 비로그인 → API 를 부르지 않는다
+ * - undefined 또는 null이면 손님 화면만 그린다. 회원으로 확인되면 쿼리를 구독한다.
  */
 const useBookInfoMe = (isbn: string, membershipOnly = false) => {
   const { currentUser } = useCurrentUserContext();
@@ -61,11 +65,8 @@ export const BookInfoActions = ({
   recordAction?: ReactNode;
   membershipOnly?: boolean;
 }) => {
-  const queryClient = useQueryClient();
-  const { currentUser, data, isPending, isError, refetch, isFetching } =
-    useBookInfoMe(book.isbn, membershipOnly);
-
-  if (currentUser === undefined) {
+  const { currentUser } = useCurrentUserContext();
+  if (!currentUser) {
     return (
       <>
         <div data-guest-only>
@@ -85,7 +86,24 @@ export const BookInfoActions = ({
     );
   }
 
-  if (!!currentUser && isPending) {
+  return (
+    <MemberActions
+      book={book}
+      recordAction={recordAction}
+      membershipOnly={membershipOnly}
+    />
+  );
+};
+
+const MemberActions = ({
+  book,
+  recordAction,
+  membershipOnly,
+}: ComponentProps<typeof BookInfoActions>) => {
+  const queryClient = useQueryClient();
+  const { currentUser, data, isPending, isError, refetch, isFetching } =
+    useBookInfoMe(book.isbn, membershipOnly);
+  if (isPending) {
     return (
       <div
         aria-hidden='true'
@@ -94,7 +112,7 @@ export const BookInfoActions = ({
     );
   }
 
-  if (currentUser && isError && !data) {
+  if (isError && !data) {
     return (
       <Button
         variant='outline'
@@ -135,22 +153,33 @@ export const BookInfoReaders = ({
   isbn: string;
   publicTotal: number;
 }) => {
-  const { currentUser, data } = useBookInfoMe(isbn);
+  const { currentUser } = useCurrentUserContext();
+  if (!currentUser)
+    return <ReaderProfiles items={[]} total={publicTotal} isLoggedIn={false} />;
+  return <MemberReaders isbn={isbn} publicTotal={publicTotal} />;
+};
+const MemberReaders = ({
+  isbn,
+  publicTotal,
+}: ComponentProps<typeof BookInfoReaders>) => {
+  const { data } = useBookInfoMe(isbn);
   const connected = data?.readers;
 
   return (
     <ReaderProfiles
       items={connected?.items ?? []}
       total={Math.max(publicTotal, connected?.total ?? 0)}
-      // 확인 중(undefined)은 손님 모양으로 — 서버 HTML 과 손님 화면이 같아야 링크·안내 줄이
-      // 하이드레이션 뒤에 바뀌며 밀리지 않는다(2026-12-07 CLS, BookReviewWriteCta 참고)
-      isLoggedIn={!!currentUser}
+      isLoggedIn
     />
   );
 };
 
 /** 나의 기록 — 로그인 + 서재에 있을 때만 */
 export const BookInfoMyMemo = ({ isbn }: { isbn: string }) => {
+  const { currentUser } = useCurrentUserContext();
+  return currentUser ? <MemberMemo isbn={isbn} /> : null;
+};
+const MemberMemo = ({ isbn }: { isbn: string }) => {
   const { data } = useBookInfoMe(isbn);
   if (!data?.myBook) return null;
   return <MyBookMemo myBook={data.myBook} />;

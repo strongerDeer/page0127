@@ -1,29 +1,54 @@
 'use client';
 
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui';
+import { useId, useRef } from 'react';
+
 import { Search } from 'lucide-react';
 
 import { GnbSearch } from './GnbSearch';
 
-export const MobileBookSearch = () => (
-  <Popover>
-    <PopoverTrigger asChild>
+// 상단 검색은 항상 헤더 바로 아래에 뜬다. 위치 계산과 바깥 클릭·Esc 처리는 브라우저에 맡긴다.
+export const MobileBookSearch = () => {
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
       <button
         type='button'
         aria-label='도서 검색'
+        aria-haspopup='dialog'
+        popoverTarget={id}
+        onClick={() => {
+          const panel = dialog.current;
+          if (panel && typeof panel.showPopover !== 'function') {
+            panel.showModal();
+            panel.querySelector('input')?.focus();
+          }
+        }}
         className='flex size-9 items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong sm:hidden'
       >
         <Search aria-hidden='true' className='size-5' />
       </button>
-    </PopoverTrigger>
-    <PopoverContent
-      aria-label='도서 검색'
-      align='end'
-      collisionPadding={16}
-      className='w-[calc(100vw-2rem)] max-w-sm sm:hidden'
-    >
-      <p className='mb-3 text-sm font-semibold text-text-strong'>도서 검색</p>
-      <GnbSearch showSubmit />
-    </PopoverContent>
-  </Popover>
-);
+      <dialog
+        ref={dialog}
+        id={id}
+        popover='auto'
+        onToggle={(event) => {
+          if (event.newState === 'open')
+            event.currentTarget.querySelector('input')?.focus();
+        }}
+        aria-label='도서 검색'
+        className='group fixed inset-auto top-[4.25rem] right-4 m-0 w-[calc(100vw-2rem)] max-w-sm rounded-md border border-line bg-popover p-4 text-popover-foreground shadow-md'
+      >
+        <p className='mb-3 text-sm font-semibold text-text-strong'>도서 검색</p>
+        <GnbSearch showSubmit />
+        <button
+          type='button'
+          className='absolute top-3 right-4 text-sm group-[:not([open])]:hidden'
+          onClick={() => dialog.current?.close()}
+        >
+          닫기
+        </button>
+      </dialog>
+    </>
+  );
+};

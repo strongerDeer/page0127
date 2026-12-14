@@ -8,14 +8,12 @@ import { Button, PageContainer } from '@repo/ui';
 import { getYes24BookExtras } from '@/shared/api/book-provider/yes24';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { createClient } from '@/shared/config/supabase/server';
-import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';
 import { getBookReadings } from '@/entities/book/api/getBookReadings';
 import { getCatalogBookId } from '@/entities/book/api/getCatalogBookId';
 import { getPublicBookRecord } from '@/entities/book/api/getPublicBookRecord';
 import { getPublicBookStats } from '@/entities/book/api/getPublicBookStats';
-import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getBookQuotes } from '@/entities/quote';
@@ -25,6 +23,7 @@ import { DeleteBookButton } from '@/features/book/ui/DeleteBookButton';
 import { ShareSheetButton } from '@/features/share';
 import { toPendingBook } from '@/features/shelf-preview/model/toPendingBook';
 
+import { getBookDetailContext } from '@/widgets/book/api/getBookDetailContext';
 import {
   getFollowingBookReaders,
   getPublicReaderTotal,
@@ -110,22 +109,17 @@ export const generateMetadata = async ({
   params,
 }: PageProps): Promise<Metadata> => {
   const { username, bookId } = await params;
-  const profile = await getProfileByUsername(username);
-
-  if (!profile) {
-    notFound();
-  }
-
-  const book = await getPublicBookRecord(profile.id, bookId);
+  const context = await getBookDetailContext(username, bookId);
+  if (!context) notFound();
+  const { profile, currentUser, guestBook } = context;
+  const book = guestBook ?? (await getPublicBookRecord(profile.id, bookId));
 
   if (!book) {
     // 공개 기록이 없다고 곧장 404 로 확정하면 안 된다 — 본문은 소유자에게
     // 자기 비공개 기록을 보여주기 때문이다(아래 isOwner 분기). 그래서
     // 소유자일 때만 통과시키고, 그 밖(없는 id·남의 비공개)은 404 로 닫는다.
     // 검색 크롤러는 항상 비로그인이라 SEO 목적은 이걸로 온전히 달성된다.
-    const user = await getCurrentUser();
-
-    if (user?.id !== profile.id) {
+    if (currentUser?.id !== profile.id) {
       notFound();
     }
 
@@ -173,37 +167,39 @@ export const generateMetadata = async ({
 const BookDetailPage = async ({ params }: PageProps) => {
   const { username, bookId } = await params;
 
-  const [supabase, profile, currentUser] = await Promise.all([
+  const [supabase, context] = await Promise.all([
     createClient(),
-    getProfileByUsername(username),
-    getCurrentUser(),
+    getBookDetailContext(username, bookId),
   ]);
-
-  if (!profile) {
-    notFound();
-  }
+  if (!context) notFound();
+  const { profile, currentUser, guestBook } = context;
 
   const isOwner = currentUser?.id === profile.id;
   const recordOwnerName = toDisplayName(profile);
 
-  let bookQuery = supabase
-    .from('books')
-    // 메모는 주인일 때만 붙인다 — 비로그인 방문자가 메모까지 조회하면 404 가 된다
-    .select(bookSelect(isOwner))
-    .eq('id', bookId)
-    .eq('user_id', profile.id);
+  let book: Book;
+  if (guestBook) {
+    book = guestBook;
+  } else {
+    let bookQuery = supabase
+      .from('books')
+      // 메모는 주인일 때만 붙인다 — 비로그인 방문자가 메모까지 조회하면 404 가 된다
+      .select(bookSelect(isOwner))
+      .eq('id', bookId)
+      .eq('user_id', profile.id);
 
-  if (!isOwner) {
-    bookQuery = bookQuery.eq('is_public', true);
+    if (!isOwner) {
+      bookQuery = bookQuery.eq('is_public', true);
+    }
+
+    const { data: row } = await bookQuery.maybeSingle();
+
+    if (!row) {
+      notFound();
+    }
+
+    book = withPersonalMemo(row);
   }
-
-  const { data: row } = await bookQuery.maybeSingle();
-
-  if (!row) {
-    notFound();
-  }
-
-  const book: Book = withPersonalMemo(row);
   preloadDetailCover(book);
 
   // 책장은 회독을 한 권으로 합쳐 최신 회독만 링크한다 → 옛 회독으로 가는 길을
