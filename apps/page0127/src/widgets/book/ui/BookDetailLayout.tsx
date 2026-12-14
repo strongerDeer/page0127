@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import { BookCover } from '@repo/ui';
 import {
   ArrowLeft,
@@ -9,6 +7,8 @@ import {
   Shapes,
   Star,
 } from 'lucide-react';
+
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { isRated, RATING_MAX, toCoverSource } from '@/entities/book';
 import { formatBookCategory } from '@/entities/book/model/bookFacts';
@@ -46,13 +46,13 @@ export const BookDetailBackLink = ({
   href: string;
   children: ReactNode;
 }) => (
-  <Link
+  <IntentPrefetchLink
     href={href}
     className='inline-flex items-center gap-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
   >
     <ArrowLeft aria-hidden='true' className='size-4' />
     {children}
-  </Link>
+  </IntentPrefetchLink>
 );
 
 export const BookDetailLayout = ({

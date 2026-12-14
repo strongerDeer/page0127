@@ -3,10 +3,11 @@
 import { useState } from 'react';
 
 import Image from 'next/image';
-import Link from 'next/link';
 
 import { Button, isPreOptimizedImageSrc } from '@repo/ui';
 import { Star } from 'lucide-react';
+
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { RATING_MAX } from '@/entities/book';
 import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
@@ -192,12 +193,12 @@ export const BookInfoRecordPreview = ({
       {/* 읽은 사람·아직인 사람 둘 다 길이 있게 — 기록이 이 카드의 주인공이라 앞에 채운 버튼 */}
       <div className='mt-4 grid grid-cols-2 gap-2'>
         <Button asChild className='h-auto flex-col gap-0.5 py-2.5'>
-          <Link href={toRecordBookPath(book)}>
+          <IntentPrefetchLink href={toRecordBookPath(book)}>
             <span className='text-xs font-normal opacity-80'>
               읽은 책이에요
             </span>
             기록하기
-          </Link>
+          </IntentPrefetchLink>
         </Button>
         <Button
           variant='outline'

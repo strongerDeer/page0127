@@ -11,7 +11,7 @@ import { ServiceWorkerRegistrar } from '@/shared/lib/pwa/ServiceWorkerRegistrar'
 import { WebVitalsReporter } from '@/shared/lib/rum/WebVitalsReporter';
 import { QueryProvider } from '@/shared/providers/QueryProvider';
 
-import { CurrentUserProvider } from '@/entities/user';
+import { CurrentUserProvider } from '@/entities/user/providers/CurrentUserProvider';
 
 import { SentenceOriginTracker } from '@/features/daily-sentence/ui/SentenceOriginTracker';
 

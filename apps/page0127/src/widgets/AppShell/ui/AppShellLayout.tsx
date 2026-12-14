@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { DemoBanner } from '@/features/demo-account';
-import { SignupTracker } from '@/features/onboarding';
+import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import { PendingShelfClaimer } from '@/features/shelf-preview/ui/PendingShelfClaimer';
 
 import { Gnb } from '@/widgets/Gnb';

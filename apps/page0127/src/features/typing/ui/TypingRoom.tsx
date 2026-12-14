@@ -19,15 +19,18 @@ import { ArrowRight, LogOut, RotateCcw, Share2 } from 'lucide-react';
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
+// 작품 본문은 각 작품 화면에서만 불러온다. 공용 필사실은 계산 모듈만 사용한다.
 import {
-  accuracyOf,
   chapterPagesOf,
   firstUnwrittenIndex,
-  judgeTyping,
   splitLines,
   splitLinesToFit,
+} from '@/entities/typing/model/pages';
+import {
+  accuracyOf,
+  judgeTyping,
   strokesPerMinute,
-} from '@/entities/typing';
+} from '@/entities/typing/model/strokes';
 
 import { ShareSheetButton } from '@/features/share';
 

@@ -17,9 +17,6 @@ import {
   useLibraryFilters,
 } from '@/features/stats/model/useLibraryFilters';
 import { DashboardBookList } from '@/features/stats/ui/DashboardBookList';
-import { OverallDistribution } from '@/features/stats/ui/OverallDistribution';
-import { RatingSummaryCard } from '@/features/stats/ui/RatingSummaryCard';
-import { YearSummary } from '@/features/stats/ui/YearSummary';
 
 import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
 import { ReadingJourneyCard } from '@/widgets/dashboard/ReadingJourneyCard';
@@ -31,7 +28,6 @@ import { LibrarySectionNav } from './LibrarySectionNav';
 import { NextBookSlot } from './NextBookSlot';
 import { ReadingNowStrip } from './ReadingNowStrip';
 import { TodaySentenceBanner } from './TodaySentenceBanner';
-import { WishlistShelf } from './WishlistShelf';
 import { YearGoalStrip } from './YearGoalStrip';
 
 import type { Book } from '@/entities/book';
@@ -40,6 +36,24 @@ import type { DailySentence } from '@/entities/daily-sentence';
 import type { ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
 import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
+
+// 기본 책장에는 필요 없는 탭과 하단 통계는 실제로 그릴 때 불러온다.
+const OverallDistribution = dynamic(() =>
+  import('@/features/stats/ui/OverallDistribution').then(
+    (m) => m.OverallDistribution
+  )
+);
+const RatingSummaryCard = dynamic(() =>
+  import('@/features/stats/ui/RatingSummaryCard').then(
+    (m) => m.RatingSummaryCard
+  )
+);
+const YearSummary = dynamic(() =>
+  import('@/features/stats/ui/YearSummary').then((m) => m.YearSummary)
+);
+const WishlistShelf = dynamic(() =>
+  import('./WishlistShelf').then((m) => m.WishlistShelf)
+);
 
 // 전체 탭의 기록·취향은 책장 아래에 있다. 바로가기 대상인 제목은 먼저 그리고,
 // 본문은 스크롤이 가까워질 때 불러온다. 로딩 중에도 달력과 차트 자리를 유지한다.

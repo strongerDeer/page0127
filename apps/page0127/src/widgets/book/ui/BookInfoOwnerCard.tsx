@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 
 import { apiClient } from '@/shared/api/client';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 import { RECORD_SURFACE_CLASS } from '@/shared/ui/recordSurface';
 
 import { isRated } from '@/entities/book';
@@ -122,9 +122,9 @@ export const BookInfoOwnerCard = ({ isbn }: { isbn: string }) => {
           </AvatarFallback>
         </Avatar>
         <h2 className='min-w-0 flex-1 truncate font-semibold text-text-strong'>
-          <Link href={libraryHref} className='hover:underline'>
+          <IntentPrefetchLink href={libraryHref} className='hover:underline'>
             {data.displayName}
-          </Link>
+          </IntentPrefetchLink>
           님의 기록
         </h2>
       </div>
@@ -194,15 +194,18 @@ export const BookInfoOwnerCard = ({ isbn }: { isbn: string }) => {
       )}
 
       <div className='mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm'>
-        <Link href={libraryHref} className='text-primary hover:underline'>
+        <IntentPrefetchLink
+          href={libraryHref}
+          className='text-primary hover:underline'
+        >
           {data.displayName}님의 서재 구경하기 →
-        </Link>
-        <Link
+        </IntentPrefetchLink>
+        <IntentPrefetchLink
           href={recordHref}
           className='text-text-subtle hover:text-text-strong hover:underline'
         >
           기록 페이지
-        </Link>
+        </IntentPrefetchLink>
       </div>
     </section>
   );

@@ -81,3 +81,46 @@ test('터치에서는 미리보기 없이 첫 탭에 상세로 이동한다', as
     await context.close();
   }
 });
+
+test('전체 도서의 데스크톱 전용 preload는 실제 표지와 같은 사본을 가리킨다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1350, height: 940 });
+  await page.goto('/books/all');
+  const covers = page.locator(
+    'main article a[aria-label$="상세 내용 보기"] img[srcset*="image.yes24.com"]'
+  );
+  test.skip((await covers.count()) === 0, 'YES24 표지가 없습니다.');
+  const images = () =>
+    covers.evaluateAll((nodes) =>
+      nodes.map((node) => [
+        node.getAttribute('srcset'),
+        node.getAttribute('sizes'),
+      ])
+    );
+  const hints = page.locator(
+    'link[rel="preload"][as="image"][media][imagesrcset*="image.yes24.com"]'
+  );
+  const matched = () =>
+    hints.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => matchMedia(node.getAttribute('media')!).matches)
+        .map((node) => [
+          node.getAttribute('imagesrcset'),
+          node.getAttribute('imagesizes'),
+        ])
+    );
+  const desktop = await matched();
+  expect(desktop.length).toBeLessThanOrEqual(8);
+  if (
+    await page
+      .locator(
+        'main article:nth-child(n+5):nth-child(-n+12) img[srcset*="image.yes24.com"]'
+      )
+      .count()
+  )
+    expect(desktop.length).toBeGreaterThan(0);
+  await expect.poll(images).toEqual(expect.arrayContaining(desktop));
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await matched()).toHaveLength(0);
+});
