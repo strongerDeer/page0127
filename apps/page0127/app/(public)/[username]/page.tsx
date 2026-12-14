@@ -42,6 +42,7 @@ import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
+import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
@@ -208,7 +209,7 @@ const LibraryPage = async ({ params, searchParams }: PageProps) => {
         <link
           rel='preload'
           as='image'
-          href={PERSONALITY_TEASER_IMAGE}
+          href={getLibraryFeatureArtworkSrc(PERSONALITY_TEASER_IMAGE)}
           fetchPriority='high'
         />
       )}

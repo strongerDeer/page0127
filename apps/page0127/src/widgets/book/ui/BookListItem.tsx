@@ -106,6 +106,8 @@ const BookListItemCover = ({
       alt={title}
       width={400}
       height={400}
+      // 150~190px 높이의 일반 판형에 맞춰 밀도별 표지 사본을 고른다.
+      sizes='(max-width: 1100px) 104px, 128px'
       priority={priority}
       fallback={
         <div className={styles.fallback}>

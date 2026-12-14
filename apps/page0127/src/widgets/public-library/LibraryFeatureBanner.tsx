@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 
 import { Sparkles } from 'lucide-react';
 
@@ -33,6 +33,17 @@ const LABEL = {
   me: '1분 맛보기',
 } as const;
 
+const artworkProps = (src: string) => ({
+  src,
+  width: 160,
+  height: 160,
+  unoptimized: true,
+});
+
+// Next가 붙이는 배포 ID까지 img와 맞춰 조기 preload를 재사용한다.
+export const getLibraryFeatureArtworkSrc = (src: string): string =>
+  getImageProps({ ...artworkProps(src), alt: '' }).props.src;
+
 export const LibraryFeatureBanner = ({
   kind,
   title,
@@ -60,12 +71,9 @@ export const LibraryFeatureBanner = ({
       // 이미 320px webp 로 줄인 파일 — next/image 변환(비용)은 끄고 크기만 맞춘다. 장식이라 alt 비움
       // 공개 서재의 모바일 LCP에 잡히는 그림이라 첫 화면에서 요청 우선순위를 높인다.
       <Image
-        src={image}
+        {...artworkProps(image)}
         alt=''
         aria-hidden
-        width={160}
-        height={160}
-        unoptimized
         loading='eager'
         fetchPriority='high'
         className={styles.art}
