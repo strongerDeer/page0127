@@ -202,9 +202,10 @@ export const avatarLayersFor = (
       HAIR_FRAME
     ),
   };
+  const outfitVersion = garment === 'winter' || garment === 'hoodie' ? 'v4' : 'v3';
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v3.webp` },
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-${outfitVersion}.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')

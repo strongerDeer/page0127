@@ -22,8 +22,8 @@ describe('서재 아바타 의상 설정', () => {
     expect(winter.tint).toBeDefined();
   });
 
-  it('오버셔츠 선택과 기본색을 복원한다', () => {
-    expect(wardrobe({ outfit: 'overshirt', outfitColor: 'unknown' })).toEqual({ garment: 'overshirt', tint: undefined });
+  it.each(['overshirt', 'hoodie'])('%s 선택과 기본색을 복원한다', (outfit) => {
+    expect(wardrobe({ outfit, outfitColor: 'unknown' })).toEqual({ garment: outfit, tint: undefined });
   });
 
   it('삭제한 베스트는 계절 의상으로 읽는다', () => {

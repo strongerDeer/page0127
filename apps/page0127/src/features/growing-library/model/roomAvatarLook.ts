@@ -49,6 +49,7 @@ export const AVATAR_OUTFITS = [
   { id: 'autumn', label: '스웨트셔츠' },
   { id: 'winter', label: '꽈배기 니트' },
   { id: 'overshirt', label: '오버셔츠' },
+  { id: 'hoodie', label: '후드티' },
 ] as const;
 
 export type AvatarOutfit = (typeof AVATAR_OUTFITS)[number]['id'];
