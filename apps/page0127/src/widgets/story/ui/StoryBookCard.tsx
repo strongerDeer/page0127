@@ -100,7 +100,7 @@ export const StoryBookCard = ({
           </p>
         )}
       </div>
-      <div className='col-span-2 flex flex-wrap items-center gap-x-2 gap-y-3 sm:col-span-1 sm:self-start'>
+      <div className='col-span-2 flex flex-wrap items-center gap-x-2 gap-y-3 max-[360px]:flex-col max-[360px]:items-start sm:col-span-1 sm:self-start max-sm:[&_a]:px-2'>
         {href ? (
           <IntentPrefetchLink
             href={href}

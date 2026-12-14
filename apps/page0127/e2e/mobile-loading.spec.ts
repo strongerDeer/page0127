@@ -103,3 +103,42 @@ test('책 이야기의 관계도는 스크립트가 실행되기 전에도 모�
   ).toBeLessThanOrEqual(390);
   await expect(slider.locator('img').first()).toBeVisible();
 });
+
+test('책 이야기의 웹폰트가 늦거나 실패해도 본문을 읽을 수 있다', async ({
+  page,
+}) => {
+  await page.route('**/pretendardvariable-dynamic-subset.min.css', (route) =>
+    route.fulfill({ contentType: 'text/css', body: '/* offline */' })
+  );
+  await page.addInitScript(() => {
+    const load = document.fonts.load.bind(document.fonts);
+    document.fonts.load = (font, text) => {
+      if (!font.includes('Pretendard Variable')) return load(font, text);
+      return new Promise((_, reject) =>
+        window.addEventListener(
+          'test-font-error',
+          () => reject(new Error('font unavailable')),
+          { once: true }
+        )
+      );
+    };
+  });
+  const response = await page.goto('/blog/daeonsil-repair-report', {
+    waitUntil: 'load',
+  });
+  test.skip(
+    response?.status() === 404,
+    '테스트 DB에 해당 책 이야기가 없습니다.'
+  );
+  const story = page.locator('[data-story-article]');
+  const root = page.locator('html');
+  await expect(story.locator('h1')).toBeVisible();
+  await expect(story.locator('#review')).toBeVisible();
+  await expect(root).toHaveAttribute('data-story-font-pending', '');
+  await expect(story).not.toHaveCSS('font-family', /Pretendard Variable/);
+  await page.evaluate(() => window.dispatchEvent(new Event('test-font-error')));
+  await expect(root).not.toHaveAttribute('data-story-font-pending', '', {
+    timeout: 5500,
+  });
+  await expect(story.locator('h1')).toBeVisible();
+});
