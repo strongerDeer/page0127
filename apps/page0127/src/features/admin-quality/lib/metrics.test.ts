@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { readMeasurementHistory } from './measurementHistory';
 import {
   buildSeries,
   buildTrendPayload,
+  measurementDateLabel,
   METRICS,
   seriesDelta,
-  weekLabel,
 } from './metrics';
 
 import type { PageMetrics, QualityRecord } from '@repo/quality/types';
@@ -94,7 +95,9 @@ describe('buildSeries', () => {
     const s = buildSeries(
       [
         rec('2026-11-09T00:00:00Z', [{ name: 'home', lcp: 8000 }]),
-        rec('2026-11-16T00:00:00Z', [{ name: 'home', lcp: 8000, realLcp: 2500 }]),
+        rec('2026-11-16T00:00:00Z', [
+          { name: 'home', lcp: 8000, realLcp: 2500 },
+        ]),
       ],
       'mobile',
       METRICS.lcpReal
@@ -166,9 +169,10 @@ describe('METRICS 판정', () => {
   });
 });
 
-describe('weekLabel', () => {
-  it('ISO를 MM/DD로', () => {
-    expect(weekLabel('2026-07-07T12:00:00Z')).toMatch(/^0[67]\/0[678]$/);
+describe('measurementDateLabel', () => {
+  it('한국시간의 자정을 기준으로 날짜 라벨을 표시한다', () => {
+    expect(measurementDateLabel('2026-12-13T14:59:59Z')).toBe('12/13');
+    expect(measurementDateLabel('2026-12-13T15:00:00Z')).toBe('12/14');
   });
 });
 
@@ -220,5 +224,42 @@ describe('buildTrendPayload — 측정을 그만둔 페이지', () => {
     const p = buildTrendPayload(records);
     // 데스크탑은 두 레코드 모두 없음 → 빈 배열 그대로
     expect(p.desktop.perf).toEqual([]);
+  });
+});
+
+describe('readMeasurementHistory', () => {
+  it('UTC 날짜가 달라도 한국시간의 같은 날에는 가장 늦은 실행만 남긴다', async () => {
+    const latest = rec('2026-12-14T08:00:00Z', [{ name: 'home', perf: 81 }]);
+    const duplicate = rec('2026-12-13T15:10:00Z', [{ name: 'home', perf: 72 }]);
+    const earlier = rec('2026-12-13T14:50:00Z', [{ name: 'home', perf: 68 }]);
+    const result = await readMeasurementHistory(async () => [
+      latest,
+      duplicate,
+      earlier,
+    ]);
+
+    expect(result.latest).toBe(latest);
+    expect(result.previous).toBe(duplicate);
+    expect(result.records).toEqual([earlier, latest]);
+    expect(buildTrendPayload(result.records).mobile.perf[0].values).toEqual([
+      68, 81,
+    ]);
+  });
+
+  it('재측정이 많아도 여러 묶음을 읽어 날짜별 최근 26건을 채운다', async () => {
+    const duplicates = Array.from({ length: 30 }, (_, index) =>
+      rec(new Date(Date.UTC(2026, 11, 14, 8, 29 - index)).toISOString(), [])
+    );
+    const earlier = Array.from({ length: 29 }, (_, index) =>
+      rec(new Date(Date.UTC(2026, 11, 13 - index, 8)).toISOString(), [])
+    );
+    const rows = [...duplicates, ...earlier];
+    const result = await readMeasurementHistory(async (from, to) =>
+      rows.slice(from, to + 1)
+    );
+
+    expect(result.records).toHaveLength(26);
+    expect(result.records[0]).toBe(earlier[24]);
+    expect(result.records.at(-1)).toBe(duplicates[0]);
   });
 });
