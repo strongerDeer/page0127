@@ -204,7 +204,7 @@ export const avatarLayersFor = (
   };
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v8.webp` },
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v9.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
@@ -299,8 +299,14 @@ type SceneAssets = {
   props: PropPart[];
 };
 
-const avatarAnchor = (y: number, h: number, [leftFoot, rightFoot]: [number, number]): SceneAnchor => {
+const avatarAnchor = (
+  y: number,
+  h: number,
+  leftFoot: number,
+  rightFoot: { x: number; forwardPx: number }
+): SceneAnchor => {
   const footContact = 731.35 - (y + h);
+  const rightFootContact = footContact - (rightFoot.forwardPx * h) / 1392;
   return {
     x: 215,
     y,
@@ -311,7 +317,7 @@ const avatarAnchor = (y: number, h: number, [leftFoot, rightFoot]: [number, numb
       surface: 'floor',
       contacts: [
         [leftFoot, footContact, 7.9, 2.05, 0.68],
-        [rightFoot, footContact, 7.9, 2.05, 0.68],
+        [rightFoot.x, rightFootContact, 7.9, 2.05, 0.68],
       ],
     },
   };
@@ -319,8 +325,8 @@ const avatarAnchor = (y: number, h: number, [leftFoot, rightFoot]: [number, numb
 
 export const sceneAssets: SceneAssets = {
   avatars: {
-    woman: avatarAnchor(509.6, 235, [-3.4, 11.1]),
-    man: avatarAnchor(503, 242, [-7.067, 14.767]),
+    woman: avatarAnchor(509.6, 235, -3.4, { x: 11.1, forwardPx: 8 }),
+    man: avatarAnchor(503, 242, -7.067, { x: 13.9333, forwardPx: 13 }),
   },
   room: {
     src: '/images/library-preview/room-skirt-3x.webp',
