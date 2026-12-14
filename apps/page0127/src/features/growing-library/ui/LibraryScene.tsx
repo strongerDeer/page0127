@@ -49,7 +49,6 @@ import { isPropVisible, type PropVisibility } from '../model/props';
 import { type AvatarHairColor, type AvatarOutfit, type AvatarOutfitColor, avatarWardrobe } from '../model/roomAvatarLook';
 import {
   type BookcaseExpansion,
-  EXPANDED_PROFILE_CD,
   placeWingBooks,
   WING_OFFSETS,
 } from '../model/roomGrowthLayout';
@@ -65,6 +64,7 @@ import { centerShelfRun, joinShelfSections } from '../model/shelfContinuity';
 import {
   fillShelfRow,
   type RoomPlan,
+  SHELF_PROFILE_FRAME,
   SHELF_CATEGORY_DIVIDER_GAP,
   SHELF_CATEGORY_DIVIDER_SIZE,
   SHELF_UNIT,
@@ -687,6 +687,34 @@ const WallPhoto = ({ src }: { src: string }) => {
   );
 };
 
+const ShelfProfilePhoto = ({ src, cx, bottom, walnut }: {
+  src: string;
+  cx: number;
+  bottom: number;
+  walnut: boolean;
+}) => {
+  const clipId = useId();
+  const { w, h } = SHELF_PROFILE_FRAME;
+  const x = cx - w / 2;
+  const y = bottom - h - 0.45;
+  return (
+    <g data-layer='shelf-profile-photo' pointerEvents='none'>
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={x + 3.1} y={y + 3.3} width={w - 6.2} height={h - 7.2} rx={0.25} />
+        </clipPath>
+      </defs>
+      <ellipse cx={cx + 0.7} cy={bottom - 0.2} rx={w * 0.57} ry={1.7} fill='url(#gl-contact-shelf)' />
+      <rect x={x} y={y} width={w} height={h} rx={0.95} fill={walnut ? '#8e6747' : '#bb8f63'} />
+      <rect x={x + 0.6} y={y + 0.6} width={w - 1.2} height={h - 1.35} rx={0.55}
+        fill='none' stroke={walnut ? '#cfab80' : '#ead2ad'} strokeWidth={0.65} />
+      <rect x={x + 1.8} y={y + 1.9} width={w - 3.6} height={h - 4} rx={0.4} fill='#f7eedc' />
+      <image href={src} x={x + 3.1} y={y + 3.3} width={w - 6.2} height={h - 7.2}
+        preserveAspectRatio='xMidYMid slice' clipPath={`url(#${clipId})`} />
+    </g>
+  );
+};
+
 /**
  * 벽걸이 CD 플레이어(HJ 12/8 "프로필을 이렇게 해서 재생되는 것처럼") — 하얀 사각 본체에
  * 투명 덮개, 그 안에서 프로필 사진이 CD 라벨이 되어 천천히 돈다. 아래로 전원 줄이 늘어진다.
@@ -694,22 +722,14 @@ const WallPhoto = ({ src }: { src: string }) => {
  */
 const WALL_CD = { x: 12, y: 424, size: 46 } as const;
 
-const WallCd = ({ src, shelfFloor }: { src: string; shelfFloor?: number }) => {
-  const { x, y, size } = shelfFloor === undefined
-    ? WALL_CD
-    : {
-        x: EXPANDED_PROFILE_CD.x,
-        y: shelfFloor - EXPANDED_PROFILE_CD.aboveFloor,
-        size: EXPANDED_PROFILE_CD.size,
-      };
-  const cableFade = useId();
-  const shelfMount = shelfFloor !== undefined;
+const WallCd = ({ src }: { src: string }) => {
+  const { x, y, size } = WALL_CD;
   const cx = x + size / 2;
   const cy = y + size / 2;
   const disc = size * 0.4;
   const label = disc * 0.62;
   return (
-    <g data-layer='wall-cd' data-cd-placement={shelfMount ? 'shelf' : 'wall'} pointerEvents='none'>
+    <g data-layer='wall-cd' data-cd-placement='wall' pointerEvents='none'>
       <style>{`
         @keyframes gl-cd-spin { to { transform: rotate(360deg) } }
         .gl-cd-disc { transform-box: fill-box; transform-origin: center; animation: gl-cd-spin 7s linear infinite; }
@@ -730,64 +750,38 @@ const WallCd = ({ src, shelfFloor }: { src: string; shelfFloor?: number }) => {
           <feDropShadow dx={1.1} dy={1.7} stdDeviation={1.45} floodColor='#3c2e23' floodOpacity={0.33} />
         </filter>
       </defs>
-      {shelfMount ? (
-        <g data-cd-power-cable>
-          <defs>
-            <linearGradient
-              id={cableFade}
-              gradientUnits='userSpaceOnUse'
-              x1={cx}
-              x2={cx}
-              y1={y + size}
-              y2={y + size + EXPANDED_PROFILE_CD.cable}
-            >
-              <stop stopColor='#d4c9bc' stopOpacity={0.9} />
-              <stop offset='1' stopColor='#d4c9bc' stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <line
-            x1={cx}
-            x2={cx}
-            y1={y + size - 0.5}
-            y2={y + size + EXPANDED_PROFILE_CD.cable}
-            stroke={`url(#${cableFade})`}
-            strokeWidth={0.85}
+      <g data-cd-power-cable>
+        <line
+          x1={cx + 0.4}
+          x2={cx + 0.4}
+          y1={y + size}
+          y2={y + size + 120}
+          stroke='#40372f'
+          strokeOpacity={0.24}
+          strokeWidth={1.4}
+        />
+        <line
+          x1={cx}
+          x2={cx}
+          y1={y + size - 0.5}
+          y2={y + size + 120}
+          stroke='#d4c9bc'
+          strokeWidth={1.15}
+        />
+        {[24, 108].map((offset) => (
+          <rect
+            key={offset}
+            x={cx - 1.35}
+            y={y + size + offset}
+            width={2.7}
+            height={1.3}
+            rx={0.45}
+            fill='#b6a58e'
+            stroke='#e8ddc9'
+            strokeWidth={0.24}
           />
-        </g>
-      ) : (
-        <g data-cd-power-cable>
-          <line
-            x1={cx + 0.4}
-            x2={cx + 0.4}
-            y1={y + size}
-            y2={y + size + 120}
-            stroke='#40372f'
-            strokeOpacity={0.24}
-            strokeWidth={1.4}
-          />
-          <line
-            x1={cx}
-            x2={cx}
-            y1={y + size - 0.5}
-            y2={y + size + 120}
-            stroke='#d4c9bc'
-            strokeWidth={1.15}
-          />
-          {[24, 108].map((offset) => (
-            <rect
-              key={offset}
-              x={cx - 1.35}
-              y={y + size + offset}
-              width={2.7}
-              height={1.3}
-              rx={0.45}
-              fill='#b6a58e'
-              stroke='#e8ddc9'
-              strokeWidth={0.24}
-            />
-          ))}
-        </g>
-      )}
+        ))}
+      </g>
       <rect x={x + 0.35} y={y + 0.5} width={size - 0.7} height={size - 0.7} rx={4} fill='#b6aa98' filter='url(#gl-cd-wall-shadow)' />
       <ImagePart
         part={{
@@ -1994,8 +1988,7 @@ const wingLayout = (
   art: typeof walnutBookcase,
   packedRows: ShelfRow[] | undefined,
   balanceBooks: boolean,
-  categoryDividers: ShelfCategoryDividers | undefined,
-  reserveProfileCd: boolean
+  categoryDividers: ShelfCategoryDividers | undefined
 ) => {
   const cabinet = art.cabinets[side];
   const top = art.upper;
@@ -2003,7 +1996,7 @@ const wingLayout = (
   const { rows, remainder } = packedRows
     ? { rows: packedRows, remainder: [] }
     : placeWingBooks(
-        side, books, art, balanceBooks ? 'width' : 'pack', categoryDividers, reserveProfileCd
+        side, books, art, balanceBooks ? 'width' : 'pack', categoryDividers
       );
   return {
     cabinet,
@@ -2871,8 +2864,11 @@ export const LibraryScene = ({
   const lifeShelfRow = plan.lifeBookShelf
     ? decorRows.findIndex(({ label }) => label === plan.lifeBookShelf?.label)
     : undefined;
+  const shelfProfile = profilePhoto ? plan.shelfProfile : undefined;
+  const profileRow = shelfProfile && decorRows.findIndex(({ label }) => label === shelfProfile.shelfLabel);
   const reservedShelfRows = [
     lifeShelfRow,
+    profileRow,
     mapShelfRow,
     authorShelfRow,
     bookendShelfRow,
@@ -2977,7 +2973,6 @@ export const LibraryScene = ({
   }
   const wide = showExpansion && Boolean(wings || expandedBookcase);
   const topExtension = wide ? (expandedBookcase?.top ?? []) : [];
-  const expandedCd = wide && profilePhotoStyle === 'cd' ? profilePhoto : undefined;
   const paintedBookcase = wide && expandedBookcase
     ? expandedBookcaseArtwork[roomStyle]
     : undefined;
@@ -3036,8 +3031,7 @@ export const LibraryScene = ({
           bookcase,
           expandedBookcase?.wings[side],
           balanceWingBooks,
-          categoryDividers,
-          Boolean(expandedCd)
+          categoryDividers
         ),
       }))
     : [];
@@ -3104,7 +3098,6 @@ export const LibraryScene = ({
     }
     join(topExtension.map(({ row }) => section(row)), 'left');
   }
-  const cdShelfFloor = topExtension[0]?.row.b ?? wingLayouts[0]?.layout.rows.at(-1)?.b;
   const positionedRow = (row: ShelfRow) => joinedRows.get(row) ?? row;
   const cabinetBookRows = [...plan.wall, ...plan.upper].map(positionedRow);
   const wideShadeRows: ShelfFrame[] = [];
@@ -3770,9 +3763,9 @@ export const LibraryScene = ({
       {calendar && !deskCalendar && (
         <WallCalendar calendar={calendar} onOpen={onCalendarClick} />
       )}
-      {profilePhoto &&
+      {profilePhoto && !shelfProfile &&
         (profilePhotoStyle === 'cd' ? (
-          !expandedCd && <WallCd src={profilePhoto} />
+          <WallCd src={profilePhoto} />
         ) : (
           <WallPhoto src={profilePhoto} />
         ))}
@@ -3823,9 +3816,6 @@ export const LibraryScene = ({
             />
           )}
         </g>
-      )}
-      {expandedCd && cdShelfFloor !== undefined && (
-        <WallCd src={expandedCd} shelfFloor={cdShelfFloor} />
       )}
       {wingLayouts.map(({ side, layout }) => (
         <Wing
@@ -3982,6 +3972,9 @@ export const LibraryScene = ({
           onTasteClick={onTasteClick}
           expandedTaste={expandedTaste}
         />
+      )}
+      {profilePhoto && shelfProfile && (
+        <ShelfProfilePhoto src={profilePhoto} {...shelfProfile} walnut={walnut} />
       )}
       {calendar && deskCalendar && (
         <DeskCalendar

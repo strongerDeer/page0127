@@ -95,6 +95,10 @@ export type DeskCalendarPlacement = {
   bookRight: number;
 };
 
+export const SHELF_PROFILE_FRAME = { w: 20, h: 26, gap: 3 } as const;
+
+type ShelfProfilePlacement = Pick<DeskCalendarPlacement, 'shelfLabel' | 'cx' | 'bottom' | 'bookRight'>;
+
 const deskCalendarAt = (frame: ShelfFrame): DeskCalendarPlacement => {
   const scale = 1.6;
   const width = DESK_CALENDAR.w * scale;
@@ -219,10 +223,10 @@ export const allocate = (
 
   const rows = frames.map((frame, rowIndex) => {
     const { l, t, r, b, bookGap } = frame;
-    const bookRight =
-      frame.label === deskCalendar?.shelfLabel
-        ? deskCalendar.bookRight
-        : (frame.bookRight ?? r);
+    const calendarRight = frame.label === deskCalendar?.shelfLabel
+      ? deskCalendar.bookRight
+      : r;
+    const bookRight = Math.min(frame.bookRight ?? r, calendarRight);
     let x = l + 1.4;
     let skipped = 0;
     const slots: ShelfSlot[] = [];
@@ -319,6 +323,7 @@ export type RoomPlan = {
   upper: ShelfRow[];
   travelMapShelf?: ShelfFrame;
   deskCalendar?: DeskCalendarPlacement;
+  shelfProfile?: ShelfProfilePlacement;
   authorShelf?: { name: string; frame: ShelfFrame };
   lifeBookShelf?: ShelfFrame;
   bookendShelf?: { label: string; left: number; right: number; bottom: number };
@@ -332,7 +337,7 @@ export type RoomPlanOptions = {
   categoryDividers?: ShelfCategoryDividers;
   reserveTravelMap?: boolean;
   reserveDeskCalendar?: boolean;
-  reserveProfileCd?: boolean;
+  reserveProfileFrame?: boolean;
   authorCollection?: AuthorCollection;
   showBookends?: boolean;
   cabinetShelves?: Record<Side, ShelfFrame[]>;
@@ -463,12 +468,20 @@ export const roomPlan = (
   const calendarFrame =
     options.reserveDeskCalendar && (size.left ?? 0) >= 3 ? left[0] : undefined;
   const deskCalendar = calendarFrame && deskCalendarAt(calendarFrame);
+  const profileShelf = options.reserveProfileFrame ? left[0] : undefined;
+  const profileRight = profileShelf && (deskCalendar?.bookRight ?? profileShelf.r - SHELF_PROFILE_FRAME.gap);
+  const shelfProfile = profileShelf && profileRight !== undefined ? {
+    shelfLabel: profileShelf.label,
+    cx: profileRight - SHELF_PROFILE_FRAME.w / 2,
+    bottom: profileShelf.b,
+    bookRight: profileRight - SHELF_PROFILE_FRAME.w - SHELF_PROFILE_FRAME.gap,
+  } : undefined;
 
   const shown = options.pack
     ? books
     : books.slice(0, Math.min(books.length, size.count));
   const authorRow = findAuthorRow(
-    frames.filter((frame) => frame !== calendarFrame),
+    frames.filter((frame) => frame !== calendarFrame && frame !== profileShelf),
     shown,
     options.authorCollection,
     options.categoryDividers
@@ -484,12 +497,16 @@ export const roomPlan = (
     ? UPPER_SHELVES.filter((frame) => frame !== travelMapShelf && frame !== lifeBookShelf)
     : [];
   const reservable = [...frames.slice(2), ...topFrames, ...frames.slice(0, 2)]
-    .filter((frame) => frame !== calendarFrame && frame !== authorRow?.frame);
+    .filter((frame) => frame !== calendarFrame && frame !== profileShelf && frame !== authorRow?.frame);
   const reserved = reserveShelfProps(
     reservable,
     size.ledges ? [] : (options.reserveProps ?? [])
   );
-  const withReservations = (frame: ShelfFrame) => ({ ...frame, ...reserved.get(frame.label) });
+  const withReservations = (frame: ShelfFrame) => ({
+    ...frame,
+    ...reserved.get(frame.label),
+    ...(shelfProfile && frame === profileShelf ? { bookRight: shelfProfile.bookRight } : {}),
+  });
   const onWall = allocate(
     frames.filter((frame) => frame !== authorRow?.frame).map(withReservations),
     shown.filter(({ id }) => !authorIds.has(id)),
@@ -509,7 +526,7 @@ export const roomPlan = (
     frame: authorRow.frame,
   };
   const arranged = options.showBookends && !options.categoryDividers
-    ? positionBookends(wall, deskCalendar?.shelfLabel)
+    ? positionBookends(wall, deskCalendar?.shelfLabel ?? shelfProfile?.shelfLabel)
     : { rows: wall };
   const rest = [...onWall.remainder, ...books.slice(shown.length)];
 
@@ -519,6 +536,7 @@ export const roomPlan = (
       wall: arranged.rows,
       upper: [],
       deskCalendar,
+      shelfProfile,
       authorShelf,
       bookendShelf: arranged.bookendShelf,
       remainder: rest,
@@ -538,6 +556,7 @@ export const roomPlan = (
     travelMapShelf,
     lifeBookShelf,
     deskCalendar,
+    shelfProfile,
     authorShelf,
     bookendShelf: arranged.bookendShelf,
     remainder: onTop.remainder,

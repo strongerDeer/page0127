@@ -847,12 +847,11 @@ export const GrowingLibraryPreview = ({
         : undefined,
     [presentation, source, timelapseStep, timelapseBooks]
   );
-  const reserveProfileCd = Boolean(showPhoto && profilePhoto && photoStyle === 'cd');
+  const reserveProfileFrame = Boolean(showPhoto && profilePhoto);
   const shelfOptions = useMemo<RoomPlanOptions>(
     () => ({
       reserveTravelMap: hasTravelShelf,
       reserveDeskCalendar: showCalendar,
-      reserveProfileCd,
       authorCollection: orderByCategory ? undefined : authorCollection,
       showBookends,
       centerOrder: orderByCategory ? 'start' : 'recent',
@@ -869,7 +868,7 @@ export const GrowingLibraryPreview = ({
     [
       hasTravelShelf, showCalendar, authorCollection, showBookends, tastes,
       activeRoomPersonality, reserveVase, orderByCategory, categoryDividers, preferredTaste,
-      featuredLifeBookIds, reserveProfileCd,
+      featuredLifeBookIds,
     ]
   );
   const centerPlan = useMemo(
@@ -950,7 +949,7 @@ export const GrowingLibraryPreview = ({
         shelfBooks.slice(0, 169),
         samples,
         fillSamples,
-        shelfOptions
+        { ...shelfOptions, reserveProfileFrame }
       );
       return {
         plan: plan.center,
@@ -978,7 +977,7 @@ export const GrowingLibraryPreview = ({
         ...planWideRoom(
           shelfBooks,
           roomStyle === 'brown' ? walnutBookcase : blueBookcase,
-          shelfOptions
+          { ...shelfOptions, reserveProfileFrame }
         ),
         wings: undefined,
       };
@@ -1007,6 +1006,7 @@ export const GrowingLibraryPreview = ({
     showCalendar,
     roomStyle,
     shelfOptions,
+    reserveProfileFrame,
     centerPlan,
     settingsPreview,
   ]);
@@ -2883,10 +2883,10 @@ export const GrowingLibraryPreview = ({
                       checked={showPhoto}
                       onChange={(event) => setShowPhoto(event.target.checked)}
                     />
-                    벽에 프로필 사진
+                    서재에 프로필 사진
                   </label>
                 )}
-                {profilePhoto && showPhoto && (
+                {profilePhoto && showPhoto && !scene.plan.shelfProfile && (
                   <div className='mt-1.5 grid grid-cols-2 gap-1.5'>
                     {(
                       [

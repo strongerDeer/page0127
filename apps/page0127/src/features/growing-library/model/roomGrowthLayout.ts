@@ -32,15 +32,6 @@ export const ROOM_SHELF_LIMIT = 500;
 export const DESK_STACK_MAX = 5;
 export const FLOOR_STACK_MAX = 8;
 export const WING_OFFSETS: Record<Side, number> = { left: -130, right: 128 };
-export const EXPANDED_PROFILE_CD = { x: 10, size: 34, aboveFloor: 45, cable: 11 } as const;
-
-const reserveProfileCdSpace = (frame: ShelfFrame, offset = 0): ShelfFrame => ({
-  ...frame,
-  bookGap: {
-    l: EXPANDED_PROFILE_CD.x - 5 - offset,
-    r: EXPANDED_PROFILE_CD.x + EXPANDED_PROFILE_CD.size + 5 - offset,
-  },
-});
 
 /** 서버에서 먼저 완독한 순서로 정렬한 목록의 마지막 500권만 꽂는다. */
 export const recentShelfBooks = <T>(books: T[]) =>
@@ -69,15 +60,10 @@ export const placeWingBooks = (
   books: ShelfBook[],
   art: BookcaseArt,
   mode: AllocateMode = 'pack',
-  categoryDividers?: ShelfCategoryDividers,
-  reserveProfileCd = false
+  categoryDividers?: ShelfCategoryDividers
 ) => {
   const { x, w } = art.cabinets[side].rows.at(-1)!;
-  const frames = wingFrames(side, { x, w });
-  if (reserveProfileCd && side === 'left') {
-    frames[frames.length - 1] = reserveProfileCdSpace(frames.at(-1)!, WING_OFFSETS.left);
-  }
-  return allocate(frames, books, mode, undefined, categoryDividers);
+  return allocate(wingFrames(side, { x, w }), books, mode, undefined, categoryDividers);
 };
 type UpperExtension = {
   crop: { x: number; w: number };
@@ -123,8 +109,7 @@ const compactCabinet = (side: Side, art: BookcaseArt) => {
 const upperExtension = (
   art: BookcaseArt,
   books: ShelfBook[],
-  categoryDividers?: ShelfCategoryDividers,
-  reserveProfileCd = false
+  categoryDividers?: ShelfCategoryDividers
 ) => {
   const top = art.upper;
   const height = 66;
@@ -149,8 +134,17 @@ const upperExtension = (
       label: `맨 위 ${i + 1}칸`,
     };
   });
-  if (reserveProfileCd) frames[0] = reserveProfileCdSpace(frames[0]);
-  const { rows, remainder } = allocate(frames, books, 'pack', undefined, categoryDividers);
+  // The top shelf is one board. Share the old column gaps between its neighbors.
+  const joined = frames.map((frame, index) => {
+    const before = frames[index - 1];
+    const after = frames[index + 1];
+    return {
+      ...frame,
+      l: before ? (before.r + frame.l) / 2 : frame.l,
+      r: after ? (frame.r + after.l) / 2 : frame.r,
+    };
+  });
+  const { rows, remainder } = allocate(joined, books, 'pack', undefined, categoryDividers);
   return {
     shelves: columns.map(({ x, w, crop }, i) => ({
       x,
@@ -293,31 +287,26 @@ export const expandedGrowthPlan = (
   const packWing = (
     side: Side,
     lower: ShelfFrame[],
-    remaining: ShelfBook[],
-    reserveCd = false
+    remaining: ShelfBook[]
   ) => {
     const { x, w } = original.cabinets[side].rows[3];
     const top = wingFrames(side, { x, w }).at(-1)!;
-    return allocate(
-      [...lower, reserveCd ? reserveProfileCdSpace(top, WING_OFFSETS[side]) : top],
-      remaining,
-      'pack',
-      undefined,
-      categoryDividers
-    );
+    const innerTop = UPPER_SHELVES[side === 'left' ? 0 : 2];
+    const offset = WING_OFFSETS[side];
+    const extendTo = (outer: ShelfFrame, inner: ShelfFrame): ShelfFrame =>
+      side === 'left'
+        ? { ...outer, r: Math.max(outer.r, inner.l - offset) }
+        : { ...outer, l: Math.min(outer.l, inner.r - offset) };
+    // The painted boards continue through the join. Use the gap in the packing pass.
+    const joined = lower.map((frame) => extendTo(frame, frame));
+    joined.push(extendTo(top, innerTop));
+    return allocate(joined, remaining, 'pack', undefined, categoryDividers);
   };
-  let leftWing = packWing('left', left.frames, center.remainder, options.reserveProfileCd);
-  let rightWing = packWing('right', right.frames, leftWing.remainder);
-  let extension: ReturnType<typeof upperExtension> | undefined;
-
-  if (rightWing.remainder.length) {
-    if (options.reserveProfileCd) {
-      // Moving the CD upstairs frees its previous spot for books.
-      leftWing = packWing('left', left.frames, center.remainder);
-      rightWing = packWing('right', right.frames, leftWing.remainder);
-    }
-    extension = upperExtension(art, rightWing.remainder, categoryDividers, options.reserveProfileCd);
-  }
+  const leftWing = packWing('left', left.frames, center.remainder);
+  const rightWing = packWing('right', right.frames, leftWing.remainder);
+  const extension = rightWing.remainder.length
+    ? upperExtension(art, rightWing.remainder, categoryDividers)
+    : undefined;
   const remainder = extension?.remainder ?? rightWing.remainder;
 
   const plan: RoomPlan = {
