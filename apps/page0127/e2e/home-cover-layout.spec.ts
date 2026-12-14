@@ -208,9 +208,22 @@ test.describe('모바일 홈 표지', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 670 });
+    // 글꼴 준비에 따른 재측정과 스크롤이 같은 프레임에 예약되는 경우를 재현한다.
+    await page.addInitScript(() => {
+      const ready = new Promise<FontFaceSet>((resolve) => {
+        window.addEventListener(
+          'test-fonts-ready',
+          () => resolve(document.fonts),
+          { once: true }
+        );
+      });
+      Object.defineProperty(document.fonts, 'ready', { value: ready });
+    });
     await openCover(page);
 
     const turn = await page.evaluate(async () => {
+      window.dispatchEvent(new Event('test-fonts-ready'));
+      await Promise.resolve();
       const book = document.querySelector<HTMLElement>('[data-book="on"]')!;
       const lid = book.querySelector<HTMLElement>('[data-cover-lid]')!;
       const height = parseFloat(book.style.getPropertyValue('--book-h'));
