@@ -25,6 +25,10 @@ export const detectCpuChange = (
 ): string | null => {
   const a = prev.environment?.benchmarkIndex ?? 0;
   const b = current.environment?.benchmarkIndex ?? 0;
+  return compareRunnerCpu(a, b);
+};
+
+export const compareRunnerCpu = (a: number, b: number): string | null => {
   if (a <= 0 || b <= 0) return null;
   const ratio = (b - a) / a;
   if (Math.abs(ratio) < CPU_CHANGE_RATIO) return null;

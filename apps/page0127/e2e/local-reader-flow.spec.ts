@@ -297,7 +297,15 @@ for (const { path, api, message, empty } of [
         body: JSON.stringify(failing ? { error: 'test failure' } : []),
       })
     );
+    if (path === '/feed') await page.clock.install();
     await page.goto(path);
+    if (path === '/feed') {
+      // 첫 페이지는 서버가 빈 목록으로 전달한다. 캐시 만료 후 재접속 조회에 장애를 낸다.
+      await expect(page.getByText(empty, { exact: true })).toBeVisible();
+      await page.clock.fastForward(35000);
+      await page.context().setOffline(true);
+      await page.context().setOffline(false);
+    }
     const alert = page.getByRole('alert').filter({ hasText: message });
     await expect(alert).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(empty, { exact: true })).toHaveCount(0);
@@ -313,32 +321,26 @@ test('피드 추가 조회 실패 시 기존 기록을 유지하고 실패한 �
   page,
   reader,
 }) => {
-  const activities = Array.from({ length: 20 }, (_, index) => ({
+  // 첫 페이지는 서버에서 내려오므로 브라우저의 API 모킹 대신 실제 로컬 기록을 준비한다.
+  const books = Array.from({ length: 20 }, (_, index) => ({
     id: randomUUID(),
-    activity_type: 'book_added',
-    content: null,
-    created_at: new Date().toISOString(),
-    user: {
-      id: reader.id,
-      username: reader.username,
-      nickname: '오픈점검',
-      photo_url: null,
-    },
-    book: {
-      id: randomUUID(),
-      title: `테스트 도서 ${index}`,
-      author: '테스트 저자',
-      cover_image: null,
-      status: 'reading',
-      rating: null,
-      is_life_book: false,
-    },
-    likes: { count: 0, isLiked: false },
-    commentCount: 0,
-    newCommentCount: 0,
-    bookEvents: [],
-    reviewContent: null,
+    user_id: reader.id,
+    isbn: randomUUID(),
+    title: '테스트 도서 ' + index,
+    author: '테스트 저자',
+    status: 'reading',
+    is_public: true,
   }));
+  const inserted = await reader.admin.from('books').insert(books);
+  if (inserted.error) throw inserted.error;
+  const activities = await reader.admin.from('activities').insert(
+    books.map((book) => ({
+      user_id: reader.id,
+      book_id: book.id,
+      activity_type: 'book_added',
+    }))
+  );
+  if (activities.error) throw activities.error;
   let failing = true;
   let firstPageRequests = 0;
   await page.route('**/api/feed?*', (route) => {
@@ -348,27 +350,34 @@ test('피드 추가 조회 실패 시 기존 기록을 유지하고 실패한 �
     return route.fulfill({
       status: failed ? 500 : 200,
       contentType: 'application/json',
-      body: JSON.stringify(
-        failed ? { error: 'test failure' } : offset === '0' ? activities : []
-      ),
+      body: JSON.stringify(failed ? { error: 'test failure' } : []),
     });
   });
   await page.goto('/feed');
-  await expect(page.locator('article')).toHaveCount(20);
+  await expect(page.locator('[data-activity-count]')).toHaveAttribute(
+    'data-activity-count',
+    '20'
+  );
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const alert = page
     .getByRole('alert')
     .filter({ hasText: '독서 기록을 불러오지 못했어요.' });
   await expect(alert).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('article')).toHaveCount(20);
+  await expect(page.locator('[data-activity-count]')).toHaveAttribute(
+    'data-activity-count',
+    '20'
+  );
   await expect(page.getByText('모든 활동을 불러왔어요')).toHaveCount(0);
 
   failing = false;
   await alert.getByRole('button', { name: '다시 시도', exact: true }).click();
   await expect(alert).toHaveCount(0);
-  await expect(page.locator('article')).toHaveCount(20);
+  await expect(page.locator('[data-activity-count]')).toHaveAttribute(
+    'data-activity-count',
+    '20'
+  );
   await expect(page.getByText('모든 활동을 불러왔어요')).toBeVisible();
-  expect(firstPageRequests).toBe(1);
+  expect(firstPageRequests).toBe(0);
 });
 
 test('온보딩을 완료하면 공유할 책이 없는 빈 서재에 도착한다', async ({

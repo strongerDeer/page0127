@@ -8,6 +8,8 @@ import { UserRoundSearch } from 'lucide-react';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
+import { ACTIVITY_PAGE_SIZE } from '@/entities/activity/model/pageSize';
+
 import { ActivityFeed } from '@/widgets/activity';
 import { LoungeLayout, ReadingPromptGate } from '@/widgets/lounge';
 import {
@@ -15,9 +17,22 @@ import {
   ReadingLeagueSection,
 } from '@/widgets/reading-league';
 
+import { readActivityFeed } from '../../api/_helpers/readActivityFeed';
+
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = { title: '라운지 | page0127.' };
+
+// 리그·안내 조회와 병렬로 시작한다. 실패한 경우에만 첫 페이지도 브라우저에서 재시도한다.
+async function FirstActivities({ userId }: { userId: string }) {
+  const firstPage = await readActivityFeed(userId, ACTIVITY_PAGE_SIZE, 0).catch(
+    () => {
+      console.warn('[feed] 첫 화면 조회 실패, 브라우저에서 다시 시도합니다.');
+      return undefined;
+    }
+  );
+  return <ActivityFeed userId={userId} firstPage={firstPage} />;
+}
 
 /** 기존 피드 주소를 유지해 알림과 저장된 링크가 계속 연결되게 한다. */
 export default async function LoungePage() {
@@ -65,7 +80,18 @@ export default async function LoungePage() {
             <Suspense fallback={null}>
               <ReadingPromptGate userId={user.id} />
             </Suspense>
-            <ActivityFeed />
+            <Suspense
+              fallback={
+                <p
+                  role='status'
+                  className='py-12 text-center text-sm text-text-subtle'
+                >
+                  새로운 기록을 불러오고 있어요.
+                </p>
+              }
+            >
+              <FirstActivities userId={user.id} />
+            </Suspense>
           </div>
         }
       />

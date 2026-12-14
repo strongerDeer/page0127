@@ -5,19 +5,20 @@ import { Loader2 } from 'lucide-react';
 
 import { QueryErrorState } from '@/shared/ui/QueryErrorState';
 
+import { ACTIVITY_PAGE_SIZE as PAGE_SIZE } from '@/entities/activity/model/pageSize';
+
 import { VirtualActivityRows } from './VirtualActivityRows';
 
 import type { Activity } from '@/entities/activity';
 
 type ActivityListProps = {
   queryKey: readonly unknown[];
+  firstPage?: Activity[];
   queryFn: (params: { limit: number; offset: number }) => Promise<Activity[]>;
   emptyState?: React.ReactNode;
   hideBook?: boolean;
   initialCommentsOpen?: boolean; // 각 카드의 댓글을 기본 펼침으로 (책 타임라인용)
 };
-
-const PAGE_SIZE = 20;
 
 /**
  * 활동 목록(무한 스크롤) 공용 컴포넌트.
@@ -26,6 +27,7 @@ const PAGE_SIZE = 20;
  */
 export const ActivityList = ({
   queryKey,
+  firstPage,
   queryFn,
   emptyState,
   hideBook,
@@ -48,6 +50,11 @@ export const ActivityList = ({
     getNextPageParam: (lastPage, allPages) =>
       lastPage.length < PAGE_SIZE ? undefined : allPages.flat().length,
     initialPageParam: 0,
+    initialData:
+      firstPage === undefined
+        ? undefined
+        : { pages: [firstPage], pageParams: [0] },
+    staleTime: firstPage === undefined ? 0 : 30_000,
   });
 
   // 가상 목록이 "끝 근처를 그렸다"고 알려 줄 때 부른다
@@ -78,7 +85,10 @@ export const ActivityList = ({
   }
 
   return (
-    <div>
+    <div
+      data-activity-count={activities.length}
+      data-activity-end={!hasNextPage && !isError ? 'true' : 'false'}
+    >
       <VirtualActivityRows
         activities={activities}
         hideBook={hideBook}
