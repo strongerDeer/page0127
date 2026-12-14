@@ -56,7 +56,7 @@ import {
   Yes24RatingLine,
 } from '@/widgets/book/ui/BookReaderReviews';
 import { GlobalBookCommentSection } from '@/widgets/book/ui/GlobalBookCommentSection';
-import { StoryLinkCard } from '@/widgets/story';
+import { StoryLinkCard } from '@/widgets/story/ui/StoryLinkCard';
 
 import {
   buildCommentTree,

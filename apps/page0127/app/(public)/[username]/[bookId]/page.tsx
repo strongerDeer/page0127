@@ -22,10 +22,8 @@ import { getBookQuotes } from '@/entities/quote';
 
 import { ArchiveToggleButton } from '@/features/book/ui/ArchiveToggleButton';
 import { DeleteBookButton } from '@/features/book/ui/DeleteBookButton';
-import { BookQuotesSection } from '@/features/book-quote';
 import { ShareSheetButton } from '@/features/share';
 import { toPendingBook } from '@/features/shelf-preview/model/toPendingBook';
-import { ReadTooButton } from '@/features/shelf-preview/ui/ReadTooButton';
 
 import {
   getFollowingBookReaders,
@@ -33,12 +31,16 @@ import {
 } from '@/widgets/book/api/getBookReaders';
 import { getPublicBookToc } from '@/widgets/book/api/getPublicBookToc';
 import { BookDetailContent } from '@/widgets/book/ui/BookDetailContent';
+import {
+  BookQuotesSection,
+  ReadTooButton,
+} from '@/widgets/book/ui/BookDetailExtras';
 import { BookDetailBackLink } from '@/widgets/book/ui/BookDetailLayout';
 import { BookInfoActionRow } from '@/widgets/book/ui/BookInfoActionRow';
 import { BookPublisherDetails } from '@/widgets/book/ui/BookPublisherDetails';
 import { BookReadingList } from '@/widgets/book/ui/BookReadingList';
 import { ReaderProfiles } from '@/widgets/book/ui/ReaderProfiles';
-import { StoryLinkCard } from '@/widgets/story';
+import { StoryLinkCard } from '@/widgets/story/ui/StoryLinkCard';
 
 import type { Book } from '@/entities/book';
 import type { SupabaseClient } from '@supabase/supabase-js';
