@@ -9,7 +9,7 @@ import { toastApiError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { followBroadcast } from '@/shared/lib/broadcastChannel';
 
-import { followApi, followKeys } from '@/entities/follow';
+import { followKeys } from '@/entities/follow/model/queryKeys';
 
 /**
  * 팔로우/언팔로우 버튼
@@ -44,7 +44,10 @@ export const FollowButton = ({
   // 팔로우 여부 조회
   const { data: isFollowing = false, isLoading } = useQuery({
     queryKey: followKeys.isFollowing(userId),
-    queryFn: () => followApi.isFollowing(userId),
+    queryFn: async () => {
+      const { followApi } = await import('@/entities/follow/api/followApi');
+      return followApi.isFollowing(userId);
+    },
     initialData: initialIsFollowing,
   });
 
@@ -68,7 +71,10 @@ export const FollowButton = ({
 
   // 팔로우 Mutation
   const followMutation = useMutation({
-    mutationFn: () => followApi.followUser({ following_id: userId }),
+    mutationFn: async () => {
+      const { followApi } = await import('@/entities/follow/api/followApi');
+      return followApi.followUser({ following_id: userId });
+    },
     onMutate: () => optimisticToggle(true),
     onSuccess: () => {
       // 다른 탭에 팔로우 이벤트 전송
@@ -88,7 +94,10 @@ export const FollowButton = ({
 
   // 언팔로우 Mutation
   const unfollowMutation = useMutation({
-    mutationFn: () => followApi.unfollowUser(userId),
+    mutationFn: async () => {
+      const { followApi } = await import('@/entities/follow/api/followApi');
+      return followApi.unfollowUser(userId);
+    },
     onMutate: () => optimisticToggle(false),
     onSuccess: () => {
       // 다른 탭에 언팔로우 이벤트 전송

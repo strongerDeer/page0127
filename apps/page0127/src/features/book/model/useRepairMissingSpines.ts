@@ -4,13 +4,13 @@ import { useEffect } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { type Book, fillMissingSpine } from '@/entities/book';
-
 import {
   pickSpineRepairTargets,
   pruneSpineRepairLog,
   type SpineRepairLog,
 } from './spineRepair';
+
+import type { Book } from '@/entities/book';
 
 const STORAGE_KEY = 'page0127:spine-repair';
 
@@ -56,6 +56,11 @@ export const useRepairMissingSpines = (books: Book[], enabled: boolean) => {
       const log = pruneSpineRepairLog(readLog(), now);
       const targets = pickSpineRepairTargets(books, log, now);
       if (targets.length === 0) return;
+      const repair = await import('@/entities/book/api/fillMissingSpine').catch(
+        () => null
+      );
+      if (!repair) return;
+      const { fillMissingSpine } = repair;
 
       // 한 권씩 — 폰 데이터에서 1200px 이미지 여러 장을 한꺼번에 받지 않는다
       let filled = 0;

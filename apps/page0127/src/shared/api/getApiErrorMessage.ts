@@ -1,4 +1,4 @@
-import { isAxiosError } from 'axios';
+import { isAxiosError } from './isAxiosError';
 
 /**
  * API 에러에서 사용자에게 보여줄 메시지를 추출한다.

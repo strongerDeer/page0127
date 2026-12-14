@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 
 import { useQuery } from '@tanstack/react-query';
 
-import { apiClient } from '@/shared/api/client';
 import { RECORD_SURFACE_CLASS } from '@/shared/ui/recordSurface';
 
 import { BookDetailBackLink } from './BookDetailLayout';
@@ -36,6 +35,7 @@ const useBookInfoOwner = (isbn: string) => {
   const query = useQuery({
     queryKey: ['books', 'info-owner', isbn, owner?.from, owner?.rec],
     queryFn: async () => {
+      const { apiClient } = await import('@/shared/api/client');
       const { data } = await apiClient.get<BookInfoOwner | null>(
         `/books/info/${encodeURIComponent(isbn)}/owner`,
         { params: owner }

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useReducer, useState } from 'react';
+import { type ReactNode, Suspense, use, useReducer, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -65,7 +65,7 @@ type ReadingCalendarProps = {
    * 방문자에게만 — 달마다 모은 문장 개수('YYYY-MM' → 개수).
    * 문장 글은 나만 보기라 개수만 서버에서 접어 넘긴다(HJ, 2026-11-24)
    */
-  sentenceMonthCounts?: SentenceMonthCounts;
+  sentenceMonthCounts?: Promise<SentenceMonthCounts>;
 };
 
 export type CalendarView = { year: number; month: number };
@@ -151,7 +151,6 @@ export const ReadingCalendar = ({
       : undefined) ??
     null;
   const monthKey = `${view.year}-${String(view.month).padStart(2, '0')}`;
-  const monthSentenceCount = sentenceMonthCounts?.[monthKey] ?? 0;
   // 날짜 → 그날 펼친 문장. 하루 한 줄이라 Map 하나로 찾는다
   const sentenceByDate = new Map(
     sentenceDraws.map((sentence) => [sentence.draw_date, sentence])
@@ -403,22 +402,45 @@ export const ReadingCalendar = ({
           sentenceKind={selected ? specialDraws.get(selected.date) : undefined}
           todaySlot={todaySlot}
           footerSlot={
-            footerSlot ??
-            (monthSentenceCount > 0 ? (
-              <p className='flex items-center gap-1.5 text-xs text-text-subtle'>
-                <Bookmark aria-hidden className='size-3.5' />
-                {view.month}월에 모은 문장{' '}
-                <b className='font-medium text-text-strong'>
-                  {monthSentenceCount}개
-                </b>
-              </p>
-            ) : null)
+            footerSlot ? (
+              <div className='mt-auto border-t border-line-soft pt-3'>
+                {footerSlot}
+              </div>
+            ) : sentenceMonthCounts ? (
+              <Suspense fallback={null}>
+                <MonthSentenceFooter
+                  counts={sentenceMonthCounts}
+                  monthKey={monthKey}
+                  month={view.month}
+                />
+              </Suspense>
+            ) : null
           }
           bookHref={bookHref}
           isOwner={isOwner}
         />
       </div>
     </section>
+  );
+};
+
+const MonthSentenceFooter = ({
+  counts,
+  monthKey,
+  month,
+}: {
+  counts: Promise<SentenceMonthCounts>;
+  monthKey: string;
+  month: number;
+}) => {
+  const count = use(counts)[monthKey] ?? 0;
+  if (!count) return null;
+  return (
+    <p className='mt-auto flex items-center gap-1.5 border-t border-line-soft pt-3 text-xs text-text-subtle'>
+      <Bookmark aria-hidden className='size-3.5' />
+      {month}월에 모은 문장{' '}
+      <b className='font-medium text-text-strong'>{count}개</b>
+    </p>
   );
 };
 
@@ -539,11 +561,7 @@ const DayPanel = ({
         </p>
       )}
 
-      {footerSlot && (
-        <div className='mt-auto border-t border-line-soft pt-3'>
-          {footerSlot}
-        </div>
-      )}
+      {footerSlot}
     </aside>
   );
 };
