@@ -64,9 +64,9 @@ import { centerShelfRun, joinShelfSections } from '../model/shelfContinuity';
 import {
   fillShelfRow,
   type RoomPlan,
-  SHELF_PROFILE_FRAME,
   SHELF_CATEGORY_DIVIDER_GAP,
   SHELF_CATEGORY_DIVIDER_SIZE,
+  SHELF_PROFILE_FRAME,
   SHELF_UNIT,
   type ShelfBook,
   type ShelfCategoryDividers,
@@ -383,15 +383,9 @@ const AuthorPlate = ({
   );
 };
 
-const ChairLayerClips = ({
-  avatar,
-  id,
-}: {
-  avatar: Exclude<AvatarChoice, 'none'>;
-  id: string;
-}) => {
+const ChairLayerClips = ({ id }: { id: string }) => {
   const { width, height, front, opening } = CHAIR_FOREGROUND;
-  const path = `${front} ${opening[avatar]}`;
+  const path = `${front} ${opening}`;
   const scale = `scale(${1 / width} ${1 / height})`;
 
   return (
@@ -3624,9 +3618,7 @@ export const LibraryScene = ({
             </feComponentTransfer>
           </filter>
         )}
-        {splitChair && avatar !== 'none' && (
-          <ChairLayerClips avatar={avatar} id={chairClipId} />
-        )}
+        {splitChair && <ChairLayerClips id={chairClipId} />}
       </defs>
       {wide && <SideWalls surface={surface} />}
       <g data-layer='room'>

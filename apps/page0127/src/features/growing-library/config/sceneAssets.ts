@@ -202,10 +202,9 @@ export const avatarLayersFor = (
       HAIR_FRAME
     ),
   };
-  const outfitVersion = garment === 'winter' || garment === 'hoodie' ? 'v4' : 'v3';
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-${outfitVersion}.webp` },
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v5.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
@@ -260,11 +259,7 @@ export const CHAIR_FOREGROUND = {
   height: 538,
   // 등받이부터 좌판까지 옆 프레임은 앞에 두고, 가운데 틈만 아바타 뒤에 그린다.
   front: 'M0 0H328V272H0Z',
-  opening: {
-    woman:
-      'M55 150H276V221 C253 221 239 227 205 227 C187 227 175 224 164 224 C152 224 143 227 125 227 C94 227 78 221 55 221Z',
-    man: 'M59 150H280V213 C255 213 242 218 209 218 C191 218 182 215 170 215 C157 215 149 219 129 219 C99 219 81 213 59 213Z',
-  },
+  opening: 'M49 150H280V194C280 207 266 215 250 220C226 226 195 229 164 229C133 229 102 226 78 220C62 215 49 207 49 194Z',
 } as const;
 
 /** 투명 여백을 제외한 받침 중심과 바닥선. 값은 원본 이미지 폭·높이 기준 비율이다. */
@@ -327,7 +322,13 @@ const AVATAR_ANCHOR: SceneAnchor = {
   w: 110,
   h: 242,
   id: 'avatar',
-  shadow: { surface: 'floor', contacts: [[0, -20, 14, 3.3, 0.41]] },
+  shadow: {
+    surface: 'floor',
+    contacts: [
+      [-3.4, -13.65, 7.9, 2.05, 0.68],
+      [11.1, -13.65, 7.9, 2.05, 0.68],
+    ],
+  },
 };
 
 export const sceneAssets: SceneAssets = {
