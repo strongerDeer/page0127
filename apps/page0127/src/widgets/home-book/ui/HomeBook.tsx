@@ -893,7 +893,12 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
           coarse &&
           !widthChanged &&
           lock === null &&
-          (heightChanged || heightPending || coverTarget !== null)
+          // 글꼴이 막 준비돼도 스크롤로 예약한 첫 프레임을 measure → draw()로
+          // 취소하지 않는다. 주소창 높이 변경과 같이 넘김이 끝난 뒤 다시 잰다.
+          (heightChanged ||
+            heightPending ||
+            coverTarget !== null ||
+            (fontsPending && (raf !== 0 || scrollY !== drawnAt)))
         ) {
           heightPending = true;
           measureAfterScroll();

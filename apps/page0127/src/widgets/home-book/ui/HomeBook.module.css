@@ -25,6 +25,13 @@
  * 무대(.stage)가 헤더 아래에 붙고, 쪽은 모두 무대를 꽉 채워 겹친다. 앞 쪽이 위(z-index 는 JS).
  * 무대 뒤의 빈 블록(.run)이 넘길 거리만큼 스크롤을 만든다.
  */
+/* 책을 겹치기 전에는 화면 아래 장의 레이아웃 계산을 미룬다.
+ * 일반 스크롤 모드에서도 앵커와 페이지 내 검색을 쓸 수 있다. */
+.book:not([data-book]) .stage > :global([data-book-page]:nth-child(n + 3)) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(100svh - 4rem);
+}
+
 .book[data-book="on"] .stage {
   position: sticky;
   top: var(--book-gnb);

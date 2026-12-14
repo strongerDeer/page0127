@@ -153,63 +153,58 @@ export const BookCoverPreview = ({
     </Link>
   );
 
-  if (!enabled) {
-    return (
-      <SpineActiveContext.Provider value={spineActive}>
-        {link}
-      </SpineActiveContext.Provider>
-    );
-  }
-
+  // 링크는 그대로 두고, 마우스나 키보드로 연 책에만 위치 계산과 이벤트 처리를 붙인다.
   return (
     <SpineActiveContext.Provider value={spineActive}>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverAnchor virtualRef={anchorRef} />
-        {link}
-        <PopoverContent
-          id={previewId}
-          role='tooltip'
-          side='right'
-          align='start'
-          sideOffset={12}
-          collisionPadding={16}
-          className={styles.preview}
-          onOpenAutoFocus={(event) => event.preventDefault()}
-          onCloseAutoFocus={(event) => event.preventDefault()}
-          onPointerEnter={cancelClose}
-          onPointerLeave={closeSoon}
-        >
-          {/* 상자 전체를 상세 링크로 — 소개를 읽다가 그대로 눌러 들어갈 수 있게(2026-11-02 HJ).
-            키보드는 이미 표지 링크로 같은 곳에 가므로 탭 순서에는 넣지 않는다. */}
-          <Link
-            prefetch={false}
-            href={href}
-            tabIndex={-1}
-            className={styles.previewLink}
+      {link}
+      {enabled && open && (
+        <Popover open onOpenChange={setOpen}>
+          <PopoverAnchor virtualRef={anchorRef} />
+          <PopoverContent
+            id={previewId}
+            role='tooltip'
+            side='right'
+            align='start'
+            sideOffset={12}
+            collisionPadding={16}
+            className={styles.preview}
+            onOpenAutoFocus={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => event.preventDefault()}
+            onPointerEnter={cancelClose}
+            onPointerLeave={closeSoon}
           >
-            <p className={styles.previewTitle}>{title}</p>
-            <p className={styles.description}>
-              {description || '책 소개가 없어요.'}
-            </p>
-            {(publisher || category) && (
-              <dl className={styles.previewMetadata}>
-                {publisher && (
-                  <div>
-                    <dt>출판사</dt>
-                    <dd>{publisher}</dd>
-                  </div>
-                )}
-                {category && (
-                  <div>
-                    <dt>분류</dt>
-                    <dd>{category}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-          </Link>
-        </PopoverContent>
-      </Popover>
+            {/* 상자 전체를 상세 링크로 — 소개를 읽다가 그대로 눌러 들어갈 수 있게(2026-11-02 HJ).
+            키보드는 이미 표지 링크로 같은 곳에 가므로 탭 순서에는 넣지 않는다. */}
+            <Link
+              prefetch={false}
+              href={href}
+              tabIndex={-1}
+              className={styles.previewLink}
+            >
+              <p className={styles.previewTitle}>{title}</p>
+              <p className={styles.description}>
+                {description || '책 소개가 없어요.'}
+              </p>
+              {(publisher || category) && (
+                <dl className={styles.previewMetadata}>
+                  {publisher && (
+                    <div>
+                      <dt>출판사</dt>
+                      <dd>{publisher}</dd>
+                    </div>
+                  )}
+                  {category && (
+                    <div>
+                      <dt>분류</dt>
+                      <dd>{category}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </Link>
+          </PopoverContent>
+        </Popover>
+      )}
     </SpineActiveContext.Provider>
   );
 };

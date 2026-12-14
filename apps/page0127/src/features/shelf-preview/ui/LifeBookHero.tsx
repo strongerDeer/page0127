@@ -200,10 +200,11 @@ export const LifeBookHero = ({
                   <button
                     type='button'
                     aria-pressed={selected}
+                    data-pick-cover=''
                     aria-label={`${leader.book.title} 인생책으로 고르기`}
                     onClick={() => handlePick(leader, 'leader')}
                     className={cn(
-                      'block w-full rounded-md transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+                      'block aspect-2/3 w-full rounded-md transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none motion-reduce:hover:translate-y-0',
                       selected && '-translate-y-1'
                     )}
                   >
@@ -215,6 +216,7 @@ export const LifeBookHero = ({
                       alt={`${stripSubtitle(leader.book.title)} 표지`}
                       width={96}
                       height={144}
+                      sizes='(max-width: 480px) 18vw, 84px'
                       fallback={
                         <span className='flex aspect-2/3 items-center justify-center overflow-hidden rounded-md bg-sunken p-1 text-[10px] text-text-subtle'>
                           <span className='line-clamp-4'>
