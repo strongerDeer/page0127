@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import Image from 'next/image';
-
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 
 import { mapCardAlt, type StoryImage } from '@/entities/story';
-import { shouldResizeStoryImage } from '@/entities/story/model/bodyImage';
+import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 type MapCardSliderProps = {
   cards: StoryImage[];
@@ -124,14 +122,13 @@ export const MapCardSlider = ({
                     index === selected ? 'cursor-zoom-in' : 'cursor-pointer'
                   }`}
                 >
-                  <Image
+                  <StoryPreviewImage
                     src={card.src}
                     width={card.width}
                     height={card.height}
                     alt={altOf(index)}
                     sizes='(min-width: 768px) 500px, calc(86vw - 32px)'
                     className='h-auto w-full rounded-xl border border-line'
-                    unoptimized={!shouldResizeStoryImage(card)}
                     loading='lazy'
                     fetchPriority={
                       index === 0 ? (priority ? 'high' : 'auto') : 'low'

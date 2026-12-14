@@ -4,8 +4,6 @@ import ReactMarkdown, {
   type ExtraProps,
 } from 'react-markdown';
 
-import Image from 'next/image';
-
 import { ChevronDown } from 'lucide-react';
 
 import {
@@ -29,6 +27,7 @@ import {
   SingleStatChart,
   SlopeChart,
 } from './StoryChart';
+import { StoryPreviewImage } from './StoryPreviewImage';
 
 import type { MyRecordChart } from '../model/chartBlock';
 import type { LinkCardData } from '../model/linkCardMarker';
@@ -189,7 +188,7 @@ const StoryImage = ({
       url.startsWith('https://') &&
       !preview &&
       shouldResizeStoryImage({ src: url, width: size.width }) ? (
-        <Image
+        <StoryPreviewImage
           src={url.split('#')[0]}
           alt={alt ?? ''}
           {...size}

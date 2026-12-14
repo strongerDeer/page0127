@@ -3,11 +3,10 @@
 import { useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 
 import { Maximize2 } from 'lucide-react';
 
-import { shouldResizeStoryImage } from '@/entities/story/model/bodyImage';
+import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 import { MapCardSlider } from './MapCardSlider';
 
@@ -85,14 +84,13 @@ export const CharacterMap = ({
           className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${hasCards ? 'max-md:hidden' : ''}`}
           aria-label={`${label} 크게 보기`}
         >
-          <Image
+          <StoryPreviewImage
             src={full.src}
             width={full.width}
             height={full.height}
             alt={full.alt}
             sizes='(min-width: 768px) 720px, 100vw'
             className='h-auto w-full'
-            unoptimized={!shouldResizeStoryImage(full)}
             loading='lazy'
             fetchPriority={priority ? 'high' : 'auto'}
           />
