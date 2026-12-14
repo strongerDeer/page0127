@@ -63,7 +63,7 @@ import {
   WALNUT_ROOM,
 } from '../model/roomStyle';
 import { shelfBookArt } from '../model/shelfBookArt';
-import { joinShelfSections } from '../model/shelfContinuity';
+import { centerShelfRun, joinShelfSections } from '../model/shelfContinuity';
 import {
   fillShelfRow,
   type RoomPlan,
@@ -3082,17 +3082,27 @@ export const LibraryScene = ({
       inside.forEach((row, index) => {
         const outer = layout.rows[index];
         if (!outer) return;
-        const center = section(row);
+        const calendarRight = side === 'left' && row.label === deskCalendar?.shelfLabel
+          ? deskCalendar.bookRight
+          : undefined;
+        const center = { ...section(row), reserved: reserved.has(row) && calendarRight === undefined };
         const wing = section(outer, side);
-        if (side === 'left') {
-          // Calendar and taste props sit on the right. Leave bookended and author
-          // collections separated, since their arrangement includes the left edge.
-          const hasDedicatedDisplay = row.label === plan.bookendShelf?.label ||
-            row.label === plan.authorShelf?.frame.label;
-          join([wing, { ...center, fixed: !hasDedicatedDisplay }], 'right');
-        } else {
-          join([center, wing], 'left');
-        }
+        const hasDedicatedDisplay = row.label === plan.bookendShelf?.label ||
+          row.label === plan.authorShelf?.frame.label;
+        const centerSection = { ...center, reserved: center.reserved || hasDedicatedDisplay };
+        const [left, right] = side === 'left' ? [wing, centerSection] : [centerSection, wing];
+        join(side === 'left' && !hasDedicatedDisplay
+          ? [left, { ...right, fixed: true }]
+          : [left, right], side === 'left' ? 'right' : 'left');
+
+        const positioned = [left, right].map((item) => ({
+          ...item,
+          row: joinedRows.get(item.row) ?? item.row,
+        }));
+        const centered = centerShelfRun(positioned[0], positioned[1], calendarRight);
+        [left, right].forEach(({ row: original }, idx) => {
+          if (centered[idx] !== positioned[idx].row) joinedRows.set(original, centered[idx]);
+        });
       });
     }
 
@@ -3100,11 +3110,16 @@ export const LibraryScene = ({
       const row = layout.rows.at(-1);
       return row ? [section(row, side)] : [];
     });
-    join(
-      [...upper, ...plan.upper.map((row) => section(row))]
-        .sort((a, b) => a.row.l + a.offset - b.row.l - b.offset),
-      'left'
-    );
+    const upperSections = [...upper, ...plan.upper.map((row) => section(row))]
+      .sort((a, b) => a.row.l + a.offset - b.row.l - b.offset);
+    const lifeIndex = upperSections.findIndex(({ row }) => row.label === plan.lifeBookShelf?.label);
+    if (lifeIndex >= 0) {
+      const display = { ...upperSections[lifeIndex], fixed: true, clearance: 8 };
+      join([...upperSections.slice(0, lifeIndex), display], 'right');
+      join([display, ...upperSections.slice(lifeIndex + 1)], 'left');
+    } else {
+      join(upperSections, 'left');
+    }
     join(topExtension.map(({ row }) => section(row)), 'left');
   }
   const cdShelfFloor = topExtension[0]?.row.b ?? wingLayouts[0]?.layout.rows.at(-1)?.b;

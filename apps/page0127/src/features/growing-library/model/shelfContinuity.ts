@@ -9,10 +9,19 @@ type Section = {
   offset?: number;
   reserved?: boolean;
   fixed?: boolean;
+  clearance?: number;
 };
 
 const BOOK_GAP = 1.2;
 const FLOOR_TOLERANCE = 1;
+
+const dividerWidth = ({ categoryDivider }: ShelfRow['slots'][number]) =>
+  categoryDivider ? SHELF_CATEGORY_DIVIDER_SIZE + SHELF_CATEGORY_DIVIDER_GAP : 0;
+
+const shiftBooks = (row: ShelfRow, shift: number): ShelfRow => ({
+  ...row,
+  slots: row.slots.map((slot) => ({ ...slot, x: slot.x + shift })),
+});
 
 /**
  * Close joins between shelf sections with a single continuous floor.
@@ -21,9 +30,9 @@ const FLOOR_TOLERANCE = 1;
 export const joinShelfSections = (sections: readonly Section[], anchor: 'left' | 'right') => {
   const ordered = anchor === 'left' ? sections : [...sections].reverse();
   const adjusted = new Map<ShelfRow, ShelfRow>();
-  let previous: { floor: number; edge: number } | undefined;
+  let previous: { floor: number; edge: number; clearance: number } | undefined;
 
-  for (const { row, offset = 0, reserved, fixed } of ordered) {
+  for (const { row, offset = 0, reserved, fixed, clearance = BOOK_GAP } of ordered) {
     const first = row.slots[0];
     const last = row.slots.at(-1);
     const { bookGap } = row;
@@ -38,24 +47,42 @@ export const joinShelfSections = (sections: readonly Section[], anchor: 'left' |
       continue;
     }
 
-    const leadingDivider = first.categoryDivider
-      ? SHELF_CATEGORY_DIVIDER_SIZE + SHELF_CATEGORY_DIVIDER_GAP
-      : 0;
-    const left = first.x - leadingDivider + offset;
+    const left = first.x - dividerWidth(first) + offset;
     const right = last.x + last.w + offset;
     let shift = 0;
     if (!fixed && !bookGap && previous && Math.abs(previous.floor - row.b) <= FLOOR_TOLERANCE) {
       shift = anchor === 'left'
-        ? Math.min(0, previous.edge + BOOK_GAP - left)
-        : Math.max(0, previous.edge - BOOK_GAP - right);
+        ? Math.min(0, previous.edge + previous.clearance - left)
+        : Math.max(0, previous.edge - previous.clearance - right);
     }
-    if (shift) {
-      adjusted.set(row, {
-        ...row,
-        slots: row.slots.map((slot) => ({ ...slot, x: slot.x + shift })),
-      });
-    }
-    previous = { floor: row.b, edge: (anchor === 'left' ? right : left) + shift };
+    if (shift) adjusted.set(row, shiftBooks(row, shift));
+    previous = { floor: row.b, edge: (anchor === 'left' ? right : left) + shift, clearance };
   }
   return adjusted;
+};
+
+/** Center a joined run within the usable shelf, keeping the spaces inside it intact. */
+export const centerShelfRun = (
+  left: Section,
+  right: Section,
+  bookRight?: number
+): [ShelfRow, ShelfRow] => {
+  const rows: [ShelfRow, ShelfRow] = [left.row, right.row];
+  const first = left.row.slots[0];
+  const last = right.row.slots.at(-1);
+  if (!first || !last || Math.abs(left.row.b - right.row.b) > FLOOR_TOLERANCE) return rows;
+  if ([left, right].some(({ row, reserved, fixed }) =>
+    reserved || fixed || row.bookGap || row.props?.length || row.bookRight !== undefined
+  )) return rows;
+
+  const leftOffset = left.offset ?? 0;
+  const rightOffset = right.offset ?? 0;
+  const start = first.x - dividerWidth(first) + leftOffset;
+  const end = last.x + last.w + rightOffset;
+  const freeLeft = start - (left.row.l + leftOffset);
+  const freeRight = (bookRight ?? right.row.r + rightOffset) - end;
+  if (freeLeft < 0 || freeRight < 0) return rows;
+
+  const shift = (freeRight - freeLeft) / 2;
+  return shift ? [shiftBooks(left.row, shift), shiftBooks(right.row, shift)] : rows;
 };

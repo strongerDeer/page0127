@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { joinShelfSections } from './shelfContinuity';
+import { centerShelfRun, joinShelfSections } from './shelfContinuity';
 import { allocate, type ShelfBook } from './shelfLayout';
 
 const books = [{ id: 'first', w: 30 }, { id: 'second', w: 38 }].map(
@@ -76,5 +76,40 @@ describe('연속된 확장 선반', () => {
     const lastBook = left.slots[1];
     const dividerStart = right.slots[0].x - 22 - 1.8;
     expect(dividerStart - (lastBook.x - 24 + lastBook.w)).toBeCloseTo(1.2);
+  });
+});
+
+describe('선반 양끝 여백', () => {
+  it('연결한 책 무리를 함께 옮겨도 폭과 책 사이의 거리를 유지한다', () => {
+    const [left, right] = makeSections();
+    const joined = joinShelfSections([{ row: left }, { row: right }], 'left').get(right)!;
+    const limit = right.r - 20;
+    const [centeredLeft, centeredRight] = centerShelfRun({ row: left }, { row: joined }, limit);
+    const last = centeredRight.slots.at(-1)!;
+    expect(centeredLeft.slots[0].x - left.l).toBeCloseTo(limit - last.x - last.w);
+    const previous = centeredLeft.slots.at(-1)!;
+    expect(centeredRight.slots[0].x - previous.x - previous.w).toBeCloseTo(1.2);
+    expect(centeredRight.slots.map(({ book, w }) => [book.id, w]))
+      .toEqual(joined.slots.map(({ book, w }) => [book.id, w]));
+  });
+
+  it('고정 진열과 소품 예약이 있으면 선반 배치를 움직이지 않는다', () => {
+    const [left, right] = makeSections();
+    const bookGap = { l: left.l + 10, r: left.l + 40 };
+    expect(centerShelfRun({ row: left, fixed: true }, { row: right })).toEqual([left, right]);
+    expect(centerShelfRun({ row: left }, { row: right, reserved: true })).toEqual([left, right]);
+    expect(centerShelfRun({ row: { ...left, bookGap } }, { row: right })).toEqual([{ ...left, bookGap }, right]);
+  });
+
+  it('인생책 진열은 고정하고 양옆에 지정한 여백을 둔다', () => {
+    const [left, middle, right] = makeSections();
+    const display = { row: middle, fixed: true, clearance: 8 };
+    const past = joinShelfSections([{ row: left }, display], 'right');
+    const next = joinShelfSections([display, { row: right }], 'left');
+    const leftEnd = past.get(left)!.slots.at(-1)!;
+    const middleEnd = middle.slots.at(-1)!;
+    expect(middle.slots[0].x - leftEnd.x - leftEnd.w).toBeCloseTo(8);
+    expect(next.get(right)!.slots[0].x - middleEnd.x - middleEnd.w).toBeCloseTo(8);
+    expect(past.has(middle) || next.has(middle)).toBe(false);
   });
 });
