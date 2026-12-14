@@ -2101,7 +2101,7 @@ export const GrowingLibraryPreview = ({
               {tastes
                 .map(
                   (taste) =>
-                    `${TASTE_LABEL[taste.id]}(${TASTE_GENRE[taste.id]} ${taste.count}권)`
+                    `${TASTE_LABEL[taste.id]}(${TASTE_GENRE[taste.id]} 근거 ${taste.count}권)`
                 )
                 .join(', ')}
             </span>

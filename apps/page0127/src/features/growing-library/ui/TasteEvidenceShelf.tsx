@@ -88,7 +88,7 @@ export const TasteEvidenceShelf = ({
         >
           {headingText ?? title}{' '}
           <span className='text-sm font-normal text-text-subtle'>
-            {books.length}권
+            {isTaste(id) ? `근거 ${books.length}권` : `${books.length}권`}
           </span>
         </h2>
         <button
@@ -101,7 +101,8 @@ export const TasteEvidenceShelf = ({
       </div>
       {isTaste(id) && (
         <p className='mb-3 text-sm leading-relaxed text-text-body'>
-          {TASTE_GENRE[id]} 분야의 책을 {TASTE_THRESHOLD}권 이상 완독해 이 소품이 놓였어요.
+          {TASTE_GENRE[id]} 분야에서 소품 조건에 맞는 책을 {TASTE_THRESHOLD}권 이상 완독해 이 소품이 놓였어요.
+          독서 균형은 더 넓은 분야별로 집계해요.
         </p>
       )}
       {onHide && (
