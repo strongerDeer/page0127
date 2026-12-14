@@ -10,7 +10,6 @@ import { Button, PageContainer } from '@repo/ui';
 
 import {
   calculateBookStats,
-  countShelf,
   dedupeReadings,
   filterBooksByLibraryYear,
   getLibraryYears,
@@ -27,7 +26,6 @@ import { pickUnratedCompleted, toRatingNudge } from '@/features/rating-nudge';
 import { LibraryView } from '@/widgets/library/LibraryView';
 
 import { pickFanCovers } from './model/fanCovers';
-import { toReaderCard } from './model/readerCard';
 import {
   unpackVisitorLibraryBooks,
   type VisitorLibraryBooks,
@@ -36,6 +34,7 @@ import { OfficialLibraryStickyCta } from './OfficialLibraryStickyCta';
 import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { VisitorSignupBanner } from './VisitorCta';
 
+import type { ReaderCard } from './model/readerCard';
 import type { Book } from '@/entities/book';
 import type { OverallStats } from '@/entities/book';
 import type { DailySentence } from '@/entities/daily-sentence';
@@ -86,7 +85,9 @@ type PublicLibraryContentProps = {
   today: string;
   analyzableBookCount: number;
   newBooksSinceLastAnalysis: number | null;
-  /** 취향 이력(최신순 ≤10) — 방문자에게도 채워진다 */
+  readerCard: ReaderCard;
+  firstTasteAnalysisAt: string | null;
+  /** 머리말에 필요한 최신 분석 한 건만 받는다. */
   analysisHistory: PublicTasteHistoryItem[];
   /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
   publicTasteTest: PublicTasteTestBadge | null;
@@ -130,6 +131,8 @@ export const PublicLibraryContent = ({
   today,
   analyzableBookCount,
   newBooksSinceLastAnalysis,
+  readerCard,
+  firstTasteAnalysisAt,
   analysisHistory,
   publicTasteTest,
   tasteAnalysisRemaining,
@@ -207,7 +210,10 @@ export const PublicLibraryContent = ({
     [shelfSourceBooks, selectedPeriod, currentYear]
   );
 
-  const compatibilityBookCount = countPublicCompatibilityBooks(publicBooks);
+  const compatibilityBookCount =
+    currentUserId && !isOwnProfile
+      ? countPublicCompatibilityBooks(publicBooks)
+      : 0;
 
   // 위시리스트는 내 개인 목록이라 연도·공개여부와 무관하게 전부 모은다
   const wishlistBooks = useMemo(
@@ -224,10 +230,13 @@ export const PublicLibraryContent = ({
   );
 
   // 올해 통계 — 전체 보기의 목표 줄·캘린더·월별 완독용(전체 보기의 stats 는 전체 기간이다).
-  // 올해 탭을 보고 있으면 stats 와 같은 값이지만, 한 번 더 세는 비용은 책 수백 권 수준이라 작다
+  // 올해 탭에서는 이미 계산한 통계를 재사용한다.
   const currentYearStats = useMemo(
-    () => calculateBookStats(shelfSourceBooks, currentYear, currentYear),
-    [currentYear, shelfSourceBooks]
+    () =>
+      selectedPeriod === currentYear
+        ? stats
+        : calculateBookStats(shelfSourceBooks, currentYear, currentYear),
+    [currentYear, shelfSourceBooks, selectedPeriod, stats]
   );
 
   // 아무 해의 통계 — 전체 보기에서 연도별 추이 막대를 누르면 그 해 월별·평점을 그린다(HJ, 2026-12-05).
@@ -236,23 +245,6 @@ export const PublicLibraryContent = ({
     (year: number) => calculateBookStats(shelfSourceBooks, year, currentYear),
     [currentYear, shelfSourceBooks]
   );
-
-  // 독서 명함 — 공유 카드(OG)와 같은 규칙: 공개 완독 책만, 같은 countShelf 로 센다.
-  // 순서도 OG 조회와 맞춘다(최근 완독 먼저, 날짜 모르는 책은 뒤) — 첫인상 동률 판정이 순서를 탄다
-  const readerCard = useMemo(() => {
-    const completed = publicBooks
-      .filter((book) => book.status === 'completed')
-      .sort((a, b) =>
-        (b.completed_date ?? '').localeCompare(a.completed_date ?? '')
-      );
-    const counts = countShelf(completed, currentYear);
-    return toReaderCard({
-      latestType: analysisHistory[0]?.personality_type,
-      categories: counts.categories,
-      yearBooks: counts.yearBooks,
-      totalBooks: counts.totalBooks,
-    });
-  }, [analysisHistory, currentYear, publicBooks]);
 
   // 가입 배너의 부채꼴 — 주인의 공개 완독 책 중 가장 최근 3권(표지가 있는 것)
   const recentCovers = useMemo(() => pickFanCovers(publicBooks), [publicBooks]);
@@ -378,10 +370,7 @@ export const PublicLibraryContent = ({
                 isOwner={isOwnProfile}
                 books={publicBooks}
                 readingGoal={readingGoal ?? null}
-                // 이력은 최신순 10건까지라 마지막 것이 가장 오래된 분석이다
-                firstTasteAnalysisAt={
-                  analysisHistory.at(-1)?.created_at ?? null
-                }
+                firstTasteAnalysisAt={firstTasteAnalysisAt}
               />
             </Suspense>
           }

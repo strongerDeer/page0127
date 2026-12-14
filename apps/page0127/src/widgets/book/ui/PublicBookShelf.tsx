@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  lazy,
   type ReactNode,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -39,7 +41,6 @@ import {
 } from '../model/shelfRows';
 import { tooltipShift } from '../model/tooltipShift';
 import { DeferredShelfImage } from './DeferredShelfImage';
-import { VirtualShelfRows } from './VirtualShelfRows';
 
 import type { Book } from '@/entities/book';
 
@@ -57,6 +58,11 @@ const VIRTUALIZE_MIN_ITEMS = 300;
 
 /** 서버는 책장 폭을 모른다 — 데스크톱 책장 폭으로 가정하고 첫 단들을 나눈다 */
 const DEFAULT_SHELF_WIDTH = 1100;
+
+// 보통 크기의 책장에는 가상 스크롤 런타임이 필요 없다.
+const VirtualShelfRows = lazy(() =>
+  import('./VirtualShelfRows').then((m) => ({ default: m.VirtualShelfRows }))
+);
 
 type PublicBookShelfProps = {
   books: Book[];
@@ -529,17 +535,31 @@ export const PublicBookShelf = ({
         className={`${styles.shelf} ${compact ? styles.compact : ''}`}
       >
         {shouldVirtualize ? (
-          <VirtualShelfRows
-            rows={rows}
-            rowHeight={SHELF_ROW_HEIGHT[size]}
-            rowGap={SHELF_ROW_GAP[size]}
-            rowClassName={styles.books}
-            renderItem={(index) =>
-              index < shelfItems.length
-                ? renderItem(shelfItems[index])
-                : trailing
+          <Suspense
+            fallback={
+              <div
+                aria-hidden
+                style={{
+                  height: Math.max(
+                    0,
+                    rows.length * SHELF_ROW_HEIGHT[size] - SHELF_ROW_GAP[size]
+                  ),
+                }}
+              />
             }
-          />
+          >
+            <VirtualShelfRows
+              rows={rows}
+              rowHeight={SHELF_ROW_HEIGHT[size]}
+              rowGap={SHELF_ROW_GAP[size]}
+              rowClassName={styles.books}
+              renderItem={(index) =>
+                index < shelfItems.length
+                  ? renderItem(shelfItems[index])
+                  : trailing
+              }
+            />
+          </Suspense>
         ) : (
           <ul className={styles.books} data-align='center'>
             {visibleItems.map((item, index) =>

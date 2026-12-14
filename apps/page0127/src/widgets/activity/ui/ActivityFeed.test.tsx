@@ -31,3 +31,19 @@ it('조회 실패와 빈 목록을 구분한다', () => {
   expect(render([])).toContain('팔로우한 사람이');
   expect(render()).not.toContain('팔로우한 사람이');
 });
+
+it('스크롤이 먼저 복원돼도 첫 렌더는 서버와 같은 카드로 시작한다', () => {
+  const rows = Array.from(
+    { length: 20 },
+    (_, i) => ({ id: 'row-' + i }) as Activity
+  );
+  const html = render(rows);
+  expect(html).toContain('다음 기록 보기');
+  try {
+    vi.stubGlobal('window', { scrollY: 4500 });
+    vi.stubGlobal('document', {});
+    expect(render(rows)).toBe(html);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -33,7 +33,7 @@ import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
-import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
+import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
 import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
@@ -44,7 +44,10 @@ import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAcce
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
-import { toReaderCard } from '@/widgets/public-library/model/readerCard';
+import {
+  libraryReaderCard,
+  toReaderCard,
+} from '@/widgets/public-library/model/readerCard';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
 import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
@@ -103,7 +106,7 @@ export const generateMetadata = async ({
   const name = toDisplayName(profile);
   const [counts, tasteHistory] = await Promise.all([
     getPublicShelfCounts(profile.id),
-    getPublicTasteHistory(profile.id),
+    getLibraryTasteHistory(profile.id),
   ]);
   const { totalBooks } = counts;
   const { identity } = toReaderCard({
@@ -279,7 +282,7 @@ const LibraryContent = async ({
     getLibraryBooksOrNull(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
     currentUser ? getOverallStats(profile.id, true) : Promise.resolve(null),
-    getPublicTasteHistory(profile.id),
+    getLibraryTasteHistory(profile.id),
     getFollowSnapshot(supabase, profile.id, currentUser?.id ?? null),
     // 오늘의 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 조회하지 않는다
     isOwnProfile
@@ -390,7 +393,13 @@ const LibraryContent = async ({
       today={today}
       analyzableBookCount={analyzableBookCount}
       newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
-      analysisHistory={tasteHistory}
+      readerCard={libraryReaderCard(
+        shelfBooks,
+        currentYear,
+        tasteHistory[0]?.personality_type
+      )}
+      analysisHistory={tasteHistory.slice(0, 1)}
+      firstTasteAnalysisAt={tasteHistory.at(-1)?.created_at ?? null}
       publicTasteTest={publicTasteTest}
       tasteAnalysisRemaining={tasteAnalysisRemaining}
       badgeActivity={badgeActivity}

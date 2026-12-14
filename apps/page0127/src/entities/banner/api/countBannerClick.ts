@@ -1,5 +1,3 @@
-import { apiClient } from '@/shared/api/client';
-
 /**
  * 배너 클릭을 센다. **응답을 기다리지 않는다.**
  *
@@ -11,5 +9,8 @@ import { apiClient } from '@/shared/api/client';
  * 콘솔에 남기면 정상적인 이탈이 매번 에러로 보인다.
  */
 export const countBannerClick = (slideId: string): void => {
-  void apiClient.post(`/banners/${slideId}/click`).catch(() => {});
+  void fetch(`/api/banners/${encodeURIComponent(slideId)}/click`, {
+    method: 'POST',
+    keepalive: true,
+  }).catch(() => {});
 };

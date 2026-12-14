@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 
 import { describe, expect, it } from 'vitest';
 
@@ -316,4 +316,17 @@ describe('PublicBookShelf — 100권씩 더 보기(HJ 2026-12-03)', () => {
     expect(html).toContain('다음 100권 보기');
     expect(html).toContain('300권 중');
   });
+});
+
+it('가상화하는 대형 책장도 서버 응답에 첫 책 링크를 남긴다', async () => {
+  const books = Array.from({ length: 301 }, (_, i) =>
+    createTestBook({ id: 'large-' + i, title: '가상책 ' + i })
+  );
+  const stream = await renderToReadableStream(
+    <PublicBookShelf books={books} paginate />
+  );
+  await stream.allReady;
+  const html = await new Response(stream).text();
+  expect(html).toContain('/books/large-0');
+  expect(html).not.toContain('/books/large-300');
 });
