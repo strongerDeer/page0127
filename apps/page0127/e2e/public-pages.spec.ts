@@ -87,3 +87,18 @@ test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', asyn
   expect(new URL(page.url()).searchParams.get('q')).toBe(query);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(query);
 });
+
+test('오늘의 문장은 첫 화면의 종이 질감을 한 번만 미리 받는다', async ({
+  page,
+}) => {
+  const grain = '/sentence/grain.webp';
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === grain) requests.push(request.url());
+  });
+  await page.goto('/sentence');
+  await expect(
+    page.locator(`head link[rel="preload"][as="image"][href="${grain}"]`)
+  ).toHaveAttribute('fetchpriority', 'high');
+  expect(requests).toHaveLength(1);
+});
