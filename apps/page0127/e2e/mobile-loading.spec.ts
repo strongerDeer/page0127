@@ -52,6 +52,16 @@ test('어린 왕자 본문은 필사 시작 시 열리고 장 선택 뒤 입력�
   await expect(page.locator('#typing-room textarea')).toBeEditable();
 });
 
+test('필사 창 직접 링크는 본문 로딩 전에도 이동할 자리가 있다', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/typing/little-prince#typing-room');
+  await expect(
+    page.getByRole('listbox', { name: '필사 방식 고르기' })
+  ).toBeInViewport();
+});
+
 test('공지의 지난 이력은 펼친 직후 보이고 다시 접힌다', async ({ page }) => {
   await page.goto('/updates');
   const history = page.locator('details').filter({ hasText: '전체 이력 보기' });

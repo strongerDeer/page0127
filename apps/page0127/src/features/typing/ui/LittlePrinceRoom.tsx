@@ -13,8 +13,9 @@ type Props = Omit<ComponentProps<typeof TypingRoom>, 'work'>;
 // 시작 화면 크기를 미리 잡아 순위표와 진행도가 밀리지 않게 한다.
 const LoadingRoom = () => (
   <div
+    id='typing-room'
     role='status'
-    className='grid h-[437px] place-items-center rounded-2xl bg-sunken text-sm text-text-subtle min-[721px]:h-[593px]'
+    className='grid h-[437px] scroll-mt-6 place-items-center rounded-2xl bg-sunken text-sm text-text-subtle min-[721px]:h-[593px]'
   >
     필사 창을 준비하고 있어요.
   </div>
