@@ -231,6 +231,17 @@ const addLifeShelf = (plan: RoomPlan, row: ShelfRow): RoomPlan =>
 export const planUnexpandedRoom = (books: ShelfBook[], options: RoomPlanOptions) => {
   const stage = stageForBooks(books, options);
   const ordinary = roomPlan(stage, books, { ...options, pack: true });
+  const [firstShelf] = ordinary.wall;
+  const firstBook = firstShelf?.slots[0];
+  if (stage === 1 && books.length === 1 && firstBook && !firstBook.categoryDivider) {
+    return {
+      ...ordinary,
+      wall: [{
+        ...firstShelf,
+        slots: [{ ...firstBook, x: (firstShelf.l + firstShelf.r - firstBook.w) / 2 }],
+      }],
+    };
+  }
   const lifeBookIds = options.featuredLifeBookIds;
   if (!ordinary.stage.upper || ordinary.remainder.length || !lifeBookIds?.length) {
     return ordinary;

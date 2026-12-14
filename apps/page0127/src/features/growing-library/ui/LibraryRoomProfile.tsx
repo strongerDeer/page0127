@@ -37,7 +37,7 @@ import { RoomSelect } from './RoomSelect';
 import type { RoomReadingData } from '../model/roomReadingData';
 import type { ShareCardInfo } from '../model/shareCard';
 import type { ShelfBook } from '../model/shelfLayout';
-import type { MouseEventHandler } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 
 const ReadingStatisticsPlaceholder = () => (
   <div aria-hidden='true' className='h-40 rounded-lg bg-sunken/70' />
@@ -158,6 +158,7 @@ type RoomProfileDetailsProps = {
 export const LibraryRoomWidget = ({
   hideOnDesktop,
   compact,
+  starterProgress,
   onOpen,
   onGuestbook,
   unreadGuestbookCount,
@@ -166,6 +167,7 @@ export const LibraryRoomWidget = ({
 }: RoomProfileDetailsProps & {
   hideOnDesktop: boolean;
   compact: boolean;
+  starterProgress?: ReactNode;
   onOpen: MouseEventHandler<HTMLButtonElement>;
   onGuestbook?: () => void;
   unreadGuestbookCount?: number;
@@ -199,6 +201,7 @@ export const LibraryRoomWidget = ({
     ) : (
       <RoomProfileDetails {...profile} onExpand={onOpen} />
     )}
+    {starterProgress}
     {onGuestbook && (
       <GuestbookButton
         onClick={onGuestbook}

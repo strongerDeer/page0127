@@ -1123,6 +1123,17 @@ export const GrowingLibraryPreview = ({
   };
   const next = nextMilestone(recordCount, adoptedHere ? ['cat'] : []);
   const nextLabel = next ? roomReward(next.id)?.name : undefined;
+  const starterReward =
+    unlockByRecord && next && nextLabel && canSetReadingGoal && !visitorView &&
+    presentation && source === 'mine' && !timelapseActive && realCount <= 5
+      ? { remaining: next.left, name: nextLabel }
+      : undefined;
+  const starterProgress = starterReward && realCount > 0 ? (
+    <div role='group' aria-label='다음 서재 보상' className='border-t border-line-soft pt-2 text-xs leading-snug text-text-subtle'>
+      {realCount === 1 && <p className='font-semibold text-text-strong'>첫 책을 꽂았어요</p>}
+      <p>{starterReward.remaining}권 더 읽으면 {withSubject(starterReward.name)} 열려요.</p>
+    </div>
+  ) : null;
   const hasScienceShelf = evidenceFor('science-globe').length > 0;
   const hasDevelopmentShelf =
     evidenceFor('development-laptop').length > 0 && shownProps.desk !== false;
@@ -1990,6 +2001,11 @@ export const GrowingLibraryPreview = ({
                 <h2 className='text-sm font-semibold sm:text-base'>
                   첫 책으로 서재를 꾸며보세요
                 </h2>
+                {starterReward && (
+                  <p className='text-xs'>
+                    첫 완독을 기록하면 {withSubject(starterReward.name)} 열려요.
+                  </p>
+                )}
                 <div className='flex flex-wrap items-center justify-center gap-2'>
                   <Button
                     asChild
@@ -2090,7 +2106,7 @@ export const GrowingLibraryPreview = ({
               세계지도를 누르면 관련 여행책을 볼 수 있어요.
             </span>
           )}
-          {unlockByRecord && next && nextLabel && (
+          {unlockByRecord && next && nextLabel && !starterReward && (
             <span className='block' data-testid='next-milestone'>
               {next.left}권 더 읽으면 {withSubject(nextLabel)} 열려요.
             </span>
@@ -2122,6 +2138,7 @@ export const GrowingLibraryPreview = ({
             visitor={visitorView}
             hideOnDesktop={hasSidePanel}
             compact={wideRoomViewport}
+            starterProgress={starterProgress}
             unreadGuestbookCount={unreadGuestbookCount}
             onGuestbook={
               guestbook &&
@@ -2161,6 +2178,7 @@ export const GrowingLibraryPreview = ({
                 </button>
               </div>
               <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
+                {starterProgress}
                 {roomRecords(true)}
               </div>
             </aside>

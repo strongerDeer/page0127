@@ -20,6 +20,19 @@ const book = (id: string, category?: string | null): ShelfBook => ({
   art: null,
 });
 
+it('첫 표지 한 권을 벽 선반 가운데에 바닥과 맞춰 세운다', () => {
+  const cover = { ...book('first'), kind: 'cover' as const, w: 140 };
+  const plan = planUnexpandedRoom([cover], {});
+  const [row] = plan.wall;
+  const [slot] = row.slots;
+
+  expect(plan.remainder).toEqual([]);
+  expect(row.slots).toHaveLength(1);
+  expect(slot.book).toBe(cover);
+  expect(slot.x + slot.w / 2).toBeCloseTo((row.l + row.r) / 2);
+  expect(slot.y + slot.h).toBeCloseTo(row.b);
+});
+
 describe('카테고리순 책장', () => {
   it('기존 대분류에 맞게 묶고 같은 카테고리 안에서는 원래 완독 순서를 유지한다', () => {
     const books = [
