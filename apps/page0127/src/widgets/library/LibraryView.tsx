@@ -404,11 +404,15 @@ export const LibraryView = ({
                 compact
                 // 책이 늘기만 하는 전체 책장은 앞의 몇 단만 그리고 "더 보기"로 펼친다(HJ 2026-11-30)
                 paginate
+                // 화면 밖 표지·책등은 가까이 와서 받는다 — 첫 화면에 안 보이는 355KB 를 첫 로드에서 뺀다
+                deferOffscreenImages
               />
             ) : (
               <PublicBookShelf
                 books={filteredBooks}
                 paginate
+                // 화면 밖 표지·책등은 가까이 와서 받는다 — 첫 화면에 안 보이는 355KB 를 첫 로드에서 뺀다
+                deferOffscreenImages
                 groupBy={groupByCategory ? bookendCategory : undefined}
                 // 조건이 걸리면 읽는 중 책을 덧붙이지 않는다 — 조건을 거치지 않은 책이 섞인다
                 readingBooks={hasActiveShelfFilter(filters) ? [] : readingBooks}
