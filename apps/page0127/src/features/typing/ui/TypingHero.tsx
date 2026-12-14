@@ -174,6 +174,7 @@ export const TypingHero = ({
       data-done={done || undefined}
       data-theme={theme ?? undefined}
     >
+      {theme === 'dickens' && <span aria-hidden className={s.snow} />}
       {/* 주인공 — HJ가 그린 타자 치는 아이(2026-11-26), 배경을 투명하게 한 webp. 정지 → 움직이는 그림(useAnimatedHero) */}
       {art && (
         // eslint-disable-next-line @next/next/no-img-element -- 움직이는 webp 는 next/image 최적화 대상이 아님
