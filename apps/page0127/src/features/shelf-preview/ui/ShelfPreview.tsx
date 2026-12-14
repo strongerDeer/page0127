@@ -2,6 +2,7 @@
 
 import { createContext, use, useEffect, useRef, useState } from 'react';
 
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 
 import { Button, CoverImage } from '@repo/ui';
@@ -23,12 +24,16 @@ import { toPickPages } from '../model/pickPages';
 import { toShelfPreviewMessage } from '../model/previewMessage';
 import { restoreSelection } from '../model/restoreSelection';
 import { isSameBook, toggleSelection } from '../model/selection';
-import { FirstImpressionCard } from './FirstImpressionCard';
 import { GoalStarter } from './GoalStarter';
 import { PreviewShelf } from './PreviewShelf';
 import { ShelfSearch } from './ShelfSearch';
 
 import type { ShelfPick } from '../model/types';
+
+// 세 권을 고르기 전에는 성향별 설명과 그림을 내려받지 않는다.
+const FirstImpressionCard = dynamic(() =>
+  import('./FirstImpressionCard').then((module) => module.FirstImpressionCard)
+);
 
 /** 첫인상을 알려 주는 권수 — 쪽 글("세 권을 골라보세요")과 같다 */
 const IMPRESSION_AT = 3;
@@ -230,10 +235,11 @@ export const ShelfPickGrid = () => {
                 <button
                   type='button'
                   aria-pressed={on}
+                  data-pick-cover=''
                   aria-label={pick.book.title}
                   disabled={!on && isFull}
                   onClick={() => toggle(pick, 'picks')}
-                  className={`relative block w-full rounded-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40 motion-reduce:transition-none ${
+                  className={`relative block aspect-2/3 w-full rounded-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40 motion-reduce:transition-none ${
                     on
                       ? '-translate-y-1 shadow-lg ring-3 ring-primary'
                       : 'shadow-md ring-1 ring-text-strong/10 hover:-translate-y-1'
@@ -245,6 +251,7 @@ export const ShelfPickGrid = () => {
                     alt=''
                     width={120}
                     height={180}
+                    sizes='(max-width: 640px) 21vw, 132px'
                     fallback={
                       <span className='flex aspect-2/3 items-center justify-center rounded-md bg-sunken p-1 text-[10px] text-text-subtle'>
                         {pick.book.title}
