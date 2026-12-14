@@ -278,6 +278,14 @@ export const PANORAMA_WIDTH =
 export const SCENE_WIDTH = 540;
 export const SCENE_HEIGHT = 960;
 
+// 금귤 원화에서 줄기 아래쪽부터 색 보정을 빼고 화분 입구에 닿기 전에 원래 색으로 복귀한다.
+const kumquatCanopyMask = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">'
+  + '<linearGradient id="canopy" x2="0" y2="1">'
+  + '<stop offset=".59" stop-color="white"/><stop offset=".623" stop-color="white" stop-opacity="0"/>'
+  + '</linearGradient><rect width="100" height="100" fill="url(#canopy)"/></svg>'
+)}`;
+
 const ImagePart = ({
   part,
   preserve = 'none',
@@ -2809,6 +2817,7 @@ export const LibraryScene = ({
   const walnutChairFilter = `${sceneId}-walnut-chair`;
   const walnutRugFilter = `${sceneId}-walnut-rug`;
   const walnutDecorFilter = `${sceneId}-walnut-decor`;
+  const kumquatFilter = `${sceneId}-kumquat-canopy`;
   const bookcase =
     expandedBookcase?.art ?? (walnut ? walnutBookcase : blueBookcase);
   const roomArt = walnut ? WALNUT_ROOM : BLUE_ROOM;
@@ -3245,6 +3254,7 @@ export const LibraryScene = ({
       },
     };
   }
+  const showsKumquat = seasonProp !== undefined && seasonProp.id !== CHRISTMAS_TREE_PROP.id;
   const visibleProps = parts.props
     .filter(
       (part) =>
@@ -3643,6 +3653,36 @@ export const LibraryScene = ({
               <feFuncG type='linear' slope={0.94} intercept={0.019} />
               <feFuncB type='linear' slope={0.88} intercept={0.01} />
             </feComponentTransfer>
+          </filter>
+        )}
+        {showsKumquat && (
+          <filter
+            id={kumquatFilter}
+            x={0}
+            y={0}
+            width={1}
+            height={1}
+            primitiveUnits='objectBoundingBox'
+            colorInterpolationFilters='sRGB'
+          >
+            <feImage
+              href={kumquatCanopyMask}
+              x={0}
+              y={0}
+              width={1}
+              height={1}
+              preserveAspectRatio='none'
+              result='canopy'
+            />
+            <feColorMatrix in='SourceGraphic' type='saturate' values='0.66' />
+            <feComponentTransfer result='softColors'>
+              <feFuncR type='linear' slope={0.76} intercept={0.12} />
+              <feFuncG type='linear' slope={0.76} intercept={0.12} />
+              <feFuncB type='linear' slope={0.76} intercept={0.12} />
+            </feComponentTransfer>
+            <feComposite in='softColors' in2='canopy' operator='in' result='mutedCanopy' />
+            <feComposite in='SourceGraphic' in2='canopy' operator='out' result='originalColors' />
+            <feComposite in='mutedCanopy' in2='originalColors' operator='arithmetic' k2={1} k3={1} />
           </filter>
         )}
         {splitChair && <ChairLayerClips id={chairClipId} woman={avatar === 'woman'} />}
@@ -4265,7 +4305,9 @@ export const LibraryScene = ({
             surface='floor'
             sunlight={sunlight}
           />
-          <ImagePart part={seasonProp} />
+          <g filter={showsKumquat ? `url(#${kumquatFilter})` : undefined}>
+            <ImagePart part={seasonProp} />
+          </g>
         </g>
       )}
       {!globeOnShelf && globe}
