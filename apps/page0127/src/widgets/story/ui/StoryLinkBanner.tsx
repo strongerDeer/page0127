@@ -1,9 +1,10 @@
 import Image from 'next/image';
-import Link from 'next/link';
 
 import { ArrowRight } from 'lucide-react';
 
-import { mapThumb } from '@/entities/story';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
+
+import { mapThumb } from '@/entities/story/model/mapThumb';
 
 import type { StorySummary } from '@/entities/story';
 
@@ -68,7 +69,8 @@ export const StoryLinkBanner = ({
 
   return (
     <div className='@container/story'>
-      <Link
+      {/* 카드가 화면에 보이기만 해도 글 전체와 관계도 JS까지 받지 않도록 한다. */}
+      <IntentPrefetchLink
         href={href}
         className='group block overflow-hidden rounded-2xl border border-line bg-card transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary @min-[36rem]/story:flex'
       >
@@ -110,7 +112,7 @@ export const StoryLinkBanner = ({
             </span>
           </span>
         </div>
-      </Link>
+      </IntentPrefetchLink>
     </div>
   );
 };

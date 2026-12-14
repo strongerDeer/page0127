@@ -72,6 +72,13 @@ const SentencePage = async ({ searchParams }: SentencePageProps) => {
         theme ? THEME_BODY[theme] : 'bg-[#d6e3f6] dark:bg-[#0d1526]'
       }
     >
+      {/* 첫 화면 LCP인 책상 질감은 CSS를 해석하기 전에 요청한다. */}
+      <link
+        rel='preload'
+        as='image'
+        href='/sentence/grain.webp'
+        fetchPriority='high'
+      />
       <main>
         <h1 className='sr-only'>오늘의 문장 뽑기</h1>
         <BookCalendarTodayLine notices={notices} href='/book-calendar' />

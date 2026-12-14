@@ -87,3 +87,51 @@ test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', asyn
   expect(new URL(page.url()).searchParams.get('q')).toBe(query);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(query);
 });
+
+test('오늘의 문장은 첫 화면의 종이 질감을 한 번만 미리 받는다', async ({
+  page,
+}) => {
+  const grain = '/sentence/grain.webp';
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === grain) requests.push(request.url());
+  });
+  await page.goto('/sentence');
+  await expect(
+    page.locator(`head link[rel="preload"][as="image"][href="${grain}"]`)
+  ).toHaveAttribute('fetchpriority', 'high');
+  expect(requests).toHaveLength(1);
+});
+
+test('모바일 캐럴의 눈은 배경을 다시 그리지 않고 이동하며 동작 줄이기 설정을 따른다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/typing/christmas-carol');
+  const hero = page.locator('section[data-theme="dickens"]');
+  const snowMotion = () =>
+    hero.evaluate((section) =>
+      section
+        .getAnimations({ subtree: true })
+        .filter(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName.includes('snowFall')
+        )
+        .map((animation) => {
+          const effect = animation.effect as KeyframeEffect;
+          return effect
+            .getKeyframes()
+            .every((frame) => frame.transform && !frame.backgroundPosition);
+        })
+    );
+  await expect.poll(snowMotion).toEqual([true, true]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(snowMotion).toEqual([]);
+  await hero.getByRole('button', { name: '필사 시작하기' }).click();
+  await page.getByRole('option', { name: /English/ }).click();
+  await expect(
+    page.getByRole('listbox', { name: '필사 방식 고르기' })
+  ).toBeVisible();
+});

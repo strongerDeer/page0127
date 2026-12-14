@@ -1,4 +1,4 @@
-import { storyPath } from '@/entities/story';
+import { storyPath } from '@/entities/story/model/paths';
 import { getPublishedStories } from '@/entities/story/server';
 
 import { StoryLinkBanner } from './StoryLinkBanner';
