@@ -153,6 +153,14 @@ const HAIR_FRAME = { x: 198, y: 56, w: 312, h: 472 };
 const HEADPHONE_FRAME = { x: 247, y: 109, w: 214, h: 190 };
 
 const REPAINTED_HEADS: Readonly<Partial<Record<string, string>>> = {
+  'woman-default-natural-black': 'woman-default-natural-black-v10.webp',
+  'woman-default-dark-brown': 'woman-default-dark-brown-v10.webp',
+  'woman-default-chestnut': 'woman-default-chestnut-v10.webp',
+  'woman-default-bleach-blonde': 'woman-default-bleach-blonde-v10.webp',
+  'man-default-natural-black': 'man-default-natural-black-v10.webp',
+  'man-default-dark-brown': 'man-default-dark-brown-v10.webp',
+  'man-default-chestnut': 'man-default-chestnut-v10.webp',
+  'man-default-bleach-blonde': 'man-default-bleach-blonde-v10.webp',
   'woman-blunt-bob-bleach-blonde': 'woman-blunt-bob-bleach-blonde-v5.webp',
   'man-buzz-natural-black': 'man-buzz-natural-black-v6.webp',
   'man-two-block-natural-black': 'man-two-block-natural-black-v5.webp',
@@ -204,7 +212,7 @@ export const avatarLayersFor = (
   };
   const outfit: AvatarLayer = {
     kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v9.webp` },
+    part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v10.webp` },
   };
   const layers =
     gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
@@ -325,8 +333,8 @@ const avatarAnchor = (
 
 export const sceneAssets: SceneAssets = {
   avatars: {
-    woman: avatarAnchor(509.6, 235, -3.4, { x: 11.1, forwardPx: 8 }),
-    man: avatarAnchor(503, 242, -7.067, { x: 13.9333, forwardPx: 13 }),
+    woman: avatarAnchor(509.6, 235, -3.5, { x: 11.27, forwardPx: 8 }),
+    man: avatarAnchor(503, 242, -6.14, { x: 12.93, forwardPx: 13 }),
   },
   room: {
     src: '/images/library-preview/room-skirt-3x.webp',
