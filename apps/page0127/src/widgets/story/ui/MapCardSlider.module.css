@@ -1,0 +1,16 @@
+/* 가로로 먼 카드도 브라우저의 lazy 범위 안에 들어온다. 처음 두 장만
+ * 먼저 보여 주고 버튼이 그림의 자리를 잡는다. 스크립트가 꺼져
+ * 있으면 모든 그림을 그대로 두고, 숨긴 그림 설명은 버튼 안에서 읽힌다. */
+.description {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  .card[data-distant] img {
+    display: none;
+  }
+
+  .card[data-distant] .description {
+    display: inline;
+  }
+}
