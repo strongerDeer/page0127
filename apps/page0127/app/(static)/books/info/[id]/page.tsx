@@ -56,6 +56,7 @@ import {
   BookReaderReviews,
   Yes24RatingLine,
 } from '@/widgets/book/ui/BookReaderReviews';
+import { preloadDetailCover } from '@/widgets/book/ui/detailCover';
 import { StoryLinkCard } from '@/widgets/story/ui/StoryLinkCard';
 
 import {
@@ -358,6 +359,8 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
   const book = await getGlobalBook(id);
 
   if (!book) notFound();
+
+  preloadDetailCover(book);
 
   // 서점 응답이 늦어도 제목·표지·공개 평점은 먼저 그린다. 평점과 목차는 같은 요청을 공유한다.
   const yes24 = getYes24BookExtras({

@@ -163,6 +163,7 @@ export const BookCover = ({
         small={small}
         alt={decorative ? "" : (alt ?? title)}
         priority={priority}
+        fetchPriority={priority && large ? "high" : undefined}
         // 로딩 전 자리 잡기용 비율 힌트일 뿐이다. 실제 크기는 슬롯과 원본 판형이 정한다.
         width={width ?? 400}
         height={height ?? 580}

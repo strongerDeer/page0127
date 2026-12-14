@@ -37,52 +37,28 @@ export default async function AdminQualityPage() {
 
   return (
     <section className='space-y-6'>
-      <QualityOverview record={latest} />
+      <QualityOverview record={latest} previous={previous} />
       <RegressionBanner record={latest} previous={previous} />
       <MemberResults checks={latest.memberChecks} />
       <section id='public' className='scroll-mt-24 space-y-4'>
-        <h2 className='text-base font-semibold'>공개 화면 · 비로그인 검사</h2>
-        <QualityReport
-          md={latest.analysisComment ?? null}
-          regressionCount={latest.regressions?.length}
-        />
-        <details className='rounded-xl border border-line p-4'>
-          <summary className='cursor-pointer text-sm font-semibold'>
-            화면별 성능과 전송량 · {latest.pages.length}개
-          </summary>
-          <div className='mt-4 min-w-0 overflow-x-auto'>
-            <QualityGrid data={trend} />
-          </div>
-        </details>
+        <h2 className='text-lg font-bold'>공개 화면 · 비로그인 검사</h2>
+        <QualityReport md={latest.analysisComment ?? null} />
+        <QualityGrid data={trend} />
         <QualityTrend data={trend} />
       </section>
       <section id='field' className='scroll-mt-24 space-y-4'>
-        <h2 className='text-base font-semibold'>실사용 지표</h2>
-        <RouteResults rum={rum} />
+        <h2 className='text-lg font-bold'>실사용 지표</h2>
         <FieldComparisonTable record={latest} rum={rum} />
-        <details className='rounded-xl border border-line p-4'>
-          <summary className='cursor-pointer text-sm font-semibold'>
-            실사용 추세 · 일별 및 주간
-          </summary>
-          <div className='mt-4 space-y-4'>
-            <RumTrendChart rum={rum} />
-            <FieldTrendChart rows={fieldHistory} />
-          </div>
-        </details>
+        <RumTrendChart rum={rum} />
+        <FieldTrendChart rows={fieldHistory} />
+        <RouteResults rum={rum} />
       </section>
       <section id='health' className='scroll-mt-24 space-y-4'>
-        <h2 className='text-base font-semibold'>코드와 SEO</h2>
+        <h2 className='text-lg font-bold'>코드와 SEO</h2>
         <CodeHealthPanel record={latest} />
         <SeoPanel record={latest} />
-        <details className='rounded-xl border border-line p-4'>
-          <summary className='cursor-pointer text-sm font-semibold'>
-            JS 구성과 감점 항목
-          </summary>
-          <div className='mt-4 space-y-4'>
-            <BundlePanel record={latest} />
-            <LostAuditsPanel record={latest} />
-          </div>
-        </details>
+        <BundlePanel record={latest} />
+        <LostAuditsPanel record={latest} />
       </section>
     </section>
   );

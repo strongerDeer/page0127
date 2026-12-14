@@ -1,5 +1,7 @@
 import { MEMBER_PAGES, pageLabel } from '@repo/quality/pages';
 
+import { perfVerdict } from '../lib/metrics';
+
 import type { RumWindow } from '../api/getQualityDashboard';
 import type {
   MemberCheck,
@@ -10,20 +12,104 @@ import type {
 const seconds = (ms: number) => (ms / 1000).toFixed(2) + '초';
 const average = (pages: PageMetrics[]) =>
   pages.length
-    ? (
-        pages.reduce((sum, p) => sum + p.lighthouse.performance, 0) /
-        pages.length
-      ).toFixed(1)
-    : '—';
+    ? Number(
+        (
+          pages.reduce((total, p) => total + p.lighthouse.performance, 0) /
+          pages.length
+        ).toFixed(1)
+      )
+    : undefined;
+const feedTime = (r?: QualityRecord) =>
+  r?.memberChecks?.find((c) => c.name === 'feed' && c.formFactor === 'mobile');
 
-export const QualityOverview = ({ record }: { record: QualityRecord }) => {
-  const slowest = [...record.pages].sort(
-    (a, b) => a.lighthouse.performance - b.lighthouse.performance
-  )[0];
+const scoreCard = (
+  name: string,
+  pages: PageMetrics[] = [],
+  previous: PageMetrics[] = []
+) => {
+  const score = average(pages);
+  const before = average(previous);
+  const samePages =
+    previous.length === pages.length &&
+    pages.every((p) => previous.some((q) => p.name === q.name));
+  const grade = score === undefined ? 'neutral' : perfVerdict(score);
+  const delta =
+    samePages && before !== undefined && score !== undefined
+      ? Number((score - before).toFixed(1))
+      : undefined;
+  return {
+    name,
+    value: score === undefined ? '미측정' : score.toFixed(1) + '점',
+    status: {
+      pass: '양호',
+      warn: '개선 필요',
+      fail: '낮음',
+      neutral: '비교 불가',
+    }[grade],
+    color: {
+      pass: 'text-emerald-700',
+      warn: 'text-amber-800',
+      fail: 'text-red-700',
+      neutral: 'text-text-subtle',
+    }[grade],
+    note: pages.length ? pages.length + '개 화면 평균' : '측정값 없음',
+    change:
+      delta === undefined
+        ? undefined
+        : delta === 0
+          ? '직전과 동일'
+          : '직전보다 ' +
+            Math.abs(delta).toFixed(1) +
+            '점 ' +
+            (delta > 0 ? '상승' : '하락'),
+  };
+};
+
+export const QualityOverview = ({
+  record,
+  previous,
+}: {
+  record: QualityRecord;
+  previous?: QualityRecord;
+}) => {
+  const lowest = Math.min(...record.pages.map((p) => p.lighthouse.performance));
+  const names = record.pages
+    .filter((p) => p.lighthouse.performance === lowest)
+    .map((p) => pageLabel(p.name));
   const failures = record.memberChecks?.filter((c) => c.error).length ?? 0;
-  const feed = record.memberChecks?.find(
-    (c) => c.name === 'feed' && c.formFactor === 'mobile'
-  );
+  const feed = feedTime(record);
+  const ready = feed?.readyMs;
+  const before = feedTime(previous)?.readyMs;
+  const kb = record.bundle.totalFirstLoadKb;
+  const oldKb = previous?.bundle.totalFirstLoadKb;
+  const cards = [
+    scoreCard('공개 모바일', record.pages, previous?.pages),
+    scoreCard('공개 데스크톱', record.desktopPages, previous?.desktopPages),
+    {
+      name: '라운지 첫 기록',
+      value:
+        ready !== undefined
+          ? seconds(ready)
+          : feed?.error
+            ? '측정 실패'
+            : '미측정',
+      note: '체험 계정 · 390px',
+      status: '짧을수록 좋음',
+      color: 'text-text-body',
+      change:
+        ready !== undefined && before !== undefined
+          ? '직전 ' + seconds(before)
+          : undefined,
+    },
+    {
+      name: '첫 로드 JS',
+      value: kb + ' KB',
+      note: '공통 코드 · gzip',
+      status: '작을수록 좋음',
+      color: 'text-text-body',
+      change: oldKb !== undefined ? '직전 ' + oldKb + ' KB' : undefined,
+    },
+  ];
   return (
     <header className='space-y-4'>
       <div className='flex flex-wrap items-baseline justify-between gap-2'>
@@ -35,107 +121,111 @@ export const QualityOverview = ({ record }: { record: QualityRecord }) => {
           · {record.gitRef}
         </span>
       </div>
+      <div className='flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm'>
+        {failures > 0 && (
+          <a href='#member' className='font-bold text-red-700'>
+            회원 화면 검사 실패 {failures}건
+          </a>
+        )}
+        {names.length > 0 && (
+          <a href='#public'>
+            모바일 최저{' '}
+            <strong>
+              {names.slice(0, 3).join(' · ')}
+              {names.length > 3 && ' 외 ' + (names.length - 3) + '개'} {lowest}
+              점
+            </strong>
+          </a>
+        )}
+        {record.regressions?.length === 0 && (
+          <span className='text-text-subtle'>직전 대비 확정 회귀 없음</span>
+        )}
+      </div>
       <div className='grid grid-cols-2 gap-2 lg:grid-cols-4'>
-        {[
-          [
-            '공개 모바일',
-            average(record.pages),
-            record.pages.length + '개 화면 평균',
-          ],
-          [
-            '공개 데스크톱',
-            average(record.desktopPages ?? []),
-            (record.desktopPages?.length ?? 0) + '개 화면 평균',
-          ],
-          [
-            '라운지 첫 기록',
-            feed?.readyMs !== undefined
-              ? seconds(feed.readyMs)
-              : feed?.error
-                ? '확인 필요'
-                : '미측정',
-            '체험 계정 · 390px',
-          ],
-          [
-            '첫 로드 JS',
-            record.bundle.totalFirstLoadKb + ' KB',
-            '공통 코드 · gzip',
-          ],
-        ].map(([name, value, note]) => (
-          <div key={name} className='rounded-xl border border-line bg-card p-4'>
-            <p className='text-sm font-medium text-text-body'>{name}</p>
-            <p className='my-1 text-xl font-bold tabular-nums tracking-tight sm:text-2xl'>
-              {value}
+        {cards.map(({ name, value, note, status, color, change }) => (
+          <div
+            key={name}
+            className='rounded-xl border border-line bg-card p-3 sm:p-4'
+          >
+            <p className='text-sm font-semibold text-text-body'>{name}</p>
+            <p className='my-1 flex flex-wrap items-baseline gap-x-2'>
+              <strong className='text-xl tabular-nums tracking-tight sm:text-2xl'>
+                {value}
+              </strong>
+              <span className={'text-xs font-bold ' + color}>{status}</span>
             </p>
-            <p className='text-xs text-text-subtle'>{note}</p>
+            {change && (
+              <p className='text-xs font-medium tabular-nums'>{change}</p>
+            )}
+            <p className='mt-1 text-xs text-text-subtle'>{note}</p>
           </div>
         ))}
       </div>
-      <div className='flex flex-wrap gap-x-5 gap-y-2 text-sm'>
-        {slowest && (
-          <a
-            href='#public'
-            className='font-medium text-primary underline underline-offset-4'
-          >
-            모바일 최저 · {pageLabel(slowest.name)}{' '}
-            {slowest.lighthouse.performance}점
-          </a>
-        )}
-        <a
-          className='font-medium text-primary underline underline-offset-4'
-          href='#member'
-        >
-          회원 화면 {failures ? '· 오류 ' + failures + '건' : ''}
-        </a>
-        <a
-          className='font-medium text-primary underline underline-offset-4'
-          href='#field'
-        >
-          실사용 지표
-        </a>
-        <a
-          className='font-medium text-primary underline underline-offset-4'
-          href='#health'
-        >
-          코드와 SEO
-        </a>
-      </div>
+      <p className='text-xs text-text-subtle'>
+        공개 화면은 <strong>90점 이상 양호</strong> · 50점 이상 90점 미만 개선
+        필요 · 50점 미만 낮음
+      </p>
+      <nav
+        aria-label='품질 항목'
+        className='flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-primary'
+      >
+        <a href='#member'>회원 화면</a>
+        <a href='#public'>공개 화면</a>
+        <a href='#field'>실사용 지표</a>
+        <a href='#health'>코드와 SEO</a>
+      </nav>
     </header>
   );
-}
+};
 
-const MemberTime = ({ row }: { row?: MemberCheck }) => {
+const MemberTime = ({
+  row,
+  longest,
+}: {
+  row?: MemberCheck;
+  longest: number;
+}) => {
   if (!row) return <>미측정</>;
   if (row.readyMs === undefined)
     return (
-      <span className='text-red-700'>
+      <strong className='text-red-700'>
         {row.error === 'login' ? '로그인 실패' : '표시 실패'}
-      </span>
+      </strong>
     );
   return (
     <>
-      {seconds(row.readyMs)}
+      {row.readyMs === longest ? (
+        <strong>{seconds(row.readyMs)}</strong>
+      ) : (
+        seconds(row.readyMs)
+      )}
       {row.name === 'feed' && (
         <span className='mt-1 block text-xs text-text-subtle'>
           다음 묶음{' '}
-          {row.error === 'next'
-            ? '실패'
-            : row.nextMs === undefined
-              ? '없음'
-              : seconds(row.nextMs)}
+          {row.error === 'next' ? (
+            <strong className='text-red-700'>실패</strong>
+          ) : row.nextMs === undefined ? (
+            '없음'
+          ) : (
+            seconds(row.nextMs)
+          )}
         </span>
       )}
     </>
   );
-}
+};
 
 export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
+  const longest = (ff: MemberCheck['formFactor']) =>
+    Math.max(
+      ...(checks ?? [])
+        .filter((c) => c.formFactor === ff)
+        .map((c) => c.readyMs ?? -1)
+    );
+  const maxima = { mobile: longest('mobile'), desktop: longest('desktop') };
   return (
-    <section
-      id='member'
-      className='scroll-mt-24 rounded-xl border border-line bg-card p-4 sm:p-5'
-    >
-      <h2 className='text-base font-semibold'>회원 화면 · 콘텐츠 표시 시간</h2>
+    <section id='member' className='scroll-mt-24'>
+      <h2 className='text-lg font-bold'>회원 화면 · 콘텐츠 표시 시간</h2>
       {!checks?.length ? (
         <p className='mt-2 text-sm text-text-subtle'>
           이번 기록에는 로그인 검사 결과가 없습니다.
@@ -143,8 +233,11 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
       ) : (
         <>
           <p className='mt-1 text-xs leading-relaxed text-text-subtle'>
-            읽기 전용 체험 계정으로 각 화면을 3번 열어 가운데 값을 표시해요. 창
-            너비만 다르고 네트워크와 CPU 제한은 없습니다.
+            짧을수록 좋습니다. 각 열에서{' '}
+            <strong className='text-foreground'>
+              가장 오래 걸린 첫 표시 시간
+            </strong>
+            을 굵게 표시합니다.
           </p>
           <table className='mt-3 w-full table-fixed text-right text-sm tabular-nums'>
             <thead className='text-xs text-text-subtle'>
@@ -166,6 +259,7 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
                   {(['mobile', 'desktop'] as const).map((ff) => (
                     <td className='py-3' key={ff}>
                       <MemberTime
+                        longest={maxima[ff]}
                         row={checks.find(
                           (c) => c.name === p.name && c.formFactor === ff
                         )}
@@ -176,16 +270,19 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
               ))}
             </tbody>
           </table>
-          <p className='text-xs leading-relaxed text-text-subtle'>
-            라운지는 첫 활동 카드까지 재고, 스크롤 후 다음 묶음이 표시되는
-            시간도 따로 확인해요. 공개 화면의 Lighthouse 점수와 분리해
-            표시합니다.
-          </p>
+          <details className='text-xs leading-relaxed text-text-subtle'>
+            <summary className='cursor-pointer font-semibold'>
+              회원 화면 측정 방법
+            </summary>
+            체험 계정으로 각 화면을 3번 열어 중앙값을 표시합니다. 창 너비만
+            다르고 네트워크와 CPU 제한은 없습니다. 라운지는 첫 활동 카드와
+            스크롤 후 다음 묶음이 보일 때까지의 시간을 따로 잽니다.
+          </details>
         </>
       )}
     </section>
   );
-}
+};
 
 const names: Record<string, string> = {
   '/feed': '라운지',
@@ -209,10 +306,10 @@ const names: Record<string, string> = {
 };
 export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
   return (
-    <details className='rounded-xl border border-line bg-card p-4'>
-      <summary className='cursor-pointer text-sm font-semibold'>
+    <section className='pt-3'>
+      <h3 className='text-base font-bold'>
         화면별 실사용 LCP · 최근 {rum?.windowDays ?? 28}일
-      </summary>
+      </h3>
       {!rum?.routes?.length ? (
         <p className='mt-3 text-sm'>
           {rum
@@ -258,6 +355,6 @@ export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
           </table>
         </>
       )}
-    </details>
+    </section>
   );
-}
+};

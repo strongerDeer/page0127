@@ -238,26 +238,30 @@ export const QualityGrid = ({ data }: { data: TrendPayload }) => {
   return (
     <section className='space-y-3'>
       <div>
-        <h2 className='text-sm font-medium'>한눈에 — 페이지별 지표</h2>
+        <h2 className='text-base font-bold'>화면별 성능과 전송량</h2>
         <p className='mt-0.5 text-xs text-text-subtle'>
-          이전 측정값과 비교 <span className='text-emerald-700'>초록=개선</span>{' '}
+          이전 측정일과 비교 <span className='text-emerald-700'>초록=개선</span>{' '}
           · <span className='text-red-600'>빨강=악화</span>. 점 색은
           판정(양호/주의/위험).
         </p>
       </div>
 
       <div className='space-y-1.5'>
-        <p className='px-1 text-xs text-text-subtle'>
+        <p className='px-1 text-sm font-bold'>
           모바일{' '}
-          <span className='text-text-subtle'>· 느린 4G · CPU 4× 스로틀</span>
+          <span className='text-xs font-normal text-text-subtle'>
+            · 느린 4G · CPU 4× 스로틀
+          </span>
         </p>
         <GridTable ff='mobile' payload={data} />
       </div>
 
       <div className='space-y-1.5 pt-1'>
-        <p className='px-1 text-xs text-text-subtle'>
+        <p className='px-1 text-sm font-bold'>
           데스크탑{' '}
-          <span className='text-text-subtle'>· 빠른 4G · 스로틀 없음</span>
+          <span className='text-xs font-normal text-text-subtle'>
+            · 빠른 4G · 스로틀 없음
+          </span>
         </p>
         <GridTable ff='desktop' payload={data} />
       </div>

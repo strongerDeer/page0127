@@ -15,26 +15,53 @@ export const RegressionBanner = ({ record, previous }: Props) => {
   if (!regressions.length && !held.length) return null;
   const envChanges = previous ? detectEnvironmentChanges(previous, record) : [];
   return (
-    <section className='space-y-2 rounded-xl border border-line bg-card p-4 text-sm'>
+    <section className='space-y-2 border-l-2 border-line pl-4 text-sm'>
       {regressions.length > 0 && (
-        <details open={regressions.length <= 3}>
-          <summary className='cursor-pointer font-semibold text-red-700'>
-            회귀 {regressions.length}건 감지
-          </summary>
-          <ul className='mt-2 divide-y divide-line-soft'>
+        <>
+          <h2 className='font-bold text-red-700'>
+            먼저 확인하세요 · 회귀 {regressions.length}건 감지
+          </h2>
+          <ul className='divide-y divide-line-soft'>
             {regressions.map((r, i) => (
-              <li key={i} className='py-2'>
-                {r.page
-                  ? r.detail.replace(r.page, pageLabel(r.page))
-                  : r.detail}
+              <li key={i} className='py-1'>
+                {r.metric === 'lcp' &&
+                r.page &&
+                Number.isFinite(r.prev) &&
+                Number.isFinite(r.curr) ? (
+                  <>
+                    <strong>{pageLabel(r.page)}</strong> ·{' '}
+                    {r.formFactor === 'desktop' ? '데스크톱' : '모바일'} 주요
+                    콘텐츠 표시(LCP)가{' '}
+                    <strong className='text-red-700'>
+                      {((r.curr - r.prev) / 1000).toFixed(2)}초 느려졌어요
+                    </strong>
+                    <p className='mt-1 text-xs text-text-subtle'>
+                      {(r.prev / 1000).toFixed(2)}초 →{' '}
+                      {(r.curr / 1000).toFixed(2)}초 ·{' '}
+                      {r.detail.includes('실제 스로틀')
+                        ? '브라우저 속도 제한 측정'
+                        : 'Lighthouse 측정'}
+                    </p>
+                    <details className='mt-1 text-xs text-text-subtle'>
+                      <summary className='cursor-pointer'>판정 근거</summary>
+                      {r.detail.replace(r.page, pageLabel(r.page))}
+                    </details>
+                  </>
+                ) : (
+                  <strong>
+                    {r.page
+                      ? r.detail.replace(r.page, pageLabel(r.page))
+                      : r.detail}
+                  </strong>
+                )}
               </li>
             ))}
           </ul>
-        </details>
+        </>
       )}
       {held.length > 0 && (
         <details>
-          <summary className='cursor-pointer font-medium text-text-body'>
+          <summary className='cursor-pointer font-bold text-text-body'>
             판정 보류 {held.length}건
           </summary>
           <ul className='mt-2 divide-y divide-line-soft'>
