@@ -36,6 +36,7 @@ export type RumWindow = {
   truncated: boolean;
   /** 표본이 있는 지표만 담긴다. 없는 지표는 아예 빠진다(0으로 채우지 않는다). */
   summaries: RumMetricSummary[];
+  routes?: { route: string; summary: RumMetricSummary }[];
   /** LCP 일별 p75. 표본이 있는 날만 들어간다 — 빈 날은 선을 잇지 않는다. */
   trendMetric: RumMetricName;
   trend: RumDailyPoint[];
@@ -84,7 +85,7 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
     // production만 집계한다 — 프리뷰·로컬 측정이 운영 지표를 오염시키면 안 된다.
     supabase
       .from('quality_rum_samples')
-      .select('metric, value, received_at')
+      .select('metric, value, received_at, route')
       .eq('env', 'production')
       .gte('received_at', since)
       .order('received_at', { ascending: false })
@@ -104,6 +105,7 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
         metric: RumMetricName;
         value: number;
         received_at: string;
+        route: string;
       }[]);
 
   return {
@@ -114,6 +116,7 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
           windowDays: RUM_WINDOW_DAYS,
           truncated: rumRows.length >= RUM_ROW_CAP,
           summaries: summarizeRum(rumRows),
+          routes: routeLcp(rumRows),
           trendMetric: RUM_TREND_METRIC,
           trend: summarizeRumByDay(
             rumRows.map((row) => ({ ...row, receivedAt: row.received_at })),
@@ -122,4 +125,23 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
         }
       : null,
   };
+}
+
+// 저장 당시 익명화한 경로별로 한 번씩만 집계한다. 이전에 합쳐진 경로는 소급 분리할 수 없다.
+function routeLcp(
+  rows: { route: string; metric: RumMetricName; value: number }[]
+) {
+  const groups = new Map<string, typeof rows>();
+  for (const row of rows) {
+    if (row.metric !== 'lcp' || !row.route || row.route.startsWith('/admin'))
+      continue;
+    const group = groups.get(row.route) ?? [];
+    group.push(row);
+    groups.set(row.route, group);
+  }
+  return Array.from(groups, ([route, items]) =>
+    summarizeRum(items).map((summary) => ({ route, summary }))
+  )
+    .flat()
+    .sort((a, b) => b.summary.count - a.summary.count);
 }

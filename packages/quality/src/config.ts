@@ -1,6 +1,13 @@
 import type { FormFactor } from "./types.ts";
 
-export type PageAnchor = { name: string; path: string };
+export type PageAnchor = { name: string; path: string; extra?: boolean };
+export const EXTRA_PAGES = [
+  { name: "blog", path: "/blog" },
+  { name: "story", path: "/blog/daeonsil-repair-report" },
+  { name: "login", path: "/login" },
+  { name: "taste", path: "/taste-test" },
+  { name: "calendar", path: "/book-calendar" },
+].map((page) => ({ ...page, extra: true }));
 
 // 측정 대상 배포 URL. CI에서 QUALITY_TARGET_URL로 주입.
 // 로컬 검증 시엔 로컬 개발 서버(예: http://localhost:3000)를 넣는다.
@@ -43,7 +50,8 @@ export const APP = {
     { name: "typing", path: "/typing/little-prince" },
     // 크리스마스 캐럴 필사(2026-12-01) — 움직이는 표지·영어 세리프가 따로라 어린 왕자와 따로 잰다
     { name: "typing-carol", path: "/typing/christmas-carol" },
-  ] satisfies PageAnchor[],
+    ...EXTRA_PAGES,
+  ] as PageAnchor[],
 };
 
 // Lighthouse 반복 횟수(중앙값). 느린4G LCP/SI·TBT 노이즈를 걷어낸다. LH_RUNS로 조정.

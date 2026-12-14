@@ -11,7 +11,7 @@ import { activityKeys } from '@/entities/activity';
 import { bookLikeApi } from '@/entities/like';
 
 import type { Activity } from '@/entities/activity';
-import type { InfiniteData } from '@tanstack/react-query';
+import type { InfiniteData, QueryKey } from '@tanstack/react-query';
 
 type BookRecordLikeButtonProps = {
   bookId: string;
@@ -20,7 +20,9 @@ type BookRecordLikeButtonProps = {
 };
 
 // 낙관적 업데이트 실패 시 되돌릴 이전 캐시 스냅샷
-type LikeContext = { previousFeeds?: InfiniteData<Activity[]> };
+type LikeContext = {
+  previousFeeds: [QueryKey, InfiniteData<Activity[]> | undefined][];
+};
 
 /**
  * 책 단위 좋아요 버튼
@@ -46,9 +48,9 @@ export const BookRecordLikeButton = ({
       // 진행 중이던 refetch 응답이 낙관적 값을 덮어쓰지 않게 취소한다
       await queryClient.cancelQueries({ queryKey: activityKeys.feeds() });
 
-      const previousFeeds = queryClient.getQueryData<InfiniteData<Activity[]>>(
-        activityKeys.feeds()
-      );
+      const previousFeeds = queryClient.getQueriesData<
+        InfiniteData<Activity[]>
+      >({ queryKey: activityKeys.feeds() });
 
       queryClient.setQueriesData<InfiniteData<Activity[]>>(
         { queryKey: activityKeys.feeds() },
@@ -79,7 +81,8 @@ export const BookRecordLikeButton = ({
     },
     onError: (error, _vars, context) => {
       if (context?.previousFeeds) {
-        queryClient.setQueryData(activityKeys.feeds(), context.previousFeeds);
+        for (const [key, data] of context.previousFeeds)
+          queryClient.setQueryData(key, data);
       }
       toastApiError(error, '좋아요에 실패했어요.');
     },

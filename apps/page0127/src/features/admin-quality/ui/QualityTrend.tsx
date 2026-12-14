@@ -314,7 +314,15 @@ const PanelShell = ({
 
 export const QualityTrend = ({ data }: { data: TrendPayload }) => {
   const [metric, setMetric] = useState<MetricKey>('perf');
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [hidden, setHidden] = useState<Set<string>>(
+    () =>
+      new Set(
+        data.pages.filter(
+          (page) =>
+            !['home', 'profile', 'library', 'blog', 'detail'].includes(page)
+        )
+      )
+  );
   const [showOlder, setShowOlder] = useState(false);
   const count = showOlder
     ? data.weeks.length
@@ -384,6 +392,20 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
       {/* 페이지 토글 칩 */}
       <div className='flex flex-wrap items-center gap-2'>
         <span className='text-xs text-text-subtle'>페이지</span>
+        <button
+          type='button'
+          className='text-xs font-semibold text-primary underline underline-offset-4'
+          onClick={() => setHidden(new Set())}
+        >
+          전체 선택
+        </button>
+        <button
+          type='button'
+          className='text-xs font-semibold text-primary underline underline-offset-4'
+          onClick={() => setHidden(new Set(data.pages))}
+        >
+          선택 해제
+        </button>
         {data.pages.map((p) => {
           const on = !hidden.has(p);
           const color = colorOf(data.pages, p);

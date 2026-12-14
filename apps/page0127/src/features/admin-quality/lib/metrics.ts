@@ -98,6 +98,13 @@ export const PAGE_PALETTE = [
   '#e87ba4',
   '#4a3aa7',
   '#008300',
+  '#aa4c0f',
+  '#087e8b',
+  '#922f73',
+  '#695329',
+  '#1b4775',
+  '#ac2833',
+  '#53652a',
 ];
 
 export const pagesOf = (r: QualityRecord, ff: FormFactor): PageMetrics[] =>

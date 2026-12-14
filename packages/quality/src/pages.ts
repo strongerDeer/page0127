@@ -7,11 +7,16 @@
 //
 // config.ts 에 페이지를 더하면 여기에도 이름을 넣는다. 빠지면 키가 그대로 보인다.
 export const PAGE_LABELS: Readonly<Record<string, string>> = {
+  blog: '책 이야기',
+  story: '책 이야기 상세',
+  login: '로그인',
+  taste: '독서 성향 테스트',
+  calendar: '책 달력',
   home: '메인',
   updates: '공지·업데이트',
   library: '전체 도서',
-  profile: '내 서재',
-  detail: '내 서재 책 상세',
+  profile: '공개 서재',
+  detail: '서재 책 상세',
   bookinfo: '공개 책 정보',
   sentence: '오늘의 문장',
   typing: '어린 왕자 필사',
@@ -20,3 +25,43 @@ export const PAGE_LABELS: Readonly<Record<string, string>> = {
 
 /** 키의 한글 이름. 표에 없는 키(예전 기록의 about 등)는 키를 그대로 돌려준다. */
 export const pageLabel = (name: string): string => PAGE_LABELS[name] ?? name;
+
+// 회원 화면은 실제 내용이 나타나는 시간을 잰다. 로그인으로 돌아가거나 빈 피드면 성공으로 세지 않는다.
+export const MEMBER_PAGES = [
+  {
+    name: 'feed',
+    label: '라운지',
+    path: '/feed',
+    selector: 'main article button[aria-pressed]',
+  },
+  {
+    name: 'mine',
+    label: '내 서재',
+    path: '/demo_reader',
+    selector: 'main a[href="/library/manage"]',
+  },
+  {
+    name: 'add',
+    label: '책 추가',
+    path: '/books/add',
+    selector: 'main input[type="text"]',
+  },
+  {
+    name: 'search',
+    label: '리더 찾기',
+    path: '/search',
+    selector: 'main input',
+  },
+  {
+    name: 'notifications',
+    label: '알림',
+    path: '/notifications',
+    selector: 'main [aria-label="알림 필터"]',
+  },
+  {
+    name: 'settings',
+    label: '설정',
+    path: '/settings',
+    selector: 'main input[type="email"]',
+  },
+] as const;

@@ -33,8 +33,31 @@ export type BuildPart = {
   runtime: RuntimeMetrics;
 };
 
-export const lighthousePartFile = (formFactor: FormFactor): string =>
-  `lighthouse-${formFactor}.json`;
+export const lighthousePartFile = (
+  formFactor: FormFactor,
+  extra = false
+): string => `lighthouse-${formFactor}${extra ? '-extra' : ''}.json`;
+
+// 같은 기기의 두 조각을 합치되 누락·중복이 있으면 정상 측정으로 저장하지 않는다.
+export function mergeLighthouseParts(
+  ff: FormFactor,
+  expected: readonly string[],
+  core?: LighthousePart,
+  extra?: LighthousePart
+): LighthousePart {
+  if (!core || !extra || core.formFactor !== ff || extra.formFactor !== ff)
+    throw new Error(ff + ' 측정 조각이 올바르지 않습니다.');
+  const pages = [...core.pages, ...extra.pages];
+  const names = new Set(pages.map((page) => page.name));
+  if (
+    names.size !== pages.length ||
+    pages.length !== expected.length ||
+    expected.some((name) => !names.has(name)) ||
+    pages.some((p) => p.formFactor !== ff)
+  )
+    throw new Error(ff + ' 페이지 누락 또는 중복');
+  return { ...core, pages };
+}
 export const BUILD_PART_FILE = 'build.json';
 
 export const writePart = (dir: string, file: string, data: unknown): void => {
@@ -75,7 +98,9 @@ export const assembleRecord = (input: AssembleInput): QualityRecord => {
     );
   }
   if (!build) {
-    throw new Error('빌드 조각(build.json)이 없어 번들·코드건강을 기록할 수 없습니다.');
+    throw new Error(
+      '빌드 조각(build.json)이 없어 번들·코드건강을 기록할 수 없습니다.'
+    );
   }
   return {
     timestamp,

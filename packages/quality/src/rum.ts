@@ -55,6 +55,8 @@ const ROOT_ROUTES = new Set([
   "admin",
   "auth",
   "blog",
+  "book-calendar",
+  "taste-test",
   "books",
   "contact",
   "dashboard",
@@ -88,9 +90,11 @@ const CHILD_ROUTES: Record<string, Set<string>> = {
     "stories",
   ]),
   auth: new Set(["auth-code-error", "callback", "suspended"]),
-  books: new Set(["add", "all", "info"]),
-  dashboard: new Set(["taste-analysis"]),
-  library: new Set(["manage"]),
+  books: new Set(["add", "all", "info", "import", "mine", "recap", "requests"]),
+  dashboard: new Set(["taste-analysis", "autobiography"]),
+  library: new Set(["manage", "try", "preview", "room"]),
+  try: new Set(["start", "pass"]),
+  onboarding: new Set(["books"]),
   // 작품 이름(little-prince·christmas-carol)은 몇 개 안 되고 사람마다 다르지 않아 그대로 둔다
   typing: new Set(["little-prince", "christmas-carol"]),
 };
@@ -100,6 +104,7 @@ const DYNAMIC_LABEL: Record<string, string> = {
   blog: "[slug]",
   books: "[id]",
   feed: "[activityId]",
+  "taste-test": "[type]",
   members: "[id]",
 };
 
@@ -127,11 +132,14 @@ export const normalizeRoute = (pathname: string): string => {
   const first = segments[0];
   if (!first) return "/";
 
-  // `/[username]` 이하 — 프로필, 궁합, 책 상세와 그 편집만 존재한다.
+  // `/[username]` 이하 — 정적 하위 화면과 책 상세를 구분하고 사용자명은 보관하지 않는다.
   if (!ROOT_ROUTES.has(first)) {
     const second = segments[1];
     if (!second) return "/[username]";
-    if (second === "compatibility") return "/[username]/compatibility";
+    if (
+      ["compatibility", "quotes", "badges", "cheer", "taste"].includes(second)
+    )
+      return "/[username]/" + second;
     return segments[2] === "edit"
       ? "/[username]/[bookId]/edit"
       : "/[username]/[bookId]";

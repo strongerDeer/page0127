@@ -70,6 +70,8 @@ export const VirtualActivityRows = ({
   const virtualizer = useWindowVirtualizer({
     count: activities.length,
     estimateSize: () => ESTIMATED_CARD_HEIGHT,
+    // 첫 응답에도 실제 카드를 그린다. 마운트 후 실제 창 크기와 카드 높이로 교체한다.
+    initialRect: { width: 390, height: 720 },
     overscan: OVERSCAN,
     scrollMargin,
     getItemKey: (index) => activities[index].id,

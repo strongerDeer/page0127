@@ -56,9 +56,8 @@ export const LiveReadingLeague = ({
       queryKey: followKeys.readingLeague(currentUserId),
       queryFn: () => getFollowingLeague(createClient(), currentUserId),
       initialData,
-      staleTime: 0,
-      // 서재를 수정하고 돌아왔을 때도 이전 서버 응답이 캐시에 고정되지 않게 한다.
-      refetchOnMount: 'always',
+      staleTime: 30_000,
+      // 서버에서 방금 받은 값은 재사용하되 탭으로 돌아오면 갱신한다.
       refetchOnWindowFocus: 'always',
       retry: 1,
     });
@@ -66,8 +65,7 @@ export const LiveReadingLeague = ({
     queryKey: followKeys.readingSocial(currentUserId),
     queryFn: () => getReadingSocial(createClient(), currentUserId),
     initialData: initialSocial,
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 30_000,
     refetchOnWindowFocus: 'always',
     retry: 1,
     enabled: Boolean(data && data.readers.length > 1),
@@ -77,8 +75,7 @@ export const LiveReadingLeague = ({
     queryFn: () => getPastSelfHistory(createClient(), currentUserId, today),
     initialData: initialHistory?.asOf === today ? initialHistory : undefined,
     enabled: Boolean(data && data.readers.length === 1),
-    staleTime: 0,
-    refetchOnMount: 'always',
+    staleTime: 30_000,
     refetchOnWindowFocus: 'always',
     retry: 1,
   });

@@ -27,6 +27,8 @@ export type WeightMetrics = {
 };
 
 export type PageMetrics = {
+  // 추가 러너에서는 같은 실행이라도 기본 러너와 CPU가 다르다.
+  benchmarkIndex?: number;
   name: string;
   url: string;
   formFactor?: FormFactor; // 없으면 'mobile'(구 레코드 하위호환)
@@ -190,7 +192,17 @@ export type MeasureEnvironment = {
   benchmarkIndex: number;
 };
 
+export type MemberCheck = {
+  name: string;
+  formFactor: FormFactor;
+  samples: number;
+  readyMs?: number;
+  nextMs?: number;
+  error?: 'login' | 'content' | 'next';
+};
+
 export type QualityRecord = {
+  memberChecks?: MemberCheck[];
   timestamp: string; // ISO
   app: string;
   env: 'production' | 'local';

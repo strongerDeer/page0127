@@ -5,7 +5,11 @@ import type {
   QualityRecord,
   RegressionRecord,
 } from './types.ts';
-import { detectCpuChange, detectEnvironmentChanges } from './environment.ts';
+import {
+  compareRunnerCpu,
+  detectCpuChange,
+  detectEnvironmentChanges,
+} from './environment.ts';
 
 // 'unmeasured' = 직전 또는 이번 값이 0(측정 실패)이라 비교할 수 없음.
 export type TrendLabel = 'improving' | 'degrading' | 'flat' | 'unmeasured';
@@ -263,10 +267,17 @@ export const analyze = (history: QualityRecord[]): Analysis => {
   // 기기 차이가 곱해진다). TBT 만 보류하고 LCP·점수·전송량·번들 회귀는 그대로 잡는다 —
   // 2026-11-24 HJ 결정. 데스크탑은 성능지수를 기록하지 않아 판단할 근거가 없으니 건드리지 않는다.
   const cpuChange = detectCpuChange(prev, current);
-  const isCpuNoise = (r: Regression): boolean =>
-    cpuChange !== null &&
-    r.metric === 'tbt' &&
-    (r.formFactor ?? 'mobile') === 'mobile';
+  const isCpuNoise = (r: Regression): boolean => {
+    if (r.metric !== 'tbt' || (r.formFactor ?? 'mobile') !== 'mobile')
+      return false;
+    const before =
+      prev.pages.find((p) => p.name === r.page)?.benchmarkIndex ??
+      prev.environment?.benchmarkIndex;
+    const after =
+      current.pages.find((p) => p.name === r.page)?.benchmarkIndex ??
+      current.environment?.benchmarkIndex;
+    return compareRunnerCpu(before ?? 0, after ?? 0) !== null;
+  };
 
   return {
     isBaseline: false,
