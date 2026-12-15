@@ -52,7 +52,7 @@ const updateFilters = (query: string, mapsOnly: boolean) => {
 };
 
 const FILTER_CLASS =
-  'inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-sm font-semibold text-text-body max-[355px]:px-2.5 hover:bg-sunken aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
+  'inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-card px-3 text-[13px] font-semibold text-text-body max-[355px]:px-2 hover:bg-sunken aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
 export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
   const { currentUser } = useCurrentUserContext();
@@ -63,6 +63,8 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
     requestButton.current?.focus({ preventScroll: true });
     requestButton.current?.scrollIntoView({ block: 'start' });
   };
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const search = useSyncExternalStore(
     subscribe,
@@ -72,6 +74,7 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
   const params = new URLSearchParams(search);
   const [draft, setDraft] = useState<string | null>(null);
   const query = draft ?? params.get('q') ?? '';
+  const showSearch = searchOpen || !!query;
   const mapsOnly = params.get('view') === 'maps';
   const matches = searchStories(stories, query);
   const maps = matches.filter((story) => mapThumb(story));
@@ -85,7 +88,21 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
     return () => clearTimeout(timer);
   }, [draft, mapsOnly]);
 
+  // 공유 주소로 검색 결과를 열 때는 모바일 키보드를 띄우지 않는다.
+  useEffect(() => {
+    if (searchOpen) input.current?.focus();
+  }, [searchOpen]);
+
+  const closeSearch = () => {
+    // Escape로 닫을 때 입력창의 blur 처리가 끝난 다음 주소에서 검색어를 지운다.
+    searchButton.current?.focus();
+    setSearchOpen(false);
+    setDraft(null);
+    updateFilters('', mapsOnly);
+  };
+
   const clearQuery = () => {
+    setSearchOpen(true);
     setDraft(null);
     updateFilters('', mapsOnly);
     input.current?.focus();
@@ -93,42 +110,12 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
 
   return (
     <div className='flex flex-col gap-4'>
-      <div className='relative'>
-        <Search
-          aria-hidden
-          className='pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-text-subtle'
-        />
-        <Input
-          ref={input}
-          type='search'
-          aria-label='책 이야기 검색'
-          placeholder='책 제목, 저자, 등장인물 검색'
-          value={query}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={() => {
-            if (draft !== null) updateFilters(draft, mapsOnly);
-            setDraft(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-              event.currentTarget.blur();
-            }
-          }}
-          className='h-12 rounded-xl border-line bg-card px-11 shadow-none [&::-webkit-search-cancel-button]:hidden'
-        />
-        {query && (
-          <button
-            type='button'
-            aria-label='검색어 지우기'
-            onClick={clearQuery}
-            className='absolute inset-y-0 right-0 grid w-11 place-items-center text-text-subtle hover:text-text-strong'
-          >
-            <X aria-hidden className='size-4' />
-          </button>
-        )}
-      </div>
-      <div className='flex flex-wrap items-center justify-between gap-x-2 gap-y-1'>
-        <div role='group' aria-label='책 이야기 보기' className='flex gap-2'>
+      <div className='flex flex-wrap items-center gap-2 max-[355px]:gap-x-1'>
+        <div
+          role='group'
+          aria-label='책 이야기 보기'
+          className='mr-auto flex gap-1.5 max-[355px]:gap-1'
+        >
           <button
             type='button'
             aria-pressed={!mapsOnly}
@@ -143,7 +130,7 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
             className={FILTER_CLASS}
             onClick={() => updateFilters(query, true)}
           >
-            <Network aria-hidden className='size-4' />
+            <Network aria-hidden className='size-3.5' />
             인물관계도 <span className='tabular-nums'>{maps.length}</span>
           </button>
         </div>
@@ -151,11 +138,60 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
           <a
             href='#map-request'
             aria-label='인물관계도 신청하기'
-            className='inline-flex min-h-9 items-center text-sm font-semibold text-primary hover:underline'
+            className='inline-flex min-h-9 items-center text-[13px] font-semibold text-primary hover:underline max-[355px]:text-xs'
           >
             신청하기 ↓
           </a>
         )}
+        <button
+          ref={searchButton}
+          type='button'
+          aria-expanded={showSearch}
+          aria-controls='story-search'
+          aria-label={
+            showSearch ? '책 이야기 검색 닫기' : '책 이야기 검색 열기'
+          }
+          onClick={() => (showSearch ? closeSearch() : setSearchOpen(true))}
+          className='grid size-9 shrink-0 place-items-center rounded-full border border-line bg-card text-text-body hover:bg-sunken focus-visible:outline-2 focus-visible:outline-primary sm:order-last'
+        >
+          {showSearch ? (
+            <X aria-hidden className='size-[18px]' />
+          ) : (
+            <Search aria-hidden className='size-[18px]' />
+          )}
+        </button>
+        <div
+          id='story-search'
+          hidden={!showSearch}
+          className='relative order-last w-full sm:order-none sm:w-64 lg:w-72'
+        >
+          <Search
+            aria-hidden
+            className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-subtle'
+          />
+          <Input
+            ref={input}
+            type='search'
+            aria-label='책 이야기 검색'
+            placeholder='책 제목, 저자, 등장인물 검색'
+            value={query}
+            onFocus={() => setSearchOpen(true)}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={() => {
+              if (draft !== null) updateFilters(draft, mapsOnly);
+              setDraft(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === 'Enter') event.currentTarget.blur();
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                closeSearch();
+              }
+            }}
+            className='h-10 rounded-full border-line bg-card pr-3 pl-9 text-base sm:h-9 sm:text-sm shadow-none [&::-webkit-search-cancel-button]:hidden'
+          />
+        </div>
       </div>
       {currentUser && (mapsOnly || !visible.length) && (
         <section className='rounded-xl border border-line bg-card px-4'>
