@@ -5,6 +5,8 @@ export type PropVisibility = Record<string, boolean>;
 
 export type DeskSetup = 'reading' | 'computer' | 'ebook';
 
+export const IMAC_PART_IDS = ['computer', 'keyboard', 'mouse'] as const;
+
 /**
  * 책상 구성 = 읽는 방식(HJ 12/8 C안) — 종이책은 독서대, 오디오북·작업은 아이맥·키보드·마우스(+헤드셋),
  * 전자책은 작은 거치대에 세운 전자책 리더. 리더(ereader)는 그림 파일이 아닌 코드 그림이라
@@ -41,6 +43,12 @@ export const DEFAULT_PROPS: PropVisibility = {
   ...DESK_SETUPS.reading,
 };
 
+/** 이전 미리보기에서 세 소품 중 일부만 켜 둔 경우, 같은 책상 위에 세트를 복원한다. */
+export const resolveDeskProps = (props: PropVisibility): PropVisibility =>
+  IMAC_PART_IDS.some((id) => props[id])
+    ? { ...props, ...DESK_SETUPS.computer }
+    : props;
+
 export const isPropVisible = (part: PropPart, props: PropVisibility) =>
   props[part.id] ?? part.defaultVisible ?? true;
 
@@ -57,6 +65,14 @@ export const toggleProp = (
   visible: boolean,
   parts: PropPart[] = sceneAssets.props
 ): PropVisibility => {
+  if (IMAC_PART_IDS.some((part) => part === id)) {
+    return visible
+      ? { ...props, ...DESK_SETUPS.computer }
+      : { ...props, computer: false, keyboard: false, mouse: false };
+  }
+  if (id === 'reading-stand' && visible) {
+    return { ...props, ...DESK_SETUPS.reading };
+  }
   const next = { ...props, [id]: visible };
   const prop = parts.find((part) => part.id === id);
   if (!visible || !prop) return next;
@@ -76,10 +92,11 @@ export const toggleProp = (
   return next;
 };
 
-/** 지금 소품 상태가 어느 책상 구성과 같은지(둘 다 아니면 null) */
+/** 지금 소품 상태가 어느 책상 구성과 같은지 확인한다. */
 export const currentDeskSetup = (props: PropVisibility): DeskSetup | null => {
+  const resolved = resolveDeskProps(props);
   for (const [setup, values] of Object.entries(DESK_SETUPS)) {
-    if (Object.entries(values).every(([id, on]) => props[id] === on)) {
+    if (Object.entries(values).every(([id, on]) => resolved[id] === on)) {
       return setup as DeskSetup;
     }
   }

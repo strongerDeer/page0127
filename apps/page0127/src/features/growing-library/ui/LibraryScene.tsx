@@ -27,7 +27,7 @@ import {
   CHAIR_BLANKET,
   CHAIR_FOREGROUND,
   CHRISTMAS_TREE_PROP,
-  FLOOR_LAMP_SHADE,
+  imacWallpaper,
   PERSONALITY_ASSETS,
   ROOM_SIGNATURE_PROPS,
   type SceneAnchor,
@@ -46,7 +46,7 @@ import {
   walnutBookcase,
   walnutPropImages,
 } from '../config/walnutBookcase';
-import { isPropVisible, type PropVisibility } from '../model/props';
+import { isPropVisible, type PropVisibility, resolveDeskProps } from '../model/props';
 import { type AvatarHairColor, type AvatarOutfit, type AvatarOutfitColor, avatarWardrobe } from '../model/roomAvatarLook';
 import {
   type BookcaseExpansion,
@@ -562,57 +562,7 @@ const CrossfadeWindow = ({
   );
 };
 
-/** 리넨 갓과 책상 왼쪽 윗면에 떨어지는 플로어 램프의 빛 */
-const FloorLampGlow = ({
-  lamp,
-  desk,
-  strength,
-}: {
-  lamp: Pick<ScenePart, 'x' | 'y' | 'w' | 'h'> & { flip?: boolean };
-  desk?: Pick<ScenePart, 'x' | 'y'>;
-  strength: number;
-}) => {
-  const gradient = `${useId()}-floor-lamp`;
-  const fill = `url(#${gradient})`;
-  const shadeX = lamp.flip ? 1 - FLOOR_LAMP_SHADE.x : FLOOR_LAMP_SHADE.x;
-  const sx = lamp.x + lamp.w * shadeX;
-  const sy = lamp.y + lamp.h * FLOOR_LAMP_SHADE.y;
-  const shadeWidth = lamp.w * FLOOR_LAMP_SHADE.width;
-  return (
-    <g
-      data-layer='floor-lamp-glow'
-      style={{ mixBlendMode: 'screen' }}
-      opacity={strength}
-    >
-      <defs>
-        <radialGradient id={gradient}>
-          <stop offset='0' stopColor='#ffdfab' stopOpacity={0.65} />
-          <stop offset='0.55' stopColor='#ffd098' stopOpacity={0.25} />
-          <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
-        </radialGradient>
-      </defs>
-      <ellipse
-        cx={sx}
-        cy={sy}
-        rx={shadeWidth * 0.63}
-        ry={shadeWidth * 0.29}
-        fill={fill}
-      />
-      {desk && (
-        <g clipPath='url(#gl-desk-surface)'>
-          <ellipse
-            cx={desk.x + 12.5}
-            cy={desk.y + 4}
-            rx={24}
-            ry={4.4}
-            fill={fill}
-            opacity={0.55}
-          />
-        </g>
-      )}
-    </g>
-  );
-};
+
 
 /**
  * 내 프로필 사진 액자(HJ 12/8 "프로필 이미지도 어디 걸려있음 좋겠다") — 왼쪽 빈 벽, 못에 끈으로 건 나무 액자.
@@ -2421,7 +2371,7 @@ const RoomLightLayer = ({
 /**
  * 아이맥 화면 자리(장면 좌표) — 그림 속 파란 바탕화면 영역을 재서 옮겼다(이미지 1094×922 중 x 28~1066, y 26~610).
  */
-const IMAC_SCREEN = { x: 232.4, y: 527, w: 86.3, h: 48.5 } as const;
+const IMAC_SCREEN = { x: 232.3, y: 526.85, w: 86.45, h: 48.7 } as const;
 
 /**
  * 밤의 아이맥 화면 빛(HJ, 2026-12-07) — 화면은 스스로 빛나서 방 색 막을 받지 않아야 한다.
@@ -2430,24 +2380,23 @@ const IMAC_SCREEN = { x: 232.4, y: 527, w: 86.3, h: 48.5 } as const;
  * 2. 화면 둘레 벽과 책상에 차가운 빛이 번진다(screen 합성).
  */
 const ImacGlow = ({
-  computer,
+  screen,
+  clipPath,
   avatarSilhouette,
   glow,
   level = 1,
 }: {
-  computer: ScenePart;
+  screen: ScenePart;
+  clipPath: string;
   avatarSilhouette?: React.ReactNode;
   glow: number;
   /** 화면이 켜진 정도(0~1) */
   level?: number;
 }) => {
-  const { x, y, w, h } = IMAC_SCREEN;
+  const { x, y, w, h } = screen;
   return (
     <g data-layer='imac-glow' pointerEvents='none'>
       <defs>
-        <clipPath id='gl-imac-screen'>
-          <rect x={x} y={y} width={w} height={h} rx={0.8} />
-        </clipPath>
         <filter id='gl-silhouette'>
           <feFlood floodColor='#000' />
           <feComposite in2='SourceAlpha' operator='in' />
@@ -2487,24 +2436,9 @@ const ImacGlow = ({
             fill='url(#gl-screen-glow)'
           />
         </g>
-        <g
-          clipPath='url(#gl-imac-screen)'
-          opacity={(0.35 + 0.55 * glow) * level}
-        >
-          <ImagePart part={computer} />
+        <g clipPath={clipPath} opacity={(0.35 + 0.55 * glow) * level}>
+          <ImagePart part={screen} />
         </g>
-        {level < 1 && (
-          // 꺼진 화면 — 그림 속 파란 바탕화면을 검게 덮는다(켜질수록 옅어진다)
-          <rect
-            x={x}
-            y={y}
-            width={w}
-            height={h}
-            rx={0.8}
-            fill='#0b1022'
-            opacity={0.92 * (1 - level)}
-          />
-        )}
       </g>
     </g>
   );
@@ -2738,7 +2672,7 @@ export const LibraryScene = ({
   outfit = 'season',
   outfitColor = 'default',
   headphones = false,
-  props,
+  props: storedProps,
   background,
   backgroundTimed = false,
   backgroundOvercast = false,
@@ -2793,11 +2727,14 @@ export const LibraryScene = ({
   expandedTaste,
 }: LibrarySceneProps) => {
   const sceneId = useId();
+  const props = resolveDeskProps(storedProps);
   const walnut = roomStyle === 'brown';
   const walnutChairFilter = `${sceneId}-walnut-chair`;
   const walnutRugFilter = `${sceneId}-walnut-rug`;
   const walnutDecorFilter = `${sceneId}-walnut-decor`;
   const kumquatFilter = `${sceneId}-kumquat-canopy`;
+  const imacClipId = `${sceneId}-imac-screen`;
+  const imacClip = `url(#${imacClipId})`;
   const bookcase =
     expandedBookcase?.art ?? (walnut ? walnutBookcase : blueBookcase);
   const roomArt = walnut ? WALNUT_ROOM : BLUE_ROOM;
@@ -3190,9 +3127,6 @@ export const LibraryScene = ({
     ? <AvatarLayers layers={avatarLayers} />
     : undefined;
   const deskVisible = props.desk !== false;
-  const deskLightVisible = deskVisible && parts.props.some(
-    (part) => part.id === 'desk-lamp' && isPropVisible(part, props)
-  );
   const deskStackCx =
     hasLaptop && deskVisible ? DESK_STACK_LEFT_CX : DESK_STACK_CX;
   const rewardsByProp = new Map(
@@ -3239,7 +3173,6 @@ export const LibraryScene = ({
     .filter(
       (part) =>
         part.id !== 'vase' &&
-        (part.id !== 'floor-lamp' || !deskLightVisible) &&
         (!seasonProp || part.id !== 'plant') &&
         (personality !== 'others-day' || part.id !== 'radio') &&
         (!wide || part.id !== 'print-olive') &&
@@ -3416,10 +3349,10 @@ export const LibraryScene = ({
     </g>
   );
   const computerPart = standing.find((part) => part.id === 'computer');
+  const imacScreen = computerPart && { ...IMAC_SCREEN, src: imacWallpaper(minutes) };
   const taskTarget =
     computerPart ?? standing.find((part) => part.id === 'reading-stand');
   const deskLamp = standing.find((part) => part.id === 'desk-lamp');
-  const floorLamp = standing.find((part) => part.id === 'floor-lamp');
   const lampLayout =
     deskLamp && deskPart ? deskLightGeometry(deskPart, taskTarget) : null;
   const lampOn = Boolean(lampLayout);
@@ -3634,6 +3567,17 @@ export const LibraryScene = ({
               <feFuncB type='linear' slope={0.88} intercept={0.01} />
             </feComponentTransfer>
           </filter>
+        )}
+        {imacScreen && (
+          <clipPath id={imacClipId}>
+            <rect
+              x={IMAC_SCREEN.x}
+              y={IMAC_SCREEN.y}
+              width={IMAC_SCREEN.w}
+              height={IMAC_SCREEN.h}
+              rx={0.45}
+            />
+          </clipPath>
         )}
         {showsKumquat && (
           <filter
@@ -4089,7 +4033,7 @@ export const LibraryScene = ({
               surface='floor'
               sunlight={
                 part?.id &&
-                ['desk', 'plant', 'cat-house', 'chair', 'floor-lamp'].includes(
+                ['desk', 'plant', 'cat-house', 'chair'].includes(
                   part.id
                 )
                   ? sunlight
@@ -4140,6 +4084,22 @@ export const LibraryScene = ({
                 </>
               )}
 
+              {part.id === 'computer' && imacScreen && (
+                <g data-layer='imac-screen' clipPath={imacClip}>
+                  <rect
+                    x={imacScreen.x}
+                    y={imacScreen.y}
+                    width={imacScreen.w}
+                    height={imacScreen.h}
+                    fill='#0b1022'
+                  />
+                  {lampLevel > 0 && (
+                    <g opacity={lampLevel}>
+                      <ImagePart part={imacScreen} />
+                    </g>
+                  )}
+                </g>
+              )}
               {part.id === 'desk' && (
                 <RoomSunlight
                   id={`${sceneId}-desk-sunlight`}
@@ -4395,15 +4355,6 @@ export const LibraryScene = ({
           off={lampLevel === 0}
         />
       )}
-      {floorLamp && (
-        <g className='gl-fade' opacity={light.shade ? 1 : 0}>
-          <FloorLampGlow
-            lamp={floorLamp}
-            desk={deskVisible ? deskPart : undefined}
-            strength={(0.55 + 0.4 * light.lampGlow) * lampLevel}
-          />
-        </g>
-      )}
       {season === 'winter' && (
         <WinterLights
           glow={light.shade ? (0.5 + 0.5 * light.lampGlow) * lampLevel : 0}
@@ -4431,14 +4382,15 @@ export const LibraryScene = ({
           <AvatarRim
             avatarPart={avatarPart}
             avatarSilhouette={avatarSilhouette}
-            screenOn={!!computerPart}
+            screenOn={Boolean(imacScreen) && lampLevel > 0}
             lampOn={lampOn}
             glow={lampGlow}
           />
         )}
-        {computerPart && (
+        {imacScreen && lampLevel > 0 && (
           <ImacGlow
-            computer={computerPart}
+            screen={imacScreen}
+            clipPath={imacClip}
             avatarSilhouette={avatarSilhouette}
             glow={lampGlow}
             level={lampLevel}

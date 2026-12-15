@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { sceneAssets } from '../config/sceneAssets';
+import { imacWallpaper, sceneAssets } from '../config/sceneAssets';
 import {
   currentDeskSetup,
   DEFAULT_PROPS,
   DESK_SETUPS,
   isPropVisible,
+  resolveDeskProps,
   toggleProp,
 } from './props';
+import { readRoomDecor } from './roomDecor';
 
 const part = (id: string) => sceneAssets.props.find((p) => p.id === id)!;
 
@@ -49,20 +51,25 @@ describe('소품 토글', () => {
     });
   });
 
-  it('아이맥을 켜면 독서대가 꺼진다(반대 방향도 같은 규칙)', () => {
+  it('아이맥 세트를 켜고 끌 때 세 소품을 함께 바꾼다', () => {
     const props = toggleProp(DEFAULT_PROPS, 'computer', true);
-    expect(props['reading-stand']).toBe(false);
-    expect(currentDeskSetup(props)).toBeNull();
+    expect(props).toMatchObject(DESK_SETUPS.computer);
+    expect(currentDeskSetup(props)).toBe('computer');
+    const off = toggleProp(props, 'computer', false);
+    expect(off).toMatchObject({ computer: false, keyboard: false, mouse: false });
   });
 
-  it('플로어 램프와 책상등 중 마지막으로 선택한 조명만 켠다', () => {
-    const floor = toggleProp(DEFAULT_PROPS, 'floor-lamp', true);
-    expect(isPropVisible(part('floor-lamp'), floor)).toBe(true);
-    expect(isPropVisible(part('desk-lamp'), floor)).toBe(false);
+  it.each(['computer', 'keyboard', 'mouse'])('예전 %s 설정에서 아이맥 세트를 복원한다', (id) => {
+    const saved = { ...DEFAULT_PROPS, [id]: true, 'floor-lamp': true };
+    expect(resolveDeskProps(saved)).toMatchObject(DESK_SETUPS.computer);
+    expect(readRoomDecor({ deskSetup: id }).deskSetup).toBe('computer');
+    expect(sceneAssets.props.some(({ id }) => id === 'floor-lamp')).toBe(false);
+    expect(isPropVisible(part('desk-lamp'), saved)).toBe(true);
+  });
 
-    const desk = toggleProp(floor, 'desk-lamp', true);
-    expect(isPropVisible(part('desk-lamp'), desk)).toBe(true);
-    expect(isPropVisible(part('floor-lamp'), desk)).toBe(false);
+  it('전자책 모드에서 아이맥을 켜면 리더가 함께 놓이지 않는다', () => {
+    const props = toggleProp(DESK_SETUPS.ebook, 'keyboard', true);
+    expect(props).toMatchObject(DESK_SETUPS.computer);
   });
 
   it('항아리를 켜도 책상 조명은 켜진 채로 둔다', () => {
@@ -79,5 +86,14 @@ describe('소품 토글', () => {
   it('defaultVisible:false 소품(독서대·고양이집)은 값이 없으면 꺼짐', () => {
     expect(isPropVisible(part('reading-stand'), {})).toBe(false);
     expect(isPropVisible(part('rug'), {})).toBe(true);
+  });
+});
+
+describe('아이맥 바탕화면', () => {
+  it.each([
+    [0, 'night'], [299, 'night'], [300, 'dawn'], [480, 'morning'],
+    [660, 'noon'], [840, 'afternoon'], [1020, 'sunset'], [1200, 'night'],
+  ])('서울 시각 %i분에 %s 화면을 쓴다', (minutes, name) => {
+    expect(imacWallpaper(minutes)).toMatch(new RegExp(`/imac-${name}-v1\.webp$`));
   });
 });

@@ -370,7 +370,12 @@ export const RoomDecorCatalog = ({
               type='button'
               className={tab}
               aria-pressed={(decor.deskSetup ?? 'reading') === id}
-              onClick={() => onChange({ ...decor, deskSetup: id })}
+              onClick={() =>
+                onChange({
+                  ...decor,
+                  deskSetup: id === 'computer' && decor.deskSetup === 'computer' ? 'reading' : id,
+                })
+              }
             >
               {label}
             </button>

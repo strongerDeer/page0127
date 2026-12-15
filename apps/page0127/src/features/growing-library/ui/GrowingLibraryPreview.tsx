@@ -92,7 +92,7 @@ import {
   currentDeskSetup,
   DEFAULT_PROPS,
   DESK_SETUPS,
-  type DeskSetup,
+  IMAC_PART_IDS,
   isPropVisible,
   type PropVisibility,
   toggleProp,
@@ -356,6 +356,10 @@ const placePreviewNotes = (notes: PreviewGuestNote[]) => {
   );
   return notes.map((note) => ({ ...note, attached: placed.has(note.id) }));
 };
+
+const PREVIEW_PROPS = sceneAssets.props.filter(
+  ({ id }) => !IMAC_PART_IDS.some((member) => member === id)
+);
 
 export const GrowingLibraryPreview = ({
   books,
@@ -2952,7 +2956,7 @@ export const GrowingLibraryPreview = ({
                     [
                       ['reading', '종이책'],
                       ['ebook', '전자책'],
-                      ['computer', '오디오북·작업'],
+                      ['computer', '아이맥 세트'],
                     ] as const
                   ).map(([value, label]) => (
                     <Toggle
@@ -2961,7 +2965,11 @@ export const GrowingLibraryPreview = ({
                       onClick={() =>
                         setProps((current) => ({
                           ...current,
-                          ...DESK_SETUPS[value as DeskSetup],
+                          ...DESK_SETUPS[
+                            value === 'computer' && currentDeskSetup(current) === value
+                              ? 'reading'
+                              : value
+                          ],
                         }))
                       }
                     >
@@ -2980,7 +2988,7 @@ export const GrowingLibraryPreview = ({
                   기록 따라 소품 열기(다 읽은 책 {recordCount}권)
                 </label>
                 <div className='mt-2 grid grid-cols-2 gap-x-2 sm:grid-cols-3'>
-                  {sceneAssets.props.map((part) => {
+                  {PREVIEW_PROPS.map((part) => {
                     const locked =
                       unlockByRecord &&
                       !(part.id === 'cat' && (hasCatBooks || adoptedHere)) &&

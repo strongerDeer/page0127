@@ -192,7 +192,7 @@ export const avatarLayersFor = (
   const layers: AvatarLayer[] = [
     {
       kind: 'outfit',
-      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v17.webp` },
+      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v18.webp` },
     },
     {
       kind: 'hair',
@@ -218,12 +218,19 @@ export const avatarLayersFor = (
   return layers;
 };
 
-/** 리넨 플로어 램프 원화(282 × 948)에서 갓 아랫면의 가운데와 폭 */
-export const FLOOR_LAMP_SHADE = {
-  x: 207.5 / 282,
-  y: 135.5 / 948,
-  width: 132 / 282,
-} as const;
+const IMAC_WALLPAPERS = [
+  [20 * 60, 'night'],
+  [17 * 60, 'sunset'],
+  [14 * 60, 'afternoon'],
+  [11 * 60, 'noon'],
+  [8 * 60, 'morning'],
+  [5 * 60, 'dawn'],
+] as const;
+
+export const imacWallpaper = (minutes: number) => {
+  const name = IMAC_WALLPAPERS.find(([start]) => minutes >= start)?.[1] ?? 'night';
+  return `/images/library-preview/props/imac-screens/imac-${name}-v1.webp`;
+};
 
 /** chair.webp 원본 좌표에서 아바타 앞을 가리는 등받이와 좌판 */
 export const CHAIR_FOREGROUND = {
@@ -438,25 +445,6 @@ export const sceneAssets: SceneAssets = {
       },
       exclusiveGroup: 'wall-frame',
     },
-    // 받침은 이젤과 책상 사이에 두고 책상등 대신 사용한다.
-    {
-      id: 'floor-lamp',
-      label: '플로어 램프 (책상등 대신)',
-      excludes: ['desk-lamp'],
-      src: '/images/library-preview/props/floor-lamp-linen-v3.webp',
-      x: 107,
-      y: 564,
-      w: 41.46,
-      h: 139.38,
-      shadow: {
-        surface: 'floor',
-        contacts: [
-          [-9.5, -1.25, 10.4, 1.45, 0.53],
-          [-9.5, -1, 12.3, 2.3, 0.17],
-        ],
-      },
-      defaultVisible: false,
-    },
     {
       id: 'desk',
       label: '책상',
@@ -477,7 +465,8 @@ export const sceneAssets: SceneAssets = {
     },
     {
       id: 'computer',
-      label: '아이맥',
+      label: '아이맥 세트',
+      defaultVisible: false,
       src: '/images/library-preview/props/imac-24.webp',
       x: 230,
       y: 524.7071297989031,
@@ -491,6 +480,7 @@ export const sceneAssets: SceneAssets = {
     {
       id: 'keyboard',
       label: '키보드',
+      defaultVisible: false,
       x: 239,
       y: 601.6,
       w: 61,
@@ -504,6 +494,7 @@ export const sceneAssets: SceneAssets = {
     {
       id: 'mouse',
       label: '마우스',
+      defaultVisible: false,
       x: 306.5,
       y: 603.2,
       w: 13.2,
