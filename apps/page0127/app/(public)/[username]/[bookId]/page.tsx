@@ -297,7 +297,7 @@ const BookDetailPage = async ({ params }: PageProps) => {
         }
         bookInfoHref={catalogId ? `/books/info/${catalogId}` : undefined}
         recordActions={
-          <div className='flex flex-wrap gap-2'>
+          <div className='flex flex-wrap gap-2 max-sm:[&>[data-slot=button]]:h-11 sm:[&>[data-slot=button]]:h-9'>
             {/* 공개된 기록의 한줄평 이미지와 원본 링크를 공유한다. */}
             {book.is_public && (
               <ShareSheetButton
