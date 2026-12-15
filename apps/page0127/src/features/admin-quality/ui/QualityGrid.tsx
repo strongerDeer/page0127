@@ -8,6 +8,7 @@ import {
   RECENT_MEASUREMENT_COUNT,
   seriesDelta,
 } from '../lib/metrics';
+import { QualityHelp } from './QualityHelp';
 
 import type { Dir, FormFactor, MetricKey, TrendPayload } from '../lib/metrics';
 import type { Verdict } from '../lib/verdict';
@@ -237,13 +238,12 @@ const GridTable = ({
 export const QualityGrid = ({ data }: { data: TrendPayload }) => {
   return (
     <section className='space-y-3'>
-      <div>
+      <div className='flex items-center gap-1'>
         <h2 className='text-base font-bold'>화면별 성능과 전송량</h2>
-        <p className='mt-0.5 text-xs text-text-subtle'>
-          이전 측정일과 비교 <span className='text-emerald-700'>초록=개선</span>{' '}
-          · <span className='text-red-600'>빨강=악화</span>. 점 색은
-          판정(양호/주의/위험).
-        </p>
+        <QualityHelp label='화면별 성능과 전송량'>
+          이전 측정일보다 개선된 값은 초록색, 나빠진 값은 빨간색입니다. 점의
+          색은 현재 값의 양호·주의·위험 구간을 나타냅니다.
+        </QualityHelp>
       </div>
 
       <div className='space-y-1.5'>

@@ -11,6 +11,7 @@ import {
   QualityOverview,
 } from '@/features/admin-quality/ui/QualityOverview';
 import { QualityReport } from '@/features/admin-quality/ui/QualityReport';
+import { QualityTabs } from '@/features/admin-quality/ui/QualityTabs';
 import { QualityTrend } from '@/features/admin-quality/ui/QualityTrend';
 import { RegressionBanner } from '@/features/admin-quality/ui/RegressionBanner';
 import { RouteResults } from '@/features/admin-quality/ui/RouteResults';
@@ -39,27 +40,34 @@ export default async function AdminQualityPage() {
     <section className='space-y-6'>
       <QualityOverview record={latest} previous={previous} />
       <RegressionBanner record={latest} previous={previous} />
-      <MemberResults checks={latest.memberChecks} />
-      <section id='public' className='scroll-mt-24 space-y-4'>
-        <h2 className='text-lg font-bold'>공개 화면 · 비로그인 검사</h2>
-        <QualityReport md={latest.analysisComment ?? null} />
-        <QualityGrid data={trend} />
-        <QualityTrend data={trend} />
-      </section>
-      <section id='field' className='scroll-mt-24 space-y-4'>
-        <h2 className='text-lg font-bold'>실사용 지표</h2>
-        <FieldComparisonTable record={latest} rum={rum} />
-        <RumTrendChart rum={rum} />
-        <FieldTrendChart rows={fieldHistory} />
-        <RouteResults rum={rum} />
-      </section>
-      <section id='health' className='scroll-mt-24 space-y-4'>
-        <h2 className='text-lg font-bold'>코드와 SEO</h2>
-        <CodeHealthPanel record={latest} />
-        <SeoPanel record={latest} />
-        <BundlePanel record={latest} />
-        <LostAuditsPanel record={latest} />
-      </section>
+      <QualityTabs
+        panels={{
+          member: <MemberResults checks={latest.memberChecks} />,
+          public: (
+            <>
+              <QualityReport md={latest.analysisComment ?? null} />
+              <QualityGrid data={trend} />
+              <QualityTrend data={trend} />
+            </>
+          ),
+          field: (
+            <>
+              <FieldComparisonTable record={latest} rum={rum} />
+              <RumTrendChart rum={rum} />
+              <FieldTrendChart rows={fieldHistory} />
+              <RouteResults rum={rum} />
+            </>
+          ),
+          health: (
+            <>
+              <CodeHealthPanel record={latest} />
+              <SeoPanel record={latest} />
+              <BundlePanel record={latest} />
+              <LostAuditsPanel record={latest} />
+            </>
+          ),
+        }}
+      />
     </section>
   );
 }

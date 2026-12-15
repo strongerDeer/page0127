@@ -11,6 +11,7 @@ import {
   PAGE_PALETTE,
   RECENT_MEASUREMENT_COUNT,
 } from '../lib/metrics';
+import { QualityHelp } from './QualityHelp';
 
 import type { FormFactor, MetricKey, TrendPayload } from '../lib/metrics';
 
@@ -339,12 +340,12 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
 
   return (
     <section className='space-y-3'>
-      <div>
+      <div className='flex items-center gap-1'>
         <h2 className='text-base font-bold'>지표별 추세</h2>
-        <p className='mt-0.5 text-xs text-text-subtle'>
-          한국시간 기준 하루의 마지막 측정만 표시합니다. 페이지 칩으로 선을
-          선택하고, 그래프에서 날짜별 값을 확인할 수 있습니다.
-        </p>
+        <QualityHelp label='지표별 추세'>
+          한국 시간 기준으로 하루의 마지막 측정만 표시합니다. 화면 이름을 누르면
+          해당 선을 숨기거나 다시 볼 수 있습니다.
+        </QualityHelp>
       </div>
 
       {data.weeks.length > RECENT_MEASUREMENT_COUNT && (

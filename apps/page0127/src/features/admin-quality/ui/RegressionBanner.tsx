@@ -1,6 +1,8 @@
 import { detectEnvironmentChanges } from '@repo/quality/environment';
 import { pageLabel } from '@repo/quality/pages';
 
+import { QualityHelp } from './QualityHelp';
+
 import type { QualityRecord, RegressionRecord } from '@repo/quality/types';
 
 type Props = {
@@ -32,10 +34,14 @@ const CpuHolds = ({ items }: { items: RegressionRecord[] }) => {
     .join(' · ');
   return (
     <div className='space-y-2'>
-      <h2 className='font-bold text-amber-800'>
-        러너 CPU 차이로 판정 보류 · {summary}
-      </h2>
-      <p>측정 컴퓨터의 성능이 달라져서 비슷한 조건에서 다시 확인해야 해요.</p>
+      <div className='flex items-center gap-1'>
+        <h2 className='font-bold text-amber-800'>
+          러너 CPU 차이로 판정 보류 · {summary}
+        </h2>
+        <QualityHelp label='러너 CPU 차이로 판정 보류'>
+          측정 컴퓨터의 성능이 달라져서 비슷한 조건에서 다시 확인해야 합니다.
+        </QualityHelp>
+      </div>
       {Array.from(groups, ([key, entries]) => (
         <div key={key}>
           <strong>{key}</strong>

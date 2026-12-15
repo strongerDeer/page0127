@@ -1,6 +1,10 @@
 import { MEMBER_PAGES, pageLabel } from '@repo/quality/pages';
 
 import { perfVerdict } from '../lib/metrics';
+import { QualityHelp } from './QualityHelp';
+
+// 최근 운영 체험 계정 측정 11회 중 10회가 충족한 내부 목표. 회귀 판정에는 사용하지 않는다.
+const FEED_TARGET_MS = 1500;
 
 import type {
   MemberCheck,
@@ -51,7 +55,15 @@ const scoreCard = (
       fail: 'text-red-700',
       neutral: 'text-text-subtle',
     }[grade],
-    note: pages.length ? pages.length + '개 화면 평균' : '측정값 없음',
+    help: (
+      <>
+        <p>
+          공개 화면은 <strong>90점 이상 양호</strong>, 50점 이상 90점 미만 개선
+          필요, 50점 미만 낮음으로 표시합니다.
+        </p>
+        <p>비로그인 화면 {pages.length}개의 Lighthouse 성능 점수 평균입니다.</p>
+      </>
+    ),
     change:
       delta === undefined
         ? undefined
@@ -80,33 +92,86 @@ export const QualityOverview = ({
   const ready = feed?.readyMs;
   const before = feedTime(previous)?.readyMs;
   const kb = record.bundle.totalFirstLoadKb;
-  const oldKb = previous?.bundle.totalFirstLoadKb;
+  const sameBasis = previous?.bundle.basis === record.bundle.basis;
+  const oldKb = sameBasis ? previous?.bundle.totalFirstLoadKb : undefined;
+  const comparable = kb > 0 && oldKb !== undefined && oldKb > 0;
+  const increased = comparable && kb > oldKb;
+  const warning = record.regressions?.some((r) => r.metric === 'bundle');
+  const gzip = record.bundle.basis === 'gzip-common-v2';
   const cards = [
     scoreCard('공개 모바일', record.pages, previous?.pages),
     scoreCard('공개 데스크톱', record.desktopPages, previous?.desktopPages),
     {
-      name: '라운지 첫 기록',
+      name: '라운지 첫 카드 표시',
       value:
         ready !== undefined
           ? seconds(ready)
           : feed?.error
             ? '측정 실패'
             : '미측정',
-      note: '체험 계정 · 390px',
-      status: '짧을수록 좋음',
-      color: 'text-text-body',
+      help: (
+        <>
+          <p>
+            라운지를 연 뒤 첫 활동 카드가 보일 때까지의 시간입니다. 체험
+            계정으로 모바일 폭(390px)에서 3번 측정한 중앙값입니다.
+          </p>
+          <p>
+            이 서비스의 내부 목표는{' '}
+            <strong>{FEED_TARGET_MS / 1000}초 이하</strong>입니다. 네트워크와
+            CPU 제한은 없습니다.
+          </p>
+        </>
+      ),
+      status:
+        ready === undefined
+          ? ''
+          : ready <= FEED_TARGET_MS
+            ? '목표 이내'
+            : '목표 초과',
+      color:
+        ready !== undefined && ready <= FEED_TARGET_MS
+          ? 'text-emerald-700'
+          : 'text-amber-800',
       change:
         ready !== undefined && before !== undefined
           ? '직전 ' + seconds(before)
           : undefined,
     },
     {
-      name: '첫 로드 JS',
-      value: kb + ' KB',
-      note: '공통 코드 · gzip',
-      status: '작을수록 좋음',
-      color: 'text-text-body',
-      change: oldKb !== undefined ? '직전 ' + oldKb + ' KB' : undefined,
+      name: gzip ? '초기 공통 JS' : '초기 JS',
+      value: kb > 0 ? kb + ' KB' : '미측정',
+      help: (
+        <>
+          <p>
+            {gzip
+              ? '모든 화면에서 처음 받는 공통 자바스크립트의 gzip 압축 용량입니다. 화면별 추가 코드는 제외합니다.'
+              : '이전 측정 방식의 초기 자바스크립트 용량입니다.'}
+          </p>
+          <p>
+            같은 방식으로 측정한 직전 값보다 <strong>10% 이상 증가</strong>하면
+            회귀 여부를 확인합니다.
+          </p>
+        </>
+      ),
+      status: !comparable
+        ? ''
+        : warning
+          ? '확인 필요'
+          : increased
+            ? '증가'
+            : kb === oldKb
+              ? ''
+              : '감소',
+      color: warning
+        ? 'text-amber-800'
+        : comparable && kb < oldKb
+          ? 'text-emerald-700'
+          : 'text-text-subtle',
+      change: !comparable
+        ? undefined
+        : kb === oldKb
+          ? '직전과 동일'
+          : '직전 ' + oldKb + ' KB',
     },
   ];
   return (
@@ -141,38 +206,31 @@ export const QualityOverview = ({
         )}
       </div>
       <div className='grid grid-cols-2 gap-2 lg:grid-cols-4'>
-        {cards.map(({ name, value, note, status, color, change }) => (
+        {cards.map(({ name, value, help, status, color, change }) => (
           <div
             key={name}
-            className='rounded-xl border border-line bg-card p-3 sm:p-4'
+            className='min-w-0 rounded-xl border border-line bg-card px-3 pb-3 pt-2 sm:px-4 sm:pb-4 sm:pt-3'
           >
-            <p className='text-sm font-semibold text-text-body'>{name}</p>
+            <div className='flex items-center justify-between gap-0.5'>
+              <p className='break-keep text-xs font-semibold text-text-body sm:text-sm'>
+                {name}
+              </p>
+              <QualityHelp label={name}>{help}</QualityHelp>
+            </div>
             <p className='my-1 flex flex-wrap items-baseline gap-x-2'>
               <strong className='text-xl tabular-nums tracking-tight sm:text-2xl'>
                 {value}
               </strong>
-              <span className={'text-xs font-bold ' + color}>{status}</span>
+              {status && (
+                <span className={'text-xs font-bold ' + color}>{status}</span>
+              )}
             </p>
             {change && (
               <p className='text-xs font-medium tabular-nums'>{change}</p>
             )}
-            <p className='mt-1 text-xs text-text-subtle'>{note}</p>
           </div>
         ))}
       </div>
-      <p className='text-xs text-text-subtle'>
-        공개 화면은 <strong>90점 이상 양호</strong> · 50점 이상 90점 미만 개선
-        필요 · 50점 미만 낮음
-      </p>
-      <nav
-        aria-label='품질 항목'
-        className='flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-primary'
-      >
-        <a href='#member'>회원 화면</a>
-        <a href='#public'>공개 화면</a>
-        <a href='#field'>실사용 지표</a>
-        <a href='#health'>코드와 SEO</a>
-      </nav>
     </header>
   );
 };
@@ -180,41 +238,38 @@ export const QualityOverview = ({
 const MemberTime = ({
   row,
   longest,
+  next,
 }: {
   row?: MemberCheck;
   longest: number;
+  next?: boolean;
 }) => {
   if (!row) return <>미측정</>;
   if (row.readyMs === undefined)
-    return (
+    return next ? (
+      <>—</>
+    ) : (
       <strong className='text-red-700'>
         {row.error === 'login' ? '로그인 실패' : '표시 실패'}
       </strong>
     );
-  return (
-    <>
-      {row.readyMs === longest ? (
-        <strong>{seconds(row.readyMs)}</strong>
-      ) : (
-        seconds(row.readyMs)
-      )}
-      {row.name === 'feed' && (
-        <span className='mt-1 block text-xs text-text-subtle'>
-          다음 묶음{' '}
-          {row.error === 'next' ? (
-            <strong className='text-red-700'>실패</strong>
-          ) : row.nextMs === undefined ? (
-            '없음'
-          ) : (
-            seconds(row.nextMs)
-          )}
-        </span>
-      )}
-    </>
+  if (next)
+    return row.error === 'next' ? (
+      <strong className='text-red-700'>실패</strong>
+    ) : row.nextMs === undefined ? (
+      <>—</>
+    ) : (
+      <>{seconds(row.nextMs)}</>
+    );
+  return row.readyMs === longest ? (
+    <strong className='text-text-strong'>{seconds(row.readyMs)}</strong>
+  ) : (
+    <>{seconds(row.readyMs)}</>
   );
 };
 
 export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
+  const factors = ['mobile', 'desktop'] as const;
   const longest = (ff: MemberCheck['formFactor']) =>
     Math.max(
       ...(checks ?? [])
@@ -222,62 +277,102 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
         .map((c) => c.readyMs ?? -1)
     );
   const maxima = { mobile: longest('mobile'), desktop: longest('desktop') };
+  const rows = MEMBER_PAGES.flatMap<{
+    name: string;
+    label: string;
+    next: boolean;
+  }>(({ name, label }) =>
+    name === 'feed'
+      ? [
+          { name, label, next: false },
+          { name, label: '다음 묶음', next: true },
+        ]
+      : [{ name, label, next: false }]
+  );
   return (
-    <section id='member' className='scroll-mt-24'>
-      <h2 className='text-lg font-bold'>회원 화면 · 콘텐츠 표시 시간</h2>
+    <section>
+      <div className='flex items-center gap-1'>
+        <h2 className='text-base font-bold'>첫 콘텐츠 표시 시간</h2>
+        <QualityHelp label='회원 화면 측정 방법'>
+          <p>
+            짧을수록 좋습니다. 각 열에서{' '}
+            <strong>가장 오래 걸린 첫 표시 시간</strong>을 굵게 표시합니다.
+          </p>
+          <p>
+            체험 계정으로 3회 측정한 중앙값입니다. 창 너비만 390px와 1350px로
+            바꾸고 네트워크와 CPU는 제한하지 않습니다.
+          </p>
+          <p>
+            라운지는 첫 활동 카드가 보일 때까지 잽니다. 다음 묶음은 스크롤 후
+            걸린 시간으로 따로 표시합니다.
+          </p>
+        </QualityHelp>
+      </div>
       {!checks?.length ? (
         <p className='mt-2 text-sm text-text-subtle'>
           이번 기록에는 로그인 검사 결과가 없습니다.
         </p>
       ) : (
-        <>
-          <p className='mt-1 text-xs leading-relaxed text-text-subtle'>
-            짧을수록 좋습니다. 각 열에서{' '}
-            <strong className='text-foreground'>
-              가장 오래 걸린 첫 표시 시간
-            </strong>
-            을 굵게 표시합니다.
-          </p>
-          <table className='mt-3 w-full table-fixed text-right text-sm tabular-nums'>
-            <thead className='text-xs text-text-subtle'>
-              <tr>
-                <th className='py-2 text-left'>화면</th>
-                <th>모바일 폭</th>
-                <th>데스크톱</th>
-              </tr>
-            </thead>
-            <tbody>
-              {MEMBER_PAGES.map((p) => (
-                <tr
-                  className='border-t border-line-soft align-top'
-                  key={p.name}
+        <table className='mt-2 w-full table-fixed text-right text-sm tabular-nums'>
+          <thead className='bg-muted text-xs text-text-subtle'>
+            <tr>
+              <th scope='col' className='px-2 py-2.5 text-left sm:px-4'>
+                화면
+              </th>
+              <th scope='col' className='px-2 sm:px-4'>
+                모바일 폭
+              </th>
+              <th scope='col' className='px-2 sm:px-4'>
+                데스크톱
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ name, label, next }) => (
+              <tr
+                key={name + label}
+                className={
+                  next
+                    ? 'text-xs text-text-subtle'
+                    : 'border-t border-line-soft'
+                }
+              >
+                <th
+                  scope='row'
+                  className={
+                    'text-left font-medium px-2 sm:px-4 ' +
+                    (next ? 'pb-3' : name === 'feed' ? 'pt-3 pb-1' : 'py-3')
+                  }
                 >
-                  <th scope='row' className='py-3 text-left font-medium'>
-                    {p.label}
-                  </th>
-                  {(['mobile', 'desktop'] as const).map((ff) => (
-                    <td className='py-3' key={ff}>
-                      <MemberTime
-                        longest={maxima[ff]}
-                        row={checks.find(
-                          (c) => c.name === p.name && c.formFactor === ff
-                        )}
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <details className='text-xs leading-relaxed text-text-subtle'>
-            <summary className='cursor-pointer font-semibold'>
-              회원 화면 측정 방법
-            </summary>
-            체험 계정으로 각 화면을 3번 열어 중앙값을 표시합니다. 창 너비만
-            다르고 네트워크와 CPU 제한은 없습니다. 라운지는 첫 활동 카드와
-            스크롤 후 다음 묶음이 보일 때까지의 시간을 따로 잽니다.
-          </details>
-        </>
+                  {next && (
+                    <>
+                      <span aria-hidden>↳ </span>
+                      <span className='sr-only'>라운지 </span>
+                    </>
+                  )}
+                  {label}
+                </th>
+                {factors.map((ff) => (
+                  <td
+                    key={ff}
+                    className={
+                      'px-2 sm:px-4 ' +
+                      (next ? 'pb-3' : name === 'feed' ? 'pt-3 pb-1' : 'py-3')
+                    }
+                  >
+                    <MemberTime
+                      next={next}
+                      longest={maxima[ff]}
+                      row={checks.find(
+                        (c) => c.name === name && c.formFactor === ff
+                      )}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );

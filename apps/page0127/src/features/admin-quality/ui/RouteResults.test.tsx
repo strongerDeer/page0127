@@ -50,7 +50,7 @@ it('표본을 확보한 화면만 판정하고 참고 수치는 느린 순서대
   expect(html).toContain('표본 부족 · 1개 화면');
   expect(html).not.toContain('9.98초');
   expect(html).toContain('최근 수집분만 집계');
-  expect(html).toContain('분류 변경 전');
+  expect(html).toContain('화면별 실사용 LCP 도움말');
   expect(html).not.toContain('<details');
 });
 
