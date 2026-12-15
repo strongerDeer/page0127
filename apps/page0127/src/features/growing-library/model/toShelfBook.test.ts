@@ -55,15 +55,29 @@ describe('toShelfBook', () => {
     const hardcover = { width_mm: 152, height_mm: 223, thickness_mm: 27 };
     const largePrint = { width_mm: 205, height_mm: 297, thickness_mm: 20 };
     const technical = { width_mm: 188, height_mm: 240, thickness_mm: 38 };
-    const titans = toShelfBook(createTestBook({ isbn: '9791158510619', rating: 4 }), hardcover);
-    const titansLarge = toShelfBook(createTestBook({ isbn: '9791158512989', rating: 5 }), largePrint);
-    const react = toShelfBook(createTestBook({ isbn: '9791158394646', rating: 5 }), technical);
+    const titans = toShelfBook(
+      createTestBook({ isbn: '9791158510619', rating: 4 }),
+      hardcover
+    );
+    const titansLarge = toShelfBook(
+      createTestBook({ isbn: '9791158512989', rating: 5 }),
+      largePrint
+    );
+    const react = toShelfBook(
+      createTestBook({ isbn: '9791158394646', rating: 5 }),
+      technical
+    );
 
     expect(titans).toMatchObject({ kind: 'spine', h: 223, w: 27 });
     expect(titansLarge).toMatchObject({ kind: 'cover', h: 285 });
     expect(titansLarge.w / titansLarge.h).toBeCloseTo(205 / 297);
     expect(titansLarge.spine!.w / titansLarge.h).toBeCloseTo(20 / 297);
-    expect(react).toMatchObject({ kind: 'cover', w: 188, h: 240, spine: { w: 38 } });
+    expect(react).toMatchObject({
+      kind: 'cover',
+      w: 188,
+      h: 240,
+      spine: { w: 38 },
+    });
   });
 
   it('치수가 없는 책은 ISBN과 관계없이 같은 기본 높이를 쓴다', () => {
@@ -147,47 +161,73 @@ describe('시리즈 판형', () => {
     expect(shelf[0].w).not.toEqual(shelf[1].w);
   });
 
-  it('같은 시리즈의 실측 판형을 사용하고 확인된 다른 판형을 그대로 둔다', () => {
-    const first = volume('만화 시리즈 1', '9788936439651');
-    const second = volume('만화 시리즈 2', '9788936439652');
-    const third = volume('만화 시리즈 3', '9788936439653');
-    const known = { width_mm: 112, height_mm: 175, thickness_mm: 17 };
-    const alternate = { width_mm: 128, height_mm: 198, thickness_mm: 20 };
-    const source = new Map([[first.isbn, known]]);
+  it('높이가 동률이면 책 순서와 상관없이 큰 높이를 쓰고 다른 판본은 분리한다', () => {
+    const first = volume('만화 시리즈 1', '1');
+    const second = volume('만화 시리즈 2', '2');
+    const third = volume('만화 시리즈 3', '3');
+    const special = volume('만화 시리즈 특별판 4', '4');
+    const collected = volume('만화 시리즈 완전판 5', '5');
+    const books = [first, second, third, special, collected];
+    const small = { width_mm: 112, height_mm: 175, thickness_mm: 17 };
+    const large = { width_mm: 128, height_mm: 198, thickness_mm: 20 };
+    const catalog = new Map([
+      [first.isbn, small],
+      [third.isbn, large],
+      [special.isbn, small],
+      [collected.isbn, small],
+    ]);
 
-    const result = withSeriesDimensions([first, second], source);
-    expect(result.get(second.isbn)).toEqual({ ...known, thickness_mm: null });
-    expect(source.has(second.isbn)).toBe(false);
-    source.set(third.isbn, alternate);
-    const mixed = withSeriesDimensions([first, second, third], source);
-    expect(mixed.get(first.isbn)).toEqual(known);
-    expect(mixed.get(third.isbn)).toEqual(alternate);
+    const result = withSeriesDimensions(books, catalog);
+    expect(withSeriesDimensions([...books].reverse(), catalog)).toEqual(result);
+    expect(result.get(first.isbn)).toEqual({ ...small, height_mm: 198 });
+    expect(result.get(second.isbn)).toEqual({ ...large, thickness_mm: null });
+    expect(result.get(third.isbn)).toEqual(large);
+    expect(result.get(special.isbn)).toEqual(small);
+    expect(result.get(collected.isbn)).toEqual(small);
+    expect(catalog.get(first.isbn)?.height_mm).toBe(175);
+    expect(catalog.has(second.isbn)).toBe(false);
   });
 
-  it('나루토 1~3권의 확인된 두 판형을 살리고 치수가 없는 권은 더 흔한 판형으로 추정한다', () => {
+  it('같은 시리즈는 가장 흔한 높이를 쓰고 가로와 두께는 각 권의 값을 보존한다', () => {
     const books = [
-      volume('NARUTO 나루토 1', '9791136299345', 186),
-      volume('NARUTO 나루토 2', '9791168941731', 205),
-      volume('NARUTO 나루토 3', '9791168944459', 204),
-      volume('NARUTO 나루토 4', '9791136298171', 180),
+      volume('NARUTO 나루토 1', '1'),
+      volume('NARUTO 나루토 2', '2'),
+      volume('NARUTO 나루토 3', '3'),
+      volume('NARUTO 나루토 4', '4', 180),
     ];
-    // YES24 paperback item detail pages: 164470, 164471, 173409.
-    const regular = { width_mm: 128, height_mm: 188, thickness_mm: 20 };
-    const smaller = { width_mm: 124, height_mm: 176, thickness_mm: 20 };
-    const catalog = new Map([
-      [books[0].isbn, regular], [books[1].isbn, regular], [books[2].isbn, smaller],
+    const catalog = new Map<string, CatalogBookDimensions>([
+      ['1', { width_mm: 124, height_mm: 176, thickness_mm: 17 }],
+      ['2', { width_mm: 124, height_mm: 176, thickness_mm: 18 }],
+      ['3', { width_mm: 128, height_mm: 188, thickness_mm: 20 }],
+      ['4', { width_mm: 128, height_mm: null, thickness_mm: null }],
     ]);
     const result = withSeriesDimensions(books, catalog);
-    const rendered = books.map((book) => toShelfBook(book, result.get(book.isbn)));
+    const rendered = books.map((book) =>
+      toShelfBook(book, result.get(book.isbn))
+    );
 
-    expect(rendered.map(({ h }) => h)).toEqual([188, 188, 176, 188]);
-    expect(rendered.map(({ w }) => w)).toEqual([20, 20, 20, 11]);
-    expect(result.get(books[3].isbn)).toEqual({ ...regular, thickness_mm: null });
+    expect(rendered.map(({ h }) => h)).toEqual([176, 176, 176, 176]);
+    expect(rendered.map(({ w }) => w)).toEqual([17, 18, 20, 11]);
+    expect(result.get('3')?.width_mm).toBe(128);
+    expect(result.get('4')?.width_mm).toBe(128);
+  });
 
-    const partialCatalog = new Map<string, CatalogBookDimensions>(catalog).set(books[3].isbn, { width_mm: 124, height_mm: null, thickness_mm: 20 });
-    const partial = withSeriesDimensions(books, partialCatalog).get(books[3].isbn);
-    expect(partial?.width_mm).toBe(124);
-    expect(partial?.height_mm).toBe(176);
+  it('세로 치수가 하나도 없으면 가장 흔한 가로로 높이를 추정한다', () => {
+    const books = ['1', '2', '3'].map((id) => volume('시리즈 ' + id, id));
+    const catalog = new Map(
+      books.map(({ isbn }) => [
+        isbn,
+        {
+          width_mm: isbn === '3' ? 124 : 128,
+          height_mm: null,
+          thickness_mm: null,
+        },
+      ])
+    );
+    const result = withSeriesDimensions(books, catalog);
+    expect(
+      books.map((book) => toShelfBook(book, result.get(book.isbn)).h)
+    ).toEqual([192, 192, 192]);
   });
 
   it('같은 권의 중복판과 출판사나 판형 이름이 다른 책은 묶지 않는다', () => {

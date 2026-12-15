@@ -9,8 +9,8 @@ import { getLibraryBooks, getLibraryBooksOrNull } from './getLibraryBooks';
 vi.mock('server-only', () => ({}));
 vi.mock('@/shared/config/supabase/server', () => ({ createClient: vi.fn() }));
 
-const prepare = () => {
-  const books = ['1', '2', '3', '4', '5'].map((isbn) =>
+const sampleBooks = () =>
+  ['1', '2', '3', '4', '5'].map((isbn) =>
     createTestBook({
       isbn,
       title: '나루토 ' + isbn,
@@ -19,6 +19,8 @@ const prepare = () => {
       is_public: isbn !== '5',
     })
   );
+
+const prepare = (books = sampleBooks()) => {
   const lookup = vi.fn().mockResolvedValue({
     data: [
       { isbn: '1', width_mm: 128, height_mm: 188, thickness_mm: 20 },
@@ -30,7 +32,9 @@ const prepare = () => {
     select: () => query,
     eq: () => query,
     order: () => query,
-    range: () => ({ data: books, error: null }),
+    range: () => query,
+    data: books,
+    error: null,
     in: lookup,
   };
   vi.mocked(createClient).mockResolvedValue({
@@ -40,7 +44,7 @@ const prepare = () => {
 };
 
 describe('서재 판형 조회', () => {
-  it('공개 도서의 판형을 일괄 조회하고 같은 시리즈의 누락값만 채운다', async () => {
+  it('공개 도서의 판형을 일괄 조회하고 같은 시리즈의 누락값을 채운다', async () => {
     const lookup = prepare();
     const result = await getLibraryBooksOrNull('reader', false);
     expect(lookup).toHaveBeenCalledExactlyOnceWith('isbn', [
@@ -57,6 +61,40 @@ describe('서재 판형 조회', () => {
       undefined,
     ]);
   });
+  it('나루토 60권 중 5권만 더 작게 등록돼 있어도 모든 권의 높이를 맞춘다', async () => {
+    const books = Array.from({ length: 60 }, (_, i) =>
+      createTestBook({
+        isbn: String(i + 1),
+        title: 'NARUTO 나루토 ' + (i + 1),
+        author: '작가',
+        publisher: '출판사',
+        is_public: true,
+      })
+    );
+    const lookup = prepare(books);
+    lookup.mockResolvedValueOnce({
+      data: [
+        ...[50, 52, 53, 54, 55].map((n) => ({
+          isbn: String(n),
+          width_mm: 124,
+          height_mm: 176,
+          thickness_mm: 17,
+        })),
+        ...[51, 56, 57, 58, 59, 60].map((n) => ({
+          isbn: String(n),
+          width_mm: 128,
+          height_mm: 188,
+          thickness_mm: 20,
+        })),
+      ],
+      error: null,
+    });
+    const result = await getLibraryBooksOrNull('reader', true);
+    expect(result?.map((book) => book.shelf_height_mm)).toEqual(
+      Array(60).fill(188)
+    );
+  });
+
   it('자라는 서재에서는 이미 별도 조회하는 판형을 중복 요청하지 않는다', async () => {
     const lookup = prepare();
     await getLibraryBooks('reader', false);
