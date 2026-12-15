@@ -94,6 +94,6 @@ describe('아이맥 바탕화면', () => {
     [0, 'night'], [299, 'night'], [300, 'dawn'], [480, 'morning'],
     [660, 'noon'], [840, 'afternoon'], [1020, 'sunset'], [1200, 'night'],
   ])('서울 시각 %i분에 %s 화면을 쓴다', (minutes, name) => {
-    expect(imacWallpaper(minutes)).toMatch(new RegExp(`/imac-${name}-v2\.webp$`));
+    expect(imacWallpaper(minutes)).toMatch(new RegExp(`/imac-${name}-v3\.webp$`));
   });
 });

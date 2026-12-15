@@ -229,7 +229,7 @@ const IMAC_WALLPAPERS = [
 
 export const imacWallpaper = (minutes: number) => {
   const name = IMAC_WALLPAPERS.find(([start]) => minutes >= start)?.[1] ?? 'night';
-  return `/images/library-preview/props/imac-screens/imac-${name}-v2.webp`;
+  return `/images/library-preview/props/imac-screens/imac-${name}-v3.webp`;
 };
 
 /** chair.webp 원본 좌표에서 아바타 앞을 가리는 등받이와 좌판 */
