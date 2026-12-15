@@ -30,8 +30,8 @@ type ViewTabsProps = {
   isAllView: boolean;
   /** 탭 클릭 — 'all' | 연도 문자열 | 'wishlist' */
   onChange: (value: string) => void;
-  /** '읽고 싶어요' 탭 노출 여부 (내 서재에서만 true) */
-  showWishlist?: boolean;
+  /** 내 서재에서만 전달한다. 0권이어도 탭을 보여 준다. */
+  wishlistCount?: number;
   /** 지금 위시리스트 뷰를 보고 있는지 — true면 연도·전체 탭은 비활성 */
   isWishlistView?: boolean;
   /** 이 연도 탭에 목표 설정 코치 팁을 붙인다 (내 서재에서만 넘긴다) */
@@ -43,7 +43,7 @@ export const ViewTabs = ({
   selectedYear,
   isAllView,
   onChange,
-  showWishlist = false,
+  wishlistCount,
   isWishlistView = false,
   goalYear,
 }: ViewTabsProps) => {
@@ -51,7 +51,10 @@ export const ViewTabs = ({
   const collapseAlways = years.length > MAX_YEAR_TABS;
 
   return (
-    <SegmentedControl aria-label='통계 기간'>
+    <SegmentedControl
+      aria-label='통계 기간'
+      className='max-[375px]:gap-0 max-[375px]:[&>button]:gap-1 max-[375px]:[&>button]:px-2'
+    >
       {/* 전체(누적) — 연도들과 구분선으로 분리
           위시리스트 뷰일 땐 전체·연도 탭이 모두 비활성이라 !isWishlistView를 곱한다 */}
       <SegmentedControlItem
@@ -110,7 +113,7 @@ export const ViewTabs = ({
         })}
 
       {/* 읽고 싶어요(위시리스트) — 서재(완독·읽는 중)와 성격이 달라 구분선 뒤로 뺀다 */}
-      {showWishlist && (
+      {wishlistCount !== undefined && (
         <>
           <span className='mx-1 h-4 w-px bg-line-soft' aria-hidden />
           <SegmentedControlItem
@@ -119,6 +122,9 @@ export const ViewTabs = ({
             onClick={() => onChange('wishlist')}
           >
             읽고 싶어요
+            <span className='text-xs tabular-nums'>
+              {wishlistCount.toLocaleString('ko-KR')}권
+            </span>
           </SegmentedControlItem>
         </>
       )}
