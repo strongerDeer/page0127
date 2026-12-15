@@ -167,8 +167,9 @@ export const StoryPoll = ({
           >
             {resultsTitle}
           </Heading>
+          <p className={`${styles.question} text-balance`}>{poll.question}</p>
           {shares ? (
-            <>
+            <div className={styles.breakdown}>
               <div
                 aria-hidden='true'
                 className={styles.donut}
@@ -183,7 +184,6 @@ export const StoryPoll = ({
                 {poll.choices.map(({ id, label }, index) => (
                   <div
                     key={id}
-                    data-tone={index === 1 ? 'mint' : undefined}
                     style={{ '--slice': SLICE_COLORS[index] } as CSSProperties}
                     data-selected={id === ballot.choice || undefined}
                   >
@@ -197,7 +197,7 @@ export const StoryPoll = ({
                   </div>
                 ))}
               </dl>
-            </>
+            </div>
           ) : (
             <p className={styles.question}>
               표가 조금 더 모이면 선택 비율을 보여드려요.
