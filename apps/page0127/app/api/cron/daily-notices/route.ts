@@ -28,6 +28,7 @@ import { CHANGELOG } from '@/widgets/landing/model/siteInfo';
 import { cronAuthResult } from '../../_helpers/cron-auth';
 import { sendPushForNotifications } from '../../_helpers/push';
 import { errorResponse, successResponse } from '../../_helpers/response';
+import { sendPendingMapPushes } from '../../_helpers/storyMapPush';
 
 /**
  * GET /api/cron/daily-notices
@@ -61,7 +62,9 @@ export async function GET(request: Request) {
 
     const admin = createAdminClient();
     const todayKey = toKstDateKey(new Date());
-    const dailyTypes = [...DAILY_NOTICE_PRIORITY];
+    // 글 저장 직후 처리하지 못한 푸시를 보낸다. 일반 책 이야기 알림 중복도 피한다.
+    await sendPendingMapPushes();
+    const dailyTypes = [...DAILY_NOTICE_PRIORITY, 'story_map_ready'];
 
     const [
       recentSent,

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
+import { readingMapLinks } from './readingMaps';
 import { ReadingNowStrip } from './ReadingNowStrip';
 
 const href = (book: { id: string }) => `/me/${book.id}`;
@@ -81,5 +82,45 @@ describe('ReadingNowStrip · 2주 넘게 읽는 중 넛지', () => {
       <ReadingNowStrip books={books} bookHref={href} />
     );
     expect(html).not.toContain('data-reading-nudge');
+  });
+});
+
+describe('읽는 책의 인물관계도', () => {
+  const books = [
+    createTestBook({
+      id: 'reading',
+      title: '모순',
+      status: 'reading',
+      isbn: 'book-1',
+    }),
+    createTestBook({ id: 'completed', status: 'completed', isbn: 'book-1' }),
+    createTestBook({
+      id: 'other',
+      title: '모순',
+      status: 'reading',
+      isbn: 'book-2',
+    }),
+  ];
+  const map = {
+    slug: 'mosun',
+    bookIsbn: 'book-1',
+    mapCards: [{ src: '/1', width: 1, height: 1, alt: '' }],
+    mapImage: null,
+  };
+  it('ISBN이 일치하는 읽는 책에 최신 관계도만 연결하고 기존 기록 링크도 유지한다', () => {
+    const links = readingMapLinks(books, [
+      { ...map, mapCards: [] },
+      map,
+      { ...map, slug: 'old' },
+    ]);
+    expect(links).toEqual({ reading: '/blog/mosun#character-map' });
+    const html = renderToStaticMarkup(
+      <ReadingNowStrip books={books} bookHref={href} readingMaps={links} />
+    );
+    expect(html).toContain('href="/me/reading"');
+    expect(html.match(/href="\/blog\/mosun#character-map"/g)).toHaveLength(1);
+    expect(
+      renderToStaticMarkup(<ReadingNowStrip books={books} bookHref={href} />)
+    ).not.toContain('인물관계도');
   });
 });

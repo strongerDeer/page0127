@@ -4,6 +4,8 @@ import {
   uploadStoryImage,
 } from '@/features/admin-stories/api/storyActions';
 
+import { sendPendingMapPushes } from '../../_helpers/storyMapPush';
+
 import type { StoryImage } from '@/entities/story';
 import type { StoryInput } from '@/features/admin-stories/model/storyForm';
 
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
   if (!isEditorRequest(request)) return new Response(null, { status: 404 });
   const input: unknown = await request.json().catch(() => null);
   if (!isStoryInput(input)) return invalid();
-  return Response.json(await saveStory(input));
+  return Response.json(await saveStory(input, sendPendingMapPushes));
 }
 
 export async function DELETE(request: Request) {

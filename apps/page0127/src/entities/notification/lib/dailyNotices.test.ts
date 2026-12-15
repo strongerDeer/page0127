@@ -168,6 +168,17 @@ describe('buildStoryCandidates', () => {
     ).toEqual([]);
   });
 
+  it('관계도 완성 알림을 받은 회원에게 같은 책 이야기 알림을 다시 보내지 않는다', () => {
+    expect(
+      buildStoryCandidates(
+        [story],
+        [{ user_id: 'u1', global_book_id: 'g1', status: 'reading' }],
+        [sentOf({ type: 'story_map_ready', target_id: 'g1' })],
+        TODAY
+      )
+    ).toEqual([]);
+  });
+
   it('같은 책을 두 번 담은 사람(재독)에게도 한 번만', () => {
     const holders = [
       { user_id: 'u1', global_book_id: 'g1', status: 'completed' as const },

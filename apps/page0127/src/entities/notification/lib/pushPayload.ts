@@ -66,7 +66,10 @@ export const buildPushPayload = (
     if (!notification.message) return null;
     return {
       title: PUSH_TITLE,
-      body: notification.message,
+      body:
+        notification.type === 'story_map_ready'
+          ? '신청하신 인물관계도가 완성됐어요.'
+          : notification.message,
       url,
       kind: notification.type,
     };

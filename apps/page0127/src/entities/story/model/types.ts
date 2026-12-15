@@ -39,6 +39,10 @@ export type StorySummary = {
   slug: string;
   /** global_books.id — 책 정보 페이지(/books/info/[id])와 서로 잇는 열쇠. 책 없는 글은 null */
   bookId: string | null;
+  /** 서재의 읽는 중인 책과 연결할 공개 도서 ISBN */
+  bookIsbn: string | null;
+  /** 검색에는 이름만 쓴다. 역할 설명은 상세 페이지에만 둔다. */
+  characterNames: string[];
   /** 책 없는 글은 '' */
   bookTitle: string;
   /** 책 없는 글은 '' */

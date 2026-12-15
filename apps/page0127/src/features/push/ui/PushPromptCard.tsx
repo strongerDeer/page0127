@@ -31,7 +31,13 @@ const SNOOZE_KEY = 'push-prompt-snoozed-at';
  *
  * 어디서 띄울지는 부르는 쪽이 정한다 — 알림 화면은 N년 전 오늘·책 이야기 알림이 와 있을 때만(HJ 2026-12-05).
  */
-export const PushPromptCard = ({ className }: { className?: string }) => {
+export const PushPromptCard = ({
+  className,
+  context,
+}: {
+  className?: string;
+  context?: 'map-request';
+}) => {
   const { support, isSubscribed, isChecked, isPending, enable } =
     usePushSubscription();
   const [snoozedAt, setSnoozedAt] = useLocalStorage<number | null>(
@@ -45,7 +51,7 @@ export const PushPromptCard = ({ className }: { className?: string }) => {
   const needsInstall = support === 'needs-install';
   if (
     (support !== 'available' && !needsInstall) ||
-    !isChecked ||
+    (!needsInstall && !isChecked) ||
     isSubscribed ||
     snoozed
   ) {
@@ -92,12 +98,18 @@ export const PushPromptCard = ({ className }: { className?: string }) => {
             id='push-prompt-title'
             className='text-sm font-medium text-text-strong'
           >
-            폰 알림으로도 받아 볼까요?
+            {context === 'map-request'
+              ? '완성 소식을 이 기기에서도 받을까요?'
+              : '폰 알림으로도 받아 볼까요?'}
           </h2>
           <p className='mt-1 text-sm text-text-subtle'>
-            {needsInstall
-              ? '아이폰은 홈 화면에 추가하면 N년 전 오늘·책 이야기를 알림으로 받을 수 있어요.'
-              : 'N년 전 오늘·책 이야기·책 메시지를 앱을 닫아 두어도 알려 드려요.'}
+            {context === 'map-request'
+              ? needsInstall
+                ? '아이폰에서는 홈 화면에 추가한 뒤 알림을 켜 주세요.'
+                : '알림을 켜면 인물관계도 완성 소식과 다른 page0127. 알림도 이 기기로 받아요.'
+              : needsInstall
+                ? '아이폰은 홈 화면에 추가하면 N년 전 오늘·책 이야기를 알림으로 받을 수 있어요.'
+                : 'N년 전 오늘·책 이야기·책 메시지를 앱을 닫아 두어도 알려 드려요.'}
           </p>
         </div>
       </div>

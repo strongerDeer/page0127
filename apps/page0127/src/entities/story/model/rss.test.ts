@@ -8,6 +8,8 @@ const story = (over: Partial<StorySummary> = {}): StorySummary => ({
   id: '1',
   slug: 'daeonsil',
   bookId: 'b1',
+  bookIsbn: null,
+  characterNames: [],
   bookTitle: '대온실 수리 보고서',
   author: '김금희',
   title: '『대온실 수리 보고서』 인물관계도 & 독후감',

@@ -95,3 +95,23 @@ it('책 메시지 푸시는 본문과 제목을 숨기고 해당 메시지를 �
     kind: 'reading_nudge',
   });
 });
+
+it('관계도 완성은 잠금화면에 신청한 책 제목을 숨기고 관계도로 연결한다', () => {
+  expect(
+    buildPushPayload(
+      {
+        ...base,
+        type: 'story_map_ready',
+        target_id: 'book-id',
+        target_type: 'global_book',
+        message: '신청하신 『모순』 인물관계도가 완성됐어요.',
+      },
+      null
+    )
+  ).toEqual({
+    title: 'page0127.',
+    body: '신청하신 인물관계도가 완성됐어요.',
+    url: '/blog/maps/book-id',
+    kind: 'story_map_ready',
+  });
+});

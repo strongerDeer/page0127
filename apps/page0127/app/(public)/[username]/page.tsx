@@ -33,6 +33,7 @@ import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
+import { getPublishedStories } from '@/entities/story/server';
 import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
 import { getPublicTasteTestResult } from '@/entities/taste-test/server';
@@ -41,6 +42,7 @@ import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 
+import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
@@ -328,9 +330,10 @@ const LibraryContent = async ({
   let analyzableBookCount = 0;
   let newBooksSinceLastAnalysis: number | null = null;
   let tasteAnalysisRemaining = 0;
+  let readingMaps;
 
   if (isOwnProfile && currentUser) {
-    const [{ count }, { remaining }, { data: latestSelection }] =
+    const [{ count }, { remaining }, { data: latestSelection }, published] =
       await Promise.all([
         supabase
           .from('books')
@@ -352,7 +355,11 @@ const LibraryContent = async ({
               selection?: { shelf_rated_count?: number };
             } | null;
           }>(),
+        shelfBooks.some((book) => book.status === 'reading' && book.isbn)
+          ? getPublishedStories().catch(() => [])
+          : [],
       ]);
+    readingMaps = readingMapLinks(shelfBooks, published);
 
     analyzableBookCount = count ?? 0;
     tasteAnalysisRemaining = remaining;
@@ -388,6 +395,7 @@ const LibraryContent = async ({
       showGrowingLibrary={await canAccessGrowingLibrary(currentUser)}
       currentUserId={currentUser?.id}
       books={books}
+      readingMaps={readingMaps}
       overallStats={overallStats}
       currentYear={currentYear}
       today={today}

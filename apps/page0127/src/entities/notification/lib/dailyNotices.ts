@@ -210,7 +210,12 @@ export const buildStoryCandidates = (
 
   const already = new Set(
     sent
-      .filter((n) => n.type === 'story_published' || n.type === 'dormant_story')
+      .filter(
+        (n) =>
+          n.type === 'story_published' ||
+          n.type === 'dormant_story' ||
+          n.type === 'story_map_ready'
+      )
       .map((n) => `${n.user_id}:${n.target_id}`)
   );
 
@@ -261,7 +266,9 @@ export const buildDormantCandidates = (
     const notified = sent.some(
       (n) =>
         n.user_id === userId &&
-        (n.type === 'dormant_story' || n.type === 'story_published') &&
+        (n.type === 'dormant_story' ||
+          n.type === 'story_published' ||
+          n.type === 'story_map_ready') &&
         n.created_at >= since
     );
     if (notified) continue;

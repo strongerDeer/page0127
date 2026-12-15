@@ -14,6 +14,8 @@ import { useEffect } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { mapRequestKey } from '@/entities/story/model/mapRequest';
+
 import { notificationKeys } from '../../model/queryKeys';
 
 /**
@@ -52,7 +54,15 @@ export function useNotificationRealtime(userId: string | undefined) {
             table: 'notifications',
             filter: `user_id=eq.${userId}`, // 내 알림만
           },
-          () => {
+          (event) => {
+            if (
+              event.eventType === 'INSERT' &&
+              event.new.type === 'story_map_ready'
+            ) {
+              void queryClient.invalidateQueries({
+                queryKey: mapRequestKey(userId),
+              });
+            }
             // DB 변경 감지 → 캐시 무효화 → TanStack Query가 자동으로 재요청
             queryClient.invalidateQueries({
               queryKey: notificationKeys.unreadCount(),
@@ -83,6 +93,7 @@ export function useNotificationRealtime(userId: string | undefined) {
     // Realtime 이 끊긴 탭도 이 경로로는 바로 갱신된다.
     const handleWorkerMessage = (event: MessageEvent) => {
       if (event.data?.type !== 'page0127:notification') return;
+      void queryClient.invalidateQueries({ queryKey: mapRequestKey(userId) });
       queryClient.invalidateQueries({
         queryKey: notificationKeys.unreadCount(),
       });
