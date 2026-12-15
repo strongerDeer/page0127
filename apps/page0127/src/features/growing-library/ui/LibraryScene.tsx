@@ -63,6 +63,7 @@ import {
 import { shelfBookArt } from '../model/shelfBookArt';
 import { centerShelfRun, joinShelfSections } from '../model/shelfContinuity';
 import {
+  displayShelfSlot,
   fillShelfRow,
   type RoomPlan,
   SHELF_CATEGORY_DIVIDER_GAP,
@@ -997,23 +998,44 @@ const BookArt = ({
 }) => {
   const [attempt, setAttempt] = useState(0);
   const art = sources[attempt];
-  if (!art) {
+  // 책등이 없으면 윗부분에 제목을 인쇄하고, 대체 표지는 하단에만 작게 둔다.
+  if (!art || (slot.book.kind === 'spine' && art.kind === 'cover')) {
     const { book, x, y, w, h } = slot;
     if (book.title === PRIVATE_BOOK_TITLE) return null;
     const spine = book.kind === 'spine';
-    const size = Math.min(spine ? w * 0.72 : w * 0.18, 4.2);
-    const limit = Math.max(1, Math.floor((spine ? h - 4 : w - 3) / size));
+    const imprint = Math.min(h * 0.24, w * 1.55);
+    const size = Math.min(spine ? w * 0.65 : w * 0.18, 4.2);
+    const limit = Math.max(1, Math.floor((spine ? h * 0.67 : w - 3) / size));
     const chars = Array.from(book.title);
     const title =
       chars.length > limit
         ? `${chars.slice(0, limit - 1).join('')}…`
         : book.title;
     const cx = x + w / 2;
-    const cy = y + h / 2;
+    const cy = y + h * (spine ? 0.42 : 0.5);
     return (
       <>
-        {!spine && (
+        {spine ? (
+          <path
+            d={`M${x} ${y + h * 0.8}h${w}`}
+            stroke='#37291f'
+            strokeOpacity={0.44}
+            strokeWidth={0.32}
+          />
+        ) : (
           <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
+        )}
+        {art && (
+          <image
+            key={art.src}
+            href={art.src}
+            x={x}
+            y={y + h - imprint}
+            width={w}
+            height={imprint}
+            preserveAspectRatio='xMidYMax meet'
+            onError={() => setAttempt(attempt + 1)}
+          />
         )}
         <text
           x={cx}
@@ -1022,6 +1044,7 @@ const BookArt = ({
           textAnchor='middle'
           fontFamily={CARD_FONT}
           fontSize={size}
+          fontWeight={spine ? 600 : undefined}
           transform={spine ? `rotate(90 ${cx} ${cy})` : undefined}
           fill='#1f282c'
           pointerEvents='none'
@@ -1083,12 +1106,13 @@ const Volume = memo(function Volume({
       {slot.book.kind === 'spine' && (
         <>
           <rect
-            x={slot.x - 0.12}
-            y={slot.y + 0.35}
-            width={slot.w + 0.48}
-            height={slot.h - 0.35}
-            fill={walnut ? '#4f3021' : '#2c536d'}
-            opacity={0.2}
+            x={slot.x + 0.35}
+            y={slot.y + 0.55}
+            width={slot.w + 0.45}
+            height={slot.h - 0.55}
+            fill={walnut ? '#311906' : '#102437'}
+            opacity={0.38}
+            pointerEvents='none'
           />
           <rect
             x={slot.x}
@@ -1106,9 +1130,9 @@ const Volume = memo(function Volume({
           cx={slot.x + slot.w / 2}
           cy={slot.y + slot.h + (book.kind === 'cover' ? 0.55 : 0.22)}
           rx={slot.w * 0.5 + (book.kind === 'cover' ? 0.9 : 0.16)}
-          ry={book.kind === 'cover' ? 1.7 : 0.65}
+          ry={book.kind === 'cover' ? 1.7 : 1.15}
           fill='url(#gl-book-shelf-contact)'
-          opacity={inserting ? 0 : book.kind === 'cover' ? 1 : 0.65}
+          opacity={inserting ? 0 : 1}
           pointerEvents='none'
         />
       )}
@@ -1153,6 +1177,7 @@ const Volume = memo(function Volume({
           width={slot.w}
           height={slot.h}
           fill='url(#gl-book-spine-round)'
+          pointerEvents='none'
         />
       )}
     </g>
@@ -1280,7 +1305,7 @@ const Volumes = ({
             <ShelfCategoryBookend slot={slot} bottom={row.b} />
           )}
           <Volume
-            slot={slot}
+            slot={displayShelfSlot(slot, row.t)}
             walnut={walnut}
             fresh={freshBookIds?.has(slot.book.id)}
             inserting={slot.book.id === insertingBookId}
@@ -1297,10 +1322,11 @@ const Volumes = ({
           <rect
             key={first.book.id}
             x={first.x - 0.3}
-            y={row.b - 3.2}
+            y={row.b - 4.5}
             width={last.x + last.w - first.x + 0.8}
-            height={3.2}
+            height={4.5}
             fill='url(#gl-book-foot)'
+            pointerEvents='none'
           />
         );
       })}
@@ -1891,11 +1917,13 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
       </linearGradient>
       {/* 책 한 권의 입체감(Volume) */}
       <linearGradient id='gl-book-spine-round' x1='0' y1='0' x2='1' y2='0'>
-        <stop stopColor='#000' stopOpacity={0.26} />
-        <stop offset='0.18' stopColor='#000' stopOpacity={0.04} />
-        <stop offset='0.45' stopColor='#fff' stopOpacity={0.06} />
-        <stop offset='0.8' stopColor='#000' stopOpacity={0.04} />
-        <stop offset='1' stopColor='#000' stopOpacity={0.3} />
+        <stop stopColor='#170e09' stopOpacity={0.56} />
+        <stop offset='0.09' stopColor='#392716' stopOpacity={0.14} />
+        <stop offset='0.17' stopColor='#fff8e2' stopOpacity={0.29} />
+        <stop offset='0.38' stopColor='#fff' stopOpacity={0.02} />
+        <stop offset='0.66' stopColor='#fff' stopOpacity={0} />
+        <stop offset='0.88' stopColor='#35231c' stopOpacity={0.16} />
+        <stop offset='1' stopColor='#160f0b' stopOpacity={0.62} />
       </linearGradient>
       <linearGradient id='gl-book-cover-edge' x1='0' y1='0' x2='1' y2='0'>
         <stop stopColor='#000' stopOpacity={0.12} />
@@ -1908,7 +1936,7 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop
           offset='1'
           stopColor={shelfShade}
-          stopOpacity={walnut ? 0.16 : 0.3}
+          stopOpacity={walnut ? 0.37 : 0.44}
         />
       </linearGradient>
       {/* 시계 숫자의 흰 빛 — 숫자를 흐리게 한 겹 깔고 그 위에 또렷한 숫자 */}

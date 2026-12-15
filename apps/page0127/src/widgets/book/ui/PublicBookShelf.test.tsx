@@ -266,8 +266,8 @@ describe('PublicBookShelf 인생책 왕관', () => {
 });
 
 describe('PublicBookShelf — 모두 보기(paginate)', () => {
-  // 이미지 책등 100권: 어림 폭 28px → 넓은 화면(1100) 한 단 36권, 폰(358) 한 단 12권
-  const books = Array.from({ length: 100 }, (_, i) =>
+  // 기본 글자 책등 28px → 넓은 화면(1100) 한 단 36권, 폰(358) 한 단 12권
+  const books = Array.from({ length: 120 }, (_, i) =>
     createTestBook({ id: `p${i}`, title: `책 ${i}`, rating: 3 })
   );
   const countItems = (html: string) => (html.match(/<li/g) ?? []).length;
@@ -276,9 +276,9 @@ describe('PublicBookShelf — 모두 보기(paginate)', () => {
     const html = renderToStaticMarkup(
       <PublicBookShelf books={books} paginate />
     );
-    expect(countItems(html)).toBeLessThan(100);
+    expect(countItems(html)).toBe(108);
     expect(html).toContain('모두 보기');
-    expect(html).toContain('100권 중');
+    expect(html).toContain('120권 중');
   });
 
   it('폰 어림을 넘는 책에는 폰에서만 숨기는 표시를 단다(첫 그림이 길었다 줄지 않게)', () => {
@@ -290,8 +290,16 @@ describe('PublicBookShelf — 모두 보기(paginate)', () => {
 
   it('paginate 를 안 주면 지금처럼 전부 그린다', () => {
     const html = renderToStaticMarkup(<PublicBookShelf books={books} />);
-    expect(countItems(html)).toBe(100);
+    expect(countItems(html)).toBe(120);
     expect(html).not.toContain('모두 보기');
+  });
+
+  it('넓은 화면에 100권이 들어가면 좁은 화면에만 더 보기를 남긴다', () => {
+    const html = renderToStaticMarkup(
+      <PublicBookShelf books={books.slice(0, 100)} paginate />
+    );
+    expect(countItems(html)).toBe(100);
+    expect(html).toContain('moreNarrowOnly');
   });
 
   it('한 번에 다 들어가면 모두 보기 버튼을 그리지 않는다', () => {

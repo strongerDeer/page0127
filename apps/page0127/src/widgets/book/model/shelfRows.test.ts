@@ -27,13 +27,14 @@ describe('estimateShelfItemWidth', () => {
   });
 
   it('책등 이미지가 있으면 이미지 폭(넓은 쪽)으로 어림한다', () => {
-    expect(
-      estimateShelfItemWidth(book({ spine_image: 'https://x/s.jpg' }))
-    ).toBe(28);
+    const spine = book({ spine_image: 'https://x/s.jpg' });
+    expect(estimateShelfItemWidth(spine)).toBe(28);
+    expect(estimateShelfItemWidth(spine, 'compact')).toBe(26);
   });
 
   it('글자 책등은 두께로 폭을 정하고, 누르는 칸 24px 아래로는 줄이지 않는다', () => {
-    expect(estimateShelfItemWidth(book({ thickness_mm: 20 }))).toBe(27);
+    expect(estimateShelfItemWidth(book({ thickness_mm: 20 }))).toBe(24);
+    expect(estimateShelfItemWidth(book({ thickness_mm: 45 }))).toBe(36);
     expect(
       estimateShelfItemWidth(book({ thickness_mm: 1 }))
     ).toBeGreaterThanOrEqual(24);
@@ -44,7 +45,7 @@ describe('estimateShelfItemWidth', () => {
       estimateShelfItemWidth(
         book({ spine_image: 'https://x/s.jpg', is_public: false })
       )
-    ).toBe(27);
+    ).toBe(24);
   });
 });
 
@@ -67,8 +68,8 @@ describe('packShelfRows', () => {
     expect(packShelfRows([500, 10], 100, 'normal', 1)).toEqual([[0], [1]]);
   });
 
-  it('조밀 선반은 책 사이 2px 간격까지 센다', () => {
-    expect(packShelfRows([50, 50], 100, 'compact', 1)).toEqual([[0], [1]]);
+  it('두 크기 모두 책 사이에 추가 간격 없이 배치한다', () => {
+    expect(packShelfRows([50, 50], 100, 'compact', 1)).toEqual([[0, 1]]);
     expect(packShelfRows([50, 50], 100, 'normal', 1)).toEqual([[0, 1]]);
   });
 
