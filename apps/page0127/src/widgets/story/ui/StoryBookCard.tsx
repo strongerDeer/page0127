@@ -7,6 +7,8 @@ import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 import { RATING_MAX, toCoverSource } from '@/entities/book';
 import { Yes24AddonLink } from '@/entities/book/ui/Yes24AddonLink';
 
+import { StoryBookRecordLink } from './StoryBookRecordLink';
+
 type StoryBookCardProps = {
   bookId: string | null;
   bookTitle: string;
@@ -21,6 +23,7 @@ type StoryBookCardProps = {
   /** 페이지 위(표지 포함)와 끝(짧은 안내) 두 곳에 쓴다 */
   variant?: 'top' | 'end';
   purchaseLink?: string | null;
+  storySlug?: string;
 };
 
 /**
@@ -37,6 +40,7 @@ export const StoryBookCard = ({
   book,
   variant = 'top',
   purchaseLink,
+  storySlug,
 }: StoryBookCardProps) => {
   const href = bookId ? `/books/info/${bookId}` : null;
 
@@ -53,14 +57,7 @@ export const StoryBookCard = ({
           별점을 책 정보 페이지에서 볼 수 있어요.
         </p>
         <div className='mt-4 flex flex-wrap items-center gap-2'>
-          {href && (
-            <IntentPrefetchLink
-              href={href}
-              className='inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90'
-            >
-              책 정보 보고 서재에 담기
-            </IntentPrefetchLink>
-          )}
+          {href && <StoryBookRecordLink href={href} storySlug={storySlug} />}
           {purchaseLink && (
             <Yes24AddonLink href={purchaseLink} location='blog_yes24_addon' />
           )}

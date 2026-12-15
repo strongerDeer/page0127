@@ -246,7 +246,11 @@ export type AnalyticsEvent =
   /** 홈 화면에 설치한 앱으로 열었다(세션당 한 번). ⚠️ GoogleAnalytics 의 ga-init 이 직접 보낸다 */
   | 'app_open'
   /** 홈 화면에 설치했다(안드로이드·PC 크롬만 알려 준다). ⚠️ ga-init 이 직접 보낸다 */
-  | 'app_install';
+  | 'app_install'
+  | 'story_poll_view'
+  | 'story_poll_vote';
+
+export const STORY_BOOK_CTA_LOCATION = 'story_book_record';
 
 /**
  * cta_click 의 location — 로그인·가입·다른 화면으로 데려가는 버튼이 놓인 곳.
@@ -272,6 +276,7 @@ export const CTA_LOCATIONS = [
   'taste_test_join', // 성향 테스트 결과 "내 책장 만들기" → 가입(돌아와 결과 저장)
   'sentence_book', // 오늘의 문장 결과 → 책
   'sentence_calendar', // 오늘의 문장 결과 → 내 서재 달력
+  STORY_BOOK_CTA_LOCATION, // 책 이야기 글 끝에서 책 정보로 이동
   'blog_my_record', // 책 이야기 속 내 기록
   'book_info_yes24_addon', // 책 상세 → 예스24
   'blog_yes24_addon', // 책 이야기 → 예스24
@@ -329,6 +334,7 @@ const CLARITY_EVENTS: ReadonlySet<AnalyticsEvent> = new Set<AnalyticsEvent>([
   'typing_page_saved',
   'typing_progress_restored',
   'typing_guest_page_saved',
+  'story_poll_vote',
   'sign_up',
   'first_books_save',
   'book_add',
@@ -367,6 +373,7 @@ const sendClarityEvent = (
   if (!CLARITY_EVENTS.has(event)) return;
   if (!window.clarity && !process.env.NEXT_PUBLIC_CLARITY_ID) return;
   const location = params?.location;
+  if (event === 'cta_click' && location === STORY_BOOK_CTA_LOCATION) return;
   const name =
     event === 'cta_click' && typeof location === 'string'
       ? `${event}:${location}`

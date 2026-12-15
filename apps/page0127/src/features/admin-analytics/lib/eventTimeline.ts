@@ -1,10 +1,11 @@
 import { addDays, type DateRange } from '@/shared/lib/admin/dateRange';
+import {
+  type AnalyticsEvent,
+  type CtaLocation,
+  STORY_BOOK_CTA_LOCATION,
+} from '@/shared/lib/analytics/trackEvent';
 
 import type { GaRow } from './ga4Reports';
-import type {
-  AnalyticsEvent,
-  CtaLocation,
-} from '@/shared/lib/analytics/trackEvent';
 
 /**
  * 유입분석 '이벤트 현황' — 어떤 GA 이벤트가 언제 났나.
@@ -68,6 +69,19 @@ export const EVENT_GROUPS: {
       { name: 'typing_page_saved', label: '로그인 후 필사 저장' },
       { name: 'typing_chapter_complete', label: '장 완료' },
       { name: 'typing_rank_join', label: '랭킹 등록' },
+    ],
+  },
+  {
+    key: 'story-polls',
+    label: '책 이야기 투표',
+    events: [
+      { name: 'story_poll_view', label: '투표 화면 노출' },
+      { name: 'story_poll_vote', label: '투표 완료' },
+      {
+        name: 'cta_click',
+        label: '투표 글에서 책 정보 링크 클릭',
+        locations: [STORY_BOOK_CTA_LOCATION],
+      },
     ],
   },
   {
