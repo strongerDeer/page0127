@@ -1,6 +1,6 @@
 import { resizeAvatarFile } from '@/shared/lib/resizeAvatar';
 
-import { uploadStoryImage } from '../api/storyActions';
+import { uploadStoryImage } from '../api/storyClient';
 
 import type { StoryImage } from '@/entities/story';
 
@@ -21,7 +21,7 @@ const measure = async (file: File) => {
 const OG_DRAWABLE = ['image/jpeg', 'image/png'];
 
 /**
- * 브라우저에서 줄이고 → 크기를 재고 → 서버 액션으로 올린다. 실패하면 메시지를 던진다.
+ * 브라우저에서 줄이고 크기를 잰 뒤 그림을 올린다. 실패하면 메시지를 던진다.
  *
  * `forShare`: 대표·공유 그림처럼 공유 미리보기(OG)에도 쓰는 그림. WebP 대신 JPEG 로 줄인다.
  * 2026-11-30 운영: 300KB 넘는 대표 이미지가 WebP 로 바뀌어 저장됐고, OG 를 그리는

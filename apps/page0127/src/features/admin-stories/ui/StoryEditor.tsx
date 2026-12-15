@@ -34,7 +34,7 @@ import { withImageSize } from '@/entities/story/model/bodyImage';
 
 import { BookPicker } from '@/features/admin-sentences/ui/BookPicker';
 
-import { deleteStory, saveStory } from '../api/storyActions';
+import { deleteStory, saveStory } from '../api/storyClient';
 import { focusMarkdownOffset } from '../model/focusMarkdownOffset';
 import {
   DESCRIPTION_MAX,
