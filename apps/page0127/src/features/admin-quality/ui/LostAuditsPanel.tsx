@@ -1,5 +1,7 @@
 import { pageLabel } from '@repo/quality/pages';
 
+import { QualityHelp } from './QualityHelp';
+
 import type { LostAudit, QualityRecord } from '@repo/quality/types';
 
 const CATEGORY_LABEL: Record<LostAudit['category'], string> = {
@@ -64,14 +66,7 @@ export const LostAuditsPanel = ({ record }: { record: QualityRecord }) => {
 
   return (
     <section className='rounded-lg border border-line p-4'>
-      <h2 className='mb-1 text-sm font-bold'>점수가 낮아진 이유</h2>
-      <p className='mb-3 text-xs text-text-subtle'>
-        {groups.some((g) => !g.expected)
-          ? '권장사항·접근성·SEO에서 확인할 항목을 먼저 보여드려요.'
-          : groups.length
-            ? '이번 감점은 의도한 설정 때문이에요. 따로 수정할 항목은 없어요.'
-            : null}
-      </p>
+      <h2 className='mb-1 text-sm font-bold'>감점 항목</h2>
       {groups.length === 0 ? (
         <p className='text-sm text-text-subtle'>감점된 항목이 없어요.</p>
       ) : (
@@ -82,12 +77,13 @@ export const LostAuditsPanel = ({ record }: { record: QualityRecord }) => {
                 key='login-noindex'
                 className='border-t border-line-soft py-2.5 text-sm'
               >
-                <strong>SEO · 로그인 화면은 검색 결과에서 제외했어요</strong>
-                <p className='mt-1'>
-                  검색에 노출되지 않도록 <code>noindex</code>를 설정했어요.
-                  Lighthouse는 이 설정을 감점하므로 측정 점수에 그대로
-                  반영했어요.
-                </p>
+                <div className='flex items-center gap-1'>
+                  <strong>로그인 검색 제외 · 의도한 설정</strong>
+                  <QualityHelp label='로그인 검색 제외'>
+                    로그인을 검색에서 제외하는 noindex 설정도 Lighthouse는 SEO
+                    점수에서 감점합니다. 설정을 변경할 필요는 없습니다.
+                  </QualityHelp>
+                </div>
                 <p className='mt-1 text-xs text-text-subtle'>
                   {pages.join(', ')}
                 </p>

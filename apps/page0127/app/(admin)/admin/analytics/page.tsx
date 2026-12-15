@@ -1,7 +1,13 @@
 import { Suspense } from 'react';
 
 import { Skeleton } from '@repo/ui';
-import { CalendarDays, ListChecks, MousePointer2, Search } from 'lucide-react';
+import {
+  CalendarDays,
+  ListChecks,
+  LoaderCircle,
+  MousePointer2,
+  Search,
+} from 'lucide-react';
 
 import {
   type DateRange,
@@ -138,7 +144,21 @@ export default async function AdminAnalyticsPage({
           <h2 className='text-sm font-medium'>방문자 추이</h2>
           <Suspense
             key={`trend-${range.from}-${range.to}`}
-            fallback={<Skeleton className='h-64' />}
+            fallback={
+              <div className='relative'>
+                <Skeleton className='h-64' aria-hidden />
+                <span
+                  role='status'
+                  className='absolute inset-0 flex items-center justify-center gap-2 text-sm font-medium text-text-body'
+                >
+                  <LoaderCircle
+                    className='size-4 motion-safe:animate-spin'
+                    aria-hidden
+                  />
+                  {range.label} 방문자 추이 불러오는 중…
+                </span>
+              </div>
+            }
           >
             <VisitorOverviewBlock
               promise={gaPromise}
@@ -201,10 +221,26 @@ export default async function AdminAnalyticsPage({
             icon={<ListChecks />}
             summary={
               <>
-                <Suspense fallback={null}>
+                <Suspense
+                  key={'timeline-' + range.from + range.to}
+                  fallback={
+                    <span
+                      aria-hidden
+                      className='inline-block h-4 w-24 rounded bg-muted motion-safe:animate-pulse'
+                    />
+                  }
+                >
                   <EventTimelineHeadline promise={timelinePromise} />
                 </Suspense>
-                <Suspense fallback={null}>
+                <Suspense
+                  key={'signup-head-' + range.from + range.to}
+                  fallback={
+                    <span
+                      aria-hidden
+                      className='inline-block h-4 w-24 rounded bg-muted motion-safe:animate-pulse'
+                    />
+                  }
+                >
                   <SignupHeadline promise={eventsPromise} />
                 </Suspense>
               </>
@@ -233,7 +269,15 @@ export default async function AdminAnalyticsPage({
             title='구글 검색'
             icon={<Search />}
             summary={
-              <Suspense fallback={null}>
+              <Suspense
+                key={'search-head-' + range.from + range.to}
+                fallback={
+                  <span
+                    aria-hidden
+                    className='inline-block h-4 w-24 rounded bg-muted motion-safe:animate-pulse'
+                  />
+                }
+              >
                 <SearchHeadline promise={searchTrendPromise} />
               </Suspense>
             }
@@ -260,7 +304,15 @@ export default async function AdminAnalyticsPage({
             title='페이지 이용 문제 (Clarity)'
             icon={<MousePointer2 />}
             summary={
-              <Suspense fallback={null}>
+              <Suspense
+                key={'clarity-head-' + range.from + range.to}
+                fallback={
+                  <span
+                    aria-hidden
+                    className='inline-block h-4 w-24 rounded bg-muted motion-safe:animate-pulse'
+                  />
+                }
+              >
                 <ClarityHeadline promise={clarityPromise} />
               </Suspense>
             }
@@ -287,7 +339,15 @@ export default async function AdminAnalyticsPage({
                 today={kstToday(now)}
               />
             </Suspense>
-            <Suspense fallback={null}>
+            <Suspense
+              key={'experiment-' + range.from + range.to}
+              fallback={
+                <span
+                  aria-hidden
+                  className='inline-block h-4 w-24 rounded bg-muted motion-safe:animate-pulse'
+                />
+              }
+            >
               <PastExperimentBlock promise={eventsPromise} range={range} />
             </Suspense>
           </AnalyticsDisclosure>

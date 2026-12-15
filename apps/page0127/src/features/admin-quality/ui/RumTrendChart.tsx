@@ -15,6 +15,8 @@ import {
 import { adminInk } from '@/shared/lib/admin/adminChartColors';
 import { chartInk } from '@/shared/lib/chartStyles';
 
+import { QualityHelp } from './QualityHelp';
+
 import type { RumWindow } from '../api/getQualityDashboard';
 
 /**
@@ -74,7 +76,15 @@ export const RumTrendChart = ({ rum }: { rum: RumWindow | null }) => {
   return (
     <section className='space-y-2 pt-2'>
       <div className='flex flex-wrap items-baseline justify-between gap-2'>
-        <h3 className='text-base font-bold'>일별 {label} 추세 · 실사용자</h3>
+        <div className='flex items-center gap-1'>
+          <h3 className='text-base font-bold'>일별 {label} 추세</h3>
+          <QualityHelp label={'일별 ' + label + ' 추세'}>
+            {metric === 'lcp' &&
+              '방문 4건 중 3건에서 주요 콘텐츠가 보이기까지 걸린 시간(p75)입니다. '}
+            점선은 양호 기준({format(goodThreshold)} 이하)입니다. 표본이 없는
+            날은 선이 끊깁니다.
+          </QualityHelp>
+        </div>
         <span className='text-xs text-text-subtle'>
           최근 {rum.windowDays}일 · UTC
           {rum.truncated && ' · 최근 수집분만 집계'}
@@ -92,14 +102,6 @@ export const RumTrendChart = ({ rum }: { rum: RumWindow | null }) => {
               : '표본 부족'}
         </strong>
         <span className='text-text-subtle'> · 표본 {latest.count}건</span>
-      </p>
-      <p className='text-xs leading-relaxed text-text-subtle'>
-        {metric === 'lcp' &&
-          '방문 4건 중 3건에서 주요 콘텐츠가 보이기까지 걸린 시간(p75)입니다. '}
-        <strong className='text-foreground'>
-          점선 {format(goodThreshold)} 이하가 양호합니다.
-        </strong>{' '}
-        표본이 없는 날은 선이 끊깁니다.
       </p>
       <ResponsiveContainer width='100%' height={220}>
         <LineChart data={data}>

@@ -66,9 +66,9 @@ describe('LostAuditsPanel', () => {
     const html = renderToStaticMarkup(
       <LostAuditsPanel record={{ ...record([login]), desktopPages: [login] }} />
     );
-    expect(html).toContain('따로 수정할 항목은 없어요');
+    expect(html).toContain('로그인 검색 제외 · 의도한 설정');
     expect(html).toContain('로그인(모바일), 로그인(데스크톱)');
-    expect(html).toContain('noindex');
+    expect(html).toContain('로그인 검색 제외 도움말');
     expect(html).not.toContain('lhId');
     expect(html).not.toContain('4.043');
     expect(login.lighthouse.seo).toBe(66);
@@ -84,10 +84,12 @@ describe('LostAuditsPanel', () => {
     expect(html).toContain('가중치 4.04');
     expect(html).not.toContain('4.043');
     expect(html).not.toContain('lhId');
-    expect(html).not.toContain('따로 수정할 항목은 없어요');
+    expect(html.indexOf('색인 설정을 확인하세요')).toBeLessThan(
+      html.indexOf('로그인 검색 제외 · 의도한 설정')
+    );
     expect(html).toContain('색인 설정을 확인하세요');
     expect(html).toContain('Uses third-party cookies');
-    expect(html).toContain('noindex');
+    expect(html).toContain('로그인 검색 제외 도움말');
     expect(groupLostAudits(data).map((g) => g.expected)).toEqual([
       false,
       false,

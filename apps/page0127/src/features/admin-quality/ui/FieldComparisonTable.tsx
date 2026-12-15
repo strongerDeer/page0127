@@ -1,5 +1,7 @@
 import { rateRumValue, RUM_METRICS } from '@repo/quality/rum';
 
+import { QualityHelp } from './QualityHelp';
+
 import type { RumWindow } from '../api/getQualityDashboard';
 import type { Verdict } from '../lib/verdict';
 import type { RumMetricName, RumRating } from '@repo/quality/rum';
@@ -187,17 +189,23 @@ export const FieldComparisonTable = ({
 }) => (
   <section className='rounded-lg border border-line p-4'>
     <div className='mb-1 flex items-baseline justify-between gap-2'>
-      <h2 className='text-sm font-medium'>핵심 지표 — 출처별 대조</h2>
+      <div className='flex items-center gap-1'>
+        <h2 className='text-base font-bold'>출처별 핵심 지표</h2>
+        <QualityHelp label='출처별 핵심 지표'>
+          <p>
+            자체 RUM과 CrUX는 실제 사용자의 경험을, Lighthouse는 테스트 환경의
+            변화를 보여 줍니다. 같은 열에서만 비교하세요.
+          </p>
+          <p>
+            자체 RUM은 모바일과 데스크톱을 합쳐 30건부터 판정합니다. CLS는
+            Chromium 계열에서만 수집합니다.
+          </p>
+        </QualityHelp>
+      </div>
       <span className='text-xs text-text-subtle'>
-        자체 RUM 최근 {rum?.windowDays ?? 28}일
+        최근 {rum?.windowDays ?? 28}일
       </span>
     </div>
-    <p className='mb-3 text-xs text-text-subtle'>
-      세 열은 <strong>다른 것을 재는 다른 숫자</strong>다. 합치거나 대소를 직접
-      비교하지 말 것. 합격/불합격 판정은 실사용자(자체 RUM·CrUX) 값으로만 하고,
-      랩 수치는 회색 —주차 간 상대 비교 전용이다.
-    </p>
-
     <div className='overflow-x-auto'>
       <table className='w-full min-w-[520px] border-collapse text-left'>
         <thead>
@@ -237,11 +245,5 @@ export const FieldComparisonTable = ({
         </tbody>
       </table>
     </div>
-
-    <p className='mt-3 text-xs text-text-subtle'>
-      자체 RUM은 표본을 지키려고 모바일·데스크탑을 합쳐 집계한다. 표본 30건
-      미만이면 값만 보여주고 판정 색을 칠하지 않는다. CLS는 Chromium 계열에서만
-      수집돼 다른 지표보다 n이 작다.
-    </p>
   </section>
 );

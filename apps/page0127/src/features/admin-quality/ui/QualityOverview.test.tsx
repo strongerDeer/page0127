@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 
 import { FieldTrendChart } from './FieldTrendChart';
 import { MemberResults, QualityOverview } from './QualityOverview';
+import { QualityTabs } from './QualityTabs';
 import { RouteResults } from './RouteResults';
 import { RumTrendChart } from './RumTrendChart';
 
@@ -96,9 +97,82 @@ it('실사용 차트는 접거나 박스로 둘러싸지 않고 표본이 적으
   );
   expect(html).not.toMatch(/<details|rounded-|border-line/);
   expect(html).toContain('2.2초 · 참고용');
-  expect(html).toContain('2.5초 이하');
+  expect(html).toContain('추세 도움말');
+  expect(html).not.toContain('점선은 양호 기준');
   expect(html).toContain('주간 데이터가 없습니다');
   expect(renderToStaticMarkup(<RumTrendChart rum={null} />)).toContain(
     '불러오지 못했습니다'
   );
+});
+
+it('도움말은 평소 숨기고 카드에는 수치와 상태만 표시한다', () => {
+  const current = sample(90);
+  current.bundle = {
+    totalFirstLoadKb: 237,
+    basis: 'gzip-common-v2',
+    routes: [],
+  };
+  current.memberChecks = [
+    { name: 'feed', formFactor: 'mobile', samples: 3, readyMs: 1500 },
+  ];
+  const html = renderToStaticMarkup(
+    <QualityOverview record={current} previous={current} />
+  );
+  expect(html).toContain('라운지 첫 카드 표시');
+  expect(html).toContain('목표 이내');
+  expect(html).toContain('초기 공통 JS');
+  expect(html).toContain('237 KB');
+  expect(html).toContain('공개 모바일 도움말');
+  expect(html).not.toMatch(/90점 이상|작을수록|짧을수록/);
+  current.memberChecks[0].readyMs = 1510;
+  const changed = renderToStaticMarkup(
+    <QualityOverview record={current} previous={sample(80)} />
+  );
+  expect(changed).toContain('목표 초과');
+  expect(changed).not.toContain('직전 243 KB');
+});
+it('첫 표시 시간의 열별 최댓값만 강조한다', () => {
+  const html = renderToStaticMarkup(
+    <MemberResults
+      checks={[
+        {
+          name: 'feed',
+          formFactor: 'mobile',
+          samples: 3,
+          readyMs: 1220,
+          nextMs: 3270,
+        },
+        { name: 'mine', formFactor: 'mobile', samples: 3, readyMs: 1310 },
+        {
+          name: 'feed',
+          formFactor: 'desktop',
+          samples: 3,
+          readyMs: 1330,
+          nextMs: 920,
+        },
+      ]}
+    />
+  );
+  expect(html).toContain('회원 화면 측정 방법 도움말');
+  expect(html).not.toContain('가장 오래 걸린');
+  expect(html).toContain('1.31초</strong>');
+  expect(html).toContain('1.33초</strong>');
+  expect(html).not.toContain('3.27초</strong>');
+});
+it('회원 화면을 기본으로 선택하고 각 탭을 패널과 연결한다', () => {
+  const html = renderToStaticMarkup(
+    <QualityTabs
+      panels={{
+        member: '기간별 값',
+        public: '공개 결과',
+        field: '방문 추세',
+        health: '점검 결과',
+      }}
+    />
+  );
+  expect(html.match(/role="tab"/g)).toHaveLength(4);
+  expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
+  expect(html).toContain('aria-controls="quality-field"');
+  expect(html).toContain('기간별 값');
+  expect(html).not.toContain('방문 추세');
 });

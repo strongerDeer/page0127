@@ -4,6 +4,8 @@ import {
   RUM_THRESHOLDS,
 } from '@repo/quality/rum';
 
+import { QualityHelp } from './QualityHelp';
+
 import type { RumWindow } from '../api/getQualityDashboard';
 
 const names: Record<string, string> = {
@@ -82,7 +84,33 @@ export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
   return (
     <section className='space-y-3 pt-3'>
       <div className='flex flex-wrap items-baseline justify-between gap-2'>
-        <h3 className='text-base font-bold'>화면별 실사용 LCP</h3>
+        <div className='flex items-center gap-1'>
+          <h3 className='text-base font-bold'>화면별 실사용 LCP</h3>
+          <QualityHelp label='화면별 실사용 LCP'>
+            <p>
+              방문 4건 중 3건에서 주요 콘텐츠가 보이기까지 걸린 시간입니다.
+              막대의 세로선은 {good / 1000}초 기준입니다.
+            </p>
+            <p>
+              <strong>양호</strong> {good / 1000}초 이하
+              <br />
+              <strong>개선 필요</strong> {good / 1000}초 초과 ~ {limit / 1000}초
+              이하
+              <br />
+              <strong>느림</strong> {limit / 1000}초 초과
+            </p>
+            <p>
+              표본 {verdict}건부터 판정합니다. {value}~{verdict - 1}건은
+              참고용이며 {value}건 미만은 수치를 숨깁니다.
+            </p>
+            {routes.some((r) => r.route === '/[username]') && (
+              <p>
+                분류 변경 전의 책 달력과 성향 테스트 기록은 서재에 포함될 수
+                있습니다.
+              </p>
+            )}
+          </QualityHelp>
+        </div>
         <span className='text-xs text-text-subtle'>
           최근 {rum?.windowDays ?? 28}일
           {rum?.truncated && ' · 최근 수집분만 집계'}
@@ -113,27 +141,9 @@ export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
                         ? ' 외 ' + (watch.length - 2) + '개 화면'
                         : ''}
                     </strong>
-                    의 표시 시간이 {good / 1000}초를 넘었어요. 아직 표본이 적어
-                    참고용입니다.
+                    · {good / 1000}초 초과 (참고용)
                   </p>
                 )}
-              </div>
-              <div className='space-y-1 text-xs leading-relaxed text-text-subtle'>
-                <p>
-                  방문 4건 중 3건에서 주요 콘텐츠가 보이기까지 걸린
-                  시간(p75)입니다. 짧을수록 좋아요.
-                </p>
-                <p className='flex flex-wrap gap-x-4 gap-y-1'>
-                  <strong className={bands.good.style}>
-                    양호 {good / 1000}초 이하
-                  </strong>
-                  <strong className={bands['needs-improvement'].style}>
-                    개선 필요 {good / 1000}초 초과 ~ {limit / 1000}초 이하
-                  </strong>
-                  <strong className={bands.poor.style}>
-                    느림 {limit / 1000}초 초과
-                  </strong>
-                </p>
               </div>
               <table className='w-full table-fixed text-right text-sm tabular-nums'>
                 <caption className='sr-only'>
@@ -212,14 +222,6 @@ export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
                   })}
                 </tbody>
               </table>
-              <p className='text-xs leading-relaxed text-text-subtle'>
-                {verdict}건부터 판정합니다. {value}~{verdict - 1}건은
-                참고용으로, 방문 몇 건만 추가돼도 구간이 바뀔 수 있어요.
-                <span className='hidden sm:inline'>
-                  {' '}
-                  막대의 세로선은 {good / 1000}초 기준입니다.
-                </span>
-              </p>
             </>
           )}
           {!!insufficient.length && (
@@ -227,9 +229,6 @@ export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
               <h4 className='text-sm font-bold'>
                 표본 부족 · {insufficient.length}개 화면
               </h4>
-              <p className='text-xs text-text-subtle'>
-                표본이 {value}건 미만이라 속도와 판정을 표시하지 않습니다.
-              </p>
               <ul className='grid gap-x-6 gap-y-1.5 text-xs text-text-subtle sm:grid-cols-2 lg:grid-cols-3'>
                 {insufficient.map(({ route, summary: s }) => (
                   <li key={route} className='flex justify-between gap-2'>
@@ -239,12 +238,6 @@ export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
                 ))}
               </ul>
             </div>
-          )}
-          {routes.some((r) => r.route === '/[username]') && (
-            <p className='text-xs leading-relaxed text-text-subtle'>
-              서재에는 분류 변경 전의 책 달력과 독서 성향 테스트 기록이 포함될
-              수 있어요.
-            </p>
           )}
         </>
       )}
