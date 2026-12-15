@@ -82,45 +82,45 @@ test('터치에서는 미리보기 없이 첫 탭에 상세로 이동한다', as
   }
 });
 
-test('전체 도서의 데스크톱 전용 preload는 실제 표지와 같은 사본을 가리킨다', async ({
-  page,
+test('전체 도서의 첫 두 줄은 JS 없이도 화면 폭과 배율에 맞는 사본 하나만 요청한다', async ({
+  browser,
+  baseURL,
 }) => {
-  await page.setViewportSize({ width: 1350, height: 940 });
-  await page.goto('/books/all');
-  const covers = page.locator(
-    'main article a[aria-label$="상세 내용 보기"] img[srcset*="image.yes24.com"]'
-  );
-  test.skip((await covers.count()) === 0, 'YES24 표지가 없습니다.');
-  const images = () =>
-    covers.evaluateAll((nodes) =>
-      nodes.map((node) => [
-        node.getAttribute('srcset'),
-        node.getAttribute('sizes'),
-      ])
-    );
-  const hints = page.locator(
-    'link[rel="preload"][as="image"][media][imagesrcset*="image.yes24.com"]'
-  );
-  const matched = () =>
-    hints.evaluateAll((nodes) =>
-      nodes
-        .filter((node) => matchMedia(node.getAttribute('media')!).matches)
-        .map((node) => [
-          node.getAttribute('imagesrcset'),
-          node.getAttribute('imagesizes'),
-        ])
-    );
-  const desktop = await matched();
-  expect(desktop.length).toBeLessThanOrEqual(8);
-  if (
-    await page
-      .locator(
-        'main article:nth-child(n+5):nth-child(-n+12) img[srcset*="image.yes24.com"]'
-      )
-      .count()
-  )
-    expect(desktop.length).toBeGreaterThan(0);
-  await expect.poll(images).toEqual(expect.arrayContaining(desktop));
-  await page.setViewportSize({ width: 390, height: 844 });
-  expect(await matched()).toHaveLength(0);
+  for (const [width, height, deviceScaleFactor, limit, size] of [
+    [1350, 940, 1, 12, 'M'],
+    [412, 823, 1.75, 4, 'M'],
+    [390, 844, 3, 4, 'L'],
+  ] as const) {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width, height },
+      deviceScaleFactor,
+      javaScriptEnabled: false,
+    });
+    try {
+      const page = await context.newPage();
+      const requests: string[] = [];
+      page.on('request', (req) => {
+        if (/^https:\/\/image\.yes24\.com\/goods\/\d+\/[ML]$/.test(req.url()))
+          requests.push(req.url());
+      });
+      await page.goto('/books/all');
+      const covers = page.locator(
+        'main article picture img[srcset*="image.yes24.com"]'
+      );
+      if (!(await covers.count())) continue;
+      const expected = await page
+        .locator(
+          `main article:nth-child(-n+${limit}) picture img[srcset*="image.yes24.com"]`
+        )
+        .evaluateAll((nodes) =>
+          nodes.map((node) => (node as HTMLImageElement).currentSrc)
+        );
+      for (const url of expected)
+        expect(url).toMatch(new RegExp('/' + size + '$'));
+      expect(requests.sort()).toEqual([...new Set(expected)].sort());
+    } finally {
+      await context.close();
+    }
+  }
 });

@@ -123,12 +123,15 @@
    (2026-12-07 「나태주의 매일 첫날 일력」 400x299 → 180x190, Lighthouse image-aspect-ratio).
    contain 이면 비율을 지키고 남는 칸은 아래의 종이 바탕이 채운다. 보통 표지(세로)는
    상자가 이미 원본 비율이라 달라지는 게 없다. */
-.bookImg > img {
-  object-fit: contain;
+.bookImg > picture {
+  display: block;
+  height: 100%;
 }
 
 /* 앞표지 — 왼쪽이 책등이라 각지고 오른쪽 모서리만 둥글다 */
-.bookImg > img {
+.bookImg > img,
+.bookImg > picture > img {
+  object-fit: contain;
   width: auto;
   height: 100%;
   box-shadow: none;
@@ -266,7 +269,7 @@
    키보드·스크린리더·새 탭 열기가 그대로다. .title 은 position 이 없어서
    overflow:hidden(line-clamp)에 ::after 가 잘리지 않고 .article 기준으로 펼쳐진다. */
 .titleLink::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
 }

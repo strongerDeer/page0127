@@ -1,12 +1,4 @@
-import { getImageProps } from 'next/image';
-
-import {
-  Button,
-  isPreOptimizedImageSrc,
-  parseYes24CoverItemId,
-  toYes24CoverBase,
-  yes24CoverLoader,
-} from '@repo/ui';
+import { Button } from '@repo/ui';
 import {
   Pagination,
   PaginationContent,
@@ -28,9 +20,7 @@ import {
   getCachedCatalogPage,
 } from '@/entities/book/api/getCachedCatalogPage';
 import { toCatalogCacheKey } from '@/entities/book/model/catalogPageCache';
-import { toCoverSource } from '@/entities/book/model/coverSource';
 
-import { LIST_COVER_SIZES } from '@/widgets/book/model/listCover';
 import { BookListItem } from '@/widgets/book/ui/BookListItem';
 import { BookstoreSearchSection } from '@/widgets/book/ui/BookstoreSearchSection';
 import { BookWishlistButton } from '@/widgets/book/ui/BookWishlistButton';
@@ -39,42 +29,6 @@ import { getBooksAllCanonical } from './canonical';
 
 import type { GlobalBook } from '@/entities/book';
 import type { Metadata } from 'next';
-
-/** 첫 화면에 보이는 책 수(모바일 2열 × 2줄) — 이 표지들만 priority 로 먼저 받는다 */
-const FIRST_SCREEN_BOOKS = 4;
-
-// 6열에서는 두 번째 줄도 LCP 후보가 된다. 모바일은 기존 4권만 먼저 받도록
-// 미디어 조건으로 제한하고, 실제 표시 여부는 DeferredCover가 계속 결정한다.
-const DesktopCoverPreloads = ({ books }: { books: GlobalBook[] }) =>
-  books.slice(FIRST_SCREEN_BOOKS, 12).map((book, offset) => {
-    const { src } = toCoverSource(book);
-    // 별도 이미지 변환을 거치지 않고 CDN에서 바로 받는 표지만 미리 요청한다.
-    if (!isPreOptimizedImageSrc(src)) return null;
-    const id = parseYes24CoverItemId(src);
-    if (!id) return null;
-    const { props } = getImageProps({
-      src: toYes24CoverBase(id),
-      loader: yes24CoverLoader,
-      width: 400,
-      height: 400,
-      sizes: LIST_COVER_SIZES,
-      alt: '',
-    });
-    return (
-      <link
-        key={book.id}
-        rel='preload'
-        as='image'
-        media={
-          offset < 6 - FIRST_SCREEN_BOOKS
-            ? '(min-width: 1280px)'
-            : '(min-width: 1280px) and (min-height: 720px)'
-        }
-        imageSrcSet={props.srcSet}
-        imageSizes={props.sizes}
-      />
-    );
-  });
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -252,16 +206,12 @@ export default async function GlobalBooksPage(props: {
         </p>
       )}
 
-      <DesktopCoverPreloads books={books} />
       <div className='grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
         {books.map((book, index) => (
           <BookListItem
             key={book.id}
             book={book}
-            // 모바일 2열 기준 첫 화면 두 줄(4권)만 먼저 받는다 — LCP 표지가 여기 있다
-            priority={index < FIRST_SCREEN_BOOKS}
-            // 나머지 표지는 화면 가까이 와서 받는다 — 첫 표지에 대역폭을 몰아 준다
-            deferOffscreenCover
+            catalogIndex={index}
             isReadProp={myReadIsbns.has(book.isbn)}
             isReadingProp={myReadingIsbns.has(book.isbn)}
             bookmark={

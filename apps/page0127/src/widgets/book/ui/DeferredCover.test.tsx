@@ -38,16 +38,48 @@ const render = (props: Partial<CoverProps>) =>
   );
 
 describe('전체 도서 표지 늦게 받기', () => {
-  it('deferOffscreenCover 면 첫 화면 밖 표지는 자리만 잡고 이미지 태그가 없다', () => {
-    const html = render({ deferOffscreenCover: true });
+  it('일반 원격 표지는 5번째부터 화면 밖에 자리만 잡는다', () => {
+    const html = render({ catalogIndex: 4 });
     expect(html).toContain('data-cover-placeholder');
     expect(html).not.toContain('alt="소년이 온다"');
   });
 
   it('첫 화면 표지(priority)는 늦추지 않는다', () => {
-    const html = render({ deferOffscreenCover: true, priority: true });
+    const html = render({ catalogIndex: 0 });
     expect(html).not.toContain('data-cover-placeholder');
     expect(html).toContain('alt="소년이 온다"');
+  });
+
+  const catalog = (catalogIndex: number) =>
+    render({
+      cover: 'https://image.yes24.com/goods/123456/L',
+      catalogIndex,
+    });
+
+  it('모바일 첫 줄은 중간 사본과 고밀도 사본 중 하나만 높은 우선순위로 받는다', () => {
+    const html = catalog(1);
+    expect(html).toContain('resolution &lt; 2dppx');
+    expect(html).toContain('/goods/123456/M"');
+    expect(html).toContain('/goods/123456/L 256w');
+    expect(html.toLowerCase()).toContain('fetchpriority="high"');
+    expect(html).not.toContain('rel="preload"');
+    expect(html).not.toContain('data:image/');
+    expect(html).not.toContain('/_next/image');
+    expect(catalog(3).toLowerCase()).not.toContain('fetchpriority="high"');
+  });
+
+  it('6열의 두 줄을 HTML로 그리고 좁은 화면에서는 같은 자리에 빈 종이를 둔다', () => {
+    expect(catalog(4)).toContain('width &lt; 1280px');
+    expect(catalog(5)).not.toContain('height &lt; 720px');
+    for (const index of [6, 11]) {
+      const html = catalog(index);
+      expect(html).toContain('height &lt; 720px');
+      expect(html).toContain('data:image/svg+xml');
+      expect(html).toContain('/goods/123456/M 128w');
+      expect(html).not.toContain('rel="preload"');
+    }
+    expect(catalog(12)).toContain('data-cover-placeholder');
+    expect(catalog(12)).not.toContain('image.yes24.com');
   });
 
   it('일반 밀도 표지에는 M, 고밀도에는 L 사본을 제공한다', () => {
@@ -67,7 +99,7 @@ describe('전체 도서 표지 늦게 받기', () => {
     const html = render({
       title: '빈 표지',
       cover: null,
-      deferOffscreenCover: true,
+      catalogIndex: 4,
     });
     expect(html).not.toContain('data-cover-placeholder');
     expect(html).toContain('빈 표지');
