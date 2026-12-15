@@ -6,6 +6,8 @@ import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
 import { observeRestoredWindowOffset } from '@/shared/lib/windowVirtualScroll';
 
+import { observeCoverShadows } from './observeCoverShadows';
+
 type VirtualShelfRowsProps = {
   /** 단마다 들어갈 항목 순번 (packShelfRows 결과) */
   rows: number[][];
@@ -78,6 +80,7 @@ export const VirtualShelfRows = ({
       {virtualizer.getVirtualItems().map((virtualRow) => (
         <ul
           key={virtualRow.key}
+          ref={observeCoverShadows}
           className={rowClassName}
           data-align='center'
           style={{

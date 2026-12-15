@@ -35,6 +35,21 @@ const makeBook = (overrides: Partial<Book>): Book =>
 const findImg = (html: string) => html.match(/<img[^>]*>/)?.[0] ?? '';
 
 describe('PublicBookShelf 책등', () => {
+  it('재독과 표지 보기 모두 같은 판형 높이를 사용하고 회독 표시를 유지한다', () => {
+    const books = [
+      makeBook({ id: 'first', shelf_height_mm: 188 }),
+      makeBook({ id: 'repeat', shelf_height_mm: 188, read_count: 2 }),
+      makeBook({ id: 'cover', shelf_height_mm: 188, rating: 5 }),
+      makeBook({ id: 'small', shelf_height_mm: 176 }),
+    ];
+    const html = renderToStaticMarkup(
+      <PublicBookShelf books={books} compact deferOffscreenImages />
+    );
+    expect(html.match(/--volume-height:181px/g)).toHaveLength(3);
+    expect(html).toContain('--volume-height:170px');
+    expect(html).toContain('2회독');
+  });
+
   it('책등 이미지에 폭·object-fit 을 강제하지 않는다 — 늘어나거나 잘리지 않게', () => {
     const img = findImg(
       renderToStaticMarkup(<PublicBookShelf books={[makeBook({})]} />)

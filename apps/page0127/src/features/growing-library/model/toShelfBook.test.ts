@@ -66,20 +66,10 @@ describe('toShelfBook', () => {
     expect(react).toMatchObject({ kind: 'cover', w: 188, h: 240, spine: { w: 38 } });
   });
 
-  it('치수가 없는 책은 다른 높이를 쓸 수 있고 같은 ISBN은 늘 같게 그린다', () => {
-    const book = createTestBook({ id: 'record-a', isbn: '9788936439651' });
-    const first = toShelfBook(book);
-    const otherRecord = toShelfBook({ ...book, id: 'record-b' });
-    const heights = new Set(
-      Array.from(
-        { length: 8 },
-        (_, index) => toShelfBook({ ...book, isbn: `978893643965${index}` }).h
-      )
-    );
-    expect(first.h).toBe(otherRecord.h);
-    expect(heights.size).toBeGreaterThan(1);
-    expect(first.h).toBeGreaterThanOrEqual(188);
-    expect(first.h).toBeLessThanOrEqual(225);
+  it('치수가 없는 책은 ISBN과 관계없이 같은 기본 높이를 쓴다', () => {
+    for (const isbn of ['9788936439651', '9788936439652']) {
+      expect(toShelfBook(createTestBook({ isbn })).h).toBe(DEFAULT_HEIGHT_MM);
+    }
   });
 
   it('판형 가로만 있으면 가로 비율에 맞춰 높이를 추정한다', () => {

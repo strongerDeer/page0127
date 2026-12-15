@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type CSSProperties,
   lazy,
   type ReactNode,
   Suspense,
@@ -25,7 +26,6 @@ import {
   toSpineSource,
 } from '@/entities/book';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
-import { spineTone } from '@/entities/book/model/spineTone';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
@@ -38,10 +38,12 @@ import {
   packShelfRows,
   SHELF_ROW_GAP,
   SHELF_ROW_HEIGHT,
+  shelfHeightPx,
   TRAILING_SLOT_PX,
 } from '../model/shelfRows';
 import { tooltipShift } from '../model/tooltipShift';
 import { DeferredShelfImage } from './DeferredShelfImage';
+import { observeCoverShadows } from './observeCoverShadows';
 
 import type { Book } from '@/entities/book';
 
@@ -59,18 +61,6 @@ const VIRTUALIZE_MIN_ITEMS = 300;
 
 /** 서버는 책장 폭을 모른다 — 데스크톱 책장 폭으로 가정하고 첫 단들을 나눈다 */
 const DEFAULT_SHELF_WIDTH = 1100;
-
-// 실측 높이가 없는 공개서재에서도 같은 ISBN은 항상 같은 높이로 세운다.
-const SPINE_SIZES = [
-  styles.shortSpine,
-  styles.mediumSpine,
-  styles.mediumSpine,
-  '',
-  '',
-  '',
-  styles.tallSpine,
-  styles.tallSpine,
-];
 
 // 지연 로딩과 대체 이미지 선택이 끝난 뒤 브라우저가 실제로 받은 사본을 재사용한다.
 const fillSpineEdges = (image: HTMLImageElement) => {
@@ -274,6 +264,7 @@ export const PublicBookShelf = ({
       image
     );
 
+  const size = compact ? 'compact' : 'normal';
   const renderItem = (
     { book, isReading, bookend }: (typeof shelfItems)[number],
     // 첫 그림에서만 쓰는 폰용 숨김 — 실제 폭을 재면 visibleCount 가 정확해져 빠진다
@@ -287,8 +278,7 @@ export const PublicBookShelf = ({
     const renderedSpine = [spineSource.src, spineSource.fallbackSrc].find(
       (src) => src && !failedSpines[book.id]?.includes(src)
     );
-    // 여러 번 읽은 책은 조금 크게 — 뱃지가 잘 안 보이는 책등에서도
-    // "이 책은 다르다"가 실루엣만으로 읽힌다
+    // 회독은 배지로만 표시하고 판형은 그대로 둔다.
     const isReread = book.read_count > 1;
     // 이미지가 없는 책등만 두께로 폭을 만든다 (아래 Image 주석 참고)
     const spineWidth = shelfSpineWidthPx(book.thickness_mm);
@@ -326,9 +316,7 @@ export const PublicBookShelf = ({
       </div>
     );
 
-    // width·height 속성은 로딩 전 자리 잡기용 비율 힌트일 뿐이다.
-    // 실제 크기는 CSS(`height: 240px; width: auto`)가 정한다 →
-    // 높이는 고정, 폭은 이미지 원본 비율을 따른다.
+    // 로딩 전 비율 힌트. 실제 높이는 판형, 폭은 원본 이미지가 정한다.
     const imageBox = {
       width: isCoverView ? 170 : 50,
       height: 240,
@@ -337,14 +325,13 @@ export const PublicBookShelf = ({
     const itemClassName = [
       styles.item,
       !isCoverView && styles.spineItem,
-      !isCoverView &&
-        book.is_public !== false &&
-        !isReread &&
-        SPINE_SIZES[spineTone(book.isbn || book.id)],
-      isReread && styles.reread,
+      isCoverView && book.is_public !== false && styles.coverItem,
     ]
       .filter(Boolean)
       .join(' ');
+    const bookStyle = {
+      '--volume-height': shelfHeightPx(book, size) + 'px',
+    } as CSSProperties;
     const itemBody = (
       <>
         {book.is_public === false ? (
@@ -491,6 +478,7 @@ export const PublicBookShelf = ({
           <span
             tabIndex={0}
             className={itemClassName}
+            style={bookStyle}
             aria-describedby={`shelf-tip-${book.id}`}
           >
             {itemBody}
@@ -501,6 +489,7 @@ export const PublicBookShelf = ({
             prefetch={false}
             href={getHref(book)}
             className={itemClassName}
+            style={bookStyle}
             // 지연 로딩 중에는 이미지 alt가 없다. 비공개 책은 기존 북커버의 안내를 읽는다.
             aria-label={
               isReading
@@ -525,7 +514,6 @@ export const PublicBookShelf = ({
   ) : null;
 
   // 많을 때만 가상화 — 끝칸(도서 추가)도 한 칸으로 같이 단에 나눈다
-  const size = compact ? 'compact' : 'normal';
   const shouldVirtualize = shelfItems.length > VIRTUALIZE_MIN_ITEMS;
 
   // ── 더 보기 ── 가상화하는 큰 책장(300권+)은 이미 보이는 단만 그리므로 나누지 않는다
@@ -602,7 +590,11 @@ export const PublicBookShelf = ({
             />
           </Suspense>
         ) : (
-          <ul className={styles.books} data-align='center'>
+          <ul
+            ref={observeCoverShadows}
+            className={styles.books}
+            data-align='center'
+          >
             {visibleItems.map((item, index) =>
               renderItem(item, index >= narrowCount)
             )}

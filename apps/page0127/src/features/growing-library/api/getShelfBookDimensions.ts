@@ -21,19 +21,33 @@ export async function getShelfBookDimensions(
   ];
   const dimensions = new Map<string, CatalogBookDimensions>();
 
-  // PostgREST URL 길이 한도를 피하려고 ISBN을 묶어 조회한다.
-  for (let i = 0; i < isbns.length; i += 100) {
+  // URL 길이를 제한하고 대형 서재에서도 모든 묶음을 한꺼번에 요청하지 않는다.
+  const batchSize = 100;
+  const concurrency = 4;
+  const fetchBatch = async (batch: string[]) => {
     const { data, error } = await supabase
       .from('global_books')
       .select('isbn,width_mm,height_mm,thickness_mm')
-      .in('isbn', isbns.slice(i, i + 100));
+      .in('isbn', batch);
     if (error) {
       console.error('서재 판형 조회 실패:', error.message);
-      break;
+      return false;
     }
     for (const { isbn, ...size } of data ?? []) {
       dimensions.set(isbn, size);
     }
+    return true;
+  };
+  for (let i = 0; i < isbns.length; i += batchSize * concurrency) {
+    const group = [];
+    for (
+      let j = i;
+      j < Math.min(isbns.length, i + batchSize * concurrency);
+      j += batchSize
+    ) {
+      group.push(fetchBatch(isbns.slice(j, j + batchSize)));
+    }
+    if (!(await Promise.all(group)).every(Boolean)) break;
   }
   return withSeriesDimensions(books, dimensions);
 }

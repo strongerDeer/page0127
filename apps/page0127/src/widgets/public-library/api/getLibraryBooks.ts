@@ -1,5 +1,9 @@
 import { createClient } from '@/shared/config/supabase/server';
 
+import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
+
+import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
+
 import { LIBRARY_BOOK_COLUMNS } from '../model/libraryBookColumns';
 
 import type { Book } from '@/entities/book';
@@ -23,9 +27,10 @@ const BOOKS_PAGE_SIZE = 1000;
  * 정렬에 id 를 덧붙이는 이유: 같은 완독일 책이 여러 권이면 순서가 매번 달라질 수 있고,
  * 그러면 쪽 경계에서 같은 책이 두 번 오거나 한 권이 빠진다. 끝까지 같은 순서여야 나눠 받을 수 있다.
  */
-export const getLibraryBooksOrNull = async (
+const readLibraryBooks = async (
   userId: string,
-  publicOnly: boolean
+  publicOnly: boolean,
+  includeShelfHeights: boolean
 ): Promise<Book[] | null> => {
   const supabase = await createClient();
   const books: Book[] = [];
@@ -54,12 +59,24 @@ export const getLibraryBooksOrNull = async (
     }
 
     books.push(...((data ?? []) as unknown as Book[]));
-    if (!data || data.length < BOOKS_PAGE_SIZE) return books;
+    if (!data || data.length < BOOKS_PAGE_SIZE) break;
   }
+
+  // 방문자용 압축에서 출판사가 빠지기 전에 시리즈를 판별한다.
+  if (!includeShelfHeights) return books;
+  const visible = books.filter((book) => book.is_public && !book.is_masked);
+  const dimensions = await getShelfBookDimensions(supabase, visible);
+  for (const book of visible) {
+    book.shelf_height_mm = shelfHeightMm(dimensions.get(book.isbn));
+  }
+  return books;
 };
+
+export const getLibraryBooksOrNull = (userId: string, publicOnly: boolean) =>
+  readLibraryBooks(userId, publicOnly, true);
 
 /** 빈 배열로 대체하는 기존 서재 미리보기·자라는 서재용 조회. */
 export const getLibraryBooks = async (
   userId: string,
   publicOnly: boolean
-): Promise<Book[]> => (await getLibraryBooksOrNull(userId, publicOnly)) ?? [];
+): Promise<Book[]> => (await readLibraryBooks(userId, publicOnly, false)) ?? [];

@@ -6,29 +6,19 @@ import {
   toCoverSource,
   toSpineSource,
 } from '@/entities/book';
+import { COVER_RATIO, shelfHeightMm } from '@/entities/book/model/shelfHeight';
 import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 
 import type { ShelfBook } from './shelfLayout';
 import type { Book } from '@/entities/book';
 
-/** 미리보기와 가린 책에 쓰는 표준 높이 */
-export const DEFAULT_HEIGHT_MM = 210;
+export {
+  COVER_WIDTH_MM,
+  DEFAULT_HEIGHT_MM,
+} from '@/entities/book/model/shelfHeight';
 
 /** 두께도 쪽수도 모르는 책 — 운영 중앙값(20mm) */
 export const DEFAULT_THICKNESS_MM = 20;
-
-/**
- * 표지가 앞을 보게 세운 책의 폭 — 국내 단행본 표지 비율(가로:세로 ≈ 2:3).
- * 시안의 표지 책(125~129mm × 182~197mm)과 같은 비율이다.
- */
-export const COVER_WIDTH_MM = 140;
-const COVER_RATIO = COVER_WIDTH_MM / DEFAULT_HEIGHT_MM;
-
-// 판형 정보가 없으면 국내 단행본 높이 범위에서 ISBN마다 같은 추정값을 쓴다.
-const ESTIMATED_HEIGHTS_MM = [188, 195, 203, 207, 210, 215, 220, 225] as const;
-
-export const estimateShelfHeight = (key: string, width?: number) =>
-  width ? width / COVER_RATIO : ESTIMATED_HEIGHTS_MM[spineTone(key)];
 
 /** 북커버 씌운 비공개 책의 바탕색 — 무슨 책인지 드러나지 않게 모두 같은 색 */
 export const PRIVATE_BOOK_COLOR = '#cbbfae';
@@ -129,10 +119,7 @@ function shelfBookFromRecord(
     : toSpineSource(book);
   const catalog = isPrivate ? undefined : dimensions;
   const recordedWidth = positive(catalog?.width_mm);
-  const height = isPrivate
-    ? DEFAULT_HEIGHT_MM
-    : (positive(catalog?.height_mm) ??
-      estimateShelfHeight(book.isbn || book.id, recordedWidth));
+  const height = shelfHeightMm(catalog);
   const width = recordedWidth ?? height * COVER_RATIO;
   // 가장 낮은 벽 선반에도 담을 수 있도록 큰 판형은 같은 비율로 줄인다.
   const scale = Math.min(1, 285 / height, 280 / width);
