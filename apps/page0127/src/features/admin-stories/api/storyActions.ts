@@ -1,5 +1,3 @@
-'use server';
-
 import { after } from 'next/server';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
@@ -14,8 +12,10 @@ import { STORY_IMAGE_BUCKET, validateStoryInput } from '../model/storyForm';
 
 import type { StoryInput } from '../model/storyForm';
 
+import 'server-only';
+
 /**
- * 책 이야기 저장 (Server Actions) — 어드민 글쓰기 화면이 부른다.
+ * 책 이야기 저장 — /api/admin/stories 에서만 호출한다.
  *
  * 흐름: assertAdmin → 책 확인(없어도 됨) → 값 검사 → stories 에 저장(service role) → 공개 페이지 캐시 버리기.
  * 마지막 단계 덕분에 배포 없이 다음 방문자부터 새 글이 보인다(HJ 2026-11-23 C안).

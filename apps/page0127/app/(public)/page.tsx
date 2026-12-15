@@ -18,6 +18,7 @@ import {
 } from '@/shared/lib/seo/structuredData';
 
 import { getActiveCover } from '@/entities/banner/api/getActiveCoverTheme';
+import { getActiveHeroSlides } from '@/entities/banner/api/getActiveHeroSlides';
 import {
   pickBeltStart,
   pickHomeBelts,
@@ -55,7 +56,6 @@ import {
   CoverPage,
   HomeBook,
 } from '@/widgets/home-book';
-import { getHeroBanner } from '@/widgets/landing/api/getHeroBanner';
 
 import type { ShelfPreviewData } from '@/features/shelf-preview/ui/ShelfPreviewData';
 import type { HeroVariant } from '@/shared/lib/experiment/heroVariant';
@@ -155,16 +155,16 @@ const Home = async ({ searchParams }: HomeProps) => {
   // 캐시한 조회는 모두 첫 화면(셸) 전에 읽는다 — Suspense 안에서 읽으면 캐시 배경 갱신이
   // waitUntil 에 실리지 않아 [db-timeout] 으로 끊긴다(ShelfPreviewData 주석).
   // 최근 등록 표지는 라운지 예시에서 쓰며 1시간 캐시한다.
-  // 배너 대상(로그인/비로그인)은 세션 기준이다 — 예전 HeroBannerSection 과 같다
-  const [books, preview, banner, cover] = await Promise.all([
+  // 띠지만 읽는다. 예전 배너의 인기 도서 표지 12권은 홈에서 쓰지 않는다(PAGE0127-3V).
+  const [books, preview, slides, cover] = await Promise.all([
     getRecentBooks(),
     loadShelfPreview(member ? null : heroVariant),
-    getHeroBanner(Boolean(user)),
+    getActiveHeroSlides([], Boolean(user)),
     getActiveCover(),
   ]);
 
   // 띠지는 여러 개를 롤링, 표지는 표지 테이블에서 하나 — 따로 고른다(2026-12-01 HJ). 첫 띠지는 방문마다 무작위
-  const belts = pickHomeBelts(banner?.slides ?? []);
+  const belts = pickHomeBelts(slides);
   const beltStart = pickBeltStart(belts.length);
 
   const chapters = buildChapters({ preview: preview?.variant ?? null });
