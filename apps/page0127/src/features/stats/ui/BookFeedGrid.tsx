@@ -10,8 +10,7 @@ import type { Book } from '@/entities/book';
 type BookFeedGridProps = {
   /** 표시할 책 — 검색/필터가 적용된 목록 */
   books: Book[];
-  /** 완독 순서 기준 번호 (book.id → 1부터 시작하는 순번). DashboardBookList가
-   *  필터와 무관한 원본 목록 기준으로 미리 계산해 넘긴다 */
+  /** 정렬·필터와 무관한 순번. 완독은 읽은 순서, 읽고 싶어요는 담은 순서다. */
   rankMap: Map<string, number>;
   /** 책 클릭 시 이동할 URL 생성 함수 */
   bookHref: (book: Book) => string;
@@ -40,6 +39,16 @@ export const BookFeedGrid = ({
     <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'>
       {books.map((book) => {
         const rank = rankMap.get(book.id);
+        const numberPlate = rank !== undefined && (
+          <div className='pt-3 text-center leading-none'>
+            <p className='text-xs font-bold tracking-[0.2em] text-text-subtle'>
+              {book.status === 'want_to_read' ? 'WISH' : 'BOOK'}
+            </p>
+            <p className='text-xl font-black text-text-strong'>
+              #{String(rank).padStart(3, '0')}
+            </p>
+          </div>
+        );
 
         // 방문자에게 가린 비공개 책 — 갈 곳이 없으니 링크 대신 북커버 칸만 둔다
         if (book.is_masked) {
@@ -50,16 +59,7 @@ export const BookFeedGrid = ({
               title={PRIVATE_BOOK_TITLE}
               className='relative flex aspect-square min-h-44 w-full flex-col overflow-hidden rounded-md border border-line-soft bg-muted'
             >
-              {rank !== undefined && (
-                <div className='pt-3 text-center leading-none'>
-                  <p className='text-xs font-bold tracking-[0.2em] text-text-subtle'>
-                    BOOK
-                  </p>
-                  <p className='text-xl font-black text-text-strong'>
-                    #{String(rank).padStart(3, '0')}
-                  </p>
-                </div>
-              )}
+              {numberPlate}
               <div className='flex min-h-0 flex-1 items-center justify-center px-6 py-2'>
                 {/* 책장의 천 북커버와 같은 포인트 블루 + 아이콘 패치 */}
                 <div className='flex aspect-[20/29] h-full items-center justify-center rounded-sm bg-[#2d78db] shadow-md'>
@@ -99,16 +99,7 @@ export const BookFeedGrid = ({
             )}
             {/* 화면엔 테두리만, 화면낭독기에는 "인생책"이라고 읽힌다 — 색만으로 구분하지 않게 */}
             {book.is_life_book && <span className='sr-only'>인생책</span>}
-            {rank !== undefined && (
-              <div className='pt-3 text-center leading-none'>
-                <p className='text-xs font-bold tracking-[0.2em] text-text-subtle'>
-                  BOOK
-                </p>
-                <p className='text-xl font-black text-text-strong'>
-                  #{String(rank).padStart(3, '0')}
-                </p>
-              </div>
-            )}
+            {numberPlate}
 
             {/* min-h-0: flex 자식이 내용 크기만큼 늘어나지 않고 남는 공간만 채우게 함
                 object-contain + 안쪽 padding: 표지를 배경 위에 중간 크기로 띄운다 (꽉 채우지 않음) */}

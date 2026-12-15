@@ -4,7 +4,7 @@ import {
   bookendCategory,
   CATEGORY_SORT,
 } from '@/features/stats/model/orderByCategory';
-import { BookGridItem } from '@/features/stats/ui/BookGridItem';
+import { BookFeedGrid } from '@/features/stats/ui/BookFeedGrid';
 import {
   ShelfControls,
   useShelfViewMode,
@@ -41,6 +41,13 @@ export const WishlistShelf = ({ books, bookHref }: WishlistShelfProps) => {
   }
 
   const sortedBooks = sortWishlist(books, sortOption);
+  // 완독 서재와 마찬가지로 정렬을 바꿔도 한 책의 번호는 유지한다.
+  const rankMap = new Map<string, number>();
+  if (viewMode === 'feed') {
+    sortWishlist(books, 'created_at-asc').forEach((book, index) =>
+      rankMap.set(book.id, index + 1)
+    );
+  }
 
   return (
     <section>
@@ -67,11 +74,11 @@ export const WishlistShelf = ({ books, bookHref }: WishlistShelfProps) => {
           deferOffscreenImages
         />
       ) : (
-        <div className='grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'>
-          {sortedBooks.map((book) => (
-            <BookGridItem key={book.id} book={book} href={bookHref(book)} />
-          ))}
-        </div>
+        <BookFeedGrid
+          books={sortedBooks}
+          rankMap={rankMap}
+          bookHref={bookHref}
+        />
       )}
     </section>
   );

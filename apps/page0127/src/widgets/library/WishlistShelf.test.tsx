@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
+
+import * as shelfControls from '@/features/stats/ui/ShelfControls';
 
 import { ViewTabs } from '@/widgets/dashboard/ViewTabs';
 
@@ -68,6 +70,26 @@ describe('읽고 싶어요', () => {
       'href="/me/middle"',
       'href="/me/old"',
     ]);
+  });
+
+  it('표지 보기에서 완독 서재와 같은 카드를 쓰고 담은 순서로 WISH 번호를 매긴다', ({
+    onTestFinished,
+  }) => {
+    const view = vi
+      .spyOn(shelfControls, 'useShelfViewMode')
+      .mockReturnValue(['feed', vi.fn()]);
+    onTestFinished(() => view.mockRestore());
+    const html = renderToStaticMarkup(
+      <WishlistShelf books={books} bookHref={(book) => '/me/' + book.id} />
+    );
+    const cards = html.match(/<a [^>]*>[\s\S]*?<\/a>/g) ?? [];
+    expect(cards).toHaveLength(3);
+    for (const [index, id] of ['new', 'middle', 'old'].entries()) {
+      expect(cards[index]).toContain('href="/me/' + id + '"');
+      expect(cards[index]).toContain('>WISH<');
+      expect(cards[index]).toContain('#00' + (3 - index));
+      expect(cards[index]).toContain('page0127.');
+    }
   });
 
   it('빈 목록은 안내 문구를 보여 준다', () => {
