@@ -29,7 +29,7 @@ export {
   STORY_IMAGE_BUCKET,
 } from '@/entities/story/model/bodyImage';
 
-/** 클라이언트 → 서버 액션으로 보내는 값 */
+/** 글 편집기에서 저장 API로 보내는 값 */
 export type StoryInput = {
   /** 고칠 때만 */
   id?: string;
