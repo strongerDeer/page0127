@@ -87,7 +87,7 @@ export const BookInfoEditButton = ({
             type='button'
             variant='outline'
             className='h-10 gap-2 border-primary/30 bg-primary/5 text-primary @max-[20rem]/book-details:gap-1.5 @max-[20rem]/book-details:px-2.5'
-            aria-label={`내 서재 · ${label}, 기록 수정`}
+            title='내 서재 기록 수정'
           >
             <Icon
               aria-hidden
@@ -101,7 +101,7 @@ export const BookInfoEditButton = ({
             {label}
             <span className='inline-flex items-center gap-1 border-l border-primary/25 pl-2'>
               <PenLine aria-hidden size={15} />
-              <span className='hidden @min-[24rem]/book-details:inline'>
+              <span className='sr-only @min-[24rem]/book-details:not-sr-only'>
                 수정
               </span>
             </span>

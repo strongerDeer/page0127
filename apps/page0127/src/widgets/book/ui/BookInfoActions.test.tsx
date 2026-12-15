@@ -47,7 +47,8 @@ it.each([
   '%s 기록은 상태를 표시하고 바로 수정할 수 있다',
   (status, label) => {
     const html = renderActions({ id: 'mine', status });
-    expect(html).toContain(`내 서재 · ${label}, 기록 수정`);
+    expect(html).not.toContain('aria-label=');
+    expect(html).toContain('>수정<');
     expect(html).toContain(`>${label}<`);
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).not.toContain(' disabled=');
@@ -58,7 +59,7 @@ it.each([
 it('다른 사람의 서재에서도 내 상태를 보여준다', () => {
   expect(
     renderActions({ id: 'mine', status: 'reading' }, true, true)
-  ).toContain('내 서재 · 읽는 중');
+  ).toContain('>읽는 중<');
 });
 
 it('조회에 실패했을 때 중복 담기 대신 재시도를 제공한다', () => {
