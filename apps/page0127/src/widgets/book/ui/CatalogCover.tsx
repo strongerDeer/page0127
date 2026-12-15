@@ -4,7 +4,12 @@ import { type ReactNode, useRef, useState, useSyncExternalStore } from 'react';
 
 import { getImageProps } from 'next/image';
 
-import { CoverImage, toCoverImageProps, toYes24CoverBase } from '@repo/ui';
+import {
+  CoverImage,
+  isPreOptimizedImageSrc,
+  toYes24CoverBase,
+  yes24CoverLoader,
+} from '@repo/ui';
 
 import { useNearViewport } from '@/shared/lib/hooks/useNearViewport';
 
@@ -60,6 +65,7 @@ export const CatalogCover = ({
   });
   const [failedId, setFailedId] = useState<string | null>(null);
   const base = toYes24CoverBase(itemId);
+  const useCdn = isPreOptimizedImageSrc(base);
 
   if (failedId === itemId) {
     return (
@@ -77,7 +83,8 @@ export const CatalogCover = ({
   // next/image에 onError를 넘기면 hydration 때 src를 다시 할당한다.
   // picture가 고른 표지를 그대로 두고 이미 실패한 경우만 ref에서 처리한다.
   const { props } = getImageProps({
-    ...toCoverImageProps(base, 'default'),
+    src: base,
+    loader: useCdn ? yes24CoverLoader : undefined,
     alt: title,
     width: 400,
     height: 400,
@@ -99,10 +106,12 @@ export const CatalogCover = ({
       )}
       {/* 두 열의 150px 높이 썸네일은 2배 미만에서 220px 사본을 쓴다.
           2배 이상은 400px 사본을 유지한다. 별도 preload는 두 사본을 모두 요청할 수 있다. */}
-      <source
-        media='(width < 640px) and (resolution < 2dppx)'
-        srcSet={`${base}/M`}
-      />
+      {useCdn && (
+        <source
+          media='(width < 640px) and (resolution < 2dppx)'
+          srcSet={`${base}/M`}
+        />
+      )}
       <img
         {...props}
         alt={title}

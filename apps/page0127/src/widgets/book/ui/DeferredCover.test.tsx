@@ -64,6 +64,7 @@ describe('전체 도서 표지 늦게 받기', () => {
     expect(html.toLowerCase()).toContain('fetchpriority="high"');
     expect(html).not.toContain('rel="preload"');
     expect(html).not.toContain('data:image/');
+    expect(html).not.toContain('/_next/image');
     expect(catalog(3).toLowerCase()).not.toContain('fetchpriority="high"');
   });
 
