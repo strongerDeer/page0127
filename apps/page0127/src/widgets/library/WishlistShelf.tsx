@@ -1,4 +1,18 @@
+import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
+
+import {
+  bookendCategory,
+  CATEGORY_SORT,
+} from '@/features/stats/model/orderByCategory';
 import { BookGridItem } from '@/features/stats/ui/BookGridItem';
+import {
+  ShelfControls,
+  useShelfViewMode,
+} from '@/features/stats/ui/ShelfControls';
+
+import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
+
+import { sortWishlist } from './sortWishlist';
 
 import type { Book } from '@/entities/book';
 
@@ -9,14 +23,13 @@ type WishlistShelfProps = {
   bookHref: (book: Book) => string;
 };
 
-/**
- * 위시리스트(읽고 싶은 책) 렌더러
- *
- * 서재(완독·읽는 중)와 분리된 별도 탭의 본문이다.
- * - 완독 순번(BOOK #번호)·통계 없이 표지만 담백하게 나열한다.
- * - 표지 카드는 서재 그리드와 같은 BookGridItem을 재사용해 룩을 통일한다.
- */
 export const WishlistShelf = ({ books, bookHref }: WishlistShelfProps) => {
+  const [viewMode, setViewMode] = useShelfViewMode();
+  const [sortOption, setSortOption] = useLocalStorage(
+    'wishlist-sort-option',
+    'created_at-desc'
+  );
+
   if (books.length === 0) {
     return (
       <div className='rounded-2xl bg-card p-12 text-center'>
@@ -27,18 +40,39 @@ export const WishlistShelf = ({ books, bookHref }: WishlistShelfProps) => {
     );
   }
 
-  return (
-    <section className='py-6'>
-      <h3 className='mb-4 text-lg font-medium text-text-strong'>
-        읽고 싶은 책{' '}
-        <span className='font-normal text-text-subtle'>{books.length}권</span>
-      </h3>
+  const sortedBooks = sortWishlist(books, sortOption);
 
-      <div className='grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'>
-        {books.map((book) => (
-          <BookGridItem key={book.id} book={book} href={bookHref(book)} />
-        ))}
+  return (
+    <section>
+      <div className='mb-4 flex flex-wrap items-center gap-2'>
+        <h2 className='mr-auto text-lg font-medium text-text-strong max-sm:w-full'>
+          읽고 싶은 책
+        </h2>
+        <ShelfControls
+          wishlist
+          viewMode={viewMode}
+          onViewChange={setViewMode}
+          sortOption={sortOption}
+          onSortChange={setSortOption}
+        />
       </div>
+
+      {viewMode === 'shelf' ? (
+        <PublicBookShelf
+          books={sortedBooks}
+          bookHref={bookHref}
+          groupBy={sortOption === CATEGORY_SORT ? bookendCategory : undefined}
+          compact
+          paginate
+          deferOffscreenImages
+        />
+      ) : (
+        <div className='grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'>
+          {sortedBooks.map((book) => (
+            <BookGridItem key={book.id} book={book} href={bookHref(book)} />
+          ))}
+        </div>
+      )}
     </section>
   );
 };

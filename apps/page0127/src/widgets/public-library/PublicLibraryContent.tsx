@@ -221,13 +221,13 @@ export const PublicLibraryContent = ({
       ? countPublicCompatibilityBooks(publicBooks)
       : 0;
 
-  // 위시리스트는 내 개인 목록이라 연도·공개여부와 무관하게 전부 모은다
+  // 탭의 권수와 목록은 같은 기준으로 센다. 주인이면 어느 탭에서든 연도·공개 여부와 무관하게 모은다.
   const wishlistBooks = useMemo(
     () =>
-      isWishlistView
+      isOwnProfile
         ? dedupeReadings(books.filter((book) => book.status === 'want_to_read'))
         : [],
-    [books, isWishlistView]
+    [books, isOwnProfile]
   );
 
   const stats = useMemo(

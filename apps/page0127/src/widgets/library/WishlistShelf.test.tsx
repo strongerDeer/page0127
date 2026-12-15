@@ -1,0 +1,96 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { describe, expect, it } from 'vitest';
+
+import { createTestBook } from '@/entities/book/model/createTestBook';
+
+import { ViewTabs } from '@/widgets/dashboard/ViewTabs';
+
+import { sortWishlist } from './sortWishlist';
+import { WishlistShelf } from './WishlistShelf';
+
+const books = [
+  createTestBook({
+    id: 'old',
+    status: 'want_to_read',
+    title: '나무',
+    category: '국내도서-에세이',
+    created_at: '2026-03-01T13:00:00Z',
+  }),
+  createTestBook({
+    id: 'new',
+    status: 'want_to_read',
+    title: '가을',
+    category: '국내도서-소설/시/희곡',
+    created_at: '2026-03-01T15:00:00Z',
+  }),
+  createTestBook({
+    id: 'middle',
+    status: 'want_to_read',
+    title: '달',
+    category: '국내도서-에세이',
+    created_at: '2026-03-01T14:00:00Z',
+  }),
+];
+
+describe('읽고 싶어요', () => {
+  it.each([
+    ['created_at-desc', ['new', 'middle', 'old']],
+    ['created_at-asc', ['old', 'middle', 'new']],
+    ['title-asc', ['new', 'old', 'middle']],
+    ['title-desc', ['middle', 'old', 'new']],
+    ['category-asc', ['middle', 'old', 'new']],
+  ] as const)('%s 기준으로 원본을 바꾸지 않고 정렬한다', (option, expected) => {
+    expect(sortWishlist(books, option).map((book) => book.id)).toEqual(
+      expected
+    );
+    expect(books.map((book) => book.id)).toEqual(['old', 'new', 'middle']);
+  });
+
+  it('같은 시리즈는 권 번호를 숫자로 비교한다', () => {
+    const series = ['여행 10', '여행 2'].map((title) =>
+      createTestBook({ title, status: 'want_to_read' })
+    );
+    expect(sortWishlist(series, 'title-asc').map((book) => book.title)).toEqual(
+      ['여행 2', '여행 10']
+    );
+  });
+
+  it('책등에서 담은 순서대로 상세 링크를 열고 표지와 정렬도 선택할 수 있다', () => {
+    const html = renderToStaticMarkup(
+      <WishlistShelf books={books} bookHref={(book) => '/me/' + book.id} />
+    );
+    expect(html).toContain('책등');
+    expect(html).toContain('표지');
+    expect(html).toContain('aria-label="정렬 기준"');
+    expect(html.match(/href="\/me\/\w+"/g)).toEqual([
+      'href="/me/new"',
+      'href="/me/middle"',
+      'href="/me/old"',
+    ]);
+  });
+
+  it('빈 목록은 안내 문구를 보여 준다', () => {
+    const html = renderToStaticMarkup(
+      <WishlistShelf books={[]} bookHref={(book) => book.id} />
+    );
+    expect(html).toContain('아직 읽고 싶은 책이 없어요');
+    expect(html).not.toContain('정렬 기준');
+  });
+
+  it('내 서재의 탭은 0권부터 권수를 표시하고 방문자에게는 숨긴다', () => {
+    const tabs = (count?: number) =>
+      renderToStaticMarkup(
+        <ViewTabs
+          years={[2026]}
+          selectedYear={2026}
+          isAllView
+          onChange={() => {}}
+          wishlistCount={count}
+        />
+      );
+    expect(tabs(0)).toMatch(/읽고 싶어요.*0권/);
+    expect(tabs(1234)).toMatch(/읽고 싶어요.*1,234권/);
+    expect(tabs()).not.toContain('읽고 싶어요');
+  });
+});

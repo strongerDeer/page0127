@@ -489,7 +489,7 @@ export const LibraryView = ({
           selectedYear={selectedYear}
           isAllView={isAllView}
           onChange={onViewChange}
-          showWishlist={showWishlist}
+          wishlistCount={showWishlist ? wishlistBooks.length : undefined}
           isWishlistView={isWishlistView}
           goalYear={onSetGoal ? currentYear : undefined}
         />

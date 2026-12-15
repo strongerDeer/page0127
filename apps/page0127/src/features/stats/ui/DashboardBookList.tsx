@@ -12,22 +12,8 @@ import {
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
-import { Button } from '@repo/ui';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@repo/ui';
-import {
-  LayoutGrid,
-  Library,
-  Search,
-  SearchX,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { Button, Popover, PopoverContent, PopoverTrigger } from '@repo/ui';
+import { Search, SearchX, SlidersHorizontal, X } from 'lucide-react';
 
 import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
@@ -40,6 +26,7 @@ import {
   type BookListFilterInputHandle,
 } from './BookListFilterInput';
 import { CategoryFilter } from './CategoryFilter';
+import { ShelfControls, useShelfViewMode } from './ShelfControls';
 
 import type { Book } from '@/entities/book';
 import type { CategoryReadingData } from '@/entities/book';
@@ -163,12 +150,7 @@ export const DashboardBookList = ({
     'created_at-desc'
   );
 
-  // 책장형(선반)/피드형(번호 붙은 카드 그리드) 토글 — 내 서재·공개 서재 공용 컴포넌트라
-  // 여기서 저장하면 두 화면 모두 같은 값을 공유한다
-  const [viewMode, setViewMode] = useLocalStorage<'shelf' | 'feed'>(
-    'library-view-mode',
-    'shelf'
-  );
+  const [viewMode, setViewMode] = useShelfViewMode();
 
   // 피드형 "BOOK #번호"는 검색/카테고리 필터와 무관하게 고정되어야 한다 →
   // 필터 적용 전 원본 books(완독 책만 들어온다)를 완독일 오름차순으로 정렬해 번호를 매긴다.
@@ -373,40 +355,12 @@ export const DashboardBookList = ({
           </PopoverContent>
         </Popover>
 
-        {/* 분절 버튼 — 고른 쪽은 파란 면(default). 연회색(secondary)은 무엇이 선택됐는지 안 보였다 */}
-        <SegmentedControl aria-label='책장 보기'>
-          <SegmentedControlItem
-            aria-pressed={viewMode === 'shelf'}
-            onClick={() => setViewMode('shelf')}
-          >
-            <Library className='h-4 w-4' />
-            {/* 아이콘만으로는 무엇이 바뀌는지 알기 어려웠다 */}
-            <span className='ml-1'>책등</span>
-          </SegmentedControlItem>
-          <SegmentedControlItem
-            aria-pressed={viewMode === 'feed'}
-            onClick={() => setViewMode('feed')}
-          >
-            <LayoutGrid className='h-4 w-4' />
-            <span className='ml-1'>표지</span>
-          </SegmentedControlItem>
-        </SegmentedControl>
-
-        <select
-          value={sortOption}
-          onChange={(event) => handleSortChange(event.target.value)}
-          aria-label='정렬 기준'
-          className='h-9 w-[105px] cursor-pointer rounded-md border-0 bg-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring sm:w-[120px] [&_option]:bg-card [&_option]:text-text-strong'
-        >
-          <option value='created_at-desc'>최신순</option>
-          <option value='created_at-asc'>오래된순</option>
-          <option value='rating-desc'>별점 높은순</option>
-          <option value='rating-asc'>별점 낮은순</option>
-          <option value='title-asc'>제목순 (ㄱ-ㅎ)</option>
-          <option value='title-desc'>제목순 (ㅎ-ㄱ)</option>
-          {/* 같은 분야끼리 붙여 꽂고 경계에 칸막이 — 책장에서만 칸막이가 보인다 */}
-          <option value={CATEGORY_SORT}>분야순</option>
-        </select>
+        <ShelfControls
+          viewMode={viewMode}
+          onViewChange={setViewMode}
+          sortOption={sortOption}
+          onSortChange={handleSortChange}
+        />
       </div>
 
       {isSearchOpen && (
