@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import { BookCover } from '@repo/ui';
 import {
   ArrowLeft,
@@ -10,11 +8,15 @@ import {
   Star,
 } from 'lucide-react';
 
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
+
 import { isRated, RATING_MAX, toCoverSource } from '@/entities/book';
 import { formatBookCategory } from '@/entities/book/model/bookFacts';
 import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
 import { BookSourceCredit } from '@/entities/book/ui/BookSourceCredit';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
+
+import { DETAIL_COVER_SIZES } from './detailCover';
 
 import type { Book } from '@/entities/book';
 import type { BookStats } from '@/entities/book/model/bookStats';
@@ -46,13 +48,13 @@ export const BookDetailBackLink = ({
   href: string;
   children: ReactNode;
 }) => (
-  <Link
+  <IntentPrefetchLink
     href={href}
     className='inline-flex items-center gap-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
   >
     <ArrowLeft aria-hidden='true' className='size-4' />
     {children}
-  </Link>
+  </IntentPrefetchLink>
 );
 
 export const BookDetailLayout = ({
@@ -83,7 +85,7 @@ export const BookDetailLayout = ({
         }
         size='full'
         className={`${styles.coverFrame} relative col-start-2 row-start-1 mx-auto w-[200px] max-w-full md:w-full md:[&:has(>img)]:aspect-auto md:[&>img]:h-auto md:[&>img]:w-full md:[&>img]:max-w-full`}
-        sizes='200px'
+        sizes={DETAIL_COVER_SIZES}
         priority
         large
         alt={`${stripSubtitle(book.title)} 표지`}

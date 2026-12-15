@@ -4,7 +4,23 @@
  * 원래 연한 하늘색이 더 낫다(HJ) → 되돌렸다. 밑줄·반짝임 민트만 남긴다.
  */
 .band {
+  --library-action-height: 2.25rem;
   background: var(--accent);
+}
+
+@media (width < 40rem) {
+  .band {
+    --library-action-height: 2.75rem;
+  }
+}
+
+.ownerActions :global([data-slot="button"]),
+.band :global([data-feature-banner] [data-slot="button"]) {
+  height: var(--library-action-height);
+}
+
+.settingsButton {
+  width: var(--library-action-height);
 }
 
 /*

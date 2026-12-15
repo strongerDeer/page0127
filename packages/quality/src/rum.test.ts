@@ -12,6 +12,22 @@ import {
 import type { RumMetricName } from './rum';
 
 describe('normalizeRoute', () => {
+  it.each([
+    ['/book-calendar?m=2026-12', '/book-calendar'],
+    ['/taste-test', '/taste-test'],
+    ['/taste-test/private-result?x=1', '/taste-test/[type]'],
+    ['/reader/quotes', '/[username]/quotes'],
+    ['/reader/badges', '/[username]/badges'],
+    ['/reader/taste', '/[username]/taste'],
+    ['/reader/cheer', '/[username]/cheer'],
+    ['/library/try/start', '/library/try/start'],
+    ['/books/import', '/books/import'],
+    ['/books/recap', '/books/recap'],
+    ['/feed', '/feed'],
+  ])('실사용 경로 %s를 다른 화면에 합치지 않는다', (path, route) => {
+    expect(normalizeRoute(path)).toBe(route);
+  });
+
   it('정적 라우트는 그대로 둔다', () => {
     expect(normalizeRoute('/')).toBe('/');
     expect(normalizeRoute('/about')).toBe('/about');

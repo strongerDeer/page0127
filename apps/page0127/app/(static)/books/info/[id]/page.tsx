@@ -35,6 +35,7 @@ import { getLatestStoryForBook } from '@/entities/story/server';
 
 import { getPublicReaderTotal } from '@/widgets/book/api/getBookReaders';
 import { getPublicBookToc } from '@/widgets/book/api/getPublicBookToc';
+import { BookInfoComments } from '@/widgets/book/ui/BookConversations';
 import { BookDetailLayout } from '@/widgets/book/ui/BookDetailLayout';
 import { BookEditorNote } from '@/widgets/book/ui/BookEditorNote';
 import { BookInfoActionRow } from '@/widgets/book/ui/BookInfoActionRow';
@@ -55,8 +56,8 @@ import {
   BookReaderReviews,
   Yes24RatingLine,
 } from '@/widgets/book/ui/BookReaderReviews';
-import { GlobalBookCommentSection } from '@/widgets/book/ui/GlobalBookCommentSection';
-import { StoryLinkCard } from '@/widgets/story';
+import { preloadDetailCover } from '@/widgets/book/ui/detailCover';
+import { StoryLinkCard } from '@/widgets/story/ui/StoryLinkCard';
 
 import {
   buildCommentTree,
@@ -359,6 +360,8 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
 
   if (!book) notFound();
 
+  preloadDetailCover(book);
+
   // 서점 응답이 늦어도 제목·표지·공개 평점은 먼저 그린다. 평점과 목차는 같은 요청을 공유한다.
   const yes24 = getYes24BookExtras({
     isbn: book.isbn,
@@ -453,7 +456,7 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
         />
 
         {/* 비로그인 + 한 줄평 없는 책 — 가입하면 뭘 할 수 있는지 첫 화면에서 (브라우저에서 판단) */}
-        <BookInfoRecordPreview book={book} show={showRecordPreview} />
+        {showRecordPreview && <BookInfoRecordPreview book={book} show />}
 
         {hasPublicReviews ? (
           <BookReaderReviews
@@ -472,7 +475,7 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
           <CatalogBookToc savedToc={savedToc} extras={yes24} />
         </Suspense>
 
-        <GlobalBookCommentSection
+        <BookInfoComments
           globalBookId={book.id}
           initialComments={commentResult?.comments}
         />

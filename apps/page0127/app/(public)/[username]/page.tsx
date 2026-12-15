@@ -33,7 +33,7 @@ import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
-import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
+import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
 import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
@@ -42,8 +42,12 @@ import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
+import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
-import { toReaderCard } from '@/widgets/public-library/model/readerCard';
+import {
+  libraryReaderCard,
+  toReaderCard,
+} from '@/widgets/public-library/model/readerCard';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
 import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
@@ -102,7 +106,7 @@ export const generateMetadata = async ({
   const name = toDisplayName(profile);
   const [counts, tasteHistory] = await Promise.all([
     getPublicShelfCounts(profile.id),
-    getPublicTasteHistory(profile.id),
+    getLibraryTasteHistory(profile.id),
   ]);
   const { totalBooks } = counts;
   const { identity } = toReaderCard({
@@ -208,7 +212,7 @@ const LibraryPage = async ({ params, searchParams }: PageProps) => {
         <link
           rel='preload'
           as='image'
-          href={PERSONALITY_TEASER_IMAGE}
+          href={getLibraryFeatureArtworkSrc(PERSONALITY_TEASER_IMAGE)}
           fetchPriority='high'
         />
       )}
@@ -250,6 +254,10 @@ const LibraryContent = async ({
   const isOwnProfile = currentUser?.id === profile.id;
   // 배지는 취향 섹션에서 쓰므로 로그아웃 방문자의 첫 화면은 이 응답을 기다리지 않는다.
   const badgeActivity = getBadgeActivity(profile.id);
+  // 방문자용 월별 개수는 미리 조회하되 달력 하단만 이 결과를 기다린다.
+  const sentenceMonthCounts = isOwnProfile
+    ? undefined
+    : getSentenceMonthCounts(profile.id);
 
   // 통계는 소유자여도 항상 공개된 책만 집계한다 — 책장(visibleBooks)이
   // 보관된 책을 안 보여주는데 통계 숫자만 보관분까지 세면 서로 어긋나 보인다.
@@ -268,24 +276,19 @@ const LibraryContent = async ({
     followSnapshot,
     sentenceDraws,
     hasSentencePool,
-    sentenceMonthCounts,
     readingGoals,
     publicTasteTest,
   ] = await Promise.all([
     getLibraryBooksOrNull(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
     currentUser ? getOverallStats(profile.id, true) : Promise.resolve(null),
-    getPublicTasteHistory(profile.id),
+    getLibraryTasteHistory(profile.id),
     getFollowSnapshot(supabase, profile.id, currentUser?.id ?? null),
     // 오늘의 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 조회하지 않는다
     isOwnProfile
       ? getDailySentences(supabase, profile.id)
       : Promise.resolve([]),
     isOwnProfile ? hasDailySentences(supabase) : Promise.resolve(false),
-    // 방문자에겐 글 대신 달마다 모은 문장 "개수"만(HJ, 2026-11-24). 주인은 패널에 문장이 직접 나온다
-    isOwnProfile
-      ? Promise.resolve(undefined)
-      : getSentenceMonthCounts(profile.id),
     // 연도별 추이의 목표는 주인에게만 그린다(HJ, 2026-11-24) — 방문자면 조회하지 않는다
     isOwnProfile ? getReadingGoals(profile.id) : Promise.resolve([]),
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
@@ -390,7 +393,13 @@ const LibraryContent = async ({
       today={today}
       analyzableBookCount={analyzableBookCount}
       newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
-      analysisHistory={tasteHistory}
+      readerCard={libraryReaderCard(
+        shelfBooks,
+        currentYear,
+        tasteHistory[0]?.personality_type
+      )}
+      analysisHistory={tasteHistory.slice(0, 1)}
+      firstTasteAnalysisAt={tasteHistory.at(-1)?.created_at ?? null}
       publicTasteTest={publicTasteTest}
       tasteAnalysisRemaining={tasteAnalysisRemaining}
       badgeActivity={badgeActivity}

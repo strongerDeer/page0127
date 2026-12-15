@@ -1,6 +1,6 @@
-import { CtaLink } from '@/shared/lib/analytics/CtaLink';
+import { computeProgress } from '@/entities/typing/model/pages';
 
-import { computeProgress } from '@/entities/typing';
+import { ProgressLoginLink } from './ProgressLoginLink';
 
 import type { TypingWork } from '@/entities/typing';
 
@@ -12,12 +12,10 @@ export const TypingProgressCard = ({
   work,
   doneKeys,
   memberId,
-  loginHref,
 }: {
   work: TypingWork;
   doneKeys: string[];
   memberId: string | null;
-  loginHref: string;
 }) => {
   const progress = computeProgress(work, new Set(doneKeys));
 
@@ -59,13 +57,7 @@ export const TypingProgressCard = ({
             로그인하면 다 쓴 쪽이 계정에 남아서, 폰과 PC 어디서든 이어 쓸 수
             있어요.
           </p>
-          <CtaLink
-            location='typing_progress_login'
-            href={loginHref}
-            className='mt-3 inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90'
-          >
-            로그인하고 이어 쓰기
-          </CtaLink>
+          <ProgressLoginLink workId={work.id} path={work.sharePath} />
         </div>
       )}
 

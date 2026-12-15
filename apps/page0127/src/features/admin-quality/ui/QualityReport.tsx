@@ -20,7 +20,7 @@ const markdownComponents: Components = {
     <ol className='mb-3 list-decimal space-y-1.5 pl-5'>{children}</ol>
   ),
   strong: ({ children }) => (
-    <strong className='font-medium text-foreground'>{children}</strong>
+    <strong className='font-bold text-foreground'>{children}</strong>
   ),
   code: ({ children }) => (
     <code className='rounded bg-muted px-1 py-0.5 text-xs'>{children}</code>
@@ -45,11 +45,11 @@ type VerdictProps = { count?: number };
 const Verdict = ({ count }: VerdictProps) => {
   if (count === undefined) return null;
   return count > 0 ? (
-    <span className='rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700'>
+    <span className='rounded bg-red-50 px-1.5 py-0.5 text-xs font-bold text-red-700'>
       ! 나빠진 항목 {count}건
     </span>
   ) : (
-    <span className='rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700'>
+    <span className='rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-bold text-emerald-700'>
       ✓ 나빠진 항목 없음
     </span>
   );
@@ -66,7 +66,7 @@ export const QualityReport = ({ md, regressionCount }: QualityReportProps) => {
   if (!parsed) {
     return (
       <section className='rounded-lg border border-line p-4'>
-        <h2 className='mb-3 text-sm font-medium'>측정 리포트</h2>
+        <h2 className='mb-3 text-sm font-bold'>측정 리포트</h2>
         <div className='text-sm leading-relaxed'>
           <ReactMarkdown components={markdownComponents}>{md}</ReactMarkdown>
         </div>
@@ -78,7 +78,7 @@ export const QualityReport = ({ md, regressionCount }: QualityReportProps) => {
     <section className='space-y-4 rounded-lg border border-line p-4'>
       <div>
         <div className='flex flex-wrap items-center gap-2'>
-          <h2 className='text-sm font-medium'>이번 주 측정 리포트</h2>
+          <h2 className='text-sm font-bold'>이번 주 측정 리포트</h2>
           <Verdict count={regressionCount} />
         </div>
         <p className='mt-2 text-base leading-relaxed'>
@@ -87,18 +87,18 @@ export const QualityReport = ({ md, regressionCount }: QualityReportProps) => {
       </div>
 
       <div>
-        <h3 className='mb-2 text-xs font-medium text-text-subtle'>
+        <h3 className='mb-2 text-xs font-bold text-text-subtle'>
           이번 주 할 일
         </h3>
         <ol className='grid gap-3 md:grid-cols-3'>
           {parsed.actions.map((a, i) => (
-            <li key={a.title} className='rounded-lg bg-sunken p-3'>
+            <li key={a.title} className='border-t border-line-soft pt-3'>
               <div className='flex gap-2'>
                 <span className='text-sm font-bold tabular-nums text-text-subtle'>
                   {i + 1}
                 </span>
                 <div>
-                  <p className='text-sm font-medium'>
+                  <p className='text-sm font-bold'>
                     <Inline text={a.title} />
                   </p>
                   {a.body && (
@@ -115,7 +115,7 @@ export const QualityReport = ({ md, regressionCount }: QualityReportProps) => {
 
       {parsed.findings.length > 0 && (
         <details>
-          <summary className='cursor-pointer text-xs font-medium text-text-subtle'>
+          <summary className='cursor-pointer text-xs font-bold text-text-subtle'>
             근거 — 주요 발견 {parsed.findings.length}건
           </summary>
           <ul className='mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed'>

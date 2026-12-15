@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import Image from 'next/image';
-
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 
 import { mapCardAlt, type StoryImage } from '@/entities/story';
+import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
+
+import styles from './MapCardSlider.module.css';
 
 type MapCardSliderProps = {
   cards: StoryImage[];
@@ -51,6 +52,8 @@ export const MapCardSlider = ({
     breakpoints: { '(min-width: 768px)': { containScroll: false } },
   });
   const [selected, setSelected] = useState(0);
+  // 처음 넘길 때 뒤쪽까지 연다. 점으로 건너뛰는 도중에 이전 그림이 사라지지 않게 한다.
+  const [started, setStarted] = useState(false);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(cards.length > 1);
 
@@ -65,8 +68,11 @@ export const MapCardSlider = ({
     if (!emblaApi) return;
     // 처음 상태(0번째·이전 없음)는 useState 기본값과 같아 바로 sync 하지 않는다 — 이벤트로만 맞춘다
     // reInit: 화면 폭이 바뀌어 폰↔PC 설정이 갈릴 때
+    const start = () => setStarted(true);
+    emblaApi.on('pointerDown', start).on('select', start);
     emblaApi.on('select', sync).on('reInit', sync);
     return () => {
+      emblaApi.off('pointerDown', start).off('select', start);
       emblaApi.off('select', sync).off('reInit', sync);
     };
   }, [emblaApi, sync]);
@@ -94,7 +100,9 @@ export const MapCardSlider = ({
         }}
         className='relative rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
       >
-        <div ref={emblaRef} className='overflow-hidden'>
+        {/* Embla가 붙기 전에도 절대 위치인 sr-only 문구가 이 영역 안에서 잘리게 한다.
+            위치 기준이 바깥이면 뒤쪽 버튼의 문구가 모바일 문서 폭까지 늘린다. */}
+        <div ref={emblaRef} className='relative overflow-hidden'>
           {/* touch-pan-y: 세로 스크롤은 브라우저에, 가로 끌기는 embla 에 */}
           <div className='flex touch-pan-y gap-2.5 md:gap-4'>
             {cards.map((card, index) => (
@@ -115,28 +123,31 @@ export const MapCardSlider = ({
                 <button
                   type='button'
                   tabIndex={-1}
+                  data-distant={(!started && index > 1) || undefined}
+                  style={{ aspectRatio: card.width + ' / ' + card.height }}
                   onClick={() => {
                     if (index === selected) onZoom(card, altOf(index));
                     else emblaApi?.scrollTo(index);
                   }}
-                  className={`block w-full rounded-xl ${
+                  className={`${styles.card} block w-full rounded-xl ${
                     index === selected ? 'cursor-zoom-in' : 'cursor-pointer'
                   }`}
                 >
-                  <Image
+                  <StoryPreviewImage
                     src={card.src}
                     width={card.width}
                     height={card.height}
                     alt={altOf(index)}
-                    sizes='(min-width: 768px) 500px, 86vw'
+                    sizes='(min-width: 768px) 500px, calc(86vw - 32px)'
                     className='h-auto w-full rounded-xl border border-line'
-                    // 미리 줄인 webp 를 그대로 쓴다 — Vercel 이미지 변환 한도를 쓰지 않는다
-                    unoptimized
-                    // 첫 카드만 바로 받는다. 나머지는 넘길 때 받는다(lazy)
-                    priority={priority && index === 0}
+                    loading='lazy'
+                    fetchPriority={
+                      index === 0 ? (priority ? 'high' : 'auto') : 'low'
+                    }
                     draggable={false}
                   />
                   <span className='sr-only'>
+                    <span className={styles.description}>{altOf(index)} </span>
                     {index === selected ? '크게 보기' : '이 카드로 넘기기'}
                   </span>
                 </button>

@@ -1,9 +1,8 @@
-import Link from 'next/link';
-
 import { BookCover } from '@repo/ui';
 import { Star } from 'lucide-react';
 
 import { objectParticle } from '@/shared/lib/hangul';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { RATING_MAX, toCoverSource } from '@/entities/book';
 import { Yes24AddonLink } from '@/entities/book/ui/Yes24AddonLink';
@@ -55,12 +54,12 @@ export const StoryBookCard = ({
         </p>
         <div className='mt-4 flex flex-wrap items-center gap-2'>
           {href && (
-            <Link
+            <IntentPrefetchLink
               href={href}
               className='inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90'
             >
               책 정보 보고 서재에 담기
-            </Link>
+            </IntentPrefetchLink>
           )}
           {purchaseLink && (
             <Yes24AddonLink href={purchaseLink} location='blog_yes24_addon' />
@@ -77,7 +76,8 @@ export const StoryBookCard = ({
         title={bookTitle}
         author={author}
         size='full'
-        sizes='96px'
+        sizes='(min-width: 640px) 96px, 72px'
+        priority
         className='sm:row-span-2'
         alt={`${bookTitle} 표지`}
       />
@@ -100,14 +100,14 @@ export const StoryBookCard = ({
           </p>
         )}
       </div>
-      <div className='col-span-2 flex flex-wrap items-center gap-x-2 gap-y-3 sm:col-span-1 sm:self-start'>
+      <div className='col-span-2 flex flex-wrap items-center gap-x-2 gap-y-3 max-[360px]:flex-col max-[360px]:items-start sm:col-span-1 sm:self-start max-sm:[&_a]:px-2'>
         {href ? (
-          <Link
+          <IntentPrefetchLink
             href={href}
             className='inline-flex h-10 items-center rounded-lg border border-line bg-background px-3.5 text-sm font-medium text-text-strong transition-colors hover:bg-muted'
           >
             책 정보 보기
-          </Link>
+          </IntentPrefetchLink>
         ) : (
           <span className='inline-flex h-10 items-center rounded-lg border border-line px-3.5 text-sm text-text-subtle'>
             책 정보 보기

@@ -1,6 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
 
-import { apiClient } from '@/shared/api/client';
 import { hasAuthCookie } from '@/shared/lib/auth/hasAuthCookie';
 
 import { userKeys } from '../model/queryKeys';
@@ -19,6 +18,7 @@ export const currentUserQueryOptions = () =>
         if (!hasAuthCookie(cookieNames)) return null;
       }
 
+      const { apiClient } = await import('@/shared/api/client');
       const { data } = await apiClient.get<
         CurrentUser | { data: CurrentUser | null } | null
       >('/auth/me');

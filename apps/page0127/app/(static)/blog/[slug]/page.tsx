@@ -23,6 +23,7 @@ import { MyRecordBlock } from '@/features/story-my-record';
 import { StoryReactions } from '@/features/story-reactions';
 
 import {
+  getLinkCards,
   getOfficialShelfBookHref,
   getStoryBook,
   MoreStories,
@@ -112,6 +113,8 @@ export default async function StoryPage({ params }: PageProps) {
 
   const { bookId, coverImage } = story;
   const book = bookId ? await getStoryBook(bookId) : null;
+  // 본문 [[링크카드 /경로]] 표시의 제목·썸네일(표시가 없으면 빈 객체)
+  const linkCards = await getLinkCards(story.body);
   // 글 끝 "이 책은 공식 서재에" — 그 책이 /page0127 에 공개로 꽂혀 있을 때만(2026-12-05 HJ C안)
   const officialShelfHref = await getOfficialShelfBookHref(book?.isbn);
   const purchaseLink = book
@@ -152,6 +155,7 @@ export default async function StoryPage({ params }: PageProps) {
       <StoryArticle
         story={story}
         isReview={isReview}
+        linkCards={linkCards}
         renderMyRecord={() => <MyRecordBlock />}
         afterParagraph={
           slug === 'korea-reading-stats-2025'

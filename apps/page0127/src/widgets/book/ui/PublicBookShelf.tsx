@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  lazy,
   type ReactNode,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -38,7 +40,7 @@ import {
   TRAILING_SLOT_PX,
 } from '../model/shelfRows';
 import { tooltipShift } from '../model/tooltipShift';
-import { VirtualShelfRows } from './VirtualShelfRows';
+import { DeferredShelfImage } from './DeferredShelfImage';
 
 import type { Book } from '@/entities/book';
 
@@ -56,6 +58,11 @@ const VIRTUALIZE_MIN_ITEMS = 300;
 
 /** 서버는 책장 폭을 모른다 — 데스크톱 책장 폭으로 가정하고 첫 단들을 나눈다 */
 const DEFAULT_SHELF_WIDTH = 1100;
+
+// 보통 크기의 책장에는 가상 스크롤 런타임이 필요 없다.
+const VirtualShelfRows = lazy(() =>
+  import('./VirtualShelfRows').then((m) => ({ default: m.VirtualShelfRows }))
+);
 
 type PublicBookShelfProps = {
   books: Book[];
@@ -93,6 +100,15 @@ type PublicBookShelfProps = {
    * 데이터는 이미 브라우저에 있으니 서버를 다시 부르지 않는다 — 그리는 양만 줄인다.
    */
   paginate?: boolean;
+  /**
+   * true 면 표지·책등 이미지를 화면 가까이(300px) 와서야 받는다(DeferredShelfImage).
+   *
+   * 왜: 크롬의 loading="lazy" 는 화면에서 1250~2500px 앞까지 미리 받는다. 내 서재는 첫 화면에
+   * 보이는 표지가 0장인데 표지 15장·책등 34장(355KB)을 첫 로드에 받았다(2026-12-14 맥 실측).
+   * 화질(사본 크기)은 그대로 두고 받는 시점만 늦춘다. 첫 화면에 책장이 바로 보이는 곳은
+   * 하이드레이션 뒤에야 그려지므로 켜지 않는다 — 기본값은 false.
+   */
+  deferOffscreenImages?: boolean;
 };
 
 type Bookend = { label: string; count: number };
@@ -134,6 +150,7 @@ export const PublicBookShelf = ({
   trailingSlot,
   groupBy,
   paginate = false,
+  deferOffscreenImages = false,
 }: PublicBookShelfProps) => {
   const [failedSpines, setFailedSpines] = useState<Record<string, string[]>>(
     {}
@@ -224,6 +241,14 @@ export const PublicBookShelf = ({
     tip.style.setProperty('--tip-shift', `${shift}px`);
   };
 
+  // 화면 밖 이미지를 늦출 때만 감싼다 — 꺼져 있으면 지금처럼 이미지 태그를 바로 그린다
+  const deferImage = (kind: 'cover' | 'spine', image: ReactNode) =>
+    deferOffscreenImages ? (
+      <DeferredShelfImage kind={kind}>{image}</DeferredShelfImage>
+    ) : (
+      image
+    );
+
   const renderItem = (
     { book, isReading, bookend }: (typeof shelfItems)[number],
     // 첫 그림에서만 쓰는 폰용 숨김 — 실제 폭을 재면 visibleCount 가 정확해져 빠진다
@@ -290,46 +315,49 @@ export const PublicBookShelf = ({
         {book.is_public === false ? (
           quilt
         ) : isCoverView ? (
-          <CoverImage
-            {...toCoverSource(book)}
-            {...imageBox}
-            // sizes 를 주지 않는다 — 폭이 고정이라 next/image 가 1x·2x 두 후보만 만든다.
-            // sizes 를 주면 후보 15개(16~3840w)가 표지마다 HTML 에 실리는데,
-            // YES24 loader 가 어차피 M·L 둘 중 하나로 접어서 고르는 결과는 같다.
-            alt={book.title}
-            fallback={
-              <div className={`${styles.noImage} ${styles.cover}`}>
-                <FallbackBookCover
-                  title={book.title}
-                  author={book.author}
-                />
-              </div>
-            }
-          />
+          deferImage(
+            'cover',
+            <CoverImage
+              {...toCoverSource(book)}
+              {...imageBox}
+              // sizes 를 주지 않는다 — 폭이 고정이라 next/image 가 1x·2x 두 후보만 만든다.
+              // sizes 를 주면 후보 15개(16~3840w)가 표지마다 HTML 에 실리는데,
+              // YES24 loader 가 어차피 M·L 둘 중 하나로 접어서 고르는 결과는 같다.
+              alt={book.title}
+              fallback={
+                <div className={`${styles.noImage} ${styles.cover}`}>
+                  <FallbackBookCover title={book.title} author={book.author} />
+                </div>
+              }
+            />
+          )
         ) : renderedSpine ? (
-          <Image
-            src={renderedSpine}
-            {...imageBox}
-            alt={book.title}
-            unoptimized={isPreOptimizedImageSrc(renderedSpine)}
-            onError={() => onSpineFail(book.id, renderedSpine)}
-            // YES24 는 책등이 없는 상품에도 회색 대체 그림(420x600)을 200 으로 준다.
-            // 작은 사본으로 바꿔 받은 경우에만, 책등 모양이 아니면 저장된 사본으로 되돌린다.
-            // (저장된 사본 자체가 넓적한 건 그대로 둔다 — 2026-11-20 HJ 결정)
-            onLoad={(event) => {
-              if (
-                spineSource.fallbackSrc &&
-                renderedSpine !== spineSource.fallbackSrc &&
-                !isSpineShaped(event.currentTarget)
-              )
-                onSpineFail(book.id, renderedSpine);
-            }}
-            // ⚠️ 책등 이미지에 폭을 강제하지 않는다.
-            // 두께(thickness_mm)로 폭을 고정했던 적이 있다(2026-09-29). 박스가
-            // 원본 비율보다 넓어서 `cover` 는 위아래가 잘리고(평균 55% 손실),
-            // `fill` 은 글자가 옆으로 늘어났다(평균 2.27배). 비율을 지키는 방법은
-            // 폭을 이미지에 맡기는 것뿐이다.
-          />
+          deferImage(
+            'spine',
+            <Image
+              src={renderedSpine}
+              {...imageBox}
+              alt={book.title}
+              unoptimized={isPreOptimizedImageSrc(renderedSpine)}
+              onError={() => onSpineFail(book.id, renderedSpine)}
+              // YES24 는 책등이 없는 상품에도 회색 대체 그림(420x600)을 200 으로 준다.
+              // 작은 사본으로 바꿔 받은 경우에만, 책등 모양이 아니면 저장된 사본으로 되돌린다.
+              // (저장된 사본 자체가 넓적한 건 그대로 둔다 — 2026-11-20 HJ 결정)
+              onLoad={(event) => {
+                if (
+                  spineSource.fallbackSrc &&
+                  renderedSpine !== spineSource.fallbackSrc &&
+                  !isSpineShaped(event.currentTarget)
+                )
+                  onSpineFail(book.id, renderedSpine);
+              }}
+              // ⚠️ 책등 이미지에 폭을 강제하지 않는다.
+              // 두께(thickness_mm)로 폭을 고정했던 적이 있다(2026-09-29). 박스가
+              // 원본 비율보다 넓어서 `cover` 는 위아래가 잘리고(평균 55% 손실),
+              // `fill` 은 글자가 옆으로 늘어났다(평균 2.27배). 비율을 지키는 방법은
+              // 폭을 이미지에 맡기는 것뿐이다.
+            />
+          )
         ) : (
           <div
             className={`${styles.noImage} ${styles.spine} ${bindingStyles.binding}`}
@@ -432,7 +460,14 @@ export const PublicBookShelf = ({
             prefetch={false}
             href={getHref(book)}
             className={itemClassName}
-            aria-label={isReading ? `${book.title} (읽는 중)` : undefined}
+            // 지연 로딩 중에는 이미지 alt가 없다. 비공개 책은 기존 북커버의 안내를 읽는다.
+            aria-label={
+              isReading
+                ? `${book.title} (읽는 중)`
+                : deferOffscreenImages && book.is_public !== false
+                  ? book.title
+                  : undefined
+            }
             aria-describedby={`shelf-tip-${book.id}`}
           >
             {itemBody}
@@ -477,8 +512,12 @@ export const PublicBookShelf = ({
     : 0;
   const narrowNextCount =
     canPaginate && !measured
-      ? countShelfItemsAfterBatches(itemWidths, NARROW_SHELF_GUESS_PX, 1, size) -
-        narrowCount
+      ? countShelfItemsAfterBatches(
+          itemWidths,
+          NARROW_SHELF_GUESS_PX,
+          1,
+          size
+        ) - narrowCount
       : nextCount;
   const visibleItems = shelfItems.slice(0, visibleCount);
   const rows = shouldVirtualize
@@ -496,17 +535,31 @@ export const PublicBookShelf = ({
         className={`${styles.shelf} ${compact ? styles.compact : ''}`}
       >
         {shouldVirtualize ? (
-          <VirtualShelfRows
-            rows={rows}
-            rowHeight={SHELF_ROW_HEIGHT[size]}
-            rowGap={SHELF_ROW_GAP[size]}
-            rowClassName={styles.books}
-            renderItem={(index) =>
-              index < shelfItems.length
-                ? renderItem(shelfItems[index])
-                : trailing
+          <Suspense
+            fallback={
+              <div
+                aria-hidden
+                style={{
+                  height: Math.max(
+                    0,
+                    rows.length * SHELF_ROW_HEIGHT[size] - SHELF_ROW_GAP[size]
+                  ),
+                }}
+              />
             }
-          />
+          >
+            <VirtualShelfRows
+              rows={rows}
+              rowHeight={SHELF_ROW_HEIGHT[size]}
+              rowGap={SHELF_ROW_GAP[size]}
+              rowClassName={styles.books}
+              renderItem={(index) =>
+                index < shelfItems.length
+                  ? renderItem(shelfItems[index])
+                  : trailing
+              }
+            />
+          </Suspense>
         ) : (
           <ul className={styles.books} data-align='center'>
             {visibleItems.map((item, index) =>

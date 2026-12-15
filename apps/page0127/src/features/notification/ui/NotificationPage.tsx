@@ -48,7 +48,6 @@ import {
   useMarkAsRead,
   useUnreadCount,
 } from '@/entities/notification';
-import { useCurrentUser } from '@/entities/user';
 
 import {
   type BulkRequest,
@@ -71,7 +70,11 @@ const PERSONAL_NOTICE_TYPES: readonly NotificationType[] = [
 
 export const NotificationPage = ({
   initialEnvelopeId,
+  firstPage,
+  userId,
 }: {
+  firstPage?: NotificationWithActor[];
+  userId: string;
   initialEnvelopeId?: string;
 }) => {
   const router = useRouter();
@@ -110,13 +113,12 @@ export const NotificationPage = ({
       else if (next.size < MAX_BULK_SELECTION) next.add(id);
       return next;
     });
-  const { data: currentUser } = useCurrentUser();
-  const { data: unreadCount } = useUnreadCount(currentUser?.id);
+  const { data: unreadCount } = useUnreadCount(userId);
   const observerRef = useRef<HTMLDivElement>(null);
   const [envelope, setEnvelope] = useState<NotificationWithActor | null>(null);
   const [dismissedInitial, setDismissedInitial] = useState(false);
   const initialEnvelope = useQuery({
-    queryKey: ['notification-envelope', initialEnvelopeId],
+    queryKey: ['notification-envelope', userId, initialEnvelopeId],
     queryFn: async () =>
       (
         await apiClient.get<NotificationWithActor[]>(
@@ -156,7 +158,7 @@ export const NotificationPage = ({
     isFetching,
     refetch,
   } = useInfiniteQuery({
-    queryKey: notificationKeys.infinite(filter),
+    queryKey: [...notificationKeys.infinite(filter), userId],
     queryFn: async ({ pageParam = 0 }) => {
       const params = new URLSearchParams({
         limit: '20',
@@ -177,10 +179,12 @@ export const NotificationPage = ({
       return allPages.flat().length;
     },
     initialPageParam: 0,
-    // 로그인 확인(useCurrentUser → /api/auth/me)을 기다리지 않는다.
-    // 이 페이지는 (protected) 레이아웃의 AppShell 이 서버에서 이미 로그인을 확인했고,
-    // 로그아웃·탈퇴는 queryClient.clear() 로 캐시를 비운다. 예전엔 enabled: !!currentUser 라
-    // me 응답(~0.8s) 뒤에야 목록 요청이 출발해 모바일 LCP 가 그만큼 늦었다(2026-11-24 측정 3.5s).
+    // 서버는 전체 탭만 제공한다. 저장된 읽지 않음 필터는 별도 키로 조회한다.
+    initialData:
+      filter === 'all' && firstPage
+        ? { pages: [firstPage], pageParams: [0] }
+        : undefined,
+    staleTime: filter === 'all' && firstPage ? 15000 : 0,
   });
 
   // useEffectEvent: 교차 시점 콜백을 분리한다.

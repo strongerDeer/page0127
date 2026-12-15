@@ -10,8 +10,6 @@ import { ChevronDown, ChevronLeft, Plus } from 'lucide-react';
 
 import { RenderWhenNear } from '@/shared/ui/RenderWhenNear';
 
-import { calculateReadingBalance } from '@/entities/book';
-
 import { ShareSheetButton } from '@/features/share';
 import { bookendCategory } from '@/features/stats/model/orderByCategory';
 import {
@@ -19,10 +17,6 @@ import {
   useLibraryFilters,
 } from '@/features/stats/model/useLibraryFilters';
 import { DashboardBookList } from '@/features/stats/ui/DashboardBookList';
-import { OverallDistribution } from '@/features/stats/ui/OverallDistribution';
-import { RatingSummaryCard } from '@/features/stats/ui/RatingSummaryCard';
-import { ReadingBalanceCard } from '@/features/stats/ui/ReadingBalanceCard';
-import { YearSummary } from '@/features/stats/ui/YearSummary';
 
 import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
 import { ReadingJourneyCard } from '@/widgets/dashboard/ReadingJourneyCard';
@@ -32,11 +26,8 @@ import { MissingSpineArt } from '@/widgets/not-found';
 import { EmptyShelfNote } from './EmptyShelfNote';
 import { LibrarySectionNav } from './LibrarySectionNav';
 import { NextBookSlot } from './NextBookSlot';
-import { ReadingCalendar } from './ReadingCalendar';
 import { ReadingNowStrip } from './ReadingNowStrip';
-import { ReadingRecord } from './ReadingRecord';
 import { TodaySentenceBanner } from './TodaySentenceBanner';
-import { WishlistShelf } from './WishlistShelf';
 import { YearGoalStrip } from './YearGoalStrip';
 
 import type { Book } from '@/entities/book';
@@ -45,6 +36,45 @@ import type { DailySentence } from '@/entities/daily-sentence';
 import type { ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
 import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
+
+// 기본 책장에는 필요 없는 탭과 하단 통계는 실제로 그릴 때 불러온다.
+const OverallDistribution = dynamic(() =>
+  import('@/features/stats/ui/OverallDistribution').then(
+    (m) => m.OverallDistribution
+  )
+);
+const RatingSummaryCard = dynamic(() =>
+  import('@/features/stats/ui/RatingSummaryCard').then(
+    (m) => m.RatingSummaryCard
+  )
+);
+const YearSummary = dynamic(() =>
+  import('@/features/stats/ui/YearSummary').then((m) => m.YearSummary)
+);
+const WishlistShelf = dynamic(() =>
+  import('./WishlistShelf').then((m) => m.WishlistShelf)
+);
+
+// 전체 탭의 기록·취향은 책장 아래에 있다. 바로가기 대상인 제목은 먼저 그리고,
+// 본문은 스크롤이 가까워질 때 불러온다. 로딩 중에도 달력과 차트 자리를 유지한다.
+const RecordPlaceholder = () => (
+  <div aria-hidden className='h-[1800px] rounded-2xl bg-muted lg:h-[1320px]' />
+);
+const BalancePlaceholder = () => (
+  <div aria-hidden className='h-[720px] rounded-2xl bg-muted md:h-[440px]' />
+);
+const ReadingRecord = dynamic(
+  () => import('./ReadingRecord').then((m) => m.ReadingRecord),
+  { loading: RecordPlaceholder }
+);
+// 빈 서재에서는 캘린더만 따로 노출한다. 정적 import로 기록 코드가 다시 묶이지 않게 한다.
+const ReadingCalendar = dynamic(() =>
+  import('./ReadingCalendar').then((m) => m.ReadingCalendar)
+);
+const LibraryBalance = dynamic(
+  () => import('./LibraryBalance').then((m) => m.LibraryBalance),
+  { loading: BalancePlaceholder }
+);
 
 // 연도별 추이는 recharts(압축 약 90KB) — 프로필 첫 화면 JS 에 실리지 않게 나중에 불러온다.
 // 브라우저 측정(ResponsiveContainer)이 필요해 SSR 에서도 뺀다. 자리는 차트 높이(300px)만큼 잡아 둔다(CLS)
@@ -145,7 +175,7 @@ type LibraryViewProps = {
   /** 달력 아래 완독 줄 오른쪽(주인: 문장 서랍·주간 회상 바로가기) */
   calendarSummaryLinks?: ReactNode;
   /** 방문자 캘린더의 "N월에 모은 문장 N개" — 개수만 */
-  sentenceMonthCounts?: SentenceMonthCounts;
+  sentenceMonthCounts?: Promise<SentenceMonthCounts>;
   /** 해마다 정한 목표 — 연도별 완독 추이에 겹쳐 그린다 */
   readingGoals?: ReadingGoal[];
   /** 배지 줄 — 취향 묶음 맨 아래에 둔다(HJ, 2026-11-11). 예전엔 프로필 바로 아래였다 */
@@ -160,8 +190,8 @@ type LibraryViewProps = {
   /** 위시리스트 책 목록 — 연도와 무관한 전체 want_to_read (내 서재만 주입) */
   wishlistBooks?: Book[];
 
-  /** 균형 계산용 — 선택 연도와 그 전 해의 공개 완독 책 */
-  balanceBooks?: { current: Book[]; previous: Book[] };
+  /** 연도별 균형 비교를 위한 재독 병합 전 전체 책 */
+  allBooks: Book[];
 
   /**
    * 이 서재에 기록이 하나도 없는지 (주인=비공개·읽고 싶어요 포함 전체, 방문자=공개분).
@@ -213,7 +243,7 @@ export const LibraryView = ({
   showWishlist = false,
   isWishlistView = false,
   wishlistBooks = [],
-  balanceBooks = { current: [], previous: [] },
+  allBooks,
   isLibraryEmpty = false,
 }: LibraryViewProps) => {
   const filters = useLibraryFilters();
@@ -404,11 +434,15 @@ export const LibraryView = ({
                 compact
                 // 책이 늘기만 하는 전체 책장은 앞의 몇 단만 그리고 "더 보기"로 펼친다(HJ 2026-11-30)
                 paginate
+                // 화면 밖 표지·책등은 가까이 와서 받는다 — 첫 화면에 안 보이는 355KB 를 첫 로드에서 뺀다
+                deferOffscreenImages
               />
             ) : (
               <PublicBookShelf
                 books={filteredBooks}
                 paginate
+                // 화면 밖 표지·책등은 가까이 와서 받는다 — 첫 화면에 안 보이는 355KB 를 첫 로드에서 뺀다
+                deferOffscreenImages
                 groupBy={groupByCategory ? bookendCategory : undefined}
                 // 조건이 걸리면 읽는 중 책을 덧붙이지 않는다 — 조건을 거치지 않은 책이 섞인다
                 readingBooks={hasActiveShelfFilter(filters) ? [] : readingBooks}
@@ -542,7 +576,11 @@ export const LibraryView = ({
                   {bookShelf}
                 </LibraryGroup>
 
-                <LibraryGroup id='library-record' title='기록'>
+                <LibraryGroup
+                  id='library-record'
+                  title='기록'
+                  placeholder={<RecordPlaceholder />}
+                >
                   {/* 올해 캘린더 + [연도별 완독 추이 | 전체 평점 분포](HJ, 2026-12-05).
                       추이 막대를 누르면 두 칸이 그 해 [월별 완독 | 평점 분포]로 바뀐다(recordYear).
                       전체 보기의 selectedYear 는 올해 책이 없으면 작년이라 캘린더 연도는 currentYear 로 못 박는다 */}
@@ -623,15 +661,12 @@ export const LibraryView = ({
                   />
                 </LibraryGroup>
 
-                <LibraryGroup id='library-taste' title='취향'>
-                  {/* 연도 탭과 같은 균형 카드 — books 는 이미 재독 합침이다
-                  (PublicLibraryContent 의 visibleBooks — 주인은 비공개 포함).
-                  가린 비공개 책은 분야를 모른다 — 균형에서는 뺀다 */}
-                  <ReadingBalanceCard
-                    balance={calculateReadingBalance(
-                      books.filter((book) => !book.is_masked)
-                    )}
-                  />
+                <LibraryGroup
+                  id='library-taste'
+                  title='취향'
+                  placeholder={<BalancePlaceholder />}
+                >
+                  <LibraryBalance books={books} />
                   {badgeSlot}
                 </LibraryGroup>
               </>
@@ -659,12 +694,10 @@ export const LibraryView = ({
                   bookHref={bookHref}
                   onRatingClick={handleRatingClick}
                 />
-                <ReadingBalanceCard
+                <LibraryBalance
+                  books={allBooks}
                   year={selectedYear}
-                  balance={calculateReadingBalance(
-                    balanceBooks.current,
-                    balanceBooks.previous
-                  )}
+                  currentYear={currentYear}
                 />
               </>
             )}
@@ -703,12 +736,10 @@ export const LibraryView = ({
             </LibraryGroup>
 
             <LibraryGroup id='library-taste' title='취향'>
-              <ReadingBalanceCard
+              <LibraryBalance
+                books={allBooks}
                 year={selectedYear}
-                balance={calculateReadingBalance(
-                  balanceBooks.current,
-                  balanceBooks.previous
-                )}
+                currentYear={currentYear}
               />
               {badgeSlot}
             </LibraryGroup>
@@ -722,14 +753,23 @@ export const LibraryView = ({
 type LibraryGroupProps = {
   id: string;
   title: string;
+  placeholder?: ReactNode;
   children: ReactNode;
 };
 
 /** 서재·기록·취향 한 묶음 — 바로가기 탭이 id 로 내려온다(헤더+탭 줄만큼 띄워 멈춘다) */
-const LibraryGroup = ({ id, title, children }: LibraryGroupProps) => (
+const LibraryGroup = ({
+  id,
+  title,
+  placeholder,
+  children,
+}: LibraryGroupProps) => (
   <section
     id={id}
     aria-labelledby={`${id}-heading`}
+    // 취향으로 바로 이동하면 화면 맨 위에 기록의 끝이 조금 보인다.
+    // 달력 높이가 바뀔 때 기록 대신 취향 제목을 스크롤 기준으로 잡는다.
+    style={id === 'library-record' ? { overflowAnchor: 'none' } : undefined}
     className='scroll-mt-32 space-y-4'
   >
     <h2
@@ -738,6 +778,16 @@ const LibraryGroup = ({ id, title, children }: LibraryGroupProps) => (
     >
       {title}
     </h2>
-    <div className='space-y-6'>{children}</div>
+    {placeholder ? (
+      <RenderWhenNear
+        className='space-y-6'
+        placeholder={placeholder}
+        rootMargin='600px 0px'
+      >
+        {children}
+      </RenderWhenNear>
+    ) : (
+      <div className='space-y-6'>{children}</div>
+    )}
   </section>
 );

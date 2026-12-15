@@ -81,3 +81,46 @@ test('터치에서는 미리보기 없이 첫 탭에 상세로 이동한다', as
     await context.close();
   }
 });
+
+test('전체 도서의 첫 두 줄은 JS 없이도 화면 폭과 배율에 맞는 사본 하나만 요청한다', async ({
+  browser,
+  baseURL,
+}) => {
+  for (const [width, height, deviceScaleFactor, limit, size] of [
+    [1350, 940, 1, 12, 'M'],
+    [412, 823, 1.75, 4, 'M'],
+    [390, 844, 3, 4, 'L'],
+  ] as const) {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width, height },
+      deviceScaleFactor,
+      javaScriptEnabled: false,
+    });
+    try {
+      const page = await context.newPage();
+      const requests: string[] = [];
+      page.on('request', (req) => {
+        if (/^https:\/\/image\.yes24\.com\/goods\/\d+\/[ML]$/.test(req.url()))
+          requests.push(req.url());
+      });
+      await page.goto('/books/all');
+      const covers = page.locator(
+        'main article picture img[srcset*="image.yes24.com"]'
+      );
+      if (!(await covers.count())) continue;
+      const expected = await page
+        .locator(
+          `main article:nth-child(-n+${limit}) picture img[srcset*="image.yes24.com"]`
+        )
+        .evaluateAll((nodes) =>
+          nodes.map((node) => (node as HTMLImageElement).currentSrc)
+        );
+      for (const url of expected)
+        expect(url).toMatch(new RegExp('/' + size + '$'));
+      expect(requests.sort()).toEqual([...new Set(expected)].sort());
+    } finally {
+      await context.close();
+    }
+  }
+});

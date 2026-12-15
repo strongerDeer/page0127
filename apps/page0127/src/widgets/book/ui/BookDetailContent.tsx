@@ -16,6 +16,7 @@ import { getReadingDurationDays } from '@/entities/book/model/bookFacts';
 
 import { REVIEW_LABELS } from '@/features/book-review/model/review';
 
+import { BookConversation } from './BookConversations';
 import {
   BookDetailLayout,
   BookPublicStats,
@@ -23,7 +24,6 @@ import {
 } from './BookDetailLayout';
 import { BookInfoLinkCard } from './BookInfoLinkCard';
 import { BookPublisherDetails } from './BookPublisherDetails';
-import { BookStreamSection } from './BookStreamSection';
 
 import type { BookPublicStatsData } from './BookDetailLayout';
 import type { Book } from '@/entities/book';
@@ -259,7 +259,7 @@ export const BookDetailContent = ({
 
       {quotesSlot}
 
-      <BookStreamSection
+      <BookConversation
         bookId={book.id}
         rating={book.rating}
         isLifeBook={book.is_life_book}

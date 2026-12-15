@@ -2,14 +2,10 @@ import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { measureMembers } from './members.ts';
 import { analyze } from './analyze.ts';
 import { measureBuild } from './build.ts';
-import {
-  APP,
-  FORM_FACTORS,
-  LIGHTHOUSE_RUNS,
-  REAL_LCP_RUNS,
-} from './config.ts';
+import { APP, FORM_FACTORS, LIGHTHOUSE_RUNS, REAL_LCP_RUNS } from './config.ts';
 import { measureField, measureFieldHistory } from './crux.ts';
 import {
   measureLighthouseMedian,
@@ -20,6 +16,7 @@ import {
   BUILD_PART_FILE,
   type BuildPart,
   lighthousePartFile,
+  mergeLighthouseParts,
   type LighthousePart,
   readPart,
   writePart,
@@ -28,11 +25,7 @@ import { buildNarrative } from './report.ts';
 import { measureRuntime } from './runtime.ts';
 import { measureSeo } from './seo.ts';
 import { readPriorRecords, saveFieldHistoryToDb, saveRecord } from './store.ts';
-import type {
-  FormFactor,
-  MeasureEnvironment,
-  PageMetrics,
-} from './types.ts';
+import type { FormFactor, MeasureEnvironment, PageMetrics } from './types.ts';
 
 // 번들/코드건강을 측정할 대상 = page0127 앱 디렉터리(자기 repo).
 // shop-chart처럼 별도 repo를 체크아웃하지 않는다 — CI가 이미 page0127을 체크아웃해 둔다.
@@ -65,6 +58,8 @@ const measurePages = async (
   const pages: PageMetrics[] = [];
   let environment: MeasureEnvironment | undefined;
   for (const p of APP.pages) {
+    if (process.env.LH_GROUP === 'core' && p.extra) continue;
+    if (process.env.LH_GROUP === 'extra' && !p.extra) continue;
     const url = `${APP.targetUrl}${p.path}`;
     const lh = await measureLighthouseMedian(url, LIGHTHOUSE_RUNS, formFactor);
     environment ??= lh.environment;
@@ -75,6 +70,7 @@ const measurePages = async (
         : undefined;
     pages.push({
       name: p.name,
+      benchmarkIndex: environment?.benchmarkIndex,
       url,
       formFactor,
       lighthouse: lh.lighthouse,
@@ -100,8 +96,8 @@ const measurePages = async (
 // 왜 Lighthouse 를 한 러너 안에서 동시에 돌리지 않고 러너를 나누나:
 // 같은 컴퓨터에서 동시에 돌리면 CPU 를 나눠 써서 점수가 실제보다 나쁘게 나온다.
 // 러너가 다르면 서로 간섭이 없다.
-type Phase = 'lighthouse' | 'build' | 'report' | 'all';
-const PHASES: Phase[] = ['lighthouse', 'build', 'report', 'all'];
+type Phase = 'members' | 'lighthouse' | 'build' | 'report' | 'all';
+const PHASES: Phase[] = ['members', 'lighthouse', 'build', 'report', 'all'];
 
 const parsePhase = (raw: string | undefined): Phase => {
   const phase = (raw ?? 'all') as Phase;
@@ -129,13 +125,19 @@ const runLighthouse = async (): Promise<void> => {
       pages,
       ...(environment ? { environment } : {}),
     };
-    writePart(PARTS_DIR, lighthousePartFile(formFactor), part);
+    writePart(
+      PARTS_DIR,
+      lighthousePartFile(formFactor, process.env.LH_GROUP === 'extra'),
+      part
+    );
     if (environment) {
       console.error(
         `[quality] 측정 환경(${formFactor}): Chrome ${environment.chromeVersion} · Lighthouse ${environment.lighthouseVersion} · 러너 ${environment.runnerImage} · 성능지수 ${environment.benchmarkIndex}`
       );
     }
-    console.error(`[quality] Lighthouse ${formFactor} ${pages.length}페이지 완료`);
+    console.error(
+      `[quality] Lighthouse ${formFactor} ${pages.length}페이지 완료`
+    );
   }
 };
 
@@ -146,7 +148,9 @@ const runBuild = async (): Promise<void> => {
   const build = measureBuild(BUILD_PATH);
   const part: BuildPart = { gitRef: gitRef(BUILD_PATH), build, seo, runtime };
   writePart(PARTS_DIR, BUILD_PART_FILE, part);
-  console.error(`[quality] 빌드·SEO·런타임 완료 (빌드 ${build.buildTimeSec}초)`);
+  console.error(
+    `[quality] 빌드·SEO·런타임 완료 (빌드 ${build.buildTimeSec}초)`
+  );
 };
 
 const runReport = async (): Promise<void> => {
@@ -164,9 +168,19 @@ const runReport = async (): Promise<void> => {
     console.warn('[quality] CrUX 추세 조회 실패 — 추세 없이 진행:', e);
   }
 
+  const readResults = (ff: FormFactor) => {
+    const core = readPart<LighthousePart>(PARTS_DIR, lighthousePartFile(ff));
+    if (process.env.LH_SPLIT !== '1') return core;
+    return mergeLighthouseParts(
+      ff,
+      APP.pages.map((p) => p.name),
+      core,
+      readPart<LighthousePart>(PARTS_DIR, lighthousePartFile(ff, true))
+    );
+  };
   const record = assembleRecord({
-    mobile: readPart<LighthousePart>(PARTS_DIR, lighthousePartFile('mobile')),
-    desktop: readPart<LighthousePart>(PARTS_DIR, lighthousePartFile('desktop')),
+    mobile: readResults('mobile'),
+    desktop: readResults('desktop'),
     build: readPart<BuildPart>(PARTS_DIR, BUILD_PART_FILE),
     field,
     app: { name: APP.name, env: APP.env, targetUrl: APP.targetUrl },
@@ -174,6 +188,7 @@ const runReport = async (): Promise<void> => {
   });
 
   // 단일 앱(page0127)이라 앱 필터가 필요 없다 — 최근 레코드를 그대로 회귀 기준으로 쓴다.
+  record.memberChecks = readPart(PARTS_DIR, 'members.json');
   const priorHistory = await readPriorRecords();
   const analysis = analyze([...priorHistory, record]);
   record.analysisComment = await buildNarrative(analysis);
@@ -181,6 +196,13 @@ const runReport = async (): Promise<void> => {
   record.suppressedRegressions = analysis.suppressedRegressions;
 
   await saveRecord(record, record.analysisComment ?? '');
+  const held = analysis.suppressedRegressions.filter((r) => r.runnerCpuChange);
+  if (held.length) {
+    const scores = held.filter((r) => r.metric === 'performance').length;
+    console.error(
+      `[quality] 러너 CPU 판정 보류: 점수 하락 ${scores}건, TBT ${held.length - scores}건`
+    );
+  }
   console.error(
     `[quality] 완료: ${APP.name} (회귀 ${analysis.regressions.length}건)`
   );
@@ -191,6 +213,8 @@ const main = async (): Promise<void> => {
   console.error(
     `[quality] ${phase} 단계 시작: ${APP.name} (폼팩터: ${FORM_FACTORS.join(', ')})`
   );
+  if (phase === 'members')
+    writePart(PARTS_DIR, 'members.json', await measureMembers(APP.targetUrl));
   if (phase === 'lighthouse' || phase === 'all') await runLighthouse();
   if (phase === 'build' || phase === 'all') await runBuild();
   if (phase === 'report' || phase === 'all') await runReport();

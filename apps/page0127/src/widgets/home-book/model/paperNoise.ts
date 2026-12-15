@@ -13,28 +13,28 @@ const CLOUDS = `<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'
 
 // 아래 겹부터
 export const NOISE_LAYERS = [
-  { svg: CLOUDS, size: 900 },
-  { svg: SPECKS, size: 240 },
+  { svg: CLOUDS, size: 900, rasterSize: 180 },
+  { svg: SPECKS, size: 240, rasterSize: null },
 ] as const;
 
-type Tile = { img: HTMLImageElement; size: number };
+type Tile = { img: HTMLImageElement; size: number; rasterSize: number | null };
 
 let tiles: Promise<Tile[]> | null = null;
 
 // 타일 이미지는 문서에 붙이지 않는다(문서 밖 이미지는 LCP 후보가 아니다). 한 번만 디코드한다
 const loadTiles = () =>
   (tiles ??= Promise.all(
-    NOISE_LAYERS.map(async ({ svg, size }) => {
+    NOISE_LAYERS.map(async ({ svg, size, rasterSize }) => {
       const img = new Image();
       img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
       await img.decode();
-      return { img, size };
+      return { img, size, rasterSize };
     })
   ));
 
 /**
  * 캔버스를 W×H(CSS px)로 맞추고 노이즈를 깐다. 같은 크기로 다시 부르면 그리지 않는다.
- * 타일은 화면 배율(dpr)로 래스터해서 레티나에서도 잔점이 뭉개지지 않게 한다.
+ * 잔점은 화면 배율(dpr)로 그리고 저주파 얼룩만 작은 타일을 확대한다.
  */
 export const paintPaperNoise = async (
   cv: HTMLCanvasElement,
@@ -57,14 +57,20 @@ export const paintPaperNoise = async (
   cv.style.width = `${W}px`;
   cv.style.height = `${H}px`;
   let painted = false;
-  for (const { img, size } of loaded) {
-    const s = Math.round(size * dpr);
+  for (const { img, size, rasterSize } of loaded) {
+    // 큰 얼룩의 가장 촘촘한 주기도 약 21 CSS px다. 5px마다 한 점으로도
+    // 주기당 네 점이 남는다. 잔점은 화면 배율로 그려 선명도를 유지한다.
+    const period = Math.round(size * dpr);
+    const s = rasterSize ?? period;
     const tile = document.createElement('canvas');
     tile.width = s;
     tile.height = s;
     tile.getContext('2d')?.drawImage(img, 0, 0, s, s);
     const pattern = ctx.createPattern(tile, 'repeat');
     if (!pattern) continue;
+    if (s !== period) {
+      pattern.setTransform(new DOMMatrix().scale(period / s));
+    }
     ctx.fillStyle = pattern;
     ctx.fillRect(0, 0, w, h);
     painted = true;

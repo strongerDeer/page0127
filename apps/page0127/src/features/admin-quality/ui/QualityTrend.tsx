@@ -9,6 +9,7 @@ import {
   METRIC_ORDER,
   METRICS,
   PAGE_PALETTE,
+  RECENT_MEASUREMENT_COUNT,
 } from '../lib/metrics';
 
 import type { FormFactor, MetricKey, TrendPayload } from '../lib/metrics';
@@ -48,6 +49,7 @@ const Panel = ({
   metric,
   data,
   hidden,
+  count,
 }: {
   ff: FormFactor;
   label: string;
@@ -55,22 +57,25 @@ const Panel = ({
   metric: MetricKey;
   data: TrendPayload;
   hidden: Set<string>;
+  count: number;
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<{ idx: number; left: number } | null>(
     null
   );
   const def = METRICS[metric];
-  const { weeks, pages } = data;
+  const { pages } = data;
+  const weeks = data.weeks.slice(-count);
 
   // 페이지 → 값 배열. 값이 전부 null인(측정 없는) 페이지는 제외.
   const byPage = useMemo(() => {
     const m = new Map<string, (number | null)[]>();
     for (const s of data[ff][metric]) {
-      if (s.values.some((v) => v != null)) m.set(s.page, s.values);
+      const values = s.values.slice(-count);
+      if (values.some((v) => v != null)) m.set(s.page, values);
     }
     return m;
-  }, [data, ff, metric]);
+  }, [count, data, ff, metric]);
 
   const visible = pages.filter((p) => byPage.has(p) && !hidden.has(p));
 
@@ -309,7 +314,19 @@ const PanelShell = ({
 
 export const QualityTrend = ({ data }: { data: TrendPayload }) => {
   const [metric, setMetric] = useState<MetricKey>('perf');
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [hidden, setHidden] = useState<Set<string>>(
+    () =>
+      new Set(
+        data.pages.filter(
+          (page) =>
+            !['home', 'profile', 'library', 'blog', 'detail'].includes(page)
+        )
+      )
+  );
+  const [showOlder, setShowOlder] = useState(false);
+  const count = showOlder
+    ? data.weeks.length
+    : Math.min(RECENT_MEASUREMENT_COUNT, data.weeks.length);
 
   const toggle = (p: string) => {
     setHidden((prev) => {
@@ -323,12 +340,35 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
   return (
     <section className='space-y-3'>
       <div>
-        <h2 className='text-sm font-medium'>추세 자세히 — 지표별</h2>
+        <h2 className='text-base font-bold'>지표별 추세</h2>
         <p className='mt-0.5 text-xs text-text-subtle'>
-          전체 기간 연속선. 페이지 칩으로 선을 껐다 켜고, 선 위에 마우스를
-          올리면 그 주 값이 나옵니다.
+          한국시간 기준 하루의 마지막 측정만 표시합니다. 페이지 칩으로 선을
+          선택하고, 그래프에서 날짜별 값을 확인할 수 있습니다.
         </p>
       </div>
+
+      {data.weeks.length > RECENT_MEASUREMENT_COUNT && (
+        <div
+          className='flex flex-wrap gap-1'
+          role='group'
+          aria-label='추세 범위'
+        >
+          {[
+            { label: `최근 ${RECENT_MEASUREMENT_COUNT}회`, older: false },
+            { label: `최근 ${data.weeks.length}회`, older: true },
+          ].map(({ label, older }) => (
+            <button
+              key={label}
+              type='button'
+              aria-pressed={showOlder === older}
+              onClick={() => setShowOlder(older)}
+              className='rounded-full border border-line px-3.5 py-1.5 text-sm text-text-subtle transition hover:bg-gray-50 aria-pressed:border-gray-900 aria-pressed:bg-gray-900 aria-pressed:text-white'
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 지표 탭 */}
       <div className='flex flex-wrap gap-1' role='group' aria-label='지표 선택'>
@@ -352,6 +392,20 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
       {/* 페이지 토글 칩 */}
       <div className='flex flex-wrap items-center gap-2'>
         <span className='text-xs text-text-subtle'>페이지</span>
+        <button
+          type='button'
+          className='text-xs font-semibold text-primary underline underline-offset-4'
+          onClick={() => setHidden(new Set())}
+        >
+          전체 선택
+        </button>
+        <button
+          type='button'
+          className='text-xs font-semibold text-primary underline underline-offset-4'
+          onClick={() => setHidden(new Set(data.pages))}
+        >
+          선택 해제
+        </button>
         {data.pages.map((p) => {
           const on = !hidden.has(p);
           const color = colorOf(data.pages, p);
@@ -380,9 +434,10 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
       </div>
 
       {/* 모바일 · 데스크탑 세로 스택 */}
-      <div className='space-y-3'>
+      <div key={count} className='space-y-3'>
         <Panel
           ff='mobile'
+          count={count}
           label='모바일'
           cond='느린 4G · CPU 4× 스로틀'
           metric={metric}
@@ -391,6 +446,7 @@ export const QualityTrend = ({ data }: { data: TrendPayload }) => {
         />
         <Panel
           ff='desktop'
+          count={count}
           label='데스크탑'
           cond='빠른 4G · 스로틀 없음'
           metric={metric}

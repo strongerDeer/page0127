@@ -1,6 +1,6 @@
-import Link from 'next/link';
-
 import { ChevronDown } from 'lucide-react';
+
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import {
   formatStoryDate,
@@ -9,6 +9,7 @@ import {
   StoryMarkdown,
 } from '@/entities/story';
 
+import { needsSecondTitleLine } from '../model/needsSecondTitleLine';
 import { CharacterList } from './CharacterList';
 import { CharacterMap } from './CharacterMap';
 
@@ -31,6 +32,7 @@ type StoryArticleProps = {
   afterBody?: ReactNode;
   afterParagraph?: ComponentProps<typeof StoryMarkdown>['afterParagraph'];
   renderMyRecord?: () => ReactNode;
+  linkCards?: ComponentProps<typeof StoryMarkdown>['linkCards'];
   preview?: boolean;
 };
 
@@ -41,6 +43,7 @@ export const StoryArticle = ({
   afterBody,
   afterParagraph,
   renderMyRecord,
+  linkCards,
   preview,
 }: StoryArticleProps) => {
   const hasCharacters = story.characters.length > 0;
@@ -73,6 +76,7 @@ export const StoryArticle = ({
             full={story.mapImage}
             cards={story.mapCards}
             title={mapTitle}
+            priority={false}
           />
         </section>
       )}
@@ -109,12 +113,15 @@ export const StoryArticle = ({
   );
 
   return (
-    <article className='mx-auto flex max-w-[720px] flex-col gap-10'>
+    <article
+      data-story-article=''
+      className='mx-auto flex max-w-[720px] flex-col gap-10'
+    >
       <header className='flex flex-col gap-3'>
         <nav aria-label='현재 위치' className='text-sm text-text-subtle'>
-          <Link href='/blog' className='hover:text-text-strong'>
+          <IntentPrefetchLink href='/blog' className='hover:text-text-strong'>
             책 이야기
-          </Link>
+          </IntentPrefetchLink>
           {story.bookTitle && (
             <>
               <span aria-hidden='true'> › </span>
@@ -122,7 +129,15 @@ export const StoryArticle = ({
             </>
           )}
         </nav>
-        <h1 className='heading-1 break-keep'>{story.title}</h1>
+        <h1
+          className={
+            needsSecondTitleLine(story.title)
+              ? 'heading-1 break-keep min-h-[2lh] max-[380px]:min-h-[3lh] md:text-balance'
+              : 'heading-1 break-keep'
+          }
+        >
+          {story.title}
+        </h1>
         <p className='text-sm text-text-subtle'>
           <time dateTime={story.publishedAt}>
             {formatStoryDate(story.publishedAt)}
@@ -154,6 +169,7 @@ export const StoryArticle = ({
           headingLevel={isReview ? 3 : 2}
           preview={preview}
           renderMyRecord={renderMyRecord}
+          linkCards={linkCards}
           // 관계도 그림이 없으면 표시 줄은 비우고(맨 끝 규칙만 따른다) 두 번 그리지 않는다
           renderCharacterMap={
             mapInBody

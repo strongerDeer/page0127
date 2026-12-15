@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { BookCover } from '@repo/ui';
 import { BookOpen } from 'lucide-react';
 
+import { useNearViewport } from '@/shared/lib/hooks/useNearViewport';
+
 import {
   isLongReading,
   readingDayCount,
@@ -103,15 +105,7 @@ export const ReadingNowStrip = ({
               >
                 {/* 표지는 그림자로 띄우지 않는다(07 §2.3) — 도메인 셰이프는 BookCover 가 맡는다 */}
                 <span className='relative block h-21 w-14'>
-                  <BookCover
-                    {...toCoverSource(book)}
-                    title={book.title}
-                    size='fill'
-                    sizes='56px'
-                    // 56px 칸이라 3x 화면에서도 M 이면 충분하다(없으면 256 단계 → L)
-                    small
-                    decorative
-                  />
+                  <ReadingCover book={book} />
                   {/* 표지 가장자리 1px 선은 BookCover(.book-cover outline)가 그린다 —
                       칸이 아니라 실제 표지 가장자리를 따라간다 */}
                   {/* 2주 넘게 읽는 중 — 완독·중단을 정리하라는 가벼운 넛지 */}
@@ -140,5 +134,30 @@ export const ReadingNowStrip = ({
         })}
       </ul>
     </section>
+  );
+};
+
+// 링크와 말풍선은 처음부터 두고, 56×84 칸에 들어갈 표지만 화면 근처에서 받는다.
+const ReadingCover = ({ book }: { book: Book }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const near = useNearViewport(ref);
+  if (!near)
+    return (
+      <span
+        ref={ref}
+        aria-hidden
+        className='absolute inset-0 rounded-sm bg-muted'
+      />
+    );
+  return (
+    <BookCover
+      {...toCoverSource(book)}
+      title={book.title}
+      size='fill'
+      sizes='56px'
+      // 56px 칸이라 3x 화면에서도 M 이면 충분하다(없으면 256 단계 → L)
+      small
+      decorative
+    />
   );
 };

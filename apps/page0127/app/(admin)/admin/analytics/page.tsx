@@ -13,6 +13,7 @@ import {
 import { storyPath } from '@/entities/story/model/paths';
 import { getPublishedStories } from '@/entities/story/server';
 
+import { getAuthEntryCompletions } from '@/features/admin-analytics/api/getAuthEntryCompletions';
 import { getBookPageTitles } from '@/features/admin-analytics/api/getBookPageTitles';
 import { getGaEvents } from '@/features/admin-analytics/api/getGaEvents';
 import { getGaEventTimeline } from '@/features/admin-analytics/api/getGaEventTimeline';
@@ -29,6 +30,7 @@ import {
   AnalyticsDisclosureGroup,
   AnalyticsMetric,
 } from '@/features/admin-analytics/ui/AnalyticsDisclosure';
+import { AuthEntryCompletionPanel } from '@/features/admin-analytics/ui/AuthEntryCompletionPanel';
 import { ClarityPanel } from '@/features/admin-analytics/ui/ClarityPanel';
 import {
   EventFunnelPanel,
@@ -101,6 +103,7 @@ export default async function AdminAnalyticsPage({
   const notesPromise = getAdminEvents(range);
   // 실제 가입자의 첫 방문 출처 — DB 라 GA 한도와 무관, 나란히
   const signupChannelsPromise = getSignupChannels(range);
+  const authCompletionsPromise = getAuthEntryCompletions(range);
   const pageTitles = loadPageTitles();
   // 실시간은 기간과 무관하고 쿼터도 따로라 보고서를 기다리지 않는다
   const realtimePromise = getGaRealtime();
@@ -166,6 +169,12 @@ export default async function AdminAnalyticsPage({
               <LoginPromptBlock promise={eventsPromise} range={range} />
             </Suspense>
           </div>
+          <Suspense
+            key={`auth-completions-${range.from}-${range.to}`}
+            fallback={<Skeleton className='h-24' />}
+          >
+            <AuthEntryCompletionBlock promise={authCompletionsPromise} />
+          </Suspense>
           <Suspense
             key={range.from + range.to}
             fallback={<Skeleton className='h-12' />}
@@ -315,6 +324,12 @@ const SignupChannelBlock = async ({
   const [result, titles] = await Promise.all([promise, pageTitles]);
   return <SignupChannelPanel result={result} pageTitles={titles} />;
 };
+
+const AuthEntryCompletionBlock = async ({
+  promise,
+}: {
+  promise: ReturnType<typeof getAuthEntryCompletions>;
+}) => <AuthEntryCompletionPanel pages={await promise} />;
 
 const LoginPromptBlock = async ({
   promise,

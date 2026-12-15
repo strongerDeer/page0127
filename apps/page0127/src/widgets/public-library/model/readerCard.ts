@@ -1,5 +1,8 @@
+import { countShelf } from '@/entities/book/model/shelfCounts';
 import { toFirstImpression } from '@/entities/taste-analysis/model/firstImpression';
 import { getPersonalityColor } from '@/entities/taste-analysis/model/personalityTypes';
+
+import type { Book } from '@/entities/book';
 
 /** 숫자를 명함에 적을 최소 권수 — 1~2권은 자랑이 아니라 빈 성적표로 읽힌다 */
 export const READER_STAT_MIN_BOOKS = 3;
@@ -69,3 +72,17 @@ export const toReaderCard = ({
 /** 성향 이름 위 작은 라벨 — 어디서 나온 이름인지 밝힌다 */
 export const toIdentityLabel = (identity: ReaderIdentity): string =>
   identity.source === 'analysis' ? 'AI 독서 성향' : '책장의 첫인상';
+
+// getLibraryBooksOrNull이 최신 완독일부터 정렬한 목록이다. 같은 날의 순서도 유지한다.
+export const libraryReaderCard = (
+  books: Book[],
+  currentYear: number,
+  latestType: string | null | undefined
+): ReaderCard =>
+  toReaderCard({
+    ...countShelf(
+      books.filter((book) => book.is_public && book.status === 'completed'),
+      currentYear
+    ),
+    latestType,
+  });

@@ -4,6 +4,8 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
+import { observeRestoredWindowOffset } from '@/shared/lib/windowVirtualScroll';
+
 type VirtualShelfRowsProps = {
   /** 단마다 들어갈 항목 순번 (packShelfRows 결과) */
   rows: number[][];
@@ -56,6 +58,8 @@ export const VirtualShelfRows = ({
   }, []);
 
   const virtualizer = useWindowVirtualizer({
+    initialOffset: 0,
+    observeElementOffset: observeRestoredWindowOffset,
     count: rows.length,
     estimateSize: () => rowHeight,
     overscan: 2,

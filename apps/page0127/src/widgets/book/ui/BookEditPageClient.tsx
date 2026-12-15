@@ -14,6 +14,7 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
 import { isNewlyCompleted } from '@/entities/book/model/completion';
+import { parseQuoteInput } from '@/entities/quote';
 
 import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
@@ -26,13 +27,27 @@ import {
 import { BookSearchInput } from '@/features/book/ui/BookSearchInput';
 import { BookSearchPagination } from '@/features/book/ui/BookSearchPagination';
 import { BookSearchResultCard } from '@/features/book/ui/BookSearchResultCard';
+import {
+  addQuotesAction,
+  type QuoteDraftInput,
+  QuoteDraftsField,
+} from '@/features/book-quote';
 
 import type { Book, BookInput, ProviderBook } from '@/entities/book';
 
-type BookEditPageClientProps = {
-  bookId: string;
-  username: string;
-};
+type BookEditPageClientProps = { bookId: string } & (
+  | { username: string; dialog?: never }
+  | {
+      username?: never;
+      dialog: {
+        isbn: string;
+        viewerId: string;
+        onSaved: (book: Book) => void;
+        onClose: () => void;
+        onSavingChange: (saving: boolean) => void;
+      };
+    }
+);
 
 /**
  * 도서 수정 페이지
@@ -46,11 +61,18 @@ type BookEditPageClientProps = {
 export const BookEditPageClient = ({
   bookId: id,
   username,
+  dialog,
 }: BookEditPageClientProps) => {
   const router = useRouter();
   const { getBookById, updateBook, isLoading, wasDemoBlocked } = useBookCRUD();
   const [book, setBook] = useState<Book | null>(null);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const [isUpdating, setUpdating] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const setIsUpdating = (value: boolean) => {
+    setUpdating(value);
+    dialog?.onSavingChange(value);
+  };
+  const [quoteDrafts, setQuoteDrafts] = useState<QuoteDraftInput[]>([]);
 
   // "책 선택부터 다시" — 검색으로 다른 책을 골라 현재 기록에 덮어씌운다.
   // reselectedBook이 있으면 폼 미리보기·저장 시 원래 book 대신 이 책 정보를 쓴다.
@@ -84,6 +106,7 @@ export const BookEditPageClient = ({
       const data = await getBookById(id);
       // abort된 경우 setBook 호출하지 않음 (언마운트된 컴포넌트에 상태 변경 방지)
       if (!controller.signal.aborted) {
+        setLoadFailed(!data);
         setBook(data);
       }
     };
@@ -94,6 +117,15 @@ export const BookEditPageClient = ({
   }, [id, getBookById]);
 
   const handleSubmit = async (formData: BookFormData) => {
+    if (isUpdating) return;
+    const quotesToSave = quoteDrafts.filter((draft) => draft.text.trim());
+    for (const { text, page } of quotesToSave) {
+      const parsed = parseQuoteInput(text, page);
+      if (!parsed.ok) {
+        toast.error(parsed.message);
+        return;
+      }
+    }
     setIsUpdating(true);
 
     // 저장 **전에** 판정해야 한다 — updateBook 이 성공하면 book 은 이미 새 상태다.
@@ -130,6 +162,12 @@ export const BookEditPageClient = ({
     const result = await updateBook(id, updates);
 
     if (result) {
+      // PATCH 응답에는 별도 테이블의 개인 메모가 빠져 있다.
+      const saved = {
+        ...result,
+        personal_memo: formData.personal_memo ?? null,
+      };
+      dialog?.onSaved(saved);
       if (reviewChanged) {
         trackEvent('review_save', { edit: !reviewIsNew, from: 'edit' });
       }
@@ -147,11 +185,7 @@ export const BookEditPageClient = ({
         );
         // 이 완독으로 새 뱃지를 받았으면 축하 토스트 — 이동을 막지 않도록 기다리지 않는다
         void notifyNewBadges(id, router.push);
-      } else {
-        toast.success('책 정보를 수정했어요!');
       }
-
-      router.push(`/${username}/${id}`); // 수정한 책 상세로 이동
 
       // 책등 이미지 확인 — 저장을 막지 않도록 결과를 기다리지 않는다. 서버에서 먼저 확인한다
       if (reselectedBook) {
@@ -162,6 +196,30 @@ export const BookEditPageClient = ({
           provider_item_id: reselectedBook.providerItemId,
         });
       }
+
+      if (quotesToSave.length > 0) {
+        const quoteResult = await addQuotesAction(
+          result.isbn,
+          quotesToSave
+        ).catch(() => ({
+          ok: false as const,
+          message: '문장을 저장하지 못했어요.',
+        }));
+        if (!quoteResult.ok) {
+          // 기록은 이미 저장됐다. 화면에 입력을 남겨 문장 저장을 다시 시도할 수 있게 한다.
+          setBook(saved);
+          setReselectedBook(null);
+          toast.error(`책 기록은 저장했어요. ${quoteResult.message}`);
+          setIsUpdating(false);
+          return;
+        }
+        setQuoteDrafts([]);
+        trackEvent('quote_save', { edit: false, from: 'edit' });
+      }
+
+      if (!justCompleted) toast.success('책 정보를 수정했어요!');
+      if (dialog) dialog.onClose();
+      else router.push(`/${username}/${id}`);
     } else if (!wasDemoBlocked()) {
       toast.error('책 수정에 실패했어요.');
     }
@@ -170,7 +228,8 @@ export const BookEditPageClient = ({
   };
 
   const handleCancel = () => {
-    router.back();
+    if (dialog) dialog.onClose();
+    else router.back();
   };
 
   // 검색 결과에서 책을 고르면 쪽수 등 상세 정보를 보강해 미리보기로 전환
@@ -190,8 +249,27 @@ export const BookEditPageClient = ({
     }
   };
 
+  if (
+    loadFailed ||
+    (dialog &&
+      book &&
+      (book.isbn !== dialog.isbn || book.user_id !== dialog.viewerId))
+  ) {
+    return (
+      <div className='space-y-4'>
+        <p role='alert'>
+          독서 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+        </p>
+        <Button variant='outline' onClick={handleCancel}>
+          {dialog ? '닫기' : '돌아가기'}
+        </Button>
+      </div>
+    );
+  }
+
   // 로딩 중
-  if (isLoading || !book) {
+  if (!book || (isLoading && !isUpdating)) {
+    if (dialog) return <p role='status'>기록을 불러오는 중…</p>;
     return (
       <ErrorBoundary>
         <PageContainer>
@@ -335,29 +413,44 @@ export const BookEditPageClient = ({
     );
   }
 
+  const form = (
+    <BookRegistrationForm
+      inDialog={!!dialog}
+      bookSection={
+        dialog ? (
+          <p className='line-clamp-2 break-keep text-sm text-text-subtle'>
+            {book.title}
+          </p>
+        ) : undefined
+      }
+      book={providerBookFormat}
+      onSubmit={handleSubmit}
+      onCancel={handleCancel}
+      onReselectBook={dialog ? undefined : () => setIsReselecting(true)}
+      isLoading={isUpdating}
+      quotesSection={
+        <fieldset disabled={isUpdating} className='min-w-0'>
+          <QuoteDraftsField value={quoteDrafts} onChange={setQuoteDrafts} />
+        </fieldset>
+      }
+      initialData={{
+        status: book.status,
+        completed_date: book.completed_date || undefined,
+        completed_year: book.completed_year ?? undefined,
+        start_date: book.start_date || undefined,
+        rating: book.rating || undefined,
+        is_life_book: book.is_life_book,
+        one_line_review: book.one_line_review || undefined,
+        personal_memo: book.personal_memo || undefined,
+        tags: book.tags || undefined,
+        is_public: book.requested_public ?? book.is_public,
+      }}
+    />
+  );
+
   return (
     <ErrorBoundary>
-      <PageContainer>
-        <BookRegistrationForm
-          book={providerBookFormat}
-          onSubmit={handleSubmit}
-          onCancel={handleCancel}
-          onReselectBook={() => setIsReselecting(true)}
-          isLoading={isUpdating}
-          initialData={{
-            status: book.status,
-            completed_date: book.completed_date || undefined,
-            completed_year: book.completed_year ?? undefined,
-            start_date: book.start_date || undefined,
-            rating: book.rating || undefined,
-            is_life_book: book.is_life_book,
-            one_line_review: book.one_line_review || undefined,
-            personal_memo: book.personal_memo || undefined,
-            tags: book.tags || undefined,
-            is_public: book.requested_public ?? book.is_public,
-          }}
-        />
-      </PageContainer>
+      {dialog ? form : <PageContainer>{form}</PageContainer>}
     </ErrorBoundary>
   );
 };

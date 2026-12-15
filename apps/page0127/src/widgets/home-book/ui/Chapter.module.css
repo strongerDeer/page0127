@@ -252,6 +252,15 @@
   min-width: 0;
 }
 
+/* 책 모드에서는 모든 쪽이 같은 자리에 겹쳐 lazy 표지도 첫 화면으로 인식된다.
+ * 다음 장이 될 때 이미지만 표시한다. 버튼 크기와 키보드 탐색 순서는 유지한다. */
+:global([data-book="on"])
+  .page:not([data-book-illustrations-ready])
+  [data-pick-cover]
+  img[loading="lazy"] {
+  display: none;
+}
+
 /* 아직 펼칠 차례가 아닌 장은 장식용 삽화의 레이아웃과 그림을 미룬다.
  * 장의 본문·버튼과 일반 스크롤 모드는 그대로 두고, 넘길 쪽의 삽화부터 준비한다. */
 :global([data-book="on"])

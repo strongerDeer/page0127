@@ -11,6 +11,7 @@
  */
 
 export { cn } from "./lib/cn";
+export { toCoverImageProps } from "./lib/coverImageProps";
 export { isPreOptimizedImageSrc } from "./lib/imageOptimization";
 export {
   parseYes24CoverItemId,

@@ -2,12 +2,10 @@ import { Button } from '@repo/ui';
 
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
-import { NotificationDropdown } from '@/features/notification';
-import { ProfileDropdown } from '@/features/profile';
-
 import { AddBookButton } from './AddBookButton';
 import { GnbNav } from './GnbNav';
 import { GnbSearch } from './GnbSearch';
+import { NotificationDropdown, ProfileDropdown } from './MemberMenus';
 import { MobileBookSearch } from './MobileBookSearch';
 import { TocMenu } from './TocMenu';
 

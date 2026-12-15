@@ -5,8 +5,11 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { BookCover } from '@repo/ui';
+import { arrayMove } from '@dnd-kit/sortable';
+import { BookCover, Button } from '@repo/ui';
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   CircleHelp,
   ExternalLink,
@@ -57,6 +60,8 @@ const INPUT =
   'w-full rounded-md border border-line bg-transparent px-3 py-2 text-sm';
 const LABEL = 'flex flex-col gap-1 text-sm';
 const HINT = 'text-xs text-text-subtle';
+const MOVE_BUTTON =
+  'max-sm:h-11 aria-disabled:cursor-default aria-disabled:opacity-50';
 const BODY_TOOL =
   'inline-flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-md border border-line px-3 text-sm font-medium text-text-strong hover:bg-accent focus-within:outline-2 focus-within:outline-primary';
 
@@ -113,6 +118,8 @@ const CHARACTERS_PLACEHOLDER = `# 현재 · 2023
 # 낙원하숙 · 2003
 안문자: 낙원하숙 주인`;
 
+type EditableMapCard = { id: number; image: StoryImage };
+
 type BookState =
   | { kind: 'linked'; id: string; title: string; author: string }
   | { kind: 'picked'; book: PickedBook }
@@ -161,7 +168,14 @@ export const StoryEditor = ({
   const [mapImage, setMapImage] = useState<StoryImage | null>(
     story?.mapImage ?? null
   );
-  const [mapCards, setMapCards] = useState<StoryImage[]>(story?.mapCards ?? []);
+  const [mapCards, setMapCards] = useState<EditableMapCard[]>(() =>
+    (story?.mapCards ?? []).map((image, id) => ({
+      id,
+      image: { ...image, alt: ownCardAlt(image.alt) },
+    }))
+  );
+  const nextMapCardId = useRef(mapCards.length);
+  const cardImages = mapCards.map(({ image }) => image);
   const [charactersText, setCharactersText] = useState(
     story ? formatCharactersText(story.characters) : ''
   );
@@ -194,7 +208,7 @@ export const StoryEditor = ({
     publishedAt: story?.publishedAt || new Date().toISOString(),
     body,
     mapImage,
-    mapCards,
+    mapCards: cardImages,
     characters: parseCharactersText(charactersText),
     book:
       book?.kind === 'linked'
@@ -237,6 +251,16 @@ export const StoryEditor = ({
       alignPreview(bodyRef.current.selectionStart);
   }, [tab, alignPreview]);
 
+  const moveMapCard = (id: number, direction: -1 | 1) => {
+    if (busy) return;
+    setMapCards((cards) => {
+      const from = cards.findIndex((card) => card.id === id);
+      const to = from + direction;
+      if (from === -1 || to < 0 || to >= cards.length) return cards;
+      return arrayMove(cards, from, to);
+    });
+  };
+
   const onUpload = async (
     files: FileList | null,
     target: 'map' | 'cards' | 'cover' | 'share'
@@ -267,9 +291,10 @@ export const StoryEditor = ({
       } else {
         // alt 는 빈칸으로 올린다 — 비어 있으면 공개 페이지가 "전체 그림 설명 (n/N)"으로 채운다.
         // 예전엔 여기서 번호를 붙여 저장했는데, 카드를 빼고 다시 올리면 번호가 겹쳤다(4,4,3,4).
-        const uploaded: StoryImage[] = [];
+        const uploaded: EditableMapCard[] = [];
         for (const file of [...files]) {
-          uploaded.push(await uploadStoryImageFile(file, ''));
+          const image = await uploadStoryImageFile(file, '');
+          uploaded.push({ id: nextMapCardId.current++, image });
         }
         setMapCards((cards) => [...cards, ...uploaded]);
       }
@@ -329,7 +354,7 @@ export const StoryEditor = ({
       body,
       rating,
       mapImage,
-      mapCards,
+      mapCards: cardImages,
       coverImage,
       shareImage: coverImage ? shareImage : null,
       coverPosition,
@@ -671,7 +696,7 @@ export const StoryEditor = ({
                   renderMyRecord={() => <MyRecordPreview />}
                   renderCharacterMap={() => (
                     <CharacterMapPreview
-                      image={mapImage ?? mapCards[0] ?? null}
+                      image={mapImage ?? cardImages[0] ?? null}
                     />
                   )}
                 />
@@ -769,14 +794,14 @@ export const StoryEditor = ({
           </p>
           {mapCards.length > 0 && (
             <ul className='flex flex-col gap-3'>
-              {mapCards.map((card, index) => (
-                <li key={card.src} className='flex items-start gap-3'>
+              {mapCards.map(({ id, image: card }, index) => (
+                <li key={id} className='flex items-start gap-3'>
                   <div className='relative shrink-0'>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={card.src}
                       alt=''
-                      className='h-28 rounded border border-line'
+                      className='h-28 max-w-28 rounded border border-line object-contain'
                     />
                     <span className='absolute top-1 left-1 rounded bg-background/90 px-1 text-xs'>
                       {index + 1}
@@ -786,7 +811,7 @@ export const StoryEditor = ({
                       aria-label={`${index + 1}번 카드 빼기`}
                       onClick={() =>
                         setMapCards((cards) =>
-                          cards.filter((_, i) => i !== index)
+                          cards.filter((entry) => entry.id !== id)
                         )
                       }
                       className='absolute top-1 right-1 grid size-6 place-items-center rounded bg-background/90'
@@ -794,29 +819,67 @@ export const StoryEditor = ({
                       <X className='size-3.5' aria-hidden />
                     </button>
                   </div>
-                  <label className={`${LABEL} min-w-0 flex-1`}>
-                    {index + 1}번 카드 그림 설명(선택)
-                    <input
-                      value={ownCardAlt(card.alt)}
-                      onChange={(e) =>
-                        setMapCards((cards) =>
-                          cards.map((c, i) =>
-                            i === index ? { ...c, alt: e.target.value } : c
+                  <div className='min-w-0 flex-1 space-y-2'>
+                    <label className={LABEL}>
+                      {index + 1}번 카드 그림 설명(선택)
+                      <input
+                        value={card.alt}
+                        onChange={(e) =>
+                          setMapCards((cards) =>
+                            cards.map((entry) =>
+                              entry.id === id
+                                ? {
+                                    ...entry,
+                                    image: {
+                                      ...entry.image,
+                                      alt: e.target.value,
+                                    },
+                                  }
+                                : entry
+                            )
                           )
-                        )
-                      }
-                      // 비워 두면 공개 페이지에 이렇게 나간다
-                      placeholder={mapCardAlt({
-                        card: { ...card, alt: '' },
-                        index,
-                        total: mapCards.length,
-                        fullAlt:
-                          mapImage?.alt ||
-                          (bookTitle ? `${bookTitle} 인물관계도` : ''),
-                      })}
-                      className={INPUT}
-                    />
-                  </label>
+                        }
+                        // 비워 두면 공개 페이지에 이렇게 나간다
+                        placeholder={mapCardAlt({
+                          card: { ...card, alt: '' },
+                          index,
+                          total: mapCards.length,
+                          fullAlt:
+                            mapImage?.alt ||
+                            (bookTitle ? `${bookTitle} 인물관계도` : ''),
+                        })}
+                        className={INPUT}
+                      />
+                    </label>
+                    {mapCards.length > 1 && (
+                      <div className='flex flex-wrap gap-1'>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          className={MOVE_BUTTON}
+                          aria-label={`${index + 1}번 카드 위로 이동`}
+                          aria-disabled={busy || index === 0}
+                          onClick={() => moveMapCard(id, -1)}
+                        >
+                          <ArrowUp className='size-3.5' aria-hidden />
+                          위로
+                        </Button>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          className={MOVE_BUTTON}
+                          aria-label={`${index + 1}번 카드 아래로 이동`}
+                          aria-disabled={busy || index === mapCards.length - 1}
+                          onClick={() => moveMapCard(id, 1)}
+                        >
+                          <ArrowDown className='size-3.5' aria-hidden />
+                          아래로
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import { Button } from '@repo/ui';
 
 import { MissingSpineArt } from './MissingSpineArt';
@@ -46,7 +44,8 @@ export const NotFoundView = ({
           variant={index === 0 ? 'default' : 'outline'}
           className='sm:min-w-36'
         >
-          <Link href={action.href}>{action.label}</Link>
+          {/* 공통 404 화면이 정상 페이지에도 포함된다. 복귀 링크만으로 홈 번들까지 받지 않게 한다. */}
+          <a href={action.href}>{action.label}</a>
         </Button>
       ))}
     </div>

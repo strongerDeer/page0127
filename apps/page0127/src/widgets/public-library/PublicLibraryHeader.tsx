@@ -2,20 +2,11 @@
 
 import { useState } from 'react';
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { Button, isPreOptimizedImageSrc } from '@repo/ui';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@repo/ui';
 import {
   ArrowRight,
   BookOpen,
@@ -31,10 +22,6 @@ import {
 import { toast } from 'sonner';
 
 import { toastApiError } from '@/shared/api/demoReadOnly';
-import {
-  type AnalysisProgress,
-  postAnalysisStream,
-} from '@/shared/api/postAnalysisStream';
 import { USAGE_LIMIT_EXCEEDED_MESSAGE } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
@@ -52,11 +39,11 @@ import {
   PERSONALITY_TEASER_IMAGE,
 } from '@/entities/taste-analysis/model/personalityImages';
 
-import { FollowButton, FollowListModal, FollowStats } from '@/features/follow';
+import { FollowButton } from '@/features/follow/ui/FollowButton';
+import { FollowStats } from '@/features/follow/ui/FollowStats';
 import { coachTarget } from '@/features/onboarding';
 import { toLockedAnalysisMessage } from '@/features/rating-nudge';
 import { ShareSheetButton } from '@/features/share';
-import { TasteAnalysisLoading } from '@/features/taste-analysis/ui/TasteAnalysisLoading';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
 import {
@@ -70,8 +57,23 @@ import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { RatingNudge } from '@/features/rating-nudge';
+import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
 
 import styles from './PublicLibraryHeader.module.css';
+
+const TasteAnalysisDialog = dynamic(() =>
+  import('./TasteAnalysisDialog').then((m) => m.TasteAnalysisDialog)
+);
+const FollowListModal = dynamic(() =>
+  import('@/features/follow/ui/FollowListModal').then((m) => m.FollowListModal)
+);
+const TasteAnalysisLoading = dynamic(
+  () =>
+    import('@/features/taste-analysis/ui/TasteAnalysisLoading').then(
+      (m) => m.TasteAnalysisLoading
+    ),
+  { loading: () => <p role='status'>취향을 분석하고 있어요…</p> }
+);
 
 /** 서재 '나는?' 버튼 → 독서 성향 테스트. from 은 GA taste_test_start 의 location 이 된다 */
 const LIBRARY_TASTE_TEST_PATH = `/taste-test?from=${LIBRARY_TASTE_ENTRY}`;
@@ -185,6 +187,8 @@ export const PublicLibraryHeader = ({
 
     try {
       setAnalysisProgress(null);
+      const { postAnalysisStream } =
+        await import('@/shared/api/postAnalysisStream');
       await postAnalysisStream(
         '/taste-analysis/analyze',
         undefined,
@@ -582,7 +586,9 @@ export const PublicLibraryHeader = ({
               </div>
 
               {isOwnProfile && (
-                <div className='mt-4 flex flex-wrap items-center gap-2'>
+                <div
+                  className={`${styles.ownerActions} mt-4 flex flex-wrap items-center gap-2`}
+                >
                   {hasShareableBooks && (
                     <ShareSheetButton
                       location='library'
@@ -599,7 +605,6 @@ export const PublicLibraryHeader = ({
                         <Button
                           type='button'
                           aria-haspopup='dialog'
-                          className='max-sm:h-11'
                           onClick={openShare}
                         >
                           <Download aria-hidden />
@@ -615,7 +620,12 @@ export const PublicLibraryHeader = ({
                         서재 관리
                       </IntentPrefetchLink>
                     </Button>
-                    <Button asChild variant='outline' size='icon-md'>
+                    <Button
+                      asChild
+                      variant='outline'
+                      size='icon-md'
+                      className={styles.settingsButton}
+                    >
                       <IntentPrefetchLink
                         href='/settings'
                         aria-label='설정'
@@ -634,26 +644,11 @@ export const PublicLibraryHeader = ({
       </header>
 
       {isOwnProfile && (
-        <AlertDialog
+        <TasteAnalysisDialog
           open={isAnalyzeDialogOpen}
           onOpenChange={setIsAnalyzeDialogOpen}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>AI 독서 취향 분석</AlertDialogTitle>
-              <AlertDialogDescription>
-                분석에 최대 1분 정도 소요될 수 있어요. 완료될 때까지 이 화면을
-                유지해주세요. 시작할까요?
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>취소</AlertDialogCancel>
-              <AlertDialogAction onClick={doAnalyzeTaste}>
-                시작
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          onConfirm={doAnalyzeTaste}
+        />
       )}
 
       {isAnalyzing && (
@@ -665,7 +660,7 @@ export const PublicLibraryHeader = ({
         </div>
       )}
 
-      {isOwnProfile && (
+      {isOwnProfile && (followersModalOpen || followingModalOpen) && (
         <>
           <FollowListModal
             userId={profile.id}

@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import { Button } from '@repo/ui';
 import {
   Pagination,
@@ -14,6 +12,7 @@ import { PageContainer, PageHeader } from '@repo/ui';
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { applyTokenSearch } from '@/shared/lib/tokenSearch';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
 import {
@@ -30,9 +29,6 @@ import { getBooksAllCanonical } from './canonical';
 
 import type { GlobalBook } from '@/entities/book';
 import type { Metadata } from 'next';
-
-/** 첫 화면에 보이는 책 수(모바일 2열 × 2줄) — 이 표지들만 priority 로 먼저 받는다 */
-const FIRST_SCREEN_BOOKS = 4;
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -187,14 +183,18 @@ export default async function GlobalBooksPage(props: {
             variant={sort === 'created_at' ? 'secondary' : 'ghost'}
             size='sm'
           >
-            <Link href={`?sort=created_at&order=desc${qParam}`}>최신순</Link>
+            <IntentPrefetchLink href={`?sort=created_at&order=desc${qParam}`}>
+              최신순
+            </IntentPrefetchLink>
           </Button>
           <Button
             asChild
             variant={sort === 'title' ? 'secondary' : 'ghost'}
             size='sm'
           >
-            <Link href={`?sort=title&order=asc${qParam}`}>제목순</Link>
+            <IntentPrefetchLink href={`?sort=title&order=asc${qParam}`}>
+              제목순
+            </IntentPrefetchLink>
           </Button>
         </div>
       </div>
@@ -211,10 +211,7 @@ export default async function GlobalBooksPage(props: {
           <BookListItem
             key={book.id}
             book={book}
-            // 모바일 2열 기준 첫 화면 두 줄(4권)만 먼저 받는다 — LCP 표지가 여기 있다
-            priority={index < FIRST_SCREEN_BOOKS}
-            // 나머지 표지는 화면 가까이 와서 받는다 — 첫 표지에 대역폭을 몰아 준다
-            deferOffscreenCover
+            catalogIndex={index}
             isReadProp={myReadIsbns.has(book.isbn)}
             isReadingProp={myReadingIsbns.has(book.isbn)}
             bookmark={

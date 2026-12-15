@@ -19,7 +19,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "chrome-launcher": "^1.2.3",
     "lighthouse": "^13.7.0",
-    "node-html-parser": "^9.0.10",
+    "node-html-parser": "^9.0.22",
     "playwright": "^1.64.0"
   },
   "devDependencies": {

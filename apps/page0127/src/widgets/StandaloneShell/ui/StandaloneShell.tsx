@@ -1,12 +1,10 @@
-import Link from 'next/link';
-
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { cn } from '@/shared/lib/utils';
-
-import { ProfileDropdown } from '@/features/profile';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { getShellUser, SiteFooter } from '@/widgets/AppShell';
 import { TocMenu } from '@/widgets/Gnb';
+import { ProfileDropdown } from '@/widgets/Gnb/ui/MemberMenus';
 
 /**
  * 단독 랜딩 셸 — /sentence(오늘의 문장)·/typing/little-prince(온라인 필사) 공용
@@ -61,20 +59,23 @@ export const StandaloneShell = async ({
           {titleHref ? (
             // 로고는 홈, 이름은 이 서비스 첫 화면 — 두 링크로 나눈다
             <div className='flex min-w-0 items-center gap-2 text-text-strong'>
-              <Link
+              <IntentPrefetchLink
                 href='/'
                 className='text-lg font-bold text-primary'
                 aria-label='page0127. 홈으로'
               >
                 page0127.
-              </Link>
+              </IntentPrefetchLink>
               <span aria-hidden className='h-4 w-px bg-line-soft' />
-              <Link href={titleHref} className='truncate text-base font-bold'>
+              <IntentPrefetchLink
+                href={titleHref}
+                className='truncate text-base font-bold'
+              >
                 {title}
-              </Link>
+              </IntentPrefetchLink>
             </div>
           ) : (
-            <Link
+            <IntentPrefetchLink
               href='/'
               className='flex min-w-0 items-center gap-2 text-text-strong'
               aria-label='page0127. 홈으로'
@@ -82,10 +83,10 @@ export const StandaloneShell = async ({
               <span className='text-lg font-bold text-primary'>page0127.</span>
               <span aria-hidden className='h-4 w-px bg-line-soft' />
               <span className='truncate text-base font-bold'>{title}</span>
-            </Link>
+            </IntentPrefetchLink>
           )}
           <div className='flex shrink-0 items-center gap-1'>
-            <Link
+            <IntentPrefetchLink
               href={shellUser ? libraryHref : loginHref}
               className={cn(
                 !shellUser && emphasizeLogin
@@ -96,7 +97,7 @@ export const StandaloneShell = async ({
               )}
             >
               {shellUser ? '내 서재' : '로그인'}
-            </Link>
+            </IntentPrefetchLink>
             {/*
             PC 는 보통 머리글처럼 프로필 동그라미 — 내 서재·문장 서랍 등·설정·로그아웃이 여기 있다.
             그래서 ☰ 목차엔 PC 에서 프로필 묶음을 넣지 않는다(2026-11-29 HJ, 목차 줄이기).

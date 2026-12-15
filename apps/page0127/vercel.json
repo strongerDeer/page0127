@@ -6,8 +6,7 @@
       "main": false,
       "staging": false,
       "release": false,
-      "claude/*": false,
-      "codex/*": false
+      "claude/*": false
     }
   },
   "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh",

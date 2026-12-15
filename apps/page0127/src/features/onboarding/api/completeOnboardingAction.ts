@@ -1,10 +1,17 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createClient } from '@/shared/config/supabase/server';
+import {
+  AUTH_ENTRY_COOKIE,
+  readPendingAuthEntry,
+} from '@/shared/lib/attribution/authEntry';
+import { recordAuthEntry } from '@/shared/lib/attribution/recordAuthEntry';
 import {
   DEMO_READ_ONLY_MESSAGE,
   isDemoUser,
@@ -113,7 +120,7 @@ export const completeOnboardingAction = async (
 
   // 여기부터 service_role — 위에서 확인한 user.id 의 행만 건드린다
   const admin = createAdminClient();
-  const { error } = await admin
+  const { data: completed, error } = await admin
     .from('profiles')
     .update({
       username,
@@ -121,7 +128,10 @@ export const completeOnboardingAction = async (
       onboarded_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    .eq('id', user.id);
+    .eq('id', user.id)
+    .is('onboarded_at', null)
+    .select('id')
+    .maybeSingle();
 
   if (error) {
     if (error.code === UNIQUE_VIOLATION) {
@@ -132,6 +142,20 @@ export const completeOnboardingAction = async (
     }
     console.error('온보딩 완료 실패:', error.message);
     return { status: 'error', message: '저장에 실패했어요.' };
+  }
+
+  if (!completed) {
+    return {
+      status: 'error',
+      message: '이미 완료한 단계예요. 아이디는 설정에서 바꿀 수 있어요.',
+    };
+  }
+  const jar = await cookies();
+  const pending = jar.get(AUTH_ENTRY_COOKIE);
+  if (pending) {
+    const entry = readPendingAuthEntry(pending.value, user.id);
+    if (entry) after(() => recordAuthEntry(user.id, entry, 'signup_completed'));
+    jar.delete(AUTH_ENTRY_COOKIE);
   }
 
   // 자동 생성됐던 주소는 이 순간부터 404 다. 양쪽을 함께 갱신한다.

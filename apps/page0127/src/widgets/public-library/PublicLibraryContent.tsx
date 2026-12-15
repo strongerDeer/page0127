@@ -2,6 +2,7 @@
 
 import { Suspense, use, useCallback, useMemo, useState } from 'react';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
@@ -9,7 +10,6 @@ import { Button, PageContainer } from '@repo/ui';
 
 import {
   calculateBookStats,
-  countShelf,
   dedupeReadings,
   filterBooksByLibraryYear,
   getLibraryYears,
@@ -20,20 +20,12 @@ import { countPublicCompatibilityBooks } from '@/entities/compatibility/model/an
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 
-import { BadgeSummary } from '@/features/badge';
 import { useRepairMissingSpines } from '@/features/book/model/useRepairMissingSpines';
-import { CoachTipHost } from '@/features/onboarding';
-import { ReadingGoalDialog } from '@/features/profile/ui/ReadingGoalDialog';
-import {
-  pickUnratedCompleted,
-  RatingNudgeCard,
-  toRatingNudge,
-} from '@/features/rating-nudge';
+import { pickUnratedCompleted, toRatingNudge } from '@/features/rating-nudge';
 
 import { LibraryView } from '@/widgets/library/LibraryView';
 
 import { pickFanCovers } from './model/fanCovers';
-import { toReaderCard } from './model/readerCard';
 import {
   unpackVisitorLibraryBooks,
   type VisitorLibraryBooks,
@@ -42,6 +34,7 @@ import { OfficialLibraryStickyCta } from './OfficialLibraryStickyCta';
 import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { VisitorSignupBanner } from './VisitorCta';
 
+import type { ReaderCard } from './model/readerCard';
 import type { Book } from '@/entities/book';
 import type { OverallStats } from '@/entities/book';
 import type { DailySentence } from '@/entities/daily-sentence';
@@ -52,6 +45,25 @@ import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
 import type { ComponentProps, ReactNode } from 'react';
+
+// 방문자가 받는 기본 서재에는 주인 전용 안내와 하단 배지 UI를 싣지 않는다.
+const RatingNudgeCard = dynamic(() =>
+  import('@/features/rating-nudge/ui/RatingNudgeCard').then(
+    (m) => m.RatingNudgeCard
+  )
+);
+const CoachTipHost = dynamic(() =>
+  import('@/features/onboarding/ui/CoachTip').then((m) => m.CoachTipHost)
+);
+const BadgeSummary = dynamic(() =>
+  import('@/features/badge/ui/BadgeSummary').then((m) => m.BadgeSummary)
+);
+
+const ReadingGoalDialog = dynamic(() =>
+  import('@/features/profile/ui/ReadingGoalDialog').then(
+    (module) => module.ReadingGoalDialog
+  )
+);
 
 const LibraryBadges = ({
   activity,
@@ -73,7 +85,9 @@ type PublicLibraryContentProps = {
   today: string;
   analyzableBookCount: number;
   newBooksSinceLastAnalysis: number | null;
-  /** 취향 이력(최신순 ≤10) — 방문자에게도 채워진다 */
+  readerCard: ReaderCard;
+  firstTasteAnalysisAt: string | null;
+  /** 머리말에 필요한 최신 분석 한 건만 받는다. */
   analysisHistory: PublicTasteHistoryItem[];
   /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
   publicTasteTest: PublicTasteTestBadge | null;
@@ -92,7 +106,7 @@ type PublicLibraryContentProps = {
   /** 달력 아래 완독 줄 오른쪽 — 주인 서재의 문장 서랍·주간 회상 바로가기 */
   calendarSummaryLinks?: ReactNode;
   /** 방문자에게만 — 달마다 모은 문장 개수(글은 나만 보기) */
-  sentenceMonthCounts?: SentenceMonthCounts;
+  sentenceMonthCounts?: Promise<SentenceMonthCounts>;
   /** 해마다 정한 목표 — 전체 보기의 연도별 완독 추이에 겹쳐 그린다 */
   readingGoals?: ReadingGoal[];
 };
@@ -117,6 +131,8 @@ export const PublicLibraryContent = ({
   today,
   analyzableBookCount,
   newBooksSinceLastAnalysis,
+  readerCard,
+  firstTasteAnalysisAt,
   analysisHistory,
   publicTasteTest,
   tasteAnalysisRemaining,
@@ -143,7 +159,9 @@ export const PublicLibraryContent = ({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isGoalDialogOpen, setIsGoalDialogOpen] = useState(false);
+  const [goalDialog, setGoalDialog] = useState<'idle' | 'open' | 'closed'>(
+    'idle'
+  );
   const yearParam = searchParams.get('year');
   // 위시리스트는 내 서재에서만, 연도와 무관한 별도 탭이다
   const isWishlistView = isOwnProfile && yearParam === 'wishlist';
@@ -160,7 +178,8 @@ export const PublicLibraryContent = ({
     !isAllView && Number.isInteger(parsedYear) ? parsedYear : defaultYear;
   const selectedPeriod = isAllView ? null : selectedYear;
 
-  const handleGoalClose = useCallback(() => setIsGoalDialogOpen(false), []);
+  const handleGoalOpen = () => setGoalDialog('open');
+  const handleGoalClose = useCallback(() => setGoalDialog('closed'), []);
   const handleGoalSuccess = useCallback(() => router.refresh(), [router]);
 
   const availableYears = useMemo(
@@ -191,13 +210,18 @@ export const PublicLibraryContent = ({
     [shelfSourceBooks, selectedPeriod, currentYear]
   );
 
-  const compatibilityBookCount = countPublicCompatibilityBooks(publicBooks);
+  const compatibilityBookCount =
+    currentUserId && !isOwnProfile
+      ? countPublicCompatibilityBooks(publicBooks)
+      : 0;
 
   // 위시리스트는 내 개인 목록이라 연도·공개여부와 무관하게 전부 모은다
   const wishlistBooks = useMemo(
     () =>
-      dedupeReadings(books.filter((book) => book.status === 'want_to_read')),
-    [books]
+      isWishlistView
+        ? dedupeReadings(books.filter((book) => book.status === 'want_to_read'))
+        : [],
+    [books, isWishlistView]
   );
 
   const stats = useMemo(
@@ -206,10 +230,13 @@ export const PublicLibraryContent = ({
   );
 
   // 올해 통계 — 전체 보기의 목표 줄·캘린더·월별 완독용(전체 보기의 stats 는 전체 기간이다).
-  // 올해 탭을 보고 있으면 stats 와 같은 값이지만, 한 번 더 세는 비용은 책 수백 권 수준이라 작다
+  // 올해 탭에서는 이미 계산한 통계를 재사용한다.
   const currentYearStats = useMemo(
-    () => calculateBookStats(shelfSourceBooks, currentYear, currentYear),
-    [currentYear, shelfSourceBooks]
+    () =>
+      selectedPeriod === currentYear
+        ? stats
+        : calculateBookStats(shelfSourceBooks, currentYear, currentYear),
+    [currentYear, shelfSourceBooks, selectedPeriod, stats]
   );
 
   // 아무 해의 통계 — 전체 보기에서 연도별 추이 막대를 누르면 그 해 월별·평점을 그린다(HJ, 2026-12-05).
@@ -219,50 +246,11 @@ export const PublicLibraryContent = ({
     [currentYear, shelfSourceBooks]
   );
 
-  // 독서 명함 — 공유 카드(OG)와 같은 규칙: 공개 완독 책만, 같은 countShelf 로 센다.
-  // 순서도 OG 조회와 맞춘다(최근 완독 먼저, 날짜 모르는 책은 뒤) — 첫인상 동률 판정이 순서를 탄다
-  const readerCard = useMemo(() => {
-    const completed = publicBooks
-      .filter((book) => book.status === 'completed')
-      .sort((a, b) =>
-        (b.completed_date ?? '').localeCompare(a.completed_date ?? '')
-      );
-    const counts = countShelf(completed, currentYear);
-    return toReaderCard({
-      latestType: analysisHistory[0]?.personality_type,
-      categories: counts.categories,
-      yearBooks: counts.yearBooks,
-      totalBooks: counts.totalBooks,
-    });
-  }, [analysisHistory, currentYear, publicBooks]);
-
   // 가입 배너의 부채꼴 — 주인의 공개 완독 책 중 가장 최근 3권(표지가 있는 것)
   const recentCovers = useMemo(() => pickFanCovers(publicBooks), [publicBooks]);
 
   // 달력: 방문자는 공개만(books 가 이미 공개만 온다), 주인은 비공개까지 — 반투명으로 그린다
   const calendarBooks = isOwnProfile ? books : publicBooks;
-
-  // 균형 카드: 통계와 같은 집합(재독 합침)으로 올해와 작년을 센다.
-  // 가린 책은 분야를 모르니 뺀다 — 넣으면 엉뚱한 분야(기타)가 채워진다
-  const balanceSourceBooks = useMemo(
-    () => shelfSourceBooks.filter((book) => !book.is_masked),
-    [shelfSourceBooks]
-  );
-  const balanceBooks = useMemo(
-    () => ({
-      current: dedupeReadings(
-        filterBooksByLibraryYear(balanceSourceBooks, selectedYear, currentYear)
-      ),
-      previous: dedupeReadings(
-        filterBooksByLibraryYear(
-          balanceSourceBooks,
-          selectedYear - 1,
-          currentYear
-        )
-      ),
-    }),
-    [balanceSourceBooks, selectedYear, currentYear]
-  );
 
   // 로그인하지 않은 방문자 — 가입 길(VisitorCta)을 보여 줄 대상
   const isVisitor = !currentUserId;
@@ -364,7 +352,7 @@ export const PublicLibraryContent = ({
               : `${profile.nickname || username}님의 서재 전체`
           }
           username={username}
-          onSetGoal={isOwnProfile ? () => setIsGoalDialogOpen(true) : undefined}
+          onSetGoal={isOwnProfile ? handleGoalOpen : undefined}
           calendarBooks={calendarBooks}
           sentenceDraws={sentenceDraws}
           calendarTodaySlot={calendarTodaySlot}
@@ -382,10 +370,7 @@ export const PublicLibraryContent = ({
                 isOwner={isOwnProfile}
                 books={publicBooks}
                 readingGoal={readingGoal ?? null}
-                // 이력은 최신순 10건까지라 마지막 것이 가장 오래된 분석이다
-                firstTasteAnalysisAt={
-                  analysisHistory.at(-1)?.created_at ?? null
-                }
+                firstTasteAnalysisAt={firstTasteAnalysisAt}
               />
             </Suspense>
           }
@@ -393,7 +378,7 @@ export const PublicLibraryContent = ({
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}
           wishlistBooks={wishlistBooks}
-          balanceBooks={balanceBooks}
+          allBooks={shelfSourceBooks}
           // books 는 주인이면 비공개·읽고 싶어요까지, 방문자면 공개분 + 가린 비공개 완독 책
           isLibraryEmpty={books.length === 0}
         />
@@ -407,9 +392,9 @@ export const PublicLibraryContent = ({
           <OfficialLibraryStickyCta />
         )}
 
-        {isOwnProfile && (
+        {isOwnProfile && goalDialog !== 'idle' && (
           <ReadingGoalDialog
-            isOpen={isGoalDialogOpen}
+            isOpen={goalDialog === 'open'}
             onClose={handleGoalClose}
             currentYear={currentYear}
             currentGoal={readingGoal ?? null}
@@ -432,7 +417,7 @@ export const PublicLibraryContent = ({
             actions={{
               'set-goal': {
                 label: '목표 정하기',
-                onClick: () => setIsGoalDialogOpen(true),
+                onClick: handleGoalOpen,
               },
             }}
           />

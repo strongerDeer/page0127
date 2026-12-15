@@ -44,7 +44,7 @@ export const LostAuditsPanel = ({ record }: { record: QualityRecord }) => {
 
   return (
     <section className='rounded-lg border border-line p-4'>
-      <h2 className='mb-1 text-sm font-medium'>점수 깎인 이유</h2>
+      <h2 className='mb-1 text-sm font-bold'>점수 깎인 이유</h2>
       <p className='mb-3 text-xs text-text-subtle'>
         권장사항·접근성·SEO에서 감점된 항목이에요. 가중치가 클수록 점수를 많이
         깎아요.
@@ -56,7 +56,7 @@ export const LostAuditsPanel = ({ record }: { record: QualityRecord }) => {
           {groups.map(({ audit, pages }) => (
             <li
               key={`${audit.category}:${audit.id}`}
-              className='rounded-md border border-line px-3 py-2.5'
+              className='border-t border-line-soft py-2.5'
             >
               <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-sm'>
                 <span className='rounded bg-muted px-1.5 py-0.5 text-xs'>

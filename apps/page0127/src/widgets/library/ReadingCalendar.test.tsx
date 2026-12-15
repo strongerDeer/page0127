@@ -1,4 +1,4 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 
 import { describe, expect, it } from 'vitest';
 
@@ -201,21 +201,24 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(html).toMatch(/disabled=""[^>]*aria-current="date"/);
   });
 
-  it('방문자에겐 이 달 모은 문장 개수만 — 없으면 줄이 없다', () => {
-    const render = (counts: Record<string, number>) =>
-      renderToStaticMarkup(
+  it('방문자에겐 이 달 모은 문장 개수만 — 없으면 줄이 없다', async () => {
+    const render = async (counts: Record<string, number>) => {
+      const stream = await renderToReadableStream(
         <ReadingCalendar
           books={[]}
           year={2026}
           today='2026-10-13'
           isOwner={false}
           bookHref={href}
-          sentenceMonthCounts={counts}
+          sentenceMonthCounts={Promise.resolve(counts)}
         />
       );
-    expect(render({ '2026-10': 5 })).toContain('10월에 모은 문장');
-    expect(render({ '2026-10': 5 })).toContain('5개');
-    expect(render({ '2026-09': 2 })).not.toContain('모은 문장');
+      await stream.allReady;
+      return (await new Response(stream).text()).replaceAll('<!-- -->', '');
+    };
+    expect(await render({ '2026-10': 5 })).toContain('10월에 모은 문장');
+    expect(await render({ '2026-10': 5 })).toContain('5개');
+    expect(await render({ '2026-09': 2 })).not.toContain('모은 문장');
   });
 
   it('주인이 고른 날의 완독 책엔 한줄평까지 보인다', () => {

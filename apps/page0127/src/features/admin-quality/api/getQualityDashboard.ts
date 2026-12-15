@@ -3,6 +3,8 @@ import { summarizeRum, summarizeRumByDay } from '@repo/quality/rum';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 
+import { readMeasurementHistory } from '../lib/measurementHistory';
+
 import type {
   RumDailyPoint,
   RumMetricName,
@@ -16,10 +18,6 @@ export type FieldHistoryRow = {
   p75: number | null;
   good: number | null;
 };
-
-// 추세 차트가 쓸 최근 측정 레코드 수. 주 1회 측정 기준 약 반년치다.
-// (CrUX 추세가 최대 25주 백필이라 얼추 맞춘다. 더 늘려도 되지만 초기엔 이 정도로 충분.)
-const HISTORY_LIMIT = 26;
 
 // 자체 RUM 집계 창. CrUX의 28일 이동창과 맞춰야 두 열을 나란히 읽을 수 있다.
 const RUM_WINDOW_DAYS = 28;
@@ -38,6 +36,7 @@ export type RumWindow = {
   truncated: boolean;
   /** 표본이 있는 지표만 담긴다. 없는 지표는 아예 빠진다(0으로 채우지 않는다). */
   summaries: RumMetricSummary[];
+  routes?: { route: string; summary: RumMetricSummary }[];
   /** LCP 일별 p75. 표본이 있는 날만 들어간다 — 빈 날은 선을 잇지 않는다. */
   trendMetric: RumMetricName;
   trend: RumDailyPoint[];
@@ -45,7 +44,9 @@ export type RumWindow = {
 
 export type QualityDashboard = {
   latest: QualityRecord | null;
-  // 오래된→최신 순. 그리드·추세 차트가 시계열로 쓴다. 레코드가 1건뿐이면 latest와 같은 1건.
+  /** 저장된 리포트가 실제로 비교한 직전 실행. */
+  previous: QualityRecord | undefined;
+  /** 날짜별 마지막 실행. 그리드와 추세 그래프에 쓰며 오래된 순으로 정렬한다. */
   records: QualityRecord[];
   fieldHistory: FieldHistoryRow[];
   /**
@@ -63,12 +64,20 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
     Date.now() - RUM_WINDOW_DAYS * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  const [recordsRes, historyRes, rumRes] = await Promise.all([
-    supabase
-      .from('quality_records')
-      .select('record')
-      .order('measured_at', { ascending: false })
-      .limit(HISTORY_LIMIT),
+  const [measurements, historyRes, rumRes] = await Promise.all([
+    readMeasurementHistory(async (from, to) => {
+      const { data, error } = await supabase
+        .from('quality_records')
+        .select('record')
+        .order('measured_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to);
+      if (error) {
+        console.error('[admin] quality_records 조회 실패:', error.message);
+        return [];
+      }
+      return (data ?? []).map((row) => row.record as QualityRecord);
+    }),
     supabase
       .from('quality_field_history')
       .select('period_end, metric, p75, good')
@@ -76,22 +85,17 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
     // production만 집계한다 — 프리뷰·로컬 측정이 운영 지표를 오염시키면 안 된다.
     supabase
       .from('quality_rum_samples')
-      .select('metric, value, received_at')
+      .select('metric, value, received_at, route')
       .eq('env', 'production')
       .gte('received_at', since)
       .order('received_at', { ascending: false })
       .limit(RUM_ROW_CAP),
   ]);
 
-  if (recordsRes.error)
-    console.error('[admin] quality_records 조회 실패:', recordsRes.error.message);
   if (historyRes.error)
     console.error('[admin] field_history 조회 실패:', historyRes.error.message);
   if (rumRes.error)
     console.error('[admin] rum_samples 조회 실패:', rumRes.error.message);
-
-  // DB는 최신순(desc)으로 주지만 차트는 시간순(오래된→최신)이 필요하다 → 뒤집는다.
-  const desc = (recordsRes.data ?? []).map((r) => r.record as QualityRecord);
 
   // 실패(error)와 빈 결과(data: [])를 구분한다. `?? []`로 뭉개면 DB 장애가
   // "아직 방문자가 없음"으로 보인다.
@@ -101,17 +105,18 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
         metric: RumMetricName;
         value: number;
         received_at: string;
+        route: string;
       }[]);
 
   return {
-    latest: desc[0] ?? null, // desc의 첫 항목이 가장 최신
-    records: [...desc].reverse(),
+    ...measurements,
     fieldHistory: (historyRes.data as FieldHistoryRow[]) ?? [],
     rum: rumRows
       ? {
           windowDays: RUM_WINDOW_DAYS,
           truncated: rumRows.length >= RUM_ROW_CAP,
           summaries: summarizeRum(rumRows),
+          routes: routeLcp(rumRows),
           trendMetric: RUM_TREND_METRIC,
           trend: summarizeRumByDay(
             rumRows.map((row) => ({ ...row, receivedAt: row.received_at })),
@@ -120,4 +125,23 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
         }
       : null,
   };
+}
+
+// 저장 당시 익명화한 경로별로 한 번씩만 집계한다. 이전에 합쳐진 경로는 소급 분리할 수 없다.
+function routeLcp(
+  rows: { route: string; metric: RumMetricName; value: number }[]
+) {
+  const groups = new Map<string, typeof rows>();
+  for (const row of rows) {
+    if (row.metric !== 'lcp' || !row.route || row.route.startsWith('/admin'))
+      continue;
+    const group = groups.get(row.route) ?? [];
+    group.push(row);
+    groups.set(row.route, group);
+  }
+  return Array.from(groups, ([route, items]) =>
+    summarizeRum(items).map((summary) => ({ route, summary }))
+  )
+    .flat()
+    .sort((a, b) => b.summary.count - a.summary.count);
 }

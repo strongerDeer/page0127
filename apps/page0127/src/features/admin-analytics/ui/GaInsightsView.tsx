@@ -17,7 +17,11 @@ import {
   UsersRound,
 } from 'lucide-react';
 
-import { type DateRange, shortDate } from '@/shared/lib/admin/dateRange';
+import {
+  comparableRange,
+  type DateRange,
+  shortDate,
+} from '@/shared/lib/admin/dateRange';
 import { adminPagePath } from '@/shared/lib/admin/pageReference';
 import { DonutShare } from '@/shared/ui/AdminDonutShare';
 
@@ -33,6 +37,7 @@ import {
   isDatacenterCity,
   type Reports,
   weekdayAverages,
+  weekdayDailyReportRange,
   weekOverWeek,
 } from '../lib/insights';
 import { AnalyticsDisclosure } from './AnalyticsDisclosure';
@@ -74,11 +79,14 @@ export const GaInsightsView = ({
 }: GaInsightsViewProps) => {
   // 추이·증감 해석은 "사람 추정(한국)" 선으로 한다 — 전체 선은 봇이 하루 수십 명씩 끼어 출렁인다
   const humanDaily = fillDaily(reports.humanDaily, range);
-  // 증감·요일 평균은 끝난 날만으로 센다 — 오늘(집계 중)을 넣으면 마지막 7일·그 요일이 낮게 나온다
+  // 증감 해석에는 선택 기간에서 집계가 끝난 날만 쓴다
   const completeDaily = range.includesToday
     ? humanDaily.slice(0, -1)
     : humanDaily;
-  const weekdays = weekdayAverages(completeDaily);
+  const weekdayRange = comparableRange(weekdayDailyReportRange(range));
+  const weekdays = weekdayRange
+    ? weekdayAverages(fillDaily(reports.humanDaily, weekdayRange))
+    : [];
   const insights = buildInsights(reports, completeDaily, range.label);
   const warnings = insights.filter(({ tone }) => tone === 'warn');
   const context = insights.filter(({ tone }) => tone !== 'warn');
@@ -159,7 +167,7 @@ export const GaInsightsView = ({
             items={toBars(reports.device)}
             centerLabel='세션'
           />
-          <WeekdayVisitorsPlot weekdays={weekdays} />
+          <WeekdayVisitorsPlot weekdays={weekdays} range={weekdayRange} />
         </Section>
 
         <Section title='접속 환경'>

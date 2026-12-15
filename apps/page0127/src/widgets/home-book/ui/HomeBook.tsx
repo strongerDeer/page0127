@@ -591,6 +591,15 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
 
       // 표지: 열리면서 책 속으로 들어간다
       if (k === 0 && cover.book && cover.lid) {
+        const accessoryOpacity = 1 - ease(seg(t, 0, 0.15));
+        cover.book.style.setProperty(
+          '--cover-accessory-opacity',
+          String(accessoryOpacity)
+        );
+        cover.book.toggleAttribute(
+          'data-cover-accessories-hidden',
+          accessoryOpacity === 0
+        );
         const open = ease(seg(t, 0, 0.55));
         const zoom = ease(seg(t, 0.25, 1));
         if (t > 0) {
@@ -884,7 +893,12 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
           coarse &&
           !widthChanged &&
           lock === null &&
-          (heightChanged || heightPending || coverTarget !== null)
+          // 글꼴이 막 준비돼도 스크롤로 예약한 첫 프레임을 measure → draw()로
+          // 취소하지 않는다. 주소창 높이 변경과 같이 넘김이 끝난 뒤 다시 잰다.
+          (heightChanged ||
+            heightPending ||
+            coverTarget !== null ||
+            (fontsPending && (raf !== 0 || scrollY !== drawnAt)))
         ) {
           heightPending = true;
           measureAfterScroll();
@@ -974,6 +988,8 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       html.style.scrollSnapType = '';
       delete root.dataset.book;
       root.querySelectorAll('[data-book-twin]').forEach((el) => el.remove());
+      cover.book?.style.removeProperty('--cover-accessory-opacity');
+      cover.book?.removeAttribute('data-cover-accessories-hidden');
       [
         cover.book,
         cover.lid,

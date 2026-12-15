@@ -1,9 +1,7 @@
-import {
-  detectCpuChange,
-  detectEnvironmentChanges,
-} from '@repo/quality/environment';
+import { detectEnvironmentChanges } from '@repo/quality/environment';
+import { pageLabel } from '@repo/quality/pages';
 
-import type { QualityRecord } from '@repo/quality/types';
+import type { QualityRecord, RegressionRecord } from '@repo/quality/types';
 
 type Props = {
   record: QualityRecord;
@@ -11,44 +9,124 @@ type Props = {
   previous?: QualityRecord;
 };
 
+const CpuHolds = ({ items }: { items: RegressionRecord[] }) => {
+  const groups = new Map<string, string[]>();
+  let scores = 0;
+  for (const r of items) {
+    const device = r.formFactor === 'desktop' ? '데스크톱' : '모바일';
+    const key = `${device} · ${r.runnerCpuChange}`;
+    const entries = groups.get(key) ?? [];
+    const name = r.page ? pageLabel(r.page) : '';
+    const score = r.metric === 'performance';
+    if (score) scores++;
+    entries.push(
+      `${name} ${score ? '' : 'TBT '}${r.prev}→${r.curr}${score ? '점' : 'ms'}`
+    );
+    groups.set(key, entries);
+  }
+  const summary = [
+    scores > 0 && `점수 하락 ${scores}건`,
+    items.length > scores && `TBT 증가 ${items.length - scores}건`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className='space-y-2'>
+      <h2 className='font-bold text-amber-800'>
+        러너 CPU 차이로 판정 보류 · {summary}
+      </h2>
+      <p>측정 컴퓨터의 성능이 달라져서 비슷한 조건에서 다시 확인해야 해요.</p>
+      {Array.from(groups, ([key, entries]) => (
+        <div key={key}>
+          <strong>{key}</strong>
+          <p className='mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-subtle'>
+            {entries.map((entry) => (
+              <span key={entry}>{entry}</span>
+            ))}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 export const RegressionBanner = ({ record, previous }: Props) => {
   const regressions = record.regressions ?? [];
-  // 러너 CPU 가 크게 달라 보류한 모바일 TBT 변동 — 회귀는 아니지만 숨기지 않고 알린다.
-  const cpuChange = previous ? detectCpuChange(previous, record) : null;
-  const heldTbt = cpuChange
-    ? (record.suppressedRegressions ?? []).filter((r) => r.metric === 'tbt')
+  const allHeld = record.suppressedRegressions ?? [];
+  if (!regressions.length && !allHeld.length) return null;
+  const cpuHeld = allHeld.filter((r) => r.runnerCpuChange);
+  const held = allHeld.filter((r) => !r.runnerCpuChange);
+  const envChanges = previous
+    ? detectEnvironmentChanges(previous, record).filter(
+        (change) => !cpuHeld.some((r) => r.runnerCpuChange === change)
+      )
     : [];
-
-  if (regressions.length === 0) {
-    if (heldTbt.length === 0) return null;
-    return (
-      <section className='rounded-lg border border-line-soft bg-card p-4 text-sm text-text-body'>
-        러너 CPU가 직전과 달라({cpuChange}) TBT 변동 {heldTbt.length}건은 회귀로
-        보지 않고 보류했어요: {heldTbt.map((r) => r.detail).join(' · ')}
-      </section>
-    );
-  }
-
-  // 환경이 바뀐 주엔 TBT·점수가 도구 탓으로 크게 출렁인다(10/1 Chrome 업데이트만으로
-  // 모바일 점수 9~20점 하락). 예전엔 이 사실이 자연어 분석에만 있어서, 분석이
-  // 실패하면(키 오류 등) 회귀 목록만 보고 코드 탓으로 오해하기 쉬웠다.
-  const envChanges = previous ? detectEnvironmentChanges(previous, record) : [];
-
   return (
-    <section className='rounded-lg border border-red-300 bg-red-50 p-4'>
-      <h2 className='mb-2 text-sm font-medium text-red-700'>
-        회귀 {regressions.length}건 감지
-      </h2>
-      <ul className='list-disc space-y-1 pl-5 text-sm text-red-700'>
-        {regressions.map((r, i) => (
-          <li key={i}>{r.detail}</li>
-        ))}
-      </ul>
+    <section className='space-y-2 border-l-2 border-line pl-4 text-sm'>
+      {regressions.length > 0 && (
+        <>
+          <h2 className='font-bold text-red-700'>
+            먼저 확인하세요 · 회귀 {regressions.length}건 감지
+          </h2>
+          <ul className='divide-y divide-line-soft'>
+            {regressions.map((r, i) => (
+              <li key={i} className='py-1'>
+                {r.metric === 'lcp' &&
+                r.page &&
+                Number.isFinite(r.prev) &&
+                Number.isFinite(r.curr) ? (
+                  <>
+                    <strong>{pageLabel(r.page)}</strong> ·{' '}
+                    {r.formFactor === 'desktop' ? '데스크톱' : '모바일'} 주요
+                    콘텐츠 표시(LCP)가{' '}
+                    <strong className='text-red-700'>
+                      {((r.curr - r.prev) / 1000).toFixed(2)}초 느려졌어요
+                    </strong>
+                    <p className='mt-1 text-xs text-text-subtle'>
+                      {(r.prev / 1000).toFixed(2)}초 →{' '}
+                      {(r.curr / 1000).toFixed(2)}초 ·{' '}
+                      {r.detail.includes('실제 스로틀')
+                        ? '브라우저 속도 제한 측정'
+                        : 'Lighthouse 측정'}
+                    </p>
+                    <details className='mt-1 text-xs text-text-subtle'>
+                      <summary className='cursor-pointer'>판정 근거</summary>
+                      {r.detail.replace(r.page, pageLabel(r.page))}
+                    </details>
+                  </>
+                ) : (
+                  <strong>
+                    {r.page
+                      ? r.detail.replace(r.page, pageLabel(r.page))
+                      : r.detail}
+                  </strong>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {cpuHeld.length > 0 && <CpuHolds items={cpuHeld} />}
+      {held.length > 0 && (
+        <details>
+          <summary className='cursor-pointer font-bold text-text-body'>
+            판정 보류 {held.length}건
+          </summary>
+          <ul className='mt-2 divide-y divide-line-soft'>
+            {held.map((r, i) => (
+              <li key={i} className='py-2'>
+                {r.page
+                  ? r.detail.replace(r.page, pageLabel(r.page))
+                  : r.detail}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {envChanges.length > 0 && (
-        <p className='mt-3 text-xs text-red-700'>
-          측정 환경이 바뀌었어요 ({envChanges.join(' · ')}). 성능 점수·LCP·TBT
-          변동은 코드가 아니라 환경 영향일 수 있어요. 전송량·번들 변화는 그대로
-          믿어도 됩니다.
+        <p className='text-xs leading-relaxed text-text-subtle'>
+          측정 환경이 바뀌었어요 ({envChanges.join(' · ')}). 점수와 로딩 시간에
+          영향을 줄 수 있습니다.
         </p>
       )}
     </section>

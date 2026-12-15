@@ -23,6 +23,7 @@ import {
 } from '../lib/ga4Reports';
 import { cacheGaResult } from '../lib/gaCache';
 import { fetchWithGaRetry, mapWithConcurrency } from '../lib/gaRetry';
+import { weekdayDailyReportRange } from '../lib/insights';
 
 const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
 
@@ -69,7 +70,7 @@ async function loadGaReports(range: DateRange): Promise<GaResult> {
   const jobs: Job[] = REPORTS.map((def) => ({
     period: 'selected',
     def,
-    range,
+    range: def.key === 'humanDaily' ? weekdayDailyReportRange(range) : range,
   }));
   if (comparable) {
     const previous = previousRange(comparable);
@@ -153,10 +154,7 @@ async function loadGaReports(range: DateRange): Promise<GaResult> {
 }
 
 // 같은 기간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
-const cached = cacheGaResult(
-  loadGaReports,
-  'ga-reports-visit-metric-comparison'
-);
+const cached = cacheGaResult(loadGaReports, 'ga-reports-weekday-history');
 
 /** 유입분석 보고서 — 관리자만. 실제 조회는 loadGaReports */
 export async function getGaReports(range: DateRange): Promise<GaResult> {

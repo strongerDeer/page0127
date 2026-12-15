@@ -1,6 +1,6 @@
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
-import { UpdatesTimeline } from '@/widgets/about';
+import { UpdatesTimeline } from '@/widgets/about/ui/UpdatesTimeline';
 
 import type { Metadata } from 'next';
 

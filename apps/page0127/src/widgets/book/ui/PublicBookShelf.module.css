@@ -213,6 +213,40 @@
   border: 1px solid var(--shelf-edge);
 }
 
+/*
+  아직 받지 않은 화면 밖 표지·책등 자리(DeferredShelfImage).
+  이미지와 같은 높이로 자리만 잡고, 눈에 띄지 않는 옅은 면으로 둔다.
+  폭은 이미지가 뜨기 전 어림이다 — 표지는 img 의 width·height 힌트(170:240)와 같은 비율,
+  책등은 단 나누기(shelfRows IMAGE_SPINE_PX)와 같은 24px. 실제 책등은 13~25px 라 뜰 때 밀림이 작다.
+*/
+.imagePlaceholder {
+  display: block;
+  height: 240px;
+  margin: 0 1px;
+  border: 1px solid var(--book-border);
+  background-color: var(--sunken);
+}
+
+.placeholderCover {
+  aspect-ratio: 170 / 240;
+}
+
+.placeholderSpine {
+  width: 24px;
+}
+
+.books li .item.reread .imagePlaceholder {
+  height: 252px;
+}
+
+.compact .imagePlaceholder {
+  height: 210px;
+}
+
+.compact .books li .item.reread .imagePlaceholder {
+  height: 221px;
+}
+
 /* 이미지가 없을 때 fallback */
 .noImage {
   height: 240px;

@@ -1,4 +1,3 @@
-/* eslint-disable */
 // 자동 생성 — 직접 고치지 말 것. @jsquash/webp@1.5.0 codec/dec/webp_dec.wasm(138KB)의 base64.
 // 왜 파일을 읽지 않고 코드에 넣었나: 서버 함수 묶음(webpack)이 .wasm 을 fs 로 읽는 경로를
 // 추적하지 못해 배포 때 빠질 수 있다. 코드에 넣으면 이 모듈을 쓰는 라우트에만 확실히 실린다.

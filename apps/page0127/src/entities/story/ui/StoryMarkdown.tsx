@@ -6,12 +6,18 @@ import ReactMarkdown, {
 
 import { ChevronDown } from 'lucide-react';
 
-import { isAllowedImageSrc, readImageSize } from '../model/bodyImage';
+import {
+  isAllowedImageSrc,
+  readImageSize,
+  shouldResizeStoryImage,
+} from '../model/bodyImage';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
 import { readImageGroup } from '../model/imageGroup';
+import { parseLinkCardMarker } from '../model/linkCardMarker';
 import { isMapMarkerText } from '../model/mapMarker';
 import { splitSpoilers } from '../model/spoilerBlock';
+import { BodyLinkCard } from './BodyLinkCard';
 import {
   AgeTableChart,
   BarChart,
@@ -21,8 +27,10 @@ import {
   SingleStatChart,
   SlopeChart,
 } from './StoryChart';
+import { StoryPreviewImage } from './StoryPreviewImage';
 
 import type { MyRecordChart } from '../model/chartBlock';
+import type { LinkCardData } from '../model/linkCardMarker';
 import type { StoryImage as StoryImageData } from '../model/types';
 import type { ReactNode } from 'react';
 
@@ -150,7 +158,7 @@ const headingComponents = (
  * - 마크다운 그림은 <p> 안에 들어간다. <figure>·<div> 는 <p> 안에 둘 수 없어(하이드레이션 경고)
  *   겉을 block 으로 바꾼 <span> 으로 감싼다.
  * - 주소 끝 #가로x세로 로 width/height 를 줘서, 그림이 뜨기 전에 자리를 잡는다(CLS 0).
- * - next/image 를 쓰지 않는다 — 이미 줄여 올린 파일이라 변환이 필요 없고(이미지 최적화 한도 X), 크기를 모르는 그림도 있다.
+ * - 큰 업로드 그림만 본문 폭에 맞춰 전송한다. 크기를 모르는 그림은 원본을 쓴다.
  */
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -176,15 +184,29 @@ const StoryImage = ({
   const size = readImageSize(url);
   return (
     <span className='mt-8 mb-2 block'>
-      {/* eslint-disable-next-line @next/next/no-img-element -- 위 설명: 미리 줄인 파일, 변환 안 씀 */}
-      <img
-        src={url}
-        alt={alt ?? ''}
-        {...(size ?? {})}
-        loading='lazy'
-        decoding='async'
-        className='mx-auto block h-auto max-w-full rounded-xl border border-line-soft'
-      />
+      {size &&
+      url.startsWith('https://') &&
+      !preview &&
+      shouldResizeStoryImage({ src: url, width: size.width }) ? (
+        <StoryPreviewImage
+          src={url.split('#')[0]}
+          alt={alt ?? ''}
+          {...size}
+          loading='lazy'
+          sizes='(min-width: 768px) 720px, calc(100vw - 40px)'
+          className='mx-auto block h-auto max-w-full rounded-xl border border-line-soft'
+        />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- 크기 미상 또는 기존 정적 그림
+        <img
+          src={url}
+          alt={alt ?? ''}
+          {...(size ?? {})}
+          loading='lazy'
+          decoding='async'
+          className='mx-auto block h-auto max-w-full rounded-xl border border-line-soft'
+        />
+      )}
       {title && (
         <span className='mt-2 block text-center text-sm break-keep text-text-subtle'>
           {title}
@@ -240,6 +262,14 @@ type StoryMarkdownProps = {
    * 안 넘기면(어드민 미리보기) 그림을 한 장씩 세로로 그리고 "공개 페이지에서는 슬라이드"라고 알려 준다.
    */
   renderImageSlider?: (images: StoryImageData[]) => ReactNode;
+  /**
+   * `[[링크카드 /경로]]` 한 줄 자리에 그릴 카드 정보(HJ 2026-12-13 B안, model/linkCardMarker).
+   *
+   * 정보(제목·설명·썸네일)는 DB·정적 데이터라 서버 페이지가 미리 찾아 경로별로 넘긴다 —
+   * 이 컴포넌트는 훅·요청 없이 그리기만 한다(어드민 미리보기에서도 그대로 쓰려고).
+   * 정보가 없는 경로는 공개 페이지에서 아무것도 그리지 않고, 미리보기에서는 이유를 알려 준다.
+   */
+  linkCards?: Record<string, LinkCardData>;
 };
 
 /**
@@ -257,6 +287,7 @@ export const StoryMarkdown = ({
   headingLevel = 3,
   renderCharacterMap,
   renderImageSlider,
+  linkCards,
   onHeadingNavigate,
 }: StoryMarkdownProps) => {
   const withCharts: Components = {
@@ -268,6 +299,19 @@ export const StoryMarkdown = ({
         return renderCharacterMap ? (
           <div className='mt-10 first:mt-0'>{renderCharacterMap()}</div>
         ) : null;
+      // `[[링크카드 /경로]]` 만 있는 문단 → 가로형 링크 카드. <p> 를 통째로 바꿔 <a> 블록이 <p> 안에 안 들어가게 한다
+      const cardPath =
+        typeof children === 'string' ? parseLinkCardMarker(children) : null;
+      if (cardPath) {
+        const card = linkCards?.[cardPath];
+        if (card) return <BodyLinkCard card={card} />;
+        return preview ? (
+          <p className='mt-6 rounded-lg border border-dashed border-destructive p-3 text-sm text-destructive'>
+            링크 카드를 못 찾았어요: {cardPath} — 공개된 글·필사 페이지 주소만
+            카드가 돼요.
+          </p>
+        ) : null;
+      }
       // 그림만 2장 이상 붙어 있는 문단 → 카드 슬라이드. 관계도처럼 <p> 를 통째로 바꿔 끼운다
       const group = readImageGroup(node, SUPABASE_URL);
       if (group) {

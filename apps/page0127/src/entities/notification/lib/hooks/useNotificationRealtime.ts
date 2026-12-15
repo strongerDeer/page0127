@@ -60,6 +60,9 @@ export function useNotificationRealtime(userId: string | undefined) {
             queryClient.invalidateQueries({
               queryKey: notificationKeys.lists(),
             });
+            queryClient.invalidateQueries({
+              queryKey: [...notificationKeys.all, 'infinite'],
+            });
           }
         )
         .subscribe((status, err) => {
@@ -84,6 +87,9 @@ export function useNotificationRealtime(userId: string | undefined) {
         queryKey: notificationKeys.unreadCount(),
       });
       queryClient.invalidateQueries({ queryKey: notificationKeys.lists() });
+      queryClient.invalidateQueries({
+        queryKey: [...notificationKeys.all, 'infinite'],
+      });
     };
     navigator.serviceWorker?.addEventListener('message', handleWorkerMessage);
 

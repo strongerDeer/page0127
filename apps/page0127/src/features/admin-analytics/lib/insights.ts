@@ -1,4 +1,5 @@
 import {
+  addDays,
   type DateRange,
   listDateKeys,
   shortDate,
@@ -106,6 +107,12 @@ export const buildHeadline = (r: Reports): Headline => {
 };
 
 export type DailyPoint = { date: string; label: string; users: number };
+
+/** 1주 선택 시 오늘의 추이와 어제까지 7일의 요일별 평균에 필요한 날짜를 함께 조회한다. */
+export const weekdayDailyReportRange = (range: DateRange): DateRange => {
+  if (range.preset !== '7d' || !range.includesToday) return range;
+  return { ...range, from: addDays(range.from, -1), days: range.days + 1 };
+};
 
 /**
  * GA 는 사용자가 0명인 날을 **행으로 안 준다**. 그대로 그리면 빈 날이 사라져 선이

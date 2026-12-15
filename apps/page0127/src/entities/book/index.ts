@@ -48,6 +48,7 @@ export { getDefaultPastSelfPeriod } from './model/pastSelfBattle';
 export {
   BOOK_WITH_MEMO_SELECT,
   bookSelect,
+  readBookMemo,
   withPersonalMemo,
 } from './api/bookMemo';
 

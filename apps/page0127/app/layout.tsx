@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 
 import { GoogleAnalytics } from '@/shared/lib/analytics/GoogleAnalytics';
+import { LoginOutcomeTracker } from '@/shared/lib/analytics/LoginOutcomeTracker';
 import { MicrosoftClarity } from '@/shared/lib/analytics/MicrosoftClarity';
 import { NaverAnalytics } from '@/shared/lib/analytics/NaverAnalytics';
 import { PushOpenTracker } from '@/shared/lib/analytics/PushOpenTracker';
@@ -11,7 +12,7 @@ import { ServiceWorkerRegistrar } from '@/shared/lib/pwa/ServiceWorkerRegistrar'
 import { WebVitalsReporter } from '@/shared/lib/rum/WebVitalsReporter';
 import { QueryProvider } from '@/shared/providers/QueryProvider';
 
-import { CurrentUserProvider } from '@/entities/user';
+import { CurrentUserProvider } from '@/entities/user/providers/CurrentUserProvider';
 
 import { SentenceOriginTracker } from '@/features/daily-sentence/ui/SentenceOriginTracker';
 
@@ -34,7 +35,31 @@ const PRETENDARD_CSS =
 // 붙이는 시점은 window load 뒤다(2026-11-23). 한글 제목이 많은 전체 도서는 글꼴 조각을
 // 13개(약 336KB) 받는데, 바로 붙이면 첫 화면 표지(LCP)·JS 와 같은 시간에 대역폭을 나눠 썼다.
 // font-display: swap 이라 그 전에도 시스템 글꼴로 글자는 다 보인다 — 바뀌는 순간만 조금 늦어진다.
-const loadPretendardScript = `(function(){function a(){var l=document.createElement('link');l.rel='stylesheet';l.href=${JSON.stringify(PRETENDARD_CSS)};document.head.appendChild(l);}if(document.readyState==='complete')a();else window.addEventListener('load',a,{once:true});})();`;
+// 책 이야기는 글꼴 조각마다 한글 폭이 달라지면 제목·버튼·첫 문단이 여러 번 밀린다.
+// 시스템 글꼴로 바로 보여 주고 첫 부분에 쓰인 글자를 모아서 한 번에 전환한다.
+// 로드 실패와 지연 시에도 글을 계속 읽을 수 있고, 다른 화면의 로드 순서는 유지한다.
+const loadPretendardScript = `(function(){
+  function load() {
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = ${JSON.stringify(PRETENDARD_CSS)};
+    var story = document.querySelector('[data-story-article]');
+    if (story && document.fonts && document.fonts.load) {
+      var root = document.documentElement;
+      function done() { root.removeAttribute('data-story-font-pending'); }
+      root.setAttribute('data-story-font-pending', '');
+      link.onerror = done;
+      link.onload = function(){
+        var timer = setTimeout(done, 4000);
+        function finish() { clearTimeout(timer); done(); }
+        document.fonts.load('400 17px "Pretendard Variable"', story.innerText.slice(0, 1200)).then(finish, finish);
+      };
+    }
+    document.head.appendChild(link);
+  }
+  if (document.readyState === 'complete') load();
+  else window.addEventListener('load', load, {once:true});
+})();`;
 
 // 사이트 절대 URL — sitemap/robots/OG 이미지가 절대 경로를 만들 때 공통으로 참조
 // (환경변수 미설정 시 로컬 기본값으로 폴백)
@@ -199,6 +224,7 @@ const RootLayout = ({
         </QueryProvider>
         {/* GA4 — 측정 ID(NEXT_PUBLIC_GA_ID) 설정 시에만 로드 */}
         <GoogleAnalytics />
+        <LoginOutcomeTracker />
         {/* Microsoft Clarity — 히트맵·세션 녹화. 프로젝트 ID(NEXT_PUBLIC_CLARITY_ID) 설정 시에만 로드.
             GA 가 "어디서 나갔나"를 세면, Clarity 는 "왜 나갔나"를 장면으로 보여 준다 */}
         <MicrosoftClarity />

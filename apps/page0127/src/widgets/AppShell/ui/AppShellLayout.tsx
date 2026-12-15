@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 
 import { DemoBanner } from '@/features/demo-account';
-import { SignupTracker } from '@/features/onboarding';
-import { PendingShelfClaimer } from '@/features/shelf-preview/ui/PendingShelfClaimer';
+import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
+import { PendingShelfEntry } from '@/features/shelf-preview/ui/PendingShelfEntry';
 
 import { Gnb } from '@/widgets/Gnb';
 import { NewsProvider, NewsSeenTracker } from '@/widgets/news-notice';
@@ -71,7 +71,7 @@ export const AppShellLayout = ({
             <Suspense fallback={null}>
               <SignupTracker />
             </Suspense>
-            <PendingShelfClaimer />
+            <PendingShelfEntry />
           </>
         )}
         {/* /updates·/blog 같은 소식 페이지를 열면 그 소식을 "봤다"로 남긴다(빨간 점 끄기) */}

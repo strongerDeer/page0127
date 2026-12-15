@@ -1,3 +1,4 @@
+export { getLinkCards } from './api/getLinkCards';
 export { getOfficialShelfBookHref } from './api/getOfficialShelfBook';
 export { getStoryBook } from './api/getStoryBook';
 export { CharacterList } from './ui/CharacterList';
