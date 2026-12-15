@@ -1,5 +1,3 @@
-import { estimateShelfHeight } from './toShelfBook';
-
 import type { CatalogBookDimensions } from './toShelfBook';
 import type { Book } from '@/entities/book';
 
@@ -65,7 +63,7 @@ export const withSeriesDimensions = (
   }
 
   const dimensions = new Map(catalog);
-  for (const [key, volumes] of series) {
+  for (const volumes of series.values()) {
     if (new Set(volumes.values()).size < 2) continue;
     const measured = [...volumes.keys()].map((isbn) => catalog.get(isbn));
     const width = agreedSize(measured.map((size) => size?.width_mm));
@@ -86,7 +84,7 @@ export const withSeriesDimensions = (
       const bookWidth = size?.width_mm ?? compatible?.width_mm ?? width;
       dimensions.set(isbn, {
         width_mm: bookWidth ?? null,
-        height_mm: size?.height_mm ?? compatible?.height_mm ?? height ?? estimateShelfHeight(key, bookWidth),
+        height_mm: size?.height_mm ?? compatible?.height_mm ?? height ?? null,
         thickness_mm: size?.thickness_mm ?? null,
       });
     }

@@ -6,6 +6,7 @@ import {
   estimateShelfItemWidth,
   packShelfRows,
   SHELF_PAGE_ROWS,
+  shelfHeightPx,
   shelfPageRows,
 } from './shelfRows';
 
@@ -20,10 +21,31 @@ const book = (overrides: Partial<ShelfBook> = {}): ShelfBook => ({
   ...overrides,
 });
 
+describe('shelfHeightPx', () => {
+  it('판형에 비례하고 큰 판형은 선반 높이까지만 키운다', () => {
+    const height = (mm: number) =>
+      shelfHeightPx(book({ shelf_height_mm: mm }), 'normal');
+    expect([176, 188, 188, 224, 297].map(height)).toEqual([
+      193, 206, 206, 246, 246,
+    ]);
+    expect(shelfHeightPx(book({ shelf_height_mm: 188 }), 'compact')).toBe(181);
+  });
+
+  it('가린 책과 알 수 없는 판형은 기본 높이다', () => {
+    const standard = shelfHeightPx(book(), 'normal');
+    expect(
+      shelfHeightPx(book({ is_public: false, shelf_height_mm: 176 }), 'normal')
+    ).toBe(standard);
+    expect(shelfHeightPx(book({ shelf_height_mm: NaN }), 'normal')).toBe(
+      standard
+    );
+  });
+});
+
 describe('estimateShelfItemWidth', () => {
   it('5점 책은 표지 폭으로 어림한다', () => {
-    expect(estimateShelfItemWidth(book({ rating: 5 }))).toBe(174);
-    expect(estimateShelfItemWidth(book({ rating: 5 }), 'compact')).toBe(153);
+    expect(estimateShelfItemWidth(book({ rating: 5 }))).toBe(164);
+    expect(estimateShelfItemWidth(book({ rating: 5 }), 'compact')).toBe(144);
   });
 
   it('책등 이미지가 있으면 이미지 폭(넓은 쪽)으로 어림한다', () => {
@@ -116,9 +138,15 @@ describe('countShelfItemsAfterBatches — 더 보기 정확히 100권씩(HJ 2026
     expect(countShelfItemsAfterBatches(widths, 1000, 3)).toBe(300);
     expect(countShelfItemsAfterBatches(widths, 1000, 10)).toBe(300);
     // 228권: 27 → 127 → (남은 101) 228 — "1권"만 남기지 않는다
-    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 1)).toBe(127);
-    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 2)).toBe(228);
+    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 1)).toBe(
+      127
+    );
+    expect(countShelfItemsAfterBatches(widths.slice(0, 228), 1000, 2)).toBe(
+      228
+    );
     // 177권: 27 → (남은 150) 177
-    expect(countShelfItemsAfterBatches(widths.slice(0, 177), 1000, 1)).toBe(177);
+    expect(countShelfItemsAfterBatches(widths.slice(0, 177), 1000, 1)).toBe(
+      177
+    );
   });
 });

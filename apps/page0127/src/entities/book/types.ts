@@ -45,6 +45,8 @@ export type Book = {
   provider_item_id: string | null;
   /** 책등 두께(mm). 책등 이미지가 없는 책의 폭을 실물 비례로 그린다. 모르면 null */
   thickness_mm: number | null;
+  /** 서재 조회 시에만 붙이는 표시용 높이. books 테이블의 열이 아니다. */
+  shelf_height_mm?: number;
   author: string | null;
   publisher: string | null;
   cover_image: string | null;

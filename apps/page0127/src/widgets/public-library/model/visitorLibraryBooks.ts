@@ -28,6 +28,7 @@ type VisitorBookRow = [
   isMasked?: Book['is_masked'],
   source?: Book['source'],
   reviewStatus?: Book['catalog_review_status'],
+  shelfHeight?: number,
 ];
 
 export type VisitorLibraryBooks = {
@@ -79,6 +80,7 @@ export const packVisitorLibraryBooks = (books: Book[]): VisitorLibraryBooks => {
     book.is_masked,
     book.source ?? null,
     book.catalog_review_status,
+    book.is_public ? book.shelf_height_mm : undefined,
   ]);
 
   return { imageDirectories: [...directories.keys()], rows };
@@ -119,6 +121,7 @@ export const unpackVisitorLibraryBooks = (
       isMasked,
       source,
       reviewStatus,
+      shelfHeight,
     ]) => ({
       id,
       user_id: userId,
@@ -136,6 +139,7 @@ export const unpackVisitorLibraryBooks = (
       read_count: readCount,
       page_count: pageCount,
       thickness_mm: thickness,
+      shelf_height_mm: shelfHeight ?? undefined,
       pub_date: publicationDate,
       one_line_review: review,
       provider_item_id: providerItemId,

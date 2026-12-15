@@ -1,4 +1,5 @@
 import { isTopRated } from '@/entities/book';
+import { DEFAULT_HEIGHT_MM } from '@/entities/book/model/shelfHeight';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 
 import type { Book } from '@/entities/book';
@@ -26,17 +27,25 @@ const ITEM_GAP = { normal: 0, compact: 0 } as const;
 /** 누르는 칸 최소 폭(WCAG 2.5.8) — CSS 의 `.item { min-width: 24px }` */
 const MIN_ITEM_PX = 24;
 
-/** 앞표지에만 남긴 링크 패딩과 이미지 바깥 여백 */
-const COVER_PADDING_PX = 4;
+// 한 서재의 검색·정렬에 따라 같은 책의 높이가 달라지지 않도록 축척을 고정한다.
+// 예시 판형 224mm가 선반 안에 들어오는 크기. 작은 판형도 제목을 읽을 수 있게 한다.
+const MAX_HEIGHT_PX = { normal: 246, compact: 216 } as const;
+export const shelfHeightPx = (
+  book: Pick<Book, 'is_public' | 'shelf_height_mm'>,
+  size: Size
+) => {
+  const mm = book.is_public === false ? undefined : book.shelf_height_mm;
+  const height = mm && Number.isFinite(mm) && mm > 0 ? mm : DEFAULT_HEIGHT_MM;
+  return Math.round(
+    MAX_HEIGHT_PX[size] * Math.min(1, Math.max(0.55, height / 224))
+  );
+};
 
 /**
  * 책등 이미지는 이미지를 받아야 폭을 안다(높이 240px 에서 15~24px 로 그려진다, 2026-10-31 실측).
  * 미리 알 수 없으니 넓은 쪽으로 어림한다 — 좁게 잡으면 한 단에 너무 많이 넣어 넘친다.
  */
 const IMAGE_SPINE_PX = { normal: 28, compact: 26 } as const;
-
-/** 표지로 세우는 책(5점·인생책)의 폭 — CSS `.noImage.cover` 와 같다 */
-const COVER_PX = { normal: 170, compact: 149 } as const;
 
 /** 북엔드가 첫 권 앞에 더하는 폭 — CSS `.bookend` 폭 64 + 오른쪽 6 + 왼쪽 12 */
 export const BOOKEND_PX = 82;
@@ -50,12 +59,18 @@ type Size = 'normal' | 'compact';
 export const estimateShelfItemWidth = (
   book: Pick<
     Book,
-    'rating' | 'is_life_book' | 'spine_image' | 'thickness_mm' | 'is_public'
+    | 'rating'
+    | 'is_life_book'
+    | 'spine_image'
+    | 'thickness_mm'
+    | 'is_public'
+    | 'shelf_height_mm'
   >,
   size: Size = 'normal'
 ): number => {
   const isCover = isTopRated(book.rating, book.is_life_book);
-  if (isCover) return COVER_PX[size] + COVER_PADDING_PX;
+  // 이미지가 오기 전 자리와 같은 170:240 비율. 실제 사진은 원본 비율을 유지한다.
+  if (isCover) return Math.ceil((shelfHeightPx(book, size) * 170) / 240);
 
   // 이미지 책등만 폭을 모른다. 북커버(비공개)·글자 책등은 두께로 폭이 정해진다
   const hasSpineImage = Boolean(book.spine_image) && book.is_public !== false;
