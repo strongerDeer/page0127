@@ -12,6 +12,7 @@ import {
   readRoomAvatarLook,
   type RoomAvatarLook,
 } from '../model/roomAvatarLook';
+import { type RoomDecor, setRoomTasteHidden } from '../model/roomDecor';
 import {
   type AppliedRoomPersonality,
   pendingRoomResults,
@@ -31,7 +32,8 @@ import { RoomSelect } from './RoomSelect';
 import { RoomStylePicker } from './RoomStylePicker';
 
 import type { AvatarGender } from '../config/sceneAssets';
-import type { RoomDecor } from '../model/roomDecor';
+import type { TasteId } from '../model/tasteProps';
+
 
 type Props = {
   room: Omit<
@@ -149,6 +151,7 @@ export const PersonalGrowingLibrary = ({
   const [savedDecor, setSavedDecor] = useState<RoomDecor | null>(null);
   const [savingDecor, startSavingDecor] = useTransition();
   const [decorMessage, setDecorMessage] = useState('');
+  const [hideTasteError, setHideTasteError] = useState<{ id: TasteId; message: string } | null>(null);
   const shownDecor = decorDraft ?? savedDecor ?? room.roomDecor;
 
   const saveDecor = () => {
@@ -164,6 +167,28 @@ export const PersonalGrowingLibrary = ({
         setDecorMessage(result.ok ? '소품 배치를 저장했어요.' : result.message);
       } catch {
         setDecorMessage('소품 배치를 저장하지 못했어요. 다시 시도해 주세요.');
+      }
+    });
+  };
+
+  const hideTaste = (id: TasteId, onHidden: () => void) => {
+    if (savingDecor) return;
+    const next = setRoomTasteHidden(savedDecor ?? room.roomDecor, id, true);
+    setHideTasteError(null);
+    startSavingDecor(async () => {
+      try {
+        const result = await onSaveDecor(next);
+        if (!result.ok) {
+          setHideTasteError({ id, message: result.message });
+          return;
+        }
+        setSavedDecor(next);
+        setDecorDraft((current) =>
+          current ? setRoomTasteHidden(current, id, true) : null
+        );
+        onHidden();
+      } catch {
+        setHideTasteError({ id, message: '소품을 숨기지 못했어요. 다시 시도해 주세요.' });
       }
     });
   };
@@ -425,6 +450,9 @@ export const PersonalGrowingLibrary = ({
         personality: personalitySettings,
       }}
       roomDecor={shownDecor}
+      onHideTaste={hideTaste}
+      hidingTaste={savingDecor}
+      hideTasteError={hideTasteError}
       roomAvatar={currentAvatar}
       roomAvatarLook={look}
       avatarSelection={avatarSelection}

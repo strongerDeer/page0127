@@ -44,25 +44,46 @@ const readHairColor = (value: unknown): AvatarHairColor =>
 
 export const AVATAR_OUTFITS = [
   { id: 'season', label: '계절에 맞춰 입기' },
-  { id: 'spring', label: '연두 가디건' },
+  { id: 'spring', label: '가디건' },
   { id: 'summer', label: '반팔과 반바지' },
-  { id: 'autumn', label: '긴팔 스웨터' },
-  { id: 'winter', label: '블루 꽈배기 니트' },
-  { id: 'cream', label: '크림 꽈배기 니트' },
-  { id: 'berry', label: '베리 꽈배기 니트' },
+  { id: 'autumn', label: '스웨트셔츠' },
+  { id: 'winter', label: '꽈배기 니트' },
+  { id: 'overshirt', label: '오버셔츠' },
+  { id: 'hoodie', label: '후드티' },
 ] as const;
 
 export type AvatarOutfit = (typeof AVATAR_OUTFITS)[number]['id'];
+export type AvatarGarment = Exclude<AvatarOutfit, 'season'>;
+
+export const AVATAR_OUTFIT_COLORS = [
+  { id: 'default', label: '기본색' },
+  { id: 'navy', label: '네이비', swatch: '#293953' },
+  { id: 'sage', label: '세이지', swatch: '#7b917f' },
+  { id: 'burgundy', label: '버건디', swatch: '#784252' },
+  { id: 'charcoal', label: '차콜', swatch: '#494b52' },
+  { id: 'terracotta', label: '테라코타', swatch: '#9e6552' },
+] as const;
+
+export type AvatarOutfitColor = (typeof AVATAR_OUTFIT_COLORS)[number]['id'];
 
 export type RoomAvatarLook = {
   hair: Record<AvatarGender, AvatarHairstyle>;
   hairColor: Record<AvatarGender, AvatarHairColor>;
   outfit: AvatarOutfit;
+  outfitColor: AvatarOutfitColor;
   headphones: boolean;
 };
 
 const readHair = (gender: AvatarGender, value: unknown): AvatarHairstyle =>
   AVATAR_HAIRSTYLES[gender].find(({ id }) => id === value)?.id ?? 'default';
+
+const readOutfit = (value: unknown): AvatarOutfit => {
+  if (value === 'cream' || value === 'berry') return 'winter';
+  return AVATAR_OUTFITS.find(({ id }) => id === value)?.id ?? 'season';
+};
+
+const readOutfitColor = (value: unknown): AvatarOutfitColor =>
+  AVATAR_OUTFIT_COLORS.find(({ id }) => id === value)?.id ?? 'default';
 
 export const readRoomAvatarLook = (value?: unknown): RoomAvatarLook => {
   const input = value && typeof value === 'object' ? value : {};
@@ -85,29 +106,28 @@ export const readRoomAvatarLook = (value?: unknown): RoomAvatarLook => {
       woman: readHairColor('woman' in hairColor ? hairColor.woman : undefined),
       man: readHairColor('man' in hairColor ? hairColor.man : undefined),
     },
-    outfit:
-      ('outfit' in input
-        ? AVATAR_OUTFITS.find(({ id }) => id === input.outfit)?.id
-        : undefined) ?? 'season',
+    outfit: readOutfit('outfit' in input ? input.outfit : undefined),
+    outfitColor: readOutfitColor('outfitColor' in input ? input.outfitColor : undefined),
     headphones: 'headphones' in input && input.headphones === true,
   };
 };
 
-const KNIT_COLORS: Partial<Record<AvatarOutfit, RoomTheme>> = {
-  cream: { hue: -165, saturate: 0.12, brightness: 1.33, lift: 0.18 },
-  berry: { hue: 118, saturate: 0.62, brightness: 1.06, lift: 0.06 },
+const OUTFIT_THEMES: Record<Exclude<AvatarOutfitColor, 'default'>, RoomTheme> = {
+  navy: { hue: 0, saturate: 0.9, brightness: 0.65 },
+  sage: { hue: -89, saturate: 0.32, brightness: 1.04, lift: 0.1 },
+  burgundy: { hue: 133, saturate: 0.7, brightness: 0.86, lift: 0.035 },
+  charcoal: { hue: 0, saturate: 0.08, brightness: 0.72, lift: 0.025 },
+  terracotta: { hue: 164, saturate: 0.68, brightness: 1.04, lift: 0.08 },
 };
 
 export const avatarWardrobe = (
   outfit: AvatarOutfit,
-  season: BackgroundSeason
+  season: BackgroundSeason,
+  color: AvatarOutfitColor = 'default'
 ) => {
-  const color = KNIT_COLORS[outfit];
-  const garment =
-    outfit === 'season'
-      ? season
-      : outfit === 'cream' || outfit === 'berry'
-        ? 'winter'
-        : outfit;
-  return { garment, tint: garment === 'spring' ? SPRING_OUTFIT_THEME : color };
+  const garment = outfit === 'season' ? season : outfit;
+  const tint = color === 'default'
+    ? garment === 'spring' ? SPRING_OUTFIT_THEME : undefined
+    : OUTFIT_THEMES[color];
+  return { garment, tint };
 };

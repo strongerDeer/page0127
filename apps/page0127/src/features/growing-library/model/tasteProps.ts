@@ -21,6 +21,7 @@ export type TasteId =
   | 'flask'
   | 'hourglass'
   | 'brushes'
+  | 'plaster-bust'
   | 'trophy';
 
 type TasteRule = { id: TasteId; genre: string; label: string; match: RegExp };
@@ -90,7 +91,7 @@ const GENRE_RULES: TasteRule[] = [
   {
     id: 'brushes',
     genre: '예술',
-    label: '붓 통',
+    label: '붓꽂이',
     match: /예술|미술|디자인|사진|음악|대중문화/,
   },
   {
@@ -113,7 +114,19 @@ const GENRE_RULES: TasteRule[] = [
   },
 ];
 
-export const TASTE_RULES = [...BOOK_TOPIC_RULES, ...GENRE_RULES];
+const PLASTER_BUST_RULE = {
+  id: 'plaster-bust',
+  genre: '미술·조각',
+  label: '다비드 석고상',
+  match: /(?:^|[\s/·])(?:(?:한국|서양|동양|현대|근대|세계)\s*)?(?:미술(?:사|관|이론|비평|감상|작품|전시)?|조각(?:사|가|작품)?|조소|회화|전시(?:회)?)(?:$|[\s/·(])/u,
+} as const satisfies TasteRule;
+const NON_VISUAL_ART = /음악|사진|대중문화|영화|공연|연극|무용|만화|라이트\s*노벨/u;
+const LITERARY_SCIENCE_FICTION = /^(?:과학\s*소설|SF\s*소설|SF(?:$|[\s(/]))/iu;
+
+export const TASTE_RULES = [...BOOK_TOPIC_RULES, ...GENRE_RULES, PLASTER_BUST_RULE];
+
+export const isTaste = (id: unknown): id is TasteId =>
+  TASTE_RULES.some((rule) => rule.id === id);
 
 export const TASTE_LABEL: Record<TasteId, string> = Object.fromEntries(
   TASTE_RULES.map((rule) => [rule.id, rule.label])
@@ -126,6 +139,7 @@ export const SHELF_TASTES = [
   'teapot',
   'flask',
   'brushes',
+  'plaster-bust',
   'trophy',
   'hourglass',
 ] as const satisfies readonly TasteId[];
@@ -142,20 +156,36 @@ export const TASTE_GENRE: Record<TasteId, string> = Object.fromEntries(
 /** 이 장르 책을 몇 권 읽으면 소품이 생기나 */
 export const TASTE_THRESHOLD = 3;
 
-export const tasteOf = (
-  category: string | null | undefined
-): TasteId | null => {
-  if (!category) return null;
-  const segments = category
+const categorySegments = (category: string | null | undefined) =>
+  (category ?? '')
+    .trim()
+    .replace(/^(?:국내|외국)도서\s*[-–—]\s*/u, '')
     .split('>')
     .map((segment) => segment.trim())
     .filter(Boolean)
     .reverse();
+
+type TasteBook = { category?: string | null; is_public?: boolean };
+
+const isPlasterBustBook = ({ category, is_public }: TasteBook) => {
+  if (is_public !== true) return false;
+  for (const segment of categorySegments(category)) {
+    if (NON_VISUAL_ART.test(segment)) return false;
+    if (PLASTER_BUST_RULE.match.test(segment)) return true;
+  }
+  return false;
+};
+
+export const tasteOf = (
+  category: string | null | undefined
+): TasteId | null => {
+  const segments = categorySegments(category);
   const topic = BOOK_TOPIC_RULES.find((rule) =>
     rule.match.test(segments.join('>'))
   );
   if (topic) return topic.id;
   for (const segment of segments) {
+    if (LITERARY_SCIENCE_FICTION.test(segment)) return 'candle';
     const rule = GENRE_RULES.find((item) => item.match.test(segment));
     if (rule) return rule.id;
   }
@@ -168,7 +198,8 @@ export const TASTE_EVIDENCE = {
   frame: { title: '이 작은 액자를 만든 책', panelId: 'gl-frame-shelf' },
   teapot: { title: '이 찻주전자를 만든 책', panelId: 'gl-teapot-shelf' },
   flask: { title: '이 플라스크를 만든 책', panelId: 'gl-flask-shelf' },
-  brushes: { title: '이 붓 통을 만든 책', panelId: 'gl-brushes-shelf' },
+  brushes: { title: '이 붓꽂이를 만든 책', panelId: 'gl-brushes-shelf' },
+  'plaster-bust': { title: '이 석고상을 만든 책', panelId: 'gl-plaster-bust-shelf' },
   trophy: { title: '이 트로피를 만든 책', panelId: 'gl-trophy-shelf' },
   hourglass: { title: '이 모래시계를 만든 책', panelId: 'gl-hourglass-shelf' },
   'science-globe': {
@@ -199,7 +230,7 @@ const CAT_SUBJECT = /고양이|\b(?:cats?|felines?)\b/i;
 
 /** 소품의 근거는 상세를 볼 수 있는 완독 기록만 받는다. */
 export const tasteEvidenceBooks = <
-  T extends { title?: string; category?: string | null; detail?: unknown },
+  T extends TasteBook & { title?: string; detail?: unknown },
 >(
   completedBooks: T[],
   id: TasteEvidenceId
@@ -211,7 +242,7 @@ export const tasteEvidenceBooks = <
         CAT_SUBJECT.test(book.title ?? '') ||
         CAT_SUBJECT.test(book.category ?? '')
       );
-    return tasteOf(book.category) === id;
+    return id === 'plaster-bust' ? isPlasterBustBook(book) : tasteOf(book.category) === id;
   });
   return id === 'cat-visit' || evidence.length >= TASTE_THRESHOLD
     ? evidence
@@ -221,13 +252,14 @@ export const tasteEvidenceBooks = <
 export type TasteCount = { id: TasteId; count: number };
 
 /** 장르별 권수 — 많은 순(같으면 규칙 순서) */
-export const tasteCounts = (
-  books: { category?: string | null }[]
-): TasteCount[] => {
+export const tasteCounts = (books: TasteBook[]): TasteCount[] => {
   const counts = new Map<TasteId, number>();
   for (const book of books) {
     const id = tasteOf(book.category);
     if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    // 석고상은 공개 미술 완독 기록으로 별도 집계하여 기존 붓꽂이의 권수를 유지한다.
+    if (isPlasterBustBook(book))
+      counts.set('plaster-bust', (counts.get('plaster-bust') ?? 0) + 1);
   }
   const order = TASTE_RULES.map((rule) => rule.id);
   return [...counts.entries()]
@@ -238,14 +270,12 @@ export const tasteCounts = (
 };
 
 /** 방에 놓일 취향 소품 — 기준 권수를 넘은 장르만, 많이 읽은 순 */
-export const unlockedTastes = (
-  books: { category?: string | null }[]
-): TasteCount[] =>
+export const unlockedTastes = (books: TasteBook[]): TasteCount[] =>
   tasteCounts(books).filter((taste) => taste.count >= TASTE_THRESHOLD);
 
 /** 곧 생길 취향 소품 — 아직 못 연 장르 중 기준에 가장 가까운 것 */
 export const nextTaste = (
-  books: { category?: string | null }[]
+  books: TasteBook[]
 ): (TasteCount & { left: number }) | null => {
   const pending = tasteCounts(books).filter(
     (taste) => taste.count < TASTE_THRESHOLD

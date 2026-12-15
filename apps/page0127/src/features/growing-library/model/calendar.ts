@@ -14,6 +14,8 @@ export type CalendarMonth = {
   doneDays: number[];
   /** 이달에 오늘의 문장을 뽑은 날 */
   sentenceDays?: number[];
+  /** 달력에서 오늘 문장을 다시 볼 수 있는지 여부 */
+  hasTodaySentence?: boolean;
 };
 
 /** 그달 1일의 요일(0 = 일요일)과 날 수 */

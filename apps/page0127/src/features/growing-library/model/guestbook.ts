@@ -1,4 +1,6 @@
 export const GUESTBOOK_MAX_LENGTH = 40;
+export const GUESTBOOK_LIMIT_PER_DAY = 5;
+export const GUESTBOOK_LIMIT_PER_ROOM = 2;
 export const GUESTBOOK_WINDOW_SIZE = 6;
 export const GUESTBOOK_PAGE_SIZE = 24;
 
@@ -12,6 +14,7 @@ export type GuestbookEntry = {
   year: number;
   windowSlot: number | null;
   attached: boolean;
+  ownedByViewer?: boolean;
 };
 
 export type GuestNote = Pick<
@@ -52,6 +55,7 @@ export type GuestbookRoom = {
   roomId: string;
   writer: string | null;
   canManage: boolean;
+  canReport?: boolean;
   initial: GuestbookPage | null;
   unreadCount?: number | null;
 };

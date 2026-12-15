@@ -3,6 +3,7 @@ import {
   calculateReadingBalance,
   countShelf,
   dedupeReadings,
+  filterBooksByLibraryYear,
   maskPrivateBooks,
   mergeByCompletedDate,
   toShelfBookKey,
@@ -17,21 +18,41 @@ import type { PrivateBookRow } from '@/entities/book/model/maskPrivateBook';
 import type { ReadingGoal } from '@/entities/profile/types';
 
 type RoomAudience = 'owner' | 'visitor';
+type RoomRatingRow = Pick<
+  OverallStats['ratingDistribution'][number],
+  'rating' | 'is_life_book' | 'count'
+>;
 
 export type RoomReadingData = {
   scope: 'all' | 'public';
   lifetimeCount: number;
   overall: OverallStats;
+  ratings: RoomRatingRow[];
   balance: ReadingBalance;
   goals: ReadingGoal[];
   years: {
     year: number;
     monthly: number[];
-    ratings: Pick<
-      OverallStats['ratingDistribution'][number],
-      'rating' | 'is_life_book' | 'count'
-    >[];
+    ratings: RoomRatingRow[];
   }[];
+};
+
+const roomRatingRows = (books: readonly Book[]): RoomRatingRow[] => {
+  const counts = new Map<number, number>();
+  let lifeBooks = 0;
+  for (const { rating, is_life_book } of books) {
+    const score = rating ?? 0;
+    counts.set(score, (counts.get(score) ?? 0) + 1);
+    if (is_life_book) lifeBooks += 1;
+  }
+  return [
+    { rating: 5, is_life_book: true, count: lifeBooks },
+    ...[5, 4, 3, 2, 1, 0].map((rating) => ({
+      rating,
+      is_life_book: false,
+      count: counts.get(rating) ?? 0,
+    })),
+  ];
 };
 
 const readingDetails = (
@@ -42,14 +63,18 @@ const readingDetails = (
   lifetimeCount: number
 ): RoomReadingData => {
   const overall = calculateOverallStats(completed);
+  const unique = dedupeReadings(completed);
   return {
     scope,
     lifetimeCount,
     overall,
+    ratings: roomRatingRows(unique),
     goals,
-    balance: calculateReadingBalance(dedupeReadings(completed)),
+    balance: calculateReadingBalance(unique),
     years: overall.yearlyTrend.map(({ year }) => {
-      const stats = calculateBookStats(completed, year, currentYear);
+      // Filter first so a later reread does not replace an earlier year's score.
+      const readings = dedupeReadings(filterBooksByLibraryYear(completed, year, currentYear));
+      const stats = calculateBookStats(readings, null, currentYear);
       return {
         year,
         monthly: Array.from(
@@ -58,7 +83,7 @@ const readingDetails = (
             stats.monthlyReading.find((point) => point.month === month + 1)
               ?.count ?? 0
         ),
-        ratings: stats.ratingReading,
+        ratings: roomRatingRows(readings),
       };
     }),
   };

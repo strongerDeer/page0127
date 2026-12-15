@@ -18,11 +18,13 @@ export const RoomTimePicker = ({
   selected,
   onChange,
   triggerClassName,
+  iconOnly = false,
 }: {
   now: number;
   selected: number | null;
   onChange: (minutes: number | null) => void;
   triggerClassName: string;
+  iconOnly?: boolean;
 }) => {
   const sliderId = useId();
   const minutes = selected ?? now;
@@ -31,9 +33,14 @@ export const RoomTimePicker = ({
 
   return (
     <Popover>
-      <PopoverTrigger type='button' className={triggerClassName}>
-        <Clock3 size={14} aria-hidden='true' />
-        시간
+      <PopoverTrigger
+        type='button'
+        className={triggerClassName}
+        aria-label={iconOnly ? '서재 시간 변경' : undefined}
+        title={iconOnly ? '서재 시간 변경' : undefined}
+      >
+        <Clock3 size={iconOnly ? 16 : 14} aria-hidden='true' />
+        {!iconOnly && '시간'}
       </PopoverTrigger>
       <PopoverContent
         aria-label='서재 시간 변경'

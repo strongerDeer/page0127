@@ -1,7 +1,7 @@
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 
-export type CommentSource = 'book' | 'story';
+export type CommentSource = 'book' | 'story' | 'guestbook';
 
 /** 어드민 신고 목록 한 줄 */
 export type ReportRow = {
@@ -34,6 +34,7 @@ type RawReport = {
   reporter_id: string | null;
   comment_id: string | null;
   story_comment_id: string | null;
+  guestbook_entry_id: string | null;
 };
 
 type RawComment = {
@@ -62,7 +63,7 @@ export const getReports = async (): Promise<ReportRow[]> => {
   const { data: reports, error } = await supabase
     .from('reports')
     .select(
-      'id, reason, detail, status, created_at, handled_at, reporter_id, comment_id, story_comment_id'
+      'id, reason, detail, status, created_at, handled_at, reporter_id, comment_id, story_comment_id, guestbook_entry_id'
     )
     // 미처리를 위로: pending < rejected < resolved 가 아니라 명시적으로 status 정렬
     .order('status', { ascending: true })
@@ -84,7 +85,8 @@ export const getReports = async (): Promise<ReportRow[]> => {
   ];
   const bookCommentIds = idsOf((r) => r.comment_id);
   const storyCommentIds = idsOf((r) => r.story_comment_id);
-  const [{ data: bookComments }, { data: storyComments }] = await Promise.all([
+  const guestbookNoteIds = idsOf((r) => r.guestbook_entry_id);
+  const [{ data: bookComments }, { data: storyComments }, { data: guestbookNotes }] = await Promise.all([
     bookCommentIds.length > 0
       ? supabase
           .from('book_comments')
@@ -97,19 +99,30 @@ export const getReports = async (): Promise<ReportRow[]> => {
           .select('id, content, is_hidden, user_id')
           .in('id', storyCommentIds)
       : Promise.resolve({ data: [] }),
+    guestbookNoteIds.length > 0
+      ? supabase
+          .from('library_guestbook_entries')
+          .select('id, content:body, is_hidden, user_id:author_id')
+          .in('id', guestbookNoteIds)
+      : Promise.resolve({ data: [] }),
   ]);
-  const comments = [
-    ...((bookComments ?? []) as RawComment[]),
-    ...((storyComments ?? []) as RawComment[]),
-  ];
-  const commentById = new Map(comments.map((c) => [c.id, c]));
+  const byId = (rows: RawComment[] | null) =>
+    new Map((rows ?? []).map((item) => [item.id, item]));
+  const targets = {
+    book: byId(bookComments as RawComment[] | null),
+    story: byId(storyComments as RawComment[] | null),
+    guestbook: byId(guestbookNotes as RawComment[] | null),
+  };
+  const authors = Object.values(targets).flatMap((group) =>
+    Array.from(group.values(), (item) => item.user_id)
+  );
 
   // 신고자·작성자 이름
   const userIds = [
     ...new Set(
       [
         ...rows.map((r) => r.reporter_id),
-        ...comments.map((c) => c.user_id),
+        ...authors,
       ].filter((id): id is string => !!id)
     ),
   ];
@@ -125,9 +138,11 @@ export const getReports = async (): Promise<ReportRow[]> => {
   );
 
   return rows.map((r) => {
-    const source: CommentSource = r.story_comment_id ? 'story' : 'book';
-    const commentId = r.story_comment_id ?? r.comment_id;
-    const comment = commentId ? commentById.get(commentId) : undefined;
+    const source: CommentSource = r.guestbook_entry_id
+      ? 'guestbook'
+      : r.story_comment_id ? 'story' : 'book';
+    const commentId = r.guestbook_entry_id ?? r.story_comment_id ?? r.comment_id;
+    const comment = commentId ? targets[source].get(commentId) : undefined;
     return {
       id: r.id,
       reason: r.reason,

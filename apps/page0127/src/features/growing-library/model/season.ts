@@ -65,10 +65,7 @@ export const newYearOf = (date: Date): number | null => {
   return null;
 };
 
-/**
- * 여름 날씨(HJ 12/8 C안) — 실제 한국 여름처럼 장마철(6월 20일~7월 31일)만 흐리고 비,
- * 나머지 여름의 기본 날씨는 맑음이다.
- */
+/** 비가 올 확률을 높이는 장마 기간. */
 export const isRainySeason = (month: number, day = 1): boolean =>
   (month === 6 && day >= 20) || month === 7;
 
@@ -87,13 +84,41 @@ export type WindowWeatherKind = 'petal' | 'rain' | 'leaf' | 'snow' | 'clear';
 
 export const weatherKind = (
   season: BackgroundSeason,
-  rainy: boolean
-): WindowWeatherKind =>
-  season === 'summer' && !rainy ? 'clear' : SEASON_WEATHER[season].kind;
+  precipitation: boolean
+): WindowWeatherKind => {
+  if (precipitation) return season === 'winter' ? 'snow' : 'rain';
+  return season === 'spring' || season === 'autumn'
+    ? SEASON_WEATHER[season].kind
+    : 'clear';
+};
+
+const PRECIPITATION_CHANCE: Record<BackgroundSeason, number> = {
+  spring: 0.16,
+  summer: 0.28,
+  autumn: 0.18,
+  winter: 0.26,
+};
+
+/** 같은 서울 날짜와 3시간 구간에서는 새로고침해도 같은 날씨를 보여 준다. */
+export const weatherForTime = (
+  season: BackgroundSeason,
+  { year, month, day }: { year: number; month: number; day: number },
+  minutes: number
+): WindowWeatherKind => {
+  const slot = Math.floor(minutes / 180);
+  const seed = (year * 372 + month * 31 + day) * 8 + slot;
+  let hash = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+  const roll = ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
+  const chance = season === 'summer' && isRainySeason(month, day)
+    ? 0.5
+    : PRECIPITATION_CHANCE[season];
+  return weatherKind(season, roll < chance);
+};
 
 export const WEATHER_LABEL: Record<WindowWeatherKind, string> = {
   petal: '벚꽃잎이 날려요',
-  rain: '장맛비가 내려요',
+  rain: '비가 내려요',
   leaf: '낙엽이 떨어져요',
   snow: '눈이 내려요',
   clear: '맑은 하늘이 보여요',

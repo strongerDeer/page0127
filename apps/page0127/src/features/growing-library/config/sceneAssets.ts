@@ -1,4 +1,4 @@
-import type { AvatarHairColor, AvatarHairstyle } from '../model/roomAvatarLook';
+import type { AvatarGarment, AvatarHairColor, AvatarHairstyle } from '../model/roomAvatarLook';
 import type { BackgroundSeason } from './backgrounds';
 
 /**
@@ -80,6 +80,23 @@ export const BOOK_TOPIC_ASSETS = {
   },
 } as const;
 
+const SHELF_TASTE_PATH = '/images/library-preview/props/taste';
+export const SHELF_TASTE_ART = {
+  candle: { src: `${SHELF_TASTE_PATH}/candle-v1.webp`, aspect: 58 / 320 },
+  flowers: { src: `${SHELF_TASTE_PATH}/flowers-v1.webp`, aspect: 227 / 320 },
+  frame: { src: `${SHELF_TASTE_PATH}/frame-v2.webp`, aspect: 281 / 320 },
+  teapot: { src: `${SHELF_TASTE_PATH}/teapot-v1.webp`, aspect: 320 / 210 },
+  flask: { src: `${SHELF_TASTE_PATH}/flask-v1.webp`, aspect: 220 / 320 },
+  brushes: { src: `${SHELF_TASTE_PATH}/brushes-v1.webp`, aspect: 152 / 320 },
+  'plaster-bust': {
+    src: '/images/library-preview/props/wing-shelf/david-plaster-bust-v2.webp',
+    aspect: 1,
+    foot: 232 / 256,
+  },
+  trophy: { src: `${SHELF_TASTE_PATH}/trophy-v1.webp`, aspect: 320 / 249 },
+  hourglass: { src: `${SHELF_TASTE_PATH}/hourglass-v1.webp`, aspect: 219 / 320 },
+} as const;
+
 export const ROOM_LOOK_ASSETS = {
   linenRug: '/images/library-preview/props/personality-rug-linen-v1.webp',
   gridRug: '/images/library-preview/props/personality-rug-grid-v1.webp',
@@ -87,26 +104,27 @@ export const ROOM_LOOK_ASSETS = {
     '/images/library-preview/props/personality-print-horizon-v1.webp',
 } as const;
 
-const personalityProp = (id: string, w: number, h: number) => ({
+const personalityProp = (id: string, w: number, h: number, version = 1, foot = 1) => ({
   id,
-  src: `/images/library-preview/props/room-prop-${id}-v1.webp`,
+  src: `/images/library-preview/props/room-prop-${id}-v${version}.webp`,
   w,
   h,
+  foot,
 });
 
 export const ROOM_SIGNATURE_PROPS = {
   cushion: personalityProp('cushion', 32, 23),
   novel: personalityProp('novel', 72, 50),
   stones: personalityProp('stones', 34, 15),
-  gears: personalityProp('gears', 30, 29),
+  gears: personalityProp('gears', 32, 32 * 366 / 512, 2, 364 / 366),
   photoAlbum: personalityProp('photo-album', 31, 26),
   magnifier: personalityProp('magnifier', 25, 22),
   bookend: personalityProp('bookend', 10, 27),
   timer: personalityProp('timer', 20, 23),
   ink: personalityProp('ink', 30, 22),
-  documentTray: personalityProp('document-tray', 32, 24),
+  documentTray: personalityProp('document-tray', 32, 32 * 286 / 512, 2, 284 / 286),
   knitting: personalityProp('knitting', 49, 35),
-  letters: personalityProp('letters', 31, 20),
+  letters: personalityProp('letters', 31, 31 * 248 / 512, 2, 246 / 248),
 } as const;
 
 export const PERSONALITY_ASSETS = {
@@ -130,43 +148,14 @@ export type AvatarGender = 'woman' | 'man';
 
 export { type AvatarHairstyle } from '../model/roomAvatarLook';
 
-// 의상에 칠해진 피부를 옷깃 선에서 걷어내고 머리 그림의 목만 보인다.
-const COLLAR_EDGES: Record<AvatarGender, Record<BackgroundSeason, string>> = {
-  man: {
-    autumn: 'M0 355H301C316 358 336 363 354 363C373 363 394 358 409 355H660',
-    winter: 'M0 354H301C314 358 334 364 354 364C374 364 397 357 409 354H660',
-    spring: 'M0 355H300C318 358 331 361 354 361C376 361 391 358 409 355H660',
-    summer: 'M0 368H297C317 373 331 378 354 378C378 378 392 373 414 368H660',
-  },
-  woman: {
-    autumn: 'M0 376H306C320 379 336 384 353 384C371 384 389 380 407 376H660',
-    winter: 'M0 358H307C320 363 337 367 353 367C370 367 389 363 401 358H660',
-    spring: 'M0 380H309C322 383 339 388 353 388C372 388 390 383 404 380H660',
-    summer: 'M0 383H303C318 388 335 393 353 393C373 393 393 388 409 383H660',
-  },
-};
-const AVATAR_ART_BOUNDS = { x: 0, y: 0, w: 660, h: 1392 };
-
 // 긴 생머리의 공통 프레임. 정수리 y118, 귀 중심 y254, 목 중심 x354.
 const HAIR_FRAME = { x: 198, y: 56, w: 312, h: 472 };
 const HEADPHONE_FRAME = { x: 247, y: 109, w: 214, h: 190 };
 
-const REPAINTED_HEADS: Readonly<Partial<Record<string, string>>> = {
-  'woman-blunt-bob-bleach-blonde': 'woman-blunt-bob-bleach-blonde-v5.webp',
-  'man-buzz-natural-black': 'man-buzz-natural-black-v6.webp',
-  'man-two-block-natural-black': 'man-two-block-natural-black-v5.webp',
-};
-
 export type AvatarLayer = {
-  kind: 'hair' | 'outfit' | 'hair-ends' | 'headphones';
+  kind: 'outfit' | 'hair' | 'headphones';
   part: ScenePart;
-  clip?: { d: string; transform?: string };
 };
-
-const avatarClip = (d: string, { x, y, w, h }: SceneAnchor) => ({
-  d,
-  transform: `scale(${1 / w} ${1 / h}) translate(${-x} ${-y})`,
-});
 
 const avatarOverlay = (
   anchor: SceneAnchor,
@@ -180,58 +169,40 @@ const avatarOverlay = (
   h: (h / 1392) * anchor.h,
 });
 
+const WOMAN_HAIR_FOLDERS: Partial<Record<AvatarHairstyle, string>> = {
+  bob: 'hair-v16',
+  waves: 'hair-v16',
+  long: 'hair-v17',
+  'blunt-bob': 'hair-v17',
+};
+
 export const avatarLayersFor = (
   anchor: SceneAnchor,
   gender: AvatarGender,
-  season: BackgroundSeason,
+  garment: AvatarGarment,
   hairstyle: AvatarHairstyle,
   hairColor: AvatarHairColor,
   headphones: boolean
 ): AvatarLayer[] => {
   const root = '/images/library-preview/avatar-layers';
-  const hairKey = `${gender}-${hairstyle}-${hairColor}`;
-  const hairFile = REPAINTED_HEADS[hairKey] ?? `hair-v4/${hairKey}.webp`;
-  const hair: AvatarLayer = {
-    kind: 'hair',
-    part: avatarOverlay(
-      anchor,
-      `${root}/${hairFile}`,
-      HAIR_FRAME
-    ),
-  };
-  const outfit: AvatarLayer = {
-    kind: 'outfit',
-    part: { ...anchor, src: `${root}/${gender}-outfit-${season}-v1.webp` },
-    clip: avatarClip(
-      `${COLLAR_EDGES[gender][season]}V1392H0Z`,
-      AVATAR_ART_BOUNDS
-    ),
-  };
-  const layers =
-    gender === 'woman' && (hairstyle === 'long' || hairstyle === 'waves')
-      ? [outfit, hair]
-      : [hair, outfit];
-
-  // 옷깃 앞에는 머리카락 끝만 올리고 목은 옷깃 뒤에 둔다.
-  if (hairstyle === 'pony') {
-    layers.push({
-      kind: 'hair-ends',
-      part: hair.part,
-      clip: avatarClip(
-        'M320 341H388V406Q388 408 390 411V486H316V411Q319 408 320 405Z',
-        HAIR_FRAME
-      ),
-    });
-  } else if (gender === 'man' && hairstyle === 'long') {
-    layers.push({
-      kind: 'hair-ends',
+  const hairFolder = gender === 'woman'
+    ? (WOMAN_HAIR_FOLDERS[hairstyle] ?? 'hair-v13')
+    : 'hair-v13';
+  // 머리와 목 피부는 몸 원화에 포함하고, 모든 머리 모양은 공통 프레임에 겹친다.
+  const layers: AvatarLayer[] = [
+    {
+      kind: 'outfit',
+      part: { ...anchor, src: `${root}/${gender}-outfit-${garment}-v18.webp` },
+    },
+    {
+      kind: 'hair',
       part: avatarOverlay(
         anchor,
-        `${root}/hair-v4/man-long-${hairColor}-ends.webp`,
+        `${root}/${hairFolder}/${gender}-${hairstyle}-${hairColor}.webp`,
         HAIR_FRAME
       ),
-    });
-  }
+    },
+  ];
 
   if (headphones) {
     layers.push({
@@ -247,12 +218,19 @@ export const avatarLayersFor = (
   return layers;
 };
 
-/** 아치형 독서등 그림(289 × 479)에서 갓 아랫면의 가운데와 폭 */
-export const FLOOR_LAMP_SHADE = {
-  x: 219.5 / 289,
-  y: 138 / 479,
-  width: 133 / 289,
-} as const;
+const IMAC_WALLPAPERS = [
+  [20 * 60, 'night'],
+  [17 * 60, 'sunset'],
+  [14 * 60, 'afternoon'],
+  [11 * 60, 'noon'],
+  [8 * 60, 'morning'],
+  [5 * 60, 'dawn'],
+] as const;
+
+export const imacWallpaper = (minutes: number) => {
+  const name = IMAC_WALLPAPERS.find(([start]) => minutes >= start)?.[1] ?? 'night';
+  return `/images/library-preview/props/imac-screens/imac-${name}-v3.webp`;
+};
 
 /** chair.webp 원본 좌표에서 아바타 앞을 가리는 등받이와 좌판 */
 export const CHAIR_FOREGROUND = {
@@ -260,55 +238,31 @@ export const CHAIR_FOREGROUND = {
   height: 538,
   // 등받이부터 좌판까지 옆 프레임은 앞에 두고, 가운데 틈만 아바타 뒤에 그린다.
   front: 'M0 0H328V272H0Z',
-  opening: {
-    woman:
-      'M55 150H276V221 C253 221 239 227 205 227 C187 227 175 224 164 224 C152 224 143 227 125 227 C94 227 78 221 55 221Z',
-    man: 'M59 150H280V213 C255 213 242 218 209 218 C191 218 182 215 170 215 C157 215 149 219 129 219 C99 219 81 213 59 213Z',
-  },
+  opening: 'M49 150H280V194C280 207 266 215 250 220C226 226 195 229 164 229C133 229 102 226 78 220C62 215 49 207 49 194Z',
+  womanOpening: 'M49 150H280V185C273 194 262 201 246 205C222 211 195 213 164 213C133 213 106 211 82 205C66 201 56 194 49 185Z',
+  seatContact: 'M69 197C93 208 128 211 164 212C200 211 235 208 255 198C243 211 209 221 164 222C119 221 85 211 69 197Z',
 } as const;
 
-/** 오른쪽 앞바닥의 기존 기준점 (462, 905)에 소품의 받침을 맞춘다. */
-export const SEASON_FLOOR_PROPS: Record<BackgroundSeason, ScenePart> = {
-  spring: {
-    id: 'season-spring',
-    src: '/images/library-preview/props/spring-cherry-blossoms-v2.webp',
-    x: 423.8,
-    y: 786,
-    w: 82.1,
-    h: 120,
-    shadow: { surface: 'floor', contacts: [[-2.9, -1, 14, 3.2, 0.23]] },
-  },
-  summer: {
-    id: 'season-summer',
-    src: '/images/library-preview/props/summer-standing-fan-v2.webp',
-    x: 419.1,
-    y: 744.3,
-    w: 84.5,
-    h: 162,
-    shadow: { surface: 'floor', contacts: [[0.7, -1.3, 28, 4.3, 0.24]] },
-  },
-  autumn: {
-    id: 'season-autumn',
-    src: '/images/library-preview/props/autumn-leaf-basket-v2.webp',
-    x: 428.8,
-    y: 840.8,
-    w: 67.5,
-    h: 65,
-    shadow: { surface: 'floor', contacts: [[-0.6, -0.8, 24, 4.2, 0.24]] },
-  },
-  winter: {
-    id: 'season-winter',
-    src: '/images/library-preview/props/winter-christmas-tree-v3.webp',
-    x: 392.7,
-    y: 706.6,
-    w: 137.7,
-    h: 200,
-    shadow: { surface: 'floor', contacts: [[0.5, -1.6, 32, 5.4, 0.26]] },
-  },
-};
+/** 네 원화는 같은 도자기를 쓴다. 좌표는 투명 여백을 제외한 실제 접점이다. */
+export const seasonalKumquat = (season: BackgroundSeason) => ({
+  id: `season-${season}`,
+  src: `/images/library-preview/props/kumquat-${season}-v1.webp`,
+  w: 155 * 453 / 868,
+  h: 155,
+  contact: { x: 224.5 / 453, y: 865 / 868, radius: 0.15 },
+});
+
+export const CHRISTMAS_TREE_PROP = {
+  id: 'christmas-tree',
+  src: '/images/library-preview/props/winter-christmas-tree-v3.webp',
+  w: 137.7,
+  h: 200,
+  contact: { x: 0.504, y: 484 / 488, radius: 0.186 },
+} as const;
 
 export const CHAIR_BLANKET = {
   src: '/images/library-preview/props/winter-chair-blanket-v3.webp',
+  sceneWidth: 42.21,
   width: 382,
   height: 380,
   // 말린 왼쪽 끝에서 봉이 보이고, 앞면 천 아래부터 봉이 가려진다.
@@ -324,30 +278,32 @@ type SceneAssets = {
   props: PropPart[];
 };
 
+const avatarAnchor = (
+  y: number,
+  h: number,
+  [leftFoot, rightFoot]: [number, number]
+): SceneAnchor => {
+  const footContact = 731.35 - (y + h);
+  return {
+    x: 215,
+    y,
+    w: 110,
+    h,
+    id: 'avatar',
+    shadow: {
+      surface: 'floor',
+      contacts: [
+        [leftFoot, footContact, 7.9, 2.05, 0.68],
+        [rightFoot, footContact, 7.9, 2.05, 0.68],
+      ],
+    },
+  };
+};
+
 export const sceneAssets: SceneAssets = {
   avatars: {
-    woman: {
-      x: 215,
-      y: 512,
-      w: 110,
-      h: 232,
-      id: 'avatar',
-      shadow: {
-        surface: 'floor',
-        contacts: [[0, -19, 14, 3.3, 0.41]],
-      },
-    },
-    man: {
-      x: 215,
-      y: 512,
-      w: 110,
-      h: 232,
-      id: 'avatar',
-      shadow: {
-        surface: 'floor',
-        contacts: [[0, -19, 14, 3.3, 0.41]],
-      },
-    },
+    woman: avatarAnchor(509.6, 235, [-3.69, 11.74]),
+    man: avatarAnchor(503, 242, [-5.85, 13.93]),
   },
   room: {
     src: '/images/library-preview/room-skirt-3x.webp',
@@ -489,21 +445,6 @@ export const sceneAssets: SceneAssets = {
       },
       exclusiveGroup: 'wall-frame',
     },
-    // 받침은 이젤과 책상 사이에, 갓은 책상 조명 위에 오도록 놓는다.
-    {
-      id: 'floor-lamp',
-      label: '플로어 램프',
-      src: '/images/library-preview/props/floor-lamp-arched-v2.webp',
-      x: 118,
-      y: 484.8,
-      w: 131,
-      h: 217,
-      shadow: {
-        surface: 'floor',
-        contacts: [[-34, -1.8, 27, 3.2, 0.5]],
-      },
-      defaultVisible: false,
-    },
     {
       id: 'desk',
       label: '책상',
@@ -524,7 +465,8 @@ export const sceneAssets: SceneAssets = {
     },
     {
       id: 'computer',
-      label: '아이맥',
+      label: '아이맥 세트',
+      defaultVisible: false,
       src: '/images/library-preview/props/imac-24.webp',
       x: 230,
       y: 524.7071297989031,
@@ -538,6 +480,7 @@ export const sceneAssets: SceneAssets = {
     {
       id: 'keyboard',
       label: '키보드',
+      defaultVisible: false,
       x: 239,
       y: 601.6,
       w: 61,
@@ -551,6 +494,7 @@ export const sceneAssets: SceneAssets = {
     {
       id: 'mouse',
       label: '마우스',
+      defaultVisible: false,
       x: 306.5,
       y: 603.2,
       w: 13.2,

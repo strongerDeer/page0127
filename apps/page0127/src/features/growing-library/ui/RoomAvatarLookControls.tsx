@@ -2,6 +2,7 @@ import { type AvatarGender, avatarLayersFor } from '../config/sceneAssets';
 import {
   AVATAR_HAIR_COLORS,
   AVATAR_HAIRSTYLES,
+  AVATAR_OUTFIT_COLORS,
   AVATAR_OUTFITS,
   avatarWardrobe,
   type RoomAvatarLook,
@@ -26,7 +27,7 @@ export const RoomAvatarLookControls = ({
   onChange: (look: RoomAvatarLook) => void;
   disabled?: boolean;
 }) => {
-  const { garment, tint } = avatarWardrobe(look.outfit, season);
+  const { garment, tint } = avatarWardrobe(look.outfit, season, look.outfitColor);
   const layers = avatarLayersFor(
     { x: 0, y: 0, w: 660, h: 1392 },
     avatar,
@@ -114,6 +115,29 @@ export const RoomAvatarLookControls = ({
               onClick={() => onChange({ ...look, outfit: id })}
             >
               {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className='mb-1.5 text-xs font-medium text-text-subtle'>의상 색상</p>
+        <div role='group' aria-label='의상 색상' className='flex flex-wrap gap-1.5'>
+          {AVATAR_OUTFIT_COLORS.map((color) => (
+            <button
+              type='button'
+              className={`${option} inline-flex items-center gap-1.5`}
+              key={color.id}
+              aria-pressed={look.outfitColor === color.id}
+              onClick={() => onChange({ ...look, outfitColor: color.id })}
+            >
+              {'swatch' in color && (
+                <span
+                  aria-hidden='true'
+                  className='size-3 rounded-full border border-line'
+                  style={{ backgroundColor: color.swatch }}
+                />
+              )}
+              {color.label}
             </button>
           ))}
         </div>

@@ -103,10 +103,8 @@ export const RoomReadingStatistics = ({
         <h3 id='room-rating-distribution' className={title}>
           {selection ? `${selection.year}년 평점 분포` : '평점 분포'}
         </h3>
-        <OverallDistribution
-          ratings={selection?.ratings ?? data.overall.ratingDistribution}
-          showEmptyRatings
-        />
+        <p className='text-xs text-text-subtle'>인생책의 별점도 해당 점수에 포함돼요.</p>
+        <OverallDistribution ratings={selection?.ratings ?? data.ratings} showEmptyRatings />
       </section>
 
       <ReadingBalanceCard balance={data.balance} compact />

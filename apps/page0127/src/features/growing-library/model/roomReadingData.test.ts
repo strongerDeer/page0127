@@ -83,6 +83,25 @@ describe('서재 통계 공개 범위', () => {
     expect(JSON.stringify(visitor)).not.toContain('숨김');
   });
 
+  it('인생책 표시는 유지하면서 전체·연도별 평점을 실제 점수에 포함한다', () => {
+    const old = reading({ id: 'old', isbn: 'reread', rating: 5, is_life_book: true });
+    const latest = reading({ id: 'latest', isbn: 'reread', rating: 4, completed_date: '2026-02-01' });
+    const favorite = reading({ id: 'favorite', rating: 5, is_life_book: true, completed_date: '2026-03-01' });
+    const privateFavorite = reading({ id: 'private', rating: 5, is_life_book: true, is_public: false, completed_date: '2026-04-01' });
+    const unrated = reading({ id: 'unrated', rating: null });
+    const books = [old, latest, favorite, privateFavorite, unrated];
+    const owner = roomReadingData({ ...info, audience: 'owner', books, privateRows: [] });
+    const visitor = roomReadingData({ ...info, audience: 'visitor', books, privateRows: [] });
+    const counts = (ratings: typeof owner.statistics.ratings) => ratings.map(({ count }) => count);
+
+    expect(counts(owner.statistics.ratings)).toEqual([3, 2, 1, 0, 0, 0, 1]);
+    expect(counts(visitor.statistics.ratings)).toEqual([2, 1, 1, 0, 0, 0, 1]);
+    expect(owner.statistics.years.map(({ year, ratings }) => [year, counts(ratings)])).toEqual([
+      [2025, [1, 1, 0, 0, 0, 0, 1]],
+      [2026, [2, 2, 1, 0, 0, 0, 0]],
+    ]);
+  });
+
   it('빈 서재와 연도를 모르는 완독을 처리한다', () => {
     const empty = roomReadingData({
       ...info,

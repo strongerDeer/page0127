@@ -21,19 +21,24 @@ export const AvatarOutfitTint = ({
         y='0'
         width='100%'
         height='100%'
+        primitiveUnits='objectBoundingBox'
         colorInterpolationFilters='sRGB'
       >
         <feColorMatrix
           in='SourceGraphic'
           type='matrix'
           values={bluenessMatrix()}
+          x='0%'
+          y='0%'
+          width='100%'
+          height='62%'
           result='blueness'
         />
         <feComposite
-          in='blueness'
-          in2='SourceAlpha'
-          operator='in'
-          result='mask'
+          in='SourceGraphic'
+          in2='blueness'
+          operator='out'
+          result='original'
         />
         <feColorMatrix
           in='SourceGraphic'
@@ -56,11 +61,8 @@ export const AvatarOutfitTint = ({
             intercept={lift * 1.15}
           />
         </feComponentTransfer>
-        <feComposite in='recolored' in2='mask' operator='in' result='tinted' />
-        <feMerge>
-          <feMergeNode in='SourceGraphic' />
-          <feMergeNode in='tinted' />
-        </feMerge>
+        <feComposite in='recolored' in2='blueness' operator='in' result='tinted' />
+        <feComposite in='original' in2='tinted' operator='arithmetic' k2='1' k3='1' />
       </filter>
     </defs>
   );

@@ -19,7 +19,6 @@ import { getCalendarSentence } from '@/features/daily-sentence/api/getCalendarSe
 import {
   compareShelfOrder,
   GrowingLibraryPreview,
-  isRainySeason,
   newYearOf,
   seasonOfMonth,
   seoulMinutes,
@@ -123,10 +122,8 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
       ? getReadingGoals(profile.id)
       : Promise.resolve([]),
     isOwnLibrary ? Promise.resolve(null) : getProfile(admin.id),
-    supabase ? getGuestbookPage(supabase, profile.id) : Promise.resolve(null),
-    supabase && isOwnLibrary
-      ? getCalendarSentence(supabase, admin.id, now)
-      : null,
+    supabase ? getGuestbookPage(profile.id, admin.id) : Promise.resolve(null),
+    supabase ? getCalendarSentence(supabase, admin.id, now) : null,
     sample ? undefined : getBadgeActivity(profile.id),
   ]);
 
@@ -206,6 +203,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
                 writer:
                   visitor && !isDemoUser(admin) ? toDisplayName(visitor) : null,
                 canManage: isOwnLibrary && !isDemoUser(admin),
+                canReport: !isDemoUser(admin),
                 initial: guestbookPage,
               }
         }
@@ -310,10 +308,6 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         initialSeason={seasonOfMonth(seoulMonth(new Date()))}
         initialNewYear={newYearOf(new Date())}
         initialDate={seoulMonthDay(new Date())}
-        initialRainy={isRainySeason(
-          seoulMonthDay(new Date()).month,
-          seoulMonthDay(new Date()).day
-        )}
         profilePhoto={sample ? null : (profile.photo_url ?? null)}
         deskBooks={{
           reading: reading.map(toRoomBook),

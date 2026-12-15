@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+
+import { avatarWardrobe, readRoomAvatarLook } from './roomAvatarLook';
+
+const wardrobe = (input: unknown) => {
+  const { outfit, outfitColor } = readRoomAvatarLook(input);
+  return avatarWardrobe(outfit, 'spring', outfitColor);
+};
+
+describe('서재 아바타 의상 설정', () => {
+  it.each(['cream', 'berry'])('기존 %s 니트는 기본 꽈배기 니트로 읽는다', (outfit) => {
+    expect(wardrobe({ outfit })).toEqual({ garment: 'winter', tint: undefined });
+  });
+
+  it('계절 의상과 색상을 독립적으로 적용한다', () => {
+    const { outfit, outfitColor } = readRoomAvatarLook({ outfit: 'season', outfitColor: 'sage' });
+    const spring = avatarWardrobe(outfit, 'spring', outfitColor);
+    const winter = avatarWardrobe(outfit, 'winter', outfitColor);
+    expect(spring.garment).toBe('spring');
+    expect(winter.garment).toBe('winter');
+    expect(winter.tint).toBe(spring.tint);
+    expect(winter.tint).toBeDefined();
+  });
+
+  it.each(['overshirt', 'hoodie'])('%s 선택과 기본색을 복원한다', (outfit) => {
+    expect(wardrobe({ outfit, outfitColor: 'unknown' })).toEqual({ garment: outfit, tint: undefined });
+  });
+
+  it('삭제한 베스트는 계절 의상으로 읽는다', () => {
+    expect(readRoomAvatarLook({ outfit: 'vest' }).outfit).toBe('season');
+  });
+});

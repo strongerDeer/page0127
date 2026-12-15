@@ -6,6 +6,7 @@ import { SPINE_TONE_COLORS } from '@/entities/book/model/spineTone';
 
 import { withSeriesDimensions } from './shelfSeriesDimensions';
 import {
+  type CatalogBookDimensions,
   compareShelfOrder,
   COVER_WIDTH_MM,
   DEFAULT_HEIGHT_MM,
@@ -47,6 +48,22 @@ describe('toShelfBook', () => {
     );
     expect(cover).toMatchObject({ w: 128, h: 198, spine: { w: 26 } });
     expect(spine).toMatchObject({ w: 23, h: 198 });
+  });
+
+  it('실제 종이책 ISBN으로 큰글씨판, 양장본, 기술서의 표지와 책등 비율을 반영한다', () => {
+    // YES24 item details: 37533966, 133293735, 123161563.
+    const hardcover = { width_mm: 152, height_mm: 223, thickness_mm: 27 };
+    const largePrint = { width_mm: 205, height_mm: 297, thickness_mm: 20 };
+    const technical = { width_mm: 188, height_mm: 240, thickness_mm: 38 };
+    const titans = toShelfBook(createTestBook({ isbn: '9791158510619', rating: 4 }), hardcover);
+    const titansLarge = toShelfBook(createTestBook({ isbn: '9791158512989', rating: 5 }), largePrint);
+    const react = toShelfBook(createTestBook({ isbn: '9791158394646', rating: 5 }), technical);
+
+    expect(titans).toMatchObject({ kind: 'spine', h: 223, w: 27 });
+    expect(titansLarge).toMatchObject({ kind: 'cover', h: 285 });
+    expect(titansLarge.w / titansLarge.h).toBeCloseTo(205 / 297);
+    expect(titansLarge.spine!.w / titansLarge.h).toBeCloseTo(20 / 297);
+    expect(react).toMatchObject({ kind: 'cover', w: 188, h: 240, spine: { w: 38 } });
   });
 
   it('치수가 없는 책은 다른 높이를 쓸 수 있고 같은 ISBN은 늘 같게 그린다', () => {
@@ -155,6 +172,32 @@ describe('시리즈 판형', () => {
     const mixed = withSeriesDimensions([first, second, third], source);
     expect(mixed.get(first.isbn)).toEqual(known);
     expect(mixed.get(third.isbn)).toEqual(alternate);
+  });
+
+  it('나루토 1~3권의 확인된 두 판형을 살리고 치수가 없는 권은 더 흔한 판형으로 추정한다', () => {
+    const books = [
+      volume('NARUTO 나루토 1', '9791136299345', 186),
+      volume('NARUTO 나루토 2', '9791168941731', 205),
+      volume('NARUTO 나루토 3', '9791168944459', 204),
+      volume('NARUTO 나루토 4', '9791136298171', 180),
+    ];
+    // YES24 paperback item detail pages: 164470, 164471, 173409.
+    const regular = { width_mm: 128, height_mm: 188, thickness_mm: 20 };
+    const smaller = { width_mm: 124, height_mm: 176, thickness_mm: 20 };
+    const catalog = new Map([
+      [books[0].isbn, regular], [books[1].isbn, regular], [books[2].isbn, smaller],
+    ]);
+    const result = withSeriesDimensions(books, catalog);
+    const rendered = books.map((book) => toShelfBook(book, result.get(book.isbn)));
+
+    expect(rendered.map(({ h }) => h)).toEqual([188, 188, 176, 188]);
+    expect(rendered.map(({ w }) => w)).toEqual([20, 20, 20, 11]);
+    expect(result.get(books[3].isbn)).toEqual({ ...regular, thickness_mm: null });
+
+    const partialCatalog = new Map<string, CatalogBookDimensions>(catalog).set(books[3].isbn, { width_mm: 124, height_mm: null, thickness_mm: 20 });
+    const partial = withSeriesDimensions(books, partialCatalog).get(books[3].isbn);
+    expect(partial?.width_mm).toBe(124);
+    expect(partial?.height_mm).toBe(176);
   });
 
   it('같은 권의 중복판과 출판사나 판형 이름이 다른 책은 묶지 않는다', () => {

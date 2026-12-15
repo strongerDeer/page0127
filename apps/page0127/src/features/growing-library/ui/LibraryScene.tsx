@@ -1,15 +1,17 @@
 'use client';
 
-import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, memo, useEffect, useId, useRef, useState } from 'react';
 
 import { PRIVATE_BOOK_TITLE } from '@/entities/book';
 
 import {
   type BackgroundSeason,
+  COAST_LIGHTHOUSE,
   isCityBackground,
-  SEA_CLOUD_LAYERS,
+  isCoastalBackground,
+  isRepaintedSeaBackground,
+  isSeaBackground,
   SEA_CLOUD_SKY,
-  SEA_CLOUDS_BACKGROUND,
   SEA_LIGHTHOUSE,
   WINDOW_CLOUD,
   WINDOW_DISTANT_BUILDINGS,
@@ -24,31 +26,32 @@ import {
   BOOK_TOPIC_ASSETS,
   CHAIR_BLANKET,
   CHAIR_FOREGROUND,
-  FLOOR_LAMP_SHADE,
+  CHRISTMAS_TREE_PROP,
+  imacWallpaper,
   PERSONALITY_ASSETS,
-  type PropPart,
   ROOM_SIGNATURE_PROPS,
   type SceneAnchor,
   sceneAssets,
   type ScenePart,
-  SEASON_FLOOR_PROPS,
+  seasonalKumquat,
   type ShadowSurface,
   TASTE_GLOBE,
   TASTE_LAPTOP,
   TASTE_WORLD_MAP,
 } from '../config/sceneAssets';
 import {
+  basicBookcaseArtwork,
   blueBookcase,
-  WALNUT_PROP_ASPECT,
+  expandedBookcaseArtwork,
   walnutBookcase,
   walnutPropImages,
-  walnutWinterTree,
 } from '../config/walnutBookcase';
-import { isPropVisible, type PropVisibility } from '../model/props';
-import { type AvatarHairColor, type AvatarOutfit, avatarWardrobe } from '../model/roomAvatarLook';
+import { isPropVisible, type PropVisibility, resolveDeskProps } from '../model/props';
+import { type AvatarHairColor, type AvatarOutfit, type AvatarOutfitColor, avatarWardrobe } from '../model/roomAvatarLook';
 import {
   type BookcaseExpansion,
   placeWingBooks,
+  WING_OFFSETS,
 } from '../model/roomGrowthLayout';
 import { ROOM_LOOKS, type RoomPersonality } from '../model/roomPersonality';
 import {
@@ -58,17 +61,23 @@ import {
   WALNUT_ROOM,
 } from '../model/roomStyle';
 import { shelfBookArt } from '../model/shelfBookArt';
+import { centerShelfRun, joinShelfSections } from '../model/shelfContinuity';
 import {
   fillShelfRow,
   type RoomPlan,
+  SHELF_CATEGORY_DIVIDER_GAP,
+  SHELF_CATEGORY_DIVIDER_SIZE,
+  SHELF_PROFILE_FRAME,
   SHELF_UNIT,
   type ShelfBook,
+  type ShelfCategoryDividers,
   type ShelfFrame,
   type ShelfRow,
   type ShelfSlot,
   type Side,
   WALL_LEDGES,
 } from '../model/shelfLayout';
+import { SHELF_SIGNATURES, shelfTasteHeight } from '../model/shelfPropReservations';
 import {
   BOOK_TOPIC_IDS,
   isShelfTaste,
@@ -93,9 +102,9 @@ import {
   DeskLightFixture,
   deskLightGeometry,
   DeskTaskLight,
-  ShelfNightLights,
+  ShelfReadingLights,
 } from './ReadingLights';
-import { RoomBadgeBoard } from './RoomBadgeBoard';
+import { RoomBadgeBoard, type RoomBoardEmptyState } from './RoomBadgeBoard';
 import { deskEdgeY, deskFrontY, RoomDesk } from './RoomDesk';
 import { RoomFinishFilter } from './RoomFinishFilter';
 import { RoomColorGrade } from './RoomFinishing';
@@ -103,17 +112,20 @@ import { RoomSunlight } from './RoomSunlight';
 import {
   NewYearWriting,
   RainyWindowHaze,
+  SeaIslandSeason,
   SeasonTint,
   WindowWeather,
   WinterLights,
 } from './SeasonEffects';
 import { LaptopScreenEmission, TasteProp, tastePropAspect } from './TasteProp';
 import { DeskCalendar, WallCalendar } from './WallCalendar';
+import { WindowClouds } from './WindowClouds';
 
 import type { CalendarMonth } from '../model/calendar';
 import type { CatAppearance } from '../model/catSpot';
 import type { GuestNote } from '../model/guestbook';
 import type { roomDecorFor } from '../model/roomDecor';
+import type { WindowWeatherKind } from '../model/season';
 import type { ShareCardInfo } from '../model/shareCard';
 import type { Badge, BadgeId } from '@/features/badge/model/badges';
 
@@ -138,10 +150,10 @@ export type PropPlacement = {
   flip?: boolean;
 };
 
-const placeProp = (
-  part: PropPart,
+const placeProp = <T extends ScenePart>(
+  part: T,
   placement: PropPlacement | undefined
-): PropPart & { flip?: boolean } => {
+): T & { flip?: boolean } => {
   if (!placement) return part;
   const w = placement.w ?? part.w;
   const scale = w / part.w;
@@ -175,6 +187,7 @@ export type LibrarySceneProps = {
   hairstyle?: AvatarHairstyle;
   hairColor?: AvatarHairColor;
   outfit?: AvatarOutfit;
+  outfitColor?: AvatarOutfitColor;
   headphones?: boolean;
   props: PropVisibility;
   /** 창밖 배경 그림 주소 */
@@ -189,6 +202,7 @@ export type LibrarySceneProps = {
   /** 양옆 확장(가로로 밀어 보는 서재) — 각 쪽에 꽂을 책 */
   wings?: Record<Side, ShelfBook[]>;
   balanceWingBooks?: boolean;
+  categoryDividers?: ShelfCategoryDividers;
   expandedBookcase?: BookcaseExpansion;
   /** 가운데 보기에서도 조밀한 가운데 선반은 그대로 그린다. */
   showExpansion?: boolean;
@@ -226,7 +240,7 @@ export type LibrarySceneProps = {
   /** 프로필 사진을 거는 모양 — 나무 액자 또는 CD 케이스(앨범 표지처럼) */
   profilePhotoStyle?: 'frame' | 'cd';
   /** 여름 장마철 — 흐린 창밖·비·햇빛 무늬 없음·회색빛(HJ 12/8 C안) */
-  rainy?: boolean;
+  weather?: WindowWeatherKind;
   /** 새해 기간이면 맞이하는 해 — 창 유리에 흰 마커 글씨 */
   newYear?: number | null;
   /** 1년 돌려보기에서 이번 달에 새로 꽂힌 책 — 위에서 내려와 꽂힌다 */
@@ -245,6 +259,7 @@ export type LibrarySceneProps = {
   deskBadges?: Badge[];
   onDeskBadgeClick?: (badgeId: BadgeId) => void;
   boardNotes?: GuestNote[];
+  boardEmptyState?: RoomBoardEmptyState;
   unreadGuestbookCount?: number;
   onBoardGuestbook?: () => void;
   readingGoal?: { target: number; completed: number };
@@ -262,7 +277,14 @@ export const PANORAMA_WIDTH =
   PANORAMA_MARGIN.left + 540 + PANORAMA_MARGIN.right;
 export const SCENE_WIDTH = 540;
 export const SCENE_HEIGHT = 960;
-const WING_OFFSETS: Record<Side, number> = { left: -130, right: 128 };
+
+// 금귤 원화에서 줄기 아래쪽부터 색 보정을 빼고 화분 입구에 닿기 전에 원래 색으로 복귀한다.
+const kumquatCanopyMask = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">'
+  + '<linearGradient id="canopy" x2="0" y2="1">'
+  + '<stop offset=".59" stop-color="white"/><stop offset=".623" stop-color="white" stop-opacity="0"/>'
+  + '</linearGradient><rect width="100" height="100" fill="url(#canopy)"/></svg>'
+)}`;
 
 const ImagePart = ({
   part,
@@ -370,15 +392,9 @@ const AuthorPlate = ({
   );
 };
 
-const ChairLayerClips = ({
-  avatar,
-  id,
-}: {
-  avatar: Exclude<AvatarChoice, 'none'>;
-  id: string;
-}) => {
-  const { width, height, front, opening } = CHAIR_FOREGROUND;
-  const path = `${front} ${opening[avatar]}`;
+const ChairLayerClips = ({ id, woman }: { id: string; woman: boolean }) => {
+  const { width, height, front, opening, womanOpening } = CHAIR_FOREGROUND;
+  const path = `${front} ${woman ? womanOpening : opening}`;
   const scale = `scale(${1 / width} ${1 / height})`;
 
   return (
@@ -397,18 +413,39 @@ const ChairLayerClips = ({
   );
 };
 
-const ChairBlanket = ({
-  chair,
-  walnut,
-}: {
-  chair: ScenePart;
-  walnut: boolean;
-}) => {
+const ChairSeatContact = ({ chair }: { chair: ScenePart & { flip?: boolean } }) => {
+  const id = useId();
+  const { width, height, front, womanOpening, seatContact } = CHAIR_FOREGROUND;
+  const x = chair.flip ? chair.x + chair.w : chair.x;
+  const scaleX = (chair.flip ? -chair.w : chair.w) / width;
+  return (
+    <g
+      data-layer='chair-seat-contact'
+      aria-hidden='true'
+      pointerEvents='none'
+      transform={`translate(${x} ${chair.y}) scale(${scaleX} ${chair.h / height})`}
+    >
+      <defs>
+        <clipPath id={`${id}-cushion`}>
+          <path d={`${front} ${womanOpening}`} clipRule='evenodd' />
+        </clipPath>
+        <filter id={`${id}-blur`} x='-10%' y='-50%' width='120%' height='200%'>
+          <feGaussianBlur stdDeviation={3.5} />
+        </filter>
+      </defs>
+      <g clipPath={`url(#${id}-cushion)`}>
+        <path d={seatContact} fill='#654734' opacity={0.33} filter={`url(#${id}-blur)`} />
+      </g>
+    </g>
+  );
+};
+
+const ChairBlanket = ({ chair }: { chair: ScenePart & { artFilter?: string } }) => {
   // 담요 크기는 등받이 폭과 별개로 유지하고, 왼쪽 접힌 부분을 봉 위에 건다.
   const foldId = useId();
-  const w = chair.h * 0.315;
+  const w = CHAIR_BLANKET.sceneWidth;
   const scale = w / CHAIR_BLANKET.width;
-  const railTop = chair.y + chair.h * (walnut ? 0 : 3 / 538);
+  const railTop = chair.y + chair.h * (3 / 538);
   const art = {
     src: CHAIR_BLANKET.src,
     x: chair.x + chair.w / 2 - w * 0.23,
@@ -448,23 +485,40 @@ const CrossfadeWindow = ({
   view,
   walnut,
   animateSeaClouds,
-  overcast,
+  season,
 }: {
   src: string;
   view: Pick<ScenePart, 'x' | 'y' | 'w' | 'h'>;
   walnut: boolean;
   animateSeaClouds: boolean;
-  overcast: boolean;
+  season?: BackgroundSeason;
 }) => {
   const [layers, setLayers] = useState<string[]>([src]);
-  // 렌더 중에 이전 값을 기억하는 패턴(useEffect 없이 props 변화에 맞춰 state 를 고친다)
-  if (layers[layers.length - 1] !== src) {
-    setLayers([layers[layers.length - 1], src]);
-  }
+  useEffect(() => {
+    let active = true;
+    const image = new Image();
+    image.src = animateSeaClouds && isSeaBackground(src) && !isRepaintedSeaBackground(src)
+      ? SEA_CLOUD_SKY
+      : src;
+
+    // Leave the last painting visible until the next one can actually be drawn.
+    void image.decode().then(() => {
+      if (active) {
+        setLayers((current) => {
+          const previous = current.at(-1)!;
+          return previous === src ? current : [previous, src];
+        });
+      }
+    }, () => {});
+    return () => { active = false; };
+  }, [src, animateSeaClouds]);
   return (
     <>
       {layers.map((layer, i) => {
-        const sea = layer === SEA_CLOUDS_BACKGROUND;
+        const sea = isSeaBackground(layer);
+        const repaintedSea = isRepaintedSeaBackground(layer);
+        const coastal = isCoastalBackground(layer);
+        const city = isCityBackground(layer);
         const layeredSea = sea && animateSeaClouds;
         // 오른쪽 구름을 살리고 가까운 물결을 잘라 창의 수평선을 낮춘다.
         const landscape = sea ? { ...view, h: view.h * 1.18 } : view;
@@ -472,43 +526,26 @@ const CrossfadeWindow = ({
           <g
             key={layer}
             className={i > 0 ? 'gl-window-in' : undefined}
+            data-export-exclude={i < layers.length - 1 ? '' : undefined}
             onAnimationEnd={
               i > 0
-                ? () =>
-                    setLayers((current) =>
-                      current.at(-1) === layer ? [layer] : current
-                    )
+                ? (event) => {
+                    if (event.target === event.currentTarget) {
+                      setLayers((current) =>
+                        current.at(-1) === layer ? [layer] : current
+                      );
+                    }
+                  }
                 : undefined
             }
           >
             <ImagePart
-              part={{ src: layeredSea ? SEA_CLOUD_SKY : layer, ...landscape }}
+              part={{ src: layeredSea && !repaintedSea ? SEA_CLOUD_SKY : layer, ...landscape }}
               preserve={sea ? 'xMaxYMin slice' : 'xMidYMid slice'}
             />
-            {layeredSea && !overcast &&
-              SEA_CLOUD_LAYERS.map(({ depth, src, distance, duration }) => (
-                <g
-                  key={depth}
-                  className='gl-sea-cloud'
-                  data-layer='window-cloud'
-                  data-cloud={depth}
-                  aria-hidden='true'
-                  pointerEvents='none'
-                  style={
-                    {
-                      '--gl-cloud-distance': `${distance}px`,
-                      '--gl-cloud-duration': `${duration}s`,
-                    } as CSSProperties
-                  }
-                >
-                  <ImagePart
-                    part={{ src, ...landscape }}
-                    preserve='xMaxYMin slice'
-                  />
-                </g>
-              ))}
-            {sea && <ImagePart part={SEA_LIGHTHOUSE} />}
-            {(sea || isCityBackground(layer)) && walnut && (
+            {sea && !repaintedSea && season && <SeaIslandSeason season={season} />}
+            {(sea || coastal) && <ImagePart part={coastal ? COAST_LIGHTHOUSE : SEA_LIGHTHOUSE} />}
+            {(sea || coastal || city) && walnut && (
               <rect
                 x={view.x}
                 y={view.y}
@@ -525,77 +562,7 @@ const CrossfadeWindow = ({
   );
 };
 
-/** 독서등 빛 — 갓 둘레 작은 빛 + 의자 쪽으로 퍼지는 빛줄기 + 바닥의 동그란 빛 */
-const FloorLampGlow = ({
-  lamp,
-  strength,
-}: {
-  lamp: Pick<ScenePart, 'x' | 'y' | 'w' | 'h'> & { flip?: boolean };
-  strength: number;
-}) => {
-  const shadeX = lamp.flip ? 1 - FLOOR_LAMP_SHADE.x : FLOOR_LAMP_SHADE.x;
-  const sx = lamp.x + lamp.w * shadeX;
-  const sy = lamp.y + lamp.h * FLOOR_LAMP_SHADE.y;
-  const shadeWidth = lamp.w * FLOOR_LAMP_SHADE.width;
-  // 갓에서 시작한 빛은 의자 왼쪽과 그 아래 러그에 닿는다.
-  const targetX = 249;
-  const targetY = lamp.y + lamp.h + 36;
-  const beam = `M${sx - 5} ${sy} L${sx + 6} ${sy} L${targetX + 45} ${targetY - 7} L${targetX - 45} ${targetY + 7} Z`;
-  return (
-    <g
-      data-layer='floor-lamp-glow'
-      style={{ mixBlendMode: 'screen' }}
-      opacity={strength}
-    >
-      <defs>
-        <radialGradient id='gl-floor-lamp' fy='0.3'>
-          <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.8} />
-          <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
-        </radialGradient>
-        <linearGradient
-          id='gl-floor-lamp-beam'
-          gradientUnits='userSpaceOnUse'
-          x1={sx}
-          y1={sy}
-          x2={targetX}
-          y2={targetY}
-        >
-          <stop offset='0' stopColor='#ffe3b0' stopOpacity={0.7} />
-          <stop offset='1' stopColor='#ffb35c' stopOpacity={0} />
-        </linearGradient>
-        <filter
-          id='gl-floor-lamp-blur'
-          x='-20%'
-          y='-20%'
-          width='140%'
-          height='140%'
-        >
-          <feGaussianBlur stdDeviation={6} />
-        </filter>
-      </defs>
-      <ellipse
-        cx={sx}
-        cy={sy - 2}
-        rx={shadeWidth * 0.6}
-        ry={shadeWidth * 0.33}
-        fill='url(#gl-floor-lamp)'
-      />
-      <path
-        d={beam}
-        fill='url(#gl-floor-lamp-beam)'
-        filter='url(#gl-floor-lamp-blur)'
-      />
-      <ellipse
-        cx={targetX}
-        cy={targetY}
-        rx={58}
-        ry={9}
-        fill='url(#gl-floor-lamp)'
-        opacity={0.6}
-      />
-    </g>
-  );
-};
+
 
 /**
  * 내 프로필 사진 액자(HJ 12/8 "프로필 이미지도 어디 걸려있음 좋겠다") — 왼쪽 빈 벽, 못에 끈으로 건 나무 액자.
@@ -680,6 +647,34 @@ const WallPhoto = ({ src }: { src: string }) => {
   );
 };
 
+const ShelfProfilePhoto = ({ src, cx, bottom, walnut }: {
+  src: string;
+  cx: number;
+  bottom: number;
+  walnut: boolean;
+}) => {
+  const clipId = useId();
+  const { w, h } = SHELF_PROFILE_FRAME;
+  const x = cx - w / 2;
+  const y = bottom - h - 0.45;
+  return (
+    <g data-layer='shelf-profile-photo' pointerEvents='none'>
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={x + 3.1} y={y + 3.3} width={w - 6.2} height={h - 7.2} rx={0.25} />
+        </clipPath>
+      </defs>
+      <ellipse cx={cx + 0.7} cy={bottom - 0.2} rx={w * 0.57} ry={1.7} fill='url(#gl-contact-shelf)' />
+      <rect x={x} y={y} width={w} height={h} rx={0.95} fill={walnut ? '#8e6747' : '#bb8f63'} />
+      <rect x={x + 0.6} y={y + 0.6} width={w - 1.2} height={h - 1.35} rx={0.55}
+        fill='none' stroke={walnut ? '#cfab80' : '#ead2ad'} strokeWidth={0.65} />
+      <rect x={x + 1.8} y={y + 1.9} width={w - 3.6} height={h - 4} rx={0.4} fill='#f7eedc' />
+      <image href={src} x={x + 3.1} y={y + 3.3} width={w - 6.2} height={h - 7.2}
+        preserveAspectRatio='xMidYMid slice' clipPath={`url(#${clipId})`} />
+    </g>
+  );
+};
+
 /**
  * 벽걸이 CD 플레이어(HJ 12/8 "프로필을 이렇게 해서 재생되는 것처럼") — 하얀 사각 본체에
  * 투명 덮개, 그 안에서 프로필 사진이 CD 라벨이 되어 천천히 돈다. 아래로 전원 줄이 늘어진다.
@@ -694,7 +689,7 @@ const WallCd = ({ src }: { src: string }) => {
   const disc = size * 0.4;
   const label = disc * 0.62;
   return (
-    <g data-layer='wall-cd' pointerEvents='none'>
+    <g data-layer='wall-cd' data-cd-placement='wall' pointerEvents='none'>
       <style>{`
         @keyframes gl-cd-spin { to { transform: rotate(360deg) } }
         .gl-cd-disc { transform-box: fill-box; transform-origin: center; animation: gl-cd-spin 7s linear infinite; }
@@ -1055,7 +1050,7 @@ const BookArt = ({
   );
 };
 
-const Volume = ({
+const Volume = memo(function Volume({
   slot,
   fresh,
   inserting,
@@ -1067,7 +1062,7 @@ const Volume = ({
   inserting?: boolean;
   onShelf?: boolean;
   walnut: boolean;
-}) => {
+}) {
   const { book } = slot;
   const sources = shelfBookArt(book);
   return (
@@ -1162,6 +1157,72 @@ const Volume = ({
       )}
     </g>
   );
+}, (previous, next) =>
+  previous.walnut === next.walnut &&
+  previous.fresh === next.fresh &&
+  previous.inserting === next.inserting &&
+  previous.onShelf === next.onShelf &&
+  previous.slot.book === next.slot.book &&
+  previous.slot.x === next.slot.x &&
+  previous.slot.y === next.slot.y &&
+  previous.slot.w === next.slot.w &&
+  previous.slot.h === next.slot.h
+);
+
+const ShelfCategoryBookend = ({
+  slot,
+  bottom,
+}: {
+  slot: ShelfSlot;
+  bottom: number;
+}) => {
+  const divider = slot.categoryDivider;
+  if (!divider) return null;
+  const { label, count } = divider;
+  const size = SHELF_CATEGORY_DIVIDER_SIZE;
+  const x = slot.x - size - SHELF_CATEGORY_DIVIDER_GAP;
+  const y = bottom - size;
+  const lines = label === '소설/시/희곡' ? ['소설/시/', '희곡'] : [label];
+  return (
+    <g
+      role='img'
+      aria-label={`${label} ${count}권`}
+      data-category-bookend={label}
+      pointerEvents='none'
+    >
+      <rect
+        x={x + 0.7}
+        y={y + 0.6}
+        width={size}
+        height={size}
+        fill='#161d36'
+        opacity={0.2}
+      />
+      <rect x={x} y={y} width={size} height={size} fill='var(--primary)' />
+      <text
+        x={x + 2.2}
+        y={bottom - 9 - (lines.length - 1) * 4.8}
+        fill='var(--primary-foreground)'
+        fontSize={4.2}
+        fontWeight={700}
+      >
+        {lines.map((line, i) => (
+          <tspan key={line} x={x + 2.2} dy={i ? 4.8 : 0}>
+            {line}
+          </tspan>
+        ))}
+      </text>
+      <text
+        x={x + 2.2}
+        y={bottom - 3.4}
+        fill='var(--primary-foreground)'
+        fontSize={4}
+        opacity={0.84}
+      >
+        {count}권
+      </text>
+    </g>
+  );
 };
 
 const Volumes = ({
@@ -1180,16 +1241,22 @@ const Volumes = ({
   const glowRadius = landingSlot
     ? Math.min(landingSlot.w / 2 + 3, (row.r - row.l) / 2)
     : 0;
+  const glowCenter = landingSlot ? landingSlot.x + landingSlot.w / 2 : 0;
+  const gap = row.bookGap;
+  const bookGroups = gap
+    ? [row.slots.filter(({ x }) => x < gap.l), row.slots.filter(({ x }) => x >= gap.r)]
+    : [row.slots];
   return (
     <g data-shelf={row.label}>
       {landingSlot && (
         <ellipse
           aria-hidden='true'
           data-shelf-landing-glow=''
-          cx={Math.max(
-            row.l + glowRadius,
-            Math.min(row.r - glowRadius, landingSlot.x + landingSlot.w / 2)
-          )}
+          cx={
+            landingSlot.x < row.l || landingSlot.x + landingSlot.w > row.r
+              ? glowCenter
+              : Math.max(row.l + glowRadius, Math.min(row.r - glowRadius, glowCenter))
+          }
           cy={row.b - 3}
           rx={glowRadius}
           ry={3}
@@ -1208,28 +1275,35 @@ const Volumes = ({
         opacity={0.2}
       />
       {row.slots.map((slot, i) => (
-        <Volume
-          key={`${slot.book.id}-${i}`}
-          slot={slot}
-          walnut={walnut}
-          fresh={freshBookIds?.has(slot.book.id)}
-          inserting={slot.book.id === insertingBookId}
-          onShelf
-        />
+        <Fragment key={`${slot.book.id}-${i}`}>
+          {slot.categoryDivider && (
+            <ShelfCategoryBookend slot={slot} bottom={row.b} />
+          )}
+          <Volume
+            slot={slot}
+            walnut={walnut}
+            fresh={freshBookIds?.has(slot.book.id)}
+            inserting={slot.book.id === insertingBookId}
+            onShelf
+          />
+        </Fragment>
       ))}
       {/* 책 밑동 그늘 — 선반 바닥에 닿는 곳이 가장 어둡다 */}
-      <rect
-        x={row.slots[0].x - 0.3}
-        y={row.b - 3.2}
-        width={
-          row.slots[row.slots.length - 1].x +
-          row.slots[row.slots.length - 1].w -
-          row.slots[0].x +
-          0.8
-        }
-        height={3.2}
-        fill='url(#gl-book-foot)'
-      />
+      {bookGroups.map((slots) => {
+        const first = slots[0];
+        const last = slots.at(-1);
+        if (!first || !last) return null;
+        return (
+          <rect
+            key={first.book.id}
+            x={first.x - 0.3}
+            y={row.b - 3.2}
+            width={last.x + last.w - first.x + 0.8}
+            height={3.2}
+            fill='url(#gl-book-foot)'
+          />
+        );
+      })}
     </g>
   );
 };
@@ -1284,7 +1358,9 @@ const ShelfDecor = ({ row, index }: { row: ShelfFrame; index: number }) => {
  * 취향 소품 자리 — 책 줄 끝에 남은 틈(폭 12 이상)이 먼저, 그다음 빈 칸.
  * 책 옆에 소품을 세워 두는 게 실제 책장 꾸미기와 같아서, 책이 많은 서재에서도 취향이 보인다.
  */
-const TASTE_GAP = 12;
+const TASTE_GAP = 17;
+const TASTE_BOOK_GAP = 4;
+const TASTE_WALL_INSET = 6;
 // 이 높이보다 아래쪽인 선반은 책상 위 물건이 앞을 가리기 쉽다.
 const DESK_HIDES_BELOW = 540;
 
@@ -1297,12 +1373,6 @@ const deskSignature: Partial<Record<RoomPersonality, SignatureArt>> = {
   style: ROOM_SIGNATURE_PROPS.ink,
   'work-skills': ROOM_SIGNATURE_PROPS.documentTray,
   kindness: ROOM_SIGNATURE_PROPS.letters,
-};
-
-const shelfSignature: Partial<Record<RoomPersonality, SignatureArt>> = {
-  'how-world': ROOM_SIGNATURE_PROPS.gears,
-  history: ROOM_SIGNATURE_PROPS.photoAlbum,
-  'one-field': ROOM_SIGNATURE_PROPS.magnifier,
 };
 
 type TasteSpot = { cx: number; bottom: number; size: number; rowIndex: number };
@@ -1346,7 +1416,10 @@ const extendLedge = (row: ShelfRow, width: number): PropShelfSpot => {
   return { rowIndex: 0, cx, bottom: row.b, ledgeRight: cx + width / 2 + 3 };
 };
 
-type ShelfTasteSpot = TasteSpot & { availableWidth: number };
+type ShelfTasteSpot = TasteSpot & {
+  availableWidth: number;
+  neighborEnd?: number;
+};
 type ShelfTastePlacement = TasteSpot & {
   id: ShelfTasteId;
   ledgeRight?: number;
@@ -1364,21 +1437,23 @@ const tasteSpots = (rows: ShelfRow[]): ShelfTasteSpot[] => {
       empties.push({
         cx: (row.l + row.r) / 2,
         bottom: row.b,
-        size: Math.min(height * 0.62, 26),
+        size: Math.min(height * 0.68, 29),
         rowIndex,
-        availableWidth: row.r - row.l - 4,
+        availableWidth: row.r - row.l - TASTE_WALL_INSET * 2,
       });
       return;
     }
     const last = row.slots[row.slots.length - 1];
-    const gap = row.r - (last.x + last.w);
+    const neighborEnd = last.x + last.w;
+    const gap = row.r - neighborEnd;
     if (gap >= TASTE_GAP) {
       gaps.push({
-        cx: last.x + last.w + gap / 2,
+        cx: neighborEnd + (gap + TASTE_BOOK_GAP - TASTE_WALL_INSET) / 2,
         bottom: row.b,
-        size: Math.min(gap * 0.95, height * 0.7, 26),
+        size: Math.min(height * 0.7, 29),
         rowIndex,
-        availableWidth: gap - 2,
+        availableWidth: gap - TASTE_BOOK_GAP - TASTE_WALL_INSET,
+        neighborEnd,
       });
     }
   });
@@ -1393,18 +1468,14 @@ const sizeShelfTaste = (
 ): ShelfTastePlacement => {
   const aspect = tastePropAspect(id);
   const scale = SHELF_TASTE_BOOK_SCALE[id];
-  if (scale === undefined) {
-    return {
-      ...spot,
-      id,
-      size: Math.min(spot.size, spot.availableWidth / aspect),
-    };
-  }
-
   const bookHeight = row.slots.length
     ? Math.max(...row.slots.map(({ h }) => h))
     : DEFAULT_HEIGHT_MM * SHELF_UNIT * 0.9;
-  const target = Math.min(bookHeight * scale, row.b - row.t - 2);
+  const target = Math.min(
+    scale === undefined ? shelfTasteHeight(id) : bookHeight * scale,
+    spot.size,
+    row.b - row.t - 2
+  );
   // 책이 놓일 폭은 유지하고, 벽 선반 판만 창틀 여유 안에서 소품을 받칠 만큼 늘린다.
   const extension = ledges
     ? Math.min(
@@ -1412,11 +1483,15 @@ const sizeShelfTaste = (
         Math.max(0, WINDOW_FRAME.x - row.r - 8)
       )
     : 0;
+  const size = Math.min(target, (spot.availableWidth + extension) / aspect);
+  const center = spot.cx + extension / 2;
   return {
     ...spot,
     id,
-    cx: spot.cx + extension / 2,
-    size: Math.min(target, (spot.availableWidth + extension) / aspect),
+    cx: spot.neighborEnd === undefined
+      ? center
+      : Math.min(center, spot.neighborEnd + TASTE_BOOK_GAP + size * aspect / 2),
+    size,
     ledgeRight: extension > 0 ? row.r + extension : undefined,
   };
 };
@@ -1476,6 +1551,7 @@ const EmptyShelfDecor = ({
           cx={cx}
           bottom={bottom}
           size={size}
+          shelfContact
           onSelect={onTasteClick}
           expanded={expandedTaste === id}
         />
@@ -1483,64 +1559,6 @@ const EmptyShelfDecor = ({
     </g>
   );
 };
-
-/**
- * 인생책 강조(HJ, 2026-12-07) — 표지가 앞을 보는 책(5점·인생책) 위에 그림 조명을 달고 빛을 내린다.
- * 조명 기구는 방 빛(색 막)을 함께 받고, 빛 번짐은 색 막 위에 그려 밤에 더 또렷하다.
- */
-const coverSlots = (rows: ShelfRow[]) =>
-  rows.flatMap((row) =>
-    row.slots
-      .filter((slot) => slot.book.kind === 'cover')
-      .map((slot) => ({ row, slot }))
-  );
-
-const PictureLights = ({ rows }: { rows: ShelfRow[] }) => (
-  <g data-layer='picture-lights' pointerEvents='none'>
-    {coverSlots(rows).map(({ row, slot }) => {
-      const cx = slot.x + slot.w / 2;
-      return (
-        <g key={`${slot.book.id}-${slot.x}`}>
-          <rect x={cx - 0.5} y={row.t} width={1} height={2.2} fill='#8a6a3c' />
-          <rect
-            x={cx - slot.w * 0.32}
-            y={row.t + 2}
-            width={slot.w * 0.64}
-            height={1.5}
-            rx={0.75}
-            fill='#c9a466'
-          />
-        </g>
-      );
-    })}
-  </g>
-);
-
-const PictureLightGlow = ({
-  rows,
-  strength,
-}: {
-  rows: ShelfRow[];
-  strength: number;
-}) => (
-  <g
-    data-layer='picture-light-glow'
-    pointerEvents='none'
-    style={{ mixBlendMode: 'screen' }}
-    opacity={strength}
-  >
-    {coverSlots(rows).map(({ row, slot }) => (
-      <ellipse
-        key={`${slot.book.id}-${slot.x}`}
-        cx={slot.x + slot.w / 2}
-        cy={row.t + 3 + slot.h * 0.42}
-        rx={slot.w * 0.78}
-        ry={slot.h * 0.62}
-        fill='url(#gl-picture-light)'
-      />
-    ))}
-  </g>
-);
 
 /**
  * 책장 칸 안쪽 그늘 — 위 판 아래, 양옆 모서리, 안쪽 바닥.
@@ -1578,42 +1596,23 @@ const CompartmentShade = ({ row }: { row: ShelfFrame }) => {
   );
 };
 
-/** 전구는 블루·브라운 트리 그림에 그려진 위치에 맞춘다. */
-const TREE_BULBS = {
-  blue: [
-    [148, 81],
-    [174, 100],
-    [156, 132],
-    [96, 147],
-    [139, 161],
-    [166, 186],
-    [75, 202],
-    [212, 201],
-    [131, 227],
-    [234, 227],
-    [106, 247],
-    [150, 258],
-    [196, 285],
-    [74, 301],
-  ],
-  brown: [
-    [119, 87],
-    [146, 92],
-    [176, 110],
-    [155, 141],
-    [92, 156],
-    [136, 170],
-    [168, 193],
-    [70, 211],
-    [217, 210],
-    [130, 234],
-    [240, 233],
-    [105, 254],
-    [152, 262],
-    [198, 287],
-    [71, 301],
-  ],
-} as const;
+/** 두 테마에서 사용하는 공통 트리 원화의 전구 좌표. */
+const TREE_BULBS = [
+  [148, 81],
+  [174, 100],
+  [156, 132],
+  [96, 147],
+  [139, 161],
+  [166, 186],
+  [75, 202],
+  [212, 201],
+  [131, 227],
+  [234, 227],
+  [106, 247],
+  [150, 258],
+  [196, 285],
+  [74, 301],
+] as const;
 
 const CHRISTMAS_BULB_LEVELS = [
   0.82, 0.23, 0.51, 0.37, 0.68, 0.29, 0.56,
@@ -1651,7 +1650,7 @@ const ChristmasTreeLights = ({
             [
               { opacity: rest },
               {
-                opacity: rest + (1 - rest) * (0.5 + Math.random() * 0.5),
+                opacity: rest + (1 - rest) * (0.27 + Math.random() * 0.38),
                 offset: 0.38,
               },
               { opacity: rest },
@@ -1679,7 +1678,7 @@ const ChristmasTreeLights = ({
       document.removeEventListener('visibilitychange', updatePulses);
       stopPulses.forEach((stop) => stop());
     };
-  }, [walnut]);
+  }, []);
 
   return (
     <g
@@ -1736,8 +1735,8 @@ const ChristmasTreeLights = ({
         </mask>
         <radialGradient id='gl-tree-bulb'>
           <stop stopColor='#fff3b8' stopOpacity='.94' />
-          <stop offset='.27' stopColor='#ffce7a' stopOpacity='.68' />
-          <stop offset='.62' stopColor='#ffb956' stopOpacity='.24' />
+          <stop offset='.27' stopColor='#ffce7a' stopOpacity='.57' />
+          <stop offset='.62' stopColor='#ffb956' stopOpacity='.16' />
           <stop offset='1' stopColor='#ffad57' stopOpacity='0' />
         </radialGradient>
         <radialGradient id='gl-tree-baked-glow-mask'>
@@ -1746,8 +1745,8 @@ const ChristmasTreeLights = ({
           <stop offset='1' stopColor='#423823' stopOpacity={0} />
         </radialGradient>
         <radialGradient id='gl-tree-halo'>
-          <stop stopColor='#ffcd79' stopOpacity='.19' />
-          <stop offset='.48' stopColor='#ffc062' stopOpacity='.11' />
+          <stop stopColor='#ffcd79' stopOpacity='.13' />
+          <stop offset='.48' stopColor='#ffc062' stopOpacity='.075' />
           <stop offset='1' stopColor='#ffb35a' stopOpacity='0' />
         </radialGradient>
       </defs>
@@ -1776,7 +1775,7 @@ const ChristmasTreeLights = ({
           opacity={0.67}
         />
       </g>
-      {TREE_BULBS[walnut ? 'brown' : 'blue'].map(([x, y], index) => {
+      {TREE_BULBS.map(([x, y], index) => {
         const level =
           CHRISTMAS_BULB_LEVELS[index % CHRISTMAS_BULB_LEVELS.length];
         const transform = `translate(${tree.x + (x / 300) * tree.w} ${tree.y + (y / 435) * tree.h})`;
@@ -1789,8 +1788,8 @@ const ChristmasTreeLights = ({
               style={{ mixBlendMode: 'multiply' }}
             />
             <g data-christmas-bulb='' opacity={level}>
-              <circle r={7 + level * 5.5} fill='url(#gl-tree-bulb)' />
-              <circle r={1.25 + level * 0.65} fill='#fff2c5' />
+              <circle r={4.7 + level * 3.8} fill='url(#gl-tree-bulb)' />
+              <circle r={1.15 + level * 0.52} fill='#fff2c5' />
             </g>
           </g>
         );
@@ -1866,24 +1865,16 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop stopColor='#726570' stopOpacity={0.35} />
         <stop offset='1' stopColor='#726570' stopOpacity={0} />
       </radialGradient>
+      <radialGradient id='gl-contact-shelf'>
+        <stop stopColor={shelfShade} stopOpacity={0.65} />
+        <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
+      </radialGradient>
       {/* 책상 윗면 — 책상 위 그림자가 책상 밖으로 번지지 않게 자른다 */}
       <clipPath id='gl-desk-surface'>
         <path
           d={`M${x(0.06)} ${top}H${x(0.94)}L${x(0.99)} ${front}H${x(0.005)}Z`}
         />
       </clipPath>
-      <radialGradient
-        id='gl-picture-light'
-        cx='0.5'
-        cy='0.5'
-        r='0.5'
-        fx='0.5'
-        fy='0.12'
-      >
-        <stop stopColor='#ffe3b0' stopOpacity={0.6} />
-        <stop offset='.5' stopColor='#ffd59a' stopOpacity={0.25} />
-        <stop offset='1' stopColor='#ffd59a' stopOpacity={0} />
-      </radialGradient>
       {/* 책장 칸 안쪽 그늘(CompartmentShade) */}
       <linearGradient id='gl-shade-top' x1='0' y1='0' x2='0' y2='1'>
         <stop stopColor={shelfShade} stopOpacity={walnut ? 0.33 : 0.55} />
@@ -1956,22 +1947,23 @@ const wingLayout = (
   books: ShelfBook[],
   art: typeof walnutBookcase,
   packedRows: ShelfRow[] | undefined,
-  balanceBooks: boolean
+  balanceBooks: boolean,
+  categoryDividers: ShelfCategoryDividers | undefined
 ) => {
   const cabinet = art.cabinets[side];
   const top = art.upper;
   const { x, w } = cabinet.rows[cabinet.rows.length - 1];
-  const crop = { x, w };
   const { rows, remainder } = packedRows
     ? { rows: packedRows, remainder: [] }
-    : placeWingBooks(side, books, art, balanceBooks ? 'width' : 'pack');
+    : placeWingBooks(
+        side, books, art, balanceBooks ? 'width' : 'pack', categoryDividers
+      );
   return {
     cabinet,
     top,
     x,
     w,
-    crop,
-    rows: rows.map((row) => fillShelfRow(row)),
+    rows,
     remainder,
   };
 };
@@ -1982,34 +1974,20 @@ const Wing = ({
   walnut,
   activeSignature,
   insertingBookId,
+  drawStorage,
 }: {
   side: Side;
   layout: ReturnType<typeof wingLayout>;
   walnut: boolean;
   activeSignature?: string;
   insertingBookId?: string;
+  drawStorage: boolean;
 }) => {
-  const { cabinet, top, x, w, crop, rows } = layout;
+  const { cabinet, rows } = layout;
   const decorations = wingShelfDecor(side, rows, activeSignature);
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
-      <g data-wing-shelves>
-        {cabinet.rows.map((row) => (
-          <ImagePart key={row.y} part={row} />
-        ))}
-        <svg
-          x={x}
-          y={top.y}
-          width={w}
-          height={top.h}
-          viewBox={`${crop.x} ${top.y} ${crop.w} ${top.h}`}
-          preserveAspectRatio='none'
-          overflow='hidden'
-        >
-          <ImagePart part={top} />
-        </svg>
-      </g>
-      <ImagePart part={cabinet.base} />
+      {drawStorage && <ImagePart part={cabinet.base} />}
       <g data-wing-books>
         {rows.map((row, i) => (
           <Volumes
@@ -2021,22 +1999,24 @@ const Wing = ({
         ))}
         {decorations.map(({ id, objects }) => (
           <g key={id} data-shelf-object-group={id}>
-            {objects.map(({ id: objectId, cx, bottom, shadow, part }) => (
+            {objects.map(({ id: objectId, bottom, contacts, part }) => (
               <g key={objectId} data-shelf-object={objectId}>
-                <ellipse
-                  cx={cx + 0.7}
-                  cy={bottom}
-                  rx={shadow}
-                  ry={1.2}
-                  fill='url(#gl-contact-wall)'
-                />
+                {contacts.map(({ x, radius }) => (
+                  <ellipse
+                    key={x}
+                    aria-hidden='true'
+                    cx={x}
+                    cy={bottom}
+                    rx={radius}
+                    ry={1.05}
+                    fill='url(#gl-contact-shelf)'
+                    data-wing-prop-contact=''
+                  />
+                ))}
                 <ImagePart part={part} />
               </g>
             ))}
           </g>
-        ))}
-        {rows.map((row, i) => (
-          <CompartmentShade key={i} row={row} />
         ))}
       </g>
     </g>
@@ -2065,81 +2045,112 @@ const RoomSurface = ({
   </g>
 );
 
-/** 확장 모드의 양옆 벽·바닥 — 방 그림을 좌우로 뒤집어 잇고, 바닥 이음매는 그라디언트로 흐린다 */
+const ROOM_FLOOR_TOP = 694;
+
+/** 벽만 좌우로 이어 그린다. 바닥의 햇살은 아래에서 한 장으로 펼친다. */
 const SideWalls = ({ surface }: { surface: React.ReactNode }) => {
-  const m = Math.max(PANORAMA_MARGIN.left, PANORAMA_MARGIN.right);
-  // 가운데 그림 뒤까지 이어 그려 축소 화면에서 경계선이 드러나지 않게 한다.
   const overlap = 1.2;
   return (
     <g data-layer='side-walls' clipPath='url(#gl-side-walls)'>
-      <g transform={`translate(${overlap} 0) scale(-1 1)`}>{surface}</g>
-      <g transform={`translate(${2 * SCENE_WIDTH - overlap} 0) scale(-1 1)`}>
-        {surface}
-      </g>
       <defs>
-        {/* 가운데 창과 SVG 좌우 여백까지 닿는 큰 원본은 실제 확장 폭 안에서만 보인다. */}
         <clipPath id='gl-side-walls'>
           <rect
             x={-PANORAMA_MARGIN.left}
             width={PANORAMA_MARGIN.left + overlap}
-            height={SCENE_HEIGHT}
+            height={ROOM_FLOOR_TOP + 1}
           />
           <rect
             x={SCENE_WIDTH - overlap}
             width={PANORAMA_MARGIN.right + overlap}
-            height={SCENE_HEIGHT}
+            height={ROOM_FLOOR_TOP + 1}
           />
         </clipPath>
-        <linearGradient id='gl-left-floor-blend'>
-          <stop offset='.88' stopColor='white' />
-          <stop offset='1' stopColor='white' stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id='gl-right-floor-blend'>
-          <stop stopColor='white' stopOpacity={0} />
-          <stop offset='.18' stopColor='white' />
-        </linearGradient>
-        <mask
-          id='gl-left-floor'
-          maskUnits='userSpaceOnUse'
-          x={-m}
-          y={696}
-          width={m}
-          height={264}
-        >
-          <rect
-            x={-m}
-            y={696}
-            width={m}
-            height={264}
-            fill='url(#gl-left-floor-blend)'
-          />
-        </mask>
-        <mask
-          id='gl-right-floor'
-          maskUnits='userSpaceOnUse'
-          x={SCENE_WIDTH}
-          y={696}
-          width={m}
-          height={264}
-        >
-          <rect
-            x={SCENE_WIDTH}
-            y={696}
-            width={m}
-            height={264}
-            fill='url(#gl-right-floor-blend)'
-          />
-        </mask>
       </defs>
-      <g mask='url(#gl-left-floor)'>
-        <g transform='translate(-423 0)'>{surface}</g>
-      </g>
-      <g mask='url(#gl-right-floor)'>
-        <g transform='translate(183 0)'>{surface}</g>
+      <g transform={`translate(${overlap} 0) scale(-1 1)`}>{surface}</g>
+      <g transform={`translate(${2 * SCENE_WIDTH - overlap} 0) scale(-1 1)`}>
+        {surface}
       </g>
     </g>
   );
 };
+
+/** 양끝의 테두리는 원화 비율을 유지하고, 판과 안쪽 배경만 폭에 맞춘다. */
+const WideShelfArtwork = ({
+  part,
+  x,
+  width,
+  y = part.y,
+  height = part.h,
+  backWidth = part.w - 24,
+}: {
+  part: ScenePart;
+  x: number;
+  width: number;
+  y?: number;
+  height?: number;
+  backWidth?: number;
+}) => {
+  const edge = 12;
+  const pieces = [
+    { x, width: edge, sourceX: part.x, sourceWidth: edge },
+    {
+      x: x + edge - 0.15,
+      width: width - edge * 2 + 0.3,
+      sourceX: part.x + edge,
+      sourceWidth: backWidth,
+    },
+    {
+      x: x + width - edge,
+      width: edge,
+      sourceX: part.x + part.w - edge,
+      sourceWidth: edge,
+    },
+  ];
+  return (
+    <g data-layer='wide-shelf-panel' aria-hidden='true'>
+      {pieces.map(({ x, width, sourceX, sourceWidth }) => (
+        <svg
+          key={x}
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          viewBox={`${sourceX} ${part.y} ${sourceWidth} ${part.h}`}
+          preserveAspectRatio='none'
+          overflow='hidden'
+        >
+          <ImagePart part={part} />
+        </svg>
+      ))}
+    </g>
+  );
+};
+
+/** 서랍장과 하부 수납장의 맞댄 면을 같은 나뭇결로 이어 준다. */
+const BookcaseBaseJoins = ({ art }: { art: typeof blueBookcase }) => (
+  <g data-layer='bookcase-joins' aria-hidden='true'>
+    {(['left', 'right'] as const).map((side) => {
+      const { base } = art.cabinets[side];
+      const left = side === 'left';
+      const edge = left ? base.x : base.x + base.w;
+
+      return (
+        <svg
+          key={side}
+          x={edge - 1.5}
+          y={base.y}
+          width={3.6}
+          height={base.h}
+          viewBox={`${left ? base.x + 2.2 : base.x + base.w - 6} ${base.y} 3.6 ${base.h}`}
+          preserveAspectRatio='none'
+          overflow='hidden'
+        >
+          <ImagePart part={base} />
+        </svg>
+      );
+    })}
+  </g>
+);
 
 /** 책상 조명과 아바타 사이. 숫자는 화면 가운데에 맞춘다. */
 export const DESK_CLOCK = { x: 208.5, y: 592.4, w: 22.5, h: 12 } as const;
@@ -2360,7 +2371,7 @@ const RoomLightLayer = ({
 /**
  * 아이맥 화면 자리(장면 좌표) — 그림 속 파란 바탕화면 영역을 재서 옮겼다(이미지 1094×922 중 x 28~1066, y 26~610).
  */
-const IMAC_SCREEN = { x: 232.4, y: 527, w: 86.3, h: 48.5 } as const;
+const IMAC_SCREEN = { x: 232.3, y: 526.85, w: 86.45, h: 48.7 } as const;
 
 /**
  * 밤의 아이맥 화면 빛(HJ, 2026-12-07) — 화면은 스스로 빛나서 방 색 막을 받지 않아야 한다.
@@ -2369,24 +2380,23 @@ const IMAC_SCREEN = { x: 232.4, y: 527, w: 86.3, h: 48.5 } as const;
  * 2. 화면 둘레 벽과 책상에 차가운 빛이 번진다(screen 합성).
  */
 const ImacGlow = ({
-  computer,
+  screen,
+  clipPath,
   avatarSilhouette,
   glow,
   level = 1,
 }: {
-  computer: ScenePart;
+  screen: ScenePart;
+  clipPath: string;
   avatarSilhouette?: React.ReactNode;
   glow: number;
-  /** 화면이 켜진 정도(0~1) — 돌려보기 시작에 서서히 켜진다 */
+  /** 화면이 켜진 정도(0~1) */
   level?: number;
 }) => {
-  const { x, y, w, h } = IMAC_SCREEN;
+  const { x, y, w, h } = screen;
   return (
     <g data-layer='imac-glow' pointerEvents='none'>
       <defs>
-        <clipPath id='gl-imac-screen'>
-          <rect x={x} y={y} width={w} height={h} rx={0.8} />
-        </clipPath>
         <filter id='gl-silhouette'>
           <feFlood floodColor='#000' />
           <feComposite in2='SourceAlpha' operator='in' />
@@ -2426,24 +2436,9 @@ const ImacGlow = ({
             fill='url(#gl-screen-glow)'
           />
         </g>
-        <g
-          clipPath='url(#gl-imac-screen)'
-          opacity={(0.35 + 0.55 * glow) * level}
-        >
-          <ImagePart part={computer} />
+        <g clipPath={clipPath} opacity={(0.35 + 0.55 * glow) * level}>
+          <ImagePart part={screen} />
         </g>
-        {level < 1 && (
-          // 꺼진 화면 — 그림 속 파란 바탕화면을 검게 덮는다(켜질수록 옅어진다)
-          <rect
-            x={x}
-            y={y}
-            width={w}
-            height={h}
-            rx={0.8}
-            fill='#0b1022'
-            opacity={0.92 * (1 - level)}
-          />
-        )}
       </g>
     </g>
   );
@@ -2675,8 +2670,9 @@ export const LibraryScene = ({
   hairstyle = 'default',
   hairColor = 'natural-black',
   outfit = 'season',
+  outfitColor = 'default',
   headphones = false,
-  props,
+  props: storedProps,
   background,
   backgroundTimed = false,
   backgroundOvercast = false,
@@ -2685,6 +2681,7 @@ export const LibraryScene = ({
   showDistantBuildings = Boolean(windowTree),
   wings,
   balanceWingBooks = false,
+  categoryDividers,
   expandedBookcase,
   showExpansion = true,
   verticalFrame,
@@ -2704,6 +2701,7 @@ export const LibraryScene = ({
   deskBadges,
   onDeskBadgeClick,
   boardNotes,
+  boardEmptyState,
   unreadGuestbookCount = 0,
   onBoardGuestbook,
   readingGoal,
@@ -2713,7 +2711,7 @@ export const LibraryScene = ({
   placedRewards,
   season,
   hasChristmasBooks = false,
-  rainy = false,
+  weather = 'clear',
   newYear,
   profilePhoto,
   calendar,
@@ -2729,7 +2727,14 @@ export const LibraryScene = ({
   expandedTaste,
 }: LibrarySceneProps) => {
   const sceneId = useId();
+  const props = resolveDeskProps(storedProps);
   const walnut = roomStyle === 'brown';
+  const walnutChairFilter = `${sceneId}-walnut-chair`;
+  const walnutRugFilter = `${sceneId}-walnut-rug`;
+  const walnutDecorFilter = `${sceneId}-walnut-decor`;
+  const kumquatFilter = `${sceneId}-kumquat-canopy`;
+  const imacClipId = `${sceneId}-imac-screen`;
+  const imacClip = `url(#${imacClipId})`;
   const bookcase =
     expandedBookcase?.art ?? (walnut ? walnutBookcase : blueBookcase);
   const roomArt = walnut ? WALNUT_ROOM : BLUE_ROOM;
@@ -2743,16 +2748,18 @@ export const LibraryScene = ({
       }
     : room;
   const roomLook = personality ? ROOM_LOOKS[personality] : undefined;
-  const wardrobe = avatarWardrobe(outfit, season ?? 'autumn');
+  const wardrobe = avatarWardrobe(outfit, season ?? 'autumn', outfitColor);
   const period = timeOfDayAt(minutes);
   const light = ROOM_LIGHT[period];
   const lighthouseGlow = { dawn: 0.12, day: 0, dusk: 0.38, night: 0.82 }[period];
   const lighthouseGlowId = `${sceneId}-lighthouse-glow`;
-  const lighthouseLampX = SEA_LIGHTHOUSE.x + SEA_LIGHTHOUSE.w / 2;
-  const lighthouseLampY = SEA_LIGHTHOUSE.y + SEA_LIGHTHOUSE.h * 0.18;
+  const coastal = isCoastalBackground(background);
+  const lighthouse = coastal ? COAST_LIGHTHOUSE : SEA_LIGHTHOUSE;
+  const lighthouseLampX = lighthouse.x + lighthouse.w / 2;
+  const lighthouseLampY = lighthouse.y + lighthouse.h * 0.18;
   const cloudOpacity = light.shade ? 0.38 : 0.55;
   const lampGlow = light.lampGlow * lampLevel;
-  const overcast = season === 'summer' && rainy;
+  const overcast = weather === 'rain';
   const sunlight = overcast
     ? 0
     : { dawn: 0.23, day: 1, dusk: 0.42, night: 0 }[period];
@@ -2760,7 +2767,8 @@ export const LibraryScene = ({
   const diffuse = overcast || period === 'night';
   const sunErase = diffuse ? 0 : light.sunPatches;
   const redrawWindowFrame = walnut || diffuse || sunErase > 0;
-  const sharedSea = background === SEA_CLOUDS_BACKGROUND;
+  const sharedSea = isSeaBackground(background);
+  const movingSky = (sharedSea && showSeaCloud) || isCityBackground(background);
   const floorMaskId =
     sharedSea && !diffuse && sunErase < 1 ? `${sceneId}-floor-light` : undefined;
   const surface = (
@@ -2773,6 +2781,24 @@ export const LibraryScene = ({
   );
   const { stage } = plan;
   const decorRows = [...plan.wall, ...plan.upper];
+  const reservedProps = new Map<string, TasteSpot & PropShelfSpot>(
+    decorRows.flatMap(({ props, b, l, r, slots }, rowIndex) => {
+      if (!props?.length) return [];
+      const first = props.at(-1)!;
+      const groupLeft = first.cx - first.width / 2;
+      const rightmost = props[0];
+      const groupWidth = rightmost.cx + rightmost.width / 2 - groupLeft;
+      const last = slots.at(-1);
+      const desiredLeft = last
+        ? last.x + last.w + TASTE_BOOK_GAP
+        : (l + r - groupWidth) / 2;
+      const shift = Math.min(0, desiredLeft - groupLeft);
+      return props.map(({ id, cx, height }) => [
+        id,
+        { cx: cx + shift, bottom: b, rowIndex, size: height },
+      ] as const);
+    })
+  );
   const travelMapShelf = plan.travelMapShelf;
   const mapShelfRow = travelMapShelf
     ? decorRows.findIndex((row) => row.label === travelMapShelf.label)
@@ -2783,7 +2809,19 @@ export const LibraryScene = ({
   const bookendShelfRow = plan.bookendShelf
     ? decorRows.findIndex((row) => row.label === plan.bookendShelf?.label)
     : undefined;
-  const reservedShelfRows = [mapShelfRow, authorShelfRow, bookendShelfRow];
+  const lifeShelfRow = plan.lifeBookShelf
+    ? decorRows.findIndex(({ label }) => label === plan.lifeBookShelf?.label)
+    : undefined;
+  const shelfProfile = profilePhoto ? plan.shelfProfile : undefined;
+  const profileRow = shelfProfile && decorRows.findIndex(({ label }) => label === shelfProfile.shelfLabel);
+  const reservedShelfRows = [
+    lifeShelfRow,
+    profileRow,
+    mapShelfRow,
+    authorShelfRow,
+    bookendShelfRow,
+    ...Array.from(reservedProps.values(), ({ rowIndex }) => rowIndex),
+  ];
   const deskCalendar = calendar ? plan.deskCalendar : undefined;
   const calendarRow = deskCalendar
     ? decorRows.findIndex(({ label }) => label === deskCalendar.shelfLabel)
@@ -2792,7 +2830,7 @@ export const LibraryScene = ({
   const hasLaptop = tastes.includes('development-laptop');
   const firstLedge = stage.ledges ? decorRows[0] : undefined;
   const globeOnShelf = hasScienceGlobe
-    ? (propShelfSpot(
+    ? (reservedProps.get('science-globe') ?? propShelfSpot(
         decorRows,
         Boolean(stage.ledges),
         GLOBE_WIDTH,
@@ -2809,16 +2847,16 @@ export const LibraryScene = ({
     globeOnShelf?.rowIndex,
   ];
   const signatureOnShelf = personality
-    ? shelfSignature[personality]
+    ? SHELF_SIGNATURES[personality]
     : undefined;
   const signatureShelfSpot = signatureOnShelf
-    ? propShelfSpot(
+    ? (reservedProps.get(signatureOnShelf.id) ?? propShelfSpot(
         decorRows,
         Boolean(stage.ledges),
         signatureOnShelf.w,
         signatureOnShelf.h,
         topicRows
-      )
+      ))
     : null;
   if (signatureShelfSpot) topicRows.push(signatureShelfSpot.rowIndex);
   const topicProps = BOOK_TOPIC_IDS.filter((id) => tastes.includes(id)).map(
@@ -2827,13 +2865,13 @@ export const LibraryScene = ({
       const shelf =
         id === 'astronomy-telescope'
           ? null
-          : propShelfSpot(
+          : (reservedProps.get(id) ?? propShelfSpot(
               decorRows,
               Boolean(stage.ledges),
               size * aspect,
               size,
               topicRows
-            );
+            ));
       if (shelf) topicRows.push(shelf.rowIndex);
       const position = shelf
         ? { cx: shelf.cx, bottom: shelf.bottom, place: 'shelf' }
@@ -2847,6 +2885,7 @@ export const LibraryScene = ({
               cx={position.cx}
               bottom={position.bottom}
               size={size}
+              shelfContact={position.place === 'shelf'}
               expanded={expandedTaste === id}
               onSelect={onTasteClick}
             />
@@ -2863,21 +2902,28 @@ export const LibraryScene = ({
           ...eligibleShelfTastes.filter((id) => id !== preferredShelfTaste),
         ]
       : eligibleShelfTastes;
-  const placedShelfTastes = shelfTastes.length
-    ? tasteSpots(decorRows)
-        .filter(({ rowIndex }) => !topicRows.includes(rowIndex))
-        .slice(0, shelfTastes.length)
-        .map((spot, index) =>
-          sizeShelfTaste(
-            shelfTastes[index],
-            spot,
-            decorRows[spot.rowIndex],
-            Boolean(stage.ledges)
-          )
-        )
-    : [];
+  const unreservedTastes = shelfTastes.filter((id) => !reservedProps.has(id));
+  const placedShelfTastes: ShelfTastePlacement[] = shelfTastes.flatMap((id) => {
+    const reserved = reservedProps.get(id);
+    return reserved ? [{ id, ...reserved }] : [];
+  });
+  const freeTasteSpots = tasteSpots(decorRows)
+    .filter(({ rowIndex }) => !topicRows.includes(rowIndex));
+  for (const id of unreservedTastes) {
+    const minSize = shelfTasteHeight(id) * 0.73;
+    const placement = freeTasteSpots
+      .map((spot) => sizeShelfTaste(id, spot, decorRows[spot.rowIndex], Boolean(stage.ledges)))
+      .find(({ size }) => size >= minSize);
+    if (!placement) continue;
+    placedShelfTastes.push(placement);
+    const next = freeTasteSpots.findIndex(({ rowIndex }) => rowIndex === placement.rowIndex);
+    freeTasteSpots.splice(next, 1);
+  }
   const wide = showExpansion && Boolean(wings || expandedBookcase);
   const topExtension = wide ? (expandedBookcase?.top ?? []) : [];
+  const paintedBookcase = wide && expandedBookcase
+    ? expandedBookcaseArtwork[roomStyle]
+    : undefined;
   const flowerLedge =
     shelfTastes.includes('flowers') &&
     !placedShelfTastes.some(({ id }) => id === 'flowers')
@@ -2897,10 +2943,10 @@ export const LibraryScene = ({
     (part) => part.id === 'vase' && isPropVisible(part, props)
   );
   const vaseSpot = vase
-    ? propShelfSpot(decorRows, Boolean(stage.ledges), vase.w, vase.h, [
+    ? (reservedProps.get(vase.id) ?? propShelfSpot(decorRows, Boolean(stage.ledges), vase.w, vase.h, [
         ...topicRows,
         ...placedShelfTastes.map(({ rowIndex }) => rowIndex),
-      ])
+      ]))
     : null;
   if (vaseSpot) topicRows.push(vaseSpot.rowIndex);
 
@@ -2932,12 +2978,98 @@ export const LibraryScene = ({
           wings?.[side] ?? [],
           bookcase,
           expandedBookcase?.wings[side],
-          balanceWingBooks
+          balanceWingBooks,
+          categoryDividers
         ),
       }))
     : [];
-  const cabinetBookRows = [...plan.wall, ...plan.upper];
-  const nightBookRows = [
+  // The painted shelf spans several allocation frames. Slide only the books
+  // along its shared floor, using the window-side group as the lower-row anchor.
+  const joinedRows = new Map<ShelfRow, ShelfRow>();
+  if (wide) {
+    const reserved = new Set(
+      occupiedShelfRows.flatMap((index) => index === undefined ? [] : [decorRows[index]])
+    );
+    const section = (row: ShelfRow, side?: Side) => ({
+      row,
+      offset: side ? WING_OFFSETS[side] : 0,
+      reserved: reserved.has(row),
+    });
+    const join = (sections: Parameters<typeof joinShelfSections>[0], anchor: Side) => {
+      for (const [original, positioned] of joinShelfSections(sections, anchor)) {
+        joinedRows.set(original, positioned);
+      }
+    };
+
+    for (const { side, layout } of wingLayouts) {
+      const inside = plan.wall.filter((_, index) => index % 2 === (side === 'left' ? 0 : 1));
+      inside.forEach((row, index) => {
+        const outer = layout.rows[index];
+        if (!outer) return;
+        const calendarRight = side === 'left' && row.label === deskCalendar?.shelfLabel
+          ? deskCalendar.bookRight
+          : undefined;
+        const center = { ...section(row), reserved: reserved.has(row) && calendarRight === undefined };
+        const wing = section(outer, side);
+        const hasDedicatedDisplay = row.label === plan.bookendShelf?.label ||
+          row.label === plan.authorShelf?.frame.label;
+        const centerSection = { ...center, reserved: center.reserved || hasDedicatedDisplay };
+        const [left, right] = side === 'left' ? [wing, centerSection] : [centerSection, wing];
+        join(side === 'left' && !hasDedicatedDisplay
+          ? [left, { ...right, fixed: true }]
+          : [left, right], side === 'left' ? 'right' : 'left');
+
+        const positioned = [left, right].map((item) => ({
+          ...item,
+          row: joinedRows.get(item.row) ?? item.row,
+        }));
+        const centered = centerShelfRun(positioned[0], positioned[1], calendarRight);
+        [left, right].forEach(({ row: original }, idx) => {
+          if (centered[idx] !== positioned[idx].row) joinedRows.set(original, centered[idx]);
+        });
+      });
+    }
+
+    const upper = wingLayouts.flatMap(({ side, layout }) => {
+      const row = layout.rows.at(-1);
+      return row ? [section(row, side)] : [];
+    });
+    const upperSections = [...upper, ...plan.upper.map((row) => section(row))]
+      .sort((a, b) => a.row.l + a.offset - b.row.l - b.offset);
+    const lifeIndex = upperSections.findIndex(({ row }) => row.label === plan.lifeBookShelf?.label);
+    if (lifeIndex >= 0) {
+      const display = { ...upperSections[lifeIndex], fixed: true, clearance: 8 };
+      join([...upperSections.slice(0, lifeIndex), display], 'right');
+      join([display, ...upperSections.slice(lifeIndex + 1)], 'left');
+    } else {
+      join(upperSections, 'left');
+    }
+    join(topExtension.map(({ row }) => section(row)), 'left');
+  }
+  const positionedRow = (row: ShelfRow) => joinedRows.get(row) ?? row;
+  const cabinetBookRows = [...plan.wall, ...plan.upper].map(positionedRow);
+  const wideShadeRows: ShelfFrame[] = [];
+  for (const { side, layout } of wingLayouts) {
+    const columns = plan.wall.filter((_, index) => index % 2 === (side === 'left' ? 0 : 1));
+    columns.forEach((row, index) => {
+      const outer = layout.rows[index];
+      const offset = WING_OFFSETS[side];
+      wideShadeRows.push({
+        ...row,
+        l: Math.min(row.l, outer.l + offset),
+        r: Math.max(row.r, outer.r + offset),
+      });
+    });
+  }
+  if (wide) {
+    wideShadeRows.push({ label: '창 위 선반', l: -59, r: 592, t: 218, b: 274 });
+    if (topExtension.length) {
+      const left = topExtension[0].row;
+      const right = topExtension.at(-1)!.row;
+      wideShadeRows.push({ ...left, label: '맨 위 선반', r: right.r });
+    }
+  }
+  const litShelfRows = [
     ...(stage.ledges ? [] : cabinetBookRows),
     ...wingLayouts.flatMap(({ side, layout }) =>
       layout.rows.map((row) => ({
@@ -2946,13 +3078,26 @@ export const LibraryScene = ({
         r: row.r + WING_OFFSETS[side],
       }))
     ),
-  ];
+  ].filter(({ slots }) => slots.length > 0);
   const storageParts = sides
     .filter((side) => stage[side])
     .map((side) => bookcase.cabinets[side].base);
-  const shelfRows = sides.flatMap((side) =>
-    bookcase.cabinets[side].rows.slice(0, stage[side] ?? 0)
-  );
+  const basicShelfCount = !wide && stage.left === stage.right &&
+    (stage.left === 1 || stage.left === 2) ? stage.left : undefined;
+  const shelfRows = sides.flatMap((side) => {
+    const rows = bookcase.cabinets[side].rows.slice(0, stage[side] ?? 0);
+    if (!basicShelfCount) return rows;
+
+    // The top rail, side panels and dividers are painted as one piece at these stages.
+    const bottom = rows[0];
+    const top = rows[basicShelfCount - 1].y;
+    return [{
+      ...bottom,
+      src: basicBookcaseArtwork(walnut, basicShelfCount),
+      y: top,
+      h: bottom.y + bottom.h - top,
+    }];
+  });
   const sunlitCabinets = [
     ...storageParts,
     ...shelfRows,
@@ -2987,10 +3132,48 @@ export const LibraryScene = ({
   const rewardsByProp = new Map(
     Object.values(placedRewards ?? {}).map((reward) => [reward.prop, reward])
   );
+  const plant = parts.props.find(({ id }) => id === 'plant')!;
+  const plantPlacement =
+    propPositions?.plant ??
+    (wide
+      ? { y: Math.max(plant.y, bookcase.cabinets.right.base.y + 4) }
+      : undefined);
+  const seasonalArt = season && hasShelvedBooks
+    ? (season === 'winter' && hasChristmasBooks ? CHRISTMAS_TREE_PROP : seasonalKumquat(season))
+    : undefined;
+  let seasonProp: (ScenePart & { artFilter?: string }) | undefined;
+  if (seasonalArt) {
+    const anchor = placeProp(plant, plantPlacement);
+    const w = Math.min(seasonalArt.w, anchor.w + 17);
+    const h = (seasonalArt.h * w) / seasonalArt.w;
+    const { contact } = seasonalArt;
+    const bottom = anchor.y + anchor.h - 1;
+    const radius = w * contact.radius;
+    const shadowOffsetX = w * (contact.x - 0.5);
+    const shadowOffsetY = -h * (1 - contact.y);
+    seasonProp = {
+      id: seasonalArt.id,
+      src: seasonalArt.src,
+      artFilter: walnut ? `url(#${walnutDecorFilter})` : undefined,
+      x: anchor.x + anchor.w / 2 - w * contact.x,
+      y: bottom - h * contact.y,
+      w,
+      h,
+      shadow: {
+        surface: 'floor',
+        contacts: [
+          [shadowOffsetX, shadowOffsetY, radius, 2.4, 0.64],
+          [shadowOffsetX, shadowOffsetY + 0.3, radius * 1.55, 4.2, 0.2],
+        ],
+      },
+    };
+  }
+  const showsKumquat = seasonProp !== undefined && seasonProp.id !== CHRISTMAS_TREE_PROP.id;
   const visibleProps = parts.props
     .filter(
       (part) =>
         part.id !== 'vase' &&
+        (!seasonProp || part.id !== 'plant') &&
         (personality !== 'others-day' || part.id !== 'radio') &&
         (!wide || part.id !== 'print-olive') &&
         (hasShelvedBooks || part.id !== 'rug') &&
@@ -3007,18 +3190,10 @@ export const LibraryScene = ({
               ? ROOM_SIGNATURE_PROPS.novel.src
               : undefined;
       const placement =
-        propPositions?.[part.id] ??
-        // 양옆 책장이 생기면 화분은 가장 낮은 책 선반 아래로 내린다.
-        (part.id === 'plant' && wide
-          ? { y: Math.max(part.y, bookcase.cabinets.right.base.y + 4) }
-          : undefined);
-      const ratio = walnut ? WALNUT_PROP_ASPECT[part.id] : undefined;
-      const width = ratio ? part.h * ratio : part.w;
+        part.id === 'plant' ? plantPlacement : propPositions?.[part.id];
       const positioned = placeProp(
         {
           ...part,
-          x: part.x + (part.w - width) / 2,
-          w: width,
           src:
             (part.id === 'cat' ? undefined : reward?.src) ??
             artwork ??
@@ -3027,9 +3202,22 @@ export const LibraryScene = ({
         },
         placement
       );
+      const defaultWalnutRug =
+        walnut && part.id === 'rug' && positioned.src === part.src && !reward?.finish;
+      const defaultWalnutDecor = walnut && positioned.src === part.src &&
+        (part.id === 'plant' || part.id === 'mug');
       const placed = {
         ...positioned,
-        artFilter: reward?.finish ? `url(#${sceneId}-${reward.id})` : undefined,
+        artFilter:
+          walnut && part.id === 'chair'
+            ? `url(#${walnutChairFilter})`
+            : defaultWalnutRug
+              ? `url(#${walnutRugFilter})`
+              : reward?.finish
+                ? `url(#${sceneId}-${reward.id})`
+                : defaultWalnutDecor
+                  ? `url(#${walnutDecorFilter})`
+                  : undefined,
       };
       return part.id === 'mug' && deskStackCx === DESK_STACK_LEFT_CX
         ? { ...placed, x: deskStackCx - placed.w / 2 }
@@ -3097,6 +3285,8 @@ export const LibraryScene = ({
         : (radio ??
           (personality ? deskSignature[personality] : undefined) ??
           (signatureShelfSpot ? undefined : signatureOnShelf));
+  const personalityDeskFoot =
+    personalityArt && 'foot' in personalityArt ? personalityArt.foot : 1;
   const personalityDeskProp: ScenePart | undefined = deskPart &&
     personalityArt && {
       ...personalityArt,
@@ -3106,10 +3296,16 @@ export const LibraryScene = ({
           deskPart.w -
           (personalityArt.w > 30 ? 23 : 26) -
           personalityArt.w / 2,
-      y: deskPart.y + 7.5 - personalityArt.h,
+      y: deskPart.y + 7.5 - personalityArt.h * personalityDeskFoot,
       shadow: {
         surface: 'desk',
-        contacts: [[0, 0, personalityArt.w * 0.46, 1.4, 0.52]],
+        contacts: [[
+          0,
+          (personalityDeskFoot - 1) * personalityArt.h,
+          personalityArt.w * 0.46,
+          1.4,
+          0.52,
+        ]],
       },
     };
   const shelfPersonalityProp: ScenePart | undefined =
@@ -3117,7 +3313,7 @@ export const LibraryScene = ({
       ? {
           ...signatureOnShelf,
           x: signatureShelfSpot.cx - signatureOnShelf.w / 2,
-          y: signatureShelfSpot.bottom - signatureOnShelf.h,
+          y: signatureShelfSpot.bottom - signatureOnShelf.h * signatureOnShelf.foot,
         }
       : undefined;
   const laptop =
@@ -3146,28 +3342,20 @@ export const LibraryScene = ({
         }
         bottom={globeOnShelf?.bottom ?? (globeDesk ? globeDesk.y + 5.5 : 718)}
         size={GLOBE_HEIGHT}
+        shelfContact={Boolean(globeOnShelf)}
         onSelect={onTasteClick}
         expanded={expandedTaste === 'science-globe'}
       />
     </g>
   );
   const computerPart = standing.find((part) => part.id === 'computer');
+  const imacScreen = computerPart && { ...IMAC_SCREEN, src: imacWallpaper(minutes) };
   const taskTarget =
     computerPart ?? standing.find((part) => part.id === 'reading-stand');
   const deskLamp = standing.find((part) => part.id === 'desk-lamp');
   const lampLayout =
     deskLamp && deskPart ? deskLightGeometry(deskPart, taskTarget) : null;
   const lampOn = Boolean(lampLayout);
-  const floorLamp = standing.find((part) => part.id === 'floor-lamp');
-  const defaultSeasonProp =
-    season && hasShelvedBooks && (season !== 'winter' || hasChristmasBooks)
-      ? SEASON_FLOOR_PROPS[season]
-      : undefined;
-  const seasonProp = defaultSeasonProp && {
-    ...defaultSeasonProp,
-    src:
-      walnut && season === 'winter' ? walnutWinterTree : defaultSeasonProp.src,
-  };
   const yearWidth = 20;
   // 책상 위에 읽는 중 책이 쌓이면 컵은 그 더미 맨 위로 올라간다(HJ 12/8)
   const mugLift =
@@ -3226,7 +3414,7 @@ export const LibraryScene = ({
       ? propShelfSpot(
           topExtension
             .map(({ row }) => row)
-            .filter(({ slots }) => !slots.length),
+            .filter(({ slots, bookGap }) => !slots.length && !bookGap),
           false,
           vase.w,
           vase.h,
@@ -3259,7 +3447,7 @@ export const LibraryScene = ({
   const viewX = wide ? -PANORAMA_MARGIN.left : 0;
   const viewW = wide ? PANORAMA_WIDTH : SCENE_WIDTH;
   const hasBoard = Boolean(
-    readingGoal || deskBadges?.length || boardNotes?.length || unreadGuestbookCount
+    readingGoal || deskBadges?.length || boardNotes?.length || unreadGuestbookCount || boardEmptyState
   );
 
   return (
@@ -3271,7 +3459,7 @@ export const LibraryScene = ({
         onTasteClick ||
         (calendar && onCalendarClick) ||
         (readingGoal && onReadingGoalClick) ||
-        (hasBoard && (onBoardGuestbook || onDeskBadgeClick))
+        (hasBoard && (onBoardGuestbook || onDeskBadgeClick || boardEmptyState?.kind === 'edit'))
           ? 'group'
           : 'img'
       }
@@ -3362,14 +3550,86 @@ export const LibraryScene = ({
             />
           </clipPath>
         )}
-        {splitChair && avatar !== 'none' && (
-          <ChairLayerClips avatar={avatar} id={chairClipId} />
+        {walnut && chairPart && (
+          <filter id={walnutChairFilter} colorInterpolationFilters='sRGB'>
+            <feComponentTransfer>
+              <feFuncR type='linear' slope={0.87} intercept={0.15} />
+              <feFuncG type='linear' slope={0.86} intercept={0.045} />
+              <feFuncB type='linear' slope={0.72} intercept={0.025} />
+            </feComponentTransfer>
+          </filter>
         )}
+        {walnut && (
+          <filter id={walnutDecorFilter} colorInterpolationFilters='sRGB'>
+            <feComponentTransfer>
+              <feFuncR type='linear' slope={0.97} intercept={0.047} />
+              <feFuncG type='linear' slope={0.94} intercept={0.019} />
+              <feFuncB type='linear' slope={0.88} intercept={0.01} />
+            </feComponentTransfer>
+          </filter>
+        )}
+        {imacScreen && (
+          <clipPath id={imacClipId}>
+            <rect
+              x={IMAC_SCREEN.x}
+              y={IMAC_SCREEN.y}
+              width={IMAC_SCREEN.w}
+              height={IMAC_SCREEN.h}
+              rx={0.45}
+            />
+          </clipPath>
+        )}
+        {showsKumquat && (
+          <filter
+            id={kumquatFilter}
+            x={0}
+            y={0}
+            width={1}
+            height={1}
+            primitiveUnits='objectBoundingBox'
+            colorInterpolationFilters='sRGB'
+          >
+            <feImage
+              href={kumquatCanopyMask}
+              x={0}
+              y={0}
+              width={1}
+              height={1}
+              preserveAspectRatio='none'
+              result='canopy'
+            />
+            <feColorMatrix in='SourceGraphic' type='saturate' values='0.66' />
+            <feComponentTransfer result='softColors'>
+              <feFuncR type='linear' slope={0.76} intercept={0.12} />
+              <feFuncG type='linear' slope={0.76} intercept={0.12} />
+              <feFuncB type='linear' slope={0.76} intercept={0.12} />
+            </feComponentTransfer>
+            <feComposite in='softColors' in2='canopy' operator='in' result='mutedCanopy' />
+            <feComposite in='SourceGraphic' in2='canopy' operator='out' result='originalColors' />
+            <feComposite in='mutedCanopy' in2='originalColors' operator='arithmetic' k2={1} k3={1} />
+          </filter>
+        )}
+        {splitChair && <ChairLayerClips id={chairClipId} woman={avatar === 'woman'} />}
       </defs>
       {wide && <SideWalls surface={surface} />}
       <g data-layer='room'>
         <g>
           {surface}
+          {wide && (
+            <svg
+              data-layer='panoramic-floor'
+              x={viewX}
+              y={ROOM_FLOOR_TOP}
+              width={viewW}
+              height={SCENE_HEIGHT - ROOM_FLOOR_TOP}
+              viewBox={`0 ${ROOM_FLOOR_TOP} ${SCENE_WIDTH} ${SCENE_HEIGHT - ROOM_FLOOR_TOP}`}
+              preserveAspectRatio='none'
+              overflow='hidden'
+              aria-hidden='true'
+            >
+              {surface}
+            </svg>
+          )}
           {redrawWindowFrame && (
             // 창틀만 다시 그리면 조명 보정으로 틀이 흐려지지 않고 벽의 위치도 그대로다.
             <g clipPath='url(#gl-room-window-frame)'>
@@ -3383,8 +3643,11 @@ export const LibraryScene = ({
             view={WINDOW_VIEW}
             walnut={walnut}
             animateSeaClouds={showSeaCloud}
-            overcast={overcast}
+            season={season}
           />
+          {movingSky && !overcast && (
+            <WindowClouds minutes={minutes} paintedLight={backgroundTimed ? period : undefined} />
+          )}
           {!backgroundTimed && (
             // 낮엔 투명하게 두고 늘 그려 둔다 — 시간대가 바뀌면 색·짙기가 서서히 바뀐다
             <rect
@@ -3398,7 +3661,7 @@ export const LibraryScene = ({
               style={{ mixBlendMode: 'multiply' }}
             />
           )}
-          {sharedSea && (
+          {(sharedSea || coastal) && (
             <g
               className='gl-fade'
               data-layer='lighthouse-light'
@@ -3416,13 +3679,13 @@ export const LibraryScene = ({
               <circle
                 cx={lighthouseLampX}
                 cy={lighthouseLampY}
-                r={5.1}
+                r={coastal ? 3.1 : 5.1}
                 fill={`url(#${lighthouseGlowId})`}
               />
-              <circle cx={lighthouseLampX} cy={lighthouseLampY} r={0.73} fill='#fff1bd' />
+              <circle cx={lighthouseLampX} cy={lighthouseLampY} r={coastal ? 0.43 : 0.73} fill='#fff1bd' />
             </g>
           )}
-          {(!showSeaCloud && (windowTree || showDistantBuildings)) &&
+          {(!movingSky && (windowTree || showDistantBuildings)) &&
             !overcast && (
               <g
                 className='gl-window-cloud'
@@ -3466,11 +3729,7 @@ export const LibraryScene = ({
           {overcast && !backgroundOvercast && <RainyWindowHaze />}
           {season && (
             <g opacity={season === 'winter' && sharedSea ? 0.6 : 1}>
-              <WindowWeather
-                key={`${season}-${overcast}`}
-                season={season}
-                rainy={overcast}
-              />
+              <WindowWeather key={weather} kind={weather} />
             </g>
           )}
           {newYear && (
@@ -3487,24 +3746,73 @@ export const LibraryScene = ({
       {calendar && !deskCalendar && (
         <WallCalendar calendar={calendar} onOpen={onCalendarClick} />
       )}
-      {profilePhoto &&
+      {profilePhoto && !shelfProfile &&
         (profilePhotoStyle === 'cd' ? (
           <WallCd src={profilePhoto} />
         ) : (
           <WallPhoto src={profilePhoto} />
         ))}
+      {paintedBookcase && (
+        <g data-layer='painted-bookcase' aria-hidden='true'>
+          <ImagePart part={paintedBookcase} />
+          {topExtension[0] && (
+            <svg
+              x={paintedBookcase.x}
+              y={topExtension[0].y}
+              width={paintedBookcase.w}
+              height={topExtension[0].h}
+              viewBox={`${paintedBookcase.x} ${paintedBookcase.y} ${paintedBookcase.w} ${bookcase.upper.h}`}
+              preserveAspectRatio='none'
+              overflow='hidden'
+            >
+              <ImagePart part={paintedBookcase} />
+            </svg>
+          )}
+        </g>
+      )}
+      {wide && !paintedBookcase && (
+        <g data-layer='wide-bookcase'>
+          {wingLayouts.flatMap(({ side, layout }) =>
+            layout.cabinet.rows.map((part) => (
+              <WideShelfArtwork
+                key={`${side}-${part.y}`}
+                part={part}
+                x={part.x + (side === 'left' ? WING_OFFSETS.left : 0)}
+                width={part.w + Math.abs(WING_OFFSETS[side])}
+              />
+            ))
+          )}
+          <WideShelfArtwork
+            part={bookcase.upper}
+            x={bookcase.upper.x + WING_OFFSETS.left}
+            width={PANORAMA_WIDTH - 9}
+            backWidth={112}
+          />
+          {topExtension[0] && (
+            <WideShelfArtwork
+              part={bookcase.upper}
+              x={topExtension[0].x}
+              width={PANORAMA_WIDTH - 9}
+              y={topExtension[0].y}
+              height={topExtension[0].h}
+              backWidth={112}
+            />
+          )}
+        </g>
+      )}
       {wingLayouts.map(({ side, layout }) => (
         <Wing
           key={side}
           side={side}
-          layout={layout}
+          layout={{ ...layout, rows: layout.rows.map(positionedRow) }}
           walnut={walnut}
           activeSignature={shelfPersonalityProp?.id ?? personalityDeskProp?.id}
           insertingBookId={insertingBookId}
+          drawStorage={!paintedBookcase}
         />
       ))}
       <g data-layer='storage'>
-        {storageParts.map((part) => (
+        {!paintedBookcase && storageParts.map((part) => (
           <g key={part.id} className={freshBookIds ? 'gl-appear' : undefined}>
             <ImagePart part={part} />
           </g>
@@ -3512,15 +3820,16 @@ export const LibraryScene = ({
       </g>
       <g data-layer='shelves'>
         {/* 돌려보기 중 책장이 자라면 새 칸이 서서히 나타난다 */}
-        {shelfRows.map((part) => (
+        {!wide && shelfRows.map((part) => (
           <g
             key={`${part.x}-${part.y}`}
             className={freshBookIds ? 'gl-appear' : undefined}
+            data-basic-bookcase={basicShelfCount}
           >
             <ImagePart part={part} />
           </g>
         ))}
-        {stage.upper && (
+        {!wide && stage.upper && (
           <g className={freshBookIds ? 'gl-appear' : undefined}>
             <ImagePart part={bookcase.upper} />
           </g>
@@ -3528,29 +3837,18 @@ export const LibraryScene = ({
       </g>
       {topExtension.length > 0 && (
         <g data-layer='top-shelf-extension'>
-          {topExtension.map(({ x, y, w, h, crop, row }) => (
+          {topExtension.map(({ row }) => (
             <g key={row.label} data-top-shelf='true'>
-              <svg
-                x={x}
-                y={y}
-                width={w}
-                height={h}
-                viewBox={`${crop.x} ${bookcase.upper.y} ${crop.w} ${bookcase.upper.h}`}
-                preserveAspectRatio='none'
-                overflow='hidden'
-              >
-                <ImagePart part={bookcase.upper} />
-              </svg>
               <Volumes
-                row={fillShelfRow(row)}
+                row={positionedRow(row)}
                 walnut={walnut}
                 insertingBookId={insertingBookId}
               />
-              <CompartmentShade row={row} />
             </g>
           ))}
         </g>
       )}
+      {wide && !paintedBookcase && <BookcaseBaseJoins art={bookcase} />}
       {tastes.includes('travel-map') && (
         <g data-map-placement={travelMapShelf ? 'shelf' : 'wall'}>
           <TasteProp
@@ -3599,18 +3897,19 @@ export const LibraryScene = ({
           .gl-season-in, .gl-window-in { animation: gl-season-fade 1s ease-out both; }
           @keyframes gl-cloud-drift { from { transform: translateX(0); } to { transform: translateX(var(--gl-cloud-distance)); } }
           .gl-window-cloud { transform: translateX(63px); animation: gl-cloud-drift 86s linear -28s infinite; }
-          .gl-sea-cloud { animation: gl-cloud-drift var(--gl-cloud-duration) ease-in-out infinite alternate; }
-          @media (prefers-reduced-motion: reduce) { .gl-book-fresh, .gl-cat-enter, .gl-season-in, .gl-appear, .gl-window-cloud, .gl-sea-cloud { animation: none; } .gl-cat-leave, .gl-window-in { animation-duration: 1ms; } .gl-fade { transition: none; } }
+          @media (prefers-reduced-motion: reduce) { .gl-book-fresh, .gl-cat-enter, .gl-season-in, .gl-appear, .gl-window-cloud { animation: none; } .gl-cat-leave, .gl-window-in { animation-duration: 1ms; } .gl-fade { transition: none; } }
         `}</style>
         {cabinetBookRows.map((row, index) => (
           <Volumes
             key={row.label}
             row={
-              deskCalendar && index === calendarRow
-                ? fillShelfRow(row, deskCalendar.bookRight)
-                : occupiedShelfRows.includes(index)
-                  ? row
-                  : fillShelfRow(row)
+              wide
+                ? row
+                : deskCalendar && index === calendarRow
+                  ? fillShelfRow(row, deskCalendar.bookRight)
+                  : occupiedShelfRows.includes(index)
+                    ? row
+                    : fillShelfRow(row)
             }
             freshBookIds={freshBookIds}
             insertingBookId={insertingBookId}
@@ -3657,6 +3956,9 @@ export const LibraryScene = ({
           expandedTaste={expandedTaste}
         />
       )}
+      {profilePhoto && shelfProfile && (
+        <ShelfProfilePhoto src={profilePhoto} {...shelfProfile} walnut={walnut} />
+      )}
       {calendar && deskCalendar && (
         <DeskCalendar
           calendar={calendar}
@@ -3667,12 +3969,9 @@ export const LibraryScene = ({
         />
       )}
       {globeOnShelf && globe}
-      {!stage.ledges && !walnut && !light.shade && (
-        <PictureLights rows={cabinetBookRows} />
-      )}
       {!stage.ledges && (
         <g data-layer='compartment-shade'>
-          {[...plan.wall, ...plan.upper].map((row) => (
+          {(wide ? wideShadeRows : cabinetBookRows).map((row) => (
             <CompartmentShade key={row.label} row={row} />
           ))}
         </g>
@@ -3695,6 +3994,18 @@ export const LibraryScene = ({
         />
       )}
       <g data-layer='rug'>
+        {walnut && rug?.artFilter === `url(#${walnutRugFilter})` && (
+          <defs>
+            <filter id={walnutRugFilter} colorInterpolationFilters='sRGB'>
+              <feColorMatrix type='matrix' values='
+                .95 .02 0 .0 .012
+                .46 .46 0 .0 -.02
+                .29 .10 .44 .0 -.04
+                0 0 0 1 0
+              ' />
+            </filter>
+          </defs>
+        )}
         {rug && (
           <g data-prop='rug' clipPath='url(#gl-room-floor)'>
             <ContactShadow part={rug} surface='floor' />
@@ -3710,7 +4021,7 @@ export const LibraryScene = ({
               aria-hidden='true'
               data-chair-rug-contact=''
               cx={part.x + part.w / 2 + 0.6}
-              cy={part.y + part.h - (walnut ? 0 : 0.6)}
+              cy={part.y + part.h - 0.6}
               rx={part.w * 0.42}
               ry={1.85}
               fill='url(#gl-chair-rug-contact)'
@@ -3722,7 +4033,7 @@ export const LibraryScene = ({
               surface='floor'
               sunlight={
                 part?.id &&
-                ['desk', 'plant', 'cat-house', 'chair', 'floor-lamp'].includes(
+                ['desk', 'plant', 'cat-house', 'chair'].includes(
                   part.id
                 )
                   ? sunlight
@@ -3773,6 +4084,22 @@ export const LibraryScene = ({
                 </>
               )}
 
+              {part.id === 'computer' && imacScreen && (
+                <g data-layer='imac-screen' clipPath={imacClip}>
+                  <rect
+                    x={imacScreen.x}
+                    y={imacScreen.y}
+                    width={imacScreen.w}
+                    height={imacScreen.h}
+                    fill='#0b1022'
+                  />
+                  {lampLevel > 0 && (
+                    <g opacity={lampLevel}>
+                      <ImagePart part={imacScreen} />
+                    </g>
+                  )}
+                </g>
+              )}
               {part.id === 'desk' && (
                 <RoomSunlight
                   id={`${sceneId}-desk-sunlight`}
@@ -3803,6 +4130,7 @@ export const LibraryScene = ({
           <RoomBadgeBoard
             badges={deskBadges ?? []}
             notes={boardNotes ?? []}
+            emptyState={boardEmptyState}
             unreadCount={unreadGuestbookCount}
             readingGoal={readingGoal}
             onReadingGoalClick={onReadingGoalClick}
@@ -3917,7 +4245,9 @@ export const LibraryScene = ({
             surface='floor'
             sunlight={sunlight}
           />
-          <ImagePart part={seasonProp} />
+          <g filter={showsKumquat ? `url(#${kumquatFilter})` : undefined}>
+            <ImagePart part={seasonProp} />
+          </g>
         </g>
       )}
       {!globeOnShelf && globe}
@@ -3967,6 +4297,7 @@ export const LibraryScene = ({
             flip={splitChair.flip}
             clipPath={`url(#${chairClipId}-front)`}
           />
+          {avatar === 'woman' && <ChairSeatContact chair={splitChair} />}
         </g>
       )}
       {personality === 'character' && chairPart && (
@@ -3982,7 +4313,7 @@ export const LibraryScene = ({
         </g>
       )}
       {hasShelvedBooks && season === 'winter' && splitChair && (
-        <ChairBlanket chair={splitChair} walnut={walnut} />
+        <ChairBlanket chair={splitChair} />
       )}
       {season && (
         <SeasonTint
@@ -4000,35 +4331,41 @@ export const LibraryScene = ({
         width={viewW}
         height={SCENE_HEIGHT}
       />
+      {lampLevel === 0 && (
+        <g data-layer='ceiling-lights-off' fill={walnut ? '#8b6d53' : '#a39780'}>
+          {/* 이미지에 그려진 등 테두리를 살리고 전구 면만 어둡게 한다. */}
+          <ellipse cx={270} cy={23.5} rx={12.8} ry={4.5} />
+          <ellipse cx={270} cy={108.4} rx={11.7} ry={4.1} />
+          <ellipse cx={270} cy={171.2} rx={10.6} ry={3.8} />
+        </g>
+      )}
       <RoomLightLayer
         minutes={minutes}
         viewX={viewX}
         viewW={viewW}
         roomStyle={roomStyle}
       />
-      {season === 'winter' && seasonProp && period === 'night' && (
-        <ChristmasTreeLights tree={seasonProp} walnut={walnut} />
-      )}
-      {laptop && <LaptopScreenEmission {...laptop} glow={laptopGlow} />}
-      {floorLamp && (
-        // 플로어 램프 = 독서등(HJ 12/8) — 저녁·밤엔 갓에서 의자·사람 쪽으로 비스듬히 빛이 떨어진다.
-        // 늘 그려 두고 낮엔 투명하게 — 밤이 되면 서서히 켜진다
-        <g className='gl-fade' opacity={light.shade ? 1 : 0}>
-          <FloorLampGlow
-            lamp={floorLamp}
-            strength={(0.55 + 0.4 * light.lampGlow) * lampLevel}
-          />
-        </g>
+      {seasonProp?.id === CHRISTMAS_TREE_PROP.id &&
+        period === 'night' &&
+        lampLevel > 0 && <ChristmasTreeLights tree={seasonProp} walnut={walnut} />}
+      {laptop && (
+        <LaptopScreenEmission
+          {...laptop}
+          glow={laptopGlow}
+          off={lampLevel === 0}
+        />
       )}
       {season === 'winter' && (
-        <WinterLights glow={light.shade ? 0.5 + 0.5 * light.lampGlow : 0} />
+        <WinterLights
+          glow={light.shade ? (0.5 + 0.5 * light.lampGlow) * lampLevel : 0}
+        />
       )}
-      {light.shade ? (
-        <ShelfNightLights rows={nightBookRows} glow={lampGlow} />
-      ) : (
-        !stage.ledges && (
-          <PictureLightGlow rows={cabinetBookRows} strength={0.3} />
-        )
+      {litShelfRows.length > 0 && (
+        <ShelfReadingLights
+          rows={litShelfRows}
+          continuousShelves={wideShadeRows}
+          glow={light.shade ? lampGlow : 0.08}
+        />
       )}
       {deskPart && lampLayout && (
         <DeskTaskLight
@@ -4045,14 +4382,15 @@ export const LibraryScene = ({
           <AvatarRim
             avatarPart={avatarPart}
             avatarSilhouette={avatarSilhouette}
-            screenOn={!!computerPart}
+            screenOn={Boolean(imacScreen) && lampLevel > 0}
             lampOn={lampOn}
             glow={lampGlow}
           />
         )}
-        {computerPart && (
+        {imacScreen && lampLevel > 0 && (
           <ImacGlow
-            computer={computerPart}
+            screen={imacScreen}
+            clipPath={imacClip}
             avatarSilhouette={avatarSilhouette}
             glow={lampGlow}
             level={lampLevel}

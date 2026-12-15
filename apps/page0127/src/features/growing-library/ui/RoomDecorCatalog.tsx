@@ -14,9 +14,11 @@ import {
   type RoomReward,
 } from '../model/milestones';
 import {
+  isRoomTasteHidden,
   ROOM_DESK_OPTIONS,
   type RoomDecor,
   roomDecorFor,
+  setRoomTasteHidden,
 } from '../model/roomDecor';
 import { ROOM_STYLE_OPTIONS, type RoomStyle } from '../model/roomStyle';
 import {
@@ -39,6 +41,7 @@ const TASTE_LOCATIONS: Record<TasteId, string> = {
   teapot: '책 옆이나 빈 선반',
   flask: '책 옆이나 빈 선반',
   brushes: '책 옆이나 빈 선반',
+  'plaster-bust': '책 옆이나 빈 선반',
   trophy: '책 옆이나 빈 선반',
   hourglass: '책 옆이나 빈 선반',
   'development-laptop': '책상 오른쪽',
@@ -105,7 +108,7 @@ for (const reward of ROOM_REWARDS) {
 }
 
 type Props = {
-  books: { category?: string | null }[];
+  books: { category?: string | null; is_public?: boolean }[];
   decor?: RoomDecor;
   style: RoomStyle;
   onChange?: (decor: RoomDecor) => void;
@@ -352,7 +355,7 @@ export const RoomDecorCatalog = ({
       <p className='text-sm leading-relaxed text-text-subtle'>
         {kind === 'rewards'
           ? `완독 ${books.length.toLocaleString('ko-KR')}권. 같은 자리에 놓이는 소품은 하나씩 고를 수 있어요.`
-          : '같은 분야를 3권 완독하면 열려요. 책장 자리가 모자랄 때 먼저 놓을 소품을 고를 수 있어요.'}
+          : '같은 분야를 3권 완독하면 열려요. 숨긴 소품은 여기서 다시 놓을 수 있어요.'}
       </p>
       {onChange && (
         <div
@@ -367,7 +370,12 @@ export const RoomDecorCatalog = ({
               type='button'
               className={tab}
               aria-pressed={(decor.deskSetup ?? 'reading') === id}
-              onClick={() => onChange({ ...decor, deskSetup: id })}
+              onClick={() =>
+                onChange({
+                  ...decor,
+                  deskSetup: id === 'computer' && decor.deskSetup === 'computer' ? 'reading' : id,
+                })
+              }
             >
               {label}
             </button>
@@ -406,6 +414,7 @@ export const RoomDecorCatalog = ({
           : TASTE_RULES.map(({ id, label, genre }) => {
               const count = tastes.get(id) ?? 0;
               const locked = count < TASTE_THRESHOLD;
+              const hidden = isRoomTasteHidden(decor, id);
               return (
                 <DecorCard
                   key={id}
@@ -413,9 +422,19 @@ export const RoomDecorCatalog = ({
                   condition={`${genre} ${Math.min(count, TASTE_THRESHOLD)}/${TASTE_THRESHOLD}권`}
                   location={TASTE_LOCATIONS[id]}
                   locked={locked}
-                  selected={decor.shelf === id}
+                  selected={!hidden && decor.shelf === id}
+                  options={onChange && !locked && (
+                    <button
+                      type='button'
+                      aria-label={`${label} ${hidden ? '다시 놓기' : '숨기기'}`}
+                      className='min-h-8 rounded-md border border-line px-2 text-xs text-text-body hover:bg-sunken'
+                      onClick={() => onChange(setRoomTasteHidden(decor, id, !hidden))}
+                    >
+                      {hidden ? '다시 놓기' : '숨기기'}
+                    </button>
+                  )}
                   onSelect={
-                    onChange && !locked && isShelfTaste(id)
+                    onChange && !locked && !hidden && isShelfTaste(id)
                       ? () => onChange({ ...decor, shelf: id })
                       : undefined
                   }

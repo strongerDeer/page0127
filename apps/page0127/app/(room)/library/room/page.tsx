@@ -20,7 +20,6 @@ import { getCalendarSentence } from '@/features/daily-sentence/api/getCalendarSe
 import {
   compareShelfOrder,
   GrowingLibraryPreview,
-  isRainySeason,
   newYearOf,
   seasonOfMonth,
   seoulMinutes,
@@ -132,8 +131,8 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     isOwner
       ? getRoomPersonalityResult(supabase, user.id, 'analysis')
       : Promise.resolve(null),
-    getGuestbookPage(supabase, profile.id),
-    isOwner ? getCalendarSentence(supabase, user.id, now) : null,
+    getGuestbookPage(profile.id, user.id),
+    getCalendarSentence(supabase, user.id, now),
     getPublishedRoomAppearance(profile.id, isOwner ? supabase : undefined),
     getPublicTasteHistory(profile.id),
     getFollowSnapshot(supabase, profile.id, null),
@@ -198,7 +197,6 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     initialSeason: seasonOfMonth(date.month),
     initialNewYear: newYearOf(now),
     initialDate: date,
-    initialRainy: isRainySeason(date.month, date.day),
     profilePhoto: profile.photo_url ?? null,
     deskBooks: {
       reading: reading.map((book) => toShelfBook(book, sizeOf(book.isbn))),
@@ -214,6 +212,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     presentation: {
       username: profile.username,
       bio: profile.bio,
+      profileEditHref: isOwner && canWrite ? '/settings' : undefined,
       profileHref: `/${encodeURIComponent(profile.username)}`,
       identity: {
         title: identity?.name ?? null,
@@ -249,6 +248,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
       roomId: profile.id,
       writer: !isOwner && canWrite ? toDisplayName(viewer) : null,
       canManage: isOwner && canWrite,
+      canReport: canWrite,
       initial: notes,
       unreadCount: unreadGuestbookCount,
     },

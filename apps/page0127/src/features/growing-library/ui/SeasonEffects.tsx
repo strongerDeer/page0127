@@ -1,9 +1,9 @@
 import { useId } from 'react';
 
 import { WINDOW_VIEW } from '../config/backgrounds';
-import { weatherKind, type WindowWeatherKind } from '../model/season';
 
 import type { BackgroundSeason } from '../config/backgrounds';
+import type { WindowWeatherKind } from '../model/season';
 
 /**
  * 계절 연출 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 장식.
@@ -90,15 +90,7 @@ const Particle = ({ kind, i }: { kind: ParticleKind; i: number }) => {
   }
 };
 
-export const WindowWeather = ({
-  season,
-  rainy = false,
-}: {
-  season: BackgroundSeason;
-  /** 여름 장마철 — 비 + 흐린 창밖 */
-  rainy?: boolean;
-}) => {
-  const kind = weatherKind(season, rainy);
+export const WindowWeather = ({ kind }: { kind: WindowWeatherKind }) => {
   if (kind === 'clear') return null;
   const fall = WINDOW_VIEW.h + 24;
   return (
@@ -149,6 +141,40 @@ export const WindowWeather = ({
             <Particle key={i} kind={kind} i={i} />
           ))}
       </g>
+    </g>
+  );
+};
+
+// 바다 원화의 창 좌표에서 능선과 물가보다 살짝 안쪽을 따라간다.
+const SEA_ISLAND_INTERIOR =
+  'M208 448 C211 447.1 214 446.6 218 446.3 ' +
+  'C223 445.8 229 445.4 233 445.3 C239 444 247 442.5 253 442 ' +
+  'C260 441.7 263 443.1 269 443.1 C276 443 281 440.8 287 439.5 ' +
+  'C291 438.2 295 439.6 300 441.5 C307 444.2 312 445 317 445.1 ' +
+  'C322 445 327 445.9 332 447 L332 448.5 H208 Z';
+
+const SEA_ISLAND_COLOR = {
+  spring: { crest: '#8eae91', slope: '#52939d' },
+  summer: { crest: '#498974', slope: '#2c7176' },
+  autumn: { crest: '#c59a75', slope: '#9c7f70' },
+  winter: { crest: '#d1e2ee', slope: '#9bb8cf' },
+} satisfies Record<BackgroundSeason, { crest: string; slope: string }>;
+
+export const SeaIslandSeason = ({ season }: { season: BackgroundSeason }) => {
+  const gradient = useId();
+  const { crest, slope } = SEA_ISLAND_COLOR[season];
+
+  return (
+    <g data-layer='sea-island-season' data-season={season} aria-hidden='true'>
+      <defs>
+        <linearGradient id={gradient} gradientUnits='userSpaceOnUse' x1={0} x2={0} y1={438} y2={448.5}>
+          <stop offset={0} stopColor={crest} stopOpacity={0.65} />
+          <stop offset={0.48} stopColor={crest} stopOpacity={0.52} />
+          <stop offset={0.74} stopColor={slope} stopOpacity={0.48} />
+          <stop offset={1} stopColor={slope} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={SEA_ISLAND_INTERIOR} fill={`url(#${gradient})`} />
     </g>
   );
 };
@@ -309,7 +335,7 @@ export const SeasonTint = ({
   viewW: number;
   height: number;
 }) => {
-  const tint = season === 'summer' && rainy ? RAINY_TINT : SEASON_TINT[season];
+  const tint = rainy ? RAINY_TINT : SEASON_TINT[season];
   return (
     <rect
       data-layer='season-tint'

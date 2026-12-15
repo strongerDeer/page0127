@@ -1,5 +1,6 @@
 import {
   BOOK_TOPIC_ASSETS,
+  SHELF_TASTE_ART,
   TASTE_GLOBE,
   TASTE_LAPTOP,
   TASTE_WORLD_MAP,
@@ -10,20 +11,12 @@ import {
   type TasteId,
 } from '../model/tasteProps';
 
-const SHELF_ART = '/images/library-preview/props/taste';
-const TASTE_ART: Record<TasteId, { src: string; aspect: number }> = {
+const TASTE_ART: Record<TasteId, { src: string; aspect: number; foot?: number }> = {
   ...BOOK_TOPIC_ASSETS,
+  ...SHELF_TASTE_ART,
   'science-globe': TASTE_GLOBE,
   'development-laptop': TASTE_LAPTOP,
   'travel-map': TASTE_WORLD_MAP,
-  candle: { src: `${SHELF_ART}/candle-v1.webp`, aspect: 58 / 320 },
-  flowers: { src: `${SHELF_ART}/flowers-v1.webp`, aspect: 227 / 320 },
-  frame: { src: `${SHELF_ART}/frame-v1.webp`, aspect: 281 / 320 },
-  teapot: { src: `${SHELF_ART}/teapot-v1.webp`, aspect: 320 / 210 },
-  flask: { src: `${SHELF_ART}/flask-v1.webp`, aspect: 220 / 320 },
-  brushes: { src: `${SHELF_ART}/brushes-v1.webp`, aspect: 152 / 320 },
-  trophy: { src: `${SHELF_ART}/trophy-v1.webp`, aspect: 320 / 249 },
-  hourglass: { src: `${SHELF_ART}/hourglass-v1.webp`, aspect: 219 / 320 },
 };
 
 export const tastePropAspect = (id: TasteId) => TASTE_ART[id].aspect;
@@ -73,16 +66,29 @@ export const LaptopScreenEmission = ({
   bottom,
   size,
   glow,
+  off = false,
 }: {
   cx: number;
   bottom: number;
   size: number;
   glow: number;
+  off?: boolean;
 }) => (
-  <LaptopDisplayLight
-    transform={tasteTransform(cx, bottom, size)}
-    opacity={glow * 0.38}
-  />
+  off ? (
+    <path
+      data-layer='laptop-screen-off'
+      d={LAPTOP_DISPLAY}
+      transform={tasteTransform(cx, bottom, size)}
+      fill='#0b1022'
+      opacity={0.92}
+      pointerEvents='none'
+    />
+  ) : (
+    <LaptopDisplayLight
+      transform={tasteTransform(cx, bottom, size)}
+      opacity={glow * 0.38}
+    />
+  )
 );
 
 export const TasteProp = ({
@@ -93,6 +99,7 @@ export const TasteProp = ({
   onSelect,
   expanded,
   screenGlow = 0,
+  shelfContact = false,
 }: {
   id: TasteId;
   /** 바닥 가운데 x */
@@ -104,6 +111,7 @@ export const TasteProp = ({
   onSelect?: (id: TasteEvidenceId, opener: SVGGElement) => void;
   expanded?: boolean;
   screenGlow?: number;
+  shelfContact?: boolean;
 }) => {
   const globe = id === 'science-globe';
   const laptop = id === 'development-laptop';
@@ -114,6 +122,7 @@ export const TasteProp = ({
     : undefined;
   const image = TASTE_ART[id];
   const width = 20 * image.aspect;
+  const contactWidth = width * (id === 'brushes' ? 0.32 : id === 'flowers' || id === 'teapot' ? 0.22 : 0.39);
   return (
     <g
       data-taste={id}
@@ -150,7 +159,19 @@ export const TasteProp = ({
           className='stroke-transparent stroke-1 group-focus-visible/taste:stroke-current'
         />
       )}
-      {!map && (
+      {shelfContact && (
+        <ellipse
+          data-taste-contact=''
+          cx={10}
+          cy={20.05}
+          rx={contactWidth}
+          ry={0.66}
+          fill='#271d16'
+          opacity={0.43}
+          pointerEvents='none'
+        />
+      )}
+      {!map && !shelfContact && (
         <ellipse
           cx={10}
           cy={19.8}
@@ -163,7 +184,7 @@ export const TasteProp = ({
       <image
         href={image.src}
         x={10 - width / 2}
-        y={0}
+        y={image.foot !== undefined ? 20 * (1 - image.foot) : shelfContact ? (id === 'frame' ? 0.125 : 0.07) : 0}
         width={width}
         height={20}
       />

@@ -16,6 +16,9 @@ import {
   LAST_STAGE,
   ROOM_STAGES,
   roomPlan,
+  SHELF_CATEGORY_DIVIDER_GAP,
+  SHELF_CATEGORY_DIVIDER_SIZE,
+  SHELF_PROFILE_FRAME,
   type ShelfBook,
   shelfCount,
   stageForBooks,
@@ -24,6 +27,7 @@ import {
   widePlan,
   WING_CAPACITY,
 } from './shelfLayout';
+import { shelfPropReservations } from './shelfPropReservations';
 import { wingShelfDecor } from './wingShelfDecor';
 
 const book = (i: number, extra: Partial<ShelfBook> = {}): ShelfBook => ({
@@ -41,6 +45,58 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
 
+describe('선반 중간에 예약한 공간', () => {
+  it('예약 구간 양옆에 분야 구분판과 책을 배치한다', () => {
+    const [a, b, c] = many(3, { w: 100 });
+    const dividers = new Map([[b.id, { label: '인문학', count: 2 }]]);
+    const [row] = allocate(
+      [{ l: -25, r: 115, t: 218, b: 274, label: '상단', bookGap: { l: 5, r: 49 } }],
+      [a, b, c],
+      'pack',
+      undefined,
+      dividers
+    ).rows;
+
+    expect(row.slots).toHaveLength(3);
+    expect(row.slots[0].x + row.slots[0].w).toBeLessThanOrEqual(5);
+    expect(row.slots[1].x - SHELF_CATEGORY_DIVIDER_SIZE - SHELF_CATEGORY_DIVIDER_GAP)
+      .toBeGreaterThanOrEqual(49);
+  });
+
+});
+
+describe('확장 책장의 실제 폭', () => {
+  it.each(['left', 'right'] as const)('%s은 이어진 선반 폭으로 같은 두께 책을 두 권 더 꽂는다', (side) => {
+    const books = many(500, { w: 39 });
+    const original = allocate([CABINET_SHELVES[side][0]], books, 'pack').rows[0];
+    const result = expandedGrowthPlan(books, blueBookcase);
+    const outer = result.expanded.wings[side][0];
+    expect(outer.slots.length - original.slots.length).toBe(2);
+    expect(outer.slots.every(({ w }) => w === original.slots[0].w)).toBe(true);
+  });
+
+  it.each([true, false])('달력 표시 %s에서 프로필 액자 자리를 확보하고 책을 모두 보존한다', (reserveDeskCalendar) => {
+    const books = many(500, { w: 39 });
+    const { plan, expanded, overflow } = planWideRoom(books, blueBookcase, {
+      reserveDeskCalendar,
+      reserveProfileFrame: true,
+    });
+    const profile = plan.shelfProfile!;
+    const row = plan.wall[0];
+    expect(profile.shelfLabel).toBe(row.label);
+    expect(profile.bottom).toBe(row.b);
+    expect(profile.bookRight).toBeLessThan(profile.cx - SHELF_PROFILE_FRAME.w / 2);
+    expect(row.slots.every(({ x, w }) => x + w <= profile.bookRight)).toBe(true);
+    if (plan.deskCalendar) {
+      expect(profile.cx + SHELF_PROFILE_FRAME.w / 2).toBeCloseTo(plan.deskCalendar.bookRight);
+    }
+    expect(expanded.top.every(({ row }) => !row.bookGap)).toBe(true);
+    const allRows = [...Object.values(expanded.wings).flat(), ...expanded.top.map(({ row }) => row), ...plan.wall, ...plan.upper];
+    expect(allRows.flatMap(({ slots }) => slots.map(({ book }) => book.id))).toEqual(books.map(({ id }) => id));
+    expect(overflow).toBe(0);
+  });
+});
+
 describe('양쪽 확장 책장 소품', () => {
   it('향수 네 병과 사선 석고상 세 개를 각각 한 칸에 놓는다', () => {
     const { rows } = placeWingBooks('right', [], blueBookcase);
@@ -53,7 +109,14 @@ describe('양쪽 확장 책장 소품', () => {
       ['armillary', 1],
     ]);
     const perfumes = decorations.find(({ id }) => id === 'perfume')!.objects;
-    expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(1);
+    expect(Math.max(...perfumes.map(({ part }) => part.h))).toBeLessThan(35);
+    expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(4);
+    decorations.forEach(({ objects }, index) => {
+      for (const { bottom } of objects) {
+        expect(rows[index].b - bottom).toBeGreaterThanOrEqual(1);
+        expect(rows[index].b - bottom).toBeLessThan(3);
+      }
+    });
   });
 
   it('책이 한 권이라도 놓이는 칸의 소품만 사라진다', () => {
@@ -81,7 +144,8 @@ describe('양쪽 확장 책장 소품', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).not.toContain('photo-album');
     expect(ids).toContain('knitting');
-    expect(ids).toContain('david-plaster-bust-v2');
+    expect(ids).toContain('document-tray');
+    expect(ids).not.toContain('david-plaster-bust-v2');
   });
 });
 
@@ -477,72 +541,81 @@ describe('양옆 확장', () => {
     expect(plan.wings.left.every((b) => !b.demo)).toBe(true);
   });
 
-  it('양옆으로 처음 확장되면 가운데에 최근 책이 남고 오래된 책이 확장 칸에 놓인다', () => {
-    const full = roomPlan(LAST_STAGE, many(1000), { pack: true });
-    const capacity = placed([...full.wall, ...full.upper]);
+  it('양옆으로 처음 확장되면 6단에 최근 책은 가운데, 오래된 책은 왼쪽에 놓는다', () => {
+    const seed = expandedGrowthPlan(many(300), blueBookcase);
+    const frames = [...seed.plan.wall, ...seed.plan.upper];
+    const capacity = placed(allocate(frames, many(600), 'pack').rows);
     const books = many(capacity + 6);
-    const { plan, wings, expanded, overflow } = planWideRoom(
-      books,
-      blueBookcase
-    );
-    expect(expanded).toBeUndefined();
+    const { plan, expanded, overflow } = planWideRoom(books, blueBookcase);
+    expect(plan.stage.name).toBe('6단 확장 책장');
+    expect(expanded.wings.left).toHaveLength(6);
+    expect(expanded.wings.right).toHaveLength(6);
+    expect(expanded.top).toEqual([]);
     expect(overflow).toBe(0);
     expect(
       [...plan.wall, ...plan.upper].flatMap(({ slots }) =>
         slots.map(({ book }) => book)
       )
     ).toEqual(books.slice(6));
-    expect(wings?.left).toEqual(books.slice(0, 6));
-    expect(wings?.right).toEqual([]);
+    expect(expanded.wings.left.flatMap(({ slots }) => slots.map(({ book }) => book)))
+      .toEqual(books.slice(0, 6));
   });
 
   it.each([25, 45])(
-    '책등이 %imm일 때 실제 칸 폭으로 오른쪽까지 채운 뒤 6단으로 확장한다',
+    '책등이 %imm일 때 오른쪽 6단까지 책을 꽂은 뒤 7단을 연다',
     (width) => {
       const books = many(800, { w: width });
       const options = { reserveDeskCalendar: true };
-      const center = roomPlan(LAST_STAGE, books, { ...options, pack: true });
-      const centerCount = placed([...center.wall, ...center.upper]);
-      const legacyLeft = placeWingBooks('left', books, blueBookcase);
-      const legacyRight = placeWingBooks(
-        'right',
-        legacyLeft.remainder,
-        blueBookcase
-      );
-      const leftCount = placed(legacyLeft.rows);
-      const rightCount = placed(legacyRight.rows);
-      const fullCount = centerCount + leftCount + rightCount;
+      const seed = expandedGrowthPlan(books.slice(0, 100), blueBookcase, options);
+      const center = allocate([...seed.plan.wall, ...seed.plan.upper], books, 'pack', seed.plan.deskCalendar);
+      const left = allocate(seed.expanded.wings.left, center.remainder, 'pack');
+      const right = allocate(seed.expanded.wings.right, left.remainder, 'pack');
+      const fullCount = books.length - right.remainder.length;
 
-      const firstRight = planWideRoom(
-        books.slice(0, centerCount + leftCount + 1),
-        blueBookcase,
-        options
-      );
-      expect(firstRight.expanded).toBeUndefined();
-      expect(firstRight.wings?.left).toEqual(books.slice(0, leftCount));
-      expect(firstRight.wings?.right).toEqual([books[leftCount]]);
+      const full = planWideRoom(books.slice(0, fullCount), blueBookcase, options);
+      expect(full.expanded.top).toEqual([]);
+      expect(full.plan.stage.name).toBe('6단 확장 책장');
+      expect(full.expanded.wings.right.flatMap(({ slots }) => slots.map(({ book }) => book)))
+        .toEqual(books.slice(placed(left.rows), placed(left.rows) + placed(right.rows)));
 
-      const full = planWideRoom(
-        books.slice(0, fullCount),
-        blueBookcase,
-        options
-      );
-      expect(full.expanded).toBeUndefined();
-      expect(full.wings?.right).toEqual(
-        books.slice(leftCount, leftCount + rightCount)
-      );
-      expect(full.overflow).toBe(0);
-
-      const next = planWideRoom(
-        books.slice(0, fullCount + 1),
-        blueBookcase,
-        options
-      );
-      expect(next.expanded).toBeDefined();
+      const next = planWideRoom(books.slice(0, fullCount + 1), blueBookcase, options);
+      expect(next.plan.stage.name).toBe('7단 확장 책장');
+      expect(next.expanded.top).toHaveLength(5);
       expect(next.overflow).toBe(0);
       expect(next.plan.deskCalendar?.shelfLabel).toBe('왼쪽 1단');
     }
   );
+
+  it('인생책 표지가 많은 169권 서재에서 성향·독서 소품과 달력 자리를 먼저 확보한다', () => {
+    const books = many(169).map((item, index) =>
+      index % 3 === 0 ? { ...item, kind: 'cover' as const, w: 135 } : item
+    );
+    const reserveProps = shelfPropReservations(
+      ['candle', 'flowers', 'hourglass', 'trophy', 'science-globe', 'plants-pot'],
+      'history',
+      true
+    );
+    const { plan, expanded, overflow } = planWideRoom(books, blueBookcase, {
+      reserveDeskCalendar: true,
+      reserveTravelMap: true,
+      reserveProps,
+    });
+
+    const center = [...plan.wall, ...plan.upper];
+    const decorated = center.filter(({ props }) => props?.length);
+    expect(decorated.flatMap(({ props }) => props?.map(({ id }) => id)).sort())
+      .toEqual(reserveProps.map(({ id }) => id).sort());
+    expect(decorated.length).toBeGreaterThanOrEqual(6);
+    expect(decorated.every(({ label, slots, bookRight }) =>
+      label !== plan.deskCalendar?.shelfLabel &&
+      slots.every(({ x, w }) => x + w <= bookRight!)
+    )).toBe(true);
+    expect(overflow).toBe(0);
+    const slots = [...center, ...expanded.wings.left, ...expanded.wings.right]
+      .flatMap(({ slots }) => slots);
+    expect(new Set(slots.map(({ book }) => book.id)).size).toBe(169);
+    expect(slots.filter(({ book }) => book.kind === 'cover')).toHaveLength(57);
+  });
 
   it('6단과 맨 위 5칸으로 확장해도 최근 책은 가운데에 두고 500권을 다 꽂는다', () => {
     const books = many(500, { demo: true }).map((item, index) =>
@@ -595,11 +668,13 @@ describe('양옆 확장', () => {
       ...expanded!.top.map(({ row }) => row),
     ].flatMap(({ slots }) => slots);
     expect(overflow).toBe(0);
-    expect([...extensions, ...center].map(({ book }) => book.id)).toEqual(
-      books.slice(23).map(({ id }) => id)
+    expect(new Set([...extensions, ...center].map(({ book }) => book.id))).toEqual(
+      new Set(books.slice(23).map(({ id }) => id))
     );
     expect(extensions[0].book.kind).toBe('spine');
-    expect(center.at(-1)?.book.kind).toBe('cover');
+    const featured = plan.upper.find(({ label }) => label === plan.lifeBookShelf?.label);
+    expect(featured?.slots.length).toBeGreaterThan(0);
+    expect(featured?.slots.every(({ book }) => book.detail?.lifeBook && book.kind === 'cover')).toBe(true);
   });
 
   it('책등이 모두 두꺼워도 최근 500권을 꽂을 수 있다', () => {
