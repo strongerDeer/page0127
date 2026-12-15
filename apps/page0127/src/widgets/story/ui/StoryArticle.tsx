@@ -30,6 +30,7 @@ type StoryArticleProps = {
   isReview: boolean;
   beforeBody?: ReactNode;
   afterBody?: ReactNode;
+  afterCharacterMap?: (headingLevel: 2 | 3) => ReactNode;
   afterParagraph?: ComponentProps<typeof StoryMarkdown>['afterParagraph'];
   renderMyRecord?: () => ReactNode;
   linkCards?: ComponentProps<typeof StoryMarkdown>['linkCards'];
@@ -41,6 +42,7 @@ export const StoryArticle = ({
   isReview,
   beforeBody,
   afterBody,
+  afterCharacterMap,
   afterParagraph,
   renderMyRecord,
   linkCards,
@@ -80,6 +82,7 @@ export const StoryArticle = ({
           />
         </section>
       )}
+      {hasMap && afterCharacterMap?.(Heading === 'h3' ? 3 : 2)}
       {hasCharacters && (
         // 본문 안에서는 위 관계도와 붙여(mt-10), 맨 끝에서는 article 의 gap 이 띄운다
         <section
