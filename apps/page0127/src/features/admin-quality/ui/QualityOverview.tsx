@@ -2,7 +2,6 @@ import { MEMBER_PAGES, pageLabel } from '@repo/quality/pages';
 
 import { perfVerdict } from '../lib/metrics';
 
-import type { RumWindow } from '../api/getQualityDashboard';
 import type {
   MemberCheck,
   PageMetrics,
@@ -278,81 +277,6 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
             다르고 네트워크와 CPU 제한은 없습니다. 라운지는 첫 활동 카드와
             스크롤 후 다음 묶음이 보일 때까지의 시간을 따로 잽니다.
           </details>
-        </>
-      )}
-    </section>
-  );
-};
-
-const names: Record<string, string> = {
-  '/feed': '라운지',
-  '/[username]': '서재',
-  '/[username]/[bookId]': '서재 책 상세',
-  '/books/all': '전체 도서',
-  '/blog': '책 이야기',
-  '/blog/[slug]': '책 이야기 상세',
-  '/': '메인',
-  '/login': '로그인',
-  '/books/info/[id]': '공개 책 정보',
-  '/book-calendar': '책 달력',
-  '/taste-test': '독서 성향 테스트',
-  '/notifications': '알림',
-  '/settings': '설정',
-  '/search': '리더 찾기',
-  '/books/add': '책 추가',
-  '/typing/christmas-carol': '캐럴 필사',
-  '/typing/little-prince': '어린 왕자 필사',
-  '/sentence': '오늘의 문장',
-};
-export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
-  return (
-    <section className='pt-3'>
-      <h3 className='text-base font-bold'>
-        화면별 실사용 LCP · 최근 {rum?.windowDays ?? 28}일
-      </h3>
-      {!rum?.routes?.length ? (
-        <p className='mt-3 text-sm'>
-          {rum
-            ? '수집된 표본이 없습니다.'
-            : '실사용 통계를 불러오지 못했습니다.'}
-        </p>
-      ) : (
-        <>
-          <p className='my-3 text-xs leading-relaxed text-text-subtle'>
-            방문 4건 중 3건에서 주요 콘텐츠가 표시된 시간입니다. 10건 미만은
-            수치를 숨기고 30건 미만은 참고용으로만 표시해요.{' '}
-            {rum.truncated && '최근 수집분만 집계됐습니다.'}분류 변경 전의 책
-            달력과 성향 테스트 기록은 서재에 섞여 있을 수 있습니다.
-          </p>
-          <table className='w-full text-right text-sm tabular-nums'>
-            <thead>
-              <tr>
-                <th className='w-1/2 text-left'>화면</th>
-                <th>표본</th>
-                <th>LCP p75</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rum.routes.map(({ route, summary: s }) => (
-                <tr className='border-t border-line-soft' key={route}>
-                  <th
-                    scope='row'
-                    className='break-all py-2 text-left font-normal'
-                  >
-                    {names[route] ?? route}
-                  </th>
-                  <td>{s.count}건</td>
-                  <td>
-                    {s.confidence === 'ok'
-                      ? seconds(s.p75)
-                      : s.confidence === 'low'
-                        ? seconds(s.p75) + ' · 참고'
-                        : '표본 부족'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </>
       )}
     </section>

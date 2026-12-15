@@ -3,11 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 
 import { FieldTrendChart } from './FieldTrendChart';
-import {
-  MemberResults,
-  QualityOverview,
-  RouteResults,
-} from './QualityOverview';
+import { MemberResults, QualityOverview } from './QualityOverview';
+import { RouteResults } from './RouteResults';
 import { RumTrendChart } from './RumTrendChart';
 
 import type { RumWindow } from '../api/getQualityDashboard';
