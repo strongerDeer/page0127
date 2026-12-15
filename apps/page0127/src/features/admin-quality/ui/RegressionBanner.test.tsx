@@ -85,3 +85,52 @@ it('LCP 악화는 화면과 초 단위 변화를 먼저 표시하고 판정 근�
   expect(html).toContain('0.97초 느려졌어요');
   expect(html).toContain('2451→3421ms');
 });
+
+it('점수와 TBT 보류 건수와 기기별 근거를 확정 회귀와 구분해 바로 보여준다', () => {
+  const record = make(env('157', '13'));
+  const mobile = '러너 성능지수 4000→3000(-25%)';
+  const desktop = '러너 성능지수 2500→2000(-20%)';
+  record.suppressedRegressions = [
+    {
+      metric: 'performance',
+      page: 'detail',
+      prev: 84,
+      curr: 74,
+      detail: '',
+      runnerCpuChange: mobile,
+    },
+    {
+      metric: 'tbt',
+      page: 'detail',
+      prev: 200,
+      curr: 500,
+      detail: '',
+      runnerCpuChange: mobile,
+    },
+    {
+      metric: 'performance',
+      page: 'detail',
+      formFactor: 'desktop',
+      prev: 98,
+      curr: 89,
+      detail: '',
+      runnerCpuChange: desktop,
+    },
+  ];
+  const html = renderToStaticMarkup(
+    <RegressionBanner
+      record={record}
+      previous={make({ ...env('157', '13'), benchmarkIndex: 4000 })}
+    />
+  );
+  expect(html).toContain('회귀 1건 감지');
+  expect(html).toContain(
+    '러너 CPU 차이로 판정 보류 · 점수 하락 2건 · TBT 증가 1건'
+  );
+  expect(html).toContain('모바일 · ' + mobile);
+  expect(html.split(mobile)).toHaveLength(2);
+  expect(html).toContain('데스크톱 · ' + desktop);
+  expect(html).toContain('서재 책 상세 84→74점');
+  expect(html).toContain('서재 책 상세 TBT 200→500ms');
+  expect(html).not.toContain('<details');
+});

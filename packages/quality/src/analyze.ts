@@ -27,9 +27,9 @@ export type Analysis = {
   regressions: Regression[];
   // 회귀로 잡혔을 변동을 관찰용으로 보존(노이즈, 코드 회귀 아님).
   // - sameDeployment: 전부
-  // - cpuChange: 모바일 TBT 만(CPU 속도에 가장 민감한 지표)
+  // - runnerCpuChange: 느린 러너의 점수 하락 또는 모바일 TBT 변동
   suppressedRegressions: Regression[];
-  // 러너 CPU 성능지수가 직전과 15% 넘게 다름(예: '러너 성능지수 3011→2466(-18%)'). 없으면 null.
+  // 모바일 기본 묶음의 러너 CPU 성능지수가 직전과 15% 이상 다름(예: '러너 성능지수 3011→2466(-18%)'). 없으면 null.
   cpuChange: string | null;
   // 직전 측정과 달라진 측정 환경(예: 'Chrome 153→154'). 비어 있으면 같거나 비교 불가.
   // 회귀를 지우지는 않는다 — 코드도 같이 바뀌었을 수 있다. 해석할 때 먼저 짚게 한다.
@@ -87,6 +87,31 @@ const labelTrend = (
   if (Math.abs(delta) < 0.5) return 'flat';
   const improved = betterWhenHigher ? delta > 0 : delta < 0;
   return improved ? 'improving' : 'degrading';
+};
+
+// 분할 측정은 화면마다 러너가 다를 수 있다. 화면별 기록이 전혀 없는
+// 구버전 모바일 측정에만 레코드 대표값을 사용한다.
+const runnerIndex = (record: QualityRecord, r: Regression): number => {
+  const desktop = r.formFactor === 'desktop';
+  const pages = desktop ? record.desktopPages ?? [] : record.pages;
+  const index = pages.find((p) => p.name === r.page)?.benchmarkIndex;
+  if (index != null) return index;
+  if (desktop || pages.some((p) => p.benchmarkIndex != null)) return 0;
+  return record.environment?.benchmarkIndex ?? 0;
+};
+
+const cpuHoldReason = (
+  prev: QualityRecord,
+  current: QualityRecord,
+  r: Regression
+): string | null => {
+  const mobileTbt = r.metric === 'tbt' && r.formFactor !== 'desktop';
+  if (r.metric !== 'performance' && !mobileTbt) return null;
+  const before = runnerIndex(prev, r);
+  const after = runnerIndex(current, r);
+  // 더 빠른 CPU로는 점수 하락을 설명할 수 없다. 모바일 TBT는 기존 양방향 기준 유지.
+  if (r.metric === 'performance' && after >= before) return null;
+  return compareRunnerCpu(before, after);
 };
 
 // 같은 폼팩터끼리만 비교한다. 모바일 LCP와 데스크탑 LCP를 맞대면
@@ -263,21 +288,17 @@ export const analyze = (history: QualityRecord[]): Analysis => {
     current.gitRef === prev.gitRef && current.gitRef !== 'unknown';
   const common = commonPageNames(prev, current);
 
-  // 러너 CPU 가 크게 다르면 모바일 TBT 는 코드와 무관하게 같이 움직인다(CPU 4x 스로틀 위에
-  // 기기 차이가 곱해진다). TBT 만 보류하고 LCP·점수·전송량·번들 회귀는 그대로 잡는다 —
-  // 2026-11-24 HJ 결정. 데스크탑은 성능지수를 기록하지 않아 판단할 근거가 없으니 건드리지 않는다.
-  const cpuChange = detectCpuChange(prev, current);
-  const isCpuNoise = (r: Regression): boolean => {
-    if (r.metric !== 'tbt' || (r.formFactor ?? 'mobile') !== 'mobile')
-      return false;
-    const before =
-      prev.pages.find((p) => p.name === r.page)?.benchmarkIndex ??
-      prev.environment?.benchmarkIndex;
-    const after =
-      current.pages.find((p) => p.name === r.page)?.benchmarkIndex ??
-      current.environment?.benchmarkIndex;
-    return compareRunnerCpu(before ?? 0, after ?? 0) !== null;
-  };
+  const confirmed: Regression[] = [];
+  const suppressedRegressions: Regression[] = [];
+  for (const r of regressions) {
+    if (sameDeployment) {
+      suppressedRegressions.push(r);
+      continue;
+    }
+    const runnerCpuChange = cpuHoldReason(prev, current, r);
+    if (runnerCpuChange) suppressedRegressions.push({ ...r, runnerCpuChange });
+    else confirmed.push(r);
+  }
 
   return {
     isBaseline: false,
@@ -302,13 +323,9 @@ export const analyze = (history: QualityRecord[]): Analysis => {
         false
       ),
     },
-    regressions: sameDeployment
-      ? []
-      : regressions.filter((r) => !isCpuNoise(r)),
-    suppressedRegressions: sameDeployment
-      ? regressions
-      : regressions.filter(isCpuNoise),
-    cpuChange,
+    regressions: confirmed,
+    suppressedRegressions,
+    cpuChange: detectCpuChange(prev, current),
     environmentChanges: detectEnvironmentChanges(prev, current),
   };
 };

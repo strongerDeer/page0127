@@ -196,6 +196,13 @@ const runReport = async (): Promise<void> => {
   record.suppressedRegressions = analysis.suppressedRegressions;
 
   await saveRecord(record, record.analysisComment ?? '');
+  const held = analysis.suppressedRegressions.filter((r) => r.runnerCpuChange);
+  if (held.length) {
+    const scores = held.filter((r) => r.metric === 'performance').length;
+    console.error(
+      `[quality] 러너 CPU 판정 보류: 점수 하락 ${scores}건, TBT ${held.length - scores}건`
+    );
+  }
   console.error(
     `[quality] 완료: ${APP.name} (회귀 ${analysis.regressions.length}건)`
   );

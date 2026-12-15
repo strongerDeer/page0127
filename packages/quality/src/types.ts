@@ -230,7 +230,7 @@ export type QualityRecord = {
   // 사후에 JSON만으로 "그 주에 무엇이 회귀였나"를 답할 수 있게 한다.
   // 2026-07-09부터 기록 — 그 이전 레코드엔 없다(undefined ≠ "회귀 0건").
   regressions?: RegressionRecord[];
-  suppressedRegressions?: RegressionRecord[]; // 동일 배포본 재측정·러너 CPU 차이(모바일 TBT) 때 관찰용(코드 회귀 아님)
+  suppressedRegressions?: RegressionRecord[]; // 동일 배포본 재측정·러너 CPU 차이로 판정 보류
 };
 
 // analyze.ts 의 Regression 과 같은 모양. 저장 스키마가 분석 모듈에 의존하지 않도록
@@ -242,6 +242,7 @@ export type RegressionRecord = {
   prev: number;
   curr: number;
   detail: string;
+  runnerCpuChange?: string; // CPU 영향으로 보류한 경우 해당 화면의 러너 비교
 };
 
 export type QualityHistory = {
