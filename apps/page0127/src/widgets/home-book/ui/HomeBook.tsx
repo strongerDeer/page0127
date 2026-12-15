@@ -416,9 +416,12 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
         curlDpr = dpr;
       }
       curlDrawn = true;
-      ctx.globalAlpha = Math.min(1, (1 - e) * 5);
+      // 종이까지 투명해지면 가려졌던 앞면 글자가 넘김 끝에 다시 비친다.
+      // 뒷면은 끝까지 불투명하게 두고 그림자와 빛만 줄인다.
+      const shading = Math.min(1, (1 - e) * 5);
       // 드러난 다음 쪽 위에 지는 그림자
       ctx.save();
+      ctx.globalAlpha = shading;
       path(ctx, cut);
       ctx.clip();
       const sd = Math.min(90, len * 0.45);
@@ -435,7 +438,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       ctx.restore();
       // 말려 올라간 뒷면
       ctx.save();
-      ctx.shadowColor = 'rgba(10,20,40,.28)';
+      ctx.shadowColor = `rgba(10,20,40,${0.28 * shading})`;
       ctx.shadowBlur = Math.min(28, 6 + len * 0.1);
       ctx.shadowOffsetX = -n[0] * 6;
       ctx.shadowOffsetY = -n[1] * 6;
@@ -445,6 +448,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       ctx.restore();
       // 뒷면의 휘어진 빛
       ctx.save();
+      ctx.globalAlpha = shading;
       path(ctx, flap);
       ctx.clip();
       const far = Math.max(1, len / 2);
@@ -461,7 +465,6 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       ctx.fillStyle = g2;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      ctx.globalAlpha = 1;
     };
 
     const draw = (frameTime?: number) => {
