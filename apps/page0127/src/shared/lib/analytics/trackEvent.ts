@@ -3,6 +3,7 @@
 
 import { readHeroVariantFromCookieString } from '@/shared/lib/experiment/heroVariant';
 
+import { markClarityEvent } from './clarity';
 import { isAdminDevice } from './MarkAdminDevice';
 
 // gtag 는 GoogleAnalytics.tsx 가 전역에 심는 함수
@@ -84,6 +85,8 @@ export type AnalyticsEvent =
    * ⚠️ 친 문장·닉네임은 보내지 않는다
    */
   | 'typing_page_complete'
+  | 'typing_progress_restored'
+  | 'typing_guest_page_saved'
   /** 결과에서 로그인해 돌아온 뒤 필사 기록 저장에 성공했다. */
   | 'typing_page_saved'
   /** 독서량 글의 기록 링크가 화면에 들어왔다. */
@@ -165,6 +168,9 @@ export type AnalyticsEvent =
   | 'shelf_preview_goal'
   /** 로그인 화면에서 소셜 로그인 버튼을 눌렀다. method: 공급자(google·kakao) */
   | 'login_start'
+  | 'login_success'
+  | 'login_failed'
+  | 'login_cancelled'
   /**
    * 로그인 뒤 맛보기 보관분이 서재에 담겼다(PendingShelfClaimer).
    * added·skipped·failed: 권수, goal_set: 올해 목표를 정했는지,
@@ -316,6 +322,13 @@ const CLARITY_EVENTS: ReadonlySet<AnalyticsEvent> = new Set<AnalyticsEvent>([
   'cta_click',
   'shelf_preview_save',
   'login_start',
+  'login_success',
+  'login_failed',
+  'login_cancelled',
+  'typing_page_complete',
+  'typing_page_saved',
+  'typing_progress_restored',
+  'typing_guest_page_saved',
   'sign_up',
   'first_books_save',
   'book_add',
@@ -345,24 +358,20 @@ const setExperimentProperties = (gtag: GtagFn) => {
 /**
  * Clarity 녹화에 이벤트 표시를 단다. 이름만 간다(파라미터는 못 붙인다).
  * cta_click 은 어디서 눌렀는지가 중요해서 'cta_click:cover_belt' 처럼 location 을 붙인다.
- * Clarity 가 안 붙은 기기(운영자·로컬·아직 lazyOnload 전)는 window.clarity 가 없어 조용히 넘어간다.
+ * 인증 직후에는 lazyOnload 전일 수 있어서 Clarity 초기화 큐에 먼저 넣는다.
  */
 const sendClarityEvent = (
   event: AnalyticsEvent,
   params?: Record<string, unknown>
 ) => {
-  if (!CLARITY_EVENTS.has(event) || typeof window.clarity !== 'function')
-    return;
+  if (!CLARITY_EVENTS.has(event)) return;
+  if (!window.clarity && !process.env.NEXT_PUBLIC_CLARITY_ID) return;
   const location = params?.location;
   const name =
     event === 'cta_click' && typeof location === 'string'
       ? `${event}:${location}`
       : event;
-  try {
-    window.clarity('event', name);
-  } catch {
-    // 분석 도구 오류로 화면이 깨지면 안 된다
-  }
+  markClarityEvent(name);
 };
 
 /** cta_click 은 location 을 CtaLocation 에서만 고르게 묶는다(오타·분류 안 된 새 곳 방지) */

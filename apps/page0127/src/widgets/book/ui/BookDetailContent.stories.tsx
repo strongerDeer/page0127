@@ -187,6 +187,7 @@ const Preview = ({
     });
     client.setQueryData(bookInfoMeKey(book.isbn, viewerId), {
       isInLibrary: isCatalog,
+      record: isCatalog ? { id: 'my-book', status: 'reading' } : null,
       myBook: null,
       readers: { items: [], total: 0 },
     });

@@ -257,6 +257,7 @@ const BookDetailPage = async ({ params }: PageProps) => {
           (book.isbn ? (
             <BookInfoActionRow
               book={book}
+              catalogId={catalogId}
               recordAction={legacyRecordAction || undefined}
               showPurchase={!!catalogId || book.source === 'yes24'}
               membershipOnly

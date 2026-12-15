@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 
 import { GoogleAnalytics } from '@/shared/lib/analytics/GoogleAnalytics';
+import { LoginOutcomeTracker } from '@/shared/lib/analytics/LoginOutcomeTracker';
 import { MicrosoftClarity } from '@/shared/lib/analytics/MicrosoftClarity';
 import { NaverAnalytics } from '@/shared/lib/analytics/NaverAnalytics';
 import { PushOpenTracker } from '@/shared/lib/analytics/PushOpenTracker';
@@ -223,6 +224,7 @@ const RootLayout = ({
         </QueryProvider>
         {/* GA4 — 측정 ID(NEXT_PUBLIC_GA_ID) 설정 시에만 로드 */}
         <GoogleAnalytics />
+        <LoginOutcomeTracker />
         {/* Microsoft Clarity — 히트맵·세션 녹화. 프로젝트 ID(NEXT_PUBLIC_CLARITY_ID) 설정 시에만 로드.
             GA 가 "어디서 나갔나"를 세면, Clarity 는 "왜 나갔나"를 장면으로 보여 준다 */}
         <MicrosoftClarity />

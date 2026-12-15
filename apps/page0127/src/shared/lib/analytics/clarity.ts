@@ -39,8 +39,7 @@ export const stopClarity = (): void => {
   }
 };
 
-/** 녹화에 사용자 정의 태그를 단다 — Clarity 대시보드 필터에서 고를 수 있다 */
-export const setClarityTag = (key: string, value: string): void => {
+const send = (method: 'set' | 'event', ...args: string[]): void => {
   if (typeof window === 'undefined') return;
   // 스크립트가 아직 안 붙었으면 공식 설치 코드와 같은 모양의 큐를 먼저 만들어 둔다.
   // clarity-init 은 c[a]=c[a]||… 로 이 큐를 그대로 이어받고, 본 스크립트가 도착하면 처리한다.
@@ -51,8 +50,12 @@ export const setClarityTag = (key: string, value: string): void => {
     window.clarity = queued;
   }
   try {
-    window.clarity('set', key, value);
+    window.clarity(method, ...args);
   } catch {
     // 무시
   }
 };
+
+export const setClarityTag = (key: string, value: string) =>
+  send('set', key, value);
+export const markClarityEvent = (name: string) => send('event', name);

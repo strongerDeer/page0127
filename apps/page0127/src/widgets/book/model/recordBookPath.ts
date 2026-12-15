@@ -10,5 +10,10 @@ import type { GlobalBook } from '@/entities/book';
  * 비로그인이면 미들웨어가 로그인으로 보내면서 이 주소를 redirect 로 남기므로,
  * 로그인 뒤 같은 등록 폼으로 돌아온다.
  */
-export const toRecordBookPath = (book: Pick<GlobalBook, 'isbn' | 'title'>) =>
-  `/books/add?${new URLSearchParams({ isbn: book.isbn, title: book.title })}`;
+export const toRecordBookPath = (
+  book: Pick<GlobalBook, 'isbn' | 'title'> & Partial<Pick<GlobalBook, 'id'>>
+) => {
+  const params = new URLSearchParams({ isbn: book.isbn, title: book.title });
+  if (book.id) params.set('fromBook', book.id);
+  return `/books/add?${params}`;
+};

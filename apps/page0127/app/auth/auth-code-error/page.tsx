@@ -4,6 +4,7 @@ import {
   resolveAuthEntry,
   withAuthEntry,
 } from '@/shared/lib/attribution/authEntry';
+import { loginContext } from '@/shared/lib/auth/loginContext';
 import { toSafeRedirect } from '@/shared/lib/auth/safeRedirect';
 
 import type { AuthErrorReason } from '@/shared/lib/auth/authErrorReason';
@@ -39,7 +40,8 @@ type AuthCodeErrorPageProps = {
 const AuthCodeErrorPage = async ({ searchParams }: AuthCodeErrorPageProps) => {
   const { reason, auth_entry, next } = await searchParams;
   const entry = resolveAuthEntry(auth_entry, next);
-  const safeNext = entry && toSafeRedirect(next);
+  const context = loginContext(next);
+  const safeNext = (entry || context) && toSafeRedirect(next);
   const login = safeNext
     ? `/login?next=${encodeURIComponent(safeNext)}`
     : '/login';
@@ -60,6 +62,15 @@ const AuthCodeErrorPage = async ({ searchParams }: AuthCodeErrorPageProps) => {
         >
           로그인 페이지로 돌아가기
         </Link>
+        {context && (
+          <Link
+            href={context.back}
+            prefetch={false}
+            className='mt-5 block text-sm text-primary underline underline-offset-2'
+          >
+            {context.backLabel}
+          </Link>
+        )}
       </div>
     </div>
   );

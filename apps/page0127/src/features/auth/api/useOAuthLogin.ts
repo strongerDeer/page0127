@@ -59,6 +59,7 @@ export const useOAuthLogin = () => {
       const { createClient } = await import('@/shared/config/supabase/client');
       supabase = createClient();
     } catch {
+      trackEvent('login_failed', { method: provider, stage: 'init' });
       setError('로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
       setPendingProvider(null);
       return;
@@ -84,16 +85,18 @@ export const useOAuthLogin = () => {
     // signInWithOAuth 는 성공하면 즉시 외부 로그인 페이지로 리디렉션된다.
     // 그래서 성공 경로에서는 pendingProvider 를 되돌리지 않는다 — 되돌리면
     // 리디렉션 직전에 버튼이 잠깐 되살아나 두 번 눌릴 수 있다.
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: callbackUrl.toString() },
-    });
-
-    if (signInError) {
-      console.error('소셜 로그인 오류:', signInError.message);
-      setError('로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      setPendingProvider(null);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: callbackUrl.toString() },
+      });
+      if (!signInError) return;
+    } catch {
+      // 네트워크 예외도 SDK가 돌려주는 오류와 같은 방법으로 안내한다.
     }
+    trackEvent('login_failed', { method: provider, stage: 'provider' });
+    setError('로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    setPendingProvider(null);
   };
 
   return {

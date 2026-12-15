@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 
 import { Button } from '@repo/ui';
 import { useMutation } from '@tanstack/react-query';
-import { Bookmark, Check, PenLine } from 'lucide-react';
+import { Bookmark, PenLine } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
@@ -37,11 +37,11 @@ export type LibraryActionBook = Pick<
   | 'pub_date'
   | 'category'
 > &
-  Partial<Pick<Book, 'description'>>;
+  Partial<Pick<Book, 'description'>> &
+  Partial<Pick<GlobalBook, 'id'>>;
 
 type AddToLibraryButtonProps = {
   book: LibraryActionBook;
-  isInLibrary: boolean;
   recordAction?: ReactNode;
   /** 비로그인 방문자에게는 담기 대신 로그인을 유도한다 (책 정보 페이지는 공개다) */
   isLoggedIn?: boolean;
@@ -155,24 +155,8 @@ const GuestActions = (props: AddToLibraryButtonProps) => {
 };
 
 const MemberActions = (props: AddToLibraryButtonProps) => {
-  const { book, onAdded, isInLibrary, className } = props;
+  const { book, onAdded } = props;
   const { mutate, isPending } = useWishlistMutation(book, onAdded);
-  if (isInLibrary) {
-    return (
-      <Button
-        variant='outline'
-        className={`h-10 gap-2 ${className ?? ''}`}
-        disabled
-      >
-        <Check
-          size={16}
-          aria-hidden
-          className='@max-[16rem]/book-details:hidden'
-        />
-        서재에 있음
-      </Button>
-    );
-  }
 
   return (
     <Actions {...props} onWish={() => mutate('add')} isPending={isPending} />

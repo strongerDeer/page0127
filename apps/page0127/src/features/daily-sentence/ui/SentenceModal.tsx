@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@repo/ui';
 
-import { markSentenceReturn, SENTENCE_PATH } from '../model/sentenceOrigin';
+import { createSentenceClose, SENTENCE_PATH } from '../model/sentenceOrigin';
 import { AUTO_DRAW_KEY, AUTO_DRAW_TTL_MS } from '../model/useDailySentenceDraw';
 import { SentenceBook } from './SentenceBook';
 
@@ -60,14 +60,16 @@ export const SentenceModal = (props: SentenceModalProps) => {
 
 const RoutedSentenceDialog = (props: SentenceModalProps) => {
   const router = useRouter();
-  // 닫기 버튼·X·바깥 클릭·Esc 가 겹쳐 불려도 한 번만 이동한다
-  const closingRef = useRef(false);
-  const close = () => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    markSentenceReturn();
-    router.back();
-  };
+  const closeRef = useRef<ReturnType<typeof createSentenceClose> | null>(null);
+  // 뒤로 갔다 다시 열린 모달은 이전 렌더의 ref가 남아 있어도 닫을 수 있어야 한다.
+  useEffect(() => {
+    const control = createSentenceClose(router, () => window.location.pathname);
+    closeRef.current = control;
+    return () => {
+      control.dispose();
+      closeRef.current = null;
+    };
+  }, [router]);
   const [autoStart] = useState(readAutoDraw);
   // 한 번 쓴 표시는 지운다 — 서재 배너에서 다시 열면 평소처럼 당근부터
   useEffect(() => {
@@ -78,7 +80,13 @@ const RoutedSentenceDialog = (props: SentenceModalProps) => {
     }
   }, []);
 
-  return <SentenceDialog {...props} onClose={close} autoStart={autoStart} />;
+  return (
+    <SentenceDialog
+      {...props}
+      onClose={() => closeRef.current?.close()}
+      autoStart={autoStart}
+    />
+  );
 };
 
 export const SentenceDialog = ({

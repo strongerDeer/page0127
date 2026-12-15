@@ -1,8 +1,9 @@
 import { getVerifiedUser } from '@/shared/lib/auth/getVerifiedUser';
 
-import { BOOK_WITH_MEMO_SELECT, withPersonalMemo } from '@/entities/book';
+import { readBookMemo } from '@/entities/book';
 
 import { getConnectedReaders } from '@/widgets/book/api/getBookReaders';
+import { toMyBookMemo } from '@/widgets/book/model/bookInfoMe';
 
 import { getSupabaseClient } from '../../../../_helpers/auth';
 import { errorResponse, successResponse } from '../../../../_helpers/response';
@@ -39,17 +40,20 @@ export async function GET(request: Request, { params }: RouteContext) {
 
     if (!user) return respond(null);
 
-    // 서재 기록 페이지는 팔로우 리더를 서버에서 따로 그린다. 버튼에 필요한 포함 여부만 읽는다.
+    // 서재 기록 페이지는 팔로우 리더를 서버에서 따로 그린다. 수정 버튼에는 내 기록 ID와 상태만 필요하다.
     if (new URL(request.url).searchParams.get('fields') === 'membership') {
       const { data, error } = await supabase
         .from('books')
-        .select('id')
+        .select('id, status')
         .eq('user_id', user.id)
         .eq('isbn', isbn)
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: false })
         .limit(1);
       if (error) throw error;
       return respond({
         isInLibrary: Boolean(data?.length),
+        record: data?.[0] ?? null,
         myBook: null,
         readers: { items: [], total: 0 },
       });
@@ -60,10 +64,13 @@ export async function GET(request: Request, { params }: RouteContext) {
       // 예전 서버 컴포넌트는 그때 기록 카드를 접었다. 여기선 최근 행 하나를 보여 준다.
       supabase
         .from('books')
-        .select(BOOK_WITH_MEMO_SELECT)
+        .select(
+          'id, status, rating, is_life_book, one_line_review, tags, book_memos(memo)'
+        )
         .eq('user_id', user.id)
         .eq('isbn', isbn)
         .order('updated_at', { ascending: false })
+        .order('id', { ascending: false })
         .limit(1),
       getConnectedReaders(supabase, isbn, user.id),
     ]);
@@ -75,21 +82,15 @@ export async function GET(request: Request, { params }: RouteContext) {
     }
 
     const row = memoResult.data?.[0];
-    const myBook = row ? withPersonalMemo(row) : null;
+    const myBook = row
+      ? { ...row, personal_memo: readBookMemo(row.book_memos) }
+      : null;
 
     const body: BookInfoMe = {
       // 조회가 깨졌으면 "없음"으로 단정하지 않는다 — 담기 버튼이 중복 담기를 만들 수 있다
       isInLibrary: memoResult.error ? true : !!myBook,
-      myBook: myBook
-        ? {
-            status: myBook.status,
-            rating: myBook.rating,
-            is_life_book: myBook.is_life_book,
-            one_line_review: myBook.one_line_review,
-            personal_memo: myBook.personal_memo,
-            tags: myBook.tags,
-          }
-        : null,
+      record: myBook ? { id: myBook.id, status: myBook.status } : null,
+      myBook: myBook ? toMyBookMemo(myBook) : null,
       readers,
     };
 

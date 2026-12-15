@@ -111,10 +111,8 @@ async function Practice({
     statePromise,
     searchParams,
   ]);
-  const initialResume = state.memberId
-    ? readTypingResume(work, resume, sheet)
-    : null;
   const doneKeys = state.records.map((r) => r.page_key);
+  const initialResume = readTypingResume(work, resume, sheet, doneKeys);
   const rankedKeys = new Set(state.rankings.speed.map((row) => row.pageKey));
   const sheetTitles = Object.fromEntries(
     [...work.fullSheets, ...work.famousSheets]
@@ -124,7 +122,7 @@ async function Practice({
 
   return (
     <>
-      {initialResume && (
+      {initialResume && state.memberId && (
         <Suspense fallback={null}>
           <SignupTracker location='typing_result_login' />
         </Suspense>
@@ -133,6 +131,11 @@ async function Practice({
       <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
         <TypingRankStrip rows={state.rankings.speed} />
         <LittlePrinceRoom
+          key={
+            initialResume
+              ? `${initialResume.mode}-${sheet ?? 'continue'}`
+              : 'start'
+          }
           memberId={state.memberId}
           rankOptIn={state.rankOptIn}
           initialDoneKeys={doneKeys}
@@ -156,7 +159,6 @@ async function Practice({
           work={work}
           doneKeys={doneKeys}
           memberId={state.memberId}
-          loginHref={LOGIN_HREF}
         />
       </div>
     </>

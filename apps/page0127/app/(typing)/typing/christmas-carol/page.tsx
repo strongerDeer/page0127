@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 import { buildFaqPageJsonLd } from '@/shared/lib/seo/structuredData';
@@ -9,6 +11,7 @@ import {
   getTypingWork,
 } from '@/entities/typing/content/works';
 
+import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import {
   TypingBookIntro,
   TypingHero,
@@ -20,6 +23,7 @@ import {
   TypingRoom,
 } from '@/features/typing';
 import { getTypingState } from '@/features/typing/api/getTypingState';
+import { readTypingResume } from '@/features/typing/model/typingResume';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
@@ -113,10 +117,14 @@ const LANG_LABELS: Record<
 const TypingChristmasCarolPage = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ lang?: string | string[] }>;
+  searchParams: Promise<{
+    lang?: string | string[];
+    resume?: string | string[];
+    sheet?: string | string[];
+  }>;
 }) => {
   const langs = christmasCarolLangs();
-  const asked = (await searchParams).lang;
+  const { lang: asked, resume, sheet } = await searchParams;
   // 고를 수 있는 언어만 받는다. 기본은 영어 원문(HJ 2026-12-01)
   const langChosen =
     (asked === 'en' || asked === 'ko') && langs.includes(asked);
@@ -134,6 +142,7 @@ const TypingChristmasCarolPage = async ({
 
   const state = await getTypingState(work.id);
   const doneKeys = state.records.map((r) => r.page_key);
+  const initialResume = readTypingResume(work, resume, sheet, doneKeys);
   const sheetTitles = Object.fromEntries(
     [...work.fullSheets, ...work.famousSheets].map((x) => [x.key, x.title])
   );
@@ -168,9 +177,15 @@ const TypingChristmasCarolPage = async ({
 
           <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
             <TypingRankStrip rows={state.rankings.speed} />
+            {initialResume && state.memberId && (
+              <Suspense fallback={null}>
+                <SignupTracker location='typing_result_login' />
+              </Suspense>
+            )}
             <TypingRoom
               // 언어를 바꾸면 쪽 목록이 통째로 바뀐다 — 치던 상태를 새로 시작한다
-              key={work.id}
+              key={`${work.id}-${initialResume?.mode ?? 'start'}-${sheet ?? ''}`}
+              initialResume={initialResume}
               work={work}
               memberId={state.memberId}
               rankOptIn={state.rankOptIn}
@@ -194,7 +209,6 @@ const TypingChristmasCarolPage = async ({
               work={work}
               doneKeys={doneKeys}
               memberId={state.memberId}
-              loginHref={loginHref}
             />
           </div>
 

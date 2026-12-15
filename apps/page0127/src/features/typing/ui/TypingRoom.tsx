@@ -15,6 +15,7 @@ import {
 import { useRouter } from 'next/navigation';
 
 import { ArrowRight, LogOut, RotateCcw, Share2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
@@ -49,6 +50,11 @@ import {
   GUEST_NICKNAME_MAX,
   validateGuestNickname,
 } from '../model/guestNickname';
+import {
+  prepareResume,
+  rememberCompletion,
+  takeCompletion,
+} from '../model/guestProgress';
 import { placeFor } from '../model/rankRows';
 import {
   type TypingMode,
@@ -276,6 +282,45 @@ export const TypingRoom = ({
   const [focusTick, setFocusTick] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
 
+  const resumed = useRef(false);
+  const restore = useEffectEvent(() => {
+    if (!initialResume || resumed.current) return;
+    resumed.current = true;
+    // 스트리밍으로 늦게 그려지는 필사 창은 브라우저의 해시 이동 시점에 없을 수 있다.
+    windowRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    inputRef.current?.focus({ preventScroll: true });
+    if (!memberId) return;
+    const pending = takeCompletion(work.id, mode, sheet.key);
+    trackEvent('typing_progress_restored', { work: work.id, mode });
+    if (!pending || doneKeys.has(pending.pageKey)) return;
+    // 비회원 타수는 회원 랭킹으로 옮기지 않는다. 기존 서버 검증을 거쳐 진행도만 반영한다.
+    const save = async () => {
+      const saved = await recordTypingPageAction({
+        workId: work.id,
+        pageKey: pending.pageKey,
+        durationMs: pending.durationMs,
+        typed: pending.typed,
+        token: null,
+        cpm: 0,
+        assisted: false,
+      }).catch(() => null);
+      if (!saved?.ok) {
+        toast.error('방금 쓴 쪽을 저장하지 못했어요.', {
+          action: { label: '다시 저장', onClick: () => startSaving(save) },
+        });
+        return;
+      }
+      setDoneKeys((prev) => new Set(prev).add(pending.pageKey));
+      trackEvent('typing_guest_page_saved', { work: work.id, mode });
+      toast.success('방금 쓴 쪽을 저장했어요. 다음 쪽부터 이어 쓰세요.');
+      router.refresh();
+    };
+    startSaving(save);
+  });
+  useEffect(() => {
+    restore();
+  }, [initialResume, memberId]);
+
   const isResultOpen = result !== null;
   // 결과 창이 뜨면 버튼이 아니라 창 자체에 포커스 — 치던 흐름의 스페이스가 버튼을 누르지 않게
   useEffect(() => {
@@ -472,6 +517,13 @@ export const TypingRoom = ({
     });
   };
 
+  const nextSheetIndex = () => {
+    if (mode === 'famous') return (famousIndex + 1) % FAMOUS_SHEETS.length;
+    if (mode === 'full')
+      return firstUnwrittenIndex(work, doneKeys, fullIndex + 1);
+    return (fullIndex + 1) % FULL_SHEETS.length;
+  };
+
   /** at·from 은 이벤트 핸들러에서 잰 시각 — 렌더 중에 Date.now() 를 부르지 않는다 */
   const finish = (finalValue: string, at: number, from: number) => {
     const durationMs = Math.max(1000, at - from);
@@ -526,7 +578,17 @@ export const TypingRoom = ({
     }
 
     if (!memberId) {
-      const offerLogin = work.id === 'little-prince' && !offeredLogin.current;
+      const sheets = mode === 'famous' ? FAMOUS_SHEETS : FULL_SHEETS;
+      rememberCompletion({
+        workId: work.id,
+        mode,
+        pageKey: sheet.key,
+        nextKey: sheets[nextSheetIndex()].key,
+        durationMs,
+        typed: finalValue,
+        text: sheet.text,
+      });
+      const offerLogin = !offeredLogin.current;
       if (offerLogin) offeredLogin.current = true;
       setResult({ ...base, save: 'guest', offerLogin });
       return;
@@ -657,13 +719,6 @@ export const TypingRoom = ({
     // 결과 창이 떠 있는 동안 입력칸은 disabled 라 지금 focus() 하면 무시된다.
     // 결과가 닫히고 다음 쪽이 그려진 뒤(아래 effect) 입력칸으로 커서를 돌려준다.
     setFocusTick((n) => n + 1);
-  };
-
-  const nextSheetIndex = () => {
-    if (mode === 'famous') return (famousIndex + 1) % FAMOUS_SHEETS.length;
-    if (mode === 'full')
-      return firstUnwrittenIndex(work, doneKeys, fullIndex + 1);
-    return (fullIndex + 1) % FULL_SHEETS.length;
   };
 
   const goNext = () => goTo(mode, nextSheetIndex());
@@ -1072,7 +1127,7 @@ export const TypingRoom = ({
 
         <div className={s.footer}>
           <p className={s.hint}>
-            {initialResume && started && startedAt === null && (
+            {initialResume && memberId && started && startedAt === null && (
               <>
                 쓰는 쪽마다 내 필사 기록에 자동으로 남아요. <br />
               </>
@@ -1153,10 +1208,13 @@ export const TypingRoom = ({
               <div className={s.saveNote} role='status'>
                 {result.offerLogin && (
                   <p>
-                    로그인하면 다음 쪽부터 자동으로 기록돼요.{' '}
+                    이번 쪽을 저장하고 다음 쪽부터 이어 써요.{' '}
                     <CtaLink
                       href={typingResumeLoginHref(work, mode, nextSheetIndex())}
                       prefetch={false}
+                      onNavigate={() => {
+                        prepareResume(work.id);
+                      }}
                       location='typing_result_login'
                     >
                       로그인하고 이어 쓰기

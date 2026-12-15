@@ -85,6 +85,7 @@ type BookRegistrationFormProps = {
   initialData?: Partial<BookFormData>;
   initialStatus?: BookStatus;
   fromRoom?: boolean;
+  inDialog?: boolean;
   // 수정 모드에서만 전달 — 있을 때만 "책 선택부터 다시" 버튼을 보여준다
   onReselectBook?: () => void;
   /**
@@ -327,12 +328,14 @@ export const BookRegistrationForm = ({
   initialData,
   initialStatus = 'completed',
   fromRoom = false,
+  inDialog = false,
   onReselectBook,
   bookSection,
   heading,
   quotesSection,
   carryOver,
 }: BookRegistrationFormProps) => {
+  const showStatusOptions = fromRoom || inDialog;
   const isHydrated = useSyncExternalStore(
     subscribeToHydration,
     hydratedForm,
@@ -404,11 +407,12 @@ export const BookRegistrationForm = ({
 
     const formData: BookFormData = {
       status,
-      ...(status === 'completed' || !fromRoom
+      ...(status === 'completed' || !showStatusOptions
         ? {
             rating,
             is_life_book: isLifeBook,
-            one_line_review: oneLineReview || undefined,
+            one_line_review:
+              oneLineReview || (initialData?.one_line_review ? '' : undefined),
           }
         : {}),
       // 빈 문자열도 그대로 보낸다 — 서버(트리거)가 '' 를 "메모 지우기"로 처리한다.
@@ -417,6 +421,11 @@ export const BookRegistrationForm = ({
       is_public: isPublic,
     };
 
+    if (status !== 'completed' && initialData) {
+      // PATCH에서 생략하면 다음 완독 때 이전 날짜가 다시 채워진다.
+      formData.completed_date = null;
+      formData.completed_year = null;
+    }
     if (status === 'completed') {
       const today = toKstDateKey(new Date());
       const completedFields = toCompletedFields(
@@ -460,6 +469,8 @@ export const BookRegistrationForm = ({
       }
 
       formData.tags = uniqueTags;
+    } else if (initialData?.tags?.length) {
+      formData.tags = [];
     }
 
     onSubmit(formData);
@@ -489,21 +500,26 @@ export const BookRegistrationForm = ({
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          {heading ?? (initialData ? '책 수정' : '책 추가')}
-        </CardTitle>
-        {/* 연속 등록 — 날짜가 왜 오늘이 아닌지 바로 알 수 있게 */}
-        {!initialData && carryOver && (
-          <p className='text-sm text-text-subtle'>
-            직전 책과 같은 상태·완독일로 채워 두었어요.
-          </p>
-        )}
-      </CardHeader>
+    <Card className={cn(inDialog && 'border-0 bg-transparent py-0')}>
+      {!inDialog && (
+        <CardHeader>
+          <CardTitle>
+            {heading ?? (initialData ? '책 수정' : '책 추가')}
+          </CardTitle>
+          {/* 연속 등록 — 날짜가 왜 오늘이 아닌지 바로 알 수 있게 */}
+          {!initialData && carryOver && (
+            <p className='text-sm text-text-subtle'>
+              직전 책과 같은 상태·완독일로 채워 두었어요.
+            </p>
+          )}
+        </CardHeader>
+      )}
 
-      <CardContent>
-        <form onSubmit={handleSubmit} className='space-y-8'>
+      <CardContent className={cn(inDialog && 'min-w-0 px-0')}>
+        <form
+          onSubmit={handleSubmit}
+          className={inDialog ? 'space-y-5' : 'space-y-8'}
+        >
           {/* 책 정보 미리보기 — 직접 등록이면 서지 입력칸이 이 자리에 온다 */}
           {bookSection ?? (
             <div className='flex items-start justify-between gap-4 rounded-lg bg-muted/50 p-4'>
@@ -548,7 +564,7 @@ export const BookRegistrationForm = ({
             </div>
           )}
 
-          {fromRoom && (
+          {showStatusOptions && (
             <fieldset aria-describedby={`${ids.status}-placement`}>
               <legend className='mb-3 flex items-center gap-2 text-sm font-medium'>
                 <BookOpen className={ICON_CLASS} aria-hidden />
@@ -568,7 +584,9 @@ export const BookRegistrationForm = ({
                       className='peer sr-only'
                     />
                     <span className='flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line px-1.5 text-center text-sm font-medium break-keep text-text-body peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-primary'>
-                      {label}
+                      {inDialog && value === 'want_to_read'
+                        ? '읽고 싶어요'
+                        : label}
                     </span>
                   </label>
                 ))}
@@ -578,6 +596,10 @@ export const BookRegistrationForm = ({
                 className='mt-2 text-sm text-text-subtle'
               >
                 {READ_STATES.find(({ value }) => value === status)?.placement}
+                {initialData?.status === 'completed' &&
+                  status !== 'completed' &&
+                  (initialData.completed_date || initialData.completed_year) &&
+                  ' 저장하면 기존 완독일이 지워져요.'}
               </p>
             </fieldset>
           )}
@@ -586,11 +608,13 @@ export const BookRegistrationForm = ({
           <div
             className={cn(
               'grid grid-cols-1 gap-y-5 md:gap-y-0',
-              status !== 'want_to_read' && 'md:grid-cols-2',
-              status === 'completed' && !fromRoom && 'lg:grid-cols-3'
+              inDialog && 'md:gap-y-5',
+              inDialog && status === 'want_to_read' && 'hidden',
+              !inDialog && status !== 'want_to_read' && 'md:grid-cols-2',
+              status === 'completed' && !showStatusOptions && 'lg:grid-cols-3'
             )}
           >
-            {!fromRoom && (
+            {!showStatusOptions && (
               <div
                 className={cn(
                   'flex flex-col gap-3 md:block md:space-y-3',
@@ -635,7 +659,7 @@ export const BookRegistrationForm = ({
               <div
                 className={cn(
                   'space-y-3 md:border-line',
-                  fromRoom
+                  showStatusOptions
                     ? undefined
                     : status === 'reading'
                       ? 'md:border-l md:pl-3'
@@ -679,7 +703,13 @@ export const BookRegistrationForm = ({
               인생책처럼 오래전에 읽은 책은 날짜를 모른다 → 연도만, 또는 모름.
               [날짜 ▾] 선택과 입력칸을 한 줄에 둔다 — 고르는 것과 적는 것이 한 동작으로 읽힌다 */}
             {status === 'completed' && (
-              <div className='space-y-3 md:border-t md:border-l md:border-line md:pt-4 md:pl-3 lg:border-t-0 lg:pt-0'>
+              <div
+                className={cn(
+                  'space-y-3',
+                  !inDialog &&
+                    'md:border-t md:border-l md:border-line md:pt-4 md:pl-3 lg:border-t-0 lg:pt-0'
+                )}
+              >
                 <Label id={ids.completedWhen} className='md:min-h-5'>
                   <CalendarCheck className={ICON_CLASS} aria-hidden />
                   완독일
@@ -885,7 +915,13 @@ export const BookRegistrationForm = ({
           {/* 버튼 — 사이트 규칙: 주 버튼은 오른쪽(다이얼로그 DialogFooter 와 같은 방향).
               페이지 폼은 꽉 찬 너비를 유지하되 1:2 로 주 버튼을 더 넓게 둔다.
               CSS order 로 뒤집지 않고 JSX 순서 자체를 바꿔 Tab 순서도 화면과 같게 한다. */}
-          <div className='flex gap-3'>
+          <div
+            className={cn(
+              'flex gap-3',
+              inDialog &&
+                'sticky bottom-0 z-10 border-t border-line bg-background pt-3 pb-4'
+            )}
+          >
             <Button
               type='button'
               variant='outline'
