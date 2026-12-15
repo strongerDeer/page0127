@@ -12,6 +12,11 @@ import {
   summarizeAuditItem,
 } from './lighthouse';
 
+it('색인 차단 근거에서 긴 DOM 정보 대신 메타 태그를 기록한다', () => {
+  const snippet = '<meta name="robots" content="noindex, follow">';
+  expect(summarizeAuditItem({ source: { type: 'node', snippet } })).toBe(snippet);
+});
+
 describe('assertMeasurable', () => {
   it('정상 결과(runtimeError 없음)는 통과한다', () => {
     expect(() => assertMeasurable({}, 'https://x/ok')).not.toThrow();

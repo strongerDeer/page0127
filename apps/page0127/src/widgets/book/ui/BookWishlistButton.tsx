@@ -9,7 +9,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Check } from 'lucide-react';
 
 import { bookInfoMeKey } from '../model/bookInfoMe';
-import { useGuestWish, useWishlistMutation } from './AddToLibraryButton';
+import { useWishlistMutation } from './AddToLibraryButton';
+import { useGuestWish } from './GuestActions';
 
 import type { LibraryActionBook } from './AddToLibraryButton';
 

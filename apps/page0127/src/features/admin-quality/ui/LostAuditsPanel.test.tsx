@@ -48,11 +48,52 @@ describe('groupLostAudits', () => {
       'third-party-cookies',
       'errors-in-console',
     ]);
-    expect(groups[0].pages).toEqual(['home(모바일)', 'library(모바일)']);
+    expect(groups[0].pages).toEqual(['메인(모바일)', '전체 도서(모바일)']);
   });
 });
 
 describe('LostAuditsPanel', () => {
+  const blocked = {
+    id: 'is-crawlable',
+    title: 'Page is blocked from indexing',
+    category: 'seo' as const,
+    weight: 4.043478260869565,
+    items: ['{"source":{"type":"node","lhId":'],
+  };
+  it('로그인 색인 제외는 두 기기에서 합쳐 설명하고 원래 점수와 진단은 보존한다', () => {
+    const login = page('login', [blocked]);
+    login.lighthouse.seo = 66;
+    const html = renderToStaticMarkup(
+      <LostAuditsPanel record={{ ...record([login]), desktopPages: [login] }} />
+    );
+    expect(html).toContain('따로 수정할 항목은 없어요');
+    expect(html).toContain('로그인(모바일), 로그인(데스크톱)');
+    expect(html).toContain('noindex');
+    expect(html).not.toContain('lhId');
+    expect(html).not.toContain('4.043');
+    expect(login.lighthouse.seo).toBe(66);
+    expect(login.lostAudits).toEqual([blocked]);
+  });
+  it('공개 화면의 동일한 색인 차단이나 로그인 화면의 다른 감점은 확인 대상으로 남긴다', () => {
+    const data = record([
+      page('login', [blocked, cookies]),
+      page('home', [blocked]),
+    ]);
+    const html = renderToStaticMarkup(<LostAuditsPanel record={data} />);
+    expect(html).toContain('메인(모바일)');
+    expect(html).toContain('가중치 4.04');
+    expect(html).not.toContain('4.043');
+    expect(html).not.toContain('lhId');
+    expect(html).not.toContain('따로 수정할 항목은 없어요');
+    expect(html).toContain('색인 설정을 확인하세요');
+    expect(html).toContain('Uses third-party cookies');
+    expect(html).toContain('noindex');
+    expect(groupLostAudits(data).map((g) => g.expected)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
   it('필드가 없는 옛 레코드면 패널을 숨긴다', () => {
     const html = renderToStaticMarkup(
       <LostAuditsPanel record={record([page('home')])} />

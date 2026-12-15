@@ -21,7 +21,10 @@ import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 
 import { useRepairMissingSpines } from '@/features/book/model/useRepairMissingSpines';
-import { pickUnratedCompleted, toRatingNudge } from '@/features/rating-nudge';
+import {
+  pickUnratedCompleted,
+  toRatingNudge,
+} from '@/features/rating-nudge/model/ratingNudge';
 
 import { LibraryView } from '@/widgets/library/LibraryView';
 

@@ -17,7 +17,7 @@ import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 import { useCurrentUserContext } from '@/entities/user';
 
 import { toRecordBookPath } from '../model/recordBookPath';
-import { useGuestWish } from './AddToLibraryButton';
+import { useGuestWish } from './GuestActions';
 
 import type { GlobalBook } from '@/entities/book';
 
