@@ -106,7 +106,7 @@ export const MosunPoll = ({ headingLevel }: { headingLevel: 2 | 3 }) => {
                 aria-hidden='true'
                 className={styles.donut}
                 style={{
-                  background: `conic-gradient(var(--poll-blue) 0 ${shares.nayounggyu}%, var(--poll-mint) 0 ${shares.nayounggyu + shares.kimjangwoo}%, var(--poll-neutral) 0 100%)`,
+                  background: `conic-gradient(var(--chart-1) 0 ${shares.nayounggyu}%, var(--chart-6) 0 ${shares.nayounggyu + shares.kimjangwoo}%, var(--chart-5) 0 100%)`,
                 }}
               >
                 <div className={styles.donutCenter}>
