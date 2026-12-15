@@ -66,6 +66,7 @@
 }
 
 .books li .item {
+  --volume-height: var(--shelf-book-h);
   display: block;
   transition: all 0.3s;
   /* 위 패딩 제거: flex-end에서 위 패딩은 이미지를 선반 아래로 밀어 선을 덮는다 */
@@ -345,6 +346,7 @@
 }
 
 .books li .item.coverItem {
+  --cast-start: 150%;
   padding: 0;
   box-shadow: 0 2px 3px -1px rgb(29 17 8 / 39%);
 }
@@ -394,11 +396,10 @@
     rgb(16 13 12 / 5%) 29%,
     transparent 45%
   );
-  --start: var(--cast-start, 150%);
   mask-image: linear-gradient(
     164deg,
-    transparent calc(var(--start) - 7px),
-    black calc(var(--start) + 13px)
+    transparent calc(var(--cast-start) - 7px),
+    black calc(var(--cast-start) + 13px)
   );
 }
 
