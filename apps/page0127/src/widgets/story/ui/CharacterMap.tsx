@@ -1,16 +1,32 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 
 import dynamic from 'next/dynamic';
 
-import { Maximize2 } from 'lucide-react';
+import { cn } from '@repo/ui';
+import { GalleryHorizontal, Maximize2, Network } from 'lucide-react';
 
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 import { MapCardSlider } from './MapCardSlider';
 
 import type { StoryImage } from '@/entities/story';
+
+type MapView = 'full' | 'cards';
+const desktop = '(min-width: 48rem)';
+const subscribeToWidth = (notify: () => void) => {
+  const media = window.matchMedia(desktop);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+};
+const defaultView = (): MapView =>
+  window.matchMedia(desktop).matches ? 'full' : 'cards';
+
+const views = [
+  { value: 'full', name: '전체 관계도', Icon: Network },
+  { value: 'cards', name: '카드로 보기', Icon: GalleryHorizontal },
+] as const;
 
 type CharacterMapProps = {
   /** 관계도 전체 그림 — 없으면 카드만으로 슬라이드(2026-12-01 혼모노) */
@@ -44,7 +60,7 @@ const CharacterMapViewer = dynamic(
  *
  * | 가진 것          | PC                | 폰            |
  * | 전체 그림만       | 전체 그림          | 전체 그림      |
- * | 전체 그림 + 카드  | 전체 그림(대온실)   | 카드 슬라이드  |
+ * | 전체 그림 + 카드  | 전체 그림 기본     | 카드 기본      |
  * | 카드만           | 카드 슬라이드(혼모노) | 카드 슬라이드  |
  *
  * 그림과 alt 는 서버 HTML 에 그대로 들어가므로(클라이언트 컴포넌트도 처음엔 서버에서 그린다)
@@ -73,15 +89,50 @@ export const CharacterMap = ({
 
   const hasCards = cards.length > 0;
   const fullAlt = full?.alt.trim() || label;
+  // 첫 HTML은 CSS로 화면에 맞춘다. 직접 선택한 다음에는 화면을 돌려도 그 선택을 유지한다.
+  const responsiveView = useSyncExternalStore(
+    subscribeToWidth,
+    defaultView,
+    () => null
+  );
+  const [choice, setChoice] = useState<MapView | null>(null);
+  const view =
+    full && hasCards ? (choice ?? responsiveView) : full ? 'full' : 'cards';
 
   return (
     <>
-      {/* 전체 그림 — 카드가 있으면 PC 에서만, 없으면 모든 화면에서 */}
+      {full && hasCards && (
+        <div
+          role='group'
+          aria-label='인물관계도 보기 방식'
+          className='inline-flex max-w-full gap-1 self-start rounded-full bg-sunken p-1'
+        >
+          {views.map(({ value, name, Icon }) => (
+            <button
+              key={value}
+              type='button'
+              aria-pressed={view === value}
+              onClick={() => setChoice(value)}
+              className='inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold text-text-body transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm sm:px-4'
+            >
+              <Icon aria-hidden className='size-4' />
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       {full && (
         <button
           type='button'
           onClick={() => open(full)}
-          className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${hasCards ? 'max-md:hidden' : ''}`}
+          className={cn(
+            'group relative w-full cursor-zoom-in overflow-hidden rounded-xl border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+            view === null
+              ? 'block max-md:hidden'
+              : view === 'full'
+                ? 'block'
+                : 'hidden'
+          )}
           aria-label={`${label} 크게 보기`}
         >
           <StoryPreviewImage
@@ -101,16 +152,18 @@ export const CharacterMap = ({
         </button>
       )}
 
-      {/* 카드 슬라이드 — 전체 그림이 있으면 폰에서만, 없으면 모든 화면에서 */}
       {hasCards && (
-        <div className={full ? 'md:hidden' : ''}>
+        <div
+          className={
+            view === null ? 'md:hidden' : view === 'full' ? 'hidden' : undefined
+          }
+        >
           <MapCardSlider
             cards={cards}
             fullAlt={fullAlt}
             label={`${label} 카드`}
             priority={priority}
             onZoom={open}
-            onOpenFull={full ? () => open(full) : undefined}
           />
         </div>
       )}

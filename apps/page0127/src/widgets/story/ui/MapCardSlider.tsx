@@ -18,8 +18,6 @@ type MapCardSliderProps = {
   label: string;
   /** 지금 보고 있는 카드를 크게 보기 */
   onZoom: (card: StoryImage, alt: string) => void;
-  /** 전체 그림이 따로 있으면 "한 장으로 전체 보기" 버튼을 단다(대온실 폰 화면) */
-  onOpenFull?: () => void;
   /** 첫 카드를 바로 받을지 — 본문 중간 슬라이드는 false(CharacterMap priority) */
   priority?: boolean;
 };
@@ -42,11 +40,12 @@ export const MapCardSlider = ({
   fullAlt,
   label,
   onZoom,
-  onOpenFull,
   priority = true,
 }: MapCardSliderProps) => {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: 'center',
+    // 전체 관계도를 보는 동안 폭 0으로 다시 계산하면 보던 카드가 첫 장으로 바뀐다.
+    watchResize: (api) => api.rootNode().clientWidth > 0,
     // 폰: 첫·끝 카드를 가장자리에 붙인다(빈 칸 없이). PC: 첫 카드도 가운데 — 앞뒤 흐린 카드 자리를 맞춘다
     containScroll: 'trimSnaps',
     breakpoints: { '(min-width: 768px)': { containScroll: false } },
@@ -208,25 +207,14 @@ export const MapCardSlider = ({
             {selected + 1} / {total}
           </span>
         </div>
-        <div className='flex shrink-0 items-center gap-2'>
-          {onOpenFull && (
-            <button
-              type='button'
-              onClick={onOpenFull}
-              className='rounded-full border border-line px-3 py-1.5 text-xs text-text-strong'
-            >
-              한 장으로 전체 보기
-            </button>
-          )}
-          <button
-            type='button'
-            onClick={() => onZoom(cards[selected], altOf(selected))}
-            className='inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs text-text-strong'
-          >
-            <Maximize2 aria-hidden='true' className='size-3.5' />
-            크게 보기
-          </button>
-        </div>
+        <button
+          type='button'
+          onClick={() => onZoom(cards[selected], altOf(selected))}
+          className='inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs text-text-strong'
+        >
+          <Maximize2 aria-hidden='true' className='size-3.5' />
+          크게 보기
+        </button>
       </div>
     </div>
   );

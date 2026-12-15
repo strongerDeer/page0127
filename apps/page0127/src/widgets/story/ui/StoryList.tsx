@@ -27,6 +27,19 @@ const subscribe = (notify: () => void) => {
   };
 };
 
+const replaceSearch = (url: URL) => {
+  if (url.href === window.location.href) return;
+  window.history.replaceState(null, '', url);
+  changes.dispatchEvent(new Event('change'));
+};
+
+const clearRequest = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('request');
+  if (url.hash === '#map-request') url.hash = '';
+  replaceSearch(url);
+};
+
 const updateFilters = (query: string, mapsOnly: boolean) => {
   const url = new URL(window.location.href);
   if (query) url.searchParams.set('q', query);
@@ -34,9 +47,8 @@ const updateFilters = (query: string, mapsOnly: boolean) => {
   if (mapsOnly) url.searchParams.set('view', 'maps');
   else url.searchParams.delete('view');
   if (url.hash === '#map-request') url.hash = '';
-  if (url.href === window.location.href) return;
-  window.history.replaceState(null, '', url);
-  changes.dispatchEvent(new Event('change'));
+  if (!mapsOnly) url.searchParams.delete('request');
+  replaceSearch(url);
 };
 
 const FILTER_CLASS =
@@ -219,7 +231,8 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
         <MapRequest
           onShowRequests={showRequests}
           stories={stories}
-          initialIsbn={params.get('request')}
+          returnIsbn={params.get('request')}
+          onClearRequest={clearRequest}
         />
       )}
     </div>
