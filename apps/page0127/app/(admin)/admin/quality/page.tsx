@@ -9,11 +9,11 @@ import { QualityGrid } from '@/features/admin-quality/ui/QualityGrid';
 import {
   MemberResults,
   QualityOverview,
-  RouteResults,
 } from '@/features/admin-quality/ui/QualityOverview';
 import { QualityReport } from '@/features/admin-quality/ui/QualityReport';
 import { QualityTrend } from '@/features/admin-quality/ui/QualityTrend';
 import { RegressionBanner } from '@/features/admin-quality/ui/RegressionBanner';
+import { RouteResults } from '@/features/admin-quality/ui/RouteResults';
 import { RumTrendChart } from '@/features/admin-quality/ui/RumTrendChart';
 import { SeoPanel } from '@/features/admin-quality/ui/SeoPanel';
 
