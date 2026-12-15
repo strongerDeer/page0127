@@ -4,6 +4,9 @@ export const LITTLE_PRINCE_TYPING_STORY_SLUG = 'little-prince-online-typing';
 
 export const storyPath = (slug: string) => `/blog/${slug}`;
 
+export const storyMapPath = (slug: string) =>
+  `${storyPath(slug)}#character-map`;
+
 /**
  * 글 공유 이미지(og:image) 주소 — 뒤에 수정 시각을 붙여 저장할 때마다 주소가 바뀌게 한다.
  * 주소가 같으면 CDN·카카오톡이 옛 그림을 계속 보여 준다(2026-11-24).

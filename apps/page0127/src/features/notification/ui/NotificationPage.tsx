@@ -64,6 +64,7 @@ import { NotificationItem } from './NotificationItem';
 /** 이 알림이 목록에 있을 때만 "폰으로도 받기"를 묻는다 — 받을 이유가 분명한 것들 */
 const PERSONAL_NOTICE_TYPES: readonly NotificationType[] = [
   'on_this_day',
+  'story_map_ready',
   'story_published',
   'dormant_story',
 ];

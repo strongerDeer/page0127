@@ -37,6 +37,7 @@ import type { DailySentence } from '@/entities/daily-sentence';
 import type { ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
 import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
+import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 
 // 검색·정렬·책장 표시는 같은 청크에서 시작해 순차 요청을 피한다.
 const ShelfList = lazy(() =>
@@ -130,6 +131,7 @@ type LibraryViewProps = {
 
   /** 책 목록 (전체 뷰=전부, 연도 뷰=그 해) */
   books: Book[];
+  readingMaps?: ReadingMapLinks;
 
   /** 사용 가능한 연도 목록 */
   availableYears: number[];
@@ -227,6 +229,7 @@ export const LibraryView = ({
   getYearStats,
   currentGoalTarget,
   books,
+  readingMaps,
   availableYears,
   selectedYear,
   isAllView,
@@ -425,6 +428,7 @@ export const LibraryView = ({
       {/* 읽는 중은 필터와 무관하게 항상 앞세운다 → 필터 dimming 밖에 둔다 */}
       <ReadingNowStrip
         books={readingBooks}
+        readingMaps={isOwner ? readingMaps : undefined}
         bookHref={bookHref}
         nudgeToday={isOwner ? today : undefined}
       />

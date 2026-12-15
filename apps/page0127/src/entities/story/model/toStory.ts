@@ -40,11 +40,12 @@ export type StoryRow = {
   body?: string | null;
   map_cards?: unknown;
   characters?: unknown;
+  global_books?: unknown;
 };
 
 export const STORY_SUMMARY_COLUMNS =
-  'id, slug, book_id, book_title, book_author, title, description, rating, map_image, map_cards, lead_stat, cover_image, cover_position, kind, published_at, updated_at';
-export const STORY_COLUMNS = `${STORY_SUMMARY_COLUMNS}, body, characters`;
+  'id, slug, book_id, book_title, book_author, title, description, rating, map_image, map_cards, lead_stat, cover_image, cover_position, kind, published_at, updated_at, characters, global_books(isbn, source, review_status)';
+export const STORY_COLUMNS = `${STORY_SUMMARY_COLUMNS}, body`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -120,6 +121,20 @@ export const toStorySummary = (row: StoryRow): StorySummary => ({
   id: row.id,
   slug: row.slug,
   bookId: row.book_id ?? null,
+  bookIsbn:
+    isRecord(row.global_books) &&
+    typeof row.global_books.isbn === 'string' &&
+    row.global_books.review_status === 'approved' &&
+    row.global_books.source !== 'manual'
+      ? row.global_books.isbn
+      : null,
+  characterNames: [
+    ...new Set(
+      toCharacterGroups(row.characters).flatMap((group) =>
+        group.people.map(({ name }) => name.trim()).filter(Boolean)
+      )
+    ),
+  ],
   bookTitle: row.book_id ? (row.book_title ?? '') : '',
   author: row.book_author ?? '',
   title: row.title,

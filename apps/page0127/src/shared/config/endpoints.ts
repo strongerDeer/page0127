@@ -14,7 +14,8 @@ export const API_ENDPOINTS = {
     detail: (id: string) => `/books/${id}`,
     update: (id: string) => `/books/${id}`,
     delete: (id: string) => `/books/${id}`,
-    wishlist: (isbn: string) => `/books/info/${encodeURIComponent(isbn)}/wishlist`,
+    wishlist: (isbn: string) =>
+      `/books/info/${encodeURIComponent(isbn)}/wishlist`,
     stats: '/books/stats', // 통계 조회
     like: '/books/like', // 책 좋아요 토글
     activities: (id: string) => `/books/${id}/activities`, // GET: 책별 활동 타임라인
@@ -32,6 +33,7 @@ export const API_ENDPOINTS = {
       `/global-books/${id}/comments/${commentId}`, // PATCH/DELETE
   },
   stories: {
+    mapRequests: '/stories/map-requests',
     comments: (id: string) => `/stories/${id}/comments`, // GET/POST: 책 이야기 댓글
     commentDetail: (id: string, commentId: string) =>
       `/stories/${id}/comments/${commentId}`, // PATCH/DELETE

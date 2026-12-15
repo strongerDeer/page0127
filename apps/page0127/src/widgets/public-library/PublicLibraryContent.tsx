@@ -47,6 +47,7 @@ import type { SentenceMonthCounts } from '@/entities/quote';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
+import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 import type { ComponentProps, ReactNode } from 'react';
 
 // 방문자가 받는 기본 서재에는 주인 전용 안내와 하단 배지 UI를 싣지 않는다.
@@ -82,6 +83,7 @@ type PublicLibraryContentProps = {
   showGrowingLibrary: boolean;
   currentUserId?: string;
   books: Book[] | VisitorLibraryBooks;
+  readingMaps?: ReadingMapLinks;
   overallStats: OverallStats;
   currentYear: number;
   /** 한국 시간 기준 오늘 'YYYY-MM-DD' (서버에서 정한 값) */
@@ -129,6 +131,7 @@ export const PublicLibraryContent = ({
   currentUserId,
   showGrowingLibrary,
   books: bookData,
+  readingMaps,
   overallStats,
   currentYear,
   today,
@@ -342,6 +345,7 @@ export const PublicLibraryContent = ({
           getYearStats={getYearStats}
           currentGoalTarget={currentGoalTarget}
           books={visibleBooks}
+          readingMaps={readingMaps}
           availableYears={availableYears}
           selectedYear={selectedYear}
           isAllView={isAllView}

@@ -6,6 +6,7 @@ const row = {
   id: 'id-1',
   slug: 'a',
   book_id: 'book-1',
+  map_image: null,
   book_title: '책',
   book_author: null,
   title: '제목',
@@ -36,9 +37,40 @@ describe('toStory', () => {
     expect(story.characters).toEqual([
       { name: '묶음', people: [{ name: '영두', role: '' }] },
     ]);
+    expect(story.characterNames).toEqual(['영두']);
     expect(story.body).toBe('');
     expect(story.author).toBe('');
     expect(story.rating).toBe(0);
+  });
+
+  it('승인된 서점 책의 ISBN만 서재와 잇고, 이름은 중복을 없앤다', () => {
+    const catalog = {
+      isbn: '9780000000001',
+      review_status: 'approved',
+      source: 'yes24',
+    };
+    const story = toStory({
+      ...row,
+      global_books: catalog,
+      characters: [
+        {
+          name: '가족',
+          people: [{ name: '진진', role: '화자' }, { name: '진진' }],
+        },
+      ],
+    });
+    expect(story.characterNames).toEqual(['진진']);
+    expect(story.bookIsbn).toBe(catalog.isbn);
+    expect(
+      toStory({ ...row, global_books: { ...catalog, source: 'manual' } })
+        .bookIsbn
+    ).toBeNull();
+    expect(
+      toStory({
+        ...row,
+        global_books: { ...catalog, review_status: 'pending' },
+      }).bookIsbn
+    ).toBeNull();
   });
 
   it('책 없는 글은 bookId null·제목 빈칸, 첫 숫자(lead_stat)를 읽는다', () => {

@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import Link from 'next/link';
 
 import { BookCover } from '@repo/ui';
-import { BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, Network } from 'lucide-react';
 
 import { useNearViewport } from '@/shared/lib/hooks/useNearViewport';
 
@@ -19,10 +19,12 @@ import {
 import { tooltipShift } from '@/widgets/book/model/tooltipShift';
 
 import type { Book } from '@/entities/book';
+import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 
 type ReadingNowStripProps = {
   /** 읽는 중(reading) 책 — 보통 1~2권 */
   books: Book[];
+  readingMaps?: ReadingMapLinks;
   /** 책 클릭 시 이동할 URL 생성 함수 */
   bookHref: (book: Book) => string;
   /**
@@ -46,12 +48,15 @@ type ReadingNowStripProps = {
  */
 export const ReadingNowStrip = ({
   books,
+  readingMaps,
   bookHref,
   nudgeToday,
 }: ReadingNowStripProps) => {
   const stripRef = useRef<HTMLElement>(null);
 
   if (books.length === 0) return null;
+
+  const linkedBooks = books.filter((book) => readingMaps?.[book.id]);
 
   const placeTip = (event: React.SyntheticEvent<HTMLElement>) => {
     const tip =
@@ -133,6 +138,23 @@ export const ReadingNowStrip = ({
           );
         })}
       </ul>
+      {readingMaps && linkedBooks.length > 0 && (
+        <div className='flex w-full flex-wrap gap-2 border-t border-line-soft pt-3'>
+          {linkedBooks.map((book) => (
+            <Link
+              key={book.id}
+              prefetch={false}
+              href={readingMaps[book.id]}
+              className='inline-flex max-w-full items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-primary hover:underline'
+            >
+              <Network aria-hidden className='size-4 shrink-0' />
+              <span className='truncate'>{book.title}</span>
+              <span className='shrink-0'>인물관계도</span>
+              <ArrowRight aria-hidden className='size-4 shrink-0' />
+            </Link>
+          ))}
+        </div>
+      )}
     </section>
   );
 };

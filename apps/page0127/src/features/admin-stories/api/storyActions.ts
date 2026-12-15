@@ -87,7 +87,10 @@ const notifySearchEngines = (stories: StoryPageRef[]) => {
   after(() => submitToIndexNow(storyPagePaths(stories)));
 };
 
-export async function saveStory(input: StoryInput): Promise<StoryActionResult> {
+export async function saveStory(
+  input: StoryInput,
+  sendPendingMapPushes: (bookId: string) => Promise<void>
+): Promise<StoryActionResult> {
   await assertAdmin();
   if (input.id && !UUID.test(input.id)) return fail('잘못된 요청입니다.');
 
@@ -150,6 +153,9 @@ export async function saveStory(input: StoryInput): Promise<StoryActionResult> {
   }
 
   revalidateStoryPages();
+  if (row.is_published && book && (row.map_image || row.map_cards.length)) {
+    after(() => sendPendingMapPushes(book.id));
+  }
   // 한 번이라도 공개된 글만 알린다 — 공개 중이면 새 내용, 공개를 껐으면 404 를 보고 색인에서 뺀다.
   // 한 번도 공개 안 한 임시 글은 검색엔진이 알 필요가 없다.
   if (publishedAt) {

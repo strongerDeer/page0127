@@ -57,7 +57,8 @@ const loadPublishedStories = async (): Promise<StorySummary[]> => {
  * "mapCards is not iterable" 로 500 이 났다 → v2.
  * 2026-12-07: isReview → kind(글 종류 3가지). 옛 캐시엔 kind 가 없어 꼬리표가 빈다 → v3.
  */
-const STORY_CACHE_SHAPE = 'v3-kind';
+// 관계도 검색용 등장인물 이름과 서재 연결용 ISBN을 추가했다.
+const STORY_CACHE_SHAPE = 'v4-character-names-isbn';
 
 const cachedPublishedStories = unstable_cache(
   loadPublishedStories,

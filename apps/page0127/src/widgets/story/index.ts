@@ -8,4 +8,5 @@ export { OfficialShelfLine } from './ui/OfficialShelfLine';
 export { StoryArticle } from './ui/StoryArticle';
 export { StoryBookCard } from './ui/StoryBookCard';
 export { StoryLinkCard } from './ui/StoryLinkCard';
+export { StoryList } from './ui/StoryList';
 export { StoryListItem } from './ui/StoryListItem';

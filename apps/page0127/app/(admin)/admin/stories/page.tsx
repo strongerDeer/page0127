@@ -10,7 +10,7 @@ import {
 import { AdminPageLink } from '@/shared/ui/AdminPageLink';
 
 import { formatStoryShortDate } from '@/entities/story';
-import { storyPath } from '@/entities/story/model/paths';
+import { storyMapPath, storyPath } from '@/entities/story/model/paths';
 
 import { getLatestBlogIndex } from '@/features/admin-analytics/api/getMetricSnapshots';
 import { getBlogSearch } from '@/features/admin-analytics/api/getSearchTrend';
@@ -20,7 +20,9 @@ import {
   type IndexTone,
 } from '@/features/admin-analytics/lib/indexStatus';
 import { getAdminStories } from '@/features/admin-stories/api/getAdminStories';
+import { getMapRequests } from '@/features/admin-stories/api/getMapRequests';
 import { getStoryEngagement } from '@/features/admin-stories/api/getStoryEngagement';
+import { setMapProduction } from '@/features/admin-stories/api/setMapProduction';
 import {
   StorySort,
   type StorySortValue,
@@ -84,13 +86,15 @@ export default async function AdminStoriesPage({
       : 'updated';
   // 글 목록(DB)·조회수(GA)·검색(GSC)·색인(크론 스냅샷)·좋아요/댓글(DB)은 서로 기다릴 필요가 없다.
   // 곁가지 숫자는 각자 실패해도 글 목록은 그대로 보인다(결과 타입·null 로 실패를 표현)
-  const [stories, views, search, index, engagement] = await Promise.all([
-    getAdminStories(),
-    getStoryViews(range),
-    getBlogSearch(range),
-    getLatestBlogIndex(),
-    getStoryEngagement(),
-  ]);
+  const [stories, views, search, index, engagement, mapRequests] =
+    await Promise.all([
+      getAdminStories(),
+      getStoryViews(range),
+      getBlogSearch(range),
+      getLatestBlogIndex(),
+      getStoryEngagement(),
+      getMapRequests(),
+    ]);
   const indexItems = index?.payload?.items;
   const metric = (slug: string) => {
     if (sort === 'views' && views.status === 'ok')
@@ -121,6 +125,75 @@ export default async function AdminStoriesPage({
           <Plus className='size-4' aria-hidden />새 글
         </Link>
       </div>
+
+      <details className='mb-4 rounded-lg border border-line p-3 text-sm'>
+        <summary className='cursor-pointer font-medium'>
+          인물관계도 신청 · 전체 기간
+        </summary>
+        {mapRequests === null ? (
+          <p className='mt-2 text-text-subtle'>
+            신청 내역을 불러오지 못했어요.
+          </p>
+        ) : !mapRequests.length ? (
+          <p className='mt-2 text-text-subtle'>아직 신청한 책이 없어요.</p>
+        ) : (
+          <>
+            <p className='mt-2 text-xs text-text-subtle'>
+              같은 ISBN으로 신청한 회원 수 기준 상위 100권이에요.
+            </p>
+            <ol className='mt-2 max-h-72 divide-y divide-line-soft overflow-auto'>
+              {mapRequests.map(
+                ({
+                  isbn,
+                  title,
+                  author,
+                  publisher,
+                  requests,
+                  status,
+                  slug,
+                }) => (
+                  <li
+                    key={isbn}
+                    className='flex flex-wrap items-center justify-between gap-2 py-2'
+                  >
+                    <span className='wrap-anywhere'>
+                      {title} · {author}
+                      <span className='block text-xs text-text-subtle'>
+                        {publisher} · {isbn}
+                      </span>
+                    </span>
+                    <div className='flex shrink-0 flex-wrap items-center justify-end gap-2'>
+                      <span className='font-semibold text-primary'>
+                        {requests}명
+                      </span>
+                      {slug ? (
+                        <Link href={storyMapPath(slug)} className='underline'>
+                          완성 · 보기
+                        </Link>
+                      ) : (
+                        <form action={setMapProduction}>
+                          <input type='hidden' name='isbn' value={isbn} />
+                          <button
+                            type='submit'
+                            name='status'
+                            value={status === 'making' ? 'requested' : 'making'}
+                            aria-label={`${title} ${status === 'making' ? '제작 중 표시 해제' : '제작 시작'}`}
+                            className='rounded-lg border border-line px-2 py-1.5 text-xs hover:bg-sunken'
+                          >
+                            {status === 'making'
+                              ? '제작 중 · 해제'
+                              : '제작 시작'}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                )
+              )}
+            </ol>
+          </>
+        )}
+      </details>
 
       <div className='mb-3 space-y-2'>
         <div className='flex flex-wrap items-center justify-between gap-2'>

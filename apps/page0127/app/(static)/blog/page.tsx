@@ -9,7 +9,7 @@ import { MINT_BUTTON_CLASS } from '@/shared/ui/mintButton';
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 import { getPublishedStories } from '@/entities/story/server';
 
-import { StoryListItem } from '@/widgets/story';
+import { StoryList } from '@/widgets/story';
 
 import type { Metadata } from 'next';
 
@@ -76,19 +76,7 @@ export default async function StoriesPage() {
             </Link>
           </Button>
         </header>
-        {stories.length === 0 ? (
-          <p className='rounded-2xl border border-line p-6 text-center text-sm text-text-subtle'>
-            첫 이야기를 준비하고 있어요.
-          </p>
-        ) : (
-          <ul className='divide-y divide-line-soft border-y border-line-soft'>
-            {stories.map((story) => (
-              <li key={story.id}>
-                <StoryListItem story={story} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <StoryList stories={stories} />
       </div>
     </PageContainer>
   );

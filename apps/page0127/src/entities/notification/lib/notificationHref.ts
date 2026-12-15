@@ -35,6 +35,11 @@ export const notificationHref = (
   // 새 기능 공지는 업데이트 기록 페이지에 같은 글이 있다
   if (notification.type === 'service_notice') return '/updates';
 
+  if (notification.type === 'story_map_ready') {
+    return notification.target_id
+      ? `/blog/maps/${encodeURIComponent(notification.target_id)}`
+      : '/blog?view=maps';
+  }
   if (!notification.target_id) return null;
 
   // 책 스레드 알림 — 소유자든 방문자든 내 서재 경로로 보내면

@@ -1,12 +1,15 @@
 import Link from 'next/link';
 
+import { ArrowRight } from 'lucide-react';
+
+import { formatChartValue } from '@/entities/story/model/chartBlock';
+import { mapThumb } from '@/entities/story/model/mapThumb';
 import {
   formatStoryShortDate,
-  mapThumb,
   storyKindLabel,
+  storyMapPath,
   storyPath,
-} from '@/entities/story';
-import { formatChartValue } from '@/entities/story/model/chartBlock';
+} from '@/entities/story/model/paths';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 import type { StorySummary } from '@/entities/story';
@@ -63,35 +66,55 @@ const LeadStatThumb = ({
 export const StoryListItem = ({
   story,
   headingLevel = 'h2',
+  matchedName,
 }: {
   story: StorySummary;
+  matchedName?: string;
   /** 목록 페이지는 h2, 글 아래 "다른 이야기"는 h3 */
   headingLevel?: 'h2' | 'h3';
 }) => {
   const Heading = headingLevel;
   const thumb = mapThumb(story);
+  const mapTitle = story.bookTitle || story.title;
+  const articleHref = storyPath(story.slug);
+  const mapHref = storyMapPath(story.slug);
   const meta = [story.author, formatStoryShortDate(story.publishedAt)]
     .filter(Boolean)
     .join(' · ');
 
   return (
-    <Link
-      href={storyPath(story.slug)}
-      className='group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 py-5'
-    >
+    <div className='relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 py-5'>
       <div className='flex min-w-0 flex-col gap-1.5'>
-        <span className='text-xs font-semibold text-primary'>
-          {storyKindLabel(story)}
-        </span>
-        <Heading className='text-lg leading-snug font-semibold break-keep text-text-strong group-hover:underline group-hover:underline-offset-4'>
-          {story.title}
+        <div className='flex flex-wrap items-center gap-x-3 text-xs font-semibold text-primary'>
+          <span>{storyKindLabel(story)}</span>
+          {thumb && headingLevel === 'h2' && (
+            <Link
+              href={mapHref}
+              aria-label={`${mapTitle} 인물관계도 바로 보기`}
+              className='relative z-10 -mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1.5 hover:bg-primary/15'
+            >
+              인물관계도
+              <ArrowRight aria-hidden className='size-3' />
+            </Link>
+          )}
+        </div>
+        <Heading className='text-lg leading-snug font-semibold wrap-anywhere break-keep text-text-strong'>
+          <Link
+            href={articleHref}
+            className='after:absolute after:inset-0 hover:underline hover:underline-offset-4'
+          >
+            {story.title}
+          </Link>
         </Heading>
         {story.description && (
           <p className='line-clamp-2 text-sm break-keep text-text-subtle'>
             {story.description}
           </p>
         )}
-        <p className='text-sm text-text-subtle'>{meta}</p>
+        {meta && <p className='text-sm text-text-subtle'>{meta}</p>}
+        {matchedName && (
+          <p className='text-sm text-primary'>등장인물 · {matchedName}</p>
+        )}
       </div>
       {story.coverImage ? (
         <div className={SIDE}>
@@ -122,6 +145,57 @@ export const StoryListItem = ({
       ) : story.leadStat ? (
         <LeadStatThumb stat={story.leadStat} />
       ) : null}
+    </div>
+  );
+};
+
+export const StoryMapCard = ({
+  story,
+  matchedName,
+}: {
+  story: StorySummary;
+  matchedName?: string;
+}) => {
+  // 세로형 갤러리에서는 전체 그림보다 4:5 카드가 먼저다.
+  const thumb = story.mapCards[0] ?? story.mapImage;
+  if (!thumb) return null;
+  const title = story.bookTitle || story.title;
+  return (
+    <Link
+      prefetch={false}
+      href={storyMapPath(story.slug)}
+      className='group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary'
+    >
+      <div className='relative aspect-[4/5] overflow-hidden rounded-xl border border-line bg-sunken transition-colors group-hover:border-primary'>
+        <StoryPreviewImage
+          src={thumb.src}
+          width={thumb.width}
+          height={thumb.height}
+          sizes='(min-width: 640px) 227px, 45vw'
+          alt=''
+          aria-hidden='true'
+          className='size-full object-contain'
+        />
+        {story.mapCards.length > 1 && (
+          <span className='absolute right-2 bottom-2 rounded-md bg-black/65 px-2 py-1 text-xs text-white'>
+            카드 {story.mapCards.length}장
+          </span>
+        )}
+      </div>
+      <h2 className='mt-2 text-base leading-snug font-semibold wrap-anywhere break-keep text-text-strong group-hover:underline'>
+        {title}
+        <span className='sr-only'> 인물관계도</span>
+      </h2>
+      {story.author && (
+        <p className='mt-1 text-xs wrap-anywhere break-keep text-text-subtle sm:text-sm'>
+          {story.author}
+        </p>
+      )}
+      {matchedName && (
+        <p className='mt-1 text-xs text-primary sm:text-sm'>
+          등장인물 · {matchedName}
+        </p>
+      )}
     </Link>
   );
 };

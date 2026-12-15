@@ -11,6 +11,7 @@
  * - reading_reminder: 2주 넘게 읽는 중인 책 (나에게 오는 알림, actor = 본인)
  * - reading_nudge: 다른 독자가 보내는 책 봉투 (추천·같이 읽기 문구를 포함)
  * - weekly_recap: 주간 회상 (나에게 오는 알림, actor = 본인, 대상 없음 → 내 서재)
+ * - story_map_ready: 신청한 책의 인물관계도 공개 (대상 = 전체 도서 → 현재 공개 관계도)
  * - chemistry: 독서 케미 결과를 상대에게 알림 (actor = 분석한 사람 → actor 서재의 케미 화면)
  *
  * 아침 9시 알림 크론(daily-notices)이 보내는 것 — 모두 나에게 오는 알림(actor = 본인), 하루 1개까지
@@ -29,6 +30,7 @@ export type NotificationType =
   | 'reading_nudge'
   | 'chemistry'
   | 'on_this_day'
+  | 'story_map_ready'
   | 'story_published'
   | 'dormant_story'
   | 'service_notice'
@@ -39,6 +41,7 @@ export const SELF_NOTICE_TYPES: readonly NotificationType[] = [
   'reading_reminder',
   'weekly_recap',
   'on_this_day',
+  'story_map_ready',
   'story_published',
   'dormant_story',
   'service_notice',
