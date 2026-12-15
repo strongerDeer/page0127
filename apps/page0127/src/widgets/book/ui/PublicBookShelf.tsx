@@ -25,6 +25,7 @@ import {
   toSpineSource,
 } from '@/entities/book';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
+import { spineTone } from '@/entities/book/model/spineTone';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
@@ -58,6 +59,30 @@ const VIRTUALIZE_MIN_ITEMS = 300;
 
 /** 서버는 책장 폭을 모른다 — 데스크톱 책장 폭으로 가정하고 첫 단들을 나눈다 */
 const DEFAULT_SHELF_WIDTH = 1100;
+
+// 실측 높이가 없는 공개서재에서도 같은 ISBN은 항상 같은 높이로 세운다.
+const SPINE_SIZES = [
+  styles.shortSpine,
+  styles.mediumSpine,
+  styles.mediumSpine,
+  '',
+  '',
+  '',
+  styles.tallSpine,
+  styles.tallSpine,
+];
+
+// 지연 로딩과 대체 이미지 선택이 끝난 뒤 브라우저가 실제로 받은 사본을 재사용한다.
+const fillSpineEdges = (image: HTMLImageElement) => {
+  const edges =
+    image.parentElement?.querySelector<HTMLElement>('[data-spine-edges]');
+  if (!edges) return;
+  edges.hidden = image.width >= 24;
+  if (!edges.hidden) {
+    const src = image.currentSrc || image.src;
+    edges.style.borderImageSource = `url(${JSON.stringify(src)})`;
+  }
+};
 
 // 보통 크기의 책장에는 가상 스크롤 런타임이 필요 없다.
 const VirtualShelfRows = lazy(() =>
@@ -309,7 +334,17 @@ export const PublicBookShelf = ({
       height: 240,
     };
 
-    const itemClassName = `${styles.item} ${isReread ? styles.reread : ''}`;
+    const itemClassName = [
+      styles.item,
+      !isCoverView && styles.spineItem,
+      !isCoverView &&
+        book.is_public !== false &&
+        !isReread &&
+        SPINE_SIZES[spineTone(book.isbn || book.id)],
+      isReread && styles.reread,
+    ]
+      .filter(Boolean)
+      .join(' ');
     const itemBody = (
       <>
         {book.is_public === false ? (
@@ -334,29 +369,35 @@ export const PublicBookShelf = ({
         ) : renderedSpine ? (
           deferImage(
             'spine',
-            <Image
-              src={renderedSpine}
-              {...imageBox}
-              alt={book.title}
-              unoptimized={isPreOptimizedImageSrc(renderedSpine)}
-              onError={() => onSpineFail(book.id, renderedSpine)}
-              // YES24 는 책등이 없는 상품에도 회색 대체 그림(420x600)을 200 으로 준다.
-              // 작은 사본으로 바꿔 받은 경우에만, 책등 모양이 아니면 저장된 사본으로 되돌린다.
-              // (저장된 사본 자체가 넓적한 건 그대로 둔다 — 2026-11-20 HJ 결정)
-              onLoad={(event) => {
-                if (
-                  spineSource.fallbackSrc &&
-                  renderedSpine !== spineSource.fallbackSrc &&
-                  !isSpineShaped(event.currentTarget)
-                )
-                  onSpineFail(book.id, renderedSpine);
-              }}
-              // ⚠️ 책등 이미지에 폭을 강제하지 않는다.
-              // 두께(thickness_mm)로 폭을 고정했던 적이 있다(2026-09-29). 박스가
-              // 원본 비율보다 넓어서 `cover` 는 위아래가 잘리고(평균 55% 손실),
-              // `fill` 은 글자가 옆으로 늘어났다(평균 2.27배). 비율을 지키는 방법은
-              // 폭을 이미지에 맡기는 것뿐이다.
-            />
+            <>
+              <span
+                key={renderedSpine}
+                data-spine-edges
+                hidden
+                aria-hidden='true'
+                className={styles.spineEdges}
+              />
+              {/* 원본 비율을 유지해 제목이 잘리거나 가로로 늘어나지 않게 한다. */}
+              <Image
+                src={renderedSpine}
+                {...imageBox}
+                alt={book.title}
+                unoptimized={isPreOptimizedImageSrc(renderedSpine)}
+                onError={() => onSpineFail(book.id, renderedSpine)}
+                onLoad={({ currentTarget }) => {
+                  // YES24의 회색 대체 그림(420×600) 대신 저장된 사본을 시도한다.
+                  if (
+                    spineSource.fallbackSrc &&
+                    renderedSpine !== spineSource.fallbackSrc &&
+                    !isSpineShaped(currentTarget)
+                  ) {
+                    onSpineFail(book.id, renderedSpine);
+                    return;
+                  }
+                  fillSpineEdges(currentTarget);
+                }}
+              />
+            </>
           )
         ) : (
           <div

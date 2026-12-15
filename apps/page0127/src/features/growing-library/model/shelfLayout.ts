@@ -77,6 +77,15 @@ export type ShelfSlot = {
   h: number;
 };
 
+/** 배치가 끝난 책등만 위로 키운다. 꽂히는 순서·두께·바닥선과 앞표지 비율은 유지한다. */
+export const displayShelfSlot = (slot: ShelfSlot, shelfTop: number): ShelfSlot => {
+  if (slot.book.kind !== 'spine') return slot;
+  // 낮은 칸은 여백의 절반만 쓰고, 판형이 큰 책은 윗판 바로 밑까지 늘리지 않는다.
+  const extra = Math.min(slot.h * 0.16, (slot.y - shelfTop - 3) / 2);
+  if (extra <= 0) return slot;
+  return { ...slot, y: slot.y - extra, h: slot.h + extra };
+};
+
 export type ShelfPropReservation = { id: string; width: number; height: number };
 
 type ReservedShelfProp = ShelfPropReservation & { cx: number };

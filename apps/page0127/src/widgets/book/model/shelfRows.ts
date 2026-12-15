@@ -20,20 +20,20 @@ export const SHELF_ROW_HEIGHT = { normal: 280, compact: 246 } as const;
 /** 단과 단 사이 간격(px) — 마지막 단 아래에는 없다 */
 export const SHELF_ROW_GAP = { normal: 31, compact: 28 } as const;
 
-/** 책 사이 가로 간격(px) — 조밀 선반만 2px */
-const ITEM_GAP = { normal: 0, compact: 2 } as const;
+/** .books의 가로 간격. 두 크기 모두 책등끼리 바로 맞닿는다. */
+const ITEM_GAP = { normal: 0, compact: 0 } as const;
 
 /** 누르는 칸 최소 폭(WCAG 2.5.8) — CSS 의 `.item { min-width: 24px }` */
 const MIN_ITEM_PX = 24;
 
-/** `.item { padding: 0 1px }` + 책 테두리 1px 양쪽 — 실측(2026-11-20) 글자 책등 22px → 칸 26px */
-const ITEM_PADDING_PX = 4;
+/** 앞표지에만 남긴 링크 패딩과 이미지 바깥 여백 */
+const COVER_PADDING_PX = 4;
 
 /**
  * 책등 이미지는 이미지를 받아야 폭을 안다(높이 240px 에서 15~24px 로 그려진다, 2026-10-31 실측).
  * 미리 알 수 없으니 넓은 쪽으로 어림한다 — 좁게 잡으면 한 단에 너무 많이 넣어 넘친다.
  */
-const IMAGE_SPINE_PX = 24;
+const IMAGE_SPINE_PX = { normal: 28, compact: 26 } as const;
 
 /** 표지로 세우는 책(5점·인생책)의 폭 — CSS `.noImage.cover` 와 같다 */
 const COVER_PX = { normal: 170, compact: 149 } as const;
@@ -55,15 +55,12 @@ export const estimateShelfItemWidth = (
   size: Size = 'normal'
 ): number => {
   const isCover = isTopRated(book.rating, book.is_life_book);
-  if (isCover) return COVER_PX[size] + ITEM_PADDING_PX;
+  if (isCover) return COVER_PX[size] + COVER_PADDING_PX;
 
   // 이미지 책등만 폭을 모른다. 북커버(비공개)·글자 책등은 두께로 폭이 정해진다
   const hasSpineImage = Boolean(book.spine_image) && book.is_public !== false;
-  const body = hasSpineImage
-    ? IMAGE_SPINE_PX
-    : shelfSpineWidthPx(book.thickness_mm);
-
-  return Math.max(MIN_ITEM_PX, body + ITEM_PADDING_PX);
+  if (hasSpineImage) return IMAGE_SPINE_PX[size];
+  return Math.max(MIN_ITEM_PX, shelfSpineWidthPx(book.thickness_mm));
 };
 
 /**
