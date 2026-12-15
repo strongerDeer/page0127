@@ -17,7 +17,7 @@ const chromeMajor = (v: string): string => v.split('.')[0];
  */
 export const CPU_CHANGE_RATIO = 0.15;
 
-// 모바일 측정의 성능지수만 기록된다(parts.ts 가 모바일 환경을 레코드에 싣는다).
+// 레코드 대표값은 모바일 기본 묶음이다. 화면별 회귀 판정에는 각 묶음의 지수를 쓴다.
 // 한쪽이라도 0·없음이면 비교하지 않는다(모름 ≠ 바뀜).
 export const detectCpuChange = (
   prev: QualityRecord,
@@ -29,14 +29,14 @@ export const detectCpuChange = (
 };
 
 export const compareRunnerCpu = (a: number, b: number): string | null => {
-  if (a <= 0 || b <= 0) return null;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return null;
   const ratio = (b - a) / a;
   if (Math.abs(ratio) < CPU_CHANGE_RATIO) return null;
   const pct = Math.round(ratio * 100);
   return `러너 성능지수 ${a}→${b}(${pct > 0 ? '+' : ''}${pct}%)`;
 };
 
-// 판정은 Chrome 메이저·Lighthouse 버전·러너 성능지수(15% 넘는 차이)로 한다. 러너 이미지는 매주 바뀌어서
+// 판정은 Chrome 메이저·Lighthouse 버전·러너 성능지수(15% 이상 차이)로 한다. 러너 이미지는 매주 바뀌어서
 // 그것까지 넣으면 매주 "환경 변경"이 떠 아무도 안 읽게 된다 — 설명에만 덧붙인다.
 // 한쪽이라도 기록이 없거나 'unknown' 이면 비교하지 않는다(모름 ≠ 바뀜).
 export const detectEnvironmentChanges = (

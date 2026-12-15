@@ -1,7 +1,7 @@
 import { detectEnvironmentChanges } from '@repo/quality/environment';
 import { pageLabel } from '@repo/quality/pages';
 
-import type { QualityRecord } from '@repo/quality/types';
+import type { QualityRecord, RegressionRecord } from '@repo/quality/types';
 
 type Props = {
   record: QualityRecord;
@@ -9,11 +9,58 @@ type Props = {
   previous?: QualityRecord;
 };
 
+const CpuHolds = ({ items }: { items: RegressionRecord[] }) => {
+  const groups = new Map<string, string[]>();
+  let scores = 0;
+  for (const r of items) {
+    const device = r.formFactor === 'desktop' ? '데스크톱' : '모바일';
+    const key = `${device} · ${r.runnerCpuChange}`;
+    const entries = groups.get(key) ?? [];
+    const name = r.page ? pageLabel(r.page) : '';
+    const score = r.metric === 'performance';
+    if (score) scores++;
+    entries.push(
+      `${name} ${score ? '' : 'TBT '}${r.prev}→${r.curr}${score ? '점' : 'ms'}`
+    );
+    groups.set(key, entries);
+  }
+  const summary = [
+    scores > 0 && `점수 하락 ${scores}건`,
+    items.length > scores && `TBT 증가 ${items.length - scores}건`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className='space-y-2'>
+      <h2 className='font-bold text-amber-800'>
+        러너 CPU 차이로 판정 보류 · {summary}
+      </h2>
+      <p>측정 컴퓨터의 성능이 달라져서 비슷한 조건에서 다시 확인해야 해요.</p>
+      {Array.from(groups, ([key, entries]) => (
+        <div key={key}>
+          <strong>{key}</strong>
+          <p className='mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-subtle'>
+            {entries.map((entry) => (
+              <span key={entry}>{entry}</span>
+            ))}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 export const RegressionBanner = ({ record, previous }: Props) => {
   const regressions = record.regressions ?? [];
-  const held = record.suppressedRegressions ?? [];
-  if (!regressions.length && !held.length) return null;
-  const envChanges = previous ? detectEnvironmentChanges(previous, record) : [];
+  const allHeld = record.suppressedRegressions ?? [];
+  if (!regressions.length && !allHeld.length) return null;
+  const cpuHeld = allHeld.filter((r) => r.runnerCpuChange);
+  const held = allHeld.filter((r) => !r.runnerCpuChange);
+  const envChanges = previous
+    ? detectEnvironmentChanges(previous, record).filter(
+        (change) => !cpuHeld.some((r) => r.runnerCpuChange === change)
+      )
+    : [];
   return (
     <section className='space-y-2 border-l-2 border-line pl-4 text-sm'>
       {regressions.length > 0 && (
@@ -59,6 +106,7 @@ export const RegressionBanner = ({ record, previous }: Props) => {
           </ul>
         </>
       )}
+      {cpuHeld.length > 0 && <CpuHolds items={cpuHeld} />}
       {held.length > 0 && (
         <details>
           <summary className='cursor-pointer font-bold text-text-body'>

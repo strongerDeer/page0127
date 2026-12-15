@@ -428,7 +428,66 @@ describe("analyze — 러너 CPU 차이(cpuChange)", () => {
     expect(result.regressions.some((r) => r.metric === "tbt")).toBe(true);
   });
 
-  it("CPU 가 달라도 TBT 말고 다른 회귀(LCP·전송량 등)는 지우지 않는다", () => {
+  it.each([850, 749])("지수가 1000→%i이면 8점 하락을 보류하고 다른 회귀를 유지한다", (index) => {
+    const curr = { ...nextDeploy(), environment: env(index) };
+    curr.pages[0].lighthouse.performance = 82;
+    curr.pages[0].cwv.lcp = 4800;
+    curr.bundle.totalFirstLoadKb = 230;
+    const result = analyze([prevWith(1000), curr]);
+    expect(result.suppressedRegressions).toMatchObject([
+      { metric: "performance", prev: 90, curr: 82, runnerCpuChange: result.cpuChange },
+    ]);
+    expect(result.regressions.map((r) => r.metric)).toEqual(["lcp", "bundle"]);
+  });
+
+  it.each([851, 1250, 0, NaN, Infinity])("지수가 1000→%i이면 점수 하락을 그대로 잡는다", (index) => {
+    const curr = { ...nextDeploy(), environment: env(index) };
+    curr.pages[0].lighthouse.performance = 80;
+    const result = analyze([prevWith(1000), curr]);
+    expect(result.regressions).toMatchObject([{ metric: "performance" }]);
+    expect(result.suppressedRegressions).toEqual([]);
+  });
+
+  it("분할 측정은 같은 화면·기기의 지수만 쓰고 다른 묶음의 대표값을 빌리지 않는다", () => {
+    const prev = prevWith(4000);
+    const curr = { ...nextDeploy(), environment: env(3000) };
+    curr.pages[0].lighthouse.performance = 80;
+    prev.pages = [
+      { ...prev.pages[0], benchmarkIndex: 4000 },
+      { ...prev.pages[0], name: "blog", benchmarkIndex: 2500 },
+      { ...prev.pages[0], name: "story", benchmarkIndex: 3500 },
+    ];
+    curr.pages = [
+      { ...curr.pages[0], name: "story" },
+      { ...curr.pages[0], name: "blog", benchmarkIndex: 2500 },
+      { ...curr.pages[0], benchmarkIndex: 3000 },
+    ];
+    prev.desktopPages = [{ ...prev.pages[0], benchmarkIndex: 3000 }, prev.pages[1]];
+    curr.desktopPages = [
+      { ...curr.pages[2], benchmarkIndex: 3000 },
+      { ...curr.pages[1], benchmarkIndex: 2000 },
+    ];
+    const result = analyze([prev, curr]);
+    expect(result.regressions).toMatchObject([
+      { page: "story", formFactor: "mobile" },
+      { page: "blog", formFactor: "mobile" },
+      { page: "home", formFactor: "desktop" },
+    ]);
+    expect(result.suppressedRegressions).toMatchObject([
+      { page: "home", formFactor: "mobile", runnerCpuChange: "러너 성능지수 4000→3000(-25%)" },
+      { page: "blog", formFactor: "desktop", runnerCpuChange: "러너 성능지수 2500→2000(-20%)" },
+    ]);
+  });
+
+  it("동일 배포본의 재측정을 CPU 보류로 표시하지 않는다", () => {
+    const curr = prevWith(2000);
+    curr.pages[0].lighthouse.performance = 80;
+    const result = analyze([prevWith(3000), curr]);
+    expect(result.suppressedRegressions).toHaveLength(1);
+    expect(result.suppressedRegressions[0].runnerCpuChange).toBeUndefined();
+  });
+
+  it("CPU 가 달라도 전송량 회귀는 지우지 않는다", () => {
     const curr = { ...tbtRegressed(), environment: env(2466) };
     curr.pages[0].weight = { totalKb: 2000, imageKb: 400, scriptKb: 300 }; // 전송량 2배
     const result = analyze([prevWith(3011), curr]);
