@@ -1,7 +1,5 @@
 import Link from 'next/link';
 
-import { ArrowRight } from 'lucide-react';
-
 import { formatChartValue } from '@/entities/story/model/chartBlock';
 import { mapThumb } from '@/entities/story/model/mapThumb';
 import {
@@ -85,17 +83,19 @@ export const StoryListItem = ({
   return (
     <div className='relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-5 py-5'>
       <div className='flex min-w-0 flex-col gap-1.5'>
-        <div className='flex flex-wrap items-center gap-x-3 text-xs font-semibold text-primary'>
+        <div className='flex items-center gap-1.5 text-xs font-medium text-text-subtle'>
           <span>{storyKindLabel(story)}</span>
           {thumb && headingLevel === 'h2' && (
-            <Link
-              href={mapHref}
-              aria-label={`${mapTitle} 인물관계도 바로 보기`}
-              className='relative z-10 -mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1.5 hover:bg-primary/15'
-            >
-              인물관계도
-              <ArrowRight aria-hidden className='size-3' />
-            </Link>
+            <>
+              <span aria-hidden>·</span>
+              <Link
+                href={mapHref}
+                aria-label={`${mapTitle} 인물관계도 바로 보기`}
+                className='relative z-10 -my-1.5 py-1.5 text-primary hover:underline hover:underline-offset-4'
+              >
+                인물관계도
+              </Link>
+            </>
           )}
         </div>
         <Heading className='text-lg leading-snug font-semibold wrap-anywhere break-keep text-text-strong'>

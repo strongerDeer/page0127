@@ -133,15 +133,6 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
             인물관계도 <span className='tabular-nums'>{maps.length}</span>
           </button>
         </div>
-        {mapsOnly && (
-          <a
-            href='#map-request'
-            aria-label='인물관계도 신청하기'
-            className='inline-flex min-h-9 items-center text-[13px] font-semibold text-primary hover:underline max-[355px]:text-xs sm:mr-2'
-          >
-            신청하기 ↓
-          </a>
-        )}
         <button
           ref={searchButton}
           type='button'
