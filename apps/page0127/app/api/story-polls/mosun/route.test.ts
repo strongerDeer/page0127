@@ -79,6 +79,22 @@ describe('『모순』 투표 API', () => {
     });
   });
 
+  it('첫 투표 직후에도 선택 비율을 반환한다', async () => {
+    mocks.rpc.mockResolvedValue({
+      error: null,
+      data: {
+        choice: 'kimjangwoo',
+        counts: { nayounggyu: 0, kimjangwoo: 1, other: 0 },
+      },
+    });
+
+    const response = await POST(vote({ choice: 'kimjangwoo' }));
+    expect(await response.json()).toEqual({
+      choice: 'kimjangwoo',
+      shares: { nayounggyu: 0, kimjangwoo: 100, other: 0 },
+    });
+  });
+
   it('다시 열면 이전 선택과 합이 100인 비율만 돌려준다', async () => {
     mocks.rpc.mockResolvedValue({
       error: null,
