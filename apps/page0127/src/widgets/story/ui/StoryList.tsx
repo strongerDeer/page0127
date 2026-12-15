@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { Input } from '@repo/ui';
+import { cn, Input } from '@repo/ui';
 import { ChevronDown, ListChecks, Network, Search, X } from 'lucide-react';
 
 import { mapThumb } from '@/entities/story/model/mapThumb';
@@ -74,7 +74,7 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
   const params = new URLSearchParams(search);
   const [draft, setDraft] = useState<string | null>(null);
   const query = draft ?? params.get('q') ?? '';
-  const showSearch = searchOpen || !!query;
+  const showMobileSearch = searchOpen || !!query;
   const mapsOnly = params.get('view') === 'maps';
   const matches = searchStories(stories, query);
   const maps = matches.filter((story) => mapThumb(story));
@@ -102,7 +102,6 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
   };
 
   const clearQuery = () => {
-    setSearchOpen(true);
     setDraft(null);
     updateFilters('', mapsOnly);
     input.current?.focus();
@@ -138,7 +137,7 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
           <a
             href='#map-request'
             aria-label='인물관계도 신청하기'
-            className='inline-flex min-h-9 items-center text-[13px] font-semibold text-primary hover:underline max-[355px]:text-xs'
+            className='inline-flex min-h-9 items-center text-[13px] font-semibold text-primary hover:underline max-[355px]:text-xs sm:mr-2'
           >
             신청하기 ↓
           </a>
@@ -146,15 +145,17 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
         <button
           ref={searchButton}
           type='button'
-          aria-expanded={showSearch}
+          aria-expanded={showMobileSearch}
           aria-controls='story-search'
           aria-label={
-            showSearch ? '책 이야기 검색 닫기' : '책 이야기 검색 열기'
+            showMobileSearch ? '책 이야기 검색 닫기' : '책 이야기 검색 열기'
           }
-          onClick={() => (showSearch ? closeSearch() : setSearchOpen(true))}
-          className='grid size-9 shrink-0 place-items-center rounded-full border border-line bg-card text-text-body hover:bg-sunken focus-visible:outline-2 focus-visible:outline-primary sm:order-last'
+          onClick={() =>
+            showMobileSearch ? closeSearch() : setSearchOpen(true)
+          }
+          className='grid size-9 shrink-0 place-items-center rounded-full border border-line bg-card text-text-body hover:bg-sunken focus-visible:outline-2 focus-visible:outline-primary sm:hidden'
         >
-          {showSearch ? (
+          {showMobileSearch ? (
             <X aria-hidden className='size-[18px]' />
           ) : (
             <Search aria-hidden className='size-[18px]' />
@@ -162,8 +163,10 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
         </button>
         <div
           id='story-search'
-          hidden={!showSearch}
-          className='relative order-last w-full sm:order-none sm:w-64 lg:w-72'
+          className={cn(
+            'relative w-full sm:w-64 lg:w-72',
+            !showMobileSearch && 'max-sm:hidden'
+          )}
         >
           <Search
             aria-hidden
@@ -175,7 +178,9 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
             aria-label='책 이야기 검색'
             placeholder='책 제목, 저자, 등장인물 검색'
             value={query}
-            onFocus={() => setSearchOpen(true)}
+            onFocus={() => {
+              if (query) setSearchOpen(true);
+            }}
             onChange={(event) => setDraft(event.target.value)}
             onBlur={() => {
               if (draft !== null) updateFilters(draft, mapsOnly);
@@ -189,8 +194,18 @@ export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
                 closeSearch();
               }
             }}
-            className='h-10 rounded-full border-line bg-card pr-3 pl-9 text-base sm:h-9 sm:text-sm shadow-none [&::-webkit-search-cancel-button]:hidden'
+            className='h-10 rounded-full border-line bg-card pr-3 pl-9 text-base shadow-none sm:h-9 sm:pr-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden'
           />
+          {query && (
+            <button
+              type='button'
+              aria-label='책 이야기 검색어 지우기'
+              onClick={clearQuery}
+              className='absolute inset-y-0 right-0 hidden w-9 place-items-center rounded-full text-text-subtle hover:text-text-strong sm:grid'
+            >
+              <X aria-hidden className='size-4' />
+            </button>
+          )}
         </div>
       </div>
       {currentUser && (mapsOnly || !visible.length) && (
