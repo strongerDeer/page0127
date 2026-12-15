@@ -74,21 +74,42 @@ const BookSummary = ({ book }: { book: ProviderBook }) => (
 
 export const MapRequest = ({
   stories,
-  initialIsbn,
+  returnIsbn,
+  onClearRequest,
   onShowRequests,
 }: {
   onShowRequests: () => void;
   stories: StorySummary[];
-  initialIsbn: string | null;
+  returnIsbn: string | null;
+  onClearRequest: () => void;
 }) => {
   const queryClient = useQueryClient();
   const { currentUser, isLoading } = useCurrentUserContext();
   const section = useRef<HTMLElement>(null);
-  const [query, setQuery] = useState(
-    isValidIsbn13(initialIsbn) ? (initialIsbn ?? '') : ''
-  );
+  const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<ProviderBook | null>(null);
+  const [picked, setPicked] = useState<ProviderBook | null>(null);
+  // 로그인 복귀 경로는 검색어가 아니라 이미 고른 판본이다. 주소만으로 신청하지 않는다.
+  const isbn = isValidIsbn13(returnIsbn) ? returnIsbn?.trim() : undefined;
+  const published =
+    isbn && stories.find((story) => story.bookIsbn === isbn && mapThumb(story));
+  const restoring = !!isbn && !published;
+  const restored = useQuery({
+    queryKey: ['map-request-return', isbn],
+    queryFn: async () => {
+      if (!isbn) return null;
+      const result = await findBooks(isbn, 1);
+      return (
+        result.items.find(
+          (book) => book.isbn === isbn && book.source !== 'manual'
+        ) ?? null
+      );
+    },
+    enabled: restoring,
+    retry: false,
+    staleTime: Infinity,
+  });
+  const selected = restoring ? restored.data : picked;
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -104,10 +125,21 @@ export const MapRequest = ({
   const books = results.data?.items ?? [];
   const pages = Math.ceil((results.data?.totalResults ?? 0) / PAGE_SIZE);
 
+  const loadingSelection = restoring && restored.isPending;
   useEffect(() => {
-    if (!isLoading && window.location.hash === '#map-request')
+    if (
+      !isLoading &&
+      !loadingSelection &&
+      window.location.hash === '#map-request'
+    )
       section.current?.scrollIntoView();
-  }, [isLoading]);
+  }, [isLoading, loadingSelection]);
+
+  const clearSelection = () => {
+    setPicked(null);
+    setError('');
+    onClearRequest();
+  };
 
   const submit = async (book: ProviderBook) => {
     if (pending || !currentUser) return;
@@ -121,6 +153,9 @@ export const MapRequest = ({
       void queryClient.invalidateQueries({
         queryKey: mapRequestKey(currentUser.id),
       });
+      clearSelection();
+      setQuery('');
+      setPage(1);
       setMessage(
         data.duplicate
           ? '이미 신청하신 책이에요.'
@@ -142,7 +177,46 @@ export const MapRequest = ({
       <h2 className='font-semibold break-keep text-text-strong'>
         다음엔 어떤 책의 인물관계도를 그릴까요?
       </h2>
-      {!selected ? (
+      {message && currentUser && (
+        <div className='mt-3'>
+          <p role='status' className='text-sm font-medium text-primary'>
+            {message}
+          </p>
+          <button
+            type='button'
+            onClick={onShowRequests}
+            className='mt-1 min-h-9 text-sm font-semibold text-primary hover:underline'
+          >
+            내 신청 목록 보기
+          </button>
+          <PushPromptCard context='map-request' className='mt-3 bg-card px-4' />
+        </div>
+      )}
+      {published ? (
+        <Link
+          href={storyMapPath(published.slug)}
+          className='mt-3 block text-sm font-semibold text-primary'
+        >
+          {published.bookTitle || published.title} 인물관계도 보기
+        </Link>
+      ) : restoring && !selected ? (
+        restored.isPending ? (
+          <p role='status' className='mt-3 text-sm text-text-subtle'>
+            선택한 책을 불러오고 있어요…
+          </p>
+        ) : (
+          <div className='mt-3 text-sm'>
+            <p role='alert'>선택한 책을 불러오지 못했어요.</p>
+            <button
+              type='button'
+              className='min-h-9 font-semibold text-primary'
+              onClick={() => void restored.refetch()}
+            >
+              다시 시도
+            </button>
+          </div>
+        )
+      ) : !selected ? (
         <>
           <div className='relative mt-3'>
             <Search
@@ -157,6 +231,7 @@ export const MapRequest = ({
               value={query}
               maxLength={120}
               onChange={(event) => {
+                setMessage('');
                 setQuery(event.target.value);
                 setPage(1);
               }}
@@ -208,7 +283,7 @@ export const MapRequest = ({
                             size='sm'
                             className='shrink-0'
                             aria-label={`${book.title} 선택`}
-                            onClick={() => setSelected(book)}
+                            onClick={() => setPicked(book)}
                           >
                             선택
                           </Button>
@@ -246,27 +321,12 @@ export const MapRequest = ({
           <div className='rounded-xl bg-card p-3'>
             <BookSummary book={selected} />
           </div>
-          {message && (
-            <p role='status' className='mt-3 text-sm font-medium text-primary'>
-              {message}
-            </p>
-          )}
-          {message && currentUser && (
-            <button
-              type='button'
-              onClick={onShowRequests}
-              className='mt-2 mr-4 min-h-9 text-sm font-semibold text-primary hover:underline'
-            >
-              내 신청 목록 보기
-            </button>
-          )}
           {error && (
             <p role='alert' className='mt-3 text-sm text-destructive'>
               {error}
             </p>
           )}
-          {!message &&
-            !isLoading &&
+          {!isLoading &&
             (currentUser ? (
               <Button
                 type='button'
@@ -285,25 +345,17 @@ export const MapRequest = ({
                 </Link>
               </Button>
             ))}
-          <button
-            type='button'
-            className='mt-2 min-h-9 text-sm text-text-subtle underline'
-            disabled={pending}
-            onClick={() => {
-              setSelected(null);
-              setMessage('');
-              setError('');
-            }}
-          >
-            다른 책 고르기
-          </button>
-          {message && currentUser && (
-            <PushPromptCard
-              context='map-request'
-              className='mt-3 bg-card px-4'
-            />
-          )}
         </div>
+      )}
+      {(isbn || selected) && (
+        <button
+          type='button'
+          className='mt-2 mr-4 min-h-9 text-sm text-text-subtle underline'
+          disabled={pending}
+          onClick={clearSelection}
+        >
+          다른 책 고르기
+        </button>
       )}
       {!currentUser && !isLoading && (
         <a

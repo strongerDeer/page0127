@@ -176,16 +176,18 @@ export const StoryMapCard = ({
           aria-hidden='true'
           className='size-full object-contain'
         />
-        {story.mapCards.length > 1 && (
-          <span className='absolute right-2 bottom-2 rounded-md bg-black/65 px-2 py-1 text-xs text-white'>
+      </div>
+      <div className='mt-2 flex flex-wrap items-center gap-x-2 gap-y-1'>
+        <h2 className='text-base leading-snug font-semibold wrap-anywhere break-keep text-text-strong group-hover:underline'>
+          {title}
+          <span className='sr-only'> 인물관계도</span>
+        </h2>
+        {story.mapCards.length > 0 && (
+          <span className='shrink-0 rounded-md bg-sunken px-1.5 py-0.5 text-xs font-medium text-text-subtle'>
             카드 {story.mapCards.length}장
           </span>
         )}
       </div>
-      <h2 className='mt-2 text-base leading-snug font-semibold wrap-anywhere break-keep text-text-strong group-hover:underline'>
-        {title}
-        <span className='sr-only'> 인물관계도</span>
-      </h2>
       {story.author && (
         <p className='mt-1 text-xs wrap-anywhere break-keep text-text-subtle sm:text-sm'>
           {story.author}
