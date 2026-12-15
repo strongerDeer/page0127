@@ -42,6 +42,41 @@ const gotoPreview = async (page: Page) => {
 const readPending = (page: Page) =>
   page.evaluate((key) => localStorage.getItem(key), PENDING_KEY);
 
+test('책 고르기에서 내 책장으로 넘길 때 종이 뒷면에 이전 장이 비치지 않는다', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?from=taste_test#book-ch-pick');
+  const pick = page.locator('[data-book-page="pick"]');
+  await expect(pick).toHaveAttribute('data-book-current', '');
+
+  // 자동 스냅을 잠시 꺼서 프레임 속도와 무관하게 넘김 후반부를 검사한다.
+  await page.addStyleTag({
+    content: 'html { scroll-snap-type: none !important }',
+  });
+  await page.evaluate(() => {
+    const book = document.querySelector<HTMLElement>('[data-book="on"]')!;
+    const turns = book.querySelectorAll('[data-book-page]').length - 1;
+    const step = parseFloat(book.style.getPropertyValue('--book-run')) / turns;
+    window.scrollBy({ top: step * 0.75, behavior: 'instant' });
+  });
+  await expect(pick).toHaveAttribute('data-book-curling', '');
+  await expect(page.locator('[data-book-page="shelf"]')).toHaveAttribute(
+    'data-book-current',
+    ''
+  );
+  // 왼쪽 제목을 덮은 종이의 안쪽은 불투명해야 한다. 접힌 선과 그림자는 제외한다.
+  const alpha = await page
+    .locator('[data-book="on"] canvas')
+    .first()
+    .evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!;
+      return ctx.getImageData(canvas.width * 0.06, canvas.height / 2, 1, 1)
+        .data[3];
+    });
+  expect(alpha).toBe(255);
+});
+
 test('저장소가 없는 다른 브라우저에서도 로그인 링크로 목표를 이어받는다', async ({
   page,
   browser,
