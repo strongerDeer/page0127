@@ -19,6 +19,7 @@ import {
   getPublishedStory,
 } from '@/entities/story/server';
 
+import { MosunPoll } from '@/features/mosun-poll/ui/MosunPoll';
 import { MyRecordBlock } from '@/features/story-my-record';
 import { StoryReactions } from '@/features/story-reactions';
 
@@ -163,6 +164,11 @@ export default async function StoryPage({ params }: PageProps) {
                 endsWith: '다음에 읽을 한 권을 골라 보세요.',
                 content: <ReadingStatsRecordLink />,
               }
+            : undefined
+        }
+        afterCharacterMap={
+          slug === 'mosun'
+            ? (headingLevel) => <MosunPoll headingLevel={headingLevel} />
             : undefined
         }
         beforeBody={

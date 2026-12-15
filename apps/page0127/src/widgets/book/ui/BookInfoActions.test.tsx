@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
 
 import { bookInfoMeKey } from '../model/bookInfoMe';
-import { BookInfoActions } from './BookInfoPersonal';
+import { MemberActions } from './BookInfoMember';
 
 import type { LibraryRecord } from '../model/bookInfoMe';
 import type { LibraryActionBook } from './AddToLibraryButton';
@@ -34,7 +34,7 @@ const renderActions = (
   });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <BookInfoActions book={book} membershipOnly={membershipOnly} />
+      <MemberActions book={book} membershipOnly={membershipOnly} />
     </QueryClientProvider>
   );
 };

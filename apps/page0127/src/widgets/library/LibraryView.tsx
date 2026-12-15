@@ -1,6 +1,13 @@
 'use client';
 
-import { type ReactNode, useMemo, useState, useTransition } from 'react';
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useMemo,
+  useState,
+  useTransition,
+} from 'react';
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -11,22 +18,16 @@ import { ChevronDown, ChevronLeft, Plus } from 'lucide-react';
 import { RenderWhenNear } from '@/shared/ui/RenderWhenNear';
 
 import { ShareSheetButton } from '@/features/share';
-import { bookendCategory } from '@/features/stats/model/orderByCategory';
-import {
-  hasActiveShelfFilter,
-  useLibraryFilters,
-} from '@/features/stats/model/useLibraryFilters';
-import { DashboardBookList } from '@/features/stats/ui/DashboardBookList';
+import { useLibraryFilters } from '@/features/stats/model/useLibraryFilters';
 
-import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
 import { ReadingJourneyCard } from '@/widgets/dashboard/ReadingJourneyCard';
 import { ViewTabs } from '@/widgets/dashboard/ViewTabs';
 import { MissingSpineArt } from '@/widgets/not-found';
 
 import { EmptyShelfNote } from './EmptyShelfNote';
 import { LibrarySectionNav } from './LibrarySectionNav';
-import { NextBookSlot } from './NextBookSlot';
 import { ReadingNowStrip } from './ReadingNowStrip';
+import { ShelfListPreview } from './ShelfListPreview';
 import { TodaySentenceBanner } from './TodaySentenceBanner';
 import { YearGoalStrip } from './YearGoalStrip';
 
@@ -37,6 +38,11 @@ import type { ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
 import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
+
+// 검색·정렬·책장 표시는 같은 청크에서 시작해 순차 요청을 피한다.
+const ShelfList = lazy(() =>
+  import('./ShelfList').then(({ ShelfList }) => ({ default: ShelfList }))
+);
 
 // 기본 책장에는 필요 없는 탭과 하단 통계는 실제로 그릴 때 불러온다.
 const OverallDistribution = dynamic(() =>
@@ -250,7 +256,6 @@ export const LibraryView = ({
   isLibraryEmpty = false,
 }: LibraryViewProps) => {
   const filters = useLibraryFilters();
-  const { selectedCategories, selectedRating, searchQuery } = filters;
 
   // 링크 계산은 세 곳(읽는 중 스트립·완독 shelf·위시리스트)이 같은 규칙을 써야 한다
   // 방문자는 책 정보 페이지로 간다(2026-12-09 HJ D안) — /info 가 ISBN 으로 책 정보를 찾아 보내고,
@@ -395,6 +400,29 @@ export const LibraryView = ({
   // 책장 제목은 지금 보는 범위를 그대로 말한다
   const shelfTitle = isAllView ? allShelfTitle : `${selectedYear}년 서재`;
 
+  const deferShelf = !isOwner && isAllView && completedBooks.length > 0;
+  const preview = (
+    <ShelfListPreview
+      books={completedBooks}
+      bookHref={bookHref}
+      title={shelfTitle}
+    />
+  );
+  const list = (
+    <Suspense fallback={preview}>
+      <ShelfList
+        title={shelfTitle}
+        books={completedBooks}
+        categories={stats.categoryReading}
+        filters={filters}
+        bookHref={bookHref}
+        username={username}
+        readingBooks={readingBooks}
+        year={isAllView ? null : selectedYear}
+        showNextSlot={isOwner && selectedYear === currentYear}
+      />
+    </Suspense>
+  );
   const bookShelf = (
     <div className='space-y-6 py-6'>
       {/* 읽는 중은 필터와 무관하게 항상 앞세운다 → 필터 dimming 밖에 둔다 */}
@@ -411,62 +439,13 @@ export const LibraryView = ({
           transition: 'opacity 0.2s',
         }}
       >
-        <DashboardBookList
-          title={shelfTitle}
-          books={completedBooks}
-          categories={stats.categoryReading}
-          selectedCategories={selectedCategories}
-          selectedRating={selectedRating}
-          searchQuery={searchQuery}
-          onCategoriesChange={filters.setCategories}
-          onRemoveRatingFilter={filters.clearRating}
-          onSearchChange={filters.setSearch}
-          onResetAll={filters.resetAll}
-          // 책장형은 PublicBookShelf가 username으로 직접 링크를 계산하지만,
-          // 피드형(BookFeedGrid)은 DashboardBookList 내부에서 렌더링되므로
-          // bookHref를 통해 공개 서재/내 서재 링크를 구분해 넘겨야 한다
-          bookHref={bookHref}
-          renderBooks={(filteredBooks, { groupByCategory }) =>
-            isAllView ? (
-              // 전체 보기는 한 책장에 이어 꽂는다 — 분야순이면 경계마다 북엔드(HJ, 2026-11-24).
-              // 예전엔 분야마다 선반을 새로 시작해 반쯤 빈 줄이 여럿 생겼다
-              <PublicBookShelf
-                books={filteredBooks}
-                username={username}
-                bookHref={bookHref}
-                groupBy={groupByCategory ? bookendCategory : undefined}
-                compact
-                // 책이 늘기만 하는 전체 책장은 앞의 몇 단만 그리고 "더 보기"로 펼친다(HJ 2026-11-30)
-                paginate
-                // 화면 밖 표지·책등은 가까이 와서 받는다 — 첫 화면에 안 보이는 355KB 를 첫 로드에서 뺀다
-                deferOffscreenImages
-              />
-            ) : (
-              <PublicBookShelf
-                books={filteredBooks}
-                paginate
-                // 화면 밖 표지·책등은 가까이 와서 받는다 — 첫 화면에 안 보이는 355KB 를 첫 로드에서 뺀다
-                deferOffscreenImages
-                groupBy={groupByCategory ? bookendCategory : undefined}
-                // 조건이 걸리면 읽는 중 책을 덧붙이지 않는다 — 조건을 거치지 않은 책이 섞인다
-                readingBooks={hasActiveShelfFilter(filters) ? [] : readingBooks}
-                plateLabel={String(selectedYear)}
-                username={username}
-                bookHref={bookHref}
-                // 다음 책 자리 — 주인이 올해 책장을 조건 없이 볼 때만.
-                // 지난해 책장에 "추가" 칸이 있으면 어색하고, 조건을 걸면 걸러진 목록이라 끝칸이 아니다
-                trailingSlot={
-                  isOwner &&
-                  selectedYear === currentYear &&
-                  !hasActiveShelfFilter(filters) ? (
-                    <NextBookSlot />
-                  ) : undefined
-                }
-                compact
-              />
-            )
-          }
-        />
+        {deferShelf ? (
+          <RenderWhenNear rootMargin='400px 0px' placeholder={preview}>
+            {list}
+          </RenderWhenNear>
+        ) : (
+          list
+        )}
       </section>
     </div>
   );
