@@ -46,3 +46,31 @@ export const takeSentenceReturnFix = (
   if (now - at > RETURN_CHECK_MS) return null;
   return toUrl(pathname, search) === target ? null : target;
 };
+
+/** Safari 등에서 뒤로 가기가 같은 /sentence 에 머물면 원래 화면으로 직접 복귀한다. */
+export function createSentenceClose(
+  router: {
+    back(): void;
+    replace(path: string, options: { scroll: boolean }): void;
+  },
+  pathname: () => string
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return {
+    close() {
+      if (timer !== undefined) return;
+      const target = getSentenceOrigin() ?? '/';
+      markSentenceReturn();
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (pathname() === SENTENCE_PATH)
+          router.replace(target, { scroll: false });
+      }, 800);
+      router.back();
+    },
+    dispose() {
+      clearTimeout(timer);
+      timer = undefined;
+    },
+  };
+}

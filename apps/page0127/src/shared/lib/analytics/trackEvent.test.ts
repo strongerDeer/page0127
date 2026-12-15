@@ -62,3 +62,22 @@ describe('trackEvent', () => {
     expect(win['ga-disable-G-TEST']).toBe(true);
   });
 });
+
+it('Clarity 초기화 전에도 인증·필사·책 등록 이름만 큐에 남긴다', () => {
+  const win = {} as Window;
+  vi.stubEnv('NEXT_PUBLIC_CLARITY_ID', 'test');
+  vi.stubGlobal('window', win);
+  const events = [
+    'login_success',
+    'login_failed',
+    'login_cancelled',
+    'typing_progress_restored',
+    'typing_page_complete',
+    'typing_page_saved',
+    'book_add',
+  ] as const;
+  for (const event of events) trackEvent(event, { work: 'example' });
+  expect((win.clarity as unknown as { q: string[][] }).q).toEqual(
+    events.map((name) => ['event', name])
+  );
+});

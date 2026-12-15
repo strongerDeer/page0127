@@ -2,6 +2,10 @@ import { after, type NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/shared/config/supabase/server';
 import {
+  LOGIN_OUTCOME,
+  type LoginOutcome,
+} from '@/shared/lib/analytics/loginOutcome';
+import {
   AUTH_ENTRY_COOKIE,
   AUTH_ENTRY_MAX_AGE,
   AUTH_ENTRY_PARAM,
@@ -14,6 +18,7 @@ import { recordSignupAttribution } from '@/shared/lib/attribution/recordSignupAt
 import { toAuthErrorReason } from '@/shared/lib/auth/authErrorReason';
 import { isBannedRedirect } from '@/shared/lib/auth/isBannedRedirect';
 import { toLinkFailurePath } from '@/shared/lib/auth/linkFlow';
+import { loginContext } from '@/shared/lib/auth/loginContext';
 import { toPostLoginPath } from '@/shared/lib/auth/onboardingRedirect';
 import { toRequestOrigin } from '@/shared/lib/auth/requestOrigin';
 import { toSafeRedirect } from '@/shared/lib/auth/safeRedirect';
@@ -36,11 +41,29 @@ export async function GET(request: NextRequest) {
   const origin = toRequestOrigin(request.url, request.headers.get('host'));
   const code = searchParams.get('code');
   const next = searchParams.get('next');
+  const withOutcome = (response: NextResponse, outcome: LoginOutcome) => {
+    if (!toLinkFailurePath(next)) {
+      response.cookies.set(LOGIN_OUTCOME, outcome, {
+        path: '/',
+        sameSite: 'lax',
+        maxAge: 60,
+        secure: origin.startsWith('https:'),
+      });
+    }
+    return response;
+  };
+  const failure =
+    toAuthErrorReason(searchParams) === 'cancelled'
+      ? 'login_cancelled'
+      : 'login_failed';
 
   // 정지(ban)된 계정은 code 없이 error_code=user_banned 로 돌아온다
   // → 일반 인증 오류가 아니라 정지 안내로 보낸다
   if (isBannedRedirect(searchParams)) {
-    return NextResponse.redirect(`${origin}/auth/suspended`);
+    return withOutcome(
+      NextResponse.redirect(`${origin}/auth/suspended`),
+      'login_failed'
+    );
   }
 
   if (code) {
@@ -96,7 +119,9 @@ export async function GET(request: NextRequest) {
       }
       // 로그인하면 proxy 가 더 심지 않는다 — 쓸 일이 끝난 쿠키는 지운다
       if (canClear) response.cookies.delete(FIRST_TOUCH_COOKIE);
-      return response;
+      return isDemoUser(data.user)
+        ? response
+        : withOutcome(response, 'login_success');
     }
   }
 
@@ -113,7 +138,7 @@ export async function GET(request: NextRequest) {
   if (roomTrial) {
     const preview = new URL(roomTrial, origin);
     preview.searchParams.set('auth', 'retry');
-    return NextResponse.redirect(preview);
+    return withOutcome(NextResponse.redirect(preview), failure);
   }
 
   // 그 밖의 실패는 사유를 실어 안내 페이지로 보낸다.
@@ -123,8 +148,9 @@ export async function GET(request: NextRequest) {
   const entry = resolveAuthEntry(searchParams.get(AUTH_ENTRY_PARAM), next);
   if (entry) {
     errorPage.searchParams.set(AUTH_ENTRY_PARAM, entry.source);
-    const safeNext = toSafeRedirect(next);
-    if (safeNext) errorPage.searchParams.set('next', safeNext);
   }
-  return NextResponse.redirect(errorPage);
+  const safeNext = toSafeRedirect(next);
+  if (safeNext && (entry || loginContext(safeNext)))
+    errorPage.searchParams.set('next', safeNext);
+  return withOutcome(NextResponse.redirect(errorPage), failure);
 }

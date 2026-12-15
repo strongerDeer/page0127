@@ -2,11 +2,15 @@ import { Star } from 'lucide-react';
 
 import { isRated } from '@/entities/book';
 
+import { readingStatusLabels } from '../model/bookInfoMe';
+
 import type { MyBookMemoData } from '../model/bookInfoMe';
+import type { ReactNode } from 'react';
 
 type MyBookMemoProps = {
   /** 내 서재의 이 책 기록 */
   myBook: MyBookMemoData;
+  editAction?: ReactNode;
 };
 
 /**
@@ -15,10 +19,13 @@ type MyBookMemoProps = {
  * 예전엔 서버 컴포넌트가 직접 로그인·기록을 읽었는데, 책 정보 페이지를 CDN 에 캐시하면서
  * 로그인한 브라우저가 API 로 받아 이 컴포넌트로 그리게 바뀌었다(BookInfoPersonal).
  */
-export const MyBookMemo = ({ myBook }: MyBookMemoProps) => {
+export const MyBookMemo = ({ myBook, editAction }: MyBookMemoProps) => {
   return (
     <section>
-      <h2 className='heading-2'>나의 기록</h2>
+      <div className='flex items-center justify-between gap-2'>
+        <h2 className='heading-2'>나의 기록</h2>
+        {editAction}
+      </div>
 
       {/* 플랫 sunken 모듈 — 내 기록은 페이지 안의 "메모지" 면 */}
       <div className='mt-3 space-y-4 rounded-2xl bg-sunken p-5 md:p-6'>
@@ -33,11 +40,7 @@ export const MyBookMemo = ({ myBook }: MyBookMemoProps) => {
                   : 'bg-card text-text-subtle'
             }`}
           >
-            {myBook.status === 'completed'
-              ? '완독함'
-              : myBook.status === 'reading'
-                ? '읽는 중'
-                : '읽고 싶은 책'}
+            {readingStatusLabels[myBook.status]}
           </span>
 
           {/* 별 배지는 "평점이 있다"는 표시다 → 0("평가 안 함")이면 배지를 아예 걸지 않는다.

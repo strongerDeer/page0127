@@ -790,9 +790,9 @@ const AddBookPage = () => {
 
   return (
     <ErrorBoundary>
-      {fromReadingStats && (
-        <SignupTracker location='blog_reading_stats_record' />
-      )}
+      <SignupTracker
+        location={fromReadingStats ? 'blog_reading_stats_record' : undefined}
+      />
       <PageContainer>
         <div className='mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2'>
           <h1 className='heading-1'>책 추가</h1>

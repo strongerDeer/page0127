@@ -11,6 +11,7 @@ import { useCurrentUserContext } from '@/entities/user';
 
 import { bookInfoMeKey } from '../model/bookInfoMe';
 import { AddToLibraryButton } from './AddToLibraryButton';
+import { BookInfoEditButton } from './BookInfoEditButton';
 import { ReaderProfiles } from './ReaderProfiles';
 
 import type { BookInfoMe } from '../model/bookInfoMe';
@@ -33,6 +34,7 @@ const MyBookMemo = dynamic(() =>
  */
 const useBookInfoMe = (isbn: string, membershipOnly = false) => {
   const { currentUser } = useCurrentUserContext();
+  const queryClient = useQueryClient();
   const fullKey = bookInfoMeKey(isbn, currentUser?.id ?? null);
   const query = useQuery({
     queryKey: membershipOnly ? [...fullKey, 'membership'] : fullKey,
@@ -42,6 +44,15 @@ const useBookInfoMe = (isbn: string, membershipOnly = false) => {
         `/books/info/${encodeURIComponent(isbn)}/me`,
         membershipOnly ? { params: { fields: 'membership' } } : undefined
       );
+      // 백그라운드 재조회 때 메모 조회만 실패해도 편집창과 입력 내용이 사라지지 않게 한다.
+      if (
+        !membershipOnly &&
+        data?.isInLibrary &&
+        !data.record &&
+        queryClient.getQueryData<BookInfoMe>(fullKey)?.record
+      ) {
+        throw new Error('내 기록을 다시 불러오지 못했어요.');
+      }
       return data;
     },
     enabled: !!currentUser,
@@ -74,7 +85,6 @@ export const BookInfoActions = ({
             book={book}
             recordAction={recordAction}
             isLoggedIn={false}
-            isInLibrary={false}
           />
         </div>
         {/* 손님에겐 숨기고(기본 hidden), 로그인 쿠키가 있을 때만 자리를 잡는다 */}
@@ -103,7 +113,7 @@ const MemberActions = ({
   const queryClient = useQueryClient();
   const { currentUser, data, isPending, isError, refetch, isFetching } =
     useBookInfoMe(book.isbn, membershipOnly);
-  if (isPending) {
+  if (isPending || (data?.isInLibrary && !data.record && isFetching)) {
     return (
       <div
         aria-hidden='true'
@@ -112,7 +122,7 @@ const MemberActions = ({
     );
   }
 
-  if (isError && !data) {
+  if ((isError && !data) || (data?.isInLibrary && !data.record)) {
     return (
       <Button
         variant='outline'
@@ -124,13 +134,22 @@ const MemberActions = ({
     );
   }
 
+  if (data?.record && currentUser) {
+    return (
+      <BookInfoEditButton
+        isbn={book.isbn}
+        viewerId={currentUser.id}
+        record={data.record}
+      />
+    );
+  }
+
   const queryKey = bookInfoMeKey(book.isbn, currentUser?.id ?? null);
   return (
     <AddToLibraryButton
       book={book}
       recordAction={recordAction}
       isLoggedIn={!!currentUser}
-      isInLibrary={data?.isInLibrary ?? false}
       onAdded={() => {
         queryClient.setQueriesData<BookInfoMe | null>(
           { queryKey },
@@ -180,9 +199,23 @@ export const BookInfoMyMemo = ({ isbn }: { isbn: string }) => {
   return currentUser ? <MemberMemo isbn={isbn} /> : null;
 };
 const MemberMemo = ({ isbn }: { isbn: string }) => {
-  const { data } = useBookInfoMe(isbn);
-  if (!data?.myBook) return null;
-  return <MyBookMemo myBook={data.myBook} />;
+  const { data, currentUser } = useBookInfoMe(isbn);
+  if (!data?.myBook || !currentUser) return null;
+  return (
+    <MyBookMemo
+      myBook={data.myBook}
+      editAction={
+        data.record && (
+          <BookInfoEditButton
+            isbn={isbn}
+            viewerId={currentUser.id}
+            record={data.record}
+            inMemo
+          />
+        )
+      }
+    />
+  );
 };
 
 /** 비로그인 방문자 — 여기서 서비스를 처음 만난다 (확인 중에도 손님 모양으로 먼저 그린다, 2026-12-07 CLS) */

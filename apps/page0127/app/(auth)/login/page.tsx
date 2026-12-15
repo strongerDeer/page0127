@@ -14,6 +14,7 @@ import { resolveAuthEntry } from '@/shared/lib/attribution/authEntry';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { detectInAppBrowser } from '@/shared/lib/auth/inAppBrowser';
 import { getLocalTestLoginEmail } from '@/shared/lib/auth/localTestLogin';
+import { loginContext } from '@/shared/lib/auth/loginContext';
 import { toPostLoginPath } from '@/shared/lib/auth/onboardingRedirect';
 import { isDemoLoginEnabled } from '@/shared/lib/demo/demoAccount';
 
@@ -66,6 +67,7 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
   // 링크로 들어온 사람이 로그인 뒤 원래 페이지로 못 돌아갔다. 둘 다 있으면 redirect 가 먼저.
   // 어느 쪽이든 아래 toPostLoginPath·OAuth 콜백이 내부 경로만 통과시킨다(toSafeRedirect).
   const redirect = params.redirect ?? params.next;
+  const context = loginContext(redirect);
   const roomTrial = roomTrialReturnPath(redirect);
   const transfer = await restoreLoginShelf(shelf);
   const user = await getCurrentUser();
@@ -102,9 +104,11 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
             CardTitle 은 div 로 렌더돼 제목 계층에 잡히지 않는다.
           */}
           <h1 className='sr-only'>로그인</h1>
-          <CardTitle className='heading-1'>page0127.</CardTitle>
-          <CardDescription>
-            어서 오세요. 책장이 기다리고 있어요.
+          <CardTitle className='heading-1 break-words'>
+            {context?.title ?? 'page0127.'}
+          </CardTitle>
+          <CardDescription className='break-keep'>
+            {context?.description ?? '어서 오세요. 책장이 기다리고 있어요.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -115,6 +119,15 @@ const LoginPage = async ({ searchParams }: LoginPageProps) => {
             inAppBrowser={inAppBrowser}
             authEntry={resolveAuthEntry(params.auth_entry, redirect)?.source}
           />
+          {context && (
+            <Link
+              href={context.back}
+              prefetch={false}
+              className='mt-4 block text-center text-sm text-primary underline underline-offset-2'
+            >
+              {context.backLabel}
+            </Link>
+          )}
           {roomTrial && (
             <Link
               href={roomTrial}

@@ -8,16 +8,20 @@ import type { ReactNode } from 'react';
 
 export const BookInfoActionRow = ({
   book,
+  catalogId = book.id,
   recordAction,
   showPurchase = true,
   membershipOnly,
 }: {
   book: LibraryActionBook;
+  /** 다른 사람의 서재에서는 book.id가 개인 기록 ID다. */
+  catalogId?: string | null;
   recordAction?: ReactNode;
   showPurchase?: boolean;
   membershipOnly?: boolean;
 }) => {
   const actionBook: LibraryActionBook = {
+    id: catalogId ?? undefined,
     isbn: book.isbn,
     source: book.source,
     provider_item_id: book.provider_item_id,
