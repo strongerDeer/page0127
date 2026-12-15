@@ -41,8 +41,8 @@ import {
 
 import { FollowButton } from '@/features/follow/ui/FollowButton';
 import { FollowStats } from '@/features/follow/ui/FollowStats';
-import { coachTarget } from '@/features/onboarding';
-import { toLockedAnalysisMessage } from '@/features/rating-nudge';
+import { coachTarget } from '@/features/onboarding/model/coachTips';
+import { toLockedAnalysisMessage } from '@/features/rating-nudge/model/ratingNudge';
 import { ShareSheetButton } from '@/features/share';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
@@ -56,7 +56,7 @@ import { TasteEvidenceStrip } from './TasteEvidenceStrip';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
-import type { RatingNudge } from '@/features/rating-nudge';
+import type { RatingNudge } from '@/features/rating-nudge/model/ratingNudge';
 import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
 
 import styles from './PublicLibraryHeader.module.css';

@@ -91,7 +91,7 @@ const str = (v: unknown): string | undefined =>
  */
 export const summarizeAuditItem = (item: LhrAuditItem): string => {
   const loc = item.sourceLocation as { url?: unknown } | undefined;
-  const node = item.node as { snippet?: unknown } | undefined;
+  const node = (item.node ?? item.source) as { snippet?: unknown } | undefined;
   const sub = item.subItems as { items?: LhrAuditItem[] } | undefined;
   const parts = [
     str(item.issueType),

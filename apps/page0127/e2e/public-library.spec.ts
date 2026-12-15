@@ -90,4 +90,10 @@ test('모바일 전체 보기에서 기록과 취향 바로가기로 화면 밖 
   await expect(calendar).toBeInViewport();
   await page.getByRole('button', { name: '이전 달' }).click();
   await expect(page.getByText(/^\d+월 \d+권 완독/)).toBeVisible();
+
+  // 바로가기로 아래를 먼저 봤더라도 책장으로 돌아오면 검색과 보기가 동작한다.
+  await nav.getByRole('link', { name: '서재' }).click();
+  const list = page.locator('#library-shelf');
+  await list.locator('section').last().scrollIntoViewIfNeeded();
+  await expect(list.locator('[aria-label="책장 보기"]')).toBeVisible();
 });

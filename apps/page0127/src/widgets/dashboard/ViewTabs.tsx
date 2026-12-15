@@ -6,7 +6,7 @@ import {
   segmentedItemClassName,
 } from '@repo/ui';
 
-import { coachTarget } from '@/features/onboarding';
+import { coachTarget } from '@/features/onboarding/model/coachTips';
 
 /**
  * 전체 ↔ 연도별 뷰 전환 세그먼티드 탭
