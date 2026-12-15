@@ -19,8 +19,9 @@ import {
   getPublishedStory,
 } from '@/entities/story/server';
 
-import { MosunPoll } from '@/features/mosun-poll/ui/MosunPoll';
 import { MyRecordBlock } from '@/features/story-my-record';
+import { getStoryPoll } from '@/features/story-poll/model';
+import { StoryPoll } from '@/features/story-poll/ui/StoryPoll';
 import { StoryReactions } from '@/features/story-reactions';
 
 import {
@@ -113,6 +114,7 @@ export default async function StoryPage({ params }: PageProps) {
   if (!story) notFound();
 
   const { bookId, coverImage } = story;
+  const poll = getStoryPoll(slug);
   const book = bookId ? await getStoryBook(bookId) : null;
   // 본문 [[링크카드 /경로]] 표시의 제목·썸네일(표시가 없으면 빈 객체)
   const linkCards = await getLinkCards(story.body);
@@ -167,8 +169,14 @@ export default async function StoryPage({ params }: PageProps) {
             : undefined
         }
         afterCharacterMap={
-          slug === 'mosun'
-            ? (headingLevel) => <MosunPoll headingLevel={headingLevel} />
+          poll
+            ? (headingLevel) => (
+                <StoryPoll
+                  key={poll.slug}
+                  headingLevel={headingLevel}
+                  poll={poll}
+                />
+              )
             : undefined
         }
         beforeBody={
@@ -197,6 +205,7 @@ export default async function StoryPage({ params }: PageProps) {
             {bookId && (
               <StoryBookCard
                 variant='end'
+                storySlug={poll?.slug}
                 purchaseLink={purchaseLink}
                 bookId={bookId}
                 bookTitle={story.bookTitle}

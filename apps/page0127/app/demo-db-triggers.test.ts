@@ -31,6 +31,8 @@ const ALLOWED: Record<string, string> = {
     '인증 완료 계측 — 세션 교환·온보딩 완료 후 서버만 쓰며 체험 계정은 제외한다',
   mosun_poll_votes:
     '비회원 독자 투표 — 브라우저별 익명 기록으로 서버(service_role)만 쓰며 계정에 귀속되지 않는다',
+  story_poll_votes:
+    '비회원 책 이야기 투표 — 서버(service_role)만 쓰며 계정에 귀속되지 않는다',
   typing_guest_scores:
     '비회원 필사 점수 — 서버(service_role)만 쓰고 로그인 사용자와 무관',
   hero_slide_events: '메인 배너 수정 기록 — 어드민(service_role)만 쓴다',

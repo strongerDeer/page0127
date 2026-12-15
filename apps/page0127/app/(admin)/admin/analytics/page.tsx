@@ -29,6 +29,7 @@ import { getClarityDays } from '@/features/admin-analytics/api/getMetricSnapshot
 import { getSearchQueries } from '@/features/admin-analytics/api/getSearchQueries';
 import { getSearchTrend } from '@/features/admin-analytics/api/getSearchTrend';
 import { getSignupChannels } from '@/features/admin-analytics/api/getSignupChannels';
+import { getStoryPollFunnels } from '@/features/admin-analytics/api/getStoryPollFunnels';
 import { summarizeClarityRange } from '@/features/admin-analytics/lib/clarity';
 import {
   AnalyticsDisclosure,
@@ -55,6 +56,7 @@ import { SearchQueryTable } from '@/features/admin-analytics/ui/SearchQueryTable
 import { SearchTrendChart } from '@/features/admin-analytics/ui/SearchTrendChart';
 import { SetupNotice } from '@/features/admin-analytics/ui/SetupNotice';
 import { SignupChannelPanel } from '@/features/admin-analytics/ui/SignupChannelPanel';
+import { StoryPollFunnelPanel } from '@/features/admin-analytics/ui/StoryPollFunnelPanel';
 import { TrafficSourcesDisclosure } from '@/features/admin-analytics/ui/TrafficSourcesDisclosure';
 import {
   getAdminEvents,
@@ -101,6 +103,7 @@ export default async function AdminAnalyticsPage({
   const timelinePromise = eventsPromise.then(() =>
     getGaEventTimeline(range, now)
   );
+  const pollFunnelPromise = timelinePromise.then(() => getStoryPollFunnels(range));
   const searchPromise = getSearchQueries(range);
   const searchTrendPromise = getSearchTrend(range);
   // Clarity 는 화면에서 부르지 않는다 — 크론이 쌓은 하루치(DB)만 읽는다(하루 10번 한도)
@@ -254,6 +257,14 @@ export default async function AdminAnalyticsPage({
                 <GaEventsBlock promise={eventsPromise} range={range} />
               </Suspense>
             </Section>
+            <Section title='책 이야기 투표 퍼널' cols={1}>
+              <Suspense
+                key={`poll-${range.from}-${range.to}`}
+                fallback={<Skeleton className='h-40' />}
+              >
+                <StoryPollFunnelBlock promise={pollFunnelPromise} pageTitles={pageTitles} />
+              </Suspense>
+            </Section>
             <Section title='이벤트 발생 내역' cols={1}>
               <Suspense
                 key={`tl-${range.from}-${range.to}`}
@@ -383,6 +394,17 @@ const SignupChannelBlock = async ({
 }) => {
   const [result, titles] = await Promise.all([promise, pageTitles]);
   return <SignupChannelPanel result={result} pageTitles={titles} />;
+};
+
+const StoryPollFunnelBlock = async ({
+  promise,
+  pageTitles,
+}: {
+  promise: ReturnType<typeof getStoryPollFunnels>;
+  pageTitles: PageTitlesPromise;
+}) => {
+  const [result, titles] = await Promise.all([promise, pageTitles]);
+  return <StoryPollFunnelPanel result={result} pageTitles={titles} />;
 };
 
 const AuthEntryCompletionBlock = async ({
