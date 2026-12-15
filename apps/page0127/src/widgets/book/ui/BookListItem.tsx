@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { CoverImage } from '@repo/ui';
+import { CoverImage, parseYes24CoverItemId } from '@repo/ui';
 
 import { toCoverSource } from '@/entities/book';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
@@ -10,6 +10,7 @@ import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
 import { bookInfoHref } from '../model/bookInfoHref';
 import { LIST_COVER_SIZES } from '../model/listCover';
 import { BookCoverPreview, BookSpineImage } from './BookCoverPreview';
+import { CatalogCover } from './CatalogCover';
 import { DeferredCover } from './DeferredCover';
 
 import type { Book, GlobalBook } from '@/entities/book';
@@ -45,12 +46,8 @@ type BookItemProps = {
    * 목록 전체에 주면 책 20권이 서로 대역폭을 다퉈 오히려 늦어진다.
    */
   priority?: boolean;
-  /**
-   * true 면 priority 가 아닌 표지를 화면 가까이 와서야 받는다(DeferredCover).
-   * 전체 도서처럼 한 화면에 표지가 많은 목록에서만 켠다 — 크롬이 화면 밖 lazy 표지
-   * 20권을 첫 로드에 같이 받아 LCP 표지가 늦어졌다(2026-11-23).
-   */
-  deferOffscreenCover?: boolean;
+  /** 전체 도서 격자에서만 화면 크기와 순서에 따라 첫 표지를 고른다. */
+  catalogIndex?: number;
 };
 
 type BookListItemCoverProps = {
@@ -72,7 +69,7 @@ type BookListItemCoverProps = {
   rank?: number;
   variant?: BookItemVariant;
   priority?: boolean;
-  deferOffscreenCover?: boolean;
+  catalogIndex?: number;
 };
 
 type BookListItemContentProps = {
@@ -98,25 +95,35 @@ const BookListItemCover = ({
   rank,
   variant = 'default',
   priority = false,
-  deferOffscreenCover = false,
+  catalogIndex,
 }: BookListItemCoverProps) => {
-  const coverImage = (
-    <CoverImage
-      src={cover}
-      fallbackSrc={coverFallback}
-      alt={title}
-      width={400}
-      height={400}
-      // 150~190px 높이의 일반 판형에 맞춰 밀도별 표지 사본을 고른다.
-      sizes={LIST_COVER_SIZES}
-      priority={priority}
-      fallback={
-        <div className={styles.fallback}>
-          <FallbackBookCover title={title} author={author} />
-        </div>
-      }
-    />
+  const fallback = (
+    <div className={styles.fallback}>
+      <FallbackBookCover title={title} author={author} />
+    </div>
   );
+  const itemId = catalogIndex != null && parseYes24CoverItemId(cover);
+  const coverImage =
+    itemId && catalogIndex != null ? (
+      <CatalogCover
+        itemId={itemId}
+        index={catalogIndex}
+        title={title}
+        fallbackSrc={coverFallback}
+        fallback={fallback}
+      />
+    ) : (
+      <CoverImage
+        src={cover}
+        fallbackSrc={coverFallback}
+        alt={title}
+        width={400}
+        height={400}
+        sizes={LIST_COVER_SIZES}
+        priority={priority || (catalogIndex != null && catalogIndex < 4)}
+        fallback={fallback}
+      />
+    );
 
   const inner = (
     <div className={styles.perspective}>
@@ -146,7 +153,9 @@ const BookListItemCover = ({
 
           {/* 앞 표지 — 이미지가 없으면 제목·저자를 조판해 표지를 생성한다
               (기존에는 존재하지 않는 /images/placeholder-cover.png 를 가리켜 깨졌다) */}
-          {deferOffscreenCover && !priority && cover ? (
+          {catalogIndex != null &&
+          catalogIndex >= (itemId ? 12 : 4) &&
+          cover ? (
             <DeferredCover>{coverImage}</DeferredCover>
           ) : (
             coverImage
@@ -222,7 +231,7 @@ export const BookListItem = ({
   bookmark,
   variant = 'default',
   priority = false,
-  deferOffscreenCover = false,
+  catalogIndex,
 }: BookItemProps) => {
   const isRead =
     isReadProp ?? ('status' in book && book.status === 'completed');
@@ -250,7 +259,7 @@ export const BookListItem = ({
         rank={rank}
         variant={variant}
         priority={priority}
-        deferOffscreenCover={deferOffscreenCover}
+        catalogIndex={catalogIndex}
       />
       <BookListItem.Content
         href={href}
