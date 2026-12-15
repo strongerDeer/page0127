@@ -1,3 +1,5 @@
+import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
+
 import type { CatalogBookDimensions } from './toShelfBook';
 import type { Book } from '@/entities/book';
 
@@ -24,29 +26,24 @@ const volumeOf = (book: ShelfSeriesBook) => {
   return { key: JSON.stringify([series, author, publisher]), volume };
 };
 
-const agreedSize = (sizes: readonly (number | null | undefined)[]) => {
-  const known = new Set(
-    sizes.filter((size): size is number => !!size && size > 0)
-  );
-  return known.size === 1 ? [...known][0] : undefined;
-};
-
-const commonCatalogFormat = (sizes: readonly (CatalogBookDimensions | undefined)[]) => {
-  const formats = new Map<string, { width_mm: number; height_mm: number; count: number }>();
+// 동률일 때는 큰 쪽을 택해 서재 정렬 순서가 바뀌어도 같은 결과를 낸다.
+const mostFrequentSize = (sizes: readonly (number | null | undefined)[]) => {
+  const counts = new Map<number, number>();
+  let best: number | null = null;
+  let maxCount = 0;
   for (const size of sizes) {
-    if (!size?.width_mm || !size.height_mm) continue;
-    const key = `${size.width_mm}:${size.height_mm}`;
-    formats.set(key, {
-      width_mm: size.width_mm,
-      height_mm: size.height_mm,
-      count: (formats.get(key)?.count ?? 0) + 1,
-    });
+    if (!size || !Number.isFinite(size) || size <= 0) continue;
+    const count = (counts.get(size) ?? 0) + 1;
+    counts.set(size, count);
+    if (count > maxCount || (count === maxCount && size > (best ?? 0))) {
+      best = size;
+      maxCount = count;
+    }
   }
-  const [first, next] = [...formats.values()].sort((a, b) => b.count - a.count);
-  return first && first.count > (next?.count ?? 0) ? first : undefined;
+  return best;
 };
 
-/** 같은 시리즈에서 확인된 가로·세로 치수로 빈 값만 보완한다. 두께는 각 권의 값을 그대로 쓴다. */
+/** 같은 판본의 표시 높이만 통일한다. 가로와 두께는 권별 기록을 우선한다. */
 export const withSeriesDimensions = (
   books: readonly ShelfSeriesBook[],
   catalog: ReadonlyMap<string, CatalogBookDimensions>
@@ -66,25 +63,22 @@ export const withSeriesDimensions = (
   for (const volumes of series.values()) {
     if (new Set(volumes.values()).size < 2) continue;
     const measured = [...volumes.keys()].map((isbn) => catalog.get(isbn));
-    const width = agreedSize(measured.map((size) => size?.width_mm));
-    const height = agreedSize(measured.map((size) => size?.height_mm));
-    const common = commonCatalogFormat(measured);
+    const height = mostFrequentSize(measured.map((size) => size?.height_mm));
+    const width = mostFrequentSize(
+      measured.map((size) =>
+        !height || size?.height_mm === height ? size?.width_mm : null
+      )
+    );
+    // 높이가 전혀 없을 때만 시리즈 대표 너비로 높이를 추정한다.
+    const displayHeight =
+      height ??
+      (width ? shelfHeightMm({ width_mm: width, height_mm: null }) : null);
 
     for (const isbn of volumes.keys()) {
       const size = catalog.get(isbn);
-      // Keep measurements per ISBN. A missing record may use the most common
-      // observed pair, provided its existing measurement agrees with that pair.
-      const compatible = size?.width_mm != null || size?.height_mm != null
-        ? commonCatalogFormat(measured.filter((candidate) =>
-            candidate &&
-            (size.width_mm == null || candidate.width_mm === size.width_mm) &&
-            (size.height_mm == null || candidate.height_mm === size.height_mm)
-          ))
-        : common;
-      const bookWidth = size?.width_mm ?? compatible?.width_mm ?? width;
       dimensions.set(isbn, {
-        width_mm: bookWidth ?? null,
-        height_mm: size?.height_mm ?? compatible?.height_mm ?? height ?? null,
+        width_mm: size?.width_mm ?? width,
+        height_mm: displayHeight,
         thickness_mm: size?.thickness_mm ?? null,
       });
     }
