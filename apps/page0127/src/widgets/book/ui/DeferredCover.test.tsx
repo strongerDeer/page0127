@@ -75,6 +75,7 @@ describe('전체 도서 표지 늦게 받기', () => {
       const html = catalog(index);
       expect(html).toContain('height &lt; 720px');
       expect(html).toContain('data:image/svg+xml');
+      expect(html.toLowerCase()).toContain('fetchpriority="high"');
       expect(html).toContain('/goods/123456/M 128w');
       expect(html).not.toContain('rel="preload"');
     }

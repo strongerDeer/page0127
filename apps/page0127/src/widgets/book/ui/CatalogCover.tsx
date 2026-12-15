@@ -90,7 +90,9 @@ export const CatalogCover = ({
     height: 400,
     sizes: LIST_COVER_SIZES,
     loading: 'eager',
-    fetchPriority: index < 2 ? 'high' : 'auto',
+    // 데스크톱 두 번째 줄도 LCP 후보라 첫 HTML에서 우선 요청한다.
+    // 좁은 화면에서는 이 자리에 빈 종이가 선택되고, 스크롤로 나타날 때는 auto다.
+    fetchPriority: index < 2 || (waitForViewport && !visible) ? 'high' : 'auto',
   });
   return (
     <picture ref={ref}>
