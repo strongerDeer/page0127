@@ -154,12 +154,13 @@ export const metadata: Metadata = {
     title: 'page0127.',
     statusBarStyle: 'default',
   },
-  // 검색엔진 소유권 확인 — 모든 페이지 <head> 에 메타 태그로 자동 삽입된다.
-  //
-  // 구글·네이버 소유확인 코드는 공개값이라 코드에 둔다.
+  // 검색엔진과 애드센스 소유권 확인용 공개 메타 태그. 광고 스크립트는 로드하지 않는다.
   verification: {
     google: 'S1f6m1CJ5CxxM962yAvh8gvAErhndacXCGb1R1R0-JU',
-    other: { 'naver-site-verification': naverSiteVerification },
+    other: {
+      'naver-site-verification': naverSiteVerification,
+      'google-adsense-account': 'ca-pub-4513326283632634',
+    },
   },
 };
 
