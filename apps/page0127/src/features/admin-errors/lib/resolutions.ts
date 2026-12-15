@@ -34,6 +34,18 @@ export type Resolution = {
 export const RESOLUTIONS: Resolution[] = [
   {
     status: 'watching',
+    shortId: 'PAGE0127-3Y',
+    title: 'Error: Connection closed.',
+    culprit:
+      'react-server-dom-webpack-client.browser.production.js (React #412)',
+    resolvedAt: '2026-12-15',
+    cause:
+      '홈 2건, 블로그 목록 4건, 크리스마스 캐럴 글 2건 모두 GoogleAdSenseInfeed에서 서버 컴포넌트 응답을 다 읽기 전에 연결이 닫혔다. 연결이 끊긴 원인은 확인되지 않았다.',
+    fix: '브라우저 Sentry에서 GoogleAdSenseInfeed의 React #412만 제외한다. 일반 방문자에게 같은 오류가 발생하면 계속 보고한다.',
+    prs: [],
+  },
+  {
+    status: 'watching',
     // Sentry 이슈 번호를 못 봐서 Vercel 요청 ID 로 남긴다
     shortId: 'wmpts-1795622539614-a8bc8f1714cb',
     title: 'Error: <!DOCTYPE html> (Cloudflare 1104 Script not found)',

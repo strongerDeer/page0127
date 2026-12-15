@@ -14,6 +14,7 @@
  *    Sentry 가 다시 공통 청크로 들어온다. 클라이언트에서는 captureClientException 을 쓴다.
  */
 
+import { isAdSenseRscDisconnect } from '@/shared/config/sentryAdSenseFilter';
 import { isDemoReadOnlyRejection } from '@/shared/config/sentryDemoFilter';
 
 type SentryModule = typeof import('./sentryBrowser');
@@ -49,9 +50,13 @@ const initSentry = (Sentry: SentryModule) => {
     integrations: (defaults) =>
       defaults.filter((integration) => integration.name !== 'BrowserSession'),
 
-    // 체험 계정 쓰기 거절은 의도된 403 이라 이슈·알림으로 올리지 않는다(sentryDemoFilter 참고)
-    beforeSend: (event, hint) =>
-      isDemoReadOnlyRejection(hint.originalException) ? null : event,
+    beforeSend(event, hint) {
+      if (isDemoReadOnlyRejection(hint.originalException)) return null;
+      if (isAdSenseRscDisconnect(hint.originalException, navigator.userAgent)) {
+        return null;
+      }
+      return event;
+    },
   });
 };
 
