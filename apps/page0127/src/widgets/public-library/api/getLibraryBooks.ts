@@ -1,3 +1,4 @@
+import { withShelfBookListDiagnostics } from '@/shared/config/supabase/requestDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 
 import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
@@ -51,7 +52,7 @@ const readLibraryBooks = async (
       query = query.eq('is_public', true);
     }
 
-    const { data, error } = await query;
+    const { data, error } = await withShelfBookListDiagnostics(async () => query);
 
     if (error) {
       console.error('책 목록 조회 실패:', error.message);

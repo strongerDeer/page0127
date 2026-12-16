@@ -86,3 +86,17 @@ Resolve 하면 이슈가 목록에서 사라지므로, 원인과 해결은 `src/
 3. "잠잠해짐" → Sentry에서 Resolve 눌러 정리
 4. "로그성" / "무시해도 되는 것" → 평소엔 펼치지 않는다
 ```
+
+## 8. 공개 서재와 책 상세의 Supabase 조회 지연
+
+배포 후 Vercel Runtime Logs에서 `supabase_fetch`를 찾는다. 공개 서재와 책 상세의 Node 렌더에서 Supabase REST 호출이 2초 이상 걸리거나 시간 초과·전송 오류·429·5xx를 만나면, 재시도를 포함한 호출 결과를 경고 한 줄로 남긴다.
+
+```text
+[db-timeout] supabase_fetch {"requestId":"8ca1bf6e-b9b8-4c2b-9748-3864e22c4691","route":"/[username]","phase":"content","renderStartedAt":"2026-12-16T14:02:22.100Z","release":"0000111122223333444455556666777788889999","query":"library_books","method":"GET","retried":true,"outcome":"http_success","attempts":[{"number":1,"startedAt":"2026-12-16T14:02:22.300Z","elapsedMs":5001,"timeoutMs":5000,"outcome":"timeout"},{"number":2,"startedAt":"2026-12-16T14:02:27.302Z","elapsedMs":183,"timeoutMs":3000,"outcome":"http_success","status":200,"sbRequestId":"019b2b51-0f22-7ec9-8511-2878caa5549c"}]}
+```
+
+1. Sentry 오류 이벤트의 `supabase_render_id` 태그나 Vercel 경고의 `requestId`를 복사해 같은 값으로 검색한다. Vercel에서 복구된 재시도도 확인할 수 있다. `route`, `phase`, `query`와 UTC 시각을 비교하면 같은 렌더에서 병렬로 실패한 조회를 확인할 수 있다. 배포 커밋은 `release`와 Vercel Deployment 상세에서 확인한다.
+2. Vercel 요청의 Function Duration과 각 시도의 `elapsedMs`를 확인한다. 전자는 Vercel 함수 실행 시간이고 후자는 앱이 fetch 응답 헤더나 오류를 기다린 시간이다. 병렬 시도는 시간이 겹친다. 화면 HTTP 200과 내부 `outcome: "timeout"`도 함께 나올 수 있다. [Vercel Runtime Logs](https://vercel.com/docs/logs/runtime)
+3. `sbRequestId`가 있으면 Supabase API Gateway 로그의 요청 ID로 해당 시도를 찾는다. 위 예시는 두 번째 시도와 일치한다. ID가 없으면 시각·조회 종류로 후보만 좁힌다. 앱에 응답 헤더가 없었다는 사실만으로 게이트웨이 도달 여부나 지연 원인을 판정할 수 없다. [Supabase 요청 ID 대조](https://supabase.com/docs/guides/observability/advanced-log-filtering#correlate-requests)
+
+`outcome`은 타임아웃 래퍼의 마지막 fetch 결과다. 응답 본문 다운로드·SDK의 별도 재시도·Postgres 실행 시간·화면 렌더 결과는 각자 추가 근거가 필요하다. 진단 범위는 두 화면의 타임아웃 적용 REST 호출이다. Auth, 관리자 클라이언트, 다른 경로와 이미 캐시된 조회는 이 로그 범위 밖이다.

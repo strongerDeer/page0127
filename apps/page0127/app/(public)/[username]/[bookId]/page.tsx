@@ -7,6 +7,7 @@ import { Button, PageContainer } from '@repo/ui';
 
 import { getYes24BookExtras } from '@/shared/api/book-provider/yes24';
 import { createAnonClient } from '@/shared/config/supabase/anon';
+import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';
@@ -46,6 +47,8 @@ import type { Book } from '@/entities/book';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Metadata } from 'next';
 
+const ROUTE = '/[username]/[bookId]';
+
 /** 책 스토리 이미지는 표지 한 장이라 서재보다 빨리 나온다 — 문구도 책 한 권 기준 */
 const BOOK_STORY_LOADING = {
   title: '기록 이미지를 그리고 있어요',
@@ -68,7 +71,9 @@ const FollowingBookReaders = async ({
   viewerId: string;
   publicTotal: number;
 }) => {
-  const items = await getFollowingBookReaders(supabase, isbn, viewerId);
+  const items = await withSupabaseRenderDiagnostics(ROUTE, 'content', () =>
+    getFollowingBookReaders(supabase, isbn, viewerId)
+  );
   return (
     <ReaderProfiles
       items={items}
@@ -83,7 +88,9 @@ const ShelfBookToc = async ({
   source,
   provider_item_id: providerItemId,
 }: Pick<Book, 'isbn' | 'source' | 'provider_item_id'>) => {
-  const savedToc = await getPublicBookToc(isbn);
+  const savedToc = await withSupabaseRenderDiagnostics(ROUTE, 'content', () =>
+    getPublicBookToc(isbn)
+  );
   const toc =
     savedToc ??
     (source === 'yes24'
@@ -105,7 +112,7 @@ const ShelfBookToc = async ({
  * loading.tsx 를 상속해서, 본문이 도는 시점엔 이미 200 헤더가 나간 뒤다
  * (자세한 설명은 ../page.tsx 의 같은 자리에).
  */
-export const generateMetadata = async ({
+const renderMetadata = async ({
   params,
 }: PageProps): Promise<Metadata> => {
   const { username, bookId } = await params;
@@ -164,7 +171,7 @@ export const generateMetadata = async ({
  * - 소유자: is_public 여부와 무관하게 자기 책 전부 조회
  * - 방문자: is_public=true인 책만 조회 가능 (아니면 404)
  */
-const BookDetailPage = async ({ params }: PageProps) => {
+const renderBookDetailPage = async ({ params }: PageProps) => {
   const { username, bookId } = await params;
 
   const [supabase, context] = await Promise.all([
@@ -339,4 +346,14 @@ const BookDetailPage = async ({ params }: PageProps) => {
   );
 };
 
-export default BookDetailPage;
+export function generateMetadata(props: PageProps): Promise<Metadata> {
+  return withSupabaseRenderDiagnostics(ROUTE, 'metadata', () =>
+    renderMetadata(props)
+  );
+}
+
+export default function BookDetailPage(props: PageProps) {
+  return withSupabaseRenderDiagnostics(ROUTE, 'page', () =>
+    renderBookDetailPage(props)
+  );
+}
