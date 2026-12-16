@@ -1,3 +1,5 @@
+import { expect, waitFor } from 'storybook/test';
+
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
 import { PublicBookShelf } from './PublicBookShelf';
@@ -92,6 +94,60 @@ export const VisitorWithMaskedBooks: Story = {
         cover_image: null,
       }),
     ],
+  },
+};
+
+const fakeSpine = (width: number) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="400"><rect width="${width}" height="400" fill="#325776"/></svg>`
+  )}`;
+
+export const ThickAndThinSpines: Story = {
+  args: {
+    deferOffscreenImages: true,
+    books: [
+      createTestBook({
+        title: '두꺼운 책등',
+        rating: 3,
+        shelf_height_mm: 210,
+        spine_image: fakeSpine(68),
+      }),
+      createTestBook({
+        title: '얇은 책등',
+        rating: 3,
+        shelf_height_mm: 210,
+        spine_image: fakeSpine(28),
+      }),
+      createTestBook({
+        title: '표지',
+        rating: 5,
+        shelf_height_mm: 210,
+        cover_image: fakeCover('표지', '#e8d3b0', '#c47a4a'),
+      }),
+    ],
+  },
+  play: async ({ canvas }) => {
+    const thick = await canvas.findByRole('img', { name: '두꺼운 책등' });
+    const thin = await canvas.findByRole('img', { name: '얇은 책등' });
+    const cover = await canvas.findByRole('img', { name: '표지' });
+    const thickEdges = thick.parentElement!.querySelector('[data-spine-edges]');
+    const thinEdges = thin.parentElement!.querySelector('[data-spine-edges]');
+
+    await waitFor(async () => {
+      await expect(thick).toHaveAttribute('data-spine-fill');
+      await expect(thinEdges).not.toHaveAttribute('hidden');
+    });
+    await expect(thickEdges).toHaveAttribute('hidden');
+    await expect(thin).not.toHaveAttribute('data-spine-fill');
+    await expect(getComputedStyle(thick).objectFit).toBe('fill');
+    await expect(getComputedStyle(thin).objectFit).toBe('contain');
+    await expect(getComputedStyle(cover).objectFit).toBe('contain');
+
+    for (const spine of [thick, thin]) {
+      const { width, height } = spine.getBoundingClientRect();
+      await expect(width).toBe(26);
+      await expect(height).toBe(203);
+    }
   },
 };
 

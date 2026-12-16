@@ -2,6 +2,7 @@
 
 import {
   type CSSProperties,
+  Fragment,
   lazy,
   type ReactNode,
   Suspense,
@@ -61,16 +62,20 @@ const VIRTUALIZE_MIN_ITEMS = 300;
 /** 서버는 책장 폭을 모른다 — 데스크톱 책장 폭으로 가정하고 첫 단들을 나눈다 */
 const DEFAULT_SHELF_WIDTH = 1100;
 
-// 지연 로딩과 대체 이미지 선택이 끝난 뒤 브라우저가 실제로 받은 사본을 재사용한다.
-const fillSpineEdges = (image: HTMLImageElement) => {
+const fitSpineImage = (
+  image: HTMLImageElement,
+  width: number,
+  height: number
+) => {
+  if (!image.naturalHeight) return;
+  const widthAtFullHeight = (height * image.naturalWidth) / image.naturalHeight;
+  // 칸보다 넓은 사진만 가로를 맞춰, 위 여백 없이 제목과 그림 전체를 보여 준다.
+  image.toggleAttribute('data-spine-fill', widthAtFullHeight > width);
+
   const edges =
     image.parentElement?.querySelector<HTMLElement>('[data-spine-edges]');
-  if (!edges || !image.naturalHeight) return;
-  const fittedWidth = Math.min(
-    image.width,
-    (image.height * image.naturalWidth) / image.naturalHeight
-  );
-  edges.hidden = fittedWidth >= 24;
+  if (!edges) return;
+  edges.hidden = widthAtFullHeight >= 24;
   if (!edges.hidden) {
     const src = image.currentSrc || image.src;
     edges.style.borderImageSource = `url(${JSON.stringify(src)})`;
@@ -348,9 +353,11 @@ export const PublicBookShelf = <T extends ShelfBook>({
     ]
       .filter(Boolean)
       .join(' ');
+    const volumeHeight = shelfHeightPx(book, size);
+    const volumeWidth = estimateShelfItemWidth(book, size);
     const bookStyle = {
-      '--volume-height': shelfHeightPx(book, size) + 'px',
-      '--volume-width': estimateShelfItemWidth(book, size) + 'px',
+      '--volume-height': volumeHeight + 'px',
+      '--volume-width': volumeWidth + 'px',
     } as CSSProperties;
     const itemBody = (
       <>
@@ -376,15 +383,13 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ) : renderedSpine ? (
           deferImage(
             'spine',
-            <>
+            <Fragment key={renderedSpine}>
               <span
-                key={renderedSpine}
                 data-spine-edges
                 hidden
                 aria-hidden='true'
                 className={styles.spineEdges}
               />
-              {/* 원본 비율을 유지해 제목이 잘리거나 가로로 늘어나지 않게 한다. */}
               <Image
                 src={renderedSpine}
                 {...imageBox}
@@ -401,10 +406,10 @@ export const PublicBookShelf = <T extends ShelfBook>({
                     onSpineFail(book.id, renderedSpine);
                     return;
                   }
-                  fillSpineEdges(currentTarget);
+                  fitSpineImage(currentTarget, volumeWidth, volumeHeight);
                 }}
               />
-            </>
+            </Fragment>
           )
         ) : (
           <div

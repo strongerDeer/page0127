@@ -10,8 +10,7 @@ import { findBookends, PublicBookShelf } from './PublicBookShelf';
 import type { Book } from '@/entities/book';
 
 /**
- * 책 칸의 크기는 로딩 전부터 고정한다. 사진은 CSS의 object-fit: contain으로
- * 원본 비율을 유지해 책등 글자가 늘어나거나 잘리지 않는다.
+ * 책 칸의 크기는 로딩 전부터 고정한다. 책등 사진의 배치는 선반 CSS가 맡는다.
  */
 
 const makeBook = (overrides: Partial<Book>): Book =>
