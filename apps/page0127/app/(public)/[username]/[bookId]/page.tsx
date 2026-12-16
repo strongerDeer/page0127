@@ -217,11 +217,8 @@ const BookDetailPage = async ({ params }: PageProps) => {
       getPublicReaderTotal(anon, book.isbn),
     ]);
 
-  // 헤더 배지와 아래 목록이 같은 번호를 말해야 한다 — 저장된 read_count 는
-  // 재독을 놓친 경우 1 로 남아 있어 목록과 어긋난다
   const readCount =
-    readings.find((reading) => reading.id === book.id)?.reading_number ??
-    book.read_count;
+    readings.find((reading) => reading.id === book.id)?.reading_number ?? 1;
 
   const legacyRecordAction = !isOwner && !catalogId && (
     <ReadTooButton book={toPendingBook(book)} isLoggedIn={!!currentUser} />

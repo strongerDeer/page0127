@@ -1,6 +1,8 @@
 import { toKstDateKey } from '@/shared/lib/date';
 import { applyTokenSearch } from '@/shared/lib/tokenSearch';
 
+import { getNumberedBookReadings } from '@/entities/book/api/getBookReadings';
+
 import { getCurrentUser, getSupabaseClient } from '../../_helpers/auth';
 import { errorResponse, successResponse } from '../../_helpers/response';
 
@@ -28,7 +30,7 @@ export async function GET(request: Request) {
   let query = supabase
     .from('books')
     .select(
-      'id,title,author,status,is_public,read_count,created_at,completed_date,completed_year',
+      'id,isbn,title,author,status,is_public,created_at,completed_date,completed_year',
       { count: 'exact' }
     )
     .eq('user_id', user.id);
@@ -64,5 +66,29 @@ export async function GET(request: Request) {
     { length: Math.max(thisYear - firstYear, 0) + 1 },
     (_, index) => thisYear - index
   );
-  return successResponse({ records: data, total: count ?? 0, years });
+  const records = data ?? [];
+  const isbns = [...new Set(records.map(({ isbn }) => isbn).filter(Boolean))];
+  try {
+    // 검색, 필터, 페이지에 포함되지 않은 같은 판본의 기록도 순번에 반영한다.
+    const readings = await getNumberedBookReadings(
+      supabase,
+      user.id,
+      isbns,
+      true
+    );
+    const numberById = new Map(
+      readings.map(({ id, reading_number }) => [id, reading_number])
+    );
+    return successResponse({
+      records: records.map(({ isbn: _isbn, ...record }) => ({
+        ...record,
+        read_count: numberById.get(record.id) ?? 1,
+      })),
+      total: count ?? 0,
+      years,
+    });
+  } catch (error) {
+    console.error('회독 기록 조회 실패:', error);
+    return errorResponse('서재 기록을 불러오지 못했어요.');
+  }
 }

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveReadCount } from './resolveReadCount';
+import {
+  resolveReadCount,
+  withRemainingReadingCount,
+} from './resolveReadCount';
 
 describe('resolveReadCount', () => {
   it('처음 읽는 책은 1회독이다', () => {
@@ -28,5 +31,17 @@ describe('resolveReadCount', () => {
         '9791198765432'
       )
     ).toBe(1);
+  });
+  it('첫 기록을 삭제한 뒤 남은 기록에서 다시 시작하면 2회독으로 등록한다', () => {
+    const surviving = { isbn: '9788901234567', read_count: 2 };
+    const otherEdition = { isbn: '9788937460449', read_count: 1 };
+    const existing = withRemainingReadingCount(surviving, [
+      surviving,
+      otherEdition,
+    ]);
+
+    expect(existing.read_count).toBe(1);
+    expect(resolveReadCount(existing, surviving.isbn)).toBe(2);
+    expect(surviving.read_count).toBe(2);
   });
 });
