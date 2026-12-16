@@ -7,6 +7,7 @@ type Edition = {
 type Recommendation = {
   title: string;
   editions?: readonly Edition[];
+  yes24?: { itemId: string; hasSpine: boolean };
   shareCover?: true;
 };
 
@@ -21,8 +22,14 @@ const book = (
   ...share,
 });
 
+const yes24Book = (
+  title: string,
+  itemId: string,
+  hasSpine = true
+): Recommendation => ({ title, yes24: { itemId, hasSpine } });
+
 // 새 추천은 맨 아래에 추가한다. 도서나 판본이 불명확하면 { title }만 적는다.
-// 확인된 책은 공개 도서 정보 페이지의 ID와 YES24 상품번호를 사용한다.
+// 공개 카탈로그가 없으면 확인된 YES24 판본의 상세와 이미지를 사용한다.
 // shareCover는 소설·인문·에세이·자연과학에서 YES24 회원리뷰 수를 기준으로 고른 네 권이다.
 export const recommendedBooks: readonly Recommendation[] = [
   book('안녕이라 그랬어', '38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5', '147560984'),
@@ -163,15 +170,15 @@ export const recommendedBooks: readonly Recommendation[] = [
     '126673723'
   ),
   book('홈in홈', 'b3748ec4-edea-478a-a0b0-4e83c56f105c', '114944733'),
-  { title: '소금혁명! 환자의 반란' },
-  { title: '지구에서 한아뿐' },
-  { title: '인생' },
-  { title: '위로의 책' },
-  { title: '밝은 밤' },
+  yes24Book('소금혁명! 환자의 반란', '125793049'),
+  yes24Book('지구에서 한아뿐', '76106687'),
+  yes24Book('인생', '122280138'),
+  yes24Book('위로의 책', '112198223', false),
+  yes24Book('밝은 밤', '102687133'),
   book('모순', 'abb5c267-df22-4570-abe3-7f8f85a82928', '8759796'),
-  { title: '마음 · 나쓰메 소세키' },
-  { title: '쥬디 할머니' },
-  { title: '독성 인간' },
-  { title: '오베라는 남자' },
+  yes24Book('마음 · 나쓰메 소세키', '29172898'),
+  yes24Book('쥬디 할머니', '172735124'),
+  yes24Book('독성 인간', '194300887'),
+  yes24Book('오베라는 남자', '17932082'),
   book('데미안', 'a755081c-430a-4af6-8a23-d035dbe3de47', '176787'),
 ];
