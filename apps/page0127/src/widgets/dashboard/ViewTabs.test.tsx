@@ -30,7 +30,7 @@ it('별도 서재 탭을 선택해도 전체, 연도, 읽고 싶어요 탭을 �
       wishlistCount={1}
       additionalView={{
         label: '추천받은 인생책',
-        count: 56,
+        count: 57,
         active: true,
         onSelect: () => {},
       }}
@@ -38,7 +38,7 @@ it('별도 서재 탭을 선택해도 전체, 연도, 읽고 싶어요 탭을 �
   );
 
   expect(html).toMatch(
-    /aria-pressed="true"[^>]*>추천받은 인생책<span[^>]*>56권<\/span><\/button>/
+    /aria-pressed="true"[^>]*>추천받은 인생책<span[^>]*>57권<\/span><\/button>/
   );
   expect(html).toMatch(/aria-pressed="false"[^>]*>전체<\/button>/);
   expect(html).toMatch(/<select[^>]+data-active="false"/);

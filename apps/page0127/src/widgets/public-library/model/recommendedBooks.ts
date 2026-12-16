@@ -173,4 +173,5 @@ export const recommendedBooks: readonly Recommendation[] = [
   { title: '쥬디 할머니' },
   { title: '독성 인간' },
   { title: '오베라는 남자' },
+  book('데미안', 'a755081c-430a-4af6-8a23-d035dbe3de47', '176787'),
 ];
