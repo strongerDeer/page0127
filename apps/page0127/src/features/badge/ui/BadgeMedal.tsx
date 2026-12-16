@@ -7,18 +7,18 @@ import {
   badgeCoverArt,
 } from '../model/badgeCoverArt';
 import {
+  type BadgeFace,
   badgeLevelColor,
   badgeNoteColor,
   badgePresentation,
 } from '../model/badgePresentation';
 
-import type { Badge } from '../model/badges';
 import type { CSSProperties } from 'react';
 
 import styles from './BadgeMedal.module.css';
 
 type BadgeMedalProps = {
-  badge: Badge;
+  badge: BadgeFace;
   size: number;
   className?: string;
   opened?: boolean;

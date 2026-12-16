@@ -2,6 +2,11 @@ import { badgeLevels, badgeUnit } from './badges';
 
 import type { Badge } from './badges';
 
+export type BadgeFace = Pick<
+  Badge,
+  'id' | 'kind' | 'earned' | 'level' | 'name'
+>;
+
 const HIDDEN_HINTS: Partial<Record<Badge['id'], string>> = {
   'day-0127': '0127',
   'new-year': '첫 달력',
@@ -14,16 +19,16 @@ const HIDDEN_HINTS: Partial<Record<Badge['id'], string>> = {
 };
 
 /** 비밀 배지의 실제 이름과 아트 ID는 렌더러에 넘기지 않는다. */
-export const isSecretBadge = (badge: Badge) =>
+export const isSecretBadge = (badge: BadgeFace) =>
   badge.kind === 'hidden' && !badge.earned;
 
-export const badgeLevelValue = (badge: Badge): number | null => {
+export const badgeLevelValue = (badge: BadgeFace): number | null => {
   const levels = badgeLevels(badge.id);
   if (!levels.length) return null;
   return levels[Math.min(levels.length - 1, Math.max(0, badge.level - 1))]!;
 };
 
-export const badgePresentation = (badge: Badge) => {
+export const badgePresentation = (badge: BadgeFace) => {
   if (isSecretBadge(badge)) {
     return {
       title: '비밀의 책',

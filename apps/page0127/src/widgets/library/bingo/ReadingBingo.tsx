@@ -9,6 +9,7 @@ import { CoverImage } from '@repo/ui';
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   Download,
   Grid3X3,
   Pencil,
@@ -16,6 +17,7 @@ import {
   Plus,
   Search,
   Shuffle,
+  SlidersHorizontal,
   Trophy,
   X,
 } from 'lucide-react';
@@ -44,6 +46,7 @@ import {
   sizes,
   type Tile,
 } from './board';
+import { ChallengeResult } from './ChallengeResult';
 import { firstEdition } from './edition';
 
 import styles from './bingo.module.css';
@@ -340,6 +343,57 @@ const Play = ({
         }}
       />
     );
+  const shareButton = !empty && (
+    <button
+      className={
+        challenge && complete && !final && !archived
+          ? styles.saveStage
+          : styles.primary
+      }
+      onClick={() => share(true)}
+    >
+      <Download size={17} />
+      {complete ? '완성한 빙고판 저장' : '공유 이미지 저장'}
+    </button>
+  );
+  const autoFill = !archived && !edit && (
+    <button
+      role='switch'
+      aria-checked={enabled}
+      aria-label='새 완독 자동 채우기'
+      className={styles.autoFill}
+      onClick={() => {
+        setLast(null);
+        save(
+          toggleAuto(
+            syncCompletions(game, library, owner, edition),
+            library,
+            owner,
+            edition
+          )
+        );
+      }}
+    >
+      <span>
+        새 완독 자동 채우기
+        <small>
+          {queue?.length
+            ? queue.length +
+              '권 대기 · ' +
+              (challenge && complete && !final
+                ? '다음 단계에서 이어져요'
+                : '자리가 나면 채워요')
+            : !enabled
+              ? (challenge ? '도전 모드' : size + '×' + size + ' 판') +
+                ' · 켠 뒤 등록한 ' +
+                edition +
+                '년 완독부터'
+              : '빈칸이 없으면 고정 안 한 미완독 책을 바꿔요.'}
+        </small>
+      </span>
+      <span aria-hidden='true' />
+    </button>
+  );
   return (
     <>
       <div className={styles.modes} role='group' aria-label='빙고 모드'>
@@ -357,79 +411,62 @@ const Play = ({
         </button>
       </div>
       {challenge ? (
-        <ol className={styles.steps} aria-label='단계별 누적 목표'>
-          {sizes.map((n) => (
-            <li
-              key={n}
-              aria-current={size === n ? 'step' : undefined}
-              data-done={n < size || (n === size && complete)}
-            >
-              {n < size || (n === size && complete) ? (
-                <Check size={12} />
-              ) : null}
-              {n * n}권
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol className={styles.steps} aria-label='단계별 누적 목표'>
+            {sizes.map((n) => (
+              <li
+                key={n}
+                aria-current={size === n ? 'step' : undefined}
+                data-done={n < size || (n === size && complete)}
+              >
+                {n < size || (n === size && complete) ? (
+                  <Check size={12} />
+                ) : null}
+                {n * n}권
+              </li>
+            ))}
+          </ol>
+          {complete ? (
+            <ChallengeResult size={size} status={status} wins={wins.length} />
+          ) : (
+            autoFill
+          )}
+        </>
       ) : (
-        <div className={styles.sizes} role='group' aria-label='빙고판 크기'>
-          {sizes.map((n) => (
-            <button
-              key={n}
-              disabled={archived && !boards[n]}
-              aria-pressed={size === n}
-              onClick={() => {
-                setLast(null);
-                setEdit(false);
-                save({
-                  ...game,
-                  size: n,
-                  boards: { ...boards, [n]: boards[n] ?? draw(n, pool) },
-                });
-              }}
-            >
-              {n}×{n}
-            </button>
-          ))}
-        </div>
-      )}
-      {!archived && !edit && (
-        <button
-          role='switch'
-          aria-checked={enabled}
-          aria-label='새 완독 자동 채우기'
-          className={styles.autoFill}
-          onClick={() => {
-            setLast(null);
-            save(
-              toggleAuto(
-                syncCompletions(game, library, owner, edition),
-                library,
-                owner,
-                edition
-              )
-            );
-          }}
-        >
-          <span>
-            새 완독 자동 채우기
-            <small>
-              {queue?.length
-                ? queue.length +
-                  '권 대기 · ' +
-                  (challenge && complete && !final
-                    ? '다음 단계에서 이어져요'
-                    : '자리가 나면 채워요')
-                : !enabled
-                  ? (challenge ? '도전 모드' : size + '×' + size + ' 판') +
-                    ' · 켠 뒤 등록한 ' +
-                    edition +
-                    '년 완독부터'
-                  : '빈칸이 없으면 고정 안 한 미완독 책을 바꿔요.'}
-            </small>
-          </span>
-          <span aria-hidden='true' />
-        </button>
+        <details className={styles.settings}>
+          <summary>
+            <SlidersHorizontal size={16} aria-hidden='true' />판 설정
+            <span>
+              {size}×{size}
+              {!archived &&
+                (queue?.length
+                  ? ' · ' + queue.length + '권 대기'
+                  : ' · 자동 채우기 ' + (enabled ? '켜짐' : '꺼짐'))}
+            </span>
+            <ChevronDown size={16} aria-hidden='true' />
+          </summary>
+          <div className={styles.sizes} role='group' aria-label='빙고판 크기'>
+            {sizes.map((n) => (
+              <button
+                key={n}
+                disabled={archived && !boards[n]}
+                aria-pressed={size === n}
+                onClick={() => {
+                  setLast(null);
+                  setEdit(false);
+                  save({
+                    ...game,
+                    size: n,
+                    boards: { ...boards, [n]: boards[n] ?? draw(n, pool) },
+                  });
+                }}
+              >
+                {n}×{n}
+              </button>
+            ))}
+          </div>
+          {autoFill}
+        </details>
       )}
       {!archived && empty && !edit && (
         <>
@@ -446,43 +483,49 @@ const Play = ({
           )}
         </>
       )}
-      <div className={styles.score}>
-        <span>
-          {challenge
-            ? stage + '단계 · ' + size + '×' + size
-            : !archived && pool.length
-              ? '읽고 싶어요 ' + pool.length + '권'
-              : '자유 모드 · ' + size + '×' + size}
-        </span>
-        <b aria-live='polite'>
-          {read}/{board.length}권{' '}
-          <span className={styles.badge} data-win={wins.length > 0}>
-            {wins.length} 빙고
+      {!(challenge && complete) && (
+        <div className={styles.score}>
+          <span>
+            {challenge
+              ? stage + '단계 · ' + size + '×' + size
+              : complete
+                ? size + '×' + size + ' 완주'
+                : !archived && pool.length
+                  ? '읽고 싶어요 ' + pool.length + '권'
+                  : '자유 모드 · ' + size + '×' + size}
           </span>
-        </b>
-      </div>
+          <b aria-live='polite'>
+            {read}/{board.length}권{' '}
+            <span className={styles.badge} data-win={wins.length > 0}>
+              {wins.length} 빙고
+            </span>
+          </b>
+        </div>
+      )}
       <div
         className={styles.grid}
         style={{ gridTemplateColumns: 'repeat(' + size + ',minmax(0,1fr))' }}
       >
-        <svg
-          className={styles.connections}
-          viewBox={'0 0 ' + size + ' ' + size}
-          aria-hidden='true'
-        >
-          {Array.from(winning, (i) => (
-            <rect
-              key={i}
-              x={i % size}
-              y={Math.floor(i / size)}
-              width={1}
-              height={1}
-            />
-          ))}
-          {segments(wins).map((line) => (
-            <line pathLength={1} key={JSON.stringify(line)} {...line} />
-          ))}
-        </svg>
+        {!complete && wins.length > 0 && (
+          <svg
+            className={styles.connections}
+            viewBox={'0 0 ' + size + ' ' + size}
+            aria-hidden='true'
+          >
+            {Array.from(winning, (i) => (
+              <rect
+                key={i}
+                x={i % size}
+                y={Math.floor(i / size)}
+                width={1}
+                height={1}
+              />
+            ))}
+            {segments(wins).map((line) => (
+              <line pathLength={1} key={JSON.stringify(line)} {...line} />
+            ))}
+          </svg>
+        )}
         {board.map((tile, i) => (
           <button
             key={i}
@@ -516,7 +559,7 @@ const Play = ({
             {tile ? (
               <>
                 <BookFace tile={tile} />
-                {tile.read && (
+                {tile.read && !complete && (
                   <svg
                     className={styles.ring}
                     viewBox='0 0 100 100'
@@ -533,7 +576,7 @@ const Play = ({
                     />
                   </svg>
                 )}
-                {tile.pinned && (
+                {tile.pinned && (!complete || edit) && (
                   <span className={styles.pin}>
                     <Pin size={12} fill='currentColor' />
                   </span>
@@ -554,27 +597,20 @@ const Play = ({
         </div>
       )}
       {challenge && complete ? (
-        <div className={styles.cleared}>
-          <div role='status'>
-            <Trophy size={18} />
-            {final
-              ? '64권 완독! 모든 단계 완료'
-              : stage + '단계 완료 · ' + read + '권을 읽었어요!'}
-          </div>
-          {!archived && !final && (
-            <button
-              className={styles.primary}
-              disabled={status !== 'saved' && status !== 'demo'}
-              onClick={() => {
-                update(expandStage(board, pool));
-                setEdit(false);
-              }}
-            >
-              {size + 1}×{size + 1}로 확장 · {2 * size + 1}권 더 도전{' '}
-              <ArrowRight size={16} />
-            </button>
-          )}
-        </div>
+        !archived &&
+        !final && (
+          <button
+            className={styles.primary}
+            disabled={status !== 'saved' && status !== 'demo'}
+            onClick={() => {
+              update(expandStage(board, pool));
+              setEdit(false);
+            }}
+          >
+            {size + 1}×{size + 1}로 확장 · {2 * size + 1}권 더 도전{' '}
+            <ArrowRight size={16} />
+          </button>
+        )
       ) : (
         <p>
           {archived
@@ -588,13 +624,24 @@ const Play = ({
                   (board.length - read) +
                   '권 더 읽으면 ' +
                   (final ? '모든 단계 완료!' : '다음 단계로 넘어가요.')
-                : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
+                : complete
+                  ? '표지를 누르면 읽음 표시를 취소할 수 있어요.'
+                  : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
         </p>
       )}
       {!archived && !edit && !complete && !empty && finderButton}
+      {complete && shareButton}
       {!archived && !empty && (
-        <div className={pool.length ? styles.actions : undefined}>
-          {!!pool.length && (
+        <div
+          className={
+            complete
+              ? styles.finishActions
+              : pool.length
+                ? styles.actions
+                : undefined
+          }
+        >
+          {!!pool.length && !complete && (
             <button
               disabled={board.every((t) => t?.pinned || t?.read)}
               onClick={() => update(draw(size, pool, board))}
@@ -609,19 +656,17 @@ const Play = ({
           </button>
         </div>
       )}
-      {!empty && (
-        <button className={styles.primary} onClick={() => share(true)}>
-          <Download size={17} />
-          {complete ? '완성한 빙고판 저장' : '공유 이미지 저장'}
-        </button>
-      )}
+      {!complete && shareButton}
+      {challenge && complete && autoFill}
       {!archived && (
         <p>
-          {!pool.length
-            ? '빈칸을 누르면 앞으로 읽을 책도 추가할 수 있어요.'
-            : challenge
-              ? '판에 없는 책도 ‘읽은 책 찾기’로 넣을 수 있어요.'
-              : '다시 뽑아도 읽거나 고정한 책은 그대로예요.'}
+          {complete
+            ? '완주한 판은 선과 동그라미 없이 저장돼요.'
+            : !pool.length
+              ? '빈칸을 누르면 앞으로 읽을 책도 추가할 수 있어요.'
+              : challenge
+                ? '판에 없는 책도 ‘읽은 책 찾기’로 넣을 수 있어요.'
+                : '다시 뽑아도 읽거나 고정한 책은 그대로예요.'}
           <br />
           <span>
             {status === 'saving'
