@@ -42,8 +42,8 @@ export const shelfHeightPx = (
 };
 
 /**
- * 책등 이미지는 이미지를 받아야 폭을 안다(높이 240px 에서 15~24px 로 그려진다, 2026-10-31 실측).
- * 미리 알 수 없으니 넓은 쪽으로 어림한다 — 좁게 잡으면 한 단에 너무 많이 넣어 넘친다.
+ * 책등 사진의 실제 폭은 로딩 전에 모른다. 실측 범위(15~24px)보다 넓은 칸을 먼저 두고,
+ * 원본 비율을 유지한 사진을 그 안에 맞춘다.
  */
 const IMAGE_SPINE_PX = { normal: 28, compact: 26 } as const;
 
@@ -69,7 +69,7 @@ export const estimateShelfItemWidth = (
   size: Size = 'normal'
 ): number => {
   const isCover = isTopRated(book.rating, book.is_life_book);
-  // 이미지가 오기 전 자리와 같은 170:240 비율. 실제 사진은 원본 비율을 유지한다.
+  // 표지 칸은 170:240을 기준으로 잡고 사진은 칸 안에서 원본 비율을 유지한다.
   if (isCover) return Math.ceil((shelfHeightPx(book, size) * 170) / 240);
 
   // 이미지 책등만 폭을 모른다. 북커버(비공개)·글자 책등은 두께로 폭이 정해진다

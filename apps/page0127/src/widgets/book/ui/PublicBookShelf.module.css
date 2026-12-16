@@ -67,6 +67,7 @@
 
 .books li .item {
   --volume-height: var(--shelf-book-h);
+  width: var(--volume-width);
   display: block;
   /* 책마다 그림자와 배지를 한 층에 묶고, 꺼낼 때 층 순서는 즉시 바꾼다. */
   z-index: 0;
@@ -114,7 +115,8 @@
 }
 
 .books li .item img {
-  width: auto;
+  object-fit: contain;
+  object-position: center bottom;
   border: 1px solid var(--book-border);
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
   margin: 0 1px;
@@ -209,12 +211,7 @@
   border: 1px solid var(--shelf-edge);
 }
 
-/*
-  아직 받지 않은 화면 밖 표지·책등 자리(DeferredShelfImage).
-  이미지와 같은 높이로 자리만 잡고, 눈에 띄지 않는 옅은 면으로 둔다.
-  폭은 이미지가 뜨기 전 어림이다 — 표지는 img 의 width·height 힌트(170:240)와 같은 비율,
-  책등은 단 나누기(shelfRows IMAGE_SPINE_PX)와 같은 24px. 실제 책등은 13~25px 라 뜰 때 밀림이 작다.
-*/
+/* 화면 밖 표지·책등의 자리. 이미지와 같은 칸을 사용한다. */
 .imagePlaceholder {
   display: block;
   margin: 0 1px;
@@ -222,21 +219,9 @@
   background-color: var(--sunken);
 }
 
-.placeholderCover {
-  aspect-ratio: 170 / 240;
-}
-
-.placeholderSpine {
-  width: 24px;
-}
-
 /* 이미지가 없을 때 fallback */
 .noImage {
   margin: 0 1px;
-}
-
-.noImage.cover {
-  aspect-ratio: 170 / 240;
 }
 
 .noImage.spine {
@@ -340,12 +325,9 @@
   box-shadow: none;
 }
 
-.spineItem > :is(.noImage, .quilt) {
-  min-width: 24px;
-}
-
-/* 실측 판형과 로딩 전 자리, 이미지가 없는 대체 표지는 같은 높이를 쓴다. */
+/* 로딩 전 자리, 실제 이미지, 대체 표지는 모두 같은 책 칸을 채운다. */
 .books li .item > :is(img, .noImage, .quilt, .imagePlaceholder) {
+  width: 100%;
   height: var(--volume-height);
 }
 
@@ -500,10 +482,6 @@
   border: 1px dashed rgba(255, 255, 255, 0.2);
   border-radius: 3px;
   pointer-events: none;
-}
-
-.quilt.cover {
-  aspect-ratio: 170 / 240;
 }
 
 .quilt.spine {
