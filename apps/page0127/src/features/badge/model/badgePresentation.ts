@@ -97,6 +97,7 @@ export const badgeNoteColor = (id: Badge['id']) => {
     science: '#b7ddf5',
     arts: '#fac4ae',
     history: '#f4d68a',
+    comics: '#f6aa99',
   };
   return colors[id] ?? '#ffe181';
 };

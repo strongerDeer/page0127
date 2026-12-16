@@ -32,6 +32,7 @@ export type BadgeId =
   | 'science'
   | 'arts'
   | 'history'
+  | 'comics'
   | 'shelf'
   | 'wide-view'
   | 'one-sitting'
@@ -110,6 +111,7 @@ export const CATEGORY_BADGES = [
   { id: 'science', category: '과학/IT', name: '호기심의 궤도' },
   { id: 'arts', category: '예술/생활', name: '감각의 발견' },
   { id: 'history', category: '사회/역사', name: '시간 여행자' },
+  { id: 'comics', category: '만화', name: '컷과 컷 사이' },
 ] as const;
 
 export const badgeLevels = (id: BadgeId): readonly number[] => {
@@ -230,7 +232,7 @@ export const computeBadges = ({
   activity,
 }: BadgeInput): Badge[] => {
   const completed = books
-    .filter((book) => book.status === 'completed')
+    .filter((book) => book.is_public && book.status === 'completed')
     .sort(byReadOrder);
   const first = (predicate: (book: Book) => boolean) =>
     hitOf(completed.find(predicate));
@@ -390,7 +392,7 @@ export const computeBadges = ({
           id,
           kind: 'category',
           name,
-          description: `${category} 분야의 서로 다른 책 ${CATEGORY_LEVELS.join('·')}권 완독`,
+          description: `${id === 'comics' ? '만화·웹툰' : category} 분야의 서로 다른 책 ${CATEGORY_LEVELS.join('·')}권 완독`,
         },
         result.hit,
         {

@@ -269,7 +269,7 @@ describe('회독과 성장 단계 회귀', () => {
       readingGoal: null,
       firstTasteAnalysisAt: null,
     });
-    expect(badges).toHaveLength(30);
+    expect(badges).toHaveLength(31);
     const shelf = badges.filter((b) => b.id === 'shelf');
     expect(shelf).toHaveLength(1);
     expect(shelf[0]).toMatchObject({
@@ -283,6 +283,66 @@ describe('회독과 성장 단계 회귀', () => {
 });
 
 describe('확장 배지 조건', () => {
+  it.each([
+    [3, 1, 10],
+    [10, 2, 30],
+    [30, 3, 50],
+    [50, 4, 100],
+    [100, 5, null],
+  ])(
+    '만화 %i권 경계에서 %i단계를 과거 완독일로 달성한다',
+    (target, level, next) => {
+      const books = Array.from({ length: target }, (_, index) =>
+        done(
+          new Date(Date.UTC(2022, 0, index + 1)).toISOString().slice(0, 10),
+          {
+            category: '국내도서>만화>시리즈',
+            title: `은하 모험 ${index + 1}권`,
+          }
+        )
+      );
+      const last = books.at(-1)!;
+      const before = find(books.slice(0, -1), 'comics');
+      expect(before.level).toBe(level - 1);
+      expect(before.progress).toEqual({ current: target - 1, target });
+
+      const badge = find(books.toReversed(), 'comics');
+      const evidence = { id: last.id, title: last.title };
+      expect(badge).toMatchObject({
+        level,
+        earned: true,
+        earnedAt: last.completed_date,
+        book: evidence,
+        progress: next === null ? null : { current: target, target: next },
+      });
+      expect(badge.stages?.[level - 1]).toEqual({
+        value: target,
+        earnedAt: last.completed_date,
+        book: evidence,
+      });
+    }
+  );
+
+  it('넓은 시야는 여덟 분야로 마지막 단계를 달성한다', () => {
+    const books = [
+      '소설',
+      '에세이',
+      '인문학',
+      '사회/역사',
+      '과학',
+      '경제',
+      '자기계발',
+      '예술',
+    ].map((category, index) => done(`2026-01-0${index + 1}`, { category }));
+
+    const badge = find(books, 'wide-view');
+    expect(badge).toMatchObject({ level: 5, earned: true, progress: null });
+    expect(badge.stages?.map((stage) => stage.value)).toEqual([2, 3, 5, 7, 8]);
+    expect(
+      find([...books, done('2026-01-09', { category: '만화' })], 'wide-view')
+    ).toEqual(badge);
+  });
+
   it('분야는 완독한 서로 다른 책만 세고, 재독·미분류는 깊이와 넓이에 중복 합산하지 않는다', () => {
     const books = [
       done('2026-01-01', { isbn: 'a', category: '과학' }),

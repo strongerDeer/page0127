@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { badgeAtlasStyle, badgeCoverArt } from './badgeCoverArt';
+import {
+  badgeArtFallbackSrc,
+  badgeArtSrcSet,
+  badgeAtlasStyle,
+  badgeCoverArt,
+  badgeRoomMagnetSrc,
+} from './badgeCoverArt';
 import { badgePresentation } from './badgePresentation';
 import { computeBadges } from './badges';
 
@@ -14,7 +20,7 @@ const badges = computeBadges({
 });
 
 describe('배지 표지 아트', () => {
-  it('30종과 비밀 표지가 서로 다른 유효한 그림을 사용한다', () => {
+  it('31종과 비밀 표지가 서로 다른 유효한 그림을 사용한다', () => {
     const cells = new Set<string>();
     for (const badge of [
       ...badges.map((b) => ({ ...b, earned: true })),
@@ -40,8 +46,22 @@ describe('배지 표지 아트', () => {
       }
       cells.add(`${art.src}:${art.row}:${art.column}`);
     }
-    expect(cells.size).toBe(31);
+    expect(cells.size).toBe(32);
   });
+});
+
+it('만화 표지의 반응형 이미지와 자라는 서재 자석 이미지가 있다', () => {
+  const { src } = badgeCoverArt('comics');
+  const paths = [
+    badgeArtFallbackSrc(src),
+    badgeRoomMagnetSrc(src),
+    ...(['avif', 'webp'] as const).flatMap((format) =>
+      badgeArtSrcSet(src, format)
+        .split(', ')
+        .map((entry) => entry.split(' ')[0]!)
+    ),
+  ];
+  for (const path of paths) expect(existsSync(publicDir + path)).toBe(true);
 });
 
 describe('badgeAtlasStyle', () => {
