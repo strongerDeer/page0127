@@ -171,6 +171,8 @@ export type AnalyticsEvent =
   | 'login_success'
   | 'login_failed'
   | 'login_cancelled'
+  | 'login_interrupted'
+  | 'login_outcome_unknown'
   /**
    * 로그인 뒤 맛보기 보관분이 서재에 담겼다(PendingShelfClaimer).
    * added·skipped·failed: 권수, goal_set: 올해 목표를 정했는지,
@@ -330,6 +332,8 @@ const CLARITY_EVENTS: ReadonlySet<AnalyticsEvent> = new Set<AnalyticsEvent>([
   'login_success',
   'login_failed',
   'login_cancelled',
+  'login_interrupted',
+  'login_outcome_unknown',
   'typing_page_complete',
   'typing_page_saved',
   'typing_progress_restored',

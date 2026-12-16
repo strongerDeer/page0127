@@ -22,7 +22,7 @@ import type { AuthErrorReason } from '@/shared/lib/auth/authErrorReason';
 const MESSAGES: Record<AuthErrorReason, string> = {
   cancelled: '로그인을 완료하지 않았어요. 다시 시도해 주세요.',
   expired: '로그인 요청이 만료됐어요. 다시 시도해 주세요.',
-  unknown: '로그인 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
+  unknown: '잠시 후 로그인 화면에서 다시 시도해 주세요.',
 };
 
 /** 쿼리는 사용자가 손으로 고칠 수 있다 — 아는 값만 통과시킨다 */
@@ -50,8 +50,6 @@ const AuthCodeErrorPage = async ({ searchParams }: AuthCodeErrorPageProps) => {
   return (
     <div className='flex min-h-screen items-center justify-center'>
       <div className='text-center'>
-        {/* '인증 오류'라고 하지 않는다 — 사용자가 스스로 취소한 경우가 가장 흔하고,
-            그건 오류가 아니다 */}
         <h1 className='heading-1 mb-4'>로그인하지 못했어요</h1>
         <p className='mb-6 text-muted-foreground'>
           {MESSAGES[toReason(reason)]}

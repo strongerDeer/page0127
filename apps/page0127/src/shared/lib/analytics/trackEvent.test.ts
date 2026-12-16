@@ -71,6 +71,8 @@ it('Clarity 초기화 전에도 인증·필사·책 등록 이름만 큐에 남�
     'login_success',
     'login_failed',
     'login_cancelled',
+    'login_interrupted',
+    'login_outcome_unknown',
     'typing_progress_restored',
     'typing_page_complete',
     'typing_page_saved',
