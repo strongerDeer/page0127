@@ -61,6 +61,16 @@ export const badgeProgressPercent = (badge: Badge) => {
 export const badgeLevelColor = (id: Badge['id'], level: number) => {
   const count = badgeLevels(id).length;
   if (!count) return null;
+  if (id === 'comics') {
+    const inks = [
+      { paper: '#f2f2f2', ink: '#242424', edge: '#a3a3a3' },
+      { paper: '#dedede', ink: '#202020', edge: '#858585' },
+      { paper: '#bcbcbc', ink: '#171717', edge: '#616161' },
+      { paper: '#626262', ink: '#ffffff', edge: '#404040' },
+      { paper: '#292929', ink: '#ffffff', edge: '#171717' },
+    ];
+    return inks[Math.min(inks.length, Math.max(1, level)) - 1]!;
+  }
   const colors = [
     { paper: '#f1ead8', ink: '#51452f', edge: '#b8a47d' },
     { paper: '#e1edda', ink: '#435d35', edge: '#8da77b' },
@@ -97,6 +107,7 @@ export const badgeNoteColor = (id: Badge['id']) => {
     science: '#b7ddf5',
     arts: '#fac4ae',
     history: '#f4d68a',
+    comics: '#e8e8e8',
   };
   return colors[id] ?? '#ffe181';
 };

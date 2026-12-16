@@ -4,9 +4,15 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
+import {
+  recentRoomBadges,
+  roomBadgeReason,
+} from '@/features/growing-library/model/roomBadge';
+
 import { BadgeCollection } from '../ui/BadgeCollection';
 import { BadgeMedal } from '../ui/BadgeMedal';
 import { BadgeSummary } from '../ui/BadgeSummary';
+import { getBadgeEvidence } from './badgeEvidence';
 import {
   badgeLevelColor,
   badgeLevelValue,
@@ -15,6 +21,7 @@ import {
   badgeProgressPercent,
 } from './badgePresentation';
 import { computeBadges, SHELF_LEVELS, WIDE_VIEW_LEVELS } from './badges';
+import { newlyEarnedBadges } from './newlyEarned';
 
 const input = { books: [], readingGoal: null, firstTasteAnalysisAt: null };
 const badges = computeBadges(input);
@@ -29,8 +36,8 @@ describe('배지 표지와 공개 범위', () => {
     };
     const collection = renderToStaticMarkup(<BadgeCollection {...props} />);
     const summary = renderToStaticMarkup(<BadgeSummary {...props} />);
-    expect(collection).toContain('전체 30종 중 1종 획득');
-    expect(summary).toContain('1 / 30종');
+    expect(collection).toContain('전체 31종 중 1종 획득');
+    expect(summary).toContain('1 / 31종');
   });
 
   it('성장 묶음의 뒷표지는 획득 개수를 늘리지 않고 단계별 색상을 구분한다', () => {
@@ -42,7 +49,7 @@ describe('배지 표지와 공개 범위', () => {
     };
     const collection = renderToStaticMarkup(<BadgeCollection {...props} />);
     const earned = computeBadges(props).filter((badge) => badge.earned).length;
-    expect(collection).toContain(`전체 30종 중 ${earned}종 획득`);
+    expect(collection).toContain(`전체 31종 중 ${earned}종 획득`);
     expect(collection).toContain('data-badge-stack="2"');
     expect(
       new Set(
@@ -70,7 +77,7 @@ describe('배지 표지와 공개 범위', () => {
     }
   });
 
-  it('받은 30종은 각자의 표지와 제목을 사용한다', () => {
+  it('받은 31종은 각자의 표지와 제목을 사용한다', () => {
     for (const badge of badges) {
       const earned = { ...badge, earned: true, level: 1 };
       expect(badgePresentation(earned).cover).toBe(badge.id);
@@ -115,6 +122,84 @@ describe('배지 표지와 공개 범위', () => {
     ).toBe(100);
   });
 
+  it('만화·웹툰 공개 완독에서만 배지 알림과 근거가 생기고 두 서재에 표시된다', () => {
+    const first = createTestBook({
+      category: '국내도서>예술/대중문화>만화',
+      completed_date: '2024-01-01',
+      title: '은하 모험 1권',
+    });
+    const second = createTestBook({
+      category: '국내도서-만화',
+      completed_date: '2024-01-02',
+      title: '은하 모험 2권',
+    });
+    const last = createTestBook({
+      category: '국내도서-웹툰',
+      completed_date: '2024-01-07',
+      title: '은하 모험 3권',
+    });
+    const privateBook = createTestBook({
+      category: '웹툰',
+      title: '비공개 웹툰',
+      is_public: false,
+    });
+    const before = {
+      ...input,
+      books: [
+        first,
+        second,
+        createTestBook({
+          category: '만화',
+          isbn: first.isbn,
+          completed_date: '2024-01-03',
+        }),
+        createTestBook({ category: '웹툰', status: 'reading' }),
+        createTestBook({ category: '만화', status: 'want_to_read' }),
+        createTestBook({ category: '예술/생활' }),
+      ],
+    };
+    const withPrivate = { ...before, books: [...before.books, privateBook] };
+    const after = { ...before, books: [...withPrivate.books, last] };
+    const beforeBadges = computeBadges(before);
+    const afterBadges = computeBadges(after);
+    const comics = afterBadges.find((badge) => badge.id === 'comics')!;
+
+    expect(computeBadges(withPrivate)).toEqual(beforeBadges);
+    expect(
+      beforeBadges.find((badge) => badge.id === 'comics')?.progress
+    ).toEqual({ current: 2, target: 3 });
+    expect(afterBadges.find((badge) => badge.id === 'arts')?.progress).toEqual({
+      current: 1,
+      target: 3,
+    });
+    expect(newlyEarnedBadges(beforeBadges, afterBadges)).toContainEqual(comics);
+    expect(getBadgeEvidence(comics, after)).toMatchObject({
+      milestone: { count: 3, label: '3권' },
+      books: [first, second, last].map(({ id, title }) => ({ id, title })),
+    });
+
+    const visitor = { ...after, isOwner: false, username: 'reader' };
+    for (const html of [
+      renderToStaticMarkup(<BadgeCollection {...visitor} />),
+      renderToStaticMarkup(<BadgeSummary {...visitor} />),
+    ]) {
+      expect(html).toContain('컷과 컷 사이');
+      expect(html).toContain('> 3권</span>');
+      expect(html).toContain('comics-art-v1');
+      expect(html).not.toContain(privateBook.title);
+    }
+    const roomBadge = recentRoomBadges(after).find(
+      (badge) => badge.id === 'comics'
+    )!;
+    expect(roomBadge.book).toEqual({ id: last.id, title: last.title });
+    expect(roomBadgeReason(roomBadge)).toBe(
+      '만화·웹툰 분야의 서로 다른 책 3권 완독'
+    );
+    expect(
+      recentRoomBadges(withPrivate).some((badge) => badge.id === 'comics')
+    ).toBe(false);
+  });
+
   it('비로그인 방문자에게는 미획득 책과 빈 비밀 칸을 보여주지 않는다', () => {
     const visitor = renderToStaticMarkup(
       <BadgeCollection {...input} isOwner={false} />
@@ -122,7 +207,7 @@ describe('배지 표지와 공개 범위', () => {
     expect(visitor).not.toContain('data-badge-book');
     expect(visitor).not.toContain('비밀의 책');
     const owner = renderToStaticMarkup(<BadgeCollection {...input} isOwner />);
-    expect(owner.match(/data-badge-book="true"/g)).toHaveLength(30);
+    expect(owner.match(/data-badge-book="true"/g)).toHaveLength(31);
     expect(owner.match(/data-cover="unwritten"/g)).toHaveLength(8);
     const earnedVisitor = renderToStaticMarkup(
       <BadgeCollection
