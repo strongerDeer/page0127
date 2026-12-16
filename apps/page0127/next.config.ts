@@ -53,6 +53,8 @@ const sentryIngestOrigin = (() => {
 const nextConfig: NextConfig = {
   // 운영 prebuilt 빌드와 Vercel 라우팅이 같은 배포 ID를 사용한다.
   deploymentId: process.env.PAGE0127_DEPLOYMENT_ID,
+  // prebuilt 운영 배포에서도 Actions가 빌드한 커밋 SHA를 진단 로그에 남긴다.
+  env: { PAGE0127_BUILD_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? '' },
   // React Compiler 자동 메모이제이션 (Next.js 16부터 stable)
   reactCompiler: true,
   // 브라우저 묶음에서만 Sentry 성능 추적(tracing) 코드를 뺀다(2026-12-03, HJ 결정 A).

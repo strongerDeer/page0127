@@ -30,6 +30,21 @@
  */
 export const DB_TIMEOUT_MARKER = '[db-timeout]';
 
+export type SupabaseFetchAttempt = {
+  startedAt: number;
+  elapsedMs: number;
+  timeoutMs: number;
+} & (
+  | { outcome: 'response'; response: Response }
+  | { outcome: 'timeout' | 'cancelled' | 'fetch_error' }
+);
+
+// Node 호출부만 관측기를 주입한다. 미들웨어는 동일한 타임아웃 래퍼를 사용한다.
+export type ObserveSupabaseFetch = (
+  input: RequestInfo | URL,
+  init?: RequestInit
+) => ((attempts: SupabaseFetchAttempt[]) => void) | undefined;
+
 /** 사용자 대면 조회 상한. 정상 응답은 서울 리전 기준 0.1~0.4초다. */
 export const DB_TIMEOUT_MS = 5_000;
 
@@ -58,16 +73,9 @@ const isAuthRequest = (input: RequestInfo | URL): boolean => {
 /**
  * 상한에 걸린 조회를 한 번 더 보낼 때의 상한.
  *
- * 왜 다시 보내나 (2026-11-20 홈 [db-timeout] 하루 5건):
- * 실패는 전부 캐시 배경 갱신이었고, 같은 시각 Supabase 대시보드에는 느린 요청도
- * 에러도 없었다(24시간 평균 195ms) — 요청이 **Supabase 에 닿지도 못했다.**
- * 서버리스 인스턴스는 한가하면 얼어붙는데(freeze), 얼기 전에 열어 둔 keep-alive
- * 연결을 그사이 상대가 끊어도 Node 는 모른다. 깨어나 그 죽은 연결로 보낸 첫 요청은
- * 대답 없이 상한까지 매달린다. 끊으면(abort) 그 소켓은 버려지므로, 다시 보내면
- * **새 연결**로 나가 정상 속도(0.1~0.4초)로 돌아온다.
- *
- * 5초보다 짧게 잡는 이유: 새 연결이면 금방 오고, 그래도 안 오면 진짜 DB 장애다.
- * 사람이 기다리는 최악의 시간을 5 + 3 = 8초로 묶는다.
+ * 2026-11-20에 홈의 캐시 갱신에서 시간 초과가 있었고, Supabase 대시보드에는
+ * 대응하는 오류가 보이지 않았다. 일시적인 연결 문제에서도 읽기가 회복할 기회를
+ * 주기 위해 한 번 더 보낸다. 두 번의 응답 헤더 대기 제한은 합계 8초다.
  */
 export const DB_RETRY_TIMEOUT_MS = 3_000;
 
@@ -75,16 +83,14 @@ export const DB_RETRY_TIMEOUT_MS = 3_000;
  * 다시 보내도 안전한 요청인가 — 읽기(GET·HEAD)만.
  * rpc 는 POST 라 같은 요청이 두 번 반영될 수 있어(increment_rate_limit 등) 제외한다.
  */
-const isRetryableMethod = (
+export const getFetchMethod = (
   input: RequestInfo | URL,
   init?: RequestInit
-): boolean => {
-  const method = (
+): string =>
+  (
     init?.method ??
     (typeof input === 'object' && 'method' in input ? input.method : 'GET')
   ).toUpperCase();
-  return method === 'GET' || method === 'HEAD';
-};
 
 /** 이 에러가 우리가 건 상한(타임아웃) 때문인가 — 호출자의 취소와 구분한다. */
 const isDbTimeout = (error: unknown): boolean =>
@@ -135,26 +141,61 @@ export const createTimeoutFetch = ({
   dbMs = DB_TIMEOUT_MS,
   authMs = AUTH_TIMEOUT_MS,
   retryMs = DB_RETRY_TIMEOUT_MS,
+  observe,
+}: {
+  dbMs?: number;
+  authMs?: number;
+  retryMs?: number;
+  observe?: ObserveSupabaseFetch;
 } = {}): typeof fetch => {
   return async (input, init) => {
     // 인증은 남의 IdP 까지 왕복하고 상한도 넉넉해서(15초) 다시 보내지 않는다
     if (isAuthRequest(input)) return fetchWithTimeout(input, init, authMs);
 
-    try {
-      return await fetchWithTimeout(input, init, dbMs);
-    } catch (error) {
-      // 우리가 건 상한에 걸린 읽기만, 호출자가 취소하지 않았을 때만 한 번 더 보낸다
-      if (
-        !isDbTimeout(error) ||
-        !isRetryableMethod(input, init) ||
-        init?.signal?.aborted
-      ) {
+    const report = observe?.(input, init);
+    const attempts: SupabaseFetchAttempt[] = [];
+    const attempt = async (timeoutMs: number) => {
+      const startedAt = Date.now();
+      const start = performance.now();
+      const timing = () => ({
+        startedAt,
+        elapsedMs: Math.round(performance.now() - start),
+        timeoutMs,
+      });
+      try {
+        const response = await fetchWithTimeout(input, init, timeoutMs);
+        attempts.push({ ...timing(), outcome: 'response', response });
+        return response;
+      } catch (error) {
+        const outcome = isDbTimeout(error)
+          ? 'timeout'
+          : init?.signal?.aborted ||
+              (error instanceof Error && error.name === 'AbortError')
+            ? 'cancelled'
+            : 'fetch_error';
+        attempts.push({ ...timing(), outcome });
         throw error;
       }
-      // warn: 알림(error)은 울리지 않고 로그로만 남긴다. 재시도가 성공했는지는
-      // 뒤따르는 에러가 없는 것으로 안다 — "죽은 연결" 가설의 근거가 쌓인다.
-      console.warn('[db-timeout] 새 연결로 한 번 더 보냄');
-      return fetchWithTimeout(input, init, retryMs);
+    };
+    const run = report
+      ? attempt
+      : (timeoutMs: number) => fetchWithTimeout(input, init, timeoutMs);
+
+    try {
+      try {
+        return await run(dbMs);
+      } catch (error) {
+        // 우리가 건 상한에 걸린 읽기만, 호출자가 취소하지 않았을 때만 한 번 더 보낸다
+        if (!isDbTimeout(error) || init?.signal?.aborted) throw error;
+        const method = getFetchMethod(input, init);
+        if (method !== 'GET' && method !== 'HEAD') throw error;
+
+        // 관측하는 페이지에서는 두 시도를 결과 한 줄로 남긴다.
+        if (!report) console.warn('[db-timeout] 새 연결로 한 번 더 보냄');
+        return await run(retryMs);
+      }
+    } finally {
+      report?.(attempts);
     }
   };
 };

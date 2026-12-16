@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { ErrorBoundary } from '@repo/ui';
 import { ChevronRight } from 'lucide-react';
 
+import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/requestDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
@@ -71,6 +72,7 @@ import type { AuthUser } from '@/shared/lib/auth/getVerifiedUser';
 import type { Metadata } from 'next';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const ROUTE = '/[username]';
 
 type PageProps = {
   params: Promise<{ username: string }>;
@@ -97,7 +99,7 @@ type PageProps = {
  * 정상 페이지로 색인한다**(soft 404). generateMetadata 는 뼈대 전송 전에
  * 평가되므로 여기서 판정해야 진짜 404 가 나간다.
  */
-export const generateMetadata = async ({
+const renderMetadata = async ({
   params,
   searchParams,
 }: PageProps): Promise<Metadata> => {
@@ -220,7 +222,7 @@ export const generateMetadata = async ({
  *   2. 나머지(책 목록·통계·분석 이력)는 아래 LibraryContent 에서 조회하고
  *      Suspense 로 감싼다 → 스켈레톤은 그대로 보이고 스트리밍도 유지된다
  */
-const LibraryPage = async ({ params, searchParams }: PageProps) => {
+const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
   const { username } = await params;
 
   const [result, currentUser] = await Promise.all([
@@ -297,7 +299,7 @@ type LibraryContentProps = {
  * 서재 본문 — 실제 데이터 조회는 전부 여기서 한다.
  * 위 Suspense 경계 안이라 이 컴포넌트가 늦어도 상태 코드에는 영향이 없다.
  */
-const LibraryContent = async ({
+const renderLibraryContent = async ({
   profile,
   currentUser,
   username,
@@ -531,4 +533,20 @@ const LibraryContent = async ({
   );
 };
 
-export default LibraryPage;
+export function generateMetadata(props: PageProps): Promise<Metadata> {
+  return withSupabaseRenderDiagnostics(ROUTE, 'metadata', () =>
+    renderMetadata(props)
+  );
+}
+
+function LibraryContent(props: LibraryContentProps) {
+  return withSupabaseRenderDiagnostics(ROUTE, 'content', () =>
+    renderLibraryContent(props)
+  );
+}
+
+export default function LibraryPage(props: PageProps) {
+  return withSupabaseRenderDiagnostics(ROUTE, 'page', () =>
+    renderLibraryPage(props)
+  );
+}
