@@ -191,6 +191,7 @@ type LibraryViewProps = {
 
   /** '읽고 싶어요' 탭 노출 여부 (내 서재에서만 true) */
   showWishlist?: boolean;
+  wishlistOwnerId?: string;
 
   /** 지금 위시리스트 뷰를 보고 있는지 (탭 상태는 상위가 URL로 소유) */
   isWishlistView?: boolean;
@@ -250,6 +251,7 @@ export const LibraryView = ({
   readingGoals = [],
   badgeSlot,
   showWishlist = false,
+  wishlistOwnerId,
   isWishlistView = false,
   wishlistBooks = [],
   allBooks,
@@ -497,7 +499,12 @@ export const LibraryView = ({
         {isWishlistView ? (
           /* ── 읽고 싶어요(위시리스트) 뷰 ── 서재와 분리된 별도 목록 */
           <>
-            <WishlistShelf books={wishlistBooks} bookHref={bookHref} />
+            <WishlistShelf
+              books={wishlistBooks}
+              bookHref={bookHref}
+              ownerId={isOwner ? wishlistOwnerId : undefined}
+              library={allBooks}
+            />
             {badgeSlot}
           </>
         ) : isAllView ? (

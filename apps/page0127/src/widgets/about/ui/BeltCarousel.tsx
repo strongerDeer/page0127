@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import { bingoBannerHref } from '@/entities/reader-bingo/sources';
+
 import { BELT_CONTROLS_SLOT } from '../model/beltControls';
 import { BeltLink } from './BeltLink';
 
@@ -45,7 +47,7 @@ const BeltSlide = ({
 }) => (
   <BeltLink
     slideId={belt.id}
-    href={belt.href}
+    href={bingoBannerHref(belt.href)}
     cta={belt.cta}
     className={className}
     hidden={hidden}

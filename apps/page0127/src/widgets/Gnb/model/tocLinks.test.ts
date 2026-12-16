@@ -19,6 +19,7 @@ describe('getTocGroups', () => {
     ]);
     expect(hrefs(flattenTocEntries(daily))).toEqual([
       '/taste-test?from=toc',
+      '/book-bingo?from=toc',
       '/sentence',
       '/typing/little-prince',
       '/typing/christmas-carol',

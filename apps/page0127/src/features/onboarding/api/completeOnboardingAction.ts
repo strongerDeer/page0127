@@ -18,6 +18,11 @@ import {
 } from '@/shared/lib/demo/demoAccount';
 
 import { validateUsername } from '@/entities/profile/model/username';
+import {
+  convertBingoGuest,
+  visitorHash,
+} from '@/entities/reader-bingo/analytics';
+import { BINGO_COOKIE } from '@/entities/reader-bingo/moments';
 
 import { toPostOnboardingPath } from '../model/signupWelcome';
 
@@ -152,6 +157,9 @@ export const completeOnboardingAction = async (
   }
   const jar = await cookies();
   const pending = jar.get(AUTH_ENTRY_COOKIE);
+  // 첫 온보딩을 실제로 저장한 브라우저만 집계한다. 사용자 ID는 전달하지 않는다.
+  const visitor = visitorHash(jar.get(BINGO_COOKIE)?.value);
+  if (visitor) after(() => convertBingoGuest(visitor));
   if (pending) {
     const entry = readPendingAuthEntry(pending.value, user.id);
     if (entry) after(() => recordAuthEntry(user.id, entry, 'signup_completed'));

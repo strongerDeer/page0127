@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => {
     chain,
     after: vi.fn<(job: () => void) => void>(),
     record: vi.fn(),
+    rpc: vi.fn(),
     getCookie: vi.fn(),
     deleteCookie: vi.fn(),
   };
@@ -35,7 +36,7 @@ vi.mock('next/navigation', () => ({
   },
 }));
 vi.mock('@/shared/config/supabase/admin', () => ({
-  createAdminClient: () => ({ from: () => mocks.chain }),
+  createAdminClient: () => ({ from: () => mocks.chain, rpc: mocks.rpc }),
 }));
 vi.mock('@/shared/config/supabase/server', () => ({
   createClient: async () => ({
@@ -112,4 +113,22 @@ it('공용 브라우저의 다른 계정 출처를 지우고 그 계정으로 �
   );
   expect(mocks.deleteCookie).toHaveBeenCalledWith(AUTH_ENTRY_COOKIE);
   expect(mocks.after).not.toHaveBeenCalled();
+});
+
+it('비회원 빙고 참여 후 실제 첫 가입 완료일 때만 브라우저 해시로 전환을 집계한다', async () => {
+  mocks.getCookie.mockImplementation((key: string) =>
+    key === 'p27_bingo'
+      ? { value: '10000000-0000-4000-8000-000000000001' }
+      : undefined
+  );
+  mocks.rpc.mockResolvedValue({ error: null });
+  await expect(complete()).rejects.toThrow('redirect');
+  expect(mocks.after).toHaveBeenCalledTimes(1);
+  await mocks.after.mock.calls[0][0]();
+  expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('convert_bingo_guest', {
+    p_visitor: expect.stringMatching(/^[0-9a-f]{64}$/),
+  });
+  mocks.chain.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+  await complete();
+  expect(mocks.after).toHaveBeenCalledTimes(1);
 });

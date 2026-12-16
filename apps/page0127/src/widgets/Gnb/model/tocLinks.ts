@@ -27,6 +27,7 @@ export type TocIcon =
   | 'bookCalendar'
   | 'typing'
   | 'tasteTest'
+  | 'readerBingo'
   | 'about'
   | 'updates'
   | 'contact';
@@ -150,11 +151,12 @@ export const getTocGroups = ({
   main: getMenuLinks(isLoggedIn, username),
   daily: [
     {
-      // 1분짜리 놀이라 오늘의 문장·필사와 같은 묶음(2026-12-04 HJ A안). 맨 위(2026-12-05 HJ 순서: 성향 테스트→문장→필사, 책 달력은 메뉴 묶음으로). from=toc 로 메뉴 유입을 따로 센다
+      // 1분짜리 놀이라 오늘의 문장·필사와 같은 묶음(2026-12-04 HJ A안). 맨 위(2026-12-05 HJ 순서: 성향 테스트→빙고→문장→필사, 책 달력은 메뉴 묶음으로). from=toc 로 메뉴 유입을 따로 센다
       href: '/taste-test?from=toc',
       label: '독서 성향 테스트',
       icon: 'tasteTest',
     },
+    { href: '/book-bingo?from=toc', label: '독서인 빙고', icon: 'readerBingo' },
     {
       href: '/sentence',
       label: '오늘의 문장 뽑기',
