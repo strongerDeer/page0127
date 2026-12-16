@@ -68,8 +68,8 @@ const expansion = (index: number, paper: string, ink: string): CoverArt => ({
 const COVER_ART: Record<CoverId, CoverArt> = {
   bingo: {
     src: '/badges/editorial/bingo-art-v1.png',
-    width: 810,
-    height: 1080,
+    width: 480,
+    height: 640,
     columns: 1,
     rows: 1,
     column: 0,
@@ -116,7 +116,20 @@ const COVER_ART: Record<CoverId, CoverArt> = {
   },
 };
 
-export const badgeCoverArt = (cover: CoverId) => COVER_ART[cover];
+export const badgeCoverArt = (cover: CoverId, level = 1): CoverArt => {
+  if (cover !== 'bingo' || level < 2) return COVER_ART[cover];
+  const index = Math.min(level - 2, 5);
+  return {
+    ...COVER_ART.bingo,
+    src: '/badges/editorial/bingo-levels-v1.png',
+    width: 1440,
+    height: 1280,
+    columns: 3,
+    rows: 2,
+    column: index % 3,
+    row: Math.floor(index / 3),
+  };
+};
 
 /**
  * 화면에 싣는 시트 사본의 폭(px). scripts/build-badge-art.mjs 의 WIDTHS 와 같아야 한다.

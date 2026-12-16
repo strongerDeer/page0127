@@ -64,14 +64,19 @@ export const ReadingBingo = ({
       currentYear: Math.max(firstEdition, year),
       years: [],
     });
+  const [open, setOpen] = useState(false);
   const [session] = useState(() => accountSession(owner, show, year));
   const pool = candidates(books, owner);
   return (
     <Dialog.Root
       onOpenChange={(show) => {
+        setOpen(show);
         if (show) void session.open(pool, library);
       }}
     >
+      {!open && game && status === 'saved' && (
+        <RefreshShelfBadges game={game} />
+      )}
       <Dialog.Trigger className='mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-semibold text-text-strong'>
         <Grid3X3 size={17} /> {currentYear} 독서 빙고
       </Dialog.Trigger>
@@ -177,6 +182,26 @@ export const ReadingBingo = ({
   );
 };
 
+// Defer the server shelf refresh until the reader closes the dialog and
+// the last save has settled, even if they advance several stages at once.
+const RefreshShelfBadges = ({ game }: { game: Game }) => {
+  const router = useRouter();
+  const refreshed = useRef(false);
+  useEffect(() => {
+    const boards = Object.values(game.boards);
+    if (game.challenge) boards.push(game.challenge);
+    if (
+      !refreshed.current &&
+      ((game.challenge?.length ?? 0) > 9 ||
+        boards.some((board) => score(board).wins.length > 0))
+    ) {
+      refreshed.current = true;
+      router.refresh();
+    }
+  }, [game, router]);
+  return null;
+};
+
 const Play = ({
   edition,
   game,
@@ -257,16 +282,6 @@ const Play = ({
   }
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
-  // Refresh the existing shelf badge summary after a winning board reaches the account.
-  const savedLine = status === 'saved' && wins.length > 0;
-  const refreshed = useRef(false);
-  useEffect(() => {
-    if (savedLine && !refreshed.current) {
-      refreshed.current = true;
-      router.refresh();
-    }
-  }, [savedLine, router]);
-
   function update(next: Board) {
     setLast(null);
     const updated = challenge
@@ -549,6 +564,7 @@ const Play = ({
           {!archived && !final && (
             <button
               className={styles.primary}
+              disabled={status !== 'saved' && status !== 'demo'}
               onClick={() => {
                 update(expandStage(board, pool));
                 setEdit(false);

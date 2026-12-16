@@ -37,6 +37,7 @@ beforeAll(async () => {
  insert into public.reading_bingo_games values ('${other}',2027,1,'{"original":true}');
  ${migration('20261216060000_reading_bingo_years')}
  ${migration('20261216070000_reading_bingo_badge')}
+ ${migration('20261216080000_reading_bingo_levels')}
  `);
 }, 20000);
 afterAll(async () => {
@@ -97,6 +98,7 @@ it('본인만 저장하고 다른 기기의 이전 버전으로 덮어쓰지 못
     {
       activity: {
         firstBingoOn: day,
+        bingoMilestones: [],
         firstCompatibilityAt: null,
         firstTasteAnalysisAt: null,
         visitCount: null,
@@ -136,4 +138,56 @@ it('3~8열의 가로·세로·대각선과 미완성 판에서 DB 배지가 화�
       expect(await line()).toBe(false);
     }
   }
+});
+
+it('완주한 크기의 최초 날짜만 공개하고 판 확장·수정·연도 변경에도 보존한다', async () => {
+  const full = (n: number) =>
+    Array.from({ length: n * n }, (_, i) => ({
+      title: 'private ' + i,
+      read: true,
+    }));
+  const read = async () =>
+    (
+      await db.query<{ milestones: { size: number; at: string }[] }>(
+        "select public.get_public_badge_activity($1)->'bingoMilestones' as milestones",
+        [other]
+      )
+    ).rows[0].milestones;
+  await db.exec(
+    `reset role;reset request.jwt.claims;set test.reader_id='${other}';`
+  );
+  // Simulate a reader whose first full free board was 5×5.
+  await db.query(
+    'insert into public.reading_bingo_games(user_id,edition,revision,game,bingo_completed_on) values ($1,$2,1,$3,$4)',
+    [other, year, { boards: { 5: full(5) } }, { 8: '1999-01-01' }]
+  );
+  const day = (await read())[0].at;
+  expect(await read()).toEqual([{ size: 5, at: day }]);
+  await db.exec('set role authenticated');
+  const save = (game: unknown) =>
+    db.query('update public.reading_bingo_games set game=$1 where edition=$2', [
+      game,
+      year,
+    ]);
+  await save({
+    boards: { 4: [null, ...full(4).slice(1)] },
+    challenge: full(3),
+  });
+  expect(await read()).toEqual([
+    { size: 3, at: day },
+    { size: 5, at: day },
+  ]);
+  for (let n = 4; n <= 8; n++) await save({ challenge: full(n) });
+  await save({ challenge: [] });
+  const expected = [3, 4, 5, 6, 7, 8].map((size) => ({ size, at: day }));
+  expect(await read()).toEqual(expected);
+  await db.exec(
+    "reset role;insert into public.reading_bingo_games(user_id,edition,revision,game) values ('" +
+      other +
+      "'," +
+      (year + 1) +
+      ",1,'{}');set role anon"
+  );
+  expect(await read()).toEqual(expected);
+  await db.exec('reset role');
 });

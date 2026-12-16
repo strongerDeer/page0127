@@ -136,7 +136,7 @@ describe('배지 표지와 공개 범위', () => {
     expect(earnedVisitor.match(/data-badge-book="true"/g)).toHaveLength(1);
   });
 });
-it('독서 빙고 첫 한 줄은 기존 이야기 배지 책장에만 한 번 표시한다', () => {
+it('독서 빙고 첫 한 줄은 기존 성장 배지 책장에만 한 번 표시한다', () => {
   const props = {
     ...input,
     username: 'reader',
@@ -152,7 +152,7 @@ it('독서 빙고 첫 한 줄은 기존 이야기 배지 책장에만 한 번 �
   const badge = computeBadges(props).find((b) => b.id === 'bingo');
   expect(badge).toMatchObject({
     name: '첫 빙고',
-    kind: 'story',
+    kind: 'growth',
     book: null,
     earned: true,
     earnedAt: '2027-01-27',
@@ -163,5 +163,45 @@ it('독서 빙고 첫 한 줄은 기존 이야기 배지 책장에만 한 번 �
   ]) {
     expect(html).toContain('첫 빙고');
     expect(html.match(/data-cover="bingo"/g)).toHaveLength(1);
+  }
+});
+
+it('자유 모드에서 건너뛴 크기의 기록은 비워 두고 최고 표지 한 종만 센다', () => {
+  const activity = {
+    firstBingoOn: '2027-01-01',
+    firstTasteAnalysisAt: null,
+    firstCompatibilityAt: null,
+    visitCount: null,
+    visitMilestones: [],
+    bingoMilestones: [
+      { size: 5, at: '2027-02-03' },
+      { size: 3, at: '2028-03-15' },
+    ],
+  };
+  const props = { ...input, activity, username: 'reader', isOwner: true };
+  const bingo = computeBadges(props).find((b) => b.id === 'bingo')!;
+  expect(bingo.level).toBe(4);
+  expect(bingo.earnedAt).toBe('2027-02-03');
+  expect(bingo.stages?.map((s) => s.earnedAt)).toEqual([
+    '2027-01-01',
+    '2028-03-15',
+    null,
+    '2027-02-03',
+    null,
+    null,
+    null,
+  ]);
+  expect(badgePresentation(bingo).title).toBe('독서 빙고 · 5×5');
+  expect(renderToStaticMarkup(<BadgeSummary {...props} />)).toContain(
+    '1 / 31종'
+  );
+  for (const size of [3, 4, 5, 6, 7, 8]) {
+    const b = computeBadges({
+      ...props,
+      activity: { ...activity, bingoMilestones: [{ size, at: '2027-01-30' }] },
+    }).find((b) => b.id === 'bingo')!;
+    expect(b.level).toBe(size - 1);
+    expect(badgePresentation(b).title).toBe('독서 빙고 · ' + size + '×' + size);
+    expect(b.description).toContain(size * size + '권');
   }
 });

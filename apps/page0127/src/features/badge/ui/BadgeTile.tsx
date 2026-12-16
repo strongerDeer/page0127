@@ -55,6 +55,10 @@ export const BadgeTile = ({
   // "쌓이는 이야기 · 1권" 처럼 단계가 붙은 이름은 단계만 따로 감싼다 —
   // 좁은 요약 책장에서 "· 1권" 이 가운뎃점부터 다음 줄로 떨어지지 않게 단계를 아랫줄로 내린다
   const [titleName, titleLevel] = title.split(' · ') as [string, string?];
+  const nextBoard =
+    badge.id === 'bingo' && badge.earned
+      ? badge.stages?.[badge.level]?.value
+      : null;
   const progressLabel = badgeProgressLabel(badge);
   const progress = secret ? null : badge.progress;
   const earnedDate =
@@ -200,8 +204,12 @@ export const BadgeTile = ({
               {badge.stages.map((stage) => (
                 <li key={stage.value} data-earned={!!stage.earnedAt}>
                   <span>
-                    {stage.value.toLocaleString('en-US')}
-                    {badgeUnit(badge.id)}
+                    {badge.id === 'bingo'
+                      ? stage.value === 1
+                        ? '첫 한 줄'
+                        : `${stage.value}×${stage.value} · ${stage.value * stage.value}권`
+                      : stage.value.toLocaleString('en-US') +
+                        badgeUnit(badge.id)}
                   </span>
                   <span>
                     {stage.earnedAt
@@ -214,7 +222,13 @@ export const BadgeTile = ({
           </details>
         )}
         {!!badge.stages?.length && badge.earned && !progress && (
-          <p className='text-xs text-text-subtle'>이 성장 단계를 달성했어요</p>
+          <p className='text-xs text-text-subtle'>
+            {badge.id !== 'bingo'
+              ? '이 성장 단계를 달성했어요'
+              : nextBoard
+                ? `다음 표지 · ${nextBoard}×${nextBoard} 완주 (${nextBoard * nextBoard}권)`
+                : '최고 단계 · 8×8 완주'}
+          </p>
         )}
       </DialogContent>
     </Dialog>
