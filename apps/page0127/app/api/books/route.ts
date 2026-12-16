@@ -19,6 +19,7 @@ import { toKstYear } from '@/features/shelf-preview/model/claim';
 import { createActivity } from '../_helpers/activity';
 import { getCurrentUser, getSupabaseClient } from '../_helpers/auth';
 import { errorResponse, successResponse } from '../_helpers/response';
+import { syncBingoRegistration } from '../_helpers/syncBingoRegistration';
 import {
   hasLifeBookReading,
   syncLifeBookAcrossReadings,
@@ -254,6 +255,7 @@ export async function POST(request: NextRequest) {
 
     if (error) return errorResponse(error.message);
 
+    await syncBingoRegistration(supabase, user!.id, [data]);
     if (isLifeBook) {
       await syncLifeBookAcrossReadings({
         supabase,
@@ -360,6 +362,7 @@ async function savePreviewReading(
       : errorResponse('책 상태가 바뀌었어요. 다시 시도해 주세요.', 409);
   }
 
+  await syncBingoRegistration(supabase, userId, [data]);
   await createActivity({
     supabase,
     userId,

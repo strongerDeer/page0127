@@ -20,6 +20,7 @@ import {
   notFoundResponse,
   successResponse,
 } from '../../_helpers/response';
+import { syncBingoRegistration } from '../../_helpers/syncBingoRegistration';
 import { syncLifeBookAcrossReadings } from '../../_helpers/syncLifeBookAcrossReadings';
 
 type Params = {
@@ -142,6 +143,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         ? errorResponse('이미 독서 상태가 바뀌었어요.', 409)
         : notFoundResponse('책');
     }
+
+    if (
+      completeToday ||
+      body.status === 'completed' ||
+      'completed_date' in body ||
+      'completed_year' in body
+    )
+      await syncBingoRegistration(supabase, user.id, [data]);
 
     // 인생책은 '회독'이 아니라 '책'을 꼽은 것이다 → 같은 책의 다른 회독에도 반영한다.
     // 안 맞추면 책장(회독을 합쳐 인생책으로 표시)과 상세(행 그대로)가 어긋난다.

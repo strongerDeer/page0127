@@ -17,6 +17,7 @@ import { parseImportPayload } from '@/features/book-import/model/parseImportPayl
 
 import { getCurrentUser, getSupabaseClient } from '../../_helpers/auth';
 import { errorResponse, successResponse } from '../../_helpers/response';
+import { syncBingoRegistration } from '../../_helpers/syncBingoRegistration';
 
 import type { ProviderBook } from '@/entities/book';
 import type {
@@ -109,7 +110,9 @@ export async function POST(request: NextRequest) {
     const { data, error } = await supabase
       .from('books')
       .insert(fresh.map(({ item, book }) => toBookRow(userId, item, book)))
-      .select('id, isbn, spine_image, source, provider_item_id');
+      .select(
+        'id, isbn, spine_image, source, provider_item_id, title, cover_image, user_id, status, completed_date, completed_year, created_at'
+      );
 
     if (error) {
       // 한 번에 넣으므로 실패하면 전부 안 담긴 것이다 — 일부만 담겼다고 말하지 않는다
@@ -117,6 +120,7 @@ export async function POST(request: NextRequest) {
       return importSaveError('책을 담지 못했어요.', omitted, fresh);
     }
 
+    await syncBingoRegistration(supabase, userId, data);
     const savedIsbns = new Set(data.map(({ isbn }) => isbn));
     for (const { item, book } of fresh) {
       if (!savedIsbns.has(book.isbn)) {

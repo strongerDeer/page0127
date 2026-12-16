@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
@@ -89,5 +91,21 @@ export async function PUT(request: Request) {
           .eq('revision', base);
   const { data, error } = await query.select('revision').maybeSingle();
   if (error && error.code !== '23505') return reply(null, 503);
-  return data ? reply(data) : reply(null, 409);
+  if (data) return reply(data);
+  // The book endpoint may have applied this exact completion while the board was open.
+  if (game.auto) {
+    const { data: latest } = await db
+      .from('reading_bingo_games')
+      .select('revision,game')
+      .eq('user_id', user.id)
+      .eq('edition', edition)
+      .maybeSingle();
+    if (
+      latest &&
+      latest.revision > base &&
+      isDeepStrictEqual(parseGame(latest.game), game)
+    )
+      return reply({ revision: latest.revision });
+  }
+  return reply(null, 409);
 }

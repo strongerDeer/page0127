@@ -1,5 +1,12 @@
 import { syncCompletions } from './autoFill';
-import { type Game, parseGame, restore, storageKey, type Tile } from './board';
+import {
+  type Game,
+  parseGame,
+  restore,
+  storageKey,
+  type Tile,
+  withBadges,
+} from './board';
 import { firstEdition } from './edition';
 
 import type { Book } from '@/entities/book';
@@ -56,7 +63,11 @@ export function accountSession(
         }
         if (!response.ok) throw new Error('save');
         const result = await response.json();
-        if (result.revision !== revision + 1) throw new Error('revision');
+        if (
+          !Number.isSafeInteger(result.revision) ||
+          result.revision <= revision
+        )
+          throw new Error('revision');
         revision = result.revision;
         if (pending === snapshot) pending = null;
       }
@@ -66,12 +77,12 @@ export function accountSession(
     }
   }
   function save(game: Game) {
-    current = game;
+    current = withBadges(game);
     if (status === 'demo' || status === 'archive') {
       notify(status);
       return;
     }
-    pending = game;
+    pending = current;
     if (status === 'saving' || status === 'conflict' || status === 'failed') {
       notify(status);
       return;

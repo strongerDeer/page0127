@@ -24,6 +24,7 @@ import { type Book, toCoverSource } from '@/entities/book';
 
 import { accountSession, type AccountState } from './account';
 import { boardKey, syncCompletions, toggleAuto } from './autoFill';
+import { AwardButton, Awards } from './Awards';
 import {
   available,
   type Board,
@@ -197,6 +198,7 @@ const Play = ({
   const [edit, setEdit] = useState(false);
   const [selected, select] = useState<number | null>(null);
   const [sharing, share] = useState(false);
+  const [rewards, showRewards] = useState(false);
   const [finding, setFinding] = useState(false);
   const [last, setLast] = useState<{
     previous: Board;
@@ -237,10 +239,11 @@ const Play = ({
     }
   });
   useEffect(() => {
-    if (!tracking || edit || sharing || finding || selected !== null) return;
+    if (!tracking || rewards || edit || sharing || finding || selected !== null)
+      return;
     const frame = requestAnimationFrame(() => applyUpdates());
     return () => cancelAnimationFrame(frame);
-  }, [tracking, library, edit, sharing, finding, selected]);
+  }, [tracking, rewards, library, edit, sharing, finding, selected]);
 
   const finderButton = (
     <button className={styles.find} onClick={() => setFinding(true)}>
@@ -287,6 +290,14 @@ const Play = ({
           });
           setFinding(false);
         }}
+      />
+    );
+  if (rewards)
+    return (
+      <Awards
+        year={edition}
+        earned={game.badges ?? []}
+        close={() => showRewards(false)}
       />
     );
   if (sharing)
@@ -566,6 +577,12 @@ const Play = ({
                 : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
         </p>
       )}
+      {!edit && (
+        <AwardButton
+          earned={game.badges ?? []}
+          open={() => showRewards(true)}
+        />
+      )}
       {!archived && !edit && !complete && !empty && finderButton}
       {!archived && !empty && (
         <div className={pool.length ? styles.actions : undefined}>
@@ -612,7 +629,9 @@ const Play = ({
           {enabled && (
             <>
               <br />
-              {edition}년 완독만 자동으로 채워요. 연도를 모르면 직접 추가하세요.
+              판을 닫아도 {edition}년 완독을 등록하면 자동으로 채워요.
+              <br />
+              완독 연도를 모르는 책은 직접 추가하세요.
             </>
           )}
         </p>

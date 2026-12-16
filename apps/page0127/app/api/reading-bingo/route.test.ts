@@ -114,3 +114,12 @@ it('한국 시간 새해 자정부터 새 판을 열고 지난 판은 읽기만 
   expect(table.insert).not.toHaveBeenCalled();
   expect(table.lt).toHaveBeenCalledWith('edition', 2028);
 });
+it('열어둔 판에 같은 완독이 동시에 반영되면 서버에서 저장한 버전을 돌려준다', async () => {
+  const same = { ...game, auto: { seen: [], queues: { 3: [] } } };
+  table.maybeSingle
+    .mockResolvedValueOnce({ data: null })
+    .mockResolvedValueOnce({ data: { revision: 3, game: same } });
+  const res = await PUT(req({ revision: 2, game: same }));
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ revision: 3 });
+});

@@ -1,19 +1,27 @@
-import { type Book, compareCompleted, getCompletedYear } from '@/entities/book';
+import {
+  compareCompleted,
+  getCompletedYear,
+} from '@/entities/book/model/completedWhen';
 
 import {
   type Board,
   type Game,
   markBook,
   sameBook,
+  type ShelfBook,
   type Tile,
   tilesFor,
 } from './board';
 import { firstEdition } from './edition';
 
+import type { Book } from '@/entities/book';
+
+export type CompletionRow = ShelfBook &
+  Pick<Book, 'status' | 'completed_date' | 'completed_year' | 'created_at'>;
 export const boardKey = (game: Game) =>
   game.mode === 'challenge' ? 'challenge' : String(game.size);
 
-function completions(library: Book[], owner: string, edition: number) {
+function completions(library: CompletionRow[], owner: string, edition: number) {
   return library.filter(
     (b) =>
       b.user_id === owner &&
@@ -25,7 +33,7 @@ function completions(library: Book[], owner: string, edition: number) {
 
 export function toggleAuto(
   game: Game,
-  library: Book[],
+  library: CompletionRow[],
   owner: string,
   edition = firstEdition
 ): Game {
@@ -45,7 +53,7 @@ export function toggleAuto(
 
 // One-way import. Only new registrations in the board's completion year are eligible.
 // Mark existing tiles before replacing suggestions so a batch cannot displace its own matches.
-function fill(board: Board, books: Book[], owner: string) {
+function fill(board: Board, books: CompletionRow[], owner: string) {
   const rest: Tile[] = [];
   const tiles = tilesFor(books, owner);
   const wait: string[] = [];
@@ -64,9 +72,10 @@ function fill(board: Board, books: Book[], owner: string) {
 
 export function syncCompletions(
   game: Game,
-  library: Book[],
+  library: CompletionRow[],
   owner: string,
-  edition = firstEdition
+  edition = firstEdition,
+  source: 'library' | 'registration' = 'library'
 ): Game {
   if (!game.auto) return game;
   const { seen, queues } = game.auto;
@@ -85,12 +94,15 @@ export function syncCompletions(
     const board =
       key === 'challenge' ? game.challenge : game.boards[Number(key)];
     if (!board) continue;
-    const waiting = ids.flatMap((id) => byId.get(id) ?? []);
+    const waiting =
+      source === 'registration' ? [] : ids.flatMap((id) => byId.get(id) ?? []);
     const result = fill(board, [...waiting, ...added], owner);
     if (key === 'challenge') next.challenge = result.board;
     else next.boards[Number(key)] = result.board;
-    pending[key] = result.wait;
-    if (board !== result.board || result.wait.length !== ids.length)
+    // A registration only contains newly saved rows. Missing IDs are still waiting.
+    pending[key] =
+      source === 'registration' ? [...ids, ...result.wait] : result.wait;
+    if (board !== result.board || pending[key].length !== ids.length)
       dirty = true;
   }
   return dirty
