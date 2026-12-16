@@ -104,6 +104,7 @@ const SERIES_LEVELS = [3, 5, 10, 30, 50] as const;
 export const CATEGORY_LEVELS = [3, 10, 30, 50, 100] as const;
 export const CLASSIC_LEVELS = [1, 5, 10, 25, 50] as const;
 export const VISIT_LEVELS = [7, 30, 100] as const;
+const COMICS_LEVELS = [...CATEGORY_LEVELS, 200, 300] as const;
 
 export const CATEGORY_BADGES = [
   { id: 'fiction', category: '소설/시/희곡', name: '이야기 수집가' },
@@ -123,6 +124,7 @@ export const badgeLevels = (id: BadgeId): readonly number[] => {
   if (id === 'series-reader') return SERIES_LEVELS;
   if (id === 'classics') return CLASSIC_LEVELS;
   if (id === 'regular') return VISIT_LEVELS;
+  if (id === 'comics') return COMICS_LEVELS;
   if (CATEGORY_BADGES.some((item) => item.id === id)) return CATEGORY_LEVELS;
   return [];
 };
@@ -397,12 +399,13 @@ export const computeBadges = ({
       { level: series.level, progress: series.progress, stages: series.stages }
     ),
     ...CATEGORY_BADGES.map(({ id, category, name }) => {
+      const levels = badgeLevels(id);
       const categoryBooks = completed.filter(
         (book) => mapToMainCategory(book.category) === category
       );
       const result = levelOf(
         countDistinct(categoryBooks),
-        CATEGORY_LEVELS,
+        levels,
         (target) => nthDistinct(categoryBooks, target)
       );
       return badge(
@@ -410,7 +413,7 @@ export const computeBadges = ({
           id,
           kind: 'category',
           name,
-          description: `${id === 'comics' ? '만화·웹툰' : category} 분야의 서로 다른 책 ${CATEGORY_LEVELS.join('·')}권 완독`,
+          description: `${id === 'comics' ? '만화·웹툰' : category} 분야의 서로 다른 책 ${levels.join('·')}권 완독`,
         },
         result.hit,
         {

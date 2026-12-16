@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
-import { computeBadges, normalizeAuthor } from './badges';
+import { badgeLevels, computeBadges, normalizeAuthor } from './badges';
+import { newlyEarnedBadges } from './newlyEarned';
 
 import type { BadgeId, BadgeInput } from './badges';
 import type { Book } from '@/entities/book';
@@ -288,7 +289,9 @@ describe('확장 배지 조건', () => {
     [10, 2, 30],
     [30, 3, 50],
     [50, 4, 100],
-    [100, 5, null],
+    [100, 5, 200],
+    [200, 6, 300],
+    [300, 7, null],
   ])(
     '만화 %i권 경계에서 %i단계를 과거 완독일로 달성한다',
     (target, level, next) => {
@@ -315,6 +318,7 @@ describe('확장 배지 조건', () => {
         book: evidence,
         progress: next === null ? null : { current: target, target: next },
       });
+      expect(newlyEarnedBadges([before], [badge])).toEqual([badge]);
       expect(badge.stages?.[level - 1]).toEqual({
         value: target,
         earnedAt: last.completed_date,
@@ -322,6 +326,16 @@ describe('확장 배지 조건', () => {
       });
     }
   );
+
+  it('만화만 100권 이후 단계가 있다', () => {
+    expect(badgeLevels('comics')).toEqual([3, 10, 30, 50, 100, 200, 300]);
+    expect(badgeLevels('fiction')).toEqual([3, 10, 30, 50, 100]);
+
+    const books = Array.from({ length: 200 }, () =>
+      createTestBook({ category: '소설' })
+    );
+    expect(find(books, 'fiction')).toMatchObject({ level: 5, progress: null });
+  });
 
   it('넓은 시야는 여덟 분야로 마지막 단계를 달성한다', () => {
     const books = [

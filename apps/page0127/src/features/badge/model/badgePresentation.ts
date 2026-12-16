@@ -68,6 +68,8 @@ export const badgeLevelColor = (id: Badge['id'], level: number) => {
       { paper: '#bcbcbc', ink: '#171717', edge: '#616161' },
       { paper: '#626262', ink: '#ffffff', edge: '#404040' },
       { paper: '#292929', ink: '#ffffff', edge: '#171717' },
+      { paper: '#334155', ink: '#ffffff', edge: '#253041' },
+      { paper: '#101827', ink: '#ffffff', edge: '#0a0f1a' },
     ];
     return inks[Math.min(inks.length, Math.max(1, level)) - 1]!;
   }
