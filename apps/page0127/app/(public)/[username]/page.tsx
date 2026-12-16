@@ -46,7 +46,10 @@ import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAcce
 
 import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
-import { getRecommendedCatalog } from '@/widgets/public-library/api/getRecommendedCatalog';
+import {
+  getRecommendedCatalog,
+  getWishlistRecommendations,
+} from '@/widgets/public-library/api/getRecommendedCatalog';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import {
@@ -304,6 +307,7 @@ const LibraryContent = async ({
   const today = getSeoulToday();
 
   const isOwnProfile = currentUser?.id === profile.id;
+  const isOfficialLibrary = isOfficialUsername(username);
   // 배지는 취향 섹션에서 쓰므로 로그아웃 방문자의 첫 화면은 이 응답을 기다리지 않는다.
   const badgeActivity = getBadgeActivity(profile.id);
   // 방문자용 월별 개수는 미리 조회하되 달력 하단만 이 결과를 기다린다.
@@ -357,6 +361,7 @@ const LibraryContent = async ({
     publicTasteTest,
     ownerTasteData,
     showGrowingLibrary,
+    wishlistRecommendations,
   ] = await Promise.all([
     getLibraryBooksOrNull(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
@@ -373,6 +378,7 @@ const LibraryContent = async ({
     getPublicTasteTestResult(profile.id),
     ownerTaste,
     canAccessGrowingLibrary(currentUser),
+    isOfficialLibrary ? getWishlistRecommendations() : [],
     currentUser ? badgeActivity : undefined,
   ]);
 
@@ -398,7 +404,7 @@ const LibraryContent = async ({
   );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
   // 다음 탭 전환은 브라우저에서 이루어지므로 공식 서재에만 공개 카탈로그 응답을 함께 보낸다.
-  const recommendedCatalog = isOfficialUsername(username)
+  const recommendedCatalog = isOfficialLibrary
     ? getRecommendedCatalog()
     : undefined;
   const { year } = await searchParams;
@@ -450,8 +456,11 @@ const LibraryContent = async ({
       profile={profile}
       username={username}
       recommendedCatalog={recommendedCatalog}
+      wishlistRecommendations={wishlistRecommendations}
       recommendationCount={
-        recommendedCatalog ? recommendedBooks.length : undefined
+        recommendedCatalog
+          ? recommendedBooks.length + wishlistRecommendations.length
+          : undefined
       }
       isOwnProfile={isOwnProfile}
       showGrowingLibrary={showGrowingLibrary}

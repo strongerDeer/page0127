@@ -26,6 +26,33 @@ export type RecommendedCatalogBook = Pick<
   width_mm: number | null;
 };
 
+export type WishlistRecommendation = RecommendedCatalogBook & {
+  title: string;
+};
+
+const titleKey = (title: string) =>
+  title.normalize('NFKC').trim().replace(/\s+/g, ' ');
+
+export const distinctWishlistRecommendations = (
+  books: WishlistRecommendation[]
+) => {
+  const catalogIds = new Set(
+    recommendedBooks.flatMap(({ editions }) =>
+      (editions ?? []).map(({ catalogId }) => catalogId)
+    )
+  );
+  const titles = new Set(
+    recommendedBooks.map(({ title }) => titleKey(title.split(' · ')[0]))
+  );
+  return books.filter(({ id, title }) => {
+    const key = titleKey(title);
+    if (catalogIds.has(id) || titles.has(key)) return false;
+    catalogIds.add(id);
+    titles.add(key);
+    return true;
+  });
+};
+
 type RecommendedVolume = {
   id: string;
   title: string;
@@ -50,10 +77,22 @@ type RecommendedEntry = RecommendedVolume & {
 };
 
 export const buildRecommendedShelf = (
-  catalog: RecommendedCatalogBook[] | null
+  catalog: RecommendedCatalogBook[] | null,
+  wishlist: readonly WishlistRecommendation[] = []
 ): RecommendedEntry[] => {
-  const byId = new Map(catalog?.map((book) => [book.id, book]));
-  return recommendedBooks.map(({ title, editions = [] }, index) => {
+  const byId = new Map(
+    [...(catalog ?? []), ...wishlist].map((book) => [book.id, book])
+  );
+  const recommendations = [
+    ...recommendedBooks,
+    ...wishlist.map(({ id: catalogId, title, provider_item_id }) => ({
+      title,
+      editions: [
+        { catalogId, yes24ItemId: provider_item_id, label: undefined },
+      ],
+    })),
+  ];
+  return recommendations.map(({ title, editions = [] }, index) => {
     const id = `recommendation-${index + 1}`;
     const makeVolume = (
       edition?: (typeof editions)[number]

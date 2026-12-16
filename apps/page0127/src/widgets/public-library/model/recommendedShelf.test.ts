@@ -5,6 +5,7 @@ import { CATEGORY_SORT } from '@/features/stats/model/orderByCategory';
 import { recommendedBooks } from './recommendedBooks';
 import {
   buildRecommendedShelf,
+  distinctWishlistRecommendations,
   sortRecommendedShelf,
 } from './recommendedShelf';
 
@@ -85,5 +86,46 @@ describe('추천 서재', () => {
       href: '/books/info/38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5',
       spine_image: null,
     });
+  });
+
+  it('위시리스트 추천을 담은 순으로 추가하고 기존 작품이나 판본을 중복 표시하지 않는다', () => {
+    const first = {
+      ...catalogBook('wishlist-first', '소설'),
+      title: '새로 담은 책',
+    };
+    const second = {
+      ...catalogBook('wishlist-second', '인문'),
+      title: '또 담은 책',
+      source: null,
+      provider_item_id: null,
+    };
+    const additions = distinctWishlistRecommendations([
+      {
+        ...catalogBook('38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5', '소설'),
+        title: '같은 판본',
+      },
+      { ...catalogBook('kokoro', '소설'), title: '마음' },
+      first,
+      { ...first, id: 'duplicate-title', title: '새로   담은 책' },
+      second,
+    ]);
+
+    expect(additions).toEqual([first, second]);
+    const entries = buildRecommendedShelf(null, additions);
+    expect(entries).toHaveLength(recommendedBooks.length + additions.length);
+    expect(
+      sortRecommendedShelf(entries, 'created_at-desc').slice(0, 2)
+    ).toMatchObject([
+      {
+        title: second.title,
+        href: '/books/info/wishlist-second',
+        rank: recommendedBooks.length + 2,
+      },
+      {
+        title: first.title,
+        href: '/books/info/wishlist-first',
+        rank: recommendedBooks.length + 1,
+      },
+    ]);
   });
 });

@@ -5,8 +5,12 @@ import { createAnonClient } from '@/shared/config/supabase/anon';
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
 
 import { recommendedBooks } from '../model/recommendedBooks';
+import { distinctWishlistRecommendations } from '../model/recommendedShelf';
 
-import type { RecommendedCatalogBook } from '../model/recommendedShelf';
+import type {
+  RecommendedCatalogBook,
+  WishlistRecommendation,
+} from '../model/recommendedShelf';
 
 import 'server-only';
 
@@ -38,5 +42,18 @@ export const getRecommendedCatalog = async () => {
   } catch (error) {
     console.warn('추천 서재 공개 도서 조회 실패:', error);
     return null;
+  }
+};
+
+export const getWishlistRecommendations = async () => {
+  try {
+    const { data } = await createAnonClient()
+      .rpc('get_official_wishlist_recommendations')
+      .returns<WishlistRecommendation[]>()
+      .throwOnError();
+    return Array.isArray(data) ? distinctWishlistRecommendations(data) : [];
+  } catch (error) {
+    console.warn('공식 서재 위시리스트 추천 조회 실패:', error);
+    return [];
   }
 };

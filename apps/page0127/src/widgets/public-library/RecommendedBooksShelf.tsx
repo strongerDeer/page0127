@@ -24,15 +24,23 @@ import {
   RECOMMENDATIONS_TITLE,
 } from './model/recommendedShelfView';
 
-import type { RecommendedCatalogBook } from './model/recommendedShelf';
+import type {
+  RecommendedCatalogBook,
+  WishlistRecommendation,
+} from './model/recommendedShelf';
 
 type Props = {
   sharePath: string;
   catalog: Promise<RecommendedCatalogBook[] | null>;
+  wishlist?: WishlistRecommendation[];
 };
 
-export const RecommendedBooksShelf = ({ sharePath, catalog }: Props) => {
-  const entries = buildRecommendedShelf(use(catalog));
+export const RecommendedBooksShelf = ({
+  sharePath,
+  catalog,
+  wishlist,
+}: Props) => {
+  const entries = buildRecommendedShelf(use(catalog), wishlist);
   const [viewMode, setViewMode] = useState<'shelf' | 'feed'>('shelf');
   const [sortOption, setSortOption] = useState('created_at-desc');
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied'>(

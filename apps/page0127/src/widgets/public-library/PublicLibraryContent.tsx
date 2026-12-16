@@ -43,7 +43,10 @@ import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { VisitorSignupBanner } from './VisitorCta';
 
 import type { ReaderCard } from './model/readerCard';
-import type { RecommendedCatalogBook } from './model/recommendedShelf';
+import type {
+  RecommendedCatalogBook,
+  WishlistRecommendation,
+} from './model/recommendedShelf';
 import type { Book } from '@/entities/book';
 import type { OverallStats } from '@/entities/book';
 import type { DailySentence } from '@/entities/daily-sentence';
@@ -90,6 +93,7 @@ type PublicLibraryContentProps = {
   profile: Profile;
   username: string;
   recommendedCatalog?: Promise<RecommendedCatalogBook[] | null>;
+  wishlistRecommendations?: WishlistRecommendation[];
   recommendationCount?: number;
   isOwnProfile: boolean;
   showGrowingLibrary: boolean;
@@ -140,6 +144,7 @@ export const PublicLibraryContent = ({
   profile,
   username,
   recommendedCatalog,
+  wishlistRecommendations,
   recommendationCount,
   isOwnProfile,
   currentUserId,
@@ -416,6 +421,7 @@ export const PublicLibraryContent = ({
                     >
                       <RecommendedBooksShelf
                         catalog={recommendedCatalog}
+                        wishlist={wishlistRecommendations}
                         sharePath={RECOMMENDATIONS_PATH}
                       />
                     </Suspense>
