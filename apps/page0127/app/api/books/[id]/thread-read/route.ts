@@ -1,7 +1,11 @@
 import { NextRequest } from 'next/server';
 
-import { getCurrentUser, getSupabaseClient } from '@/app/api/_helpers/auth';
-import { errorResponse, successResponse } from '@/app/api/_helpers/response';
+import { getCurrentUser, getSupabaseClient } from '../../../_helpers/auth';
+import {
+  errorResponse,
+  notFoundResponse,
+  successResponse,
+} from '../../../_helpers/response';
 
 type Params = {
   params: Promise<{ id: string }>;
@@ -20,6 +24,15 @@ export async function POST(_request: NextRequest, { params }: Params) {
   try {
     const supabase = await getSupabaseClient();
     const { id } = await params;
+    const { data: book, error: bookError } = await supabase
+      .from('books')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (bookError) return errorResponse('책 조회에 실패했어요.');
+    if (!book) return notFoundResponse('책');
+
     const { user } = await getCurrentUser();
 
     if (!user) return successResponse({ message: '기록하지 않았어요.' });
@@ -33,6 +46,13 @@ export async function POST(_request: NextRequest, { params }: Params) {
       { onConflict: 'user_id,book_id' }
     );
 
+    // 조회가 끝난 뒤 책이 삭제돼도 열람 기록 요청은 404로 처리한다.
+    if (
+      error?.code === '23503' &&
+      error.message.includes('"book_thread_reads_book_id_fkey"')
+    ) {
+      return notFoundResponse('책');
+    }
     if (error) return errorResponse(error.message);
 
     return successResponse({ message: '열람 시각을 기록했어요.' });
