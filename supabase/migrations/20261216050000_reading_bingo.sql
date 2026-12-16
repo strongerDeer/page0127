@@ -18,6 +18,19 @@ create policy reading_bingo_owner on public.reading_bingo_games
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
-create trigger reading_bingo_block_demo
-  before insert or update or delete on public.reading_bingo_games
-  for each statement execute function public.block_demo_writes();
+-- Follow the common demo guard convention used by the migration audit.
+DO $$
+DECLARE
+  table_name text;
+BEGIN
+  FOREACH table_name IN ARRAY ARRAY['reading_bingo_games']
+  LOOP
+    EXECUTE format(
+      'CREATE TRIGGER zz_block_demo_writes
+         BEFORE INSERT OR UPDATE OR DELETE ON public.%I
+         FOR EACH STATEMENT EXECUTE FUNCTION public.block_demo_writes()',
+      table_name
+    );
+  END LOOP;
+END;
+$$;
