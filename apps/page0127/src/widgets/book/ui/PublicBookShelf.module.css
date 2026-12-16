@@ -68,7 +68,9 @@
 .books li .item {
   --volume-height: var(--shelf-book-h);
   display: block;
-  transition: all 0.3s;
+  /* 책마다 그림자와 배지를 한 층에 묶고, 꺼낼 때 층 순서는 즉시 바꾼다. */
+  z-index: 0;
+  transition: transform 0.3s;
   /* 위 패딩 제거: flex-end에서 위 패딩은 이미지를 선반 아래로 밀어 선을 덮는다 */
   padding: 0 1px;
   /* 회독 뱃지를 표지 위에 얹기 위한 기준점 */
@@ -121,6 +123,8 @@
 /* 꺼내기 — 마우스·키보드 포커스 모두. 옆 책을 덮던 확대(scale 1.1) 대신 위로만 12px 빠진다 */
 .books li:hover .item,
 .books li .item:focus-visible {
+  /* 짧은 책의 제목이 옆의 긴 책 뒤로 들어가지 않도록 책 전체를 앞으로 올린다. */
+  z-index: 1;
   transform: translateY(-12px);
 }
 
@@ -161,7 +165,7 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s;
-  z-index: 2;
+  z-index: 3;
 }
 
 /* 자르기는 여백 없는 안쪽 칸에서 — 바깥(.tip)에서 자르면 overflow 경계가 padding 바깥이라
