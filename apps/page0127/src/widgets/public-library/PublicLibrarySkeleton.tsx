@@ -1,15 +1,21 @@
-import { Skeleton } from '@repo/ui';
-import { PageContainer } from '@repo/ui';
+import { PageContainer, Skeleton } from '@repo/ui';
+
+import { BookLoading } from '@/shared/ui/BookLoading';
+
 /** 공개 서재의 실제 레이아웃과 같은 폭·리듬을 사용하는 로딩 화면 */
 export const PublicLibrarySkeleton = () => {
   return (
     <PageContainer className='space-y-10'>
       <header className='flex flex-col gap-6 md:flex-row md:items-start md:justify-between'>
         <div className='flex items-start gap-5'>
-          <Skeleton className='size-20 rounded-full' />
-          <div className='space-y-3'>
-            <Skeleton className='h-4 w-20' />
-            <Skeleton className='h-9 w-56' />
+          <Skeleton className='size-20 shrink-0 rounded-full' />
+          <div className='min-w-0 flex-1 space-y-3'>
+            <BookLoading
+              label='서재를 불러오는 중…'
+              className='justify-start'
+              delayed
+            />
+            <Skeleton className='h-9 w-full max-w-56' />
             <Skeleton className='h-4 w-72 max-w-full' />
           </div>
         </div>
@@ -42,15 +48,15 @@ export const PublicLibrarySkeleton = () => {
           <div className='space-y-7 p-8 lg:p-10'>
             <div className='space-y-3'>
               <Skeleton className='h-4 w-28' />
-              <Skeleton className='h-9 w-72' />
-              <Skeleton className='h-4 w-64' />
+              <Skeleton className='h-9 w-full max-w-72' />
+              <Skeleton className='h-4 w-full max-w-64' />
             </div>
             <Skeleton className='h-3 w-full rounded-full' />
-            <div className='grid grid-cols-3 gap-6'>
+            <div className='grid grid-cols-3 gap-3 sm:gap-6'>
               {Array.from({ length: 3 }).map((_, index) => (
                 <div key={index} className='space-y-2'>
-                  <Skeleton className='h-3 w-16' />
-                  <Skeleton className='h-6 w-20' />
+                  <Skeleton className='h-3 w-full max-w-16' />
+                  <Skeleton className='h-6 w-full max-w-20' />
                 </div>
               ))}
             </div>

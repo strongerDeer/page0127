@@ -36,7 +36,6 @@ export const ShelfList = ({
   year,
   showNextSlot,
 }: Props) => {
-  const showExtras = year !== null && !hasActiveShelfFilter(filters);
   return (
     <DashboardBookList
       title={title}
@@ -50,22 +49,26 @@ export const ShelfList = ({
       onSearchChange={filters.setSearch}
       onResetAll={filters.resetAll}
       bookHref={bookHref}
-      renderBooks={(filteredBooks, { groupByCategory }) => (
-        <PublicBookShelf
-          books={filteredBooks}
-          username={username}
-          bookHref={bookHref}
-          groupBy={groupByCategory ? bookendCategory : undefined}
-          compact
-          paginate
-          deferOffscreenImages
-          readingBooks={showExtras ? readingBooks : []}
-          plateLabel={year === null ? undefined : String(year)}
-          trailingSlot={
-            showExtras && showNextSlot ? <NextBookSlot /> : undefined
-          }
-        />
-      )}
+      renderBooks={(filteredBooks, { groupByCategory, searchQuery }) => {
+        const showExtras =
+          year !== null && !hasActiveShelfFilter({ ...filters, searchQuery });
+        return (
+          <PublicBookShelf
+            books={filteredBooks}
+            username={username}
+            bookHref={bookHref}
+            groupBy={groupByCategory ? bookendCategory : undefined}
+            compact
+            paginate
+            deferOffscreenImages
+            readingBooks={showExtras ? readingBooks : []}
+            plateLabel={year === null ? undefined : String(year)}
+            trailingSlot={
+              showExtras && showNextSlot ? <NextBookSlot /> : undefined
+            }
+          />
+        );
+      }}
     />
   );
 };

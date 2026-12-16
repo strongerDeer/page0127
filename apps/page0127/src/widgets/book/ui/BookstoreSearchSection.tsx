@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useTransition } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { BookCover, Button } from '@repo/ui';
+import { useQuery } from '@tanstack/react-query';
 
 import { searchBooks } from '@/shared/api/book';
+import { BookLoading } from '@/shared/ui/BookLoading';
 
 import { rememberBookstoreSelection } from '@/features/book/lib/bookstoreSelection';
 
@@ -15,8 +17,6 @@ import type { ProviderBook } from '@/entities/book';
 
 /** 전체 도서 검색 밑에 보여 줄 서점 결과 수 — 더 필요하면 /books/add 에서 이어서 찾는다 */
 const SHOWN_COUNT = 5;
-
-type Status = 'loading' | 'done' | 'error';
 
 type BookstoreSearchSectionProps = {
   /** 전체 도서에서 찾던 검색어 */
@@ -38,8 +38,13 @@ export const BookstoreSearchSection = ({
   query,
   excludeIsbns,
 }: BookstoreSearchSectionProps) => {
-  const [books, setBooks] = useState<ProviderBook[]>([]);
-  const [status, setStatus] = useState<Status>('loading');
+  const { data, isPending, isError, isSuccess } = useQuery({
+    queryKey: ['bookstore-search', query],
+    queryFn: () => searchBooks(query, { maxResults: SHOWN_COUNT + 5 }),
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
   const navigationStarted = useRef(false);
@@ -48,28 +53,8 @@ export const BookstoreSearchSection = ({
     if (!isNavigating) navigationStarted.current = false;
   }, [isNavigating]);
 
-  // 검색어가 바뀌면 (key 로 다시 마운트되지 않아도) 새로 부른다.
-  // cancelled: 먼저 보낸 요청이 늦게 도착해 최신 검색어 결과를 덮는 것을 막는다.
-  useEffect(() => {
-    let cancelled = false;
-    // 서점 결과는 같은 검색어면 같으므로, 우리 서재 결과가 바뀌어도(정렬 등) 다시 부르지 않는다
-    // → 의존성은 query 하나. 제외할 ISBN 은 그리는 단계에서 거른다.
-    searchBooks(query, { maxResults: SHOWN_COUNT + 5 })
-      .then((res) => {
-        if (cancelled) return;
-        setBooks(res.items);
-        setStatus('done');
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('error');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [query]);
-
   const exclude = new Set(excludeIsbns);
-  const shown = books
+  const shown = (data?.items ?? [])
     .filter((book) => book.isbn && !exclude.has(book.isbn))
     .slice(0, SHOWN_COUNT);
 
@@ -93,13 +78,15 @@ export const BookstoreSearchSection = ({
         </p>
       </div>
 
-      {status === 'loading' && (
-        <p className='border-t border-line py-6 text-center text-sm text-text-subtle'>
-          서점에서 찾는 중...
-        </p>
+      {isPending && (
+        <BookLoading
+          label='서점에서 찾는 중…'
+          className='border-t border-line py-6'
+          delayed
+        />
       )}
 
-      {status === 'error' && (
+      {isError && (
         <p className='border-t border-line py-6 text-center text-sm text-text-subtle'>
           서점 검색을 불러오지 못했어요.{' '}
           <Link href={moreHref} className='underline'>
@@ -108,7 +95,7 @@ export const BookstoreSearchSection = ({
         </p>
       )}
 
-      {status === 'done' && shown.length > 0 && (
+      {isSuccess && shown.length > 0 && (
         <ul className='divide-y divide-line-soft border-y border-line'>
           {shown.map((book) => (
             <li key={book.isbn} className='flex items-center gap-4 py-3.5'>
@@ -151,13 +138,13 @@ export const BookstoreSearchSection = ({
         </ul>
       )}
 
-      {status === 'done' && shown.length === 0 && (
+      {isSuccess && shown.length === 0 && (
         <p className='border-t border-line py-6 text-center text-sm text-text-subtle [overflow-wrap:anywhere]'>
           서점에서도 &lsquo;{query}&rsquo;를 찾지 못했어요.
         </p>
       )}
 
-      {status !== 'loading' && (
+      {!isPending && (
         <p className='text-center text-sm text-text-subtle'>
           {shown.length > 0 && (
             <>

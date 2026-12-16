@@ -10,6 +10,11 @@ import { GnbSearch } from './GnbSearch';
 export const MobileBookSearch = () => {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeSearch = () => {
+    const panel = dialog.current;
+    if (panel?.open) panel.close();
+    if (typeof panel?.hidePopover === 'function') panel.hidePopover();
+  };
   return (
     <>
       <button
@@ -40,11 +45,11 @@ export const MobileBookSearch = () => {
         className='group fixed inset-auto top-[4.25rem] right-4 m-0 w-[calc(100vw-2rem)] max-w-sm rounded-md border border-line bg-popover p-4 text-popover-foreground shadow-md'
       >
         <p className='mb-3 text-sm font-semibold text-text-strong'>도서 검색</p>
-        <GnbSearch showSubmit />
+        <GnbSearch showSubmit onSubmit={closeSearch} />
         <button
           type='button'
           className='absolute top-3 right-4 text-sm group-[:not([open])]:hidden'
-          onClick={() => dialog.current?.close()}
+          onClick={closeSearch}
         >
           닫기
         </button>

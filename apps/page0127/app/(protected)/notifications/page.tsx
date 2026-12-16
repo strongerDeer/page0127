@@ -2,9 +2,10 @@ import { Suspense } from 'react';
 
 import { redirect } from 'next/navigation';
 
-import { PageContainer, PageHeader, Spinner } from '@repo/ui';
+import { PageContainer, PageHeader } from '@repo/ui';
 
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { BookLoading } from '@/shared/ui/BookLoading';
 
 import { NotificationPage } from '@/features/notification/ui/NotificationPage';
 
@@ -48,7 +49,7 @@ export default async function Notifications({
 
       <Suspense
         fallback={
-          <Spinner label='알림을 불러오는 중' size='lg' className='py-12' />
+          <BookLoading label='알림을 불러오는 중…' className='py-12' delayed />
         }
       >
         <FirstNotifications envelope={envelope} />

@@ -20,7 +20,7 @@ import {
 } from '@/entities/book';
 import { getMaskedPrivateBooks } from '@/entities/book/api/getMaskedPrivateBooks';
 import { getPublicShelfCounts } from '@/entities/book/api/getPublicShelfSummary';
-import { calculateOverallStats, getOverallStats } from '@/entities/book/server';
+import { calculateOverallStats } from '@/entities/book/server';
 import {
   getBookInfoId,
   getDailySentences,
@@ -261,6 +261,32 @@ const LibraryContent = async ({
     ? undefined
     : getSentenceMonthCounts(profile.id);
 
+  // 책 목록을 읽는 동안 소유자에게만 필요한 분석 상태도 함께 가져온다.
+  const ownerTaste =
+    isOwnProfile && currentUser
+      ? Promise.all([
+          supabase
+            .from('books')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', profile.id)
+            .eq('status', 'completed')
+            .not('rating', 'is', null),
+          checkUsageLimit(supabase, currentUser.id, 'taste_analysis'),
+          // 공개 이력은 분석 시점의 평가 권수를 제공하지 않는다.
+          supabase
+            .from('taste_analyses')
+            .select('preference_profile')
+            .eq('user_id', profile.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle<{
+              preference_profile: {
+                selection?: { shelf_rated_count?: number };
+              } | null;
+            }>(),
+        ])
+      : null;
+
   // 통계는 소유자여도 항상 공개된 책만 집계한다 — 책장(visibleBooks)이
   // 보관된 책을 안 보여주는데 통계 숫자만 보관분까지 세면 서로 어긋나 보인다.
   // (책 목록 자체(allBooks)는 보관 탭에 써야 하니 소유자에게 전체를 내려준다)
@@ -273,17 +299,17 @@ const LibraryContent = async ({
   const [
     shelfBooks,
     maskedBooks,
-    signedInStats,
     tasteHistory,
     followSnapshot,
     sentenceDraws,
     hasSentencePool,
     readingGoals,
     publicTasteTest,
+    ownerTasteData,
+    showGrowingLibrary,
   ] = await Promise.all([
     getLibraryBooksOrNull(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
-    currentUser ? getOverallStats(profile.id, true) : Promise.resolve(null),
     getLibraryTasteHistory(profile.id),
     getFollowSnapshot(supabase, profile.id, currentUser?.id ?? null),
     // 오늘의 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 조회하지 않는다
@@ -295,6 +321,8 @@ const LibraryContent = async ({
     isOwnProfile ? getReadingGoals(profile.id) : Promise.resolve([]),
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
     getPublicTasteTestResult(profile.id),
+    ownerTaste,
+    canAccessGrowingLibrary(currentUser),
     currentUser ? badgeActivity : undefined,
   ]);
 
@@ -304,20 +332,20 @@ const LibraryContent = async ({
 
   const todaySentence =
     sentenceDraws.find((sentence) => sentence.draw_date === today) ?? null;
-  // 오늘 펼친 문장이 있을 때만 한 번 더 묻는다(하루 한 줄이라 가볍다)
+  const [todayBookId, publishedStories] = await Promise.all([
+    todaySentence ? getBookInfoId(supabase, todaySentence.isbn) : null,
+    ownerTasteData &&
+    shelfBooks.some((book) => book.status === 'reading' && book.isbn)
+      ? getPublishedStories().catch(() => [])
+      : [],
+  ]);
   const todayBookHref = todaySentence
-    ? sentenceBookHref(
-        todaySentence,
-        await getBookInfoId(supabase, todaySentence.isbn)
-      )
+    ? sentenceBookHref(todaySentence, todayBookId)
     : null;
-  // 로그아웃 방문자의 책 목록은 이미 공개 기록만 담고 있다. 화면 통계도 이 목록에서
-  // 계산한다. 가린 책은 아래에서 합치므로 공개 통계에는 들어가지 않는다.
-  const overallStats =
-    signedInStats ??
-    calculateOverallStats(
-      shelfBooks.filter((book) => book.status === 'completed')
-    );
+  // 목록 조회가 모든 페이지를 이미 읽었으므로 공개 완독 기록만 골라 통계를 계산한다.
+  const overallStats = calculateOverallStats(
+    shelfBooks.filter((book) => book.is_public && book.status === 'completed')
+  );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
@@ -332,34 +360,10 @@ const LibraryContent = async ({
   let tasteAnalysisRemaining = 0;
   let readingMaps;
 
-  if (isOwnProfile && currentUser) {
-    const [{ count }, { remaining }, { data: latestSelection }, published] =
-      await Promise.all([
-        supabase
-          .from('books')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', profile.id)
-          .eq('status', 'completed')
-          .not('rating', 'is', null),
-        checkUsageLimit(supabase, currentUser.id, 'taste_analysis'),
-        // 다시 분석의 기준점 — 분석이 저장해 둔 "그 시점의 평가한 완독 책 전체 수".
-        // RPC(tasteHistory)는 공개용이라 preference_profile 을 주지 않아 따로 읽는다
-        supabase
-          .from('taste_analyses')
-          .select('preference_profile')
-          .eq('user_id', profile.id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle<{
-            preference_profile: {
-              selection?: { shelf_rated_count?: number };
-            } | null;
-          }>(),
-        shelfBooks.some((book) => book.status === 'reading' && book.isbn)
-          ? getPublishedStories().catch(() => [])
-          : [],
-      ]);
-    readingMaps = readingMapLinks(shelfBooks, published);
+  if (ownerTasteData) {
+    const [{ count }, { remaining }, { data: latestSelection }] =
+      ownerTasteData;
+    readingMaps = readingMapLinks(shelfBooks, publishedStories);
 
     analyzableBookCount = count ?? 0;
     tasteAnalysisRemaining = remaining;
@@ -392,7 +396,7 @@ const LibraryContent = async ({
       profile={profile}
       username={username}
       isOwnProfile={isOwnProfile}
-      showGrowingLibrary={await canAccessGrowingLibrary(currentUser)}
+      showGrowingLibrary={showGrowingLibrary}
       currentUserId={currentUser?.id}
       books={books}
       readingMaps={readingMaps}

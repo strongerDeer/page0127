@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { Button } from '@repo/ui';
 import { Input } from '@repo/ui';
@@ -46,6 +46,7 @@ export const BookSearchInput = ({
   const [query, setQuery] = useState(initialQuery);
   const [isFocused, setIsFocused] = useState(false);
   const [recentOpen, setRecentOpen] = useState(false);
+  const lastRequestedQuery = useRef('');
 
   // 최근 검색어: localStorage의 'book-recent-searches' 키에 저장
   const [recentSearches, setRecentSearches] = useLocalStorage<string[]>(
@@ -64,12 +65,13 @@ export const BookSearchInput = ({
   // 항상 최신 onSearch 를 부르되 effect 는 검색어가 바뀔 때만 돈다.
   const runSearch = useEffectEvent((q: string) => onSearch(q));
 
-  // debouncedQuery가 바뀔 때만 자동 검색
+  // 입력값이 디바운스를 통과했을 때만 자동 검색한다. 이미 제출한 검색어면 건너뛴다.
   useEffect(() => {
-    if (debouncedQuery.trim()) {
-      runSearch(debouncedQuery);
-    }
-  }, [debouncedQuery]);
+    const next = debouncedQuery.trim();
+    if (next !== query.trim() || next === lastRequestedQuery.current) return;
+    lastRequestedQuery.current = next;
+    if (next) runSearch(next);
+  }, [debouncedQuery, query]);
 
   const saveRecentSearch = (q: string) => {
     if (!q.trim()) return;
@@ -82,14 +84,17 @@ export const BookSearchInput = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
+    const next = query.trim();
+    if (!next || (isLoading && next === lastRequestedQuery.current)) return;
     saveRecentSearch(query);
-    onSearch(query);
+    lastRequestedQuery.current = next;
+    onSearch(next);
   };
 
   const handleRecentClick = (q: string) => {
     setQuery(q);
-    onSearch(q);
+    lastRequestedQuery.current = q.trim();
+    onSearch(q.trim());
     setRecentOpen(false);
   };
 

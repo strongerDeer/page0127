@@ -24,7 +24,6 @@ import {
   SegmentedControlItem,
   StatePanel,
 } from '@repo/ui';
-import { Spinner } from '@repo/ui';
 import {
   useInfiniteQuery,
   useQuery,
@@ -36,6 +35,7 @@ import { toast } from 'sonner';
 import { apiClient } from '@/shared/api/client';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
+import { BookLoading } from '@/shared/ui/BookLoading';
 import { QueryErrorState } from '@/shared/ui/QueryErrorState';
 
 import {
@@ -250,7 +250,9 @@ export const NotificationPage = ({
   };
 
   if (isLoading) {
-    return <Spinner label='알림을 불러오는 중' size='lg' className='py-12' />;
+    return (
+      <BookLoading label='알림을 불러오는 중…' className='py-12' delayed />
+    );
   }
 
   const notifications = data?.pages.flat() || [];
@@ -422,7 +424,9 @@ export const NotificationPage = ({
           {/* 무한 스크롤 트리거 */}
           {hasNextPage && (
             <div ref={observerRef} className='flex justify-center py-4'>
-              {isFetchingNextPage && <Spinner label='알림을 더 불러오는 중' />}
+              {isFetchingNextPage && (
+                <BookLoading label='알림을 더 불러오는 중…' delayed />
+              )}
             </div>
           )}
         </div>

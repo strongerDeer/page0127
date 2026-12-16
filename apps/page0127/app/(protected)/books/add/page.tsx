@@ -22,6 +22,7 @@ import { toKstDateKey } from '@/shared/lib/date';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 import { resolveSpineImageUrl } from '@/shared/lib/spineImage';
 import { useSubmitLock } from '@/shared/lib/useSubmitLock';
+import { BookLoading } from '@/shared/ui/BookLoading';
 
 import {
   BACKGROUND_SPINE_TIMEOUT_MS,
@@ -862,11 +863,15 @@ const AddBookPage = () => {
             }
           />
         ) : isOpeningPreset || isSelectingBook ? (
-          <p role='status' className='text-center text-muted-foreground'>
-            {openingTitle
-              ? `『${openingTitle}』 정보를 불러오는 중이에요…`
-              : '고른 책을 불러오는 중이에요…'}
-          </p>
+          <BookLoading
+            label={
+              openingTitle
+                ? `『${openingTitle}』 정보를 불러오는 중이에요…`
+                : '고른 책을 불러오는 중이에요…'
+            }
+            className='min-h-10'
+            delayed
+          />
         ) : selectedBook ? (
           <BookRegistrationForm
             book={selectedBook}
@@ -886,15 +891,24 @@ const AddBookPage = () => {
         {/* 검색창을 유지해 취소하거나 연속 등록할 때 입력값과 결과를 그대로 보여 준다. */}
         <div hidden={!showSearch} className='space-y-6'>
           {/* 검색 입력 */}
-          <BookSearchInput
-            // 미리 채울 값이 바뀔 때마다(스캔·책 정보) 그 값을 채운 새 검색창으로 다시 마운트한다
-            key={searchPrefill ?? 'search'}
-            initialQuery={searchPrefill ?? undefined}
-            ref={searchInputRef}
-            onSearch={handleSearch}
-            isLoading={isSearching}
-            onScanClick={() => setIsScanOpen(true)}
-          />
+          <div className='relative'>
+            <BookSearchInput
+              // 미리 채울 값이 바뀔 때마다(스캔·책 정보) 그 값을 채운 새 검색창으로 다시 마운트한다
+              key={searchPrefill ?? 'search'}
+              initialQuery={searchPrefill ?? undefined}
+              ref={searchInputRef}
+              onSearch={handleSearch}
+              isLoading={isSearching}
+              onScanClick={() => setIsScanOpen(true)}
+            />
+            {isSearching && (
+              <BookLoading
+                label='서점에서 책을 찾는 중…'
+                className='pointer-events-none absolute inset-x-0 top-full mt-0.5'
+                delayed
+              />
+            )}
+          </div>
 
           {/* 연속 등록 — 시리즈처럼 여러 권을 한 권씩 담을 때 결과 카드를 건너뛴다(2026-12-11) */}
           <div className='flex items-center justify-between gap-4 rounded-2xl bg-sunken px-4 py-3'>
@@ -911,12 +925,7 @@ const AddBookPage = () => {
             />
           </div>
 
-          {/* 로딩 상태 */}
-          {isSearching && (
-            <p className='text-center text-muted-foreground'>검색 중...</p>
-          )}
-
-          {!isSearching && catalogBooks.length > 0 && (
+          {catalogBooks.length > 0 && (
             <section className='space-y-3'>
               <h2 className='text-sm font-medium'>
                 검수 승인된 직접 등록 도서
@@ -935,7 +944,7 @@ const AddBookPage = () => {
           )}
 
           {/* 검색 결과 — 행 리스트를 카드 하나에 담는다 */}
-          {!isSearching && books.length > 0 && (
+          {books.length > 0 && (
             <div className='space-y-3'>
               <div className='flex flex-wrap items-baseline justify-between gap-x-3'>
                 <p className='text-sm text-text-subtle'>
@@ -1110,7 +1119,7 @@ const AddBookEntry = () => {
 const AddBookRoute = () => (
   <Suspense
     fallback={
-      <p className='p-6 text-text-subtle'>책 추가 화면을 준비하고 있어요…</p>
+      <BookLoading label='책 추가 화면을 준비하고 있어요…' className='py-10' />
     }
   >
     <AddBookEntry />
