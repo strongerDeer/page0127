@@ -7,30 +7,68 @@ import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 
 import type { Book } from '@/entities/book';
 
-type BookFeedGridProps = {
-  /** 표시할 책 — 검색/필터가 적용된 목록 */
-  books: Book[];
-  /** 정렬·필터와 무관한 순번. 완독은 읽은 순서, 읽고 싶어요는 담은 순서다. */
+type FeedBook = Pick<
+  Book,
+  | 'id'
+  | 'title'
+  | 'author'
+  | 'cover_image'
+  | 'provider_item_id'
+  | 'is_masked'
+  | 'is_life_book'
+> &
+  Partial<Pick<Book, 'status'>>;
+
+type BookFeedGridProps<T extends FeedBook> = {
+  books: T[];
+  /** 정렬·필터와 무관한 순번 */
   rankMap: Map<string, number>;
-  /** 책 클릭 시 이동할 URL 생성 함수 */
-  bookHref: (book: Book) => string;
+  bookHref: (book: T) => string | null;
+  rankLabel?: string;
+  /** 여러 권이 한 항목으로 묶일 때, 같은 카드 안에서 각각의 상세로 연결한다. */
+  getEditions?: (
+    book: T
+  ) => readonly (FeedBook & { href: string | null; label?: string })[];
 };
 
-/**
- * 피드형 렌더러 — 번호가 매겨진 "선반 칸"처럼 보이는 표지 카드 그리드
- *
- * 학습 포인트:
- * - 번호는 이 컴포넌트가 계산하지 않는다. rankMap을 조회만 한다.
- *   그래야 검색/카테고리 필터를 걸어도 같은 책은 항상 같은 번호를 유지한다.
- * - 표지 없는 책은 책장형과 같은 제본 모양의 표지에 제목·저자를 조판한다.
- * - 카드 하단에 얇은 밴드를 둬서 "선반 칸에 꽂힌 책" 느낌을 준다 —
- *   제목은 카드 밖 텍스트 대신 title 속성(hover 툴팁)과 이미지 alt로 대체한다.
- */
-export const BookFeedGrid = ({
+const cardClassName =
+  'group relative flex aspect-square min-h-44 w-full flex-col overflow-hidden rounded-md border border-line-soft bg-muted';
+const linkClassName =
+  'transition-transform hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-ring';
+
+const FeedCover = ({ book }: { book: FeedBook }) => (
+  <CoverImage
+    {...toCoverSource(book)}
+    alt={book.title}
+    fill
+    sizes='(max-width: 640px) 50vw, (max-width: 768px) 33vw, 20vw'
+    className='object-contain drop-shadow-md'
+    fallback={
+      <div className='absolute inset-x-4 inset-y-1.5 flex justify-center'>
+        <div className='aspect-[20/29] h-full max-w-full'>
+          <FallbackBookCover title={book.title} author={book.author} />
+        </div>
+      </div>
+    }
+  />
+);
+
+const footer = (
+  <div className='shrink-0 bg-line px-2 py-1.5 text-center'>
+    <p className='text-xs font-medium uppercase tracking-[0.2em] text-text-subtle'>
+      page0127.
+    </p>
+  </div>
+);
+
+/** 번호와 표지를 회색 선반 칸에 올리는 피드형 책장. */
+export const BookFeedGrid = <T extends FeedBook>({
   books,
   rankMap,
   bookHref,
-}: BookFeedGridProps) => {
+  rankLabel,
+  getEditions,
+}: BookFeedGridProps<T>) => {
   if (books.length === 0) {
     return <StatePanel message='조건에 맞는 책이 없어요.' />;
   }
@@ -42,7 +80,7 @@ export const BookFeedGrid = ({
         const numberPlate = rank !== undefined && (
           <div className='pt-3 text-center leading-none'>
             <p className='text-xs font-bold tracking-[0.2em] text-text-subtle'>
-              {book.status === 'want_to_read' ? 'WISH' : 'BOOK'}
+              {rankLabel ?? (book.status === 'want_to_read' ? 'WISH' : 'BOOK')}
             </p>
             <p className='text-xl font-black text-text-strong'>
               #{String(rank).padStart(3, '0')}
@@ -50,18 +88,16 @@ export const BookFeedGrid = ({
           </div>
         );
 
-        // 방문자에게 가린 비공개 책 — 갈 곳이 없으니 링크 대신 북커버 칸만 둔다
         if (book.is_masked) {
           return (
             <div
               key={book.id}
               data-masked
               title={PRIVATE_BOOK_TITLE}
-              className='relative flex aspect-square min-h-44 w-full flex-col overflow-hidden rounded-md border border-line-soft bg-muted'
+              className={cardClassName}
             >
               {numberPlate}
               <div className='flex min-h-0 flex-1 items-center justify-center px-6 py-2'>
-                {/* 책장의 천 북커버와 같은 포인트 블루 + 아이콘 패치 */}
                 <div className='flex aspect-[20/29] h-full items-center justify-center rounded-sm bg-[#2d78db] shadow-md'>
                   <span
                     aria-hidden='true'
@@ -78,58 +114,84 @@ export const BookFeedGrid = ({
           );
         }
 
+        const editions = getEditions?.(book);
+        if (editions?.length) {
+          return (
+            <div key={book.id} title={book.title} className={cardClassName}>
+              {numberPlate}
+              <div className='flex min-h-0 flex-1 gap-1 px-2 pt-1'>
+                {editions.map((edition) => {
+                  const className =
+                    'flex min-w-0 flex-1 flex-col items-stretch';
+                  if (!edition.href)
+                    return (
+                      <span
+                        key={edition.id}
+                        className='grid min-w-0 flex-1 place-items-center text-center text-xs'
+                      >
+                        {edition.title}
+                      </span>
+                    );
+                  return (
+                    <Link
+                      key={edition.id}
+                      href={edition.href}
+                      prefetch={false}
+                      aria-label={edition.title}
+                      title={edition.title}
+                      className={`${className} ${linkClassName}`}
+                    >
+                      <span className='relative min-h-0 flex-1'>
+                        <FeedCover book={edition} />
+                      </span>
+                      <span className='py-0.5 text-center text-xs text-text-body'>
+                        {edition.label}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+              {footer}
+            </div>
+          );
+        }
+
+        const href = bookHref(book);
+        if (!href) {
+          return (
+            <div key={book.id} title={book.title} className={cardClassName}>
+              {numberPlate}
+              <p className='grid flex-1 place-items-center px-3 text-center text-sm wrap-anywhere break-keep text-text-strong'>
+                {book.title}
+              </p>
+              {footer}
+            </div>
+          );
+        }
+
         return (
           <Link
-            // 목록 링크는 미리 불러오지 않는다 (Vercel CPU — 00_docs 남은 작업 참고)
             prefetch={false}
             key={book.id}
-            href={bookHref(book)}
+            href={href}
             title={book.title}
-            // 좁은 화면에서도 책 제목이 들어갈 높이를 확보한다.
-            className='group relative flex aspect-square min-h-44 w-full flex-col overflow-hidden rounded-md border border-line-soft bg-muted transition-transform hover:-translate-y-0.5 hover:shadow-md'
+            className={`${cardClassName} ${linkClassName}`}
           >
-            {/* 인생책 테두리 — 맨 위 겹침 층이라 아래 띠·표지에 가리지 않고, hover 그림자도 그대로 산다.
-                예전 굵은 노란 테두리는 경고처럼 보였다 → 틸(chart-6) 얇은 선 */}
             {book.is_life_book && (
-              <span
-                data-life-ring
-                aria-hidden
-                className='pointer-events-none absolute inset-0 z-10 rounded-md border-2 border-[color:var(--chart-6)]'
-              />
+              <>
+                <span
+                  data-life-ring
+                  aria-hidden
+                  className='pointer-events-none absolute inset-0 z-10 rounded-md border-2 border-[color:var(--chart-6)]'
+                />
+                <span className='sr-only'>인생책</span>
+              </>
             )}
-            {/* 화면엔 테두리만, 화면낭독기에는 "인생책"이라고 읽힌다 — 색만으로 구분하지 않게 */}
-            {book.is_life_book && <span className='sr-only'>인생책</span>}
             {numberPlate}
-
-            {/* min-h-0: flex 자식이 내용 크기만큼 늘어나지 않고 남는 공간만 채우게 함
-                object-contain + 안쪽 padding: 표지를 배경 위에 중간 크기로 띄운다 (꽉 채우지 않음) */}
             <div className='relative min-h-0 flex-1 px-6 py-2'>
-              <CoverImage
-                {...toCoverSource(book)}
-                alt={book.title}
-                fill
-                sizes='(max-width: 640px) 50vw, (max-width: 768px) 33vw, 20vw'
-                className='object-contain drop-shadow-md'
-                fallback={
-                  <div className='absolute inset-x-4 inset-y-1.5 flex justify-center'>
-                    <div className='aspect-[20/29] h-full max-w-full'>
-                      <FallbackBookCover
-                        title={book.title}
-                        author={book.author}
-                      />
-                    </div>
-                  </div>
-                }
-              />
+              <FeedCover book={book} />
             </div>
-
-            {/* 선반 명패처럼 보이는 하단 워터마크 밴드 — 배경(bg-muted)보다 한 톤 더 짙게.
-                인생책도 그대로 둔다 — "인생책" 글자는 붙이지 않는다(사용자 결정 10/15), 표시는 테두리만 */}
-            <div className='shrink-0 bg-line px-2 py-1.5 text-center'>
-              <p className='text-xs font-medium uppercase tracking-[0.2em] text-text-subtle'>
-                page0127.
-              </p>
-            </div>
+            {footer}
           </Link>
         );
       })}

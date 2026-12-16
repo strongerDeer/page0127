@@ -9,6 +9,7 @@ import { ChevronRight } from 'lucide-react';
 import { createClient } from '@/shared/config/supabase/server';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { OG_SIZE } from '@/shared/lib/og/theme';
 import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildProfilePageJsonLd } from '@/shared/lib/seo/structuredData';
@@ -31,6 +32,7 @@ import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
 import { lookupProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
+import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublishedStories } from '@/entities/story/server';
@@ -44,12 +46,20 @@ import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAcce
 
 import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
+import { getRecommendedCatalog } from '@/widgets/public-library/api/getRecommendedCatalog';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import {
   libraryReaderCard,
   toReaderCard,
 } from '@/widgets/public-library/model/readerCard';
+import {
+  RECOMMENDATIONS_INTRO,
+  RECOMMENDATIONS_OG_PATH,
+  RECOMMENDATIONS_PATH,
+  RECOMMENDATIONS_TITLE,
+  RECOMMENDATIONS_VIEW,
+} from '@/widgets/public-library/model/recommendedShelfView';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
 import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
@@ -89,6 +99,7 @@ type PageProps = {
  */
 export const generateMetadata = async ({
   params,
+  searchParams,
 }: PageProps): Promise<Metadata> => {
   const { username } = await params;
   const result = await lookupProfileByUsername(username);
@@ -106,6 +117,48 @@ export const generateMetadata = async ({
   }
 
   const name = toDisplayName(profile);
+  const title = `${name}님의 서재 | page0127.`;
+  const alternates = {
+    canonical: `/${encodeURIComponent(username)}`,
+    languages: { 'ko-KR': `/${encodeURIComponent(username)}` },
+  };
+  const robots = libraryRobots(profile);
+
+  if (isOfficialUsername(username)) {
+    const { year } = await searchParams;
+    const selectedView = Array.isArray(year) ? year[0] : year;
+    if (selectedView === RECOMMENDATIONS_VIEW) {
+      const shareTitle = `${RECOMMENDATIONS_TITLE} | page0127.`;
+      const description = RECOMMENDATIONS_INTRO;
+      const image = {
+        url: RECOMMENDATIONS_OG_PATH,
+        type: 'image/png',
+        alt: RECOMMENDATIONS_TITLE,
+        ...OG_SIZE,
+      };
+
+      return {
+        title,
+        description,
+        alternates,
+        openGraph: {
+          title: shareTitle,
+          description,
+          url: RECOMMENDATIONS_PATH,
+          type: 'website',
+          images: [image],
+        },
+        twitter: {
+          card: 'summary_large_image',
+          title: shareTitle,
+          description,
+          images: [image],
+        },
+        ...robots,
+      };
+    }
+  }
+
   const [counts, tasteHistory] = await Promise.all([
     getPublicShelfCounts(profile.id),
     getLibraryTasteHistory(profile.id),
@@ -116,7 +169,6 @@ export const generateMetadata = async ({
     latestType: tasteHistory[0]?.personality_type,
   });
 
-  const title = `${name}님의 서재 | page0127.`;
   // 공유 미리보기의 굵은 줄은 "어떤 독자인가"부터 — 카드 이미지의 명함과 같은 이름.
   // 페이지 제목(<title>)은 이름 그대로 둔다: 성향은 분석마다 바뀌어 검색 노출 제목이 흔들린다
   const shareTitle = identity ? `‘${identity.name}’ ${name}님의 서재` : title;
@@ -138,14 +190,11 @@ export const generateMetadata = async ({
   return {
     title,
     description,
-    alternates: {
-      canonical: `/${encodeURIComponent(username)}`,
-      languages: { 'ko-KR': `/${encodeURIComponent(username)}` },
-    },
+    alternates,
     openGraph: { title: shareTitle, description, type: 'profile' },
     twitter: { card: 'summary_large_image', title: shareTitle, description },
     // 주인이 "검색엔진에 내 서재 보이기"를 끄면 noindex (설정 화면, 기본 켜짐)
-    ...libraryRobots(profile),
+    ...robots,
   };
 };
 
@@ -347,6 +396,10 @@ const LibraryContent = async ({
     shelfBooks.filter((book) => book.is_public && book.status === 'completed')
   );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
+  // 다음 탭 전환은 브라우저에서 이루어지므로 공식 서재에만 공개 카탈로그 응답을 함께 보낸다.
+  const recommendedCatalog = isOfficialUsername(username)
+    ? getRecommendedCatalog()
+    : undefined;
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
   const books =
@@ -395,6 +448,7 @@ const LibraryContent = async ({
     <PublicLibraryContent
       profile={profile}
       username={username}
+      recommendedCatalog={recommendedCatalog}
       isOwnProfile={isOwnProfile}
       showGrowingLibrary={showGrowingLibrary}
       currentUserId={currentUser?.id}

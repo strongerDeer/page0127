@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+
+import { CATEGORY_SORT } from '@/features/stats/model/orderByCategory';
+
+import {
+  buildRecommendedShelf,
+  sortRecommendedShelf,
+} from './recommendedShelf';
+
+import type { RecommendedCatalogBook } from './recommendedShelf';
+
+const catalogBook = (id: string, category: string): RecommendedCatalogBook => ({
+  id,
+  author: null,
+  category,
+  source: 'yes24',
+  provider_item_id: '147560984',
+  cover_image: 'https://example.com/cover.jpg',
+  spine_image: 'https://example.com/spine.jpg',
+  height_mm: 200,
+  width_mm: 125,
+  thickness_mm: 20,
+});
+
+describe('추천 서재', () => {
+  it('추가 순서가 번호를 정하고, 다섯 정렬에서 번호를 유지한다', () => {
+    const entries = buildRecommendedShelf([
+      catalogBook(
+        '38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5',
+        '국내도서>소설/시/희곡'
+      ),
+      catalogBook('240cd436-a9b2-41c5-ad8e-904a1b0f1d80', '기타'),
+    ]);
+    const collator = new Intl.Collator('ko', { numeric: true });
+    const ranks = new Map(entries.map(({ title, rank }) => [title, rank]));
+    const titles = entries.map(({ title }) => title);
+    const titleOrder = [...titles].sort(collator.compare);
+    const ordered = [
+      ['created_at-asc', titles],
+      ['created_at-desc', [...titles].reverse()],
+      ['title-asc', titleOrder],
+      ['title-desc', [...titleOrder].reverse()],
+      [CATEGORY_SORT, [titles[0], titles[1], ...titles.slice(2).reverse()]],
+    ] as const;
+
+    for (const [option, expected] of ordered) {
+      const sorted = sortRecommendedShelf(entries, option);
+      expect(sorted.map(({ title }) => title)).toEqual(expected);
+      expect(sorted.every(({ title, rank }) => ranks.get(title) === rank)).toBe(
+        true
+      );
+    }
+  });
+
+  it('확인된 공개 판본의 책등과 두 권 링크를 쓰고 미확정 책은 제목만 남긴다', () => {
+    const first = '3c3e59b9-1bc1-4d08-a580-3dc4ba7cee18';
+    const second = 'c44b53f7-4a94-4998-b70e-6a89e5ac0329';
+    const entries = buildRecommendedShelf([
+      catalogBook(first, '소설'),
+      catalogBook(second, '소설'),
+    ]);
+    expect(entries).toHaveLength(46);
+    const grouped = entries.find(({ title }) => title === '곰탕 1·2');
+    expect(
+      grouped?.editions.map(({ href, label, spine_image }) => [
+        href,
+        label,
+        spine_image,
+      ])
+    ).toEqual([
+      ['/books/info/' + first, '1권', 'https://example.com/spine.jpg'],
+      ['/books/info/' + second, '2권', 'https://example.com/spine.jpg'],
+    ]);
+    expect(entries.find(({ title }) => title === '이방인')).toMatchObject({
+      href: null,
+      cover_image: null,
+      spine_image: null,
+    });
+    expect(entries[0]).toMatchObject({ href: null, cover_image: null });
+    expect(buildRecommendedShelf(null)[0]).toMatchObject({
+      href: '/books/info/38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5',
+      spine_image: null,
+    });
+  });
+});

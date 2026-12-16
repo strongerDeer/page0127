@@ -28,7 +28,7 @@ type ViewTabsProps = {
   selectedYear: number;
   /** 전체(누적) 뷰인지 */
   isAllView: boolean;
-  /** 탭 클릭 — 'all' | 연도 문자열 | 'wishlist' */
+  /** 탭 클릭 값은 URL을 관리하는 상위에서 정한다. */
   onChange: (value: string) => void;
   /** 내 서재에서만 전달한다. 0권이어도 탭을 보여 준다. */
   wishlistCount?: number;
@@ -36,6 +36,7 @@ type ViewTabsProps = {
   isWishlistView?: boolean;
   /** 이 연도 탭에 목표 설정 코치 팁을 붙인다 (내 서재에서만 넘긴다) */
   goalYear?: number;
+  additionalView?: { label: string; active: boolean; onSelect: () => void };
 };
 
 export const ViewTabs = ({
@@ -46,20 +47,21 @@ export const ViewTabs = ({
   wishlistCount,
   isWishlistView = false,
   goalYear,
+  additionalView,
 }: ViewTabsProps) => {
-  const yearActive = !isAllView && !isWishlistView;
+  const periodActive = !isWishlistView && !additionalView?.active;
+  const yearActive = periodActive && !isAllView;
   const collapseAlways = years.length > MAX_YEAR_TABS;
 
   return (
     <SegmentedControl
-      aria-label='통계 기간'
+      aria-label={additionalView ? '서재 보기' : '통계 기간'}
       className='max-[375px]:gap-0 max-[375px]:[&>button]:gap-1 max-[375px]:[&>button]:px-2'
     >
-      {/* 전체(누적) — 연도들과 구분선으로 분리
-          위시리스트 뷰일 땐 전체·연도 탭이 모두 비활성이라 !isWishlistView를 곱한다 */}
+      {/* 전체(누적) — 연도들과 구분선으로 분리 */}
       <SegmentedControlItem
         type='button'
-        aria-pressed={isAllView && !isWishlistView}
+        aria-pressed={isAllView && periodActive}
         onClick={() => onChange('all')}
       >
         전체
@@ -125,6 +127,17 @@ export const ViewTabs = ({
             <span className='text-xs tabular-nums'>
               {wishlistCount.toLocaleString('ko-KR')}권
             </span>
+          </SegmentedControlItem>
+        </>
+      )}
+      {additionalView && (
+        <>
+          <span className='mx-1 h-4 w-px bg-line-soft' aria-hidden />
+          <SegmentedControlItem
+            aria-pressed={additionalView.active}
+            onClick={additionalView.onSelect}
+          >
+            {additionalView.label}
           </SegmentedControlItem>
         </>
       )}
