@@ -364,6 +364,11 @@
 .stackBack [data-badge-book] {
   box-shadow: 1px 2px 3px rgb(20 41 78 / 12%);
 }
+
+/* 뒤에 쌓인 책의 제목이 윗선 사이로 비치지 않게 한다. */
+.stackBack [data-badge-artwork] {
+  visibility: hidden;
+}
 .stageList {
   display: grid;
   gap: 8px;
