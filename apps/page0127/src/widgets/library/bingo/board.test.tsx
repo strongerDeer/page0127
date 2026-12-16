@@ -63,8 +63,9 @@ describe('2027 독서 빙고', () => {
       renderToStaticMarkup(
         <WishlistShelf ownerId={ownerId} books={[]} bookHref={() => ''} />
       );
-    expect(render(owner)).toContain('2027 독서 빙고');
-    expect(render()).not.toContain('2027 독서 빙고');
+    expect(render(owner)).toContain('독서 빙고');
+    expect(render(owner)).not.toContain('2027 독서 빙고');
+    expect(render()).not.toContain('독서 빙고');
     expect(storageKey(owner)).not.toBe(storageKey('other'));
   });
   it('본인 위시리스트에서 중복 회독과 가려진 행을 뺀다', () => {

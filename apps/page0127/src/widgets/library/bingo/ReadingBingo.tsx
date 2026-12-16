@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
@@ -16,8 +16,8 @@ import {
   Pin,
   Plus,
   Search,
+  Settings,
   Shuffle,
-  SlidersHorizontal,
   Trophy,
   X,
 } from 'lucide-react';
@@ -51,6 +51,8 @@ import { firstEdition } from './edition';
 
 import styles from './bingo.module.css';
 
+type Panel = 'settings' | 'finder' | 'share' | number | null;
+
 type Props = { year?: number; owner: string; books: Book[]; library: Book[] };
 
 export const ReadingBingo = ({
@@ -59,7 +61,7 @@ export const ReadingBingo = ({
   library,
   year = firstEdition,
 }: Props) => {
-  const [{ game, status, edition, currentYear, years }, show] =
+  const [{ game, status, edition, currentYear, nextYear, years }, show] =
     useState<AccountState>({
       game: null,
       status: 'loading',
@@ -68,65 +70,147 @@ export const ReadingBingo = ({
       years: [],
     });
   const [open, setOpen] = useState(false);
-  const [session] = useState(() => accountSession(owner, show, year));
+  const [justSaved, setJustSaved] = useState(false);
+  const [session] = useState(() => {
+    let saving = false;
+    return accountSession(
+      owner,
+      (state) => {
+        setJustSaved(saving && state.status === 'saved');
+        saving = state.status === 'saving';
+        show(state);
+      },
+      year
+    );
+  });
+  useEffect(() => {
+    if (!justSaved) return;
+    const timer = setTimeout(() => setJustSaved(false), 1600);
+    return () => clearTimeout(timer);
+  }, [justSaved]);
+
+  const [panel, setPanel] = useState<Panel>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const previousPanel = useRef<Panel>(null);
+  const requestedYear = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const box = dialog.current;
+    const previous = previousPanel.current;
+    previousPanel.current = panel;
+    if (!box) return;
+    box.scrollTop = 0;
+    if (panel !== null) {
+      (box.querySelector<HTMLElement>('[data-panel-start]') ?? box).focus();
+    } else if (previous !== null) {
+      (
+        box.querySelector<HTMLElement>(`[data-opens="${previous}"]`) ?? box
+      ).focus();
+    }
+  }, [panel]);
+  const settings = panel === 'settings';
   const pool = candidates(books, owner);
+  const preview = edition === nextYear;
+  const choices = [
+    ...(currentYear >= firstEdition ? [currentYear] : []),
+    ...(nextYear ? [nextYear] : []),
+    ...years,
+  ];
+  const canChooseYear =
+    choices.length > 1 && status !== 'demo' && panel === null;
+  function openYear(target?: number, reload = false) {
+    requestedYear.current = target;
+    setPanel(null);
+    return session.open(pool, library, reload, target);
+  }
   return (
     <Dialog.Root
       onOpenChange={(show) => {
         setOpen(show);
-        if (show) void session.open(pool, library);
+        if (!show) {
+          previousPanel.current = null;
+          setPanel(null);
+        }
+        if (show) void openYear();
       }}
     >
       {!open && game && status === 'saved' && (
         <RefreshShelfBadges game={game} />
       )}
       <Dialog.Trigger className='mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-semibold text-text-strong'>
-        <Grid3X3 size={17} /> {currentYear} 독서 빙고
+        <Grid3X3 size={17} /> 독서 빙고
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
           className={styles.paper}
+          ref={dialog}
+          onEscapeKeyDown={(event) => {
+            if (panel !== null) {
+              event.preventDefault();
+              setPanel(null);
+            }
+          }}
           aria-describedby={undefined}
           data-clarity-mask='true'
         >
-          <header>
+          <header className={styles.boardHeader}>
             <div>
-              <strong>page0127.</strong>
-              {(status === 'saved' || status === 'saving') && (
+              <div className={styles.brand}>
+                <strong>page0127.</strong>
                 <span className={styles.saved} role='status'>
-                  {status === 'saving' ? '저장 중…' : '계정에 저장됨'}
+                  {status === 'archive'
+                    ? '지난 판 · 보기 전용'
+                    : status === 'saving'
+                      ? '저장 중…'
+                      : justSaved
+                        ? '저장됨'
+                        : preview
+                          ? '내년 판 미리 만들기'
+                          : null}
                 </span>
-              )}
-              {status === 'archive' && (
-                <span className={styles.saved}>지난 판 · 보기 전용</span>
-              )}
-              <Dialog.Title>{edition} 독서 빙고</Dialog.Title>
+              </div>
+              <div className={styles.titleRow}>
+                {canChooseYear ? (
+                  <label className={styles.year}>
+                    <span aria-hidden='true'>
+                      {edition}
+                      <ChevronDown size={16} />
+                    </span>
+                    <select
+                      aria-label='빙고 연도'
+                      value={edition}
+                      disabled={status !== 'saved' && status !== 'archive'}
+                      onChange={(e) => openYear(Number(e.target.value))}
+                    >
+                      {choices.map((y) => (
+                        <option key={y} value={y}>
+                          {y}년
+                          {y === nextYear
+                            ? ' · 내년 판 미리 만들기'
+                            : y === currentYear
+                              ? ' · 올해'
+                              : ' · 지난 판'}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                <Dialog.Title aria-label={edition + ' 독서 빙고'}>
+                  {canChooseYear ? '' : edition + ' '}
+                  독서 빙고
+                </Dialog.Title>
+              </div>
             </div>
-            {!!years.length && (
-              <select
-                className={styles.year}
-                aria-label='빙고 연도'
-                value={edition}
-                disabled={status !== 'saved' && status !== 'archive'}
-                onChange={(e) =>
-                  session.open(
-                    pool,
-                    library,
-                    false,
-                    Number(e.target.value) === currentYear
-                      ? undefined
-                      : Number(e.target.value)
-                  )
-                }
+            {game && (panel === null || settings) && (
+              <button
+                type='button'
+                aria-label='빙고 설정'
+                aria-expanded={settings}
+                data-opens='settings'
+                onClick={() => setPanel(settings ? null : 'settings')}
               >
-                <option value={currentYear}>{currentYear}년</option>
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}년
-                  </option>
-                ))}
-              </select>
+                <Settings size={20} aria-hidden='true' />
+              </button>
             )}
             <Dialog.Close aria-label='빙고 닫기'>
               <X size={21} />
@@ -145,7 +229,7 @@ export const ReadingBingo = ({
               </p>
               <button
                 onClick={() =>
-                  game ? session.retry() : session.open(pool, library)
+                  game ? session.retry() : openYear(requestedYear.current)
                 }
               >
                 다시 시도
@@ -155,13 +239,17 @@ export const ReadingBingo = ({
           {status === 'conflict' && (
             <div role='alert'>
               <p>
-                {edition !== currentYear
+                {edition < currentYear
                   ? edition + '년 빙고가 마감됐어요.'
                   : '다른 기기에서 판이 바뀌어 저장을 멈췄어요.'}{' '}
                 다시 불러오면 이 화면의 미저장 변경은 사라져요.
               </p>
-              <button onClick={() => session.open(pool, library, true)}>
-                {edition !== currentYear
+              <button
+                onClick={() =>
+                  openYear(edition < currentYear ? undefined : edition, true)
+                }
+              >
+                {edition < currentYear
                   ? currentYear + '년 판 열기'
                   : '계정에 저장된 판 불러오기'}
               </button>
@@ -171,6 +259,9 @@ export const ReadingBingo = ({
             <Play
               key={edition}
               edition={edition}
+              preview={preview}
+              panel={panel}
+              changePanel={setPanel}
               game={game}
               status={status}
               save={session.save}
@@ -207,6 +298,9 @@ const RefreshShelfBadges = ({ game }: { game: Game }) => {
 
 const Play = ({
   edition,
+  preview,
+  panel,
+  changePanel,
   game,
   status,
   save,
@@ -216,16 +310,27 @@ const Play = ({
 }: {
   game: Game;
   edition: number;
+  preview: boolean;
+  panel: Panel;
+  changePanel: (panel: Panel) => void;
   status: AccountState['status'];
   save: (game: Game) => void;
   pool: Tile[];
   owner: string;
   library: Book[];
 }) => {
+  const autoDescription = useId();
   const [edit, setEdit] = useState(false);
-  const [selected, select] = useState<number | null>(null);
-  const [sharing, share] = useState(false);
-  const [finding, setFinding] = useState(false);
+  const selected = typeof panel === 'number' ? panel : null;
+  const [hint, setHint] = useState<'new' | 'visible' | 'seen'>('new');
+  function firstCheck() {
+    setHint(hint === 'new' ? 'visible' : 'seen');
+  }
+  useEffect(() => {
+    if (hint !== 'visible') return;
+    const timer = setTimeout(() => setHint('seen'), 4200);
+    return () => clearTimeout(timer);
+  }, [hint]);
   const [last, setLast] = useState<{
     previous: Board;
     title: string;
@@ -242,7 +347,8 @@ const Play = ({
   const empty = !board.some(Boolean);
   const router = useRouter();
   const archived = status === 'archive';
-  const tracking = !archived && status !== 'conflict' && !!game.auto;
+  const tracking =
+    !preview && !archived && status !== 'conflict' && !!game.auto;
   const queue = game.auto?.queues[boardKey(game)];
   const enabled = queue !== undefined;
 
@@ -265,17 +371,10 @@ const Play = ({
     }
   });
   useEffect(() => {
-    if (!tracking || edit || sharing || finding || selected !== null) return;
+    if (!tracking || edit || panel !== null) return;
     const frame = requestAnimationFrame(() => applyUpdates());
     return () => cancelAnimationFrame(frame);
-  }, [tracking, library, edit, sharing, finding, selected]);
-
-  const finderButton = (
-    <button className={styles.find} onClick={() => setFinding(true)}>
-      <Search size={16} />
-      읽은 책 찾기
-    </button>
-  );
+  }, [tracking, library, edit, panel]);
 
   function switchMode(mode: 'free' | 'challenge') {
     if ((mode === 'challenge') === challenge) return;
@@ -291,32 +390,48 @@ const Play = ({
       ? { ...game, challenge: next }
       : { ...game, boards: { ...boards, [size]: next } };
     save(
-      next.length > board.length
+      !preview && next.length > board.length
         ? syncCompletions(updated, library, owner, edition)
         : updated
     );
   }
-  if (finding)
+  function boardHint() {
+    if (archived)
+      return empty
+        ? '이 판에 저장된 책이 없어요.'
+        : '지난 판은 이미지로 저장할 수 있어요.';
+    if (edit)
+      return empty
+        ? '빈칸을 눌러 책을 추가하세요.'
+        : '책을 눌러 교체하거나 고정하세요.';
+    if (hint === 'visible')
+      return '빙고에만 표시돼요. 서재의 완독 기록은 바뀌지 않아요.';
+    if (queue?.length) return queue.length + '권 대기 · 자리가 나면 채워요.';
+    if (empty) return '빈칸을 누르거나 읽은 책을 찾아보세요.';
+    return '읽은 책 표지를 눌러보세요.';
+  }
+  if (panel === 'finder')
     return (
       <Finder
         board={board}
         owner={owner}
         library={library}
-        close={() => setFinding(false)}
+        close={() => changePanel(null)}
         choose={(book) => {
           const next = markBook(board, book);
           if (next === board) return;
+          firstCheck();
           update(next);
           setLast({
             previous: board,
             title: book.title,
             index: placement(board, book),
           });
-          setFinding(false);
+          changePanel(null);
         }}
       />
     );
-  if (sharing)
+  if (panel === 'share')
     return (
       <Preview
         edition={edition}
@@ -324,7 +439,7 @@ const Play = ({
         library={library}
         board={board}
         challenge={challenge}
-        close={() => share(false)}
+        close={() => changePanel(null)}
       />
     );
   if (selected !== null)
@@ -334,10 +449,10 @@ const Play = ({
         fromLibrary={!pool.length}
         pool={pool.length ? pool : readingChoices([], library, owner)}
         board={board}
-        close={() => select(null)}
+        close={() => changePanel(null)}
         apply={(tile) => {
           update(board.map((t, i) => (i === selected ? tile : t)));
-          select(null);
+          changePanel(null);
           if (!tile && board.every((t, i) => i === selected || !t))
             setEdit(false);
         }}
@@ -350,50 +465,114 @@ const Play = ({
           ? styles.saveStage
           : styles.primary
       }
-      onClick={() => share(true)}
+      data-opens='share'
+      onClick={() => changePanel('share')}
     >
       <Download size={17} />
-      {complete ? '완성한 빙고판 저장' : '공유 이미지 저장'}
+      이미지 저장
     </button>
   );
-  const autoFill = !archived && !edit && (
-    <button
-      role='switch'
-      aria-checked={enabled}
-      aria-label='새 완독 자동 채우기'
-      className={styles.autoFill}
-      onClick={() => {
-        setLast(null);
-        save(
-          toggleAuto(
-            syncCompletions(game, library, owner, edition),
-            library,
-            owner,
-            edition
-          )
-        );
-      }}
-    >
-      <span>
-        새 완독 자동 채우기
-        <small>
-          {queue?.length
-            ? queue.length +
-              '권 대기 · ' +
-              (challenge && complete && !final
-                ? '다음 단계에서 이어져요'
-                : '자리가 나면 채워요')
-            : !enabled
-              ? (challenge ? '도전 모드' : size + '×' + size + ' 판') +
-                ' · 켠 뒤 등록한 ' +
-                edition +
-                '년 완독부터'
-              : '빈칸이 없으면 고정 안 한 미완독 책을 바꿔요.'}
-        </small>
-      </span>
-      <span aria-hidden='true' />
-    </button>
-  );
+  if (panel === 'settings')
+    return (
+      <div className={styles.settings}>
+        <h3 tabIndex={-1} data-panel-start>
+          {challenge ? '도전 모드 설정' : '자유 모드 설정'}
+        </h3>
+        {challenge ? (
+          <>
+            <b>단계별 누적 목표</b>
+            <ol className={styles.steps} aria-label='단계별 누적 목표'>
+              {sizes.map((n) => (
+                <li
+                  key={n}
+                  aria-current={size === n ? 'step' : undefined}
+                  data-done={n < size || (n === size && complete)}
+                >
+                  {n < size || (n === size && complete) ? (
+                    <Check size={12} />
+                  ) : null}
+                  {n * n}권
+                </li>
+              ))}
+            </ol>
+            <p>완주하면 책의 위치를 유지한 채 다음 크기로 확장해요.</p>
+          </>
+        ) : (
+          <>
+            <b>빙고판 크기</b>
+            <div className={styles.sizes} role='group' aria-label='빙고판 크기'>
+              {sizes.map((n) => (
+                <button
+                  key={n}
+                  disabled={archived && !boards[n]}
+                  aria-pressed={size === n}
+                  onClick={() => {
+                    setLast(null);
+                    setEdit(false);
+                    save({
+                      ...game,
+                      size: n,
+                      boards: { ...boards, [n]: boards[n] ?? draw(n, pool) },
+                    });
+                  }}
+                >
+                  {n}×{n}
+                </button>
+              ))}
+            </div>
+            <p>
+              {archived
+                ? '저장해 둔 크기만 볼 수 있어요.'
+                : '크기별로 따로 저장돼요.'}
+            </p>
+          </>
+        )}
+        {!archived && (
+          <>
+            <button
+              role='switch'
+              aria-checked={enabled}
+              aria-label='새 완독 자동 채우기'
+              aria-describedby={autoDescription}
+              className={styles.autoFill}
+              onClick={() => {
+                setLast(null);
+                save(
+                  toggleAuto(
+                    preview
+                      ? game
+                      : syncCompletions(game, library, owner, edition),
+                    preview ? [] : library,
+                    owner,
+                    edition
+                  )
+                );
+              }}
+            >
+              <span>새 완독 자동 채우기</span>
+              <span aria-hidden='true' />
+            </button>
+            <div id={autoDescription}>
+              <p>
+                {preview
+                  ? `지금 켜 두면 ${edition}년 1월 1일부터 그해 새로 등록한 완독이 반영돼요.`
+                  : `켠 뒤 서재에 등록한 ${edition}년 완독을 ${challenge ? '도전판' : size + '×' + size + ' 판'}에 채워요.`}
+              </p>
+              <p>
+                새 책은 빈칸부터 채워요. 빈칸이 없으면 고정하지 않은 미완독 책을
+                교체해요.
+              </p>
+              {!!queue?.length && (
+                <p>{queue.length}권 대기 · 자리가 나면 이어서 채워요.</p>
+              )}
+            </div>
+          </>
+        )}
+        <button className={styles.primary} onClick={() => changePanel(null)}>
+          판으로 돌아가기
+        </button>
+      </div>
+    );
   return (
     <>
       <div className={styles.modes} role='group' aria-label='빙고 모드'>
@@ -410,91 +589,17 @@ const Play = ({
           도전 모드
         </button>
       </div>
-      {challenge ? (
-        <>
-          <ol className={styles.steps} aria-label='단계별 누적 목표'>
-            {sizes.map((n) => (
-              <li
-                key={n}
-                aria-current={size === n ? 'step' : undefined}
-                data-done={n < size || (n === size && complete)}
-              >
-                {n < size || (n === size && complete) ? (
-                  <Check size={12} />
-                ) : null}
-                {n * n}권
-              </li>
-            ))}
-          </ol>
-          {complete ? (
-            <ChallengeResult size={size} status={status} wins={wins.length} />
-          ) : (
-            autoFill
-          )}
-        </>
-      ) : (
-        <details className={styles.settings}>
-          <summary>
-            <SlidersHorizontal size={16} aria-hidden='true' />판 설정
-            <span>
-              {size}×{size}
-              {!archived &&
-                (queue?.length
-                  ? ' · ' + queue.length + '권 대기'
-                  : ' · 자동 채우기 ' + (enabled ? '켜짐' : '꺼짐'))}
-            </span>
-            <ChevronDown size={16} aria-hidden='true' />
-          </summary>
-          <div className={styles.sizes} role='group' aria-label='빙고판 크기'>
-            {sizes.map((n) => (
-              <button
-                key={n}
-                disabled={archived && !boards[n]}
-                aria-pressed={size === n}
-                onClick={() => {
-                  setLast(null);
-                  setEdit(false);
-                  save({
-                    ...game,
-                    size: n,
-                    boards: { ...boards, [n]: boards[n] ?? draw(n, pool) },
-                  });
-                }}
-              >
-                {n}×{n}
-              </button>
-            ))}
-          </div>
-          {autoFill}
-        </details>
-      )}
-      {!archived && empty && !edit && (
-        <>
-          <p>
-            읽고 싶은 책을 미리 담지 않아도 돼요.
-            <br />
-            서재에서 읽은 책을 고르거나 제목을 직접 입력하세요.
-          </p>
-          {finderButton}
-          {!!pool.length && (
-            <button onClick={() => update(draw(size, pool))}>
-              읽고 싶어요에서 채우기
-            </button>
-          )}
-        </>
+      {challenge && complete && (
+        <ChallengeResult size={size} status={status} wins={wins.length} />
       )}
       {!(challenge && complete) && (
-        <div className={styles.score}>
+        <div className={styles.score} aria-live='polite'>
           <span>
             {challenge
-              ? stage + '단계 · ' + size + '×' + size
-              : complete
-                ? size + '×' + size + ' 완주'
-                : !archived && pool.length
-                  ? '읽고 싶어요 ' + pool.length + '권'
-                  : '자유 모드 · ' + size + '×' + size}
+              ? stage + '단계'
+              : size + '×' + size + (complete ? ' 완주' : '')}
           </span>
-          <b aria-live='polite'>
+          <b>
             {read}/{board.length}권{' '}
             <span className={styles.badge} data-win={wins.length > 0}>
               {wins.length} 빙고
@@ -531,6 +636,7 @@ const Play = ({
             key={i}
             disabled={archived}
             className={styles.cell}
+            data-opens={i}
             data-win={winning.has(i)}
             aria-label={
               i +
@@ -547,13 +653,15 @@ const Play = ({
             }
             aria-pressed={tile && !edit ? tile.read : undefined}
             onClick={() => {
-              if (!tile || edit) select(i);
-              else
+              if (!tile || edit) changePanel(i);
+              else {
+                if (!tile.read) firstCheck();
                 update(
                   board.map((t, j) =>
                     j === i ? { ...tile, read: !tile.read } : t
                   )
                 );
+              }
             }}
           >
             {tile ? (
@@ -596,99 +704,48 @@ const Play = ({
           <button onClick={() => update(last.previous)}>되돌리기</button>
         </div>
       )}
-      {challenge && complete ? (
-        !archived &&
-        !final && (
-          <button
-            className={styles.primary}
-            disabled={status !== 'saved' && status !== 'demo'}
-            onClick={() => {
-              update(expandStage(board, pool));
-              setEdit(false);
-            }}
-          >
-            {size + 1}×{size + 1}로 확장 · {2 * size + 1}권 더 도전{' '}
-            <ArrowRight size={16} />
-          </button>
-        )
-      ) : (
-        <p>
-          {archived
-            ? empty
-              ? '이 판에 저장된 책이 없어요.'
-              : edition + '년에 저장된 마지막 모습이에요.'
-            : edit
-              ? '책을 눌러 바꾸거나 고정하세요.'
-              : challenge
-                ? '순서는 자유예요. ' +
-                  (board.length - read) +
-                  '권 더 읽으면 ' +
-                  (final ? '모든 단계 완료!' : '다음 단계로 넘어가요.')
-                : complete
-                  ? '표지를 누르면 읽음 표시를 취소할 수 있어요.'
-                  : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
+      {challenge && complete && !edit && !archived && !final && (
+        <button
+          className={styles.primary}
+          disabled={status !== 'saved' && status !== 'demo'}
+          onClick={() => update(expandStage(board, pool))}
+        >
+          {size + 1}×{size + 1}로 확장 · {2 * size + 1}권 더 도전
+          <ArrowRight size={16} />
+        </button>
+      )}
+      {(!complete || edit || hint === 'visible' || archived) && (
+        <p className={styles.hint} role='status'>
+          {boardHint()}
         </p>
       )}
-      {!archived && !edit && !complete && !empty && finderButton}
-      {complete && shareButton}
-      {!archived && !empty && (
-        <div
-          className={
-            complete
-              ? styles.finishActions
-              : pool.length
-                ? styles.actions
-                : undefined
-          }
-        >
-          {!!pool.length && !complete && (
+      {!archived && (
+        <div className={styles.actions}>
+          {edit && (
             <button
-              disabled={board.every((t) => t?.pinned || t?.read)}
+              disabled={
+                !pool.length || board.every((t) => t?.pinned || t?.read)
+              }
               onClick={() => update(draw(size, pool, board))}
             >
               <Shuffle size={16} />
-              다시 뽑기
+              {empty ? '목록에서 채우기' : '다시 뽑기'}
+            </button>
+          )}
+          {!edit && !complete && (
+            <button data-opens='finder' onClick={() => changePanel('finder')}>
+              <Search size={16} />
+              읽은 책 찾기
             </button>
           )}
           <button aria-pressed={edit} onClick={() => setEdit(!edit)}>
-            <Pencil size={16} />
-            {edit ? '편집 완료' : '교체 · 고정'}
+            {edit ? <Check size={16} /> : <Pencil size={16} />}
+            {edit ? '편집 완료' : '판 편집'}
           </button>
+          {complete && !edit && shareButton}
         </div>
       )}
-      {!complete && shareButton}
-      {challenge && complete && autoFill}
-      {!archived && (
-        <p>
-          {complete
-            ? '완주한 판은 선과 동그라미 없이 저장돼요.'
-            : !pool.length
-              ? '빈칸을 누르면 앞으로 읽을 책도 추가할 수 있어요.'
-              : challenge
-                ? '판에 없는 책도 ‘읽은 책 찾기’로 넣을 수 있어요.'
-                : '다시 뽑아도 읽거나 고정한 책은 그대로예요.'}
-          <br />
-          <span>
-            {status === 'saving'
-              ? '계정에 저장 중…'
-              : status === 'saved'
-                ? '계정에 저장했어요. 다른 기기에서도 이어 할 수 있어요.'
-                : status === 'demo'
-                  ? '체험 중에는 저장되지 않아요.'
-                  : '저장되지 않았어요. 위의 안내를 확인하세요.'}
-          </span>
-          <br />
-          빙고 표시는 실제 독서 기록에 반영되지 않아요.
-          {enabled && (
-            <>
-              <br />
-              판을 닫아도 {edition}년 완독을 등록하면 자동으로 채워요.
-              <br />
-              완독 연도를 모르는 책은 직접 추가하세요.
-            </>
-          )}
-        </p>
-      )}
+      {(archived || !complete) && !edit && shareButton}
     </>
   );
 };
@@ -725,6 +782,7 @@ const Finder = ({
       </div>
       <input
         type='search'
+        data-panel-start
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -841,7 +899,7 @@ const Editor = ({
   const duplicate = custom && !available([custom], board).length;
   const next = custom ?? options.find((t) => t.id === id);
   return (
-    <div className={styles.editor}>
+    <div className={styles.editor} data-panel-start tabIndex={-1}>
       {current ? (
         <>
           <b>{current.title}</b>
@@ -972,7 +1030,9 @@ const Poster = ({
   }, [tiles, challenge, edition]);
   return (
     <>
-      <b>{tiles.every((t) => t?.read) ? '완성한 빙고판' : '공유 미리보기'}</b>
+      <b data-panel-start tabIndex={-1}>
+        {tiles.every((t) => t?.read) ? '완성한 빙고판' : '공유 미리보기'}
+      </b>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element -- Local PNG, also supports long-press saving.
         <img

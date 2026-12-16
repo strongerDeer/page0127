@@ -5,7 +5,7 @@ import {
   syncCompletions,
 } from '@/widgets/library/bingo/autoFill';
 import { parseGame } from '@/widgets/library/bingo/board';
-import { bingoYear } from '@/widgets/library/bingo/edition';
+import { bingoCalendar, firstEdition } from '@/widgets/library/bingo/edition';
 
 import type { getSupabaseClient } from './auth';
 
@@ -17,7 +17,8 @@ export async function syncBingoRegistration(
   rows: CompletionRow[]
 ) {
   try {
-    const edition = bingoYear(new Date());
+    const { currentYear: edition } = bingoCalendar(new Date());
+    if (edition < firstEdition) return;
     if (
       !rows.some(
         (b) =>

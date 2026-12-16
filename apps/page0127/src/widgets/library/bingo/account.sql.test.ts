@@ -116,6 +116,53 @@ it('본인만 저장하고 다른 기기의 이전 버전으로 덮어쓰지 못
     (await db.query('select * from public.reading_bingo_games')).rows
   ).toEqual([]);
 });
+it('DB에서도 12월에만 두 판 저장을 허용하고 새해에는 작년 판을 잠근다', async () => {
+  const policy = migration('20261216134500_reading_bingo_december').replaceAll(
+    'now()',
+    "current_setting('test.bingo_now')::timestamptz"
+  );
+  await db.exec('begin; reset role;');
+  try {
+    await db.exec(`
+      insert into auth.users values ('${me}') on conflict do nothing;
+      insert into public.reading_bingo_games(user_id,edition,revision,game)
+        values ('${me}',2027,7,'{"original":true}');
+      ${policy}
+      set role authenticated;
+      set test.reader_id='${me}';
+      set test.bingo_now='2027-11-30T14:59:59Z';
+    `);
+    expect(
+      (await db.query('select revision, game from public.reading_bingo_games'))
+        .rows
+    ).toEqual([{ revision: 7, game: { original: true } }]);
+    await db.exec('savepoint november');
+    await expect(insert(me, 2028)).rejects.toThrow(/row-level security/);
+    await db.exec(
+      "rollback to november; set test.bingo_now='2027-11-30T15:00:00Z'"
+    );
+    await insert(me, 2028);
+    await db.exec('update public.reading_bingo_games set revision=revision+1');
+    await db.exec("set test.bingo_now='2027-12-31T15:00:00Z'");
+    expect(
+      (
+        await db.query(
+          'select edition from public.reading_bingo_games order by edition'
+        )
+      ).rows
+    ).toEqual([{ edition: 2027 }, { edition: 2028 }]);
+    await db.exec(
+      'update public.reading_bingo_games set revision=3 where edition=2028'
+    );
+    await expect(
+      db.exec(
+        'update public.reading_bingo_games set revision=3 where edition=2027'
+      )
+    ).rejects.toThrow(/row-level security/);
+  } finally {
+    await db.exec('rollback');
+  }
+});
 it('3~8열의 가로·세로·대각선과 미완성 판에서 DB 배지가 화면 판정과 일치한다', async () => {
   for (let n = 3; n <= 8; n++) {
     for (const at of [

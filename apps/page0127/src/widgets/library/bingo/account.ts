@@ -8,6 +8,7 @@ export type AccountState = {
   game: Game | null;
   edition: number;
   currentYear: number;
+  nextYear?: number;
   years: number[];
   status:
     'loading' | 'saving' | 'saved' | 'conflict' | 'failed' | 'demo' | 'archive';
@@ -29,13 +30,14 @@ export function accountSession(
   let revision = 0;
   let edition = Math.max(firstEdition, initialYear);
   let currentYear = edition;
+  let nextYear: number | undefined;
   let years: number[] = [];
   let current: Game | null = null;
   let pending: Game | null = null;
   let status: AccountState['status'] = 'saved';
   function notify(next: AccountState['status']) {
     status = next;
-    show({ game: current, status, edition, currentYear, years });
+    show({ game: current, status, edition, currentYear, nextYear, years });
   }
   async function flush() {
     notify('saving');
@@ -49,8 +51,10 @@ export function accountSession(
         });
         if (response.status === 409) {
           const conflict = await response.json().catch(() => null);
-          if (Number.isInteger(conflict?.currentYear))
+          if (Number.isInteger(conflict?.currentYear)) {
             currentYear = conflict.currentYear;
+            nextYear = conflict.nextYear;
+          }
           notify('conflict');
           return;
         }
@@ -107,12 +111,15 @@ export function accountSession(
         !Number.isInteger(result.edition) ||
         !Number.isInteger(result.currentYear) ||
         result.edition < firstEdition ||
-        result.edition > result.currentYear ||
+        (result.nextYear !== undefined &&
+          result.nextYear !== result.currentYear + 1) ||
+        result.edition > (result.nextYear ?? result.currentYear) ||
         !Array.isArray(result.years)
       )
         throw new Error('edition');
       edition = result.edition;
       currentYear = result.currentYear;
+      nextYear = result.nextYear;
       years = result.years;
       if (result.demo) {
         current = restore(null, pool);
@@ -144,7 +151,10 @@ export function accountSession(
         if (!parsed) throw new Error('invalid game');
         previous = parsed;
       }
-      current = syncCompletions(previous, library, owner, edition);
+      current =
+        edition === currentYear
+          ? syncCompletions(previous, library, owner, edition)
+          : previous;
       if (!revision || current !== previous) save(current);
       else notify('saved');
     } catch {
