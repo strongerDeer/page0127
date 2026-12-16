@@ -29,6 +29,7 @@ const WIDTHS = [384, 480, 640, 800];
 const ROOM_MAGNET_WIDTH = 240;
 const SHEETS = [
   "story-art-v3",
+  "bingo-art-v1",
   "companion-art-v7",
   "expansion-art-v5",
   "companion-art-v2",

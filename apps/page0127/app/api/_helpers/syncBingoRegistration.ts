@@ -4,7 +4,7 @@ import {
   type CompletionRow,
   syncCompletions,
 } from '@/widgets/library/bingo/autoFill';
-import { parseGame, withBadges } from '@/widgets/library/bingo/board';
+import { parseGame } from '@/widgets/library/bingo/board';
 import { bingoYear } from '@/widgets/library/bingo/edition';
 
 import type { getSupabaseClient } from './auth';
@@ -44,7 +44,7 @@ export async function syncBingoRegistration(
       if (next === game) return;
       const result = await db
         .from('reading_bingo_games')
-        .update({ game: withBadges(next), revision: data.revision + 1 })
+        .update({ game: next, revision: data.revision + 1 })
         .eq('user_id', owner)
         .eq('edition', edition)
         .eq('revision', data.revision)

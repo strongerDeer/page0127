@@ -41,6 +41,7 @@ export type BadgeId =
   | 'reread'
   | 'life-book'
   | 'critic'
+  | 'bingo'
   | 'goal-kept'
   | 'know-yourself'
   | 'day-0127'
@@ -59,6 +60,7 @@ export type BadgeStage = {
 };
 
 export type BadgeActivity = {
+  firstBingoOn?: string | null;
   firstTasteAnalysisAt: string | null;
   firstCompatibilityAt: string | null;
   /** 누적 방문일은 본인에게만 공개한다. 방문자는 달성 단계만 받는다. */
@@ -492,6 +494,15 @@ export const computeBadges = ({
             ? null
             : { current: reviewed.length, target: CRITIC_COUNT },
       }
+    ),
+    badge(
+      {
+        id: 'bingo',
+        kind: 'story',
+        name: '첫 빙고',
+        description: '독서 빙고에서 가로·세로·대각선 중 한 줄 완성',
+      },
+      activity?.firstBingoOn ? { book: null, at: activity.firstBingoOn } : null
     ),
     badge(
       {

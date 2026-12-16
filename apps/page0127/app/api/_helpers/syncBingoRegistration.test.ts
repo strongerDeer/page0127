@@ -9,10 +9,8 @@ import {
   draw,
   type Game,
   manualTile,
-  parseGame,
   restore,
   score,
-  withBadges,
 } from '@/widgets/library/bingo/board';
 
 import { PATCH } from '../books/[id]/route';
@@ -83,7 +81,7 @@ it('판을 열지 않고 일괄 완독을 저장하고 이후 등록도 기존 �
   expect(db.eq).toHaveBeenCalledWith('revision', 2);
   expect(result().boards[3][4]?.id).toBe('b0');
   expect(result().auto?.queues[3]).toEqual(['b9']);
-  expect(result().badges).toEqual(['line', 'triple', 'full']);
+  expect(score(result().boards[3]).wins).toHaveLength(8);
   expect(JSON.stringify(result())).not.toContain('secret');
   db.maybeSingle
     .mockResolvedValueOnce({ data: { game: result(), revision: 3 } })
@@ -133,7 +131,7 @@ it('빙고 조회가 실패해도 이미 저장한 독서 기록 요청은 실�
   await expect(sync(books)).resolves.toBeUndefined();
   expect(db.update).not.toHaveBeenCalled();
 });
-it('64권 완주 인증서는 도전 모드 전용이며 다음 편집과 복원에도 유지된다', async () => {
+it('도전 모드에서 마지막 한 권을 등록하면 64권과 18줄이 완성된다', async () => {
   const { db, sync, result } = setup();
   const challenge = draw(8, []).map((_, i) =>
     i === 63 ? null : { ...manualTile('책' + i), read: true }
@@ -143,20 +141,14 @@ it('64권 완주 인증서는 도전 모드 전용이며 다음 편집과 복원
     [],
     owner
   );
-  expect(withBadges(active).badges).not.toContain('finish');
+  expect(score(challenge).read).toBe(63);
   db.maybeSingle
     .mockResolvedValueOnce({ data: { game: active, revision: 8 } })
     .mockResolvedValueOnce({ data: { revision: 9 } });
   await sync([books[63]]);
   const saved = result();
-  expect(saved.badges).toEqual(['line', 'triple', 'full', 'finish']);
+  expect(score(saved.challenge!).read).toBe(64);
   expect(score(saved.challenge!).wins).toHaveLength(18);
-  expect(
-    withBadges({ size: 8, boards: { 8: saved.challenge! } }).badges
-  ).not.toContain('finish');
-  expect(parseGame({ ...saved, challenge: draw(8, []) })?.badges).toContain(
-    'finish'
-  );
 });
 it('오늘 완독 PATCH 응답 전에 같은 회원의 자동 판을 갱신한다', async () => {
   const { db, result } = setup();
@@ -165,15 +157,13 @@ it('오늘 완독 PATCH 응답 전에 같은 회원의 자동 판을 갱신한�
     eq: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue({ data: { status: 'reading' } }),
     update: vi.fn().mockReturnThis(),
-    maybeSingle: vi
-      .fn()
-      .mockResolvedValue({
-        data: {
-          ...books[0],
-          completed_date: '2027-12-31',
-          completed_year: null,
-        },
-      }),
+    maybeSingle: vi.fn().mockResolvedValue({
+      data: {
+        ...books[0],
+        completed_date: '2027-12-31',
+        completed_year: null,
+      },
+    }),
   };
   getDb.mockResolvedValue({
     from: (table: string) => (table === 'books' ? shelf : db),

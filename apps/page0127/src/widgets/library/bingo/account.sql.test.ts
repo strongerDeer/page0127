@@ -13,7 +13,7 @@ const year = Math.max(
 );
 const insert = (id: string, edition = year) =>
   db.query(
-    "insert into public.reading_bingo_games values ($1,$2,1,'{}') returning revision",
+    "insert into public.reading_bingo_games(user_id,edition,revision,game) values ($1,$2,1,'{}') returning revision",
     [id, edition]
   );
 
@@ -25,12 +25,18 @@ beforeAll(async () => {
  create schema auth;
  create table auth.users(id uuid primary key);
  insert into auth.users values ('${me}'),('${other}');
- create function auth.uid() returns uuid language sql as $$select current_setting('test.reader_id')::uuid$$;
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.reader_id',true),'')::uuid$$;
+ create table public.profiles(id uuid);
+ insert into public.profiles values ('${me}'),('${other}');
+ create table public.user_daily_visits(user_id uuid,visit_date date);
+ create table public.taste_analyses(user_id uuid,created_at timestamptz);
+ create table public.compatibility_analyses(user_id_1 uuid,user_id_2 uuid,created_at timestamptz);
  grant usage on schema auth to authenticated;
  ${demo.slice(demo.indexOf('create or replace function public.is_demo_request()'), demo.indexOf('-- 사용자 기록이 남는 테이블만'))}
  ${migration('20261216050000_reading_bingo')}
  insert into public.reading_bingo_games values ('${other}',2027,1,'{"original":true}');
  ${migration('20261216060000_reading_bingo_years')}
+ ${migration('20261216070000_reading_bingo_badge')}
  `);
 }, 20000);
 afterAll(async () => {
@@ -53,6 +59,22 @@ it('본인만 저장하고 다른 기기의 이전 버전으로 덮어쓰지 못
   expect((await save()).rows).toEqual([{ revision: 2 }]);
   expect((await save()).rows).toEqual([]);
   await expect(insert(other)).rejects.toThrow();
+  const board = Array(9).fill(null);
+  const tile = { title: '비공개 책', read: true };
+  const write = async () =>
+    db.query(
+      'update public.reading_bingo_games set game=$1 returning first_bingo_on::text as day',
+      [{ challenge: board }]
+    );
+  board[2] = board[4] = tile;
+  expect((await write()).rows).toEqual([{ day: null }]);
+  board[6] = tile;
+  const {
+    rows: [{ day }],
+  } = (await write()) as { rows: { day: string }[] };
+  expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  board.fill(null);
+  expect((await write()).rows).toEqual([{ day }]);
   await db.exec(`set test.reader_id='${other}';`);
   expect(
     (await db.query('select * from public.reading_bingo_games')).rows
@@ -67,6 +89,21 @@ it('본인만 저장하고 다른 기기의 이전 버전으로 덮어쓰지 못
   await db.exec(`set request.jwt.claims='{"app_metadata":{"demo":true}}';`);
   await expect(insert(other)).rejects.toThrow('demo_read_only');
   await db.exec('set role anon');
+  const result = await db.query(
+    'select public.get_public_badge_activity($1) as activity',
+    [me]
+  );
+  expect(result.rows).toEqual([
+    {
+      activity: {
+        firstBingoOn: day,
+        firstCompatibilityAt: null,
+        firstTasteAnalysisAt: null,
+        visitCount: null,
+        visitMilestones: [],
+      },
+    },
+  ]);
   await expect(
     db.query('select * from public.reading_bingo_games')
   ).rejects.toThrow();
@@ -76,4 +113,27 @@ it('본인만 저장하고 다른 기기의 이전 버전으로 덮어쓰지 못
   expect(
     (await db.query('select * from public.reading_bingo_games')).rows
   ).toEqual([]);
+});
+it('3~8열의 가로·세로·대각선과 미완성 판에서 DB 배지가 화면 판정과 일치한다', async () => {
+  for (let n = 3; n <= 8; n++) {
+    for (const at of [
+      (i: number) => n + i,
+      (i: number) => i * n + 1,
+      (i: number) => i * (n + 1),
+      (i: number) => (i + 1) * (n - 1),
+    ]) {
+      const grid = Array(n * n).fill(null);
+      for (let i = 0; i < n; i++) grid[at(i)] = { read: true, title: '한 권' };
+      const line = async () =>
+        (
+          await db.query<{ won: boolean }>(
+            'select public.reading_bingo_has_line($1) as won',
+            [{ boards: { [n]: grid } }]
+          )
+        ).rows[0].won;
+      expect(await line()).toBe(true);
+      grid[at(1)] = null;
+      expect(await line()).toBe(false);
+    }
+  }
 });

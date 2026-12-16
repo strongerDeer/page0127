@@ -1,12 +1,5 @@
 import { syncCompletions } from './autoFill';
-import {
-  type Game,
-  parseGame,
-  restore,
-  storageKey,
-  type Tile,
-  withBadges,
-} from './board';
+import { type Game, parseGame, restore, storageKey, type Tile } from './board';
 import { firstEdition } from './edition';
 
 import type { Book } from '@/entities/book';
@@ -77,7 +70,7 @@ export function accountSession(
     }
   }
   function save(game: Game) {
-    current = withBadges(game);
+    current = game;
     if (status === 'demo' || status === 'archive') {
       notify(status);
       return;

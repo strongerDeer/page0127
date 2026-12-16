@@ -116,88 +116,103 @@ export async function makePoster(
   const wins = winningLines(tiles.map((t) => !!t?.read));
   const winning = new Set(wins.flat());
   const n = Math.sqrt(tiles.length);
-  const ctx = frame(
-    edition + ' 독서 빙고',
-    wins.length,
-    '읽은 책 ' +
-      tiles.filter((t) => t?.read).length +
-      ' / ' +
-      tiles.length +
-      '권',
-    (challenge
-      ? n - 2 + '단계' + (tiles.every((t) => t?.read) ? ' 완료' : '') + '  ·  '
-      : '') +
-      n +
-      ' × ' +
-      n
+  const count = tiles.filter((t) => t?.read).length;
+  const complete = count === tiles.length;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  ctx.fillStyle = '#fffefa';
+  ctx.fillRect(0, 0, 1080, 1350);
+  ctx.fillStyle = ink;
+  ctx.font = 'bold 62px ' + font;
+  ctx.fillText(edition + ' 독서 빙고', 44, 102);
+  ctx.fillStyle = blue;
+  ctx.font = 'bold 43px ' + font;
+  ctx.textAlign = 'right';
+  ctx.fillText(
+    complete
+      ? count + '권 ' + (challenge && n === 8 ? '완주' : '완독')
+      : count + ' / ' + tiles.length + '권',
+    1035,
+    99
   );
-  const side = 960 / n;
-  ctx.save();
-  ctx.translate(60, 254);
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 44px Georgia, serif';
+  ctx.fillText('page0127.', 44, 1300);
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 37px ' + font;
+  ctx.fillStyle = ink;
+  ctx.fillText(
+    (challenge ? n - 2 + '단계' : n + ' × ' + n) +
+      '   ·   ' +
+      wins.length +
+      ' 빙고',
+    1035,
+    1299
+  );
+  const width = 1000,
+    height = 1088;
+  const dx = width / n,
+    dy = height / n;
+  ctx.translate(40, 148);
   ctx.beginPath();
-  ctx.roundRect(0, 0, 960, 960, 26);
+  ctx.roundRect(0, 0, width, height, 22);
   ctx.clip();
+  ctx.fillStyle = '#e4ecf7';
+  ctx.fillRect(0, 0, width, height);
   tiles.forEach((tile, i) => {
-    const x = (i % n) * side,
-      y = Math.floor(i / n) * side;
-    ctx.fillStyle = winning.has(i)
-      ? '#c4dfff'
-      : tile?.read
-        ? '#f2f8ff'
-        : 'white';
-    ctx.fillRect(x, y, side, side);
+    ctx.fillStyle = complete
+      ? '#f0f5fc'
+      : winning.has(i)
+        ? '#dbeaff'
+        : tile?.read
+          ? '#edf5ff'
+          : '#fbfaf7';
+    ctx.fillRect((i % n) * dx + 1, Math.floor(i / n) * dy + 1, dx - 2, dy - 2);
   });
-  for (const { x1, x2, y1, y2 } of segments(wins)) {
-    ctx.beginPath();
-    ctx.moveTo(x1 * side, y1 * side);
-    ctx.lineTo(x2 * side, y2 * side);
-    ctx.strokeStyle = '#2d78db';
-    ctx.lineWidth = side * 0.055;
-    ctx.stroke();
+  // Put the pen strokes behind the books. A full board becomes a clean cover mosaic.
+  if (!complete) {
+    for (const { x1, y1, x2, y2 } of segments(wins)) {
+      ctx.beginPath();
+      ctx.moveTo(x1 * dx, y1 * dy);
+      ctx.lineTo(x2 * dx, y2 * dy);
+      ctx.strokeStyle = blue;
+      ctx.lineWidth = dx * 0.034;
+      ctx.stroke();
+    }
   }
-  ctx.restore();
-  ctx.beginPath();
-  ctx.roundRect(60, 254, 960, 960, 26);
-  ctx.strokeStyle = '#ceddef';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.clip();
   const ring = new Path2D(ringPath);
   tiles.forEach((tile, i) => {
+    if (!tile) return;
     ctx.save();
-    ctx.translate(
-      60 + ((i % n) + 0.5) * side,
-      254 + (Math.floor(i / n) + 0.5) * side
-    );
-    ctx.strokeStyle = '#adc5e193';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-side / 2, -side / 2, side, side);
-    if (tile) {
-      const image = images[i];
-      const ratio = image ? image.naturalWidth / image.naturalHeight : 0.69;
-      const h = Math.min(side * 0.82, (side * 0.86) / ratio);
-      const w = h * ratio;
+    ctx.translate(((i % n) + 0.5) * dx, (Math.floor(i / n) + 0.5) * dy);
+    const image = images[i];
+    const ratio = image ? image.naturalWidth / image.naturalHeight : 0.69;
+    const dim = count > 0 && !tile.read;
+    const h = Math.min(dy * (dim ? 0.72 : 0.91), (dx * 0.92) / ratio);
+    const w = h * ratio;
+    if (!complete && tile.read) {
       ctx.save();
-      ctx.shadowColor = 'rgba(38,23,12,.28)';
-      ctx.shadowOffsetX = side * 0.012;
-      ctx.shadowOffsetY = side * 0.018;
-      ctx.shadowBlur = side * 0.035;
-      if (image) ctx.drawImage(image, -w / 2, -h / 2, w, h);
-      else drawTitle(ctx, tile.book?.title ?? '비공개', w, h);
+      ctx.rotate((ringAngle(i) * Math.PI) / 180);
+      ctx.scale(dx / 100, dx / 100);
+      ctx.translate(-50, -50);
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = blue;
+      ctx.stroke(ring);
       ctx.restore();
-      if (tile.read) {
-        ctx.rotate((ringAngle(i) * Math.PI) / 180);
-        ctx.scale(side / 100, side / 100);
-        ctx.translate(-50, -50);
-        ctx.lineWidth = 3.1;
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = blue;
-        ctx.stroke(ring);
-      }
     }
+    if (dim) ctx.globalAlpha = 0.36;
+    ctx.shadowColor = 'rgba(23,40,65,.24)';
+    ctx.shadowOffsetY = dx * 0.012;
+    ctx.shadowBlur = dx * 0.024;
+    if (image) ctx.drawImage(image, -w / 2, -h / 2, w, h);
+    else drawTitle(ctx, tile.book?.title ?? '비공개', w, h);
     ctx.restore();
   });
-  return ctx.canvas.toDataURL('image/png');
+  return canvas.toDataURL('image/png');
 }
 
 export function makeReaderPoster(

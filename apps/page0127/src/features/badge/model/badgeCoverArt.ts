@@ -66,6 +66,17 @@ const expansion = (index: number, paper: string, ink: string): CoverArt => ({
 
 /** 완성된 표지 아트를 같은 크기의 셀로 보여준다. 표지 글자와 질감을 코드로 다시 그리지 않는다. */
 const COVER_ART: Record<CoverId, CoverArt> = {
+  bingo: {
+    src: '/badges/editorial/bingo-art-v1.png',
+    width: 810,
+    height: 1080,
+    columns: 1,
+    rows: 1,
+    column: 0,
+    row: 0,
+    paper: '#154f9f',
+    ink: '#fff1cf',
+  },
   classics: expansion(0, '#f0e4cc', '#5a3e30'),
   regular: expansion(1, '#d8e8df', '#25574a'),
   compatibility: expansion(11, '#e0deef', '#4c3d74'),
@@ -130,8 +141,7 @@ export const badgeArtSrcSet = (src: string, format: 'avif' | 'webp') =>
   );
 
 /** 서재 보드의 자석은 시트 한 칸을 작은 크기로 보여준다. */
-export const badgeRoomMagnetSrc = (src: string) =>
-  `${sizedBase(src)}-240.webp`;
+export const badgeRoomMagnetSrc = (src: string) => `${sizedBase(src)}-240.webp`;
 
 /** srcSet 을 모르는 브라우저용 — 모바일에서 가장 많이 고르는 480 WebP */
 export const badgeArtFallbackSrc = (src: string) =>

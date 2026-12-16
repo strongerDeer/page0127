@@ -20,7 +20,6 @@ export type Game = {
   boards: Record<number, Board>;
   mode?: 'free' | 'challenge';
   challenge?: Board;
-  badges?: BingoBadge[];
   // One snapshot of completed row IDs per owner, with a separate queue per opted-in board.
   auto?: { seen: string[]; queues: Record<string, string[]> };
 };
@@ -197,26 +196,6 @@ export function score(board: Board) {
   };
 }
 
-export const badgeIds = ['line', 'triple', 'full', 'finish'] as const;
-export type BingoBadge = (typeof badgeIds)[number];
-
-// Achievements are personal keepsakes. Once earned, editing a board won't erase them.
-export function withBadges(game: Game): Game {
-  const boards = Object.values(game.boards);
-  if (game.challenge) boards.push(game.challenge);
-  const best = Math.max(...boards.map((b) => score(b).wins.length));
-  const full = (b: Board) => b.every((tile) => tile?.read);
-  const earned = new Set(game.badges);
-  if (best >= 1) earned.add('line');
-  if (best >= 3) earned.add('triple');
-  if (boards.some(full)) earned.add('full');
-  if (game.challenge?.length === 64 && full(game.challenge))
-    earned.add('finish');
-  return earned.size === (game.badges?.length ?? 0)
-    ? game
-    : { ...game, badges: badgeIds.filter((id) => earned.has(id)) };
-}
-
 export function parseGame(value: unknown): Game | null {
   if (!value || typeof value !== 'object') return null;
   try {
@@ -299,12 +278,7 @@ export function parseGame(value: unknown): Game | null {
             queues: Object.fromEntries(entries),
           };
       }
-      const saved = (value as Game).badges;
-      if (Array.isArray(saved)) {
-        const badges = badgeIds.filter((id) => saved.includes(id));
-        if (badges.length) restored.badges = badges;
-      }
-      return withBadges(restored);
+      return restored;
     }
   } catch {
     return null;

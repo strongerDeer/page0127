@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
@@ -24,7 +24,6 @@ import { type Book, toCoverSource } from '@/entities/book';
 
 import { accountSession, type AccountState } from './account';
 import { boardKey, syncCompletions, toggleAuto } from './autoFill';
-import { AwardButton, Awards } from './Awards';
 import {
   available,
   type Board,
@@ -198,7 +197,6 @@ const Play = ({
   const [edit, setEdit] = useState(false);
   const [selected, select] = useState<number | null>(null);
   const [sharing, share] = useState(false);
-  const [rewards, showRewards] = useState(false);
   const [finding, setFinding] = useState(false);
   const [last, setLast] = useState<{
     previous: Board;
@@ -239,11 +237,10 @@ const Play = ({
     }
   });
   useEffect(() => {
-    if (!tracking || rewards || edit || sharing || finding || selected !== null)
-      return;
+    if (!tracking || edit || sharing || finding || selected !== null) return;
     const frame = requestAnimationFrame(() => applyUpdates());
     return () => cancelAnimationFrame(frame);
-  }, [tracking, rewards, library, edit, sharing, finding, selected]);
+  }, [tracking, library, edit, sharing, finding, selected]);
 
   const finderButton = (
     <button className={styles.find} onClick={() => setFinding(true)}>
@@ -260,6 +257,15 @@ const Play = ({
   }
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
+  // Refresh the existing shelf badge summary after a winning board reaches the account.
+  const savedLine = status === 'saved' && wins.length > 0;
+  const refreshed = useRef(false);
+  useEffect(() => {
+    if (savedLine && !refreshed.current) {
+      refreshed.current = true;
+      router.refresh();
+    }
+  }, [savedLine, router]);
 
   function update(next: Board) {
     setLast(null);
@@ -290,14 +296,6 @@ const Play = ({
           });
           setFinding(false);
         }}
-      />
-    );
-  if (rewards)
-    return (
-      <Awards
-        year={edition}
-        earned={game.badges ?? []}
-        close={() => showRewards(false)}
       />
     );
   if (sharing)
@@ -577,12 +575,6 @@ const Play = ({
                 : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
         </p>
       )}
-      {!edit && (
-        <AwardButton
-          earned={game.badges ?? []}
-          open={() => showRewards(true)}
-        />
-      )}
       {!archived && !edit && !complete && !empty && finderButton}
       {!archived && !empty && (
         <div className={pool.length ? styles.actions : undefined}>
@@ -604,7 +596,7 @@ const Play = ({
       {!empty && (
         <button className={styles.primary} onClick={() => share(true)}>
           <Download size={17} />
-          공유 이미지 저장
+          {complete ? '완성한 빙고판 저장' : '공유 이미지 저장'}
         </button>
       )}
       {!archived && (
@@ -919,7 +911,7 @@ const Poster = ({
   }, [tiles, challenge, edition]);
   return (
     <>
-      <b>공유 미리보기</b>
+      <b>{tiles.every((t) => t?.read) ? '완성한 빙고판' : '공유 미리보기'}</b>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element -- Local PNG, also supports long-press saving.
         <img
@@ -950,7 +942,14 @@ const Poster = ({
           <a
             className={styles.primary}
             href={url}
-            download={'page0127-bingo-' + edition + '.png'}
+            download={
+              'page0127-bingo-' +
+              edition +
+              (challenge && tiles.length === 64 && tiles.every((t) => t?.read)
+                ? '-64'
+                : '') +
+              '.png'
+            }
           >
             PNG 저장
           </a>
