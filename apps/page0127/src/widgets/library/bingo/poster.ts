@@ -105,7 +105,11 @@ function frame(title: string, lines: number, progress: string, footer: string) {
   return ctx;
 }
 
-export async function makePoster(tiles: ShareTile[], challenge = false) {
+export async function makePoster(
+  tiles: ShareTile[],
+  challenge: boolean,
+  edition: number
+) {
   const images = await Promise.all(
     tiles.map((tile) => (tile?.book ? loadCover(tile.book) : null))
   );
@@ -113,7 +117,7 @@ export async function makePoster(tiles: ShareTile[], challenge = false) {
   const winning = new Set(wins.flat());
   const n = Math.sqrt(tiles.length);
   const ctx = frame(
-    '2027 독서 빙고',
+    edition + ' 독서 빙고',
     wins.length,
     '읽은 책 ' +
       tiles.filter((t) => t?.read).length +

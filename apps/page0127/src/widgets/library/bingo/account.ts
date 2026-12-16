@@ -1,11 +1,16 @@
 import { syncCompletions } from './autoFill';
 import { type Game, parseGame, restore, storageKey, type Tile } from './board';
+import { firstEdition } from './edition';
 
 import type { Book } from '@/entities/book';
 
 export type AccountState = {
   game: Game | null;
-  status: 'loading' | 'saving' | 'saved' | 'conflict' | 'failed' | 'demo';
+  edition: number;
+  currentYear: number;
+  years: number[];
+  status:
+    'loading' | 'saving' | 'saved' | 'conflict' | 'failed' | 'demo' | 'archive';
 };
 
 const url = '/api/reading-bingo';
@@ -14,19 +19,23 @@ const url = '/api/reading-bingo';
 // complete snapshot. A stale device can never silently overwrite another device.
 export function accountSession(
   owner: string,
-  show: (state: AccountState) => void
+  show: (state: AccountState) => void,
+  initialYear = firstEdition
 ) {
   const headers = {
     'x-bingo-owner': owner,
     'content-type': 'application/json',
   };
   let revision = 0;
+  let edition = Math.max(firstEdition, initialYear);
+  let currentYear = edition;
+  let years: number[] = [];
   let current: Game | null = null;
   let pending: Game | null = null;
   let status: AccountState['status'] = 'saved';
   function notify(next: AccountState['status']) {
     status = next;
-    show({ game: current, status });
+    show({ game: current, status, edition, currentYear, years });
   }
   async function flush() {
     notify('saving');
@@ -36,9 +45,12 @@ export function accountSession(
         const response = await fetch(url, {
           method: 'PUT',
           headers,
-          body: JSON.stringify({ revision, game: snapshot }),
+          body: JSON.stringify({ edition, revision, game: snapshot }),
         });
         if (response.status === 409) {
+          const conflict = await response.json().catch(() => null);
+          if (Number.isInteger(conflict?.currentYear))
+            currentYear = conflict.currentYear;
           notify('conflict');
           return;
         }
@@ -55,8 +67,8 @@ export function accountSession(
   }
   function save(game: Game) {
     current = game;
-    if (status === 'demo') {
-      notify('demo');
+    if (status === 'demo' || status === 'archive') {
+      notify(status);
       return;
     }
     pending = game;
@@ -66,7 +78,12 @@ export function accountSession(
     }
     void flush();
   }
-  async function open(pool: Tile[], library: Book[], reload = false) {
+  async function open(
+    pool: Tile[],
+    library: Book[],
+    reload = false,
+    year?: number
+  ) {
     if (status === 'saving' || status === 'loading') return;
     if (pending && !reload) {
       notify(status);
@@ -76,9 +93,23 @@ export function accountSession(
     pending = null;
     notify('loading');
     try {
-      const response = await fetch(url, { headers, cache: 'no-store' });
+      const response = await fetch(
+        year === undefined ? url : url + '?year=' + year,
+        { headers, cache: 'no-store' }
+      );
       if (!response.ok) throw new Error('load');
       const result = await response.json();
+      if (
+        !Number.isInteger(result.edition) ||
+        !Number.isInteger(result.currentYear) ||
+        result.edition < firstEdition ||
+        result.edition > result.currentYear ||
+        !Array.isArray(result.years)
+      )
+        throw new Error('edition');
+      edition = result.edition;
+      currentYear = result.currentYear;
+      years = result.years;
       if (result.demo) {
         current = restore(null, pool);
         notify('demo');
@@ -87,11 +118,19 @@ export function accountSession(
       revision = result.revision;
       if (!Number.isSafeInteger(revision) || revision < 0)
         throw new Error('revision');
+      if (edition < currentYear) {
+        const snapshot = parseGame(result.game);
+        if (!snapshot || !revision) throw new Error('missing archive');
+        current = snapshot;
+        notify('archive');
+        return;
+      }
       let previous: Game;
       if (revision === 0) {
         let legacy = null;
         try {
-          legacy = localStorage.getItem(storageKey(owner));
+          if (edition === firstEdition)
+            legacy = localStorage.getItem(storageKey(owner));
         } catch {
           /* Storage may be disabled. */
         }
@@ -101,7 +140,7 @@ export function accountSession(
         if (!parsed) throw new Error('invalid game');
         previous = parsed;
       }
-      current = syncCompletions(previous, library, owner);
+      current = syncCompletions(previous, library, owner, edition);
       if (!revision || current !== previous) save(current);
       else notify('saved');
     } catch {

@@ -44,17 +44,27 @@ import {
   sizes,
   type Tile,
 } from './board';
+import { firstEdition } from './edition';
 
 import styles from './bingo.module.css';
 
-type Props = { owner: string; books: Book[]; library: Book[] };
+type Props = { year?: number; owner: string; books: Book[]; library: Book[] };
 
-export const ReadingBingo = ({ owner, books, library }: Props) => {
-  const [{ game, status }, show] = useState<AccountState>({
-    game: null,
-    status: 'loading',
-  });
-  const [session] = useState(() => accountSession(owner, show));
+export const ReadingBingo = ({
+  owner,
+  books,
+  library,
+  year = firstEdition,
+}: Props) => {
+  const [{ game, status, edition, currentYear, years }, show] =
+    useState<AccountState>({
+      game: null,
+      status: 'loading',
+      edition: Math.max(firstEdition, year),
+      currentYear: Math.max(firstEdition, year),
+      years: [],
+    });
+  const [session] = useState(() => accountSession(owner, show, year));
   const pool = candidates(books, owner);
   return (
     <Dialog.Root
@@ -63,7 +73,7 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
       }}
     >
       <Dialog.Trigger className='mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-semibold text-text-strong'>
-        <Grid3X3 size={17} /> 2027 독서 빙고
+        <Grid3X3 size={17} /> {currentYear} 독서 빙고
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
@@ -80,8 +90,36 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
                   {status === 'saving' ? '저장 중…' : '계정에 저장됨'}
                 </span>
               )}
-              <Dialog.Title>2027 독서 빙고</Dialog.Title>
+              {status === 'archive' && (
+                <span className={styles.saved}>지난 판 · 보기 전용</span>
+              )}
+              <Dialog.Title>{edition} 독서 빙고</Dialog.Title>
             </div>
+            {!!years.length && (
+              <select
+                className={styles.year}
+                aria-label='빙고 연도'
+                value={edition}
+                disabled={status !== 'saved' && status !== 'archive'}
+                onChange={(e) =>
+                  session.open(
+                    pool,
+                    library,
+                    false,
+                    Number(e.target.value) === currentYear
+                      ? undefined
+                      : Number(e.target.value)
+                  )
+                }
+              >
+                <option value={currentYear}>{currentYear}년</option>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}년
+                  </option>
+                ))}
+              </select>
+            )}
             <Dialog.Close aria-label='빙고 닫기'>
               <X size={21} />
             </Dialog.Close>
@@ -109,16 +147,22 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
           {status === 'conflict' && (
             <div role='alert'>
               <p>
-                다른 기기에서 판이 바뀌어 저장을 멈췄어요. 다시 불러오면 이
-                화면의 미저장 변경은 사라져요.
+                {edition !== currentYear
+                  ? edition + '년 빙고가 마감됐어요.'
+                  : '다른 기기에서 판이 바뀌어 저장을 멈췄어요.'}{' '}
+                다시 불러오면 이 화면의 미저장 변경은 사라져요.
               </p>
               <button onClick={() => session.open(pool, library, true)}>
-                계정에 저장된 판 불러오기
+                {edition !== currentYear
+                  ? currentYear + '년 판 열기'
+                  : '계정에 저장된 판 불러오기'}
               </button>
             </div>
           )}
           {game && (
             <Play
+              key={edition}
+              edition={edition}
               game={game}
               status={status}
               save={session.save}
@@ -134,6 +178,7 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
 };
 
 const Play = ({
+  edition,
   game,
   status,
   save,
@@ -142,6 +187,7 @@ const Play = ({
   library,
 }: {
   game: Game;
+  edition: number;
   status: AccountState['status'];
   save: (game: Game) => void;
   pool: Tile[];
@@ -167,7 +213,8 @@ const Play = ({
   const final = stage === sizes.length;
   const empty = !board.some(Boolean);
   const router = useRouter();
-  const tracking = !!game.auto;
+  const archived = status === 'archive';
+  const tracking = !archived && status !== 'conflict' && !!game.auto;
   const queue = game.auto?.queues[boardKey(game)];
   const enabled = queue !== undefined;
 
@@ -183,7 +230,7 @@ const Play = ({
   }, [tracking, router]);
 
   const applyUpdates = useEffectEvent(() => {
-    const next = syncCompletions(game, library, owner);
+    const next = syncCompletions(game, library, owner, edition);
     if (next !== game) {
       setLast(null);
       save(next);
@@ -218,7 +265,7 @@ const Play = ({
       : { ...game, boards: { ...boards, [size]: next } };
     save(
       next.length > board.length
-        ? syncCompletions(updated, library, owner)
+        ? syncCompletions(updated, library, owner, edition)
         : updated
     );
   }
@@ -245,6 +292,7 @@ const Play = ({
   if (sharing)
     return (
       <Preview
+        edition={edition}
         owner={owner}
         library={library}
         board={board}
@@ -276,6 +324,7 @@ const Play = ({
           자유 모드
         </button>
         <button
+          disabled={archived && !game.challenge}
           aria-pressed={challenge}
           onClick={() => switchMode('challenge')}
         >
@@ -303,6 +352,7 @@ const Play = ({
           {sizes.map((n) => (
             <button
               key={n}
+              disabled={archived && !boards[n]}
               aria-pressed={size === n}
               onClick={() => {
                 setLast(null);
@@ -319,7 +369,7 @@ const Play = ({
           ))}
         </div>
       )}
-      {!edit && (
+      {!archived && !edit && (
         <button
           role='switch'
           aria-checked={enabled}
@@ -328,7 +378,12 @@ const Play = ({
           onClick={() => {
             setLast(null);
             save(
-              toggleAuto(syncCompletions(game, library, owner), library, owner)
+              toggleAuto(
+                syncCompletions(game, library, owner, edition),
+                library,
+                owner,
+                edition
+              )
             );
           }}
         >
@@ -343,14 +398,16 @@ const Play = ({
                     : '자리가 나면 채워요')
                 : !enabled
                   ? (challenge ? '도전 모드' : size + '×' + size + ' 판') +
-                    ' · 켠 뒤 등록한 완독부터'
+                    ' · 켠 뒤 등록한 ' +
+                    edition +
+                    '년 완독부터'
                   : '빈칸이 없으면 고정 안 한 미완독 책을 바꿔요.'}
             </small>
           </span>
           <span aria-hidden='true' />
         </button>
       )}
-      {empty && !edit && (
+      {!archived && empty && !edit && (
         <>
           <p>
             읽고 싶은 책을 미리 담지 않아도 돼요.
@@ -369,7 +426,7 @@ const Play = ({
         <span>
           {challenge
             ? stage + '단계 · ' + size + '×' + size
-            : pool.length
+            : !archived && pool.length
               ? '읽고 싶어요 ' + pool.length + '권'
               : '자유 모드 · ' + size + '×' + size}
         </span>
@@ -405,6 +462,7 @@ const Play = ({
         {board.map((tile, i) => (
           <button
             key={i}
+            disabled={archived}
             className={styles.cell}
             data-win={winning.has(i)}
             aria-label={
@@ -416,7 +474,9 @@ const Play = ({
                   (tile.pinned ? ' 고정됨' : '') +
                   (edit ? ' 편집' : ' 읽음') +
                   (winning.has(i) ? ' 빙고 완성' : '')
-                : '책 추가')
+                : archived
+                  ? '빈칸'
+                  : '책 추가')
             }
             aria-pressed={tile && !edit ? tile.read : undefined}
             onClick={() => {
@@ -455,7 +515,7 @@ const Play = ({
                   </span>
                 )}
               </>
-            ) : (
+            ) : archived ? null : (
               <Plus size={18} />
             )}
           </button>
@@ -477,7 +537,7 @@ const Play = ({
               ? '64권 완독! 모든 단계 완료'
               : stage + '단계 완료 · ' + read + '권을 읽었어요!'}
           </div>
-          {!final && (
+          {!archived && !final && (
             <button
               className={styles.primary}
               onClick={() => {
@@ -492,18 +552,22 @@ const Play = ({
         </div>
       ) : (
         <p>
-          {edit
-            ? '책을 눌러 바꾸거나 고정하세요.'
-            : challenge
-              ? '순서는 자유예요. ' +
-                (board.length - read) +
-                '권 더 읽으면 ' +
-                (final ? '모든 단계 완료!' : '다음 단계로 넘어가요.')
-              : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
+          {archived
+            ? empty
+              ? '이 판에 저장된 책이 없어요.'
+              : edition + '년에 저장된 마지막 모습이에요.'
+            : edit
+              ? '책을 눌러 바꾸거나 고정하세요.'
+              : challenge
+                ? '순서는 자유예요. ' +
+                  (board.length - read) +
+                  '권 더 읽으면 ' +
+                  (final ? '모든 단계 완료!' : '다음 단계로 넘어가요.')
+                : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
         </p>
       )}
-      {!edit && !complete && !empty && finderButton}
-      {!empty && (
+      {!archived && !edit && !complete && !empty && finderButton}
+      {!archived && !empty && (
         <div className={pool.length ? styles.actions : undefined}>
           {!!pool.length && (
             <button
@@ -526,25 +590,33 @@ const Play = ({
           공유 이미지 저장
         </button>
       )}
-      <p>
-        {!pool.length
-          ? '빈칸을 누르면 앞으로 읽을 책도 추가할 수 있어요.'
-          : challenge
-            ? '판에 없는 책도 ‘읽은 책 찾기’로 넣을 수 있어요.'
-            : '다시 뽑아도 읽거나 고정한 책은 그대로예요.'}
-        <br />
-        <span>
-          {status === 'saving'
-            ? '계정에 저장 중…'
-            : status === 'saved'
-              ? '계정에 저장했어요. 다른 기기에서도 이어 할 수 있어요.'
-              : status === 'demo'
-                ? '체험 중에는 저장되지 않아요.'
-                : '저장되지 않았어요. 위의 안내를 확인하세요.'}
-        </span>
-        <br />
-        빙고 표시는 실제 독서 기록에 반영되지 않아요.
-      </p>
+      {!archived && (
+        <p>
+          {!pool.length
+            ? '빈칸을 누르면 앞으로 읽을 책도 추가할 수 있어요.'
+            : challenge
+              ? '판에 없는 책도 ‘읽은 책 찾기’로 넣을 수 있어요.'
+              : '다시 뽑아도 읽거나 고정한 책은 그대로예요.'}
+          <br />
+          <span>
+            {status === 'saving'
+              ? '계정에 저장 중…'
+              : status === 'saved'
+                ? '계정에 저장했어요. 다른 기기에서도 이어 할 수 있어요.'
+                : status === 'demo'
+                  ? '체험 중에는 저장되지 않아요.'
+                  : '저장되지 않았어요. 위의 안내를 확인하세요.'}
+          </span>
+          <br />
+          빙고 표시는 실제 독서 기록에 반영되지 않아요.
+          {enabled && (
+            <>
+              <br />
+              {edition}년 완독만 자동으로 채워요. 연도를 모르면 직접 추가하세요.
+            </>
+          )}
+        </p>
+      )}
     </>
   );
 };
@@ -769,6 +841,7 @@ const Editor = ({
 
 const Preview = ({
   challenge,
+  edition,
   owner,
   library,
   board,
@@ -778,6 +851,7 @@ const Preview = ({
   library: Book[];
   board: Board;
   challenge: boolean;
+  edition: number;
   close: () => void;
 }) => {
   const tiles = shareTiles(board, library, owner);
@@ -786,6 +860,7 @@ const Preview = ({
     <Poster
       key={JSON.stringify(tiles)}
       tiles={tiles}
+      edition={edition}
       hidden={hidden}
       challenge={challenge}
       close={close}
@@ -795,6 +870,7 @@ const Preview = ({
 
 const Poster = ({
   challenge,
+  edition,
   tiles,
   hidden,
   close,
@@ -802,6 +878,7 @@ const Poster = ({
   tiles: ReturnType<typeof shareTiles>;
   hidden: number;
   challenge: boolean;
+  edition: number;
   close: () => void;
 }) => {
   const [url, setUrl] = useState('');
@@ -810,7 +887,7 @@ const Poster = ({
   useEffect(() => {
     let active = true;
     import('./poster')
-      .then(({ makePoster }) => makePoster(tiles, challenge))
+      .then(({ makePoster }) => makePoster(tiles, challenge, edition))
       .then((data) => {
         if (active) setUrl(data);
       })
@@ -820,7 +897,7 @@ const Poster = ({
     return () => {
       active = false;
     };
-  }, [tiles, challenge]);
+  }, [tiles, challenge, edition]);
   return (
     <>
       <b>공유 미리보기</b>
@@ -854,7 +931,7 @@ const Poster = ({
           <a
             className={styles.primary}
             href={url}
-            download='page0127-bingo-2027.png'
+            download={'page0127-bingo-' + edition + '.png'}
           >
             PNG 저장
           </a>

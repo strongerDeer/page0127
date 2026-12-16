@@ -7,10 +7,14 @@ const migration = (name: string) =>
   readFileSync('../../supabase/migrations/' + name + '.sql', 'utf8');
 const me = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
-const insert = (id: string) =>
+const year = Math.max(
+  2027,
+  new Date(Date.now() + 9 * 3600000).getUTCFullYear()
+);
+const insert = (id: string, edition = year) =>
   db.query(
-    "insert into public.reading_bingo_games values ($1,2027,1,'{}') returning revision",
-    [id]
+    "insert into public.reading_bingo_games values ($1,$2,1,'{}') returning revision",
+    [id, edition]
   );
 
 beforeAll(async () => {
@@ -25,13 +29,22 @@ beforeAll(async () => {
  grant usage on schema auth to authenticated;
  ${demo.slice(demo.indexOf('create or replace function public.is_demo_request()'), demo.indexOf('-- 사용자 기록이 남는 테이블만'))}
  ${migration('20261216050000_reading_bingo')}
+ insert into public.reading_bingo_games values ('${other}',2027,1,'{"original":true}');
+ ${migration('20261216060000_reading_bingo_years')}
  `);
 }, 20000);
 afterAll(async () => {
   await db.close();
 });
 it('본인만 저장하고 다른 기기의 이전 버전으로 덮어쓰지 못한다', async () => {
-  await db.exec(`set role authenticated;set test.reader_id='${me}';`);
+  expect(
+    (await db.query('select game from public.reading_bingo_games')).rows
+  ).toEqual([{ game: { original: true } }]);
+  await db.exec(
+    `delete from public.reading_bingo_games where user_id='${other}';set role authenticated;set test.reader_id='${me}';`
+  );
+  await expect(insert(me, year + 1)).rejects.toThrow();
+  if (year > 2027) await expect(insert(me, year - 1)).rejects.toThrow();
   expect((await insert(me)).rows).toEqual([{ revision: 1 }]);
   const save = () =>
     db.query(

@@ -1,4 +1,4 @@
-import { type Book, compareCompleted } from '@/entities/book';
+import { type Book, compareCompleted, getCompletedYear } from '@/entities/book';
 
 import {
   type Board,
@@ -8,17 +8,27 @@ import {
   type Tile,
   tilesFor,
 } from './board';
+import { firstEdition } from './edition';
 
 export const boardKey = (game: Game) =>
   game.mode === 'challenge' ? 'challenge' : String(game.size);
 
-function completions(library: Book[], owner: string) {
+function completions(library: Book[], owner: string, edition: number) {
   return library.filter(
-    (b) => b.user_id === owner && !b.is_masked && b.status === 'completed'
+    (b) =>
+      b.user_id === owner &&
+      !b.is_masked &&
+      b.status === 'completed' &&
+      getCompletedYear(b) === edition
   );
 }
 
-export function toggleAuto(game: Game, library: Book[], owner: string): Game {
+export function toggleAuto(
+  game: Game,
+  library: Book[],
+  owner: string,
+  edition = firstEdition
+): Game {
   const key = boardKey(game);
   const queues = { ...game.auto?.queues };
   if (queues[key]) delete queues[key];
@@ -28,11 +38,12 @@ export function toggleAuto(game: Game, library: Book[], owner: string): Game {
     delete next.auto;
     return next;
   }
-  const seen = game.auto?.seen ?? completions(library, owner).map((b) => b.id);
+  const seen =
+    game.auto?.seen ?? completions(library, owner, edition).map((b) => b.id);
   return { ...game, auto: { seen, queues } };
 }
 
-// One-way import. The cursor follows registration, not the date the reader chose.
+// One-way import. Only new registrations in the board's completion year are eligible.
 // Mark existing tiles before replacing suggestions so a batch cannot displace its own matches.
 function fill(board: Board, books: Book[], owner: string) {
   const rest: Tile[] = [];
@@ -54,11 +65,12 @@ function fill(board: Board, books: Book[], owner: string) {
 export function syncCompletions(
   game: Game,
   library: Book[],
-  owner: string
+  owner: string,
+  edition = firstEdition
 ): Game {
   if (!game.auto) return game;
   const { seen, queues } = game.auto;
-  const rows = completions(library, owner);
+  const rows = completions(library, owner, edition);
   const known = new Set(seen);
   const added = rows
     .filter((b) => !known.has(b.id))

@@ -503,6 +503,7 @@ export const LibraryView = ({
               books={wishlistBooks}
               bookHref={bookHref}
               ownerId={isOwner ? wishlistOwnerId : undefined}
+              currentYear={currentYear}
               library={allBooks}
             />
             {badgeSlot}

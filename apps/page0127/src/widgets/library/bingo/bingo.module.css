@@ -574,3 +574,31 @@
   padding: 2px 0 10px;
   background: white;
 }
+
+.paper header .year {
+  margin-left: auto;
+  flex: none;
+  width: auto;
+  color: var(--blue-700);
+  background: #edf4ff;
+  border-color: transparent;
+  font-size: 14px;
+  cursor: pointer;
+}
+.paper .cell:disabled {
+  opacity: 1;
+  cursor: default;
+}
+@media (max-width: 370px) {
+  .paper header:has(.year) h2 {
+    font-size: 19px;
+  }
+  .paper header:has(.year) .saved {
+    display: block;
+    margin: 1px 0;
+    font-size: 11px;
+  }
+  .paper header .year {
+    font-size: 13px;
+  }
+}

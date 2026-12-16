@@ -19,6 +19,7 @@ const books = Array.from({ length: 12 }, (_, i) =>
   createTestBook({
     user_id: owner,
     title: '책 ' + i,
+    completed_year: 2027,
     id: String(i),
     isbn: 'isbn' + i,
   })
@@ -132,4 +133,19 @@ describe('서재 완독 자동 채우기', () => {
       )
     ).toEqual(game);
   });
+});
+it('연도별 완독일과 완독 연도만 반영하고 연도 미상과 다른 해의 책은 제외한다', () => {
+  const library = [
+    books[0],
+    { ...books[1], completed_date: '2028-01-01', completed_year: null },
+    { ...books[2], completed_year: 2028 },
+    { ...books[3], completed_year: null },
+  ];
+  const start = toggleAuto(empty(), [], owner, 2028);
+  const game = syncCompletions(start, library, owner, 2028);
+  expect(score(game.boards[3]).read).toBe(2);
+  expect(new Set(game.auto?.seen)).toEqual(new Set(['1', '2']));
+  expect(syncCompletions(active(), library, owner, 2027).auto?.seen).toEqual([
+    '0',
+  ]);
 });

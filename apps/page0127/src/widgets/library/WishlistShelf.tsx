@@ -21,6 +21,7 @@ type WishlistShelfProps = {
   /** 읽고 싶은(want_to_read) 책 — 연도와 무관한 전체 위시리스트 */
   books: Book[];
   ownerId?: string;
+  currentYear?: number;
   library?: Book[];
   /** 책 클릭 시 이동할 URL 생성 함수 */
   bookHref: (book: Book) => string;
@@ -30,6 +31,7 @@ export const WishlistShelf = ({
   books,
   bookHref,
   ownerId,
+  currentYear,
   library = [],
 }: WishlistShelfProps) => {
   const [viewMode, setViewMode] = useShelfViewMode();
@@ -42,6 +44,7 @@ export const WishlistShelf = ({
     <ReadingBingo
       key={ownerId}
       owner={ownerId}
+      year={currentYear}
       books={books}
       library={library}
     />
