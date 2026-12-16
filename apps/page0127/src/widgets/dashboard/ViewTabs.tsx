@@ -36,7 +36,12 @@ type ViewTabsProps = {
   isWishlistView?: boolean;
   /** 이 연도 탭에 목표 설정 코치 팁을 붙인다 (내 서재에서만 넘긴다) */
   goalYear?: number;
-  additionalView?: { label: string; active: boolean; onSelect: () => void };
+  additionalView?: {
+    label: string;
+    count?: number;
+    active: boolean;
+    onSelect: () => void;
+  };
 };
 
 export const ViewTabs = ({
@@ -56,7 +61,11 @@ export const ViewTabs = ({
   return (
     <SegmentedControl
       aria-label={additionalView ? '서재 보기' : '통계 기간'}
-      className='max-[375px]:gap-0 max-[375px]:[&>button]:gap-1 max-[375px]:[&>button]:px-2'
+      className={`max-[375px]:gap-0 max-[375px]:[&>button]:gap-1 max-[375px]:[&>button]:px-2 ${
+        additionalView
+          ? 'max-[375px]:[&>select]:pl-2 max-[375px]:[&>span]:mx-0.5'
+          : ''
+      }`}
     >
       {/* 전체(누적) — 연도들과 구분선으로 분리 */}
       <SegmentedControlItem
@@ -134,10 +143,16 @@ export const ViewTabs = ({
         <>
           <span className='mx-1 h-4 w-px bg-line-soft' aria-hidden />
           <SegmentedControlItem
+            type='button'
             aria-pressed={additionalView.active}
             onClick={additionalView.onSelect}
           >
             {additionalView.label}
+            {additionalView.count !== undefined && (
+              <span className='text-xs tabular-nums'>
+                {additionalView.count.toLocaleString('ko-KR')}권
+              </span>
+            )}
           </SegmentedControlItem>
         </>
       )}

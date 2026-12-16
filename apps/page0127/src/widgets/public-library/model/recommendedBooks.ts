@@ -163,4 +163,14 @@ export const recommendedBooks: readonly Recommendation[] = [
     '126673723'
   ),
   book('홈in홈', 'b3748ec4-edea-478a-a0b0-4e83c56f105c', '114944733'),
+  { title: '소금혁명! 환자의 반란' },
+  { title: '지구에서 한아뿐' },
+  { title: '인생' },
+  { title: '위로의 책' },
+  { title: '밝은 밤' },
+  book('모순', 'abb5c267-df22-4570-abe3-7f8f85a82928', '8759796'),
+  { title: '마음' },
+  { title: '쥬디 할머니' },
+  { title: '독성 인간' },
+  { title: '오베라는 남자' },
 ];
