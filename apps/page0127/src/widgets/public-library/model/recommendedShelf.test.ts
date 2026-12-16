@@ -57,9 +57,15 @@ describe('추천 서재', () => {
   it('확인된 공개 판본의 책등과 두 권 링크를 쓰고 미확정 책은 제목만 남긴다', () => {
     const first = '3c3e59b9-1bc1-4d08-a580-3dc4ba7cee18';
     const second = 'c44b53f7-4a94-4998-b70e-6a89e5ac0329';
+    const stranger = 'd04ead09-fb90-4a74-9ffe-c3441e5df1c5';
     const entries = buildRecommendedShelf([
       catalogBook(first, '소설'),
       catalogBook(second, '소설'),
+      {
+        ...catalogBook(stranger, '소설'),
+        provider_item_id: '4827613',
+        spine_image: 'https://image.yes24.com/goods/4827613/SIDE/XL',
+      },
     ]);
     expect(entries).toHaveLength(recommendedBooks.length);
     expect(new Set(entries.map(({ title }) => title)).size).toBe(
@@ -77,9 +83,8 @@ describe('추천 서재', () => {
       ['/books/info/' + second, '2권', 'https://example.com/spine.jpg'],
     ]);
     expect(entries.find(({ title }) => title === '이방인')).toMatchObject({
-      href: null,
-      cover_image: null,
-      spine_image: null,
+      href: '/books/info/' + stranger,
+      spine_image: 'https://image.yes24.com/goods/4827613/SIDE/XL',
     });
     expect(entries[0]).toMatchObject({ href: null, cover_image: null });
     expect(buildRecommendedShelf(null)[0]).toMatchObject({
