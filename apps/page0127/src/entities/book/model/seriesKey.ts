@@ -20,7 +20,7 @@ const TRAILING_NOTE = /\s*[(\[][^)\]]*[)\]]\s*$/;
  * 세 자리까지만 본다(연도 같은 4자리 숫자는 권 번호가 아니다).
  */
 const VOLUME_TAIL =
-  /(?<![^\s(\[가-힣])(?:vol(?:ume)?\.?\s*|v\.?\s*|no\.?\s*|#\s*|제\s*)?\d{1,3}\s*(?:권|화|부|편)?\s*[)\]]?\s*$/i;
+  /(?<![^\s(\[가-힣])(vol(?:ume)?\.?\s*|v\.?\s*|no\.?\s*|#\s*|제\s*)?(\d{1,3})\s*(권|화|부|편)?\s*[)\]]?\s*$/i;
 
 const squash = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -41,6 +41,45 @@ export const seriesKey = (title: string, author: string | null): string => {
   // 저자를 모르면 번호를 떼지 않는다 → 같은 제목(같은 책)끼리만 같은 키
   const titleKey = squash(authorKey ? stripVolume(title) : title);
   return `${titleKey}|${authorKey}`;
+};
+
+// 일반판과 권 번호를 공유하는 표시만 제거한다. 합본·박스 세트·별도 판형은 추측하지 않는다.
+const EDITION_TAIL =
+  /(?:\s*[([]\s*(?:완결|개정증보판|개정판|증보판|초판|재판)\s*[)\]]|\s+(?:완결|개정증보판|개정판|증보판|초판|재판))+$/u;
+
+/** 배지에서는 저자와 제목 꼬리에서 확인할 수 있는 양의 정수 권 번호를 요구한다. */
+export const numberedSeriesVolume = (title: string, author: string | null) => {
+  const authorKey = squash(author ?? '');
+  if (!authorKey) return null;
+
+  const normalized = title.normalize('NFKC').trim().replace(EDITION_TAIL, '');
+  const match = VOLUME_TAIL.exec(normalized);
+  if (!match) return null;
+
+  const [, prefix, digits, unit] = match;
+  const volume = Number(digits);
+  // 회차·부·편은 한 권을 가리킨다는 보장이 없다.
+  if (volume === 0 || (unit && unit !== '권')) return null;
+
+  const beforeVolume = normalized.slice(0, match.index);
+  if (/[)\]]$/.test(normalized) && !/[(\[]\s*$/.test(beforeVolume)) {
+    return null;
+  }
+
+  // '문제 2'의 '제'처럼 제목에 붙어 있으면 '제2권' 접두사로 지우지 않는다.
+  const attachedJe = prefix?.trim() === '제' && /[가-힣]$/u.test(beforeVolume);
+  const name = (attachedJe ? beforeVolume + prefix : beforeVolume)
+    .replace(/[(\[]\s*$/, '')
+    .trim()
+    .replace(EDITION_TAIL, '');
+  // 독립된 숫자 제목과 '1 - 3권'처럼 여러 권을 한 번에 표시한 제목을 제외한다.
+  if (!/\p{L}/u.test(name) || /\d\s*[-–—~.,/]\s*$/u.test(name)) return null;
+
+  return {
+    key: `${squash(name)}|${authorKey}`,
+    volume,
+    explicit: Boolean(unit || (prefix && !attachedJe)),
+  };
 };
 
 export type SeriesGroup<T> = { key: string; books: T[] };

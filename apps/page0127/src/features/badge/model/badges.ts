@@ -1,6 +1,7 @@
 import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 
 import { isClassicBook } from './isClassicBook';
+import { leadingSeriesVolumes } from './seriesVolumes';
 
 import type { Book } from '@/entities/book';
 import type { ReadingGoal } from '@/entities/profile/types';
@@ -35,6 +36,7 @@ export type BadgeId =
   | 'comics'
   | 'shelf'
   | 'wide-view'
+  | 'series-reader'
   | 'one-sitting'
   | 'brick'
   | 'author-fan'
@@ -98,6 +100,7 @@ export const SHELF_LEVELS = [
   1, 5, 10, 25, 50, 100, 200, 300, 500, 1000,
 ] as const;
 export const WIDE_VIEW_LEVELS = [2, 3, 5, 7, 8] as const;
+const SERIES_LEVELS = [3, 5, 10, 30, 50] as const;
 export const CATEGORY_LEVELS = [3, 10, 30, 50, 100] as const;
 export const CLASSIC_LEVELS = [1, 5, 10, 25, 50] as const;
 export const VISIT_LEVELS = [7, 30, 100] as const;
@@ -117,6 +120,7 @@ export const CATEGORY_BADGES = [
 export const badgeLevels = (id: BadgeId): readonly number[] => {
   if (id === 'shelf') return SHELF_LEVELS;
   if (id === 'wide-view') return WIDE_VIEW_LEVELS;
+  if (id === 'series-reader') return SERIES_LEVELS;
   if (id === 'classics') return CLASSIC_LEVELS;
   if (id === 'regular') return VISIT_LEVELS;
   if (CATEGORY_BADGES.some((item) => item.id === id)) return CATEGORY_LEVELS;
@@ -269,6 +273,10 @@ export const computeBadges = ({
     hitOf(categoryOrder[target - 1])
   );
 
+  const seriesBooks = leadingSeriesVolumes(completed);
+  const series = levelOf(seriesBooks.length, SERIES_LEVELS, (target) =>
+    hitOf(seriesBooks[target - 1])
+  );
   const classics = completed.filter(isClassicBook);
   const classicLevel = levelOf(
     countDistinct(classics),
@@ -377,6 +385,16 @@ export const computeBadges = ({
         progress: activity?.visitCount == null ? null : regular.progress,
         stages: regular.stages,
       }
+    ),
+    badge(
+      {
+        id: 'series-reader',
+        kind: 'growth',
+        name: '다음 권 주세요',
+        description: `한 시리즈의 서로 다른 권을 ${SERIES_LEVELS.join('·')}권 완독`,
+      },
+      series.hit,
+      { level: series.level, progress: series.progress, stages: series.stages }
     ),
     ...CATEGORY_BADGES.map(({ id, category, name }) => {
       const categoryBooks = completed.filter(
