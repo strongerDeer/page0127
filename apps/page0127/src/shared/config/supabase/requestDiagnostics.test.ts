@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { withSupabaseRenderDiagnostics } from './renderDiagnostics';
 import {
   observeSupabaseFetch,
   withShelfBookListDiagnostics,
-  withSupabaseRenderDiagnostics,
 } from './requestDiagnostics';
 import { createTimeoutFetch, DB_TIMEOUT_MARKER } from './timeout';
 

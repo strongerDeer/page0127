@@ -7,7 +7,7 @@ import { Button, PageContainer } from '@repo/ui';
 
 import { getYes24BookExtras } from '@/shared/api/book-provider/yes24';
 import { createAnonClient } from '@/shared/config/supabase/anon';
-import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/requestDiagnostics';
+import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';

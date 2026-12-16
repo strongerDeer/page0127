@@ -102,8 +102,11 @@ const isDbTimeout = (error: unknown): boolean =>
 const fetchWithTimeout = async (
   input: RequestInfo | URL,
   init: RequestInit | undefined,
-  timeoutMs: number
+  timeoutMs: number,
+  attempts?: SupabaseFetchAttempt[]
 ): Promise<Response> => {
+  const startedAt = attempts ? Date.now() : 0;
+  const start = attempts ? performance.now() : 0;
   const controller = new AbortController();
   // 이유(reason)는 이름이 AbortError 인 DOMException 이어야 한다 — postgrest-js 의
   // 재시도 가드가 name === 'AbortError' 로 판정한다(위 ⚠️). 메시지만 바꾼다.
@@ -131,7 +134,31 @@ const fetchWithTimeout = async (
       : controller.signal;
 
   try {
-    return await fetch(input, { ...init, signal });
+    const response = await fetch(input, { ...init, signal });
+    attempts?.push({
+      startedAt,
+      elapsedMs: Math.round(performance.now() - start),
+      timeoutMs,
+      outcome: 'response',
+      response,
+    });
+    return response;
+  } catch (error) {
+    if (attempts) {
+      const outcome = isDbTimeout(error)
+        ? 'timeout'
+        : init?.signal?.aborted ||
+            (error instanceof Error && error.name === 'AbortError')
+          ? 'cancelled'
+          : 'fetch_error';
+      attempts.push({
+        startedAt,
+        elapsedMs: Math.round(performance.now() - start),
+        timeoutMs,
+        outcome,
+      });
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -152,50 +179,35 @@ export const createTimeoutFetch = ({
     // 인증은 남의 IdP 까지 왕복하고 상한도 넉넉해서(15초) 다시 보내지 않는다
     if (isAuthRequest(input)) return fetchWithTimeout(input, init, authMs);
 
-    const report = observe?.(input, init);
-    const attempts: SupabaseFetchAttempt[] = [];
-    const attempt = async (timeoutMs: number) => {
-      const startedAt = Date.now();
-      const start = performance.now();
-      const timing = () => ({
-        startedAt,
-        elapsedMs: Math.round(performance.now() - start),
-        timeoutMs,
-      });
-      try {
-        const response = await fetchWithTimeout(input, init, timeoutMs);
-        attempts.push({ ...timing(), outcome: 'response', response });
-        return response;
-      } catch (error) {
-        const outcome = isDbTimeout(error)
-          ? 'timeout'
-          : init?.signal?.aborted ||
-              (error instanceof Error && error.name === 'AbortError')
-            ? 'cancelled'
-            : 'fetch_error';
-        attempts.push({ ...timing(), outcome });
-        throw error;
-      }
-    };
-    const run = report
-      ? attempt
-      : (timeoutMs: number) => fetchWithTimeout(input, init, timeoutMs);
+    let report: ReturnType<ObserveSupabaseFetch>;
+    try {
+      report = observe?.(input, init);
+    } catch {
+      // 관측기를 사용할 수 없어도 기존 조회와 재시도는 그대로 진행한다.
+    }
+    const attempts: SupabaseFetchAttempt[] | undefined = report
+      ? []
+      : undefined;
 
     try {
-      try {
-        return await run(dbMs);
-      } catch (error) {
-        // 우리가 건 상한에 걸린 읽기만, 호출자가 취소하지 않았을 때만 한 번 더 보낸다
-        if (!isDbTimeout(error) || init?.signal?.aborted) throw error;
-        const method = getFetchMethod(input, init);
-        if (method !== 'GET' && method !== 'HEAD') throw error;
+      return await fetchWithTimeout(input, init, dbMs, attempts);
+    } catch (error) {
+      // 우리가 건 상한에 걸린 읽기만, 호출자가 취소하지 않았을 때만 한 번 더 보낸다
+      if (!isDbTimeout(error) || init?.signal?.aborted) throw error;
+      const method = getFetchMethod(input, init);
+      if (method !== 'GET' && method !== 'HEAD') throw error;
 
-        // 관측하는 페이지에서는 두 시도를 결과 한 줄로 남긴다.
-        if (!report) console.warn('[db-timeout] 새 연결로 한 번 더 보냄');
-        return await run(retryMs);
-      }
+      // 관측하는 페이지에서는 두 시도를 결과 한 줄로 남긴다.
+      if (!report) console.warn('[db-timeout] 새 연결로 한 번 더 보냄');
+      return await fetchWithTimeout(input, init, retryMs, attempts);
     } finally {
-      report?.(attempts);
+      if (report && attempts) {
+        try {
+          report(attempts);
+        } catch {
+          // 진단 로그를 남기지 못해도 원래 fetch 결과를 호출부에 전달한다.
+        }
+      }
     }
   };
 };

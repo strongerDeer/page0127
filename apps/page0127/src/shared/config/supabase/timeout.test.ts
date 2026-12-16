@@ -96,6 +96,44 @@ describe('createTimeoutFetch', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('관측기 초기화가 실패해도 조회를 실행한다', async () => {
+    const response = new Response('[]');
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal('fetch', fetchMock);
+    const timeoutFetch = createTimeoutFetch({
+      observe() {
+        throw new Error('observer unavailable');
+      },
+    });
+
+    await expect(timeoutFetch(REST_URL)).resolves.toBe(response);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('진단 기록 실패가 재시도의 최종 응답이나 오류를 가로채지 않는다', async () => {
+    const response = new Response('[]');
+    const fetchError = new Error('fetch failed');
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(hangingFetch)
+      .mockResolvedValueOnce(response)
+      .mockRejectedValueOnce(fetchError);
+    vi.stubGlobal('fetch', fetchMock);
+    const report = vi.fn(() => {
+      throw new Error('log unavailable');
+    });
+    const timeoutFetch = createTimeoutFetch({
+      dbMs: 5,
+      retryMs: 50,
+      observe: () => report,
+    });
+
+    await expect(timeoutFetch(REST_URL)).resolves.toBe(response);
+    await expect(timeoutFetch(REST_URL)).rejects.toBe(fetchError);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(report).toHaveBeenCalledTimes(2);
+  });
 });
 
 // 실제 supabase-js 를 거쳐서도 재시도가 붙는지 — rpc 는 기본 POST 라 빠지고,

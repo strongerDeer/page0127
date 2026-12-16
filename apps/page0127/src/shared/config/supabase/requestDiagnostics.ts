@@ -1,52 +1,32 @@
-import { cache } from 'react';
-
-import * as Sentry from '@sentry/nextjs';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { randomUUID } from 'node:crypto';
 
 import { DB_TIMEOUT_MARKER, getFetchMethod } from './timeout';
 
 import type { ObserveSupabaseFetch, SupabaseFetchAttempt } from './timeout';
 
-type Route = '/[username]' | '/[username]/[bookId]';
-type Phase = 'metadata' | 'page' | 'content';
+export type SupabaseRenderContext = {
+  requestId: string;
+  renderStartedAt: string;
+  route: '/[username]' | '/[username]/[bookId]';
+  phase: 'metadata' | 'page' | 'content';
+};
 
-// React 캐시는 요청 단위다. Suspense 안에서 별도로 실행되는 컴포넌트도 이 값을 읽는다.
-const getRender = cache(() => ({
-  id: randomUUID(),
-  startedAt: new Date().toISOString(),
-}));
+const context = new AsyncLocalStorage<
+  SupabaseRenderContext & {
+    shelfBookList?: boolean;
+  }
+>();
 
-const context = new AsyncLocalStorage<{
-  request: ReturnType<typeof getRender>;
-  route: Route;
-  phase: Phase;
-  shelfBookList?: boolean;
-}>();
+export const supabaseDeployment = {
+  release: process.env.PAGE0127_BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA,
+  deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
+};
 
-const release =
-  process.env.PAGE0127_BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA;
-const deploymentId = process.env.VERCEL_DEPLOYMENT_ID;
-
-export function withSupabaseRenderDiagnostics<T>(
-  route: Route,
-  phase: Phase,
+export function withSupabaseRenderContext<T>(
+  renderContext: SupabaseRenderContext,
   render: () => T
 ): T {
-  const request = getRender();
-
-  return Sentry.withScope((scope) => {
-    scope.setTag('supabase_render_id', request.id);
-    scope.setContext('supabase_render', {
-      requestId: request.id,
-      renderStartedAt: request.startedAt,
-      route,
-      phase,
-      release,
-      deploymentId,
-    });
-    return context.run({ request, route, phase }, render);
-  });
+  return context.run(renderContext, render);
 }
 
 export function withShelfBookListDiagnostics<T>(read: () => T): T {
@@ -59,6 +39,7 @@ export function withShelfBookListDiagnostics<T>(read: () => T): T {
 const SLOW_FETCH_MS = 2_000;
 const REST_PREFIX = '/rest/v1/';
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const METHODS = ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'];
 
 const QUERY_KINDS = new Map([
   ['profiles', 'profile'],
@@ -119,21 +100,16 @@ export const observeSupabaseFetch: ObserveSupabaseFetch = (input, init) => {
   const path = URL.parse(url)?.pathname;
   if (!path?.startsWith(REST_PREFIX)) return;
 
-  const endpoint = path.slice(REST_PREFIX.length);
-  const query =
-    active.shelfBookList && endpoint === 'books'
-      ? 'library_books'
-      : (QUERY_KINDS.get(endpoint) ?? 'other_rest');
-  const rawMethod = getFetchMethod(input, init);
-  const method = ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'].includes(
-    rawMethod
-  )
-    ? rawMethod
-    : 'OTHER';
-
   return (attempts) => {
     if (!attempts.some(reportable)) return;
 
+    const endpoint = path.slice(REST_PREFIX.length);
+    const query =
+      active.shelfBookList && endpoint === 'books'
+        ? 'library_books'
+        : (QUERY_KINDS.get(endpoint) ?? 'other_rest');
+    const rawMethod = getFetchMethod(input, init);
+    const method = METHODS.includes(rawMethod) ? rawMethod : 'OTHER';
     const details = attempts.map(serializeAttempt);
     const last = details.at(-1)!;
     const marker = attempts.some((attempt) => attempt.outcome === 'timeout')
@@ -142,12 +118,11 @@ export const observeSupabaseFetch: ObserveSupabaseFetch = (input, init) => {
     // 경고 한 줄만 남긴다. 기존 호출부의 console.error가 Sentry 이슈를 만든다.
     console.warn(
       `${marker} supabase_fetch ${JSON.stringify({
-        requestId: active.request.id,
+        requestId: active.requestId,
         route: active.route,
         phase: active.phase,
-        renderStartedAt: active.request.startedAt,
-        release,
-        deploymentId,
+        renderStartedAt: active.renderStartedAt,
+        ...supabaseDeployment,
         query,
         method,
         retried: details.length > 1,

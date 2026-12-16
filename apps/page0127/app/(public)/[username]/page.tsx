@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { ErrorBoundary } from '@repo/ui';
 import { ChevronRight } from 'lucide-react';
 
-import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/requestDiagnostics';
+import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
