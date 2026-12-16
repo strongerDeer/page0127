@@ -182,7 +182,9 @@ export const ReaderBingo = ({
           <Link href={shelfHref} prefetch={false}>
             내 책으로 독서 빙고 만들기 <ArrowRight size={16} />
           </Link>
-          <p>로그인 후 내 서재의 ‘읽고 싶어요’에서 시작해요.</p>
+          <p>
+            로그인 후 내 서재의 ‘읽고 싶어요’에서 빈 판으로도 시작할 수 있어요.
+          </p>
         </div>
       </section>
     </main>

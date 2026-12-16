@@ -1,6 +1,6 @@
 import type { Book } from '@/entities/book';
 
-export const sizes = [3, 4, 5, 6, 7];
+export const sizes = [3, 4, 5, 6, 7, 8];
 export const storageKey = (owner: string) => 'page0127:bingo:2027:v1:' + owner;
 
 // Never persist Book rows (including notes, recommendations or visibility).
@@ -12,7 +12,13 @@ export type Tile = Cover & {
   read: boolean;
 };
 export type Board = (Tile | null)[];
-export type Game = { size: number; boards: Record<number, Board> };
+// Keep v1's size and boards for free play. Challenge has one expanding board.
+export type Game = {
+  size: number;
+  boards: Record<number, Board>;
+  mode?: 'free' | 'challenge';
+  challenge?: Board;
+};
 
 const cover = ({ title, cover_image, provider_item_id }: Book): Cover => ({
   title,
@@ -28,17 +34,11 @@ export const manualTile = (title: string): Tile => ({
   pinned: true,
   read: false,
 });
-export function candidates(books: Book[], owner: string) {
+function tilesFor(books: Book[], owner: string) {
   const seen = new Set<string>();
   return books.flatMap((book): Tile[] => {
     const key = book.isbn || book.id;
-    if (
-      book.user_id !== owner ||
-      book.status !== 'want_to_read' ||
-      book.is_masked ||
-      seen.has(key)
-    )
-      return [];
+    if (book.user_id !== owner || book.is_masked || seen.has(key)) return [];
     seen.add(key);
     return [
       {
@@ -52,7 +52,14 @@ export function candidates(books: Book[], owner: string) {
   });
 }
 
-const normalized = (title: string) =>
+export function candidates(books: Book[], owner: string) {
+  return tilesFor(
+    books.filter((b) => b.status === 'want_to_read'),
+    owner
+  );
+}
+
+export const normalized = (title: string) =>
   title.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
 export function available(pool: Tile[], board: Board) {
   const ids = new Set(board.flatMap((t) => (t?.id ? [t.id] : [])));
@@ -85,6 +92,58 @@ export function draw(size: number, pool: Tile[], previous: Board = []): Board {
     const book = tile ?? choices.pop();
     return book ? { ...book } : null;
   });
+}
+
+// A stage expands along the right and bottom edges without reflowing the old rows.
+export function expandStage(board: Board, pool: Tile[]): Board {
+  const n = Math.sqrt(board.length);
+  if (!sizes.includes(n + 1) || !board.every((t) => t?.read)) return board;
+  const fixed: Board = Array((n + 1) ** 2).fill(null);
+  board.forEach((tile, i) => {
+    fixed[i + Math.floor(i / n)] = tile;
+  });
+  return draw(n + 1, pool, fixed);
+}
+
+export function readingChoices(board: Board, library: Book[], owner: string) {
+  // Keep original tiles even after a book leaves the wishlist. Prefer recent completions.
+  const existing = board.filter((t): t is Tile => t !== null);
+  const completed = library
+    .filter((b) => b.status === 'completed')
+    .sort((a, b) =>
+      (b.completed_date ?? b.created_at).localeCompare(
+        a.completed_date ?? a.created_at
+      )
+    );
+  const extras = available(tilesFor([...completed, ...library], owner), board);
+  return [
+    ...existing.filter((t) => !t.read),
+    ...extras,
+    ...existing.filter((t) => t.read),
+  ];
+}
+
+function sameBook(t: Tile, book: Tile) {
+  if (!t.id || !book.id) return normalized(book.title) === normalized(t.title);
+  return t.id === book.id || (!!book.isbn && t.isbn === book.isbn);
+}
+export function placement(board: Board, book: Tile) {
+  const index = board.findIndex((t) => t && sameBook(t, book));
+  if (index !== -1) return index;
+  const empty = board.indexOf(null);
+  return empty !== -1
+    ? empty
+    : board.findIndex((t) => t && !t.pinned && !t.read);
+}
+
+export function markBook(board: Board, book: Tile): Board {
+  const index = placement(board, book);
+  if (index === -1 || board[index]?.read) return board;
+  const existing = board[index];
+  const same = existing && sameBook(existing, book);
+  return board.map((tile, i) =>
+    i === index ? { ...(same ? existing : book), read: true } : tile
+  );
 }
 
 // One source of truth for the score, screen highlights and PNG.
@@ -130,7 +189,7 @@ export function score(board: Board) {
 export function restore(raw: string | null, pool: Tile[]): Game {
   if (raw) {
     try {
-      const { size, boards } = JSON.parse(raw);
+      const { size, boards, mode, challenge } = JSON.parse(raw);
       const nullable = (s: unknown) => s === null || typeof s === 'string';
       const valid = (t: Tile | null) =>
         t === null ||
@@ -153,8 +212,18 @@ export function restore(raw: string | null, pool: Tile[]): Game {
             boards[k].every(valid)
           );
         })
-      )
-        return { size, boards };
+      ) {
+        const restored: Game = { size, boards };
+        if (
+          Array.isArray(challenge) &&
+          sizes.includes(Math.sqrt(challenge.length)) &&
+          challenge.every(valid)
+        ) {
+          restored.challenge = challenge;
+          restored.mode = mode === 'challenge' ? 'challenge' : 'free';
+        }
+        return restored;
+      }
     } catch {
       /* A damaged local copy should not block opening the game. */
     }

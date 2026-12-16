@@ -52,7 +52,9 @@ export const WishlistShelf = ({
         {bingo}
         <div className='rounded-2xl bg-card p-12 text-center'>
           <p className='text-sm text-text-body'>
-            아직 읽고 싶은 책이 없어요. 마음에 드는 책을 담아보세요.
+            {ownerId
+              ? '목록이 비어 있어도 빙고를 시작할 수 있어요. 읽은 책부터 한 권씩 채워 보세요.'
+              : '아직 읽고 싶은 책이 없어요. 마음에 드는 책을 담아보세요.'}
           </p>
         </div>
       </>

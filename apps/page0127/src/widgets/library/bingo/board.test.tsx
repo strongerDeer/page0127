@@ -9,7 +9,11 @@ import {
   available,
   candidates,
   draw,
+  expandStage,
   manualTile,
+  markBook,
+  placement,
+  readingChoices,
   restore,
   score,
   segments,
@@ -20,7 +24,7 @@ import {
 } from './board';
 
 const owner = 'reader';
-const books = Array.from({ length: 50 }, (_, i) =>
+const books = Array.from({ length: 64 }, (_, i) =>
   createTestBook({
     id: 'book-' + i,
     user_id: owner,
@@ -169,5 +173,87 @@ describe('빙고 완성 강조', () => {
     ]);
     marked[2] = false;
     expect(winningLines(marked)).toEqual([[0, 4, 8, 12]]);
+  });
+});
+
+describe('도전 모드', () => {
+  it('3×3부터 8×8까지 매 단계의 위치를 유지하고 새 칸만 뽑는다', () => {
+    let board = draw(3, pool);
+    for (const n of sizes) {
+      expect(board.length).toBe(n * n);
+      expect(new Set(board.map((t) => t?.isbn)).size).toBe(n * n);
+      if (n === 3) expect(expandStage(board, pool)).toBe(board);
+      const done = board.map((t) => ({ ...t!, read: true }));
+      const next = expandStage(done, pool);
+      if (n === 8) {
+        expect(next).toBe(done);
+        expect(score(done).wins).toHaveLength(18);
+        break;
+      }
+      expect(score(next).read).toBe(n * n);
+      done.forEach((tile, i) =>
+        expect(next[i + Math.floor(i / n)]).toEqual(tile)
+      );
+      board = next;
+    }
+  });
+  it('자유 모드의 기존 저장본과 도전 모드를 따로 복원한다', () => {
+    const free = restore(null, pool);
+    const challenge = draw(3, []);
+    challenge[1] = manualTile('한 권');
+    const game = { ...free, mode: 'challenge', challenge };
+    expect(restore(JSON.stringify(game), [])).toEqual(game);
+    expect(restore(JSON.stringify({ ...game, challenge: [null] }), [])).toEqual(
+      free
+    );
+  });
+  it('0권에서 직접 입력해 9권을 읽으면 빈칸 7개로 확장한다', () => {
+    let board = draw(3, []);
+    for (let i = 0; i < 9; i++)
+      board = markBook(board, manualTile('한 권 ' + i));
+    expect(score(board).read).toBe(9);
+    const next = expandStage(board, []);
+    expect(next.filter((t) => !t)).toHaveLength(7);
+    expect(markBook(next, pool[0])[3]?.read).toBe(true);
+    expect(markBook(next, manualTile('한권0'))).toBe(next);
+  });
+  it('목록에 없는 책은 빈칸, 미고정 미완독 칸 순으로 들어가고 기존 책은 제자리에서 표시한다', () => {
+    const board = draw(3, pool.slice(0, 9));
+    board[0]!.pinned = true;
+    board[1]!.read = true;
+    expect(placement(board, pool[45])).toBe(2);
+    const next = markBook(board, pool[45]);
+    expect(next[2]).toEqual({ ...pool[45], read: true });
+    expect(next[0]).toBe(board[0]);
+    expect(next[1]).toBe(board[1]);
+    expect(placement(next, board[0]!)).toBe(0);
+    expect(markBook(next, board[0]!)[0]).toMatchObject({
+      read: true,
+      pinned: true,
+    });
+    expect(markBook(next, pool[45])).toBe(next);
+    const fixed = next.map((t) => ({ ...t!, pinned: true }));
+    expect(markBook(fixed, pool[60])).toBe(fixed);
+    next[8] = null;
+    expect(placement(next, pool[60])).toBe(8);
+  });
+  it('위시리스트 없이도 내 완독·독서 중인 책을 골라 표시하고 다른 사람 책과 중복 회독을 제외한다', () => {
+    const board = draw(3, []);
+    const choices = readingChoices(
+      board,
+      [
+        { ...books[0], status: 'reading' },
+        { ...books[1], status: 'completed' },
+        { ...books[1], id: 'again' },
+        { ...books[2], user_id: 'other' },
+        { ...books[3], is_masked: true },
+      ],
+      owner
+    );
+    expect(choices).toEqual([pool[1], pool[0]]);
+    const next = markBook(board, choices[0]);
+    expect(score(next).read).toBe(1);
+    expect(readingChoices(next, [], owner)[0]).toEqual(next[0]);
+    expect(books[1].status).toBe('want_to_read');
   });
 });

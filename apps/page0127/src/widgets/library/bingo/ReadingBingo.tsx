@@ -4,7 +4,19 @@ import { useEffect, useState } from 'react';
 
 import * as Dialog from '@radix-ui/react-dialog';
 import { CoverImage } from '@repo/ui';
-import { Download, Grid3X3, Pencil, Pin, Plus, Shuffle, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Download,
+  Grid3X3,
+  Pencil,
+  Pin,
+  Plus,
+  Search,
+  Shuffle,
+  Trophy,
+  X,
+} from 'lucide-react';
 
 import { type Book, toCoverSource } from '@/entities/book';
 
@@ -13,8 +25,13 @@ import {
   type Board,
   candidates,
   draw,
+  expandStage,
   type Game,
   manualTile,
+  markBook,
+  normalized,
+  placement,
+  readingChoices,
   restore,
   ringAngle,
   ringPath,
@@ -114,19 +131,72 @@ const Play = ({
   const [edit, setEdit] = useState(false);
   const [selected, select] = useState<number | null>(null);
   const [sharing, share] = useState(false);
-  const { size, boards } = game;
-  const board = boards[size];
+  const [finding, setFinding] = useState(false);
+  const [last, setLast] = useState<{
+    previous: Board;
+    title: string;
+    index: number;
+  } | null>(null);
+  const { boards } = game;
+  const challenge = game.mode === 'challenge';
+  const board =
+    challenge && game.challenge ? game.challenge : boards[game.size];
+  const size = Math.sqrt(board.length);
+  const stage = sizes.indexOf(size) + 1;
+  const complete = board.every((t) => t?.read);
+  const final = stage === sizes.length;
+  const empty = !board.some(Boolean);
+  const finderButton = (
+    <button className={styles.find} onClick={() => setFinding(true)}>
+      <Search size={16} />
+      읽은 책 찾기
+    </button>
+  );
+
+  function switchMode(mode: 'free' | 'challenge') {
+    if ((mode === 'challenge') === challenge) return;
+    setEdit(false);
+    setLast(null);
+    save({ ...game, mode, challenge: game.challenge ?? draw(3, pool) });
+  }
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
 
-  const update = (next: Board) =>
-    save({ size, boards: { ...boards, [size]: next } });
+  function update(next: Board) {
+    setLast(null);
+    save(
+      challenge
+        ? { ...game, challenge: next }
+        : { ...game, boards: { ...boards, [size]: next } }
+    );
+  }
+  if (finding)
+    return (
+      <Finder
+        board={board}
+        owner={owner}
+        library={library}
+        close={() => setFinding(false)}
+        choose={(book) => {
+          const next = markBook(board, book);
+          if (next === board) return;
+          update(next);
+          setLast({
+            previous: board,
+            title: book.title,
+            index: placement(board, book),
+          });
+          setFinding(false);
+        }}
+      />
+    );
   if (sharing)
     return (
       <Preview
         owner={owner}
         library={library}
         board={board}
+        challenge={challenge}
         close={() => share(false)}
       />
     );
@@ -134,35 +204,92 @@ const Play = ({
     return (
       <Editor
         current={board[selected]}
-        pool={pool}
+        fromLibrary={!pool.length}
+        pool={pool.length ? pool : readingChoices([], library, owner)}
         board={board}
         close={() => select(null)}
         apply={(tile) => {
           update(board.map((t, i) => (i === selected ? tile : t)));
           select(null);
+          if (!tile && board.every((t, i) => i === selected || !t))
+            setEdit(false);
         }}
       />
     );
   return (
     <>
-      <div className={styles.sizes} role='group' aria-label='빙고판 크기'>
-        {sizes.map((n) => (
-          <button
-            key={n}
-            aria-pressed={size === n}
-            onClick={() =>
-              save({
-                size: n,
-                boards: { ...boards, [n]: boards[n] ?? draw(n, pool) },
-              })
-            }
-          >
-            {n}×{n}
-          </button>
-        ))}
+      <div className={styles.modes} role='group' aria-label='빙고 모드'>
+        <button aria-pressed={!challenge} onClick={() => switchMode('free')}>
+          <Grid3X3 size={15} />
+          자유 모드
+        </button>
+        <button
+          aria-pressed={challenge}
+          onClick={() => switchMode('challenge')}
+        >
+          <Trophy size={16} />
+          도전 모드
+        </button>
       </div>
+      {challenge ? (
+        <ol className={styles.steps} aria-label='단계별 누적 목표'>
+          {sizes.map((n) => (
+            <li
+              key={n}
+              aria-current={size === n ? 'step' : undefined}
+              data-done={n < size || (n === size && complete)}
+            >
+              {n < size || (n === size && complete) ? (
+                <Check size={12} />
+              ) : null}
+              {n * n}권
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className={styles.sizes} role='group' aria-label='빙고판 크기'>
+          {sizes.map((n) => (
+            <button
+              key={n}
+              aria-pressed={size === n}
+              onClick={() => {
+                setLast(null);
+                setEdit(false);
+                save({
+                  ...game,
+                  size: n,
+                  boards: { ...boards, [n]: boards[n] ?? draw(n, pool) },
+                });
+              }}
+            >
+              {n}×{n}
+            </button>
+          ))}
+        </div>
+      )}
+      {empty && !edit && (
+        <>
+          <p>
+            읽고 싶은 책을 미리 담지 않아도 돼요.
+            <br />
+            서재에서 읽은 책을 고르거나 제목을 직접 입력하세요.
+          </p>
+          {finderButton}
+          {!!pool.length && (
+            <button onClick={() => update(draw(size, pool))}>
+              읽고 싶어요에서 채우기
+            </button>
+          )}
+        </>
+      )}
       <div className={styles.score}>
-        <span>읽고 싶어요 {pool.length}권</span>
+        <span>
+          {challenge
+            ? stage + '단계 · ' + size + '×' + size
+            : pool.length
+              ? '읽고 싶어요 ' + pool.length + '권'
+              : '자유 모드 · ' + size + '×' + size}
+        </span>
         <b aria-live='polite'>
           {read}/{board.length}권{' '}
           <span className={styles.badge} data-win={wins.length > 0}>
@@ -251,39 +378,186 @@ const Play = ({
           </button>
         ))}
       </div>
-      <p>
-        {edit
-          ? '책을 눌러 바꾸거나 고정하세요.'
-          : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
-      </p>
-      <div className={styles.actions}>
-        <button
-          disabled={!pool.length || board.every((t) => t?.pinned || t?.read)}
-          onClick={() => update(draw(size, pool, board))}
-        >
-          <Shuffle size={16} />
-          다시 뽑기
+      {last && (
+        <div role='status' className={styles.notice}>
+          <span>
+            {last.index + 1}번 칸 · {last.title} 읽음
+          </span>
+          <button onClick={() => update(last.previous)}>되돌리기</button>
+        </div>
+      )}
+      {challenge && complete ? (
+        <div className={styles.cleared}>
+          <div role='status'>
+            <Trophy size={18} />
+            {final
+              ? '64권 완독! 모든 단계 완료'
+              : stage + '단계 완료 · ' + read + '권을 읽었어요!'}
+          </div>
+          {!final && (
+            <button
+              className={styles.primary}
+              onClick={() => {
+                update(expandStage(board, pool));
+                setEdit(false);
+              }}
+            >
+              {size + 1}×{size + 1}로 확장 · {2 * size + 1}권 더 도전{' '}
+              <ArrowRight size={16} />
+            </button>
+          )}
+        </div>
+      ) : (
+        <p>
+          {edit
+            ? '책을 눌러 바꾸거나 고정하세요.'
+            : challenge
+              ? '순서는 자유예요. ' +
+                (board.length - read) +
+                '권 더 읽으면 ' +
+                (final ? '모든 단계 완료!' : '다음 단계로 넘어가요.')
+              : '표지를 누르면 읽음 표시, 빈칸을 누르면 책 추가'}
+        </p>
+      )}
+      {!edit && !complete && !empty && finderButton}
+      {!empty && (
+        <div className={pool.length ? styles.actions : undefined}>
+          {!!pool.length && (
+            <button
+              disabled={board.every((t) => t?.pinned || t?.read)}
+              onClick={() => update(draw(size, pool, board))}
+            >
+              <Shuffle size={16} />
+              다시 뽑기
+            </button>
+          )}
+          <button aria-pressed={edit} onClick={() => setEdit(!edit)}>
+            <Pencil size={16} />
+            {edit ? '편집 완료' : '교체 · 고정'}
+          </button>
+        </div>
+      )}
+      {!empty && (
+        <button className={styles.primary} onClick={() => share(true)}>
+          <Download size={17} />
+          공유 이미지 저장
         </button>
-        <button aria-pressed={edit} onClick={() => setEdit(!edit)}>
-          <Pencil size={16} />
-          {edit ? '편집 완료' : '교체 · 고정'}
-        </button>
-      </div>
-      <button
-        className={styles.primary}
-        disabled={!board.some(Boolean)}
-        onClick={() => share(true)}
-      >
-        <Download size={17} />
-        공유 이미지 저장
-      </button>
+      )}
       <p>
-        다시 뽑아도 읽거나 고정한 책은 그대로예요.
-        <br />이 브라우저에만 계정·크기별로 저장돼요.
+        {!pool.length
+          ? '빈칸을 누르면 앞으로 읽을 책도 추가할 수 있어요.'
+          : challenge
+            ? '판에 없는 책도 ‘읽은 책 찾기’로 넣을 수 있어요.'
+            : '다시 뽑아도 읽거나 고정한 책은 그대로예요.'}
+        <br />이 브라우저에만 계정·모드별로 저장돼요.
         <br />
         빙고 표시는 실제 독서 기록에 반영되지 않아요.
       </p>
     </>
+  );
+};
+
+const Finder = ({
+  board,
+  owner,
+  library,
+  choose,
+  close,
+}: {
+  board: Board;
+  owner: string;
+  library: Book[];
+  choose: (book: Tile) => void;
+  close: () => void;
+}) => {
+  const [query, setQuery] = useState('');
+  const [limit, show] = useState(24);
+  const choices = readingChoices(board, library, owner);
+  const hasBooks = board.some(Boolean);
+  const search = normalized(query);
+  const results = choices.filter((t) => normalized(t.title).includes(search));
+  const custom =
+    search && !choices.some((t) => normalized(t.title) === search)
+      ? manualTile(query)
+      : null;
+  const room = board.some((t) => !t || (!t.pinned && !t.read));
+  return (
+    <div className={styles.editor}>
+      <div className={styles.findHead}>
+        <b>읽은 책 찾기</b>
+        <button onClick={close}>판으로 돌아가기</button>
+      </div>
+      <input
+        type='search'
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          show(24);
+        }}
+        aria-label='서재에서 책 제목 검색'
+        placeholder='제목 검색 또는 직접 입력'
+        maxLength={80}
+        autoComplete='off'
+      />
+      <p>
+        {!choices.length
+          ? '제목을 입력하고 아래 버튼을 눌러 첫 책을 표시하세요.'
+          : !hasBooks
+            ? '읽은 책을 선택하면 빈칸에 표지와 읽음 표시가 함께 들어가요.'
+            : room
+              ? '판에 있는 책은 그 자리에서 표시해요. 새 책은 빈칸부터 채우고, 자리가 없으면 고정하지 않은 미완독 책을 바꿔요.'
+              : '새 책을 넣으려면 아직 읽지 않은 책의 고정을 먼저 풀어 주세요.'}
+      </p>
+      <div className={styles.results}>
+        {results.slice(0, limit).map((book) => {
+          const index = placement(board, book);
+          const onBoard = board.includes(book);
+          const previous = board[index];
+          const note = book.read
+            ? '이미 읽음'
+            : onBoard
+              ? '판에 있는 책'
+              : !room
+                ? '교체할 칸 없음'
+                : previous
+                  ? '‘' + previous.title + '’ 대신 표시'
+                  : '빈칸에 표시';
+          return (
+            <button
+              key={book.id ?? 'manual:' + book.title}
+              disabled={book.read || index < 0}
+              onClick={() => choose(book)}
+            >
+              <span className={styles.thumb}>
+                <BookFace tile={book} />
+              </span>
+              <span>
+                <b>{book.title}</b>
+                <small>
+                  {index >= 0 ? index + 1 + '번 칸 · ' : ''}
+                  {note}
+                </small>
+              </span>
+              {book.read ? <Check size={16} /> : <Plus size={16} />}
+            </button>
+          );
+        })}
+        {!!choices.length && !results.length && <p>일치하는 책이 없어요.</p>}
+        {results.length > limit && (
+          <button className={styles.more} onClick={() => show(limit + 24)}>
+            더 보기 ({limit}/{results.length})
+          </button>
+        )}
+      </div>
+      {custom && room && (
+        <>
+          <button className={styles.primary} onClick={() => choose(custom)}>
+            ‘{custom.title}’ 직접 읽음 표시
+          </button>
+          <p>직접 입력한 제목은 공유 이미지에서 가려져요.</p>
+        </>
+      )}
+    </div>
   );
 };
 
@@ -310,12 +584,14 @@ const BookFace = ({ tile }: { tile: Tile }) => {
 };
 
 const Editor = ({
+  fromLibrary,
   current,
   pool,
   board,
   close,
   apply,
 }: {
+  fromLibrary: boolean;
   current: Tile | null;
   pool: Tile[];
   board: Board;
@@ -343,26 +619,28 @@ const Editor = ({
       ) : (
         <b>빈칸에 책 추가</b>
       )}
-      <label>
-        읽고 싶어요에서 선택
-        <select
-          value={id}
-          disabled={!options.length}
-          onChange={(e) => {
-            setId(e.target.value);
-            setTitle('');
-          }}
-        >
-          <option value=''>
-            {options.length ? '책 선택' : '남은 책이 없어요'}
-          </option>
-          {options.map((t) => (
-            <option key={t.id} value={t.id!}>
-              {t.title}
+      {!!pool.length && (
+        <label>
+          {fromLibrary ? '내 서재에서 선택' : '읽고 싶어요에서 선택'}
+          <select
+            value={id}
+            disabled={!options.length}
+            onChange={(e) => {
+              setId(e.target.value);
+              setTitle('');
+            }}
+          >
+            <option value=''>
+              {options.length ? '책 선택' : '남은 책이 없어요'}
             </option>
-          ))}
-        </select>
-      </label>
+            {options.map((t) => (
+              <option key={t.id} value={t.id!}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         직접 추가
         <input
@@ -398,6 +676,7 @@ const Editor = ({
 };
 
 const Preview = ({
+  challenge,
   owner,
   library,
   board,
@@ -406,6 +685,7 @@ const Preview = ({
   owner: string;
   library: Book[];
   board: Board;
+  challenge: boolean;
   close: () => void;
 }) => {
   const tiles = shareTiles(board, library, owner);
@@ -415,18 +695,21 @@ const Preview = ({
       key={JSON.stringify(tiles)}
       tiles={tiles}
       hidden={hidden}
+      challenge={challenge}
       close={close}
     />
   );
 };
 
 const Poster = ({
+  challenge,
   tiles,
   hidden,
   close,
 }: {
   tiles: ReturnType<typeof shareTiles>;
   hidden: number;
+  challenge: boolean;
   close: () => void;
 }) => {
   const [url, setUrl] = useState('');
@@ -435,7 +718,7 @@ const Poster = ({
   useEffect(() => {
     let active = true;
     import('./poster')
-      .then(({ makePoster }) => makePoster(tiles))
+      .then(({ makePoster }) => makePoster(tiles, challenge))
       .then((data) => {
         if (active) setUrl(data);
       })
@@ -445,7 +728,7 @@ const Poster = ({
     return () => {
       active = false;
     };
-  }, [tiles]);
+  }, [tiles, challenge]);
   return (
     <>
       <b>공유 미리보기</b>

@@ -105,7 +105,7 @@ function frame(title: string, lines: number, progress: string, footer: string) {
   return ctx;
 }
 
-export async function makePoster(tiles: ShareTile[]) {
+export async function makePoster(tiles: ShareTile[], challenge = false) {
   const images = await Promise.all(
     tiles.map((tile) => (tile?.book ? loadCover(tile.book) : null))
   );
@@ -120,7 +120,12 @@ export async function makePoster(tiles: ShareTile[]) {
       ' / ' +
       tiles.length +
       '권',
-    n + ' × ' + n
+    (challenge
+      ? n - 2 + '단계' + (tiles.every((t) => t?.read) ? ' 완료' : '') + '  ·  '
+      : '') +
+      n +
+      ' × ' +
+      n
   );
   const side = 960 / n;
   ctx.save();
