@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { toAuthErrorReason } from './authErrorReason';
 
 describe('toAuthErrorReason', () => {
-  it('access_denied면 cancelled (창을 닫았거나 동의를 거부했거나)', () => {
+  it('공급자가 취소를 명시하면 cancelled', () => {
     expect(
       toAuthErrorReason(
         new URLSearchParams(
@@ -57,13 +57,15 @@ describe('toAuthErrorReason', () => {
     expect(toAuthErrorReason(new URLSearchParams(''))).toBe('unknown');
   });
 
-  it('정지(ban)는 여기서 판정하지 않는다 — isBannedRedirect 가 먼저 걸러 낸다', () => {
-    // 만약 여기까지 흘러와도 cancelled 로 뭉개지 않고 제 갈 길을 가야 한다.
-    // access_denied 가 함께 오므로 cancelled 가 되는데, 이건 의도된 결과다 —
-    // 콜백이 isBannedRedirect 를 먼저 보므로 실제로는 도달하지 않는다.
-    const banned = new URLSearchParams(
-      'error=access_denied&error_code=user_banned'
-    );
-    expect(toAuthErrorReason(banned)).toBe('cancelled');
-  });
+  it.each([
+    'error=access_denied',
+    'error=access_denied&error_description=Not+allowed+under+age+14',
+    'error=access_denied&error_code=user_banned',
+    'error=access_denied&error_code=signup_disabled&error_description=User+denied+access',
+  ])(
+    '모호하거나 이용 조건에 따른 거절은 취소로 판정하지 않는다 (%s)',
+    (query) => {
+      expect(toAuthErrorReason(new URLSearchParams(query))).toBe('unknown');
+    }
+  );
 });

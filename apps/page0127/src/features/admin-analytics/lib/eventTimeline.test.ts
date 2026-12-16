@@ -71,6 +71,29 @@ describe('eventTimeline', () => {
     expect(signup?.rows.find((r) => r.name === 'cta_click')?.total).toBe(5);
   });
 
+  it('가입 현황에서 로그인 시작과 관측된 결과를 각각 센다', () => {
+    const names = [
+      'login_start',
+      'login_success',
+      'login_cancelled',
+      'login_failed',
+      'login_interrupted',
+      'login_outcome_unknown',
+    ];
+    const events = parseDailyEvents(
+      names.map((name, index) =>
+        row([name, '20261126', '(not set)'], 9 - index)
+      ),
+      ['2026-11-26']
+    );
+    const signup = events.find((group) => group.key === 'signup')!;
+    expect(
+      signup.rows
+        .filter(({ name }) => names.includes(name))
+        .map(({ name, total }) => [name, total])
+    ).toEqual(names.map((name, index) => [name, 9 - index]));
+  });
+
   it('31일을 넘는 선택 기간도 첫날과 마지막 날을 집계한다', () => {
     const selected = range('2025-12-12', '2026-12-12', 366);
     const days = listDateKeys(selected);

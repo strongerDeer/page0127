@@ -2,8 +2,12 @@ import { after, type NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/shared/config/supabase/server';
 import {
+  LOGIN_ATTEMPT_MAX_AGE,
+  LOGIN_ATTEMPT_PARAM,
   LOGIN_OUTCOME,
+  LOGIN_RETURNED,
   type LoginOutcome,
+  loginOutcomeCookie,
 } from '@/shared/lib/analytics/loginOutcome';
 import {
   AUTH_ENTRY_COOKIE,
@@ -28,6 +32,15 @@ import { ensureProfile } from '@/entities/profile/api/getProfile';
 
 import { roomTrialReturnPath } from '@/features/growing-library/model/roomTrialPath';
 
+// invalid_request도 필수 동의 거절 등 여러 사유로 쓰일 수 있다.
+const TECHNICAL_OAUTH_ERRORS = new Set([
+  'invalid_client',
+  'invalid_scope',
+  'invalid_grant',
+  'server_error',
+  'temporarily_unavailable',
+]);
+
 /**
  * OAuth 콜백 라우트 (구글·카카오 공용)
  *
@@ -40,33 +53,53 @@ export async function GET(request: NextRequest) {
   // 로컬 미리보기(0.0.0.0)에서도 브라우저가 연 주소(localhost:3002)로 돌려보낸다
   const origin = toRequestOrigin(request.url, request.headers.get('host'));
   const code = searchParams.get('code');
+  const providerError = searchParams.get('error');
   const next = searchParams.get('next');
+  const linkFailurePath = toLinkFailurePath(next);
+  const attempt = searchParams.get(LOGIN_ATTEMPT_PARAM);
+  const outcomeCookie = loginOutcomeCookie(attempt);
+  // Supabase의 오류 fragment가 브라우저에 의해 다음 문서로 이어지지 않게 한다.
+  const redirectFailure = (destination: string | URL) =>
+    NextResponse.redirect(destination.toString() + '#');
   const withOutcome = (response: NextResponse, outcome: LoginOutcome) => {
-    if (!toLinkFailurePath(next)) {
-      response.cookies.set(LOGIN_OUTCOME, outcome, {
+    const previousOutcome = request.cookies.get(outcomeCookie)?.value;
+    if (
+      !linkFailurePath &&
+      (attempt === null
+        ? Boolean(code || providerError || searchParams.has('error_code'))
+        : outcomeCookie !== LOGIN_OUTCOME) &&
+      (!attempt || !previousOutcome || previousOutcome === LOGIN_RETURNED)
+    ) {
+      response.cookies.set(outcomeCookie, outcome, {
         path: '/',
         sameSite: 'lax',
-        maxAge: 60,
+        maxAge: attempt ? LOGIN_ATTEMPT_MAX_AGE : 60,
         secure: origin.startsWith('https:'),
       });
     }
     return response;
   };
-  const failure =
-    toAuthErrorReason(searchParams) === 'cancelled'
-      ? 'login_cancelled'
-      : 'login_failed';
+  const reason = toAuthErrorReason(searchParams);
+  let failure: LoginOutcome = 'login_outcome_unknown';
+  if (reason === 'cancelled') failure = 'login_cancelled';
+  if (
+    reason === 'expired' ||
+    (providerError && TECHNICAL_OAUTH_ERRORS.has(providerError))
+  ) {
+    failure = 'login_failed';
+  }
 
   // 정지(ban)된 계정은 code 없이 error_code=user_banned 로 돌아온다
   // → 일반 인증 오류가 아니라 정지 안내로 보낸다
   if (isBannedRedirect(searchParams)) {
     return withOutcome(
-      NextResponse.redirect(`${origin}/auth/suspended`),
-      'login_failed'
+      redirectFailure(`${origin}/auth/suspended`),
+      'login_outcome_unknown'
     );
   }
 
   if (code) {
+    failure = 'login_failed';
     const supabase = await createClient();
 
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
@@ -95,7 +128,7 @@ export async function GET(request: NextRequest) {
       });
       const response = NextResponse.redirect(`${origin}${redirectTo}`);
       const entry =
-        isDemoUser(data.user) || toLinkFailurePath(next)
+        isDemoUser(data.user) || linkFailurePath
           ? null
           : resolveAuthEntry(searchParams.get(AUTH_ENTRY_PARAM), next);
       if (profile.onboarded_at && profile.username) {
@@ -129,22 +162,21 @@ export async function GET(request: NextRequest) {
   // 사용자는 로그인이 아니라 연결을 하던 참이라 '로그인하지 못했어요' 는
   // 두 번 틀린 안내가 된다 — 하려던 일도, 원인도.
   // 시작한 자리인 설정 화면으로 돌려보내고 거기서 사정을 알린다.
-  const linkFailurePath = toLinkFailurePath(next);
   if (linkFailurePath) {
-    return NextResponse.redirect(`${origin}${linkFailurePath}`);
+    return redirectFailure(`${origin}${linkFailurePath}`);
   }
 
   const roomTrial = roomTrialReturnPath(next);
   if (roomTrial) {
     const preview = new URL(roomTrial, origin);
     preview.searchParams.set('auth', 'retry');
-    return withOutcome(NextResponse.redirect(preview), failure);
+    return withOutcome(redirectFailure(preview), failure);
   }
 
   // 그 밖의 실패는 사유를 실어 안내 페이지로 보낸다.
   // 사유를 버리면 사용자가 스스로 취소한 경우에도 '오류'라고 말하게 된다.
   const errorPage = new URL('/auth/auth-code-error', origin);
-  errorPage.searchParams.set('reason', toAuthErrorReason(searchParams));
+  errorPage.searchParams.set('reason', code ? 'unknown' : reason);
   const entry = resolveAuthEntry(searchParams.get(AUTH_ENTRY_PARAM), next);
   if (entry) {
     errorPage.searchParams.set(AUTH_ENTRY_PARAM, entry.source);
@@ -152,5 +184,5 @@ export async function GET(request: NextRequest) {
   const safeNext = toSafeRedirect(next);
   if (safeNext && (entry || loginContext(safeNext)))
     errorPage.searchParams.set('next', safeNext);
-  return withOutcome(NextResponse.redirect(errorPage), failure);
+  return withOutcome(redirectFailure(errorPage), failure);
 }

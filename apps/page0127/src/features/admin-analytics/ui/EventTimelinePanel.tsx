@@ -399,6 +399,20 @@ export const EventTimelinePanel = ({
                       </span>
                     </th>
                   </tr>
+                  {group.key === 'signup' && (
+                    <tr className='border-b border-line/70'>
+                      <td
+                        colSpan={hourly ? 4 : 2}
+                        className='px-2 py-2 text-xs text-text-subtle sm:px-3'
+                      >
+                        중단 추정은 결과 응답 없이 같은 탭에서 뒤로 돌아온
+                        경우예요. 콜백 도착 · 사유 미분류는 취소나 오류를 확인할
+                        수 없는 응답이에요. 탭을 닫거나 결과가 수집되지 않으면
+                        시작만 남을 수 있어요. 이전 인증 건수에는 당시 분류
+                        기준이 적용돼요.
+                      </td>
+                    </tr>
+                  )}
                   {rows.map(({ row, todayCount }) => (
                     <EventRow
                       key={row.id}

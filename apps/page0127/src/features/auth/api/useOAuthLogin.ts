@@ -1,7 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import {
+  clearLoginHandoff,
+  LOGIN_ATTEMPT_PARAM,
+  markLoginHandoff,
+} from '@/shared/lib/analytics/loginOutcome';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import {
   AUTH_ENTRY_PARAM,
@@ -33,6 +38,17 @@ export const useOAuthLogin = () => {
     null
   );
   const [error, setError] = useState<string | null>(null);
+  const pendingRequest = useRef<symbol | null>(null);
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      pendingRequest.current = null;
+      setPendingProvider(null);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   /**
    * @param provider 로그인에 쓸 소셜 프로바이더
@@ -43,6 +59,18 @@ export const useOAuthLogin = () => {
     next?: string | null,
     source?: AuthEntry['source']
   ) => {
+    if (pendingRequest.current) return;
+    const request = Symbol();
+    pendingRequest.current = request;
+    clearLoginHandoff();
+    const fail = (stage: 'init' | 'provider') => {
+      if (pendingRequest.current !== request) return;
+      pendingRequest.current = null;
+      trackEvent('login_failed', { method: provider, stage });
+      setError('로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setPendingProvider(null);
+    };
+
     setPendingProvider(provider);
     setError(null);
     // 외부 로그인 페이지로 떠나기 전에 보낸다 — 맛보기 저장 뒤 로그인 화면에서 떠난 사람과 가른다
@@ -59,11 +87,10 @@ export const useOAuthLogin = () => {
       const { createClient } = await import('@/shared/config/supabase/client');
       supabase = createClient();
     } catch {
-      trackEvent('login_failed', { method: provider, stage: 'init' });
-      setError('로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      setPendingProvider(null);
+      fail('init');
       return;
     }
+    if (pendingRequest.current !== request) return;
 
     // OAuth 리디렉션 URL 설정
     // - 항상 "지금 접속 중인 브라우저 도메인"(location.origin)을 우선한다.
@@ -82,21 +109,31 @@ export const useOAuthLogin = () => {
       callbackUrl.searchParams.set(AUTH_ENTRY_PARAM, source);
     }
 
-    // signInWithOAuth 는 성공하면 즉시 외부 로그인 페이지로 리디렉션된다.
-    // 그래서 성공 경로에서는 pendingProvider 를 되돌리지 않는다 — 되돌리면
-    // 리디렉션 직전에 버튼이 잠깐 되살아나 두 번 눌릴 수 있다.
+    // 콜백과 이 탭의 시도를 연결하는 일회성 계측 표시. OAuth state와는 별개다.
+    const attempt = globalThis.crypto?.randomUUID?.();
+    if (attempt) callbackUrl.searchParams.set(LOGIN_ATTEMPT_PARAM, attempt);
+
     try {
-      const { error: signInError } = await supabase.auth.signInWithOAuth({
+      const { data, error: signInError } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: callbackUrl.toString() },
+        options: {
+          redirectTo: callbackUrl.toString(),
+          skipBrowserRedirect: true,
+        },
       });
-      if (!signInError) return;
+      if (pendingRequest.current !== request) return;
+      if (!signInError && data.url) {
+        // 버튼 클릭만으로 중단을 추정하지 않도록 실제 이동 직전에 표시한다.
+        if (attempt) markLoginHandoff(attempt, provider);
+        location.assign(data.url);
+        return;
+      }
     } catch {
-      // 네트워크 예외도 SDK가 돌려주는 오류와 같은 방법으로 안내한다.
+      // 이동을 시작할 수 없으면 남아 있는 표시도 함께 정리한다.
+      if (pendingRequest.current !== request) return;
+      clearLoginHandoff();
     }
-    trackEvent('login_failed', { method: provider, stage: 'provider' });
-    setError('로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
-    setPendingProvider(null);
+    fail('provider');
   };
 
   return {
