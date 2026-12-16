@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupBySeries, seriesKey } from './seriesKey';
+import { groupBySeries, numberedSeriesVolume, seriesKey } from './seriesKey';
 
 const AUTHOR = '키시모토 마사시 글,그림';
 
@@ -69,5 +69,54 @@ describe('groupBySeries', () => {
   it('한 권짜리는 그대로 한 묶음이다', () => {
     expect(groupBySeries([book('모순', '양귀자')])).toHaveLength(1);
     expect(groupBySeries([])).toEqual([]);
+  });
+});
+
+describe('numberedSeriesVolume', () => {
+  it.each([
+    '나루토49',
+    '나루토 49',
+    '나루토 (49)',
+    '나루토 제49권',
+    '나루토 Vol.049 (개정판)',
+    '나루토 (재판) ４９권',
+    '나루토 49권 개정판 (완결)',
+  ])('%s를 같은 시리즈의 49권으로 읽는다', (title) => {
+    expect(numberedSeriesVolume(title, AUTHOR)).toMatchObject({
+      key: seriesKey('나루토', AUTHOR),
+      volume: 49,
+    });
+  });
+
+  it.each([
+    '1984',
+    '1Q84',
+    'Catch-22',
+    '컬렉션 2.0',
+    '세계사 2023',
+    '시리즈 1 - 3권',
+    '망토 13화',
+    '망토 2부',
+    '망토 0권',
+    '망토 3권 (합본)',
+    '망토 (ISBN 3)',
+    '망토 2. 3',
+  ])('%s에서 권 번호를 추측하지 않는다', (title) => {
+    expect(numberedSeriesVolume(title, AUTHOR)).toBeNull();
+  });
+
+  it('제목에 붙은 제를 권 번호 접두사로 떼지 않는다', () => {
+    expect(numberedSeriesVolume('그날의 문제 2', AUTHOR)).toEqual({
+      key: seriesKey('그날의 문제', AUTHOR),
+      volume: 2,
+      explicit: false,
+    });
+    expect(numberedSeriesVolume('그날의 문제 Vol.2', AUTHOR)?.key).toBe(
+      numberedSeriesVolume('그날의 문제 2', AUTHOR)?.key
+    );
+  });
+
+  it('저자가 없으면 같은 시리즈인지 판단하지 않는다', () => {
+    expect(numberedSeriesVolume('나루토 49권', null)).toBeNull();
   });
 });

@@ -35,6 +35,7 @@ const SHEETS = [
   "expansion-art-v5",
   "companion-art-v2",
   "comics-art-v1",
+  "series-reader-art-v1",
 ];
 
 mkdirSync(OUT_DIR, { recursive: true });

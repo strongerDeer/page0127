@@ -36,8 +36,8 @@ describe('배지 표지와 공개 범위', () => {
     };
     const collection = renderToStaticMarkup(<BadgeCollection {...props} />);
     const summary = renderToStaticMarkup(<BadgeSummary {...props} />);
-    expect(collection).toContain('전체 32종 중 1종 획득');
-    expect(summary).toContain('1 / 32종');
+    expect(collection).toContain('전체 33종 중 1종 획득');
+    expect(summary).toContain('1 / 33종');
   });
 
   it('성장 묶음의 뒷표지는 획득 개수를 늘리지 않고 단계별 색상을 구분한다', () => {
@@ -49,7 +49,7 @@ describe('배지 표지와 공개 범위', () => {
     };
     const collection = renderToStaticMarkup(<BadgeCollection {...props} />);
     const earned = computeBadges(props).filter((badge) => badge.earned).length;
-    expect(collection).toContain(`전체 32종 중 ${earned}종 획득`);
+    expect(collection).toContain(`전체 33종 중 ${earned}종 획득`);
     expect(collection).toContain('data-badge-stack="2"');
     expect(
       new Set(
@@ -77,7 +77,7 @@ describe('배지 표지와 공개 범위', () => {
     }
   });
 
-  it('받은 32종은 각자의 표지와 제목을 사용한다', () => {
+  it('받은 33종은 각자의 표지와 제목을 사용한다', () => {
     for (const badge of badges) {
       const earned = { ...badge, earned: true, level: 1 };
       expect(badgePresentation(earned).cover).toBe(badge.id);
@@ -207,7 +207,7 @@ describe('배지 표지와 공개 범위', () => {
     expect(visitor).not.toContain('data-badge-book');
     expect(visitor).not.toContain('비밀의 책');
     const owner = renderToStaticMarkup(<BadgeCollection {...input} isOwner />);
-    expect(owner.match(/data-badge-book="true"/g)).toHaveLength(32);
+    expect(owner.match(/data-badge-book="true"/g)).toHaveLength(33);
     expect(owner.match(/data-cover="unwritten"/g)).toHaveLength(8);
     const earnedVisitor = renderToStaticMarkup(
       <BadgeCollection
@@ -278,7 +278,7 @@ it('자유 모드에서 건너뛴 크기의 기록은 비워 두고 최고 표�
   ]);
   expect(badgePresentation(bingo).title).toBe('독서 빙고 · 5×5');
   expect(renderToStaticMarkup(<BadgeSummary {...props} />)).toContain(
-    '1 / 32종'
+    '1 / 33종'
   );
   for (const size of [3, 4, 5, 6, 7, 8]) {
     const b = computeBadges({

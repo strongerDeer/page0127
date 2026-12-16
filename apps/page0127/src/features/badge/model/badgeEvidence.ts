@@ -9,6 +9,7 @@ import {
   normalizeAuthor,
 } from './badges';
 import { isClassicBook } from './isClassicBook';
+import { leadingSeriesVolumes } from './seriesVolumes';
 
 import type { Badge, BadgeInput } from './badges';
 import type { Book } from '@/entities/book';
@@ -59,6 +60,9 @@ export const getBadgeEvidence = (
   } else if (badge.id === 'classics') {
     matching = distinctBooks(completed.filter(isClassicBook));
     title = '집계된 고전';
+  } else if (badge.id === 'series-reader') {
+    matching = leadingSeriesVolumes(completed);
+    title = '같은 시리즈에서 완독한 책';
   } else if (category) {
     matching = distinctBooks(
       completed.filter(
