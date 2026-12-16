@@ -6,7 +6,11 @@ import {
   classifyBookCommentError,
 } from '../../../_helpers/bookComments';
 import { mergeStreamItems } from '../../../_helpers/bookStream';
-import { errorResponse, successResponse } from '../../../_helpers/response';
+import {
+  errorResponse,
+  notFoundResponse,
+  successResponse,
+} from '../../../_helpers/response';
 
 import type { CommentRow, ProfileRow } from '../../../_helpers/bookComments';
 import type { StreamActivity } from '../../../_helpers/bookStream';
@@ -26,13 +30,21 @@ const COMMENT_PAGE_SIZE = 50;
  * 학습 포인트:
  * - before 커서: 오래된 댓글을 더 불러올 때 쓴다(offset보다 안정적 — 그 사이 새
  *   댓글이 달려도 이미 본 항목이 밀려 중복되지 않는다).
- * - 권한 판단을 앱에서 하지 않는다. RLS가 "볼 수 있는 책의 activities/book_comments"만
- *   돌려주므로 비공개 책(남의 것)이면 양쪽 다 빈 배열이 온다.
+ * - 책 조회에 RLS를 적용해 삭제된 책과 볼 수 없는 책에는 404를 반환한다.
  */
 export async function GET(request: NextRequest, { params }: Params) {
   try {
     const supabase = await getSupabaseClient();
     const { id } = await params;
+    const { data: book, error: bookError } = await supabase
+      .from('books')
+      .select('id')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (bookError) return errorResponse('책 조회에 실패했어요.');
+    if (!book) return notFoundResponse('책');
+
     const before = request.nextUrl.searchParams.get('before');
 
     let commentQuery = supabase
