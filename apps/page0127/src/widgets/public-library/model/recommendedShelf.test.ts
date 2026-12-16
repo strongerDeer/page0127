@@ -92,6 +92,7 @@ describe('추천 서재', () => {
     const first = {
       ...catalogBook('wishlist-first', '소설'),
       title: '새로 담은 책',
+      provider_item_id: 'wishlist-first',
     };
     const second = {
       ...catalogBook('wishlist-second', '인문'),
@@ -105,6 +106,11 @@ describe('추천 서재', () => {
         title: '같은 판본',
       },
       { ...catalogBook('kokoro', '소설'), title: '마음' },
+      {
+        ...catalogBook('same-storefront-edition', '소설'),
+        title: '쥬디 할머니 - 소설가가 사랑하는 박완서 단편 베스트 10',
+        provider_item_id: '172735124',
+      },
       first,
       { ...first, id: 'duplicate-title', title: '새로   담은 책' },
       second,
@@ -127,5 +133,18 @@ describe('추천 서재', () => {
         rank: recommendedBooks.length + 1,
       },
     ]);
+  });
+
+  it('카탈로그에 없는 책은 확인한 서점 판본의 상세와 책등을 연결한다', () => {
+    const entries = buildRecommendedShelf([]);
+    expect(entries.find(({ title }) => title === '쥬디 할머니')).toMatchObject({
+      href: 'https://www.yes24.com/product/goods/172735124',
+      cover_image: 'https://image.yes24.com/goods/172735124/XL',
+      spine_image: 'https://image.yes24.com/goods/172735124/SIDE/XL',
+    });
+    expect(entries.find(({ title }) => title === '위로의 책')).toMatchObject({
+      href: 'https://www.yes24.com/product/goods/112198223',
+      spine_image: null,
+    });
   });
 });
