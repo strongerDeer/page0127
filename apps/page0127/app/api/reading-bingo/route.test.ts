@@ -82,6 +82,67 @@ it('초기 저장 충돌과 동시 수정에 409로 응답하고 소유자와 �
     revision: 3,
   });
 });
+it('한국 시간 12월에만 내년 판을 따로 열고 두 판을 각각 저장한다', async () => {
+  const upcoming = new Request(req().url + '?year=2028', {
+    headers: req().headers,
+  });
+  const save = (edition: number) => PUT(req({ edition, revision: 0, game }));
+  vi.setSystemTime(new Date('2027-11-30T14:59:59Z'));
+  expect((await GET(upcoming)).status).toBe(400);
+  expect((await save(2028)).status).toBe(409);
+  expect(table.insert).not.toHaveBeenCalled();
+  vi.setSystemTime(new Date('2027-11-30T15:00:00Z'));
+  table.maybeSingle
+    .mockResolvedValueOnce({ data: null })
+    .mockResolvedValueOnce({ data: null })
+    .mockResolvedValueOnce({ data: { revision: 1 } })
+    .mockResolvedValueOnce({ data: { revision: 1 } });
+  expect(await (await GET(req())).json()).toMatchObject({
+    currentYear: 2027,
+    edition: 2027,
+    nextYear: 2028,
+  });
+  expect(await (await GET(upcoming)).json()).toMatchObject({
+    currentYear: 2027,
+    edition: 2028,
+    nextYear: 2028,
+    revision: 0,
+  });
+  for (const edition of [2027, 2028]) {
+    expect((await save(edition)).status).toBe(200);
+    expect(table.insert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ edition })
+    );
+  }
+  expect((await save(2029)).status).toBe(409);
+});
+it('첫해 12월에는 2027년 하나만 미리 열고 1월에도 저장한 판을 이어 쓴다', async () => {
+  vi.setSystemTime(new Date('2026-11-30T14:59:59Z'));
+  expect((await GET(req())).status).toBe(400);
+  vi.setSystemTime(new Date('2026-11-30T15:00:00Z'));
+  table.maybeSingle
+    .mockResolvedValueOnce({ data: { revision: 3, game } })
+    .mockResolvedValueOnce({ data: { revision: 3, game } });
+  expect(await (await GET(req())).json()).toEqual({
+    currentYear: 2026,
+    nextYear: 2027,
+    edition: 2027,
+    years: [],
+    revision: 3,
+    game,
+  });
+  expect((await PUT(req({ edition: 2026, revision: 0, game }))).status).toBe(
+    409
+  );
+  vi.setSystemTime(new Date('2026-12-31T15:00:00Z'));
+  expect(await (await GET(req())).json()).toEqual({
+    currentYear: 2027,
+    edition: 2027,
+    years: [],
+    revision: 3,
+    game,
+  });
+});
 it('한국 시간 새해 자정부터 새 판을 열고 지난 판은 읽기만 허용한다', async () => {
   vi.setSystemTime(new Date('2027-12-31T15:00:00Z'));
   table.order.mockResolvedValue({ data: [{ edition: 2027 }], error: null });

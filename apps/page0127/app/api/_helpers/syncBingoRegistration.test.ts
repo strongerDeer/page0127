@@ -94,6 +94,13 @@ it('판을 열지 않고 일괄 완독을 저장하고 이후 등록도 기존 �
   await sync([books[10]]);
   expect(db.update).toHaveBeenCalledTimes(2);
 });
+it('12월에 미리 만든 내년 판은 새해가 오기 전까지 자동으로 채우지 않는다', async () => {
+  const { db, sync } = setup();
+  await sync([{ ...books[0], completed_year: 2028 }]);
+  vi.setSystemTime(new Date('2026-12-10T01:00:00Z'));
+  await sync(books);
+  expect(db.from).not.toHaveBeenCalled();
+});
 it('새해 이전 기록, 타인, 미완독, 설정을 끈 판을 변경하지 않는다', async () => {
   const { db, sync } = setup();
   await sync([

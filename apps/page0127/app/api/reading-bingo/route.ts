@@ -5,7 +5,7 @@ import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
 import { parseGame } from '@/widgets/library/bingo/board';
-import { bingoYear, firstEdition } from '@/widgets/library/bingo/edition';
+import { bingoCalendar, firstEdition } from '@/widgets/library/bingo/edition';
 
 const reply = (data: unknown, status = 200) =>
   Response.json(data, {
@@ -23,17 +23,18 @@ async function reader(request: Request) {
 export async function GET(request: Request) {
   const user = await reader(request);
   if (!user) return reply(null, 403);
-  const currentYear = bingoYear(new Date());
+  const { currentYear, nextYear } = bingoCalendar(new Date());
   const param = new URL(request.url).searchParams.get('year');
-  const edition = param === null ? currentYear : Number(param);
+  const edition =
+    param === null ? Math.max(firstEdition, currentYear) : Number(param);
   if (
     !Number.isInteger(edition) ||
     edition < firstEdition ||
-    edition > currentYear
+    edition > (nextYear ?? currentYear)
   )
     return reply(null, 400);
   if (isDemoUser(user))
-    return reply({ demo: true, currentYear, edition: currentYear, years: [] });
+    return reply({ demo: true, currentYear, nextYear, edition, years: [] });
   const db = await createClient();
   const [snapshot, history] = await Promise.all([
     db
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
       .eq('user_id', user.id)
       .eq('edition', edition)
       .maybeSingle(),
-    currentYear === firstEdition
+    currentYear <= firstEdition
       ? { data: [], error: null }
       : db
           .from('reading_bingo_games')
@@ -52,11 +53,12 @@ export async function GET(request: Request) {
           .order('edition', { ascending: false }),
   ]);
   if (snapshot.error || history.error) return reply(null, 503);
-  if (!snapshot.data && edition !== currentYear) return reply(null, 404);
+  if (!snapshot.data && edition < currentYear) return reply(null, 404);
   const years = (history.data ?? []).map((row) => row.edition);
   return reply({
     edition,
     currentYear,
+    nextYear,
     years,
     ...(snapshot.data ?? { revision: 0, game: null }),
   });
@@ -71,9 +73,14 @@ export async function PUT(request: Request) {
   const user = await reader(request);
   if (!user || isDemoUser(user)) return reply(null, 403);
   const body = await request.json().catch(() => null);
-  const edition = bingoYear(new Date());
+  const { currentYear, nextYear } = bingoCalendar(new Date());
   if (!Number.isInteger(body?.edition)) return reply(null, 400);
-  if (body.edition !== edition) return reply({ currentYear: edition }, 409);
+  const edition = body.edition;
+  if (
+    edition < firstEdition ||
+    (edition !== currentYear && edition !== nextYear)
+  )
+    return reply({ currentYear, nextYear }, 409);
   const base = body?.revision;
   const game = parseGame(body?.game);
   if (!game || !Number.isSafeInteger(base) || base < 0 || base >= 2147483647)

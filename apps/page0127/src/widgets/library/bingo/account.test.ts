@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { createTestBook } from '@/entities/book/model/createTestBook';
+
 import { accountSession, type AccountState } from './account';
+import { toggleAuto } from './autoFill';
 import { manualTile, restore, storageKey } from './board';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -111,6 +114,48 @@ it('새해에 기존 브라우저 판은 다시 가져오지 않고 지난 판�
   session.save({ ...old, mode: 'free' });
   expect(request).toHaveBeenCalledTimes(3);
 });
+it('미리 만든 판은 그 연도에 저장하고 올해 판과 섞지 않는다', async () => {
+  const { request, session, last } = setup();
+  const current = { ...season, nextYear: 2028 };
+  const preview = empty();
+  preview.boards[3][0] = manualTile('내년 첫 책');
+  request
+    .mockResolvedValueOnce(
+      Response.json({ ...current, edition: 2028, revision: 0, game: null })
+    )
+    .mockResolvedValueOnce(Response.json({ revision: 1 }))
+    .mockResolvedValueOnce(Response.json({ revision: 2 }))
+    .mockResolvedValueOnce(
+      Response.json({ ...current, revision: 6, game: empty() })
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        edition: 2028,
+        currentYear: 2028,
+        years: [2027],
+        revision: 2,
+        game: preview,
+      })
+    );
+  await session.open([], [], false, 2028);
+  await vi.waitFor(() => expect(last()?.status).toBe('saved'));
+  session.save(preview);
+  await vi.waitFor(() => expect(last()?.status).toBe('saved'));
+  expect(JSON.parse(request.mock.calls[2][1].body)).toMatchObject({
+    edition: 2028,
+    revision: 1,
+    game: preview,
+  });
+  await session.open([], [], false, 2027);
+  expect(last()).toMatchObject({ edition: 2027, game: empty() });
+  await session.open([], []);
+  expect(last()).toMatchObject({
+    edition: 2028,
+    game: preview,
+    status: 'saved',
+  });
+  expect(last()?.nextYear).toBeUndefined();
+});
 it('연말에 열어 둔 판의 저장은 새해 판으로 재시도하지 않는다', async () => {
   const { request, session, last } = setup();
   request
@@ -131,4 +176,50 @@ it('연말에 열어 둔 판의 저장은 새해 판으로 재시도하지 않�
   );
   session.save(empty());
   expect(request).toHaveBeenCalledTimes(2);
+});
+
+it('12월 미리 만든 판은 새해 재접속 때 그해 완독만 한 번 채우고 저장 실패 후에도 보존한다', async () => {
+  const { request, session, last } = setup();
+  const game = toggleAuto(empty(), [], 'reader', 2028);
+  game.boards[3][0] = manualTile('계속 읽을 책');
+  const books = [2027, 2028].map((year) =>
+    createTestBook({
+      user_id: 'reader',
+      completed_year: year,
+      title: String(year),
+    })
+  );
+  const saved = { edition: 2028, revision: 4, game };
+  const january = { ...saved, currentYear: 2028, years: [2027] };
+  request
+    .mockResolvedValueOnce(
+      Response.json({ ...season, ...saved, nextYear: 2028 })
+    )
+    .mockResolvedValueOnce(Response.json(january))
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValueOnce(Response.json({ revision: 5 }));
+  await session.open([], books, false, 2028);
+  expect(last()).toMatchObject({ status: 'saved', game });
+  expect(request).toHaveBeenCalledTimes(1);
+  await session.open([], books);
+  await vi.waitFor(() => expect(last()?.status).toBe('failed'));
+  const filled = last()?.game;
+  expect(filled?.boards[3].filter(Boolean)).toMatchObject([
+    { title: '계속 읽을 책' },
+    { title: '2028', read: true },
+  ]);
+  await session.retry();
+  expect(last()?.status).toBe('saved');
+  expect(request.mock.calls[3][1].body).toBe(request.mock.calls[2][1].body);
+  expect(JSON.parse(request.mock.calls[3][1].body)).toEqual({
+    edition: 2028,
+    revision: 4,
+    game: filled,
+  });
+  request.mockResolvedValueOnce(
+    Response.json({ ...january, revision: 5, game: filled })
+  );
+  await session.open([], books);
+  expect(last()).toMatchObject({ status: 'saved', game: filled });
+  expect(request).toHaveBeenCalledTimes(5);
 });
