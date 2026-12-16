@@ -18,6 +18,8 @@ export type Game = {
   boards: Record<number, Board>;
   mode?: 'free' | 'challenge';
   challenge?: Board;
+  // One snapshot of completed row IDs per owner, with a separate queue per opted-in board.
+  auto?: { seen: string[]; queues: Record<string, string[]> };
 };
 
 const cover = ({ title, cover_image, provider_item_id }: Book): Cover => ({
@@ -34,7 +36,7 @@ export const manualTile = (title: string): Tile => ({
   pinned: true,
   read: false,
 });
-function tilesFor(books: Book[], owner: string) {
+export function tilesFor(books: Book[], owner: string) {
   const seen = new Set<string>();
   return books.flatMap((book): Tile[] => {
     const key = book.isbn || book.id;
@@ -123,7 +125,7 @@ export function readingChoices(board: Board, library: Book[], owner: string) {
   ];
 }
 
-function sameBook(t: Tile, book: Tile) {
+export function sameBook(t: Tile, book: Tile) {
   if (!t.id || !book.id) return normalized(book.title) === normalized(t.title);
   return t.id === book.id || (!!book.isbn && t.isbn === book.isbn);
 }
@@ -189,7 +191,7 @@ export function score(board: Board) {
 export function restore(raw: string | null, pool: Tile[]): Game {
   if (raw) {
     try {
-      const { size, boards, mode, challenge } = JSON.parse(raw);
+      const { size, boards, mode, challenge, auto } = JSON.parse(raw);
       const nullable = (s: unknown) => s === null || typeof s === 'string';
       const valid = (t: Tile | null) =>
         t === null ||
@@ -221,6 +223,31 @@ export function restore(raw: string | null, pool: Tile[]): Game {
         ) {
           restored.challenge = challenge;
           restored.mode = mode === 'challenge' ? 'challenge' : 'free';
+        }
+        const ids = (value: unknown): value is string[] =>
+          Array.isArray(value) && value.every((id) => typeof id === 'string');
+        if (
+          ids(auto?.seen) &&
+          auto.queues &&
+          typeof auto.queues === 'object' &&
+          !Array.isArray(auto.queues)
+        ) {
+          const entries = Object.entries(auto.queues).filter(
+            (pair): pair is [string, string[]] => {
+              const [key, queue] = pair;
+              return (
+                ids(queue) &&
+                (key === 'challenge'
+                  ? !!restored.challenge
+                  : sizes.some((n) => key === String(n) && !!boards[n]))
+              );
+            }
+          );
+          if (entries.length)
+            restored.auto = {
+              seen: auto.seen,
+              queues: Object.fromEntries(entries),
+            };
         }
         return restored;
       }

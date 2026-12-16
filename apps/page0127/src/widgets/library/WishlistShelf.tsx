@@ -48,7 +48,7 @@ export const WishlistShelf = ({
   );
   if (books.length === 0) {
     return (
-      <>
+      <section>
         {bingo}
         <div className='rounded-2xl bg-card p-12 text-center'>
           <p className='text-sm text-text-body'>
@@ -57,7 +57,7 @@ export const WishlistShelf = ({
               : '아직 읽고 싶은 책이 없어요. 마음에 드는 책을 담아보세요.'}
           </p>
         </div>
-      </>
+      </section>
     );
   }
 

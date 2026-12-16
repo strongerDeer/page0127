@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+
+import { useRouter } from 'next/navigation';
 
 import * as Dialog from '@radix-ui/react-dialog';
 import { CoverImage } from '@repo/ui';
@@ -20,6 +22,7 @@ import {
 
 import { type Book, toCoverSource } from '@/entities/book';
 
+import { boardKey, syncCompletions, toggleAuto } from './autoFill';
 import {
   available,
   type Board,
@@ -63,8 +66,9 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
   }
   function open() {
     try {
-      if (failed && game) save(game);
-      else save(restore(localStorage.getItem(key), pool));
+      const previous =
+        failed && game ? game : restore(localStorage.getItem(key), pool);
+      save(syncCompletions(previous, library, owner));
     } catch {
       setGame(game ?? restore(null, pool));
       setFailed(true);
@@ -146,6 +150,35 @@ const Play = ({
   const complete = board.every((t) => t?.read);
   const final = stage === sizes.length;
   const empty = !board.some(Boolean);
+  const router = useRouter();
+  const tracking = !!game.auto;
+  const queue = game.auto?.queues[boardKey(game)];
+  const enabled = queue !== undefined;
+
+  // Refresh server-provided books on return from a different tab, only while playing.
+  useEffect(() => {
+    if (!tracking) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') router.refresh();
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [tracking, router]);
+
+  const applyUpdates = useEffectEvent(() => {
+    const next = syncCompletions(game, library, owner);
+    if (next !== game) {
+      setLast(null);
+      save(next);
+    }
+  });
+  useEffect(() => {
+    if (!tracking || edit || sharing || finding || selected !== null) return;
+    const frame = requestAnimationFrame(() => applyUpdates());
+    return () => cancelAnimationFrame(frame);
+  }, [tracking, library, edit, sharing, finding, selected]);
+
   const finderButton = (
     <button className={styles.find} onClick={() => setFinding(true)}>
       <Search size={16} />
@@ -164,10 +197,13 @@ const Play = ({
 
   function update(next: Board) {
     setLast(null);
+    const updated = challenge
+      ? { ...game, challenge: next }
+      : { ...game, boards: { ...boards, [size]: next } };
     save(
-      challenge
-        ? { ...game, challenge: next }
-        : { ...game, boards: { ...boards, [size]: next } }
+      next.length > board.length
+        ? syncCompletions(updated, library, owner)
+        : updated
     );
   }
   if (finding)
@@ -266,6 +302,37 @@ const Play = ({
             </button>
           ))}
         </div>
+      )}
+      {!edit && (
+        <button
+          role='switch'
+          aria-checked={enabled}
+          aria-label='새 완독 자동 채우기'
+          className={styles.autoFill}
+          onClick={() => {
+            setLast(null);
+            save(
+              toggleAuto(syncCompletions(game, library, owner), library, owner)
+            );
+          }}
+        >
+          <span>
+            새 완독 자동 채우기
+            <small>
+              {queue?.length
+                ? queue.length +
+                  '권 대기 · ' +
+                  (challenge && complete && !final
+                    ? '다음 단계에서 이어져요'
+                    : '자리가 나면 채워요')
+                : !enabled
+                  ? (challenge ? '도전 모드' : size + '×' + size + ' 판') +
+                    ' · 켠 뒤 등록한 완독부터'
+                  : '빈칸이 없으면 고정 안 한 미완독 책을 바꿔요.'}
+            </small>
+          </span>
+          <span aria-hidden='true' />
+        </button>
       )}
       {empty && !edit && (
         <>
