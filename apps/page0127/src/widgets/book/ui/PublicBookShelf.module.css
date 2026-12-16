@@ -320,6 +320,10 @@
   position: relative;
 }
 
+.books li .spineItem > img[data-spine-fill] {
+  object-fit: fill;
+}
+
 .books li .item.spineItem > :is(img, .noImage, .quilt, .imagePlaceholder) {
   margin: 0;
   border: 0;
