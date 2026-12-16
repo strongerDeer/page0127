@@ -1,119 +1,114 @@
 'use client';
 
-import Link from 'next/link';
+import { use, useEffect, useState } from 'react';
 
-import { Button, CoverImage } from '@repo/ui';
+import { Button } from '@repo/ui';
+import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { buildYes24CoverUrl } from '@/shared/api/book-provider/yes24Image';
+import {
+  bookendCategory,
+  CATEGORY_SORT,
+} from '@/features/stats/model/orderByCategory';
+import { BookFeedGrid } from '@/features/stats/ui/BookFeedGrid';
+import { ShelfControls } from '@/features/stats/ui/ShelfControls';
 
-import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
+import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
 
-import { recommendedBooks } from './model/recommendedBooks';
+import {
+  buildRecommendedShelf,
+  sortRecommendedShelf,
+} from './model/recommendedShelf';
 
-const coverLinkClassName =
-  'group block rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring';
-const titleClassName =
-  'mt-2 text-sm leading-snug wrap-anywhere break-keep text-text-strong';
+import type { RecommendedCatalogBook } from './model/recommendedShelf';
 
-const ShelfCover = ({
-  title,
-  yes24ItemId,
-}: {
-  title: string;
-  yes24ItemId: string;
-}) => (
-  <div
-    className='relative flex h-36 items-center justify-center sm:h-40'
-    aria-hidden
-  >
-    <CoverImage
-      src={buildYes24CoverUrl(yes24ItemId)}
-      alt=''
-      fill
-      small
-      sizes='120px'
-      className='object-contain drop-shadow-sm'
-      fallback={
-        <div className='aspect-[20/29] h-full max-w-full'>
-          <FallbackBookCover title={title} />
-        </div>
-      }
-    />
-  </div>
-);
+type Props = {
+  sharePath: string;
+  catalog: Promise<RecommendedCatalogBook[] | null>;
+};
 
-export const RecommendedBooksShelf = ({ sharePath }: { sharePath: string }) => {
+export const RecommendedBooksShelf = ({ sharePath, catalog }: Props) => {
+  const entries = buildRecommendedShelf(use(catalog));
+  const [viewMode, setViewMode] = useState<'shelf' | 'feed'>('shelf');
+  const [sortOption, setSortOption] = useState('created_at-desc');
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied'>(
+    'idle'
+  );
+  const copied = copyState === 'copied';
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopyState('idle'), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
   const copyLink = async () => {
+    if (copyState !== 'idle') return;
+    setCopyState('copying');
     try {
       await navigator.clipboard.writeText(
         new URL(sharePath, window.location.origin).href
       );
-      toast.success('주소를 복사했어요.');
+      setCopyState('copied');
     } catch {
+      setCopyState('idle');
       toast.error('주소를 복사하지 못했어요.');
     }
   };
 
+  const sorted = sortRecommendedShelf(entries, sortOption);
+  const CopyIcon = copied ? Check : Copy;
+
   return (
     <section aria-label='추천받은 인생책'>
-      <div className='mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
-        <p className='text-sm text-text-body'>
+      <div className='mb-4 flex flex-wrap items-center gap-x-4 gap-y-3'>
+        <p className='min-w-0 flex-1 break-keep text-sm text-text-body'>
           누군가의 인생책을 빌려 읽습니다
         </p>
-        <Button type='button' variant='ghost' size='sm' onClick={copyLink}>
-          주소 복사
+        <Button
+          type='button'
+          variant='outline'
+          size='md'
+          className='order-1 w-28 border-line text-text-strong active:bg-sunken motion-safe:active:scale-[.97] sm:order-2'
+          aria-disabled={copyState !== 'idle'}
+          onClick={copyLink}
+        >
+          <CopyIcon aria-hidden />
+          {copied ? '복사 완료' : '주소 복사'}
         </Button>
+        <span role='status' className='sr-only'>
+          {copied ? '주소를 복사했어요.' : ''}
+        </span>
+        <div className='order-2 flex flex-wrap items-center gap-2 max-sm:w-full sm:order-1'>
+          <ShelfControls
+            wishlist
+            viewMode={viewMode}
+            onViewChange={setViewMode}
+            sortOption={sortOption}
+            onSortChange={setSortOption}
+          />
+        </div>
       </div>
 
-      <ul className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
-        {recommendedBooks.map(({ title, editions = [] }) => {
-          const [edition] = editions;
-          return (
-            <li
-              className='min-w-0 rounded-xl border border-line-soft bg-card p-3'
-              key={title}
-            >
-              {editions.length > 1 ? (
-                <>
-                  <div className='flex gap-1'>
-                    {editions.map(({ catalogId, yes24ItemId, label }) => (
-                      <Link
-                        key={catalogId}
-                        href={`/books/info/${catalogId}`}
-                        prefetch={false}
-                        aria-label={`${title} · ${label}`}
-                        className={`${coverLinkClassName} min-w-0 flex-1`}
-                      >
-                        <ShelfCover title={title} yes24ItemId={yes24ItemId} />
-                        <span className='block text-center text-xs text-text-body group-hover:underline'>
-                          {label}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                  <p className={titleClassName}>{title}</p>
-                </>
-              ) : edition ? (
-                <Link
-                  href={`/books/info/${edition.catalogId}`}
-                  prefetch={false}
-                  className={coverLinkClassName}
-                >
-                  <ShelfCover title={title} yes24ItemId={edition.yes24ItemId} />
-                  <p className={`${titleClassName} group-hover:underline`}>
-                    {title}
-                  </p>
-                </Link>
-              ) : (
-                <div className='flex min-h-36 items-center justify-center text-center sm:min-h-40'>
-                  <p className={titleClassName}>{title}</p>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {viewMode === 'shelf' ? (
+        <PublicBookShelf
+          books={sorted.flatMap((entry) =>
+            entry.editions.length ? entry.editions : [entry]
+          )}
+          bookHref={(book) => book.href}
+          groupBy={sortOption === CATEGORY_SORT ? bookendCategory : undefined}
+          compact
+          deferOffscreenImages
+        />
+      ) : (
+        <BookFeedGrid
+          books={sorted}
+          rankMap={new Map(entries.map(({ id, rank }) => [id, rank]))}
+          bookHref={(book) => book.href}
+          getEditions={(book) => book.editions}
+          rankLabel='PICK'
+        />
+      )}
     </section>
   );
 };

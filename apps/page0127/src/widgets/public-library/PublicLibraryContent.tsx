@@ -38,6 +38,7 @@ import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { VisitorSignupBanner } from './VisitorCta';
 
 import type { ReaderCard } from './model/readerCard';
+import type { RecommendedCatalogBook } from './model/recommendedShelf';
 import type { Book } from '@/entities/book';
 import type { OverallStats } from '@/entities/book';
 import type { DailySentence } from '@/entities/daily-sentence';
@@ -84,6 +85,7 @@ const LibraryBadges = ({
 type PublicLibraryContentProps = {
   profile: Profile;
   username: string;
+  recommendedCatalog?: Promise<RecommendedCatalogBook[] | null>;
   isOwnProfile: boolean;
   showGrowingLibrary: boolean;
   currentUserId?: string;
@@ -132,6 +134,7 @@ type PublicLibraryContentProps = {
 export const PublicLibraryContent = ({
   profile,
   username,
+  recommendedCatalog,
   isOwnProfile,
   currentUserId,
   showGrowingLibrary,
@@ -395,15 +398,20 @@ export const PublicLibraryContent = ({
             </Suspense>
           }
           additionalView={
-            isOfficialLibrary
+            isOfficialLibrary && recommendedCatalog
               ? {
                   label: '추천받은 인생책',
                   active: isRecommendationsView,
                   onSelect: () => handleViewChange(RECOMMENDATIONS_VIEW),
                   content: isRecommendationsView ? (
-                    <RecommendedBooksShelf
-                      sharePath={`/${username}?year=${RECOMMENDATIONS_VIEW}`}
-                    />
+                    <Suspense
+                      fallback={<p role='status'>추천 도서를 불러오는 중…</p>}
+                    >
+                      <RecommendedBooksShelf
+                        catalog={recommendedCatalog}
+                        sharePath={`/${username}?year=${RECOMMENDATIONS_VIEW}`}
+                      />
+                    </Suspense>
                   ) : null,
                 }
               : undefined

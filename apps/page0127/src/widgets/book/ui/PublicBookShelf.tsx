@@ -79,18 +79,36 @@ const VirtualShelfRows = lazy(() =>
   import('./VirtualShelfRows').then((m) => ({ default: m.VirtualShelfRows }))
 );
 
-type PublicBookShelfProps = {
-  books: Book[];
+type ShelfBook = Pick<
+  Book,
+  | 'id'
+  | 'title'
+  | 'author'
+  | 'cover_image'
+  | 'spine_image'
+  | 'provider_item_id'
+  | 'thickness_mm'
+  | 'shelf_height_mm'
+  | 'is_public'
+  | 'is_masked'
+  | 'catalog_review_status'
+  | 'rating'
+  | 'is_life_book'
+  | 'read_count'
+>;
+
+type PublicBookShelfProps<T extends ShelfBook> = {
+  books: T[];
   /** 책 클릭 시 이동할 URL
    *  - 공개서재: `/${username}/${book.id}`
    *  - 대시보드: `/books/${book.id}` (기본값)
    */
-  bookHref?: (book: Book) => string;
+  bookHref?: (book: T) => string | null;
   username?: string;
   /** 대시보드처럼 카드 안에 들어갈 때 사용하는 조밀한 선반 */
   compact?: boolean;
   /** 선반 끝에 책갈피를 달고 꽂을 읽는 중인 책 */
-  readingBooks?: Book[];
+  readingBooks?: T[];
   /** 마지막 단 오른쪽 아래 연도 명판 (장식) */
   plateLabel?: string;
   /**
@@ -104,7 +122,7 @@ type PublicBookShelfProps = {
    * 같은 값이 이어지는 책들의 첫 권 앞에 북엔드(이름·권수 정사각 블록)를 세운다.
    * 예: 정렬 "분야순"에서 분야 이름. 묶는 순서는 부르는 쪽이 정해 넘긴다 — 선반은 이어진 칸만 센다.
    */
-  groupBy?: (book: Book) => string;
+  groupBy?: (book: T) => string;
   /**
    * 처음엔 앞의 몇 단(PC 3단·폰 4단)만 그리고, "더 보기"를 누를 때마다 정확히 100권씩 펼친다
    * (HJ 2026-12-03 — 몇 년 치를 한 번에 넣은 서재도 있어서. 그 전 11/30 A안은 나머지를 한 번에 펼쳤다).
@@ -129,9 +147,9 @@ type PublicBookShelfProps = {
 type Bookend = { label: string; count: number };
 
 /** 이어진 같은 값마다 첫 권의 순번 → 북엔드. 순서를 바꾸지 않고 경계만 찾는다 */
-export const findBookends = (
-  books: Book[],
-  groupBy: (book: Book) => string
+export const findBookends = <T,>(
+  books: T[],
+  groupBy: (book: T) => string
 ): Map<number, Bookend> => {
   const bookends = new Map<number, Bookend>();
   let current: Bookend | null = null;
@@ -155,7 +173,7 @@ export const findBookends = (
  * - 이 컴포넌트는 렌더링만 — 단일 책임 원칙
  * - rating 5점: 표지(cover_image), 나머지: 책등(spine_image)
  */
-export const PublicBookShelf = ({
+export const PublicBookShelf = <T extends ShelfBook>({
   books,
   bookHref,
   username,
@@ -166,7 +184,7 @@ export const PublicBookShelf = ({
   groupBy,
   paginate = false,
   deferOffscreenImages = false,
-}: PublicBookShelfProps) => {
+}: PublicBookShelfProps<T>) => {
   const [failedSpines, setFailedSpines] = useState<Record<string, string[]>>(
     {}
   );
@@ -208,7 +226,7 @@ export const PublicBookShelf = ({
     return () => observer.disconnect();
   }, []);
 
-  const getHref = (book: Book) => {
+  const getHref = (book: T) => {
     if (bookHref) return bookHref(book);
     if (username) return `/${username}/${book.id}`;
     return `/books/${book.id}`;
@@ -289,6 +307,7 @@ export const PublicBookShelf = ({
     // 방문자에게도 같은 북커버로 꽂히지만(is_masked, HJ 2026-11-04) 제목·id 를 가린
     // 책이라 상세로 가지 않고 "비공개 도서"라고만 알린다.
     const isMasked = book.is_masked === true;
+    const href = isMasked ? null : getHref(book);
     const privateLabel = isMasked
       ? PRIVATE_BOOK_TITLE
       : book.catalog_review_status && book.catalog_review_status !== 'approved'
@@ -473,8 +492,8 @@ export const PublicBookShelf = ({
             <span className={styles.bookendCount}>{bookend.count}권</span>
           </span>
         )}
-        {isMasked ? (
-          // 가린 책은 갈 곳이 없다 — 링크 대신 초점만 받는 칸으로 두고 말풍선으로 알린다
+        {href === null ? (
+          // 상세가 없는 책은 초점만 받는 칸에서 말풍선으로 제목을 알린다.
           <span
             tabIndex={0}
             className={itemClassName}
@@ -487,7 +506,7 @@ export const PublicBookShelf = ({
           <Link
             // 목록 링크는 미리 불러오지 않는다 (Vercel CPU — 00_docs 남은 작업 참고)
             prefetch={false}
-            href={getHref(book)}
+            href={href}
             className={itemClassName}
             style={bookStyle}
             // 지연 로딩 중에는 이미지 alt가 없다. 비공개 책은 기존 북커버의 안내를 읽는다.

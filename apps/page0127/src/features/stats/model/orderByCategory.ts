@@ -13,8 +13,10 @@ export const CATEGORY_SORT = 'category-asc';
  *
  * 선반은 이어 꽂고 경계에만 칸막이를 세운다 → 분야마다 반쯤 빈 줄이 생기지 않는다.
  */
-export const orderByCategory = (books: Book[]): Book[] => {
-  const buckets = new Map<string, Book[]>();
+export const orderByCategory = <T extends Pick<Book, 'category'>>(
+  books: readonly T[]
+): T[] => {
+  const buckets = new Map<string, T[]>();
   books.forEach((book) => {
     const category = bookendCategory(book);
     const bucket = buckets.get(category);

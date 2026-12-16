@@ -31,6 +31,7 @@ import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
 import { lookupProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
+import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublishedStories } from '@/entities/story/server';
@@ -44,6 +45,7 @@ import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAcce
 
 import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
+import { getRecommendedCatalog } from '@/widgets/public-library/api/getRecommendedCatalog';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import {
@@ -347,6 +349,10 @@ const LibraryContent = async ({
     shelfBooks.filter((book) => book.is_public && book.status === 'completed')
   );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
+  // 다음 탭 전환은 브라우저에서 이루어지므로 공식 서재에만 공개 카탈로그 응답을 함께 보낸다.
+  const recommendedCatalog = isOfficialUsername(username)
+    ? getRecommendedCatalog()
+    : undefined;
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
   const books =
@@ -395,6 +401,7 @@ const LibraryContent = async ({
     <PublicLibraryContent
       profile={profile}
       username={username}
+      recommendedCatalog={recommendedCatalog}
       isOwnProfile={isOwnProfile}
       showGrowingLibrary={showGrowingLibrary}
       currentUserId={currentUser?.id}
