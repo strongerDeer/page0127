@@ -33,6 +33,7 @@ import {
   RECOMMENDATIONS_PATH,
   RECOMMENDATIONS_TITLE,
   RECOMMENDATIONS_VIEW,
+  resolveLibrarySpecialTabs,
 } from './model/recommendedShelfView';
 import {
   unpackVisitorLibraryBooks,
@@ -189,10 +190,12 @@ export const PublicLibraryContent = ({
   );
   const yearParam = searchParams.get('year');
   const isOfficialLibrary = isOfficialUsername(username);
-  const isRecommendationsView =
-    isOfficialLibrary && yearParam === RECOMMENDATIONS_VIEW;
-  // 위시리스트는 내 서재에서만, 연도와 무관한 별도 탭이다
-  const isWishlistView = isOwnProfile && yearParam === 'wishlist';
+  const { showWishlist, isWishlistView, isRecommendationsView } =
+    resolveLibrarySpecialTabs({
+      isOfficialLibrary,
+      isOwnProfile,
+      year: yearParam,
+    });
   const parsedYear = yearParam ? Number(yearParam) : NaN;
   // 기본 보기 — 주인·방문자 모두 전체(HJ, 2026-12-01). 예전엔 주인만 올해로 열려
   // 같은 서재가 로그인 여부에 따라 다르게 열려 헷갈렸다. 서재는 "어떤 책을 읽어 온 사람인가"가 먼저다(HJ, 2026-11-24).
@@ -247,13 +250,13 @@ export const PublicLibraryContent = ({
       ? countPublicCompatibilityBooks(publicBooks)
       : 0;
 
-  // 탭의 권수와 목록은 같은 기준으로 센다. 주인이면 어느 탭에서든 연도·공개 여부와 무관하게 모은다.
+  // 개인 위시리스트 탭의 권수와 목록은 연도·공개 여부와 무관하게 같은 기준으로 센다.
   const wishlistBooks = useMemo(
     () =>
-      isOwnProfile
+      showWishlist
         ? dedupeReadings(books.filter((book) => book.status === 'want_to_read'))
         : [],
-    [books, isOwnProfile]
+    [books, showWishlist]
   );
 
   const stats = useMemo(
@@ -429,8 +432,8 @@ export const PublicLibraryContent = ({
                 }
               : undefined
           }
-          showWishlist={isOwnProfile}
-          wishlistOwnerId={isOwnProfile ? currentUserId : undefined}
+          showWishlist={showWishlist}
+          wishlistOwnerId={showWishlist ? currentUserId : undefined}
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}
           wishlistBooks={wishlistBooks}

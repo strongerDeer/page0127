@@ -62,7 +62,7 @@ import {
   RECOMMENDATIONS_OG_PATH,
   RECOMMENDATIONS_PATH,
   RECOMMENDATIONS_TITLE,
-  RECOMMENDATIONS_VIEW,
+  resolveLibrarySpecialTabs,
 } from '@/widgets/public-library/model/recommendedShelfView';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
@@ -128,10 +128,16 @@ export const generateMetadata = async ({
   };
   const robots = libraryRobots(profile);
 
-  if (isOfficialUsername(username)) {
+  const isOfficialLibrary = isOfficialUsername(username);
+  if (isOfficialLibrary) {
     const { year } = await searchParams;
     const selectedView = Array.isArray(year) ? year[0] : year;
-    if (selectedView === RECOMMENDATIONS_VIEW) {
+    const { isRecommendationsView } = resolveLibrarySpecialTabs({
+      isOfficialLibrary,
+      isOwnProfile: false,
+      year: selectedView,
+    });
+    if (isRecommendationsView) {
       const shareTitle = `${RECOMMENDATIONS_TITLE} | page0127.`;
       const description = RECOMMENDATIONS_INTRO;
       const image = {
