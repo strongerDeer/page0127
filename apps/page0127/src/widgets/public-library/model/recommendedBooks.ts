@@ -112,7 +112,7 @@ export const recommendedBooks: readonly Recommendation[] = [
   book('삶의 한가운데', 'f9aa5e89-f9f4-4ba8-89e0-4601afa490ba', '63681'),
   book('소금 조각', '5849f225-fe02-468d-8f00-207c9c16ca25', '133847886'),
   book('인간 실격', '167d4975-f01f-4107-8e52-e6cb81a2e862', '1387488'),
-  { title: '이방인' },
+  book('이방인', 'd04ead09-fb90-4a74-9ffe-c3441e5df1c5', '4827613'),
   book(
     '이처럼 사소한 것들',
     '93e3b30f-274e-4081-81ac-f752476cebb5',
