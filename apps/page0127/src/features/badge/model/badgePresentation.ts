@@ -32,6 +32,15 @@ export const badgePresentation = (badge: Badge) => {
       hint: HIDDEN_HINTS[badge.id] ?? null,
     };
   }
+  if (badge.id === 'bingo') {
+    const size = badgeLevelValue(badge)!;
+    return {
+      title: size === 1 ? '첫 빙고' : '독서 빙고 · ' + size + '×' + size,
+      cover: badge.id,
+      levelValue: size,
+      hint: null,
+    };
+  }
   return {
     title:
       badgeLevels(badge.id).length > 0

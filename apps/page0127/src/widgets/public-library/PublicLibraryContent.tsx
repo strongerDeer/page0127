@@ -382,6 +382,7 @@ export const PublicLibraryContent = ({
             </Suspense>
           }
           showWishlist={isOwnProfile}
+          wishlistOwnerId={isOwnProfile ? currentUserId : undefined}
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}
           wishlistBooks={wishlistBooks}

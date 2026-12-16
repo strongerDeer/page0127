@@ -1,0 +1,193 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+
+const db = new PGlite();
+const migration = (name: string) =>
+  readFileSync('../../supabase/migrations/' + name + '.sql', 'utf8');
+const me = '11111111-1111-4111-8111-111111111111';
+const other = '22222222-2222-4222-8222-222222222222';
+const year = Math.max(
+  2027,
+  new Date(Date.now() + 9 * 3600000).getUTCFullYear()
+);
+const insert = (id: string, edition = year) =>
+  db.query(
+    "insert into public.reading_bingo_games(user_id,edition,revision,game) values ($1,$2,1,'{}') returning revision",
+    [id, edition]
+  );
+
+beforeAll(async () => {
+  const demo = migration('20261121000100_demo_account');
+  await db.exec(`
+ create role anon; create role service_role;
+ create role authenticated;
+ create schema auth;
+ create table auth.users(id uuid primary key);
+ insert into auth.users values ('${me}'),('${other}');
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.reader_id',true),'')::uuid$$;
+ create table public.profiles(id uuid);
+ insert into public.profiles values ('${me}'),('${other}');
+ create table public.user_daily_visits(user_id uuid,visit_date date);
+ create table public.taste_analyses(user_id uuid,created_at timestamptz);
+ create table public.compatibility_analyses(user_id_1 uuid,user_id_2 uuid,created_at timestamptz);
+ grant usage on schema auth to authenticated;
+ ${demo.slice(demo.indexOf('create or replace function public.is_demo_request()'), demo.indexOf('-- 사용자 기록이 남는 테이블만'))}
+ ${migration('20261216050000_reading_bingo')}
+ insert into public.reading_bingo_games values ('${other}',2027,1,'{"original":true}');
+ ${migration('20261216060000_reading_bingo_years')}
+ ${migration('20261216070000_reading_bingo_badge')}
+ ${migration('20261216080000_reading_bingo_levels')}
+ `);
+}, 20000);
+afterAll(async () => {
+  await db.close();
+});
+it('본인만 저장하고 다른 기기의 이전 버전으로 덮어쓰지 못한다', async () => {
+  expect(
+    (await db.query('select game from public.reading_bingo_games')).rows
+  ).toEqual([{ game: { original: true } }]);
+  await db.exec(
+    `delete from public.reading_bingo_games where user_id='${other}';set role authenticated;set test.reader_id='${me}';`
+  );
+  await expect(insert(me, year + 1)).rejects.toThrow();
+  if (year > 2027) await expect(insert(me, year - 1)).rejects.toThrow();
+  expect((await insert(me)).rows).toEqual([{ revision: 1 }]);
+  const save = () =>
+    db.query(
+      "update public.reading_bingo_games set revision=2,game='{}' where revision=1 returning revision"
+    );
+  expect((await save()).rows).toEqual([{ revision: 2 }]);
+  expect((await save()).rows).toEqual([]);
+  await expect(insert(other)).rejects.toThrow();
+  const board = Array(9).fill(null);
+  const tile = { title: '비공개 책', read: true };
+  const write = async () =>
+    db.query(
+      'update public.reading_bingo_games set game=$1 returning first_bingo_on::text as day',
+      [{ challenge: board }]
+    );
+  board[2] = board[4] = tile;
+  expect((await write()).rows).toEqual([{ day: null }]);
+  board[6] = tile;
+  const {
+    rows: [{ day }],
+  } = (await write()) as { rows: { day: string }[] };
+  expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  board.fill(null);
+  expect((await write()).rows).toEqual([{ day }]);
+  await db.exec(`set test.reader_id='${other}';`);
+  expect(
+    (await db.query('select * from public.reading_bingo_games')).rows
+  ).toEqual([]);
+  expect(
+    (
+      await db.query(
+        'update public.reading_bingo_games set revision=3 returning revision'
+      )
+    ).rows
+  ).toEqual([]);
+  await db.exec(`set request.jwt.claims='{"app_metadata":{"demo":true}}';`);
+  await expect(insert(other)).rejects.toThrow('demo_read_only');
+  await db.exec('set role anon');
+  const result = await db.query(
+    'select public.get_public_badge_activity($1) as activity',
+    [me]
+  );
+  expect(result.rows).toEqual([
+    {
+      activity: {
+        firstBingoOn: day,
+        bingoMilestones: [],
+        firstCompatibilityAt: null,
+        firstTasteAnalysisAt: null,
+        visitCount: null,
+        visitMilestones: [],
+      },
+    },
+  ]);
+  await expect(
+    db.query('select * from public.reading_bingo_games')
+  ).rejects.toThrow();
+  await db.exec(
+    `reset role;reset request.jwt.claims;delete from auth.users where id='${me}'`
+  );
+  expect(
+    (await db.query('select * from public.reading_bingo_games')).rows
+  ).toEqual([]);
+});
+it('3~8열의 가로·세로·대각선과 미완성 판에서 DB 배지가 화면 판정과 일치한다', async () => {
+  for (let n = 3; n <= 8; n++) {
+    for (const at of [
+      (i: number) => n + i,
+      (i: number) => i * n + 1,
+      (i: number) => i * (n + 1),
+      (i: number) => (i + 1) * (n - 1),
+    ]) {
+      const grid = Array(n * n).fill(null);
+      for (let i = 0; i < n; i++) grid[at(i)] = { read: true, title: '한 권' };
+      const line = async () =>
+        (
+          await db.query<{ won: boolean }>(
+            'select public.reading_bingo_has_line($1) as won',
+            [{ boards: { [n]: grid } }]
+          )
+        ).rows[0].won;
+      expect(await line()).toBe(true);
+      grid[at(1)] = null;
+      expect(await line()).toBe(false);
+    }
+  }
+});
+
+it('완주한 크기의 최초 날짜만 공개하고 판 확장·수정·연도 변경에도 보존한다', async () => {
+  const full = (n: number) =>
+    Array.from({ length: n * n }, (_, i) => ({
+      title: 'private ' + i,
+      read: true,
+    }));
+  const read = async () =>
+    (
+      await db.query<{ milestones: { size: number; at: string }[] }>(
+        "select public.get_public_badge_activity($1)->'bingoMilestones' as milestones",
+        [other]
+      )
+    ).rows[0].milestones;
+  await db.exec(
+    `reset role;reset request.jwt.claims;set test.reader_id='${other}';`
+  );
+  // Simulate a reader whose first full free board was 5×5.
+  await db.query(
+    'insert into public.reading_bingo_games(user_id,edition,revision,game,bingo_completed_on) values ($1,$2,1,$3,$4)',
+    [other, year, { boards: { 5: full(5) } }, { 8: '1999-01-01' }]
+  );
+  const day = (await read())[0].at;
+  expect(await read()).toEqual([{ size: 5, at: day }]);
+  await db.exec('set role authenticated');
+  const save = (game: unknown) =>
+    db.query('update public.reading_bingo_games set game=$1 where edition=$2', [
+      game,
+      year,
+    ]);
+  await save({
+    boards: { 4: [null, ...full(4).slice(1)] },
+    challenge: full(3),
+  });
+  expect(await read()).toEqual([
+    { size: 3, at: day },
+    { size: 5, at: day },
+  ]);
+  for (let n = 4; n <= 8; n++) await save({ challenge: full(n) });
+  await save({ challenge: [] });
+  const expected = [3, 4, 5, 6, 7, 8].map((size) => ({ size, at: day }));
+  expect(await read()).toEqual(expected);
+  await db.exec(
+    "reset role;insert into public.reading_bingo_games(user_id,edition,revision,game) values ('" +
+      other +
+      "'," +
+      (year + 1) +
+      ",1,'{}');set role anon"
+  );
+  expect(await read()).toEqual(expected);
+  await db.exec('reset role');
+});

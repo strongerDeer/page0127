@@ -41,7 +41,7 @@ const RoomBadgeMagnet = ({
 }) => {
   const printId = useId();
   const { title, cover } = badgePresentation(badge);
-  const art = badgeCoverArt(cover);
+  const art = badgeCoverArt(cover,badge.level);
   const color = badgeLevelColor(badge.id, badge.level);
   const cell = art.crop ?? {
     x: (art.width * art.column) / art.columns,

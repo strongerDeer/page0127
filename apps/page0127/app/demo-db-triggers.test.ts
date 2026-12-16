@@ -27,6 +27,13 @@ const ALLOWED: Record<string, string> = {
   admin_metric_snapshots: '외부 지표 하루 스냅샷 — 크론(service_role)만 쓴다',
   signup_attributions:
     '가입 경로 — 가입 때 서버가 쓴다(체험 계정은 가입하지 않는다)',
+  bingo_thread_posts: '스레드 게시글 링크 — 관리자만 서버에서 만든다',
+  bingo_thread_visits:
+    '스레드 링크 방문 — 서버만 기록하며 체험 계정은 제외한다',
+  bingo_editions: '빙고 문항 — 관리자만 서버에서 추가한다',
+  bingo_responses:
+    '브라우저별 빙고 통계 — 서버에서만 기록하며 체험 계정은 제외한다',
+  bingo_downloads: 'PNG 저장 클릭 — 서버만 기록하며 체험 계정은 제외한다',
   auth_entry_events:
     '인증 완료 계측 — 세션 교환·온보딩 완료 후 서버만 쓰며 체험 계정은 제외한다',
   mosun_poll_votes:

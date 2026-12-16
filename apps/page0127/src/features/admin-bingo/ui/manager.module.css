@@ -1,0 +1,425 @@
+.panel {
+  max-width: 980px;
+  margin: auto;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.panel header,
+.bar,
+.toolbar,
+.buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.panel h1 {
+  overflow-wrap: anywhere;
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.panel h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.panel :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.panel a {
+  color: var(--primary);
+  font-size: 13px;
+}
+.panel :is(select, textarea, input, button) {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-height: 40px;
+  padding: 8px 12px;
+  min-width: 0;
+}
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.panel .primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+.toolbar {
+  margin: 20px 0 14px;
+}
+.toolbar select {
+  max-width: 100%;
+  font-size: 13px;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.summary > div {
+  display: grid;
+  gap: 6px;
+  background: var(--card);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.summary strong {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.summary > div:last-child strong {
+  color: var(--primary);
+}
+.summary small,
+.panel p,
+.panel details,
+.bar span {
+  font-size: 13px;
+  color: var(--text-body);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.panel details {
+  margin-top: 14px;
+}
+.panel summary {
+  cursor: pointer;
+}
+.panel p {
+  margin: 10px 0;
+}
+.bar {
+  margin: 27px 0 10px;
+}
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.panel :is(td, th) {
+  padding: 13px 9px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.panel th {
+  font-size: 12px;
+  color: var(--text-body);
+  font-weight: 500;
+}
+.panel :is(td, th):first-child {
+  text-align: center;
+  width: 8%;
+}
+.panel :is(td, th):nth-child(2) {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: left;
+  width: 63%;
+}
+.track {
+  height: 4px;
+  background: var(--accent);
+  border-radius: 5px;
+  margin-top: 7px;
+}
+.track div {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 5px;
+  width: 0;
+}
+.edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  container-type: inline-size;
+}
+.grid button {
+  aspect-ratio: 1/1.15;
+  flex-direction: column;
+  font-size: clamp(10px, 3.35cqi, 14px);
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  white-space: pre;
+  padding: 0;
+  overflow: hidden;
+}
+.grid svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.grid button[aria-pressed="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--accent);
+}
+.form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+.form textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  font-size: 16px;
+}
+.titleField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  margin: 20px 0;
+}
+.titleField label {
+  font-weight: 600;
+}
+.titleField small {
+  color: var(--text-body);
+}
+.titleField input,
+.titleField p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.titleField input {
+  font-size: 16px;
+}
+.panel p[role="alert"] {
+  color: var(--destructive);
+}
+.saveBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 14px;
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+.buttons {
+  justify-content: flex-end;
+}
+@media (max-width: 940px) {
+  .edit {
+    grid-template-columns: 1fr;
+  }
+  .grid {
+    width: 100%;
+    max-width: 430px;
+    margin: auto;
+  }
+  .summary > div {
+    padding: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .panel h1 {
+    font-size: 18px;
+  }
+  .panel {
+    font-size: 13px;
+  }
+  .summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .summary small {
+    font-size: 11px;
+  }
+  .summary strong {
+    font-size: 24px;
+  }
+  .panel :is(td, th) {
+    padding: 12px 5px;
+  }
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+  .toolbar button {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .toolbar select {
+    flex: 1;
+    padding: 6px;
+  }
+  .panel .grid button {
+    gap: 4px;
+  }
+}
+
+.scroll {
+  overflow-x: auto;
+}
+.panel .traffic :is(th, td) {
+  width: auto;
+  text-align: right;
+  white-space: nowrap;
+  padding: 10px 7px;
+}
+.panel .traffic th:first-child {
+  text-align: left;
+}
+.panel .traffic tbody th {
+  font-size: inherit;
+  color: var(--text-strong);
+}
+.traffic small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-body);
+}
+.traffic td:last-child {
+  font-weight: 600;
+  color: var(--primary);
+}
+.panel .copy {
+  color: var(--primary);
+  font-size: 13px;
+}
+.panel .copyResult span {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.panel .legend {
+  font-size: 12px;
+}
+.filters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.panel .filters button {
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.panel .filters [aria-pressed="true"] {
+  color: var(--primary);
+  background: var(--accent);
+  border-color: var(--primary);
+}
+@media (max-width: 760px) {
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel .traffic :is(th, td) {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  .traffic small {
+    font-size: 11px;
+  }
+  .panel .filters button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .panel .copy {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}
+
+.newPost,
+.posts article {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.newPost {
+  background: var(--accent);
+}
+.newPost label,
+.posts h3 {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.postHeading,
+.newPost > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.postHeading button,
+.newPost button {
+  flex-shrink: 0;
+}
+.newPost input {
+  flex: 1;
+  font-size: 16px;
+  width: 0;
+}
+.posts {
+  display: grid;
+  gap: 10px;
+}
+.posts dl {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  row-gap: 12px;
+}
+.posts small,
+.posts dt {
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 400;
+}
+.posts dd {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.posts dd small {
+  display: block;
+}
+.posts dl div:last-child dd {
+  color: var(--primary);
+}
+.posts .copyResult {
+  padding: 8px;
+  background: var(--accent);
+  border-radius: 8px;
+}
+@media (max-width: 580px) {
+  .posts dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .posts article,
+  .newPost {
+    padding: 12px;
+  }
+  .panel .bar button {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .posts h3 {
+    font-size: 14px;
+  }
+}

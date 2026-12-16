@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test';
+
+test('비회원이 배너로 들어와 한 줄을 완성하고 PNG를 저장한다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  // 실제 참여 통계에 테스트 방문이나 저장을 남기지 않는다.
+  const events: unknown[] = [];
+  await page.route('**/api/book-bingo', (route) => {
+    events.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/book-bingo?from=banner', { waitUntil: 'domcontentloaded' });
+  const board = page
+    .locator('section[data-clarity-mask="true"]')
+    .filter({ has: page.getByRole('heading', { level: 1 }) });
+  const tiles = board.locator('button[aria-pressed]');
+  await expect(tiles).toHaveCount(16);
+  await expect
+    .poll(() => events)
+    .toContainEqual(
+      expect.objectContaining({
+        source: 'banner',
+        selection: null,
+        download: null,
+      })
+    );
+  for (let i = 0; i < 4; i++) await tiles.nth(i).click();
+  await expect(board.getByText('1 빙고', { exact: true })).toBeVisible();
+  await board.getByRole('button', { name: '이미지 저장' }).click();
+  const save = board.getByRole('link', { name: 'PNG 저장' });
+  await expect(save).toBeVisible();
+  const download = page.waitForEvent('download');
+  await save.click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('page0127-reading-moments.png');
+  expect(await file.failure()).toBeNull();
+  await expect
+    .poll(() => events)
+    .toContainEqual(
+      expect.objectContaining({
+        source: 'banner',
+        selection: 15,
+        download: expect.any(String),
+      })
+    );
+});

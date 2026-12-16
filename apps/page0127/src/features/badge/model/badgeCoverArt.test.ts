@@ -20,7 +20,7 @@ const badges = computeBadges({
 });
 
 describe('배지 표지 아트', () => {
-  it('32종과 비밀 표지가 서로 다른 유효한 그림을 사용한다', () => {
+  it('33종과 비밀 표지가 서로 다른 유효한 그림을 사용한다', () => {
     const cells = new Set<string>();
     for (const badge of [
       ...badges.map((b) => ({ ...b, earned: true })),
@@ -46,7 +46,7 @@ describe('배지 표지 아트', () => {
       }
       cells.add(`${art.src}:${art.row}:${art.column}`);
     }
-    expect(cells.size).toBe(33);
+    expect(cells.size).toBe(34);
   });
 });
 
@@ -85,4 +85,18 @@ describe('badgeAtlasStyle', () => {
     expect(crop.width * perCqw).toBeGreaterThanOrEqual(99.99);
     expect(crop.height * perCqw).toBeGreaterThanOrEqual((4 / 3) * 98 - 0.01);
   });
+});
+
+it('최초 한 줄과 여섯 단계의 표지 위치는 모두 다르다', () => {
+  const cells = new Set<string>();
+  for (let level = 1; level <= 7; level++) {
+    const art = badgeCoverArt('bingo', level);
+    const bytes = readFileSync(publicDir + art.src);
+    expect(bytes.readUInt32BE(16)).toBe(art.width);
+    expect(bytes.readUInt32BE(20)).toBe(art.height);
+    expect(art.column).toBeLessThan(art.columns);
+    expect(art.row).toBeLessThan(art.rows);
+    cells.add([art.src, art.column, art.row].join(':'));
+  }
+  expect(cells.size).toBe(7);
 });

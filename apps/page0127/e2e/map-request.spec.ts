@@ -31,7 +31,12 @@ test('로그인 후 고른 책으로 돌아오고 신청이 끝나면 새로고�
   const search = form.getByRole('searchbox', { name: '신청할 책 검색' });
   const select = form.getByRole('button', { name: `${book.title} 선택` });
   const submit = form.getByRole('button', { name: '인물관계도 신청하기' });
+  // 빈 목록에서는 서버가 검색창을 먼저 그린다. URL 필터가 적용된 뒤 입력한다.
+  const maps = page
+    .getByRole('group', { name: '책 이야기 보기' })
+    .getByRole('button', { name: /인물관계도/ });
   await page.goto('/blog?view=maps', { waitUntil: 'domcontentloaded' });
+  await expect(maps).toHaveAttribute('aria-pressed', 'true');
   await search.fill(book.title);
   await select.click();
   const login = form.getByRole('link', { name: '로그인하고 신청하기' });
@@ -63,6 +68,10 @@ test('로그인 후 고른 책으로 돌아오고 신청이 끝나면 새로고�
   await expect(page).toHaveURL(/\/blog\?view=maps$/);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(maps).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('button', { name: '내 신청 목록', exact: true })
+  ).toBeVisible();
   await expect(search).toHaveValue('');
   await expect(submit).toHaveCount(0);
   await search.fill(book.title);

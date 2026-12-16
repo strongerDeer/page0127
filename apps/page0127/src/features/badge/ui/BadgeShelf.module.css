@@ -103,7 +103,7 @@
 .detailStage {
   display: flex;
   justify-content: center;
-  padding: 20px 30px 26px;
+  padding: 20px clamp(8px, calc(50vw - 138px), 30px) 26px;
   border-radius: 16px;
   background: var(--muted);
 }

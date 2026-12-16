@@ -17,6 +17,7 @@ describe('AdminNav', () => {
 
   it('대시보드와 유입분석이 첫 메뉴, 품질은 점검 묶음 뒤쪽', () => {
     const order = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    expect(order).toContain('/admin/bingo');
     expect(order.slice(0, 2)).toEqual(['/admin', '/admin/analytics']);
     expect(order.indexOf('/admin/quality')).toBeGreaterThan(
       order.indexOf('/admin/reports')
@@ -66,7 +67,7 @@ describe('AdminNav → AdminNavLink 경계', () => {
       walk(p.children);
     };
     walk(tree);
-    expect(props.length).toBe(14); // 메뉴 수 — 책 달력 추가(2026-12-05), 전체 도서 추가(2026-12-04), 독서 자서전 미리 보기 추가(2026-11-29)
+    expect(props).toHaveLength(15);
     // 객체 안에 숨은 함수(예: { icon: LucideIcon })도 경계를 못 넘는다 — 그려진 JSX 는 괜찮다
     const hasFunction = (v: unknown): boolean => {
       if (typeof v === 'function') return true;

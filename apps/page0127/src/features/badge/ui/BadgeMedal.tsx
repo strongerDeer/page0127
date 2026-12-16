@@ -36,7 +36,7 @@ export const BadgeMedal = ({
   preview = false,
 }: BadgeMedalProps) => {
   const { cover, levelValue } = badgePresentation(badge);
-  const art = badgeCoverArt(cover);
+  const art = badgeCoverArt(cover, badge.level);
   const color = badgeLevelColor(badge.id, badge.level);
   // 시트는 3열이라 한 칸 폭의 3배로 그린다
   const sizes = `${size * art.columns}px`;
@@ -99,7 +99,7 @@ export const BadgeMedal = ({
             />
           </picture>
         </span>
-        {levelValue !== null && (
+        {levelValue !== null && badge.id !== 'bingo' && (
           <span
             className={styles.volume}
             data-digits={String(levelValue).length}

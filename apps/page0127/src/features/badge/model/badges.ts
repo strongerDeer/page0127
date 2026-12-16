@@ -44,6 +44,7 @@ export type BadgeId =
   | 'reread'
   | 'life-book'
   | 'critic'
+  | 'bingo'
   | 'goal-kept'
   | 'know-yourself'
   | 'day-0127'
@@ -62,6 +63,8 @@ export type BadgeStage = {
 };
 
 export type BadgeActivity = {
+  firstBingoOn?: string | null;
+  bingoMilestones?: { size: number; at: string }[];
   firstTasteAnalysisAt: string | null;
   firstCompatibilityAt: string | null;
   /** 누적 방문일은 본인에게만 공개한다. 방문자는 달성 단계만 받는다. */
@@ -103,6 +106,8 @@ export const WIDE_VIEW_LEVELS = [2, 3, 5, 7, 8] as const;
 const SERIES_LEVELS = [3, 5, 10, 30, 50] as const;
 export const CATEGORY_LEVELS = [3, 10, 30, 50, 100] as const;
 export const CLASSIC_LEVELS = [1, 5, 10, 25, 50] as const;
+// One line unlocks the book. Only a full board upgrades its cover.
+export const BINGO_LEVELS = [1, 3, 4, 5, 6, 7, 8] as const;
 export const VISIT_LEVELS = [7, 30, 100] as const;
 const COMICS_LEVELS = [...CATEGORY_LEVELS, 200, 300] as const;
 
@@ -124,6 +129,7 @@ export const badgeLevels = (id: BadgeId): readonly number[] => {
   if (id === 'series-reader') return SERIES_LEVELS;
   if (id === 'classics') return CLASSIC_LEVELS;
   if (id === 'regular') return VISIT_LEVELS;
+  if (id === 'bingo') return BINGO_LEVELS;
   if (id === 'comics') return COMICS_LEVELS;
   if (CATEGORY_BADGES.some((item) => item.id === id)) return CATEGORY_LEVELS;
   return [];
@@ -293,6 +299,20 @@ export const computeBadges = ({
     return milestone ? { book: null, at: milestone.at } : null;
   });
 
+  // Free mode can skip sizes. Don't infer dates for skipped boards.
+  const bingoDates = new Map(
+    (activity?.bingoMilestones ?? []).map(({ size, at }) => [size, at])
+  );
+  if (activity?.firstBingoOn) bingoDates.set(1, activity.firstBingoOn);
+  const bingoSize = Math.max(
+    0,
+    ...BINGO_LEVELS.filter((size) => bingoDates.has(size))
+  );
+  const bingo = levelOf(bingoSize, BINGO_LEVELS, (size) => {
+    const at = bingoDates.get(size);
+    return at ? { book: null, at } : null;
+  });
+
   // ── 이야기 ──────────────────────────────────────────
   const authorCounts = new Map<string, Set<string>>();
   const authorFan = (() => {
@@ -387,6 +407,19 @@ export const computeBadges = ({
         progress: activity?.visitCount == null ? null : regular.progress,
         stages: regular.stages,
       }
+    ),
+    badge(
+      {
+        id: 'bingo',
+        kind: 'growth',
+        name: bingo.level < 2 ? '첫 빙고' : '독서 빙고',
+        description:
+          bingo.level < 2
+            ? '가로·세로·대각선 중 한 줄을 완성하면 첫 빙고를 받아요.'
+            : `${bingoSize}×${bingoSize} 빙고판의 ${bingoSize * bingoSize}권을 모두 읽었어요.`,
+      },
+      bingo.hit,
+      { level: bingo.level, stages: bingo.stages }
     ),
     badge(
       {
