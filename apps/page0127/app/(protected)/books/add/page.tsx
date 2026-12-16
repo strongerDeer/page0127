@@ -36,6 +36,7 @@ import { notifyNewBadges } from '@/features/badge';
 import { useBookCRUD } from '@/features/book/api/useBookCRUD';
 import { useBookSearch } from '@/features/book/api/useBookSearch';
 import { afterSave } from '@/features/book/lib/afterSave';
+import { getBookstoreSelection } from '@/features/book/lib/bookstoreSelection';
 import {
   type BulkOptions,
   seriesOffers,
@@ -118,6 +119,8 @@ const AddBookPage = () => {
   const router = useRouter();
   // 직접 등록은 검색과 다른 화면이다 — 주소에 남겨 뒤로 가기로 검색에 돌아올 수 있게 한다
   const isManual = searchParams.get('mode') === 'manual';
+  const presetIsbn = searchParams.get('isbn');
+  const presetTitle = searchParams.get('title');
   const {
     books,
     catalogBooks,
@@ -146,7 +149,10 @@ const AddBookPage = () => {
   const [quoteDrafts, setQuoteDrafts] = useState<QuoteDraftInput[]>([]);
   const [lastQuery, setLastQuery] = useState('');
   const [selectedBook, setSelectedBook] = useState<ProviderBook | null>(null);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [selectionTitle, setSelectionTitle] = useState<string | null>(null);
+  const [presetSettled, setPresetSettled] = useState(false);
+  const isOpeningPreset = Boolean(presetIsbn && !isManual && !presetSettled);
+  const { isSubmitting: isSelectingBook, run: runSelection } = useSubmitLock();
 
   // 저장 완료 단계 — 검색/폼과 같은 방식으로 state 전환한다(라우트를 늘리지 않는다).
   // 완독일 때만 채워진다. 읽고싶어요·읽는 중은 예전처럼 서재로 보낸다.
@@ -189,11 +195,7 @@ const AddBookPage = () => {
   );
   const [bulkOpen, setBulkOpen] = useState(false);
 
-  // 실험 1: forwardRef → React 19 ref as prop — 페이지 진입 시 자동 포커스
   const searchInputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!isManual) searchInputRef.current?.focus();
-  }, [isManual]);
 
   // useCallback 필수: 이 페이지는 try/finally 때문에 React Compiler 가 건너뛰어
   // 자동 메모이제이션이 안 된다. 매 렌더 새 함수가 되면 검색창이 같은 검색을 반복한다.
@@ -271,11 +273,8 @@ const AddBookPage = () => {
   // 직접 등록에서 같은 제목·저자를 찾았을 때 — 재독으로 담기를 고르면 이 입력으로 저장한다
   const [pendingManual, setPendingManual] = useState<BookFormData | null>(null);
 
-  // 상세 조회 → 쪽수·목차를 보강해 등록 폼으로 넘긴다. 검색 응답에는 쪽수가 없다.
-  // handleSelectBook·handleReread가 같은 try/catch ~40줄을 복붙하고 있던 것을 추출.
-  // 실패해도 기본 정보로 진행한다 — 상세 조회는 보강이지 필수가 아니다.
+  // 쪽수와 목차를 보강한다. 상세 조회에 실패하면 고른 검색 결과 그대로 폼을 연다.
   const loadBookDetail = async (book: ProviderBook) => {
-    setIsLoadingDetail(true);
     try {
       const detailed = await getBookDetail(book.isbn);
       // 상세가 없으면(204) 검색 결과 그대로 간다 — 오류가 아니다
@@ -284,15 +283,11 @@ const AddBookPage = () => {
       console.error('상세 정보 조회 실패:', error);
       setSelectedBook(book);
       toast.error('상세 정보 조회에 실패했어요. 기본 정보로 진행할게요.');
-    } finally {
-      setIsLoadingDetail(false);
     }
   };
 
   // 책 선택 시 중복 체크 + 상세 정보 조회
-  const handleSelectBook = async (book: ProviderBook) => {
-    setIsLoadingDetail(true);
-
+  const openBook = async (book: ProviderBook, hasDetail = false) => {
     // ISBN으로 기존 책 확인 (중복 등록 체크)
     // 상품번호도 함께 넘긴다 — isbn 만 보면 K코드로 담아 둔 같은 책을 못 알아보고
     // 중복 경고 없이 쌍둥이 행이 생긴다(2026-09-29 운영에서 3권 발생)
@@ -303,31 +298,36 @@ const AddBookPage = () => {
       setExistingBook(existingBooks[0]);
       setPendingBook(book);
       setDuplicateDialogOpen(true);
-      setIsLoadingDetail(false);
       return;
     }
 
-    await loadBookDetail(book);
+    if (hasDetail) {
+      setSelectedBook(book);
+    } else {
+      await loadBookDetail(book);
+    }
   };
 
+  const handleSelectBook = (book: ProviderBook) =>
+    runSelection(async () => {
+      setSelectionTitle(book.title);
+      await openBook(book);
+    });
+
   // 바코드로 읽은 ISBN — 검색 목록을 거치지 않고 그 책으로 바로 넘어간다.
-  // 중복 확인·상세 보강은 목록에서 고른 것과 같은 길(handleSelectBook)을 탄다.
+  // 중복 확인은 목록에서 고른 것과 같은 길(openBook)을 탄다.
   const [isScanOpen, setIsScanOpen] = useState(false);
-  // 검색창에 미리 채워 둘 값 — 바코드면 읽은 ISBN, 책 정보에서 왔으면 제목.
-  // 비워 두면 책을 불러오는 동안 검색창에 돌아가는 예시 제목(placeholder)이 보여서
-  // 다른 책이 찍힌 것처럼 보인다.
+  // 검색으로 돌아올 때 채워 둘 값 — 바코드면 읽은 ISBN, 상세를 못 찾았으면 제목.
   // ?q= 는 전체 도서 검색에서 "서점에서 더 찾기"로 넘어온 검색어 — 채워 두면 검색창이
   // 400ms 디바운스로 바로 서점 검색을 돌린다(같은 검색어를 다시 치지 않게).
   const [searchPrefill, setSearchPrefill] = useState<string | null>(
     () => searchParams.get('q')?.trim().slice(0, 200) || null
   );
-  // ISBN 으로 책을 불러오는 중 — 어디서 왔는지에 따라 안내 문구만 다르다
-  const [isbnLookup, setIsbnLookup] = useState<'scan' | 'preset' | null>(null);
-  const handleScanned = async (isbn: string, source: 'camera' | 'photo') => {
-    setIsScanOpen(false);
-    setSearchPrefill(isbn);
-    setIsbnLookup('scan');
-    try {
+  const handleScanned = (isbn: string, source: 'camera' | 'photo') =>
+    runSelection(async () => {
+      setIsScanOpen(false);
+      setSelectionTitle(null);
+      setSearchPrefill(isbn);
       const book = await getBookDetail(isbn).catch(() => null);
       trackEvent('book_barcode_scan', { source, found: !!book });
       if (!book) {
@@ -337,27 +337,27 @@ const AddBookPage = () => {
         );
         return;
       }
-      await handleSelectBook(book);
-    } finally {
-      setIsbnLookup(null);
-    }
-  };
+      await openBook(book, true);
+    });
 
-  // 책 정보의 "읽은 책 기록하기"로 왔다(?isbn=&title=) — 검색을 건너뛰고 그 책의 등록 폼을 연다.
-  // 중복 확인·상세 보강은 바코드와 같은 길(handleSelectBook)을 탄다.
-  // 서점 상세에 없는 책(직접 등록 책 등)이면 제목으로 검색해 목록에서 고르게 한다.
+  // 통합 검색이나 책 정보에서 ISBN을 받아 등록 폼을 연다.
+  // 받은 검색 결과와 ISBN 상세가 모두 없으면 제목으로 검색한다.
   const openPresetBook = useEffectEvent(
     async (isbn: string, title: string | null) => {
-      setIsbnLookup('preset');
       try {
+        const selection = getBookstoreSelection(isbn, title);
+        if (selection) {
+          await openBook(selection);
+          return;
+        }
         const book = await getBookDetail(isbn).catch(() => null);
         if (book) {
-          await handleSelectBook(book);
+          await openBook(book, true);
           return;
         }
         setSearchPrefill(title || isbn);
       } finally {
-        setIsbnLookup(null);
+        setPresetSettled(true);
       }
     }
   );
@@ -365,8 +365,6 @@ const AddBookPage = () => {
   // 주소의 isbn 은 처음 한 번만 연다. ref 로 막는 이유: 개발 모드 StrictMode 가
   // effect 를 두 번 돌려 상세 조회·중복 확인이 두 번 나가는 것을 막는다.
   // 등록을 마치고 "한 권 더 기록"으로 돌아왔을 때 같은 책이 다시 열리지 않게도 한다.
-  const presetIsbn = searchParams.get('isbn');
-  const presetTitle = searchParams.get('title');
   const presetOpened = useRef(false);
   useEffect(() => {
     if (!presetIsbn || isManual || presetOpened.current) return;
@@ -386,9 +384,12 @@ const AddBookPage = () => {
     }
     if (!pendingBook) return;
 
-    setDuplicateDialogOpen(false);
-    await loadBookDetail(pendingBook);
-    setPendingBook(null);
+    await runSelection(async () => {
+      setSelectionTitle(pendingBook.title);
+      setDuplicateDialogOpen(false);
+      await loadBookDetail(pendingBook);
+      setPendingBook(null);
+    });
   };
 
   // 수정 선택 시 - 기존 책 수정 페이지로 이동
@@ -787,6 +788,15 @@ const AddBookPage = () => {
   // 이 쪽에서 고를 수 있는 책 = 서재에 없는 서점 결과
   const pickableBooks = books.filter((b) => !isOwnedBook(b, ownedKeys));
   const offers = seriesOffers(books, ownedKeys);
+  const isConfirmingBook = duplicateDialogOpen && pendingBook !== null;
+  const showSearch =
+    !saved &&
+    !isManual &&
+    !selectedBook &&
+    !isOpeningPreset &&
+    !isSelectingBook &&
+    !isConfirmingBook;
+  const openingTitle = isOpeningPreset ? presetTitle : selectionTitle;
 
   return (
     <ErrorBoundary>
@@ -851,231 +861,215 @@ const AddBookPage = () => {
               isSubmitting || isUploadingCover || isCreating || isFinishing
             }
           />
-        ) : !selectedBook ? (
-          <div className='space-y-6'>
-            {/* 검색 입력 */}
-            <BookSearchInput
-              // 미리 채울 값이 바뀔 때마다(스캔·책 정보) 그 값을 채운 새 검색창으로 다시 마운트한다
-              key={searchPrefill ?? 'search'}
-              initialQuery={searchPrefill ?? undefined}
-              ref={searchInputRef}
-              onSearch={handleSearch}
-              isLoading={isSearching}
-              onScanClick={() => setIsScanOpen(true)}
-            />
+        ) : isOpeningPreset || isSelectingBook ? (
+          <p role='status' className='text-center text-muted-foreground'>
+            {openingTitle
+              ? `『${openingTitle}』 정보를 불러오는 중이에요…`
+              : '고른 책을 불러오는 중이에요…'}
+          </p>
+        ) : selectedBook ? (
+          <BookRegistrationForm
+            book={selectedBook}
+            fromRoom={fromGrowingLibrary}
+            heading={fromGrowingLibrary ? '독서 기록' : undefined}
+            initialStatus={initialStatus}
+            carryOver={carryOver}
+            onSubmit={handleSubmit}
+            onCancel={handleCancel}
+            quotesSection={
+              <QuoteDraftsField value={quoteDrafts} onChange={setQuoteDrafts} />
+            }
+            isLoading={isSubmitting || isCreating || isFinishing}
+          />
+        ) : null}
 
-            {/* 연속 등록 — 시리즈처럼 여러 권을 한 권씩 담을 때 결과 카드를 건너뛴다(2026-12-11) */}
-            <div className='flex items-center justify-between gap-4 rounded-2xl bg-sunken px-4 py-3'>
-              <div className='space-y-0.5'>
-                <Label htmlFor='continuous-add'>연속 등록</Label>
-                <p className='text-xs text-text-subtle'>
-                  켜 두면 등록 후 결과 카드 없이 바로 이 검색 결과로 돌아와요.
-                </p>
-              </div>
-              <Switch
-                id='continuous-add'
-                checked={continuousMode}
-                onCheckedChange={setContinuousMode}
-              />
-            </div>
+        {/* 검색창을 유지해 취소하거나 연속 등록할 때 입력값과 결과를 그대로 보여 준다. */}
+        <div hidden={!showSearch} className='space-y-6'>
+          {/* 검색 입력 */}
+          <BookSearchInput
+            // 미리 채울 값이 바뀔 때마다(스캔·책 정보) 그 값을 채운 새 검색창으로 다시 마운트한다
+            key={searchPrefill ?? 'search'}
+            initialQuery={searchPrefill ?? undefined}
+            ref={searchInputRef}
+            onSearch={handleSearch}
+            isLoading={isSearching}
+            onScanClick={() => setIsScanOpen(true)}
+          />
 
-            {/* 로딩 상태 */}
-            {isbnLookup ? (
-              <p className='text-center text-muted-foreground'>
-                {isbnLookup === 'scan'
-                  ? '바코드로 찾은 책을 불러오는 중...'
-                  : '고른 책을 불러오는 중...'}
+          {/* 연속 등록 — 시리즈처럼 여러 권을 한 권씩 담을 때 결과 카드를 건너뛴다(2026-12-11) */}
+          <div className='flex items-center justify-between gap-4 rounded-2xl bg-sunken px-4 py-3'>
+            <div className='space-y-0.5'>
+              <Label htmlFor='continuous-add'>연속 등록</Label>
+              <p className='text-xs text-text-subtle'>
+                켜 두면 등록 후 결과 카드 없이 바로 이 검색 결과로 돌아와요.
               </p>
-            ) : (
-              isSearching && (
-                <p className='text-center text-muted-foreground'>검색 중...</p>
-              )
-            )}
+            </div>
+            <Switch
+              id='continuous-add'
+              checked={continuousMode}
+              onCheckedChange={setContinuousMode}
+            />
+          </div>
 
-            {!isSearching && !isbnLookup && catalogBooks.length > 0 && (
-              <section className='space-y-3'>
-                <h2 className='text-sm font-medium'>
-                  검수 승인된 직접 등록 도서
-                </h2>
-                <div className='divide-y divide-line-soft border-t border-line'>
-                  {catalogBooks.map((book) => (
-                    <BookSearchResultCard
-                      key={book.isbn}
-                      book={book}
-                      onSelect={handleSelectBook}
-                      isOwned={isOwnedBook(book, ownedKeys)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
+          {/* 로딩 상태 */}
+          {isSearching && (
+            <p className='text-center text-muted-foreground'>검색 중...</p>
+          )}
 
-            {/* 검색 결과 — 행 리스트를 카드 하나에 담는다 */}
-            {!isSearching && !isbnLookup && books.length > 0 && (
-              <div className='space-y-3'>
-                <div className='flex flex-wrap items-baseline justify-between gap-x-3'>
-                  <p className='text-sm text-text-subtle'>
-                    서점 검색 결과 {books.length}권
-                  </p>
-                  {/*
+          {!isSearching && catalogBooks.length > 0 && (
+            <section className='space-y-3'>
+              <h2 className='text-sm font-medium'>
+                검수 승인된 직접 등록 도서
+              </h2>
+              <div className='divide-y divide-line-soft border-t border-line'>
+                {catalogBooks.map((book) => (
+                  <BookSearchResultCard
+                    key={book.isbn}
+                    book={book}
+                    onSelect={handleSelectBook}
+                    isOwned={isOwnedBook(book, ownedKeys)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 검색 결과 — 행 리스트를 카드 하나에 담는다 */}
+          {!isSearching && books.length > 0 && (
+            <div className='space-y-3'>
+              <div className='flex flex-wrap items-baseline justify-between gap-x-3'>
+                <p className='text-sm text-text-subtle'>
+                  서점 검색 결과 {books.length}권
+                </p>
+                {/*
                     검색 결과는 공급자 데이터를 그대로 보여주는 화면이라 출처 표기가
                     필요하다(약관 의무). 결과마다 붙이면 시끄러우므로 목록에 한 줄로 둔다.
                     첫 결과의 출처를 쓴다 — 한 번의 검색은 한 공급자에서만 온다.
                   */}
-                  <BookSourceCredit
-                    source={books[0]?.source}
-                    providerItemId={books[0]?.providerItemId}
-                    isbn={books[0]?.isbn ?? ''}
-                  />
-                </div>
-                {/* 여러 권 한 번에 담기 — 이 쪽의 서재에 없는 책을 모두 고르거나 하나씩 고른다 */}
-                <SelectionBar
-                  label='여러 권 한 번에 담기'
-                  toggleAllLabel='이 쪽 모두 선택'
-                  countLabel={`${picked.size}권 선택`}
-                  selectedCount={
-                    pickableBooks.filter((b) => picked.has(b.isbn)).length
-                  }
-                  selectableCount={pickableBooks.length}
-                  onToggleAll={() =>
-                    pickableBooks.every((b) => picked.has(b.isbn))
-                      ? setPicked((prev) => {
-                          const next = new Map(prev);
-                          for (const b of pickableBooks) next.delete(b.isbn);
-                          return next;
-                        })
-                      : pickAll(pickableBooks)
-                  }
-                  toggleAllDisabled={isSubmitting}
-                  hint={
-                    picked.size > 0
-                      ? '다른 쪽으로 넘겨도 고른 책은 그대로 남아요.'
-                      : undefined
-                  }
-                >
-                  {picked.size > 0 && (
-                    <Button
-                      size='sm'
-                      variant='ghost'
-                      onClick={() => setPicked(new Map())}
-                      disabled={isSubmitting}
-                    >
-                      선택 해제
-                    </Button>
-                  )}
+                <BookSourceCredit
+                  source={books[0]?.source}
+                  providerItemId={books[0]?.providerItemId}
+                  isbn={books[0]?.isbn ?? ''}
+                />
+              </div>
+              {/* 여러 권 한 번에 담기 — 이 쪽의 서재에 없는 책을 모두 고르거나 하나씩 고른다 */}
+              <SelectionBar
+                label='여러 권 한 번에 담기'
+                toggleAllLabel='이 쪽 모두 선택'
+                countLabel={`${picked.size}권 선택`}
+                selectedCount={
+                  pickableBooks.filter((b) => picked.has(b.isbn)).length
+                }
+                selectableCount={pickableBooks.length}
+                onToggleAll={() =>
+                  pickableBooks.every((b) => picked.has(b.isbn))
+                    ? setPicked((prev) => {
+                        const next = new Map(prev);
+                        for (const b of pickableBooks) next.delete(b.isbn);
+                        return next;
+                      })
+                    : pickAll(pickableBooks)
+                }
+                toggleAllDisabled={isSubmitting}
+                hint={
+                  picked.size > 0
+                    ? '다른 쪽으로 넘겨도 고른 책은 그대로 남아요.'
+                    : undefined
+                }
+              >
+                {picked.size > 0 && (
                   <Button
                     size='sm'
-                    onClick={() => setBulkOpen(true)}
-                    disabled={picked.size === 0 || isSubmitting}
+                    variant='ghost'
+                    onClick={() => setPicked(new Map())}
+                    disabled={isSubmitting}
                   >
-                    한 번에 담기
+                    선택 해제
                   </Button>
-                </SelectionBar>
-
-                {/* 같은 시리즈가 2권 이상 보이면 한 번에 고르는 버튼(seriesKey — 제목 끝 권 번호+저자) */}
-                {offers.length > 0 && (
-                  <div className='flex flex-wrap gap-2'>
-                    {offers.map((offer) => (
-                      <Button
-                        key={offer.key}
-                        size='sm'
-                        variant='outline'
-                        onClick={() => pickAll(offer.books)}
-                        disabled={
-                          isSubmitting ||
-                          offer.books.every((b) => picked.has(b.isbn))
-                        }
-                      >
-                        『{offer.books[0].title}』 등 같은 시리즈{' '}
-                        {offer.books.length}권 선택
-                      </Button>
-                    ))}
-                  </div>
                 )}
+                <Button
+                  size='sm'
+                  onClick={() => setBulkOpen(true)}
+                  disabled={picked.size === 0 || isSubmitting}
+                >
+                  한 번에 담기
+                </Button>
+              </SelectionBar>
 
-                <div className='divide-y divide-line-soft border-t border-line'>
-                  {books.map((book) => (
-                    <BookSearchResultCard
-                      key={book.isbn}
-                      book={book}
-                      onSelect={handleSelectBook}
-                      isOwned={isOwnedBook(book, ownedKeys)}
-                      selection={{
-                        checked: picked.has(book.isbn),
-                        onToggle: () => togglePicked(book),
-                        disabled: isSubmitting,
-                      }}
-                    />
+              {/* 같은 시리즈가 2권 이상 보이면 한 번에 고르는 버튼(seriesKey — 제목 끝 권 번호+저자) */}
+              {offers.length > 0 && (
+                <div className='flex flex-wrap gap-2'>
+                  {offers.map((offer) => (
+                    <Button
+                      key={offer.key}
+                      size='sm'
+                      variant='outline'
+                      onClick={() => pickAll(offer.books)}
+                      disabled={
+                        isSubmitting ||
+                        offer.books.every((b) => picked.has(b.isbn))
+                      }
+                    >
+                      『{offer.books[0].title}』 등 같은 시리즈{' '}
+                      {offer.books.length}권 선택
+                    </Button>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* 검색 실패 — 직전 결과는 그대로 두고, 실패했다는 사실만 알린다 */}
-            {!isSearching && searchError && (
-              <p role='alert' className='text-center text-sm text-destructive'>
-                {searchError}
-              </p>
-            )}
-
-            {!isSearching && !isbnLookup && totalResults > itemsPerPage && (
-              <BookSearchPagination
-                currentPage={currentPage}
-                totalResults={totalResults}
-                itemsPerPage={itemsPerPage}
-                onPageChange={goToPage}
-              />
-            )}
-
-            {/* 검색 결과 없음 */}
-            {!isSearching &&
-              !isbnLookup &&
-              books.length === 0 &&
-              catalogBooks.length === 0 && (
-                <p className='text-center text-muted-foreground'>
-                  {lastQuery
-                    ? `'${lastQuery}'(으)로 찾은 책이 없어요`
-                    : '도서 제목을 검색해주세요'}
-                </p>
               )}
 
-            {/* 직접 등록 입구 — 검색을 먼저 해 보고, 없을 때 내려오는 자리라 결과 아래에 둔다 */}
-            {!isSearching && !isbnLookup && (
-              <div className='flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-line pt-5 text-sm text-text-subtle'>
-                <span>찾는 책이 없나요?</span>
-                <Button type='button' variant='outline' onClick={openManual}>
-                  직접 등록하기
-                </Button>
-              </div>
-            )}
-          </div>
-        ) : (
-          /* 등록 폼 */
-          <>
-            {isLoadingDetail ? (
-              <p className='text-center text-muted-foreground'>
-                도서 상세 정보를 불러오는 중...
-              </p>
-            ) : (
-              <BookRegistrationForm
-                book={selectedBook}
-                fromRoom={fromGrowingLibrary}
-                heading={fromGrowingLibrary ? '독서 기록' : undefined}
-                initialStatus={initialStatus}
-                carryOver={carryOver}
-                onSubmit={handleSubmit}
-                onCancel={handleCancel}
-                quotesSection={
-                  <QuoteDraftsField
-                    value={quoteDrafts}
-                    onChange={setQuoteDrafts}
+              <div className='divide-y divide-line-soft border-t border-line'>
+                {books.map((book) => (
+                  <BookSearchResultCard
+                    key={book.isbn}
+                    book={book}
+                    onSelect={handleSelectBook}
+                    isOwned={isOwnedBook(book, ownedKeys)}
+                    selection={{
+                      checked: picked.has(book.isbn),
+                      onToggle: () => togglePicked(book),
+                      disabled: isSubmitting,
+                    }}
                   />
-                }
-                isLoading={isSubmitting || isCreating || isFinishing}
-              />
-            )}
-          </>
-        )}
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 검색 실패 — 직전 결과는 그대로 두고, 실패했다는 사실만 알린다 */}
+          {!isSearching && searchError && (
+            <p role='alert' className='text-center text-sm text-destructive'>
+              {searchError}
+            </p>
+          )}
+
+          {!isSearching && totalResults > itemsPerPage && (
+            <BookSearchPagination
+              currentPage={currentPage}
+              totalResults={totalResults}
+              itemsPerPage={itemsPerPage}
+              onPageChange={goToPage}
+            />
+          )}
+
+          {/* 검색 결과 없음 */}
+          {!isSearching && books.length === 0 && catalogBooks.length === 0 && (
+            <p className='text-center text-muted-foreground'>
+              {lastQuery
+                ? `'${lastQuery}'(으)로 찾은 책이 없어요`
+                : '도서 제목을 검색해주세요'}
+            </p>
+          )}
+
+          {/* 직접 등록 입구 — 검색을 먼저 해 보고, 없을 때 내려오는 자리라 결과 아래에 둔다 */}
+          {!isSearching && (
+            <div className='flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-line pt-5 text-sm text-text-subtle'>
+              <span>찾는 책이 없나요?</span>
+              <Button type='button' variant='outline' onClick={openManual}>
+                직접 등록하기
+              </Button>
+            </div>
+          )}
+        </div>
       </PageContainer>
 
       <BarcodeScanDialog
@@ -1107,13 +1101,19 @@ const AddBookPage = () => {
   );
 };
 
+const AddBookEntry = () => {
+  const searchParams = useSearchParams();
+  // 같은 페이지의 ISBN 주소를 뒤로/앞으로 탐색할 때도 해당 책을 연다.
+  return <AddBookPage key={searchParams.get('isbn')} />;
+};
+
 const AddBookRoute = () => (
   <Suspense
     fallback={
-      <p className='p-6 text-text-subtle'>책 검색을 준비하고 있어요…</p>
+      <p className='p-6 text-text-subtle'>책 추가 화면을 준비하고 있어요…</p>
     }
   >
-    <AddBookPage />
+    <AddBookEntry />
   </Suspense>
 );
 export default AddBookRoute;

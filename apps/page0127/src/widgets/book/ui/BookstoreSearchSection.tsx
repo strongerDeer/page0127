@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import { BookCover, Button } from '@repo/ui';
 
 import { searchBooks } from '@/shared/api/book';
+
+import { rememberBookstoreSelection } from '@/features/book/lib/bookstoreSelection';
 
 import type { ProviderBook } from '@/entities/book';
 
@@ -37,6 +40,13 @@ export const BookstoreSearchSection = ({
 }: BookstoreSearchSectionProps) => {
   const [books, setBooks] = useState<ProviderBook[]>([]);
   const [status, setStatus] = useState<Status>('loading');
+  const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigationStarted = useRef(false);
+
+  useEffect(() => {
+    if (!isNavigating) navigationStarted.current = false;
+  }, [isNavigating]);
 
   // 검색어가 바뀌면 (key 로 다시 마운트되지 않아도) 새로 부른다.
   // cancelled: 먼저 보낸 요청이 늦게 도착해 최신 검색어 결과를 덮는 것을 막는다.
@@ -121,7 +131,18 @@ export const BookstoreSearchSection = ({
                 </p>
               </div>
               <Button asChild size='sm' variant='outline' className='shrink-0'>
-                <Link href={addHref(book)} prefetch={false}>
+                <Link
+                  href={addHref(book)}
+                  prefetch={false}
+                  aria-disabled={isNavigating || undefined}
+                  onNavigate={(event) => {
+                    event.preventDefault();
+                    if (navigationStarted.current) return;
+                    navigationStarted.current = true;
+                    rememberBookstoreSelection(book);
+                    startNavigation(() => router.push(addHref(book)));
+                  }}
+                >
                   추가
                 </Link>
               </Button>

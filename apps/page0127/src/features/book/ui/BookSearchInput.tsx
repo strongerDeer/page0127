@@ -45,6 +45,7 @@ export const BookSearchInput = ({
 }: BookSearchInputProps) => {
   const [query, setQuery] = useState(initialQuery);
   const [isFocused, setIsFocused] = useState(false);
+  const [recentOpen, setRecentOpen] = useState(false);
 
   // 최근 검색어: localStorage의 'book-recent-searches' 키에 저장
   const [recentSearches, setRecentSearches] = useLocalStorage<string[]>(
@@ -89,10 +90,10 @@ export const BookSearchInput = ({
   const handleRecentClick = (q: string) => {
     setQuery(q);
     onSearch(q);
-    setIsFocused(false);
+    setRecentOpen(false);
   };
 
-  const showRecent = isFocused && !query && recentSearches.length > 0;
+  const showRecent = recentOpen && !query && recentSearches.length > 0;
 
   // 검색창 힌트가 회전한다 — 교보문고처럼 실제 책 제목이 돈다.
   // 사용자가 입력하려고 포커스한 동안에는 멈춘다(방해가 되므로).
@@ -102,7 +103,20 @@ export const BookSearchInput = ({
   });
 
   return (
-    <div className='relative'>
+    <div
+      className='relative'
+      onBlur={(event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        setIsFocused(false);
+        setRecentOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !showRecent) return;
+        event.preventDefault();
+        event.currentTarget.querySelector('input')?.focus();
+        setRecentOpen(false);
+      }}
+    >
       <form onSubmit={handleSubmit} className='flex gap-2'>
         {/*
           입력창에는 disabled 를 걸지 않는다.
@@ -114,13 +128,42 @@ export const BookSearchInput = ({
         <Input
           ref={ref}
           type='text'
+          aria-label='도서 제목 또는 ISBN'
           placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setTimeout(() => setIsFocused(false), 150)}
+          onFocus={() => {
+            setIsFocused(true);
+            setRecentOpen(true);
+          }}
+          onClick={() => setRecentOpen(true)}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown' || query || !recentSearches.length)
+              return;
+            event.preventDefault();
+            setRecentOpen(true);
+          }}
           className='flex-1'
         />
+        {showRecent && (
+          <ul
+            aria-label='최근 검색어'
+            className='absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-md border border-border bg-card shadow-sm'
+          >
+            {recentSearches.map((item) => (
+              <li key={item}>
+                <button
+                  type='button'
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => handleRecentClick(item)}
+                  className='w-full px-4 py-2 text-left text-sm hover:bg-accent'
+                >
+                  {item}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {onScanClick && (
           <Button
             type='button'
@@ -137,23 +180,6 @@ export const BookSearchInput = ({
           {isLoading ? '검색 중...' : '검색'}
         </Button>
       </form>
-
-      {/* 최근 검색어 드롭다운 */}
-      {showRecent && (
-        <ul className='absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-md border border-border bg-card shadow-sm'>
-          {recentSearches.map((item) => (
-            <li key={item}>
-              <button
-                type='button'
-                onClick={() => handleRecentClick(item)}
-                className='w-full px-4 py-2 text-left text-sm hover:bg-accent'
-              >
-                {item}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 };
