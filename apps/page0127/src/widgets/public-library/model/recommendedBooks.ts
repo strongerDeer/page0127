@@ -169,7 +169,7 @@ export const recommendedBooks: readonly Recommendation[] = [
   { title: '위로의 책' },
   { title: '밝은 밤' },
   book('모순', 'abb5c267-df22-4570-abe3-7f8f85a82928', '8759796'),
-  { title: '마음' },
+  { title: '마음 · 나쓰메 소세키' },
   { title: '쥬디 할머니' },
   { title: '독성 인간' },
   { title: '오베라는 남자' },
