@@ -4,11 +4,11 @@ import { useState } from 'react';
 
 import { Button, StatePanel } from '@repo/ui';
 import { Input } from '@repo/ui';
-import { Spinner } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { BookLoading } from '@/shared/ui/BookLoading';
 
 import { userApi, userKeys } from '@/entities/user';
 
@@ -92,7 +92,9 @@ export const UserSearch = ({ currentUserId, emptyState }: UserSearchProps) => {
       </div>
 
       {/* 로딩 상태 */}
-      {isLoading && <Spinner label='사용자를 찾는 중' className='py-8' />}
+      {isLoading && (
+        <BookLoading label='리더를 찾는 중…' className='py-8' delayed />
+      )}
 
       {/* 검색 결과 */}
       {!isLoading && activeQuery && (

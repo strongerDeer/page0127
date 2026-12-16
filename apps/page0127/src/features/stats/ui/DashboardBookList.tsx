@@ -4,7 +4,6 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
-  useRef,
   useState,
   useTransition,
 } from 'react';
@@ -21,10 +20,7 @@ import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 import { compareCompleted } from '@/entities/book';
 
 import { CATEGORY_SORT, orderByCategory } from '../model/orderByCategory';
-import {
-  BookListFilterInput,
-  type BookListFilterInputHandle,
-} from './BookListFilterInput';
+import { BookListFilterInput } from './BookListFilterInput';
 import { CategoryFilter } from './CategoryFilter';
 import { ShelfControls, useShelfViewMode } from './ShelfControls';
 
@@ -76,7 +72,7 @@ type DashboardBookListProps = {
    *  예: 선반(shelf) 레이아웃, 테이블 뷰 등 */
   renderBooks?: (
     filteredBooks: Book[],
-    options: { groupByCategory: boolean }
+    options: { groupByCategory: boolean; searchQuery: string }
   ) => React.ReactNode;
 
   /** 전체 필터 초기화 핸들러 — 제공 시 필터 활성화 상태에서 초기화 버튼 표시 */
@@ -126,24 +122,6 @@ export const DashboardBookList = ({
   // isPending: 전환 중임을 탭 버튼에 표시할 수 있음
   const [, startTabTransition] = useTransition();
 
-  // 실험 2: useImperativeHandle — 부모에서 검색창 메서드 호출
-  const searchRef = useRef<BookListFilterInputHandle>(null);
-
-  // Escape 단축키: useImperativeHandle이 노출한 clear()를 외부에서 호출
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') searchRef.current?.clear();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // searchQuery가 ''으로 초기화되면 검색 input 표시값도 같이 초기화
-  // (BookListFilterInput은 자체 inputValue state를 가지므로 ref로 직접 호출)
-  useEffect(() => {
-    if (searchQuery === '') searchRef.current?.clear();
-  }, [searchQuery]);
-
   // 정렬 (최신순/오래된순/별점높은순/별점낮은순/제목순)
   const [sortOption, setSortOption] = useLocalStorage<string>(
     'dashboard-sort-option',
@@ -187,17 +165,6 @@ export const DashboardBookList = ({
         }
       }
 
-      // 3. 검색어 필터 확인 (제목 + 저자)
-      // deferredSearchQuery: 타이핑 중에는 이전 값 유지 → 목록 필터링이 input을 막지 않음
-      if (query) {
-        const titleMatch = book.title.toLowerCase().includes(query);
-        const authorMatch = book.author?.toLowerCase().includes(query) ?? false;
-
-        if (!titleMatch && !authorMatch) {
-          return false;
-        }
-      }
-
       return true;
     })
     .sort((a, b) => {
@@ -227,9 +194,17 @@ export const DashboardBookList = ({
       return 0;
     });
 
-  const filteredBooks = isCategorySort
-    ? orderByCategory(sortedBooks)
+  // 검색어만 바뀌면 이미 정렬된 목록을 거른다.
+  const matchingBooks = query
+    ? sortedBooks.filter(
+        (book) =>
+          book.title.toLowerCase().includes(query) ||
+          book.author?.toLowerCase().includes(query)
+      )
     : sortedBooks;
+  const filteredBooks = isCategorySort
+    ? orderByCategory(matchingBooks)
+    : matchingBooks;
 
   // 페이지네이션 계산
   const totalPages = Math.ceil(filteredBooks.length / BOOKS_PER_PAGE);
@@ -258,7 +233,6 @@ export const DashboardBookList = ({
     onResetAll?.();
   };
 
-  // BookListFilterInput의 useEffect deps에 들어가므로 참조를 안정화 (useCallback)
   const handleSearchChange = useCallback(
     (query: string) => {
       setCurrentPage(1);
@@ -266,6 +240,15 @@ export const DashboardBookList = ({
     },
     [onSearchChange]
   );
+
+  useEffect(() => {
+    if (!isSearchOpen || !searchQuery) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handleSearchChange('');
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleSearchChange, isSearchOpen, searchQuery]);
 
   const activeFilterCount = [
     ...selectedCategories.map(() => true),
@@ -367,9 +350,9 @@ export const DashboardBookList = ({
         <div className='mb-4 border-y border-line-soft py-3'>
           <div className='max-w-sm'>
             <BookListFilterInput
-              ref={searchRef}
+              query={searchQuery}
               onSearchChange={handleSearchChange}
-              placeholder='제목이나 저자로 검색'
+              pending={isSearchStale}
             />
           </div>
         </div>
@@ -410,16 +393,10 @@ export const DashboardBookList = ({
       )}
 
       {/* 읽은 책 목록 */}
-      <div>
+      <div aria-busy={isSearchStale}>
         {/* 책 목록 — renderBooks가 있으면 커스텀 렌더링, 없으면 기본 그리드 */}
-        {/* isSearchStale: 타이핑 중 아직 반영 안 된 상태 → 흐리게 표시 */}
         {filteredBooks.length > 0 ? (
-          <div
-            style={{
-              opacity: isSearchStale ? 0.6 : 1,
-              transition: 'opacity 0.15s',
-            }}
-          >
+          <div>
             {viewMode === 'feed' ? (
               <BookFeedGrid
                 books={filteredBooks}
@@ -428,7 +405,10 @@ export const DashboardBookList = ({
               />
             ) : renderBooks ? (
               // 커스텀 렌더러: 선반 레이아웃 등 외부에서 주입
-              renderBooks(filteredBooks, { groupByCategory: isCategorySort })
+              renderBooks(filteredBooks, {
+                groupByCategory: isCategorySort,
+                searchQuery: deferredSearchQuery,
+              })
             ) : (
               <div className='grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6'>
                 {paginatedBooks.map((book) => (

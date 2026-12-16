@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+
 import { Button } from '@repo/ui';
 import {
   Pagination,
@@ -24,6 +26,7 @@ import { toCatalogCacheKey } from '@/entities/book/model/catalogPageCache';
 import { BookListItem } from '@/widgets/book/ui/BookListItem';
 import { BookstoreSearchSection } from '@/widgets/book/ui/BookstoreSearchSection';
 import { BookWishlistButton } from '@/widgets/book/ui/BookWishlistButton';
+import { CatalogGridSkeleton } from '@/widgets/book/ui/CatalogGridSkeleton';
 
 import { getBooksAllCanonical } from './canonical';
 
@@ -66,6 +69,74 @@ export const generateMetadata = async (props: {
   };
 };
 
+async function CatalogResults({
+  books,
+  userId,
+  supabase,
+}: {
+  books: GlobalBook[];
+  userId?: string;
+  supabase: Awaited<ReturnType<typeof createClient>>;
+}) {
+  // 현재 페이지의 서재 상태만 한 번에 읽는다. 비로그인 방문자는 공용 목록만 읽는다.
+  const myBooks =
+    userId && books.length > 0
+      ? await supabase
+          .from('books')
+          .select('isbn, status')
+          .eq('user_id', userId)
+          .in(
+            'isbn',
+            books.map(({ isbn }) => isbn)
+          )
+      : null;
+  const myReadIsbns = new Set<string>();
+  const myReadingIsbns = new Set<string>();
+  const myWishlistIsbns = new Set<string>();
+  for (const { isbn, status } of myBooks?.data ?? []) {
+    if (status === 'completed') myReadIsbns.add(isbn);
+    if (status === 'reading') myReadingIsbns.add(isbn);
+    if (status === 'want_to_read') myWishlistIsbns.add(isbn);
+  }
+
+  return (
+    <div className='grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
+      {books.map((book, index) => (
+        <BookListItem
+          key={book.id}
+          book={book}
+          catalogIndex={index}
+          isReadProp={myReadIsbns.has(book.isbn)}
+          isReadingProp={myReadingIsbns.has(book.isbn)}
+          bookmark={
+            <BookWishlistButton
+              key={`${userId ?? 'guest'}:${myWishlistIsbns.has(book.isbn)}`}
+              book={{
+                isbn: book.isbn,
+                provider_item_id: book.provider_item_id,
+                source: book.source,
+                title: book.title,
+                author: book.author,
+                publisher: book.publisher,
+                cover_image: book.cover_image,
+                spine_image: book.spine_image,
+                pub_date: book.pub_date,
+                category: book.category,
+              }}
+              viewerId={userId ?? null}
+              isWishlisted={myWishlistIsbns.has(book.isbn)}
+              isRecorded={
+                myReadIsbns.has(book.isbn) || myReadingIsbns.has(book.isbn)
+              }
+              isUnavailable={Boolean(myBooks?.error)}
+            />
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 export default async function GlobalBooksPage(props: {
   searchParams: SearchParams;
 }) {
@@ -87,12 +158,12 @@ export default async function GlobalBooksPage(props: {
   // 정렬·페이지 링크에 검색어를 유지시키는 쿼리 조각
   const qParam = q ? `&q=${encodeURIComponent(q)}` : '';
 
-  const supabase = await createClient();
+  const [supabase, user] = await Promise.all([
+    createClient(),
+    getCurrentUser(),
+  ]);
   const from = (page - 1) * limit;
   const to = from + limit - 1;
-
-  // 로그인한 사람의 서재 상태도 함께 표시한다.
-  const user = await getCurrentUser();
 
   // 비로그인 + 검색 없음 + 앞쪽 페이지 → 캐시된 목록(1시간, 책이 바뀌면 바로 버림).
   // DB 대기(약 0.9초)가 사라져 스켈레톤 다음 진짜 목록이 곧바로 뜬다 — LCP(저자 글자)가 여기 있다.
@@ -137,27 +208,6 @@ export default async function GlobalBooksPage(props: {
 
   const booksRes = await loadBooks();
   const { books } = booksRes;
-
-  // 현재 페이지의 서재 상태만 한 번에 읽는다. 비로그인 방문자는 공용 목록만 읽는다.
-  const myBooks =
-    user && books.length > 0
-      ? await supabase
-          .from('books')
-          .select('isbn, status')
-          .eq('user_id', user.id)
-          .in(
-            'isbn',
-            books.map(({ isbn }) => isbn)
-          )
-      : null;
-  const myReadIsbns = new Set<string>();
-  const myReadingIsbns = new Set<string>();
-  const myWishlistIsbns = new Set<string>();
-  for (const { isbn, status } of myBooks?.data ?? []) {
-    if (status === 'completed') myReadIsbns.add(isbn);
-    if (status === 'reading') myReadingIsbns.add(isbn);
-    if (status === 'want_to_read') myWishlistIsbns.add(isbn);
-  }
 
   const totalPages = booksRes.count ? Math.ceil(booksRes.count / limit) : 0;
 
@@ -206,40 +256,14 @@ export default async function GlobalBooksPage(props: {
         </p>
       )}
 
-      <div className='grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
-        {books.map((book, index) => (
-          <BookListItem
-            key={book.id}
-            book={book}
-            catalogIndex={index}
-            isReadProp={myReadIsbns.has(book.isbn)}
-            isReadingProp={myReadingIsbns.has(book.isbn)}
-            bookmark={
-              <BookWishlistButton
-                key={`${user?.id ?? 'guest'}:${myWishlistIsbns.has(book.isbn)}`}
-                book={{
-                  isbn: book.isbn,
-                  provider_item_id: book.provider_item_id,
-                  source: book.source,
-                  title: book.title,
-                  author: book.author,
-                  publisher: book.publisher,
-                  cover_image: book.cover_image,
-                  spine_image: book.spine_image,
-                  pub_date: book.pub_date,
-                  category: book.category,
-                }}
-                viewerId={user?.id ?? null}
-                isWishlisted={myWishlistIsbns.has(book.isbn)}
-                isRecorded={
-                  myReadIsbns.has(book.isbn) || myReadingIsbns.has(book.isbn)
-                }
-                isUnavailable={Boolean(myBooks?.error)}
-              />
-            }
-          />
-        ))}
-      </div>
+      {books.length > 0 && (
+        <Suspense
+          key={JSON.stringify([page, q, sort, order])}
+          fallback={<CatalogGridSkeleton count={books.length} />}
+        >
+          <CatalogResults books={books} userId={user?.id} supabase={supabase} />
+        </Suspense>
+      )}
 
       {/* Pagination */}
       {totalPages > 1 && (
