@@ -30,6 +30,11 @@ import { LibraryView } from '@/widgets/library/LibraryView';
 
 import { pickFanCovers } from './model/fanCovers';
 import {
+  RECOMMENDATIONS_PATH,
+  RECOMMENDATIONS_TITLE,
+  RECOMMENDATIONS_VIEW,
+} from './model/recommendedShelfView';
+import {
   unpackVisitorLibraryBooks,
   type VisitorLibraryBooks,
 } from './model/visitorLibraryBooks';
@@ -54,7 +59,6 @@ import type { ComponentProps, ReactNode } from 'react';
 const RecommendedBooksShelf = dynamic(() =>
   import('./RecommendedBooksShelf').then((m) => m.RecommendedBooksShelf)
 );
-const RECOMMENDATIONS_VIEW = 'recommendations';
 
 // 방문자가 받는 기본 서재에는 주인 전용 안내와 하단 배지 UI를 싣지 않는다.
 const RatingNudgeCard = dynamic(() =>
@@ -400,7 +404,7 @@ export const PublicLibraryContent = ({
           additionalView={
             isOfficialLibrary && recommendedCatalog
               ? {
-                  label: '추천받은 인생책',
+                  label: RECOMMENDATIONS_TITLE,
                   active: isRecommendationsView,
                   onSelect: () => handleViewChange(RECOMMENDATIONS_VIEW),
                   content: isRecommendationsView ? (
@@ -409,7 +413,7 @@ export const PublicLibraryContent = ({
                     >
                       <RecommendedBooksShelf
                         catalog={recommendedCatalog}
-                        sharePath={`/${username}?year=${RECOMMENDATIONS_VIEW}`}
+                        sharePath={RECOMMENDATIONS_PATH}
                       />
                     </Suspense>
                   ) : null,

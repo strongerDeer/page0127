@@ -19,6 +19,10 @@ import {
   buildRecommendedShelf,
   sortRecommendedShelf,
 } from './model/recommendedShelf';
+import {
+  RECOMMENDATIONS_INTRO,
+  RECOMMENDATIONS_TITLE,
+} from './model/recommendedShelfView';
 
 import type { RecommendedCatalogBook } from './model/recommendedShelf';
 
@@ -60,13 +64,13 @@ export const RecommendedBooksShelf = ({ sharePath, catalog }: Props) => {
   const CopyIcon = copied ? Check : Copy;
 
   return (
-    <section aria-label='추천받은 인생책'>
+    <section aria-label={RECOMMENDATIONS_TITLE}>
       {/* 첫 행 책등이 들릴 때 위로 뜨는 말풍선 자리를 툴바 아래에 둔다. */}
       <div
         className={`${viewMode === 'shelf' ? 'mb-12' : 'mb-4'} flex flex-wrap items-center gap-x-4 gap-y-3`}
       >
         <p className='min-w-0 flex-1 break-keep text-sm text-text-body'>
-          누군가의 인생책을 빌려 읽습니다
+          {RECOMMENDATIONS_INTRO}
         </p>
         <Button
           type='button'

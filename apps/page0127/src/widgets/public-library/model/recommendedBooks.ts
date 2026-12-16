@@ -7,16 +7,23 @@ type Edition = {
 type Recommendation = {
   title: string;
   editions?: readonly Edition[];
+  shareCover?: true;
 };
 
 const book = (
   title: string,
   catalogId: string,
-  yes24ItemId: string
-): Recommendation => ({ title, editions: [{ catalogId, yes24ItemId }] });
+  yes24ItemId: string,
+  share?: Pick<Recommendation, 'shareCover'>
+): Recommendation => ({
+  title,
+  editions: [{ catalogId, yes24ItemId }],
+  ...share,
+});
 
 // 새 추천은 맨 아래에 추가한다. 도서나 판본이 불명확하면 { title }만 적는다.
 // 확인된 책은 공개 도서 정보 페이지의 ID와 YES24 상품번호를 사용한다.
+// shareCover는 소설·인문·에세이·자연과학에서 YES24 회원리뷰 수를 기준으로 고른 네 권이다.
 export const recommendedBooks: readonly Recommendation[] = [
   book('안녕이라 그랬어', '38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5', '147560984'),
   book('여름은 고작 계절', '240cd436-a9b2-41c5-ad8e-904a1b0f1d80', '148025118'),
@@ -34,7 +41,9 @@ export const recommendedBooks: readonly Recommendation[] = [
     '12fd20fe-eb99-434b-adc1-9670c3c9df5d',
     '112253263'
   ),
-  book('불편한 편의점', '96a0b7f6-1ac5-4359-a234-6a9fc33f885f', '99308021'),
+  book('불편한 편의점', '96a0b7f6-1ac5-4359-a234-6a9fc33f885f', '99308021', {
+    shareCover: true,
+  }),
   book('할머니의 야구공', '7a3c6905-19ba-4e66-8abb-f5f9f66db436', '126051641'),
   {
     title: '곰탕 1·2',
@@ -121,19 +130,27 @@ export const recommendedBooks: readonly Recommendation[] = [
     '188859332'
   ),
   book('명랑한 유언', '1090a246-78e2-407a-b240-5e61d6de79b2', '142761581'),
-  book('미움받을 용기', 'b0897372-9aff-4014-ab0e-bfbfbb701298', '15058512'),
+  book('미움받을 용기', 'b0897372-9aff-4014-ab0e-bfbfbb701298', '15058512', {
+    shareCover: true,
+  }),
   book(
     '삶을 대하는 태도에 관하여',
     '06014501-5b40-4e28-a8e0-d1d597965455',
     '150388160'
   ),
   book('손자병법', 'a1e229ad-0a3f-4168-acf9-1489d2f5e54e', '141737825'),
-  book('숨결이 바람 될 때', 'b9fd25ef-8f45-4dcb-b48d-a28cd0adef8a', '30555650'),
+  book(
+    '숨결이 바람 될 때',
+    'b9fd25ef-8f45-4dcb-b48d-a28cd0adef8a',
+    '30555650',
+    { shareCover: true }
+  ),
   book('압록강은 흐른다', '824761f9-17f2-40ee-a94c-d88a1bab2efd', '191889578'),
   book(
     '이토록 굉장한 세계',
     'bef101df-4aab-46dc-89b4-6f6ca290c357',
-    '118164947'
+    '118164947',
+    { shareCover: true }
   ),
   book(
     '잘했고 잘하고 있고 잘 될 것이다',
