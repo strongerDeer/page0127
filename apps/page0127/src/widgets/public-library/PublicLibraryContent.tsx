@@ -50,6 +50,11 @@ import type { BadgeActivity } from '@/features/badge/model/badges';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 import type { ComponentProps, ReactNode } from 'react';
 
+const RecommendedBooksShelf = dynamic(() =>
+  import('./RecommendedBooksShelf').then((m) => m.RecommendedBooksShelf)
+);
+const RECOMMENDATIONS_VIEW = 'recommendations';
+
 // 방문자가 받는 기본 서재에는 주인 전용 안내와 하단 배지 UI를 싣지 않는다.
 const RatingNudgeCard = dynamic(() =>
   import('@/features/rating-nudge/ui/RatingNudgeCard').then(
@@ -169,13 +174,20 @@ export const PublicLibraryContent = ({
     'idle'
   );
   const yearParam = searchParams.get('year');
+  const isOfficialLibrary = isOfficialUsername(username);
+  const isRecommendationsView =
+    isOfficialLibrary && yearParam === RECOMMENDATIONS_VIEW;
   // 위시리스트는 내 서재에서만, 연도와 무관한 별도 탭이다
   const isWishlistView = isOwnProfile && yearParam === 'wishlist';
   const parsedYear = yearParam ? Number(yearParam) : NaN;
   // 기본 보기 — 주인·방문자 모두 전체(HJ, 2026-12-01). 예전엔 주인만 올해로 열려
   // 같은 서재가 로그인 여부에 따라 다르게 열려 헷갈렸다. 서재는 "어떤 책을 읽어 온 사람인가"가 먼저다(HJ, 2026-11-24).
   // 매일 들르는 오늘의 문장 입구는 전체 보기에도 배너로 남긴다(LibraryView todayShortcut)
-  const isAllView = yearParam === null || yearParam === 'all' || isWishlistView;
+  const isAllView =
+    yearParam === null ||
+    yearParam === 'all' ||
+    isWishlistView ||
+    isRecommendationsView;
   const defaultYear = useMemo(
     () => resolveDefaultLibraryYear(books, currentYear),
     [books, currentYear]
@@ -282,6 +294,7 @@ export const PublicLibraryContent = ({
     : null;
 
   const handleViewChange = (value: string) => {
+    if (yearParam === value) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set('year', value);
 
@@ -381,6 +394,20 @@ export const PublicLibraryContent = ({
               />
             </Suspense>
           }
+          additionalView={
+            isOfficialLibrary
+              ? {
+                  label: '추천받은 인생책',
+                  active: isRecommendationsView,
+                  onSelect: () => handleViewChange(RECOMMENDATIONS_VIEW),
+                  content: isRecommendationsView ? (
+                    <RecommendedBooksShelf
+                      sharePath={`/${username}?year=${RECOMMENDATIONS_VIEW}`}
+                    />
+                  ) : null,
+                }
+              : undefined
+          }
           showWishlist={isOwnProfile}
           wishlistOwnerId={isOwnProfile ? currentUserId : undefined}
           isOwner={isOwnProfile}
@@ -396,9 +423,7 @@ export const PublicLibraryContent = ({
         )}
 
         {/* 공식 서재만 — 비로그인 방문자에게 따라다니는 "나도 이런 서재 만들기"(HJ 12/5 A안) */}
-        {isVisitor && isOfficialUsername(username) && (
-          <OfficialLibraryStickyCta />
-        )}
+        {isVisitor && isOfficialLibrary && <OfficialLibraryStickyCta />}
 
         {isOwnProfile && goalDialog !== 'idle' && (
           <ReadingGoalDialog
