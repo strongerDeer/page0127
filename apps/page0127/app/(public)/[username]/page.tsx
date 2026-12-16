@@ -46,17 +46,13 @@ import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAcce
 
 import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
-import {
-  getRecommendedCatalog,
-  getWishlistRecommendations,
-} from '@/widgets/public-library/api/getRecommendedCatalog';
+import { loadRecommendationShelf } from '@/widgets/public-library/api/getRecommendedCatalog';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
 import {
   libraryReaderCard,
   toReaderCard,
 } from '@/widgets/public-library/model/readerCard';
-import { recommendedBooks } from '@/widgets/public-library/model/recommendedBooks';
 import {
   RECOMMENDATIONS_INTRO,
   RECOMMENDATIONS_OG_PATH,
@@ -367,7 +363,7 @@ const LibraryContent = async ({
     publicTasteTest,
     ownerTasteData,
     showGrowingLibrary,
-    wishlistRecommendations,
+    recommendations,
   ] = await Promise.all([
     getLibraryBooksOrNull(profile.id, !isOwnProfile),
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
@@ -384,7 +380,7 @@ const LibraryContent = async ({
     getPublicTasteTestResult(profile.id),
     ownerTaste,
     canAccessGrowingLibrary(currentUser),
-    isOfficialLibrary ? getWishlistRecommendations() : [],
+    isOfficialLibrary ? loadRecommendationShelf() : null,
     currentUser ? badgeActivity : undefined,
   ]);
 
@@ -409,10 +405,6 @@ const LibraryContent = async ({
     shelfBooks.filter((book) => book.is_public && book.status === 'completed')
   );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
-  // 다음 탭 전환은 브라우저에서 이루어지므로 공식 서재에만 공개 카탈로그 응답을 함께 보낸다.
-  const recommendedCatalog = isOfficialLibrary
-    ? getRecommendedCatalog()
-    : undefined;
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
   const books =
@@ -461,12 +453,10 @@ const LibraryContent = async ({
     <PublicLibraryContent
       profile={profile}
       username={username}
-      recommendedCatalog={recommendedCatalog}
-      wishlistRecommendations={wishlistRecommendations}
-      recommendationCount={
-        recommendedCatalog
-          ? recommendedBooks.length + wishlistRecommendations.length
-          : undefined
+      recommendationEntries={recommendations?.entries}
+      recommendationCount={recommendations?.count}
+      recommendationRevision={
+        isOwnProfile ? recommendations?.revision : undefined
       }
       isOwnProfile={isOwnProfile}
       showGrowingLibrary={showGrowingLibrary}

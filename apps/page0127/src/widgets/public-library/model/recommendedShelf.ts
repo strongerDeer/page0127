@@ -12,6 +12,7 @@ import {
 
 import { recommendedBooks } from './recommendedBooks';
 
+import type { Recommendation } from './recommendedBooks';
 import type { Book } from '@/entities/book';
 
 export type RecommendedCatalogBook = Pick<
@@ -25,49 +26,177 @@ export type RecommendedCatalogBook = Pick<
   | 'thickness_mm'
 > & {
   source: string | null;
+  isbn?: string;
   height_mm: number | null;
   width_mm: number | null;
 };
 
 export type WishlistRecommendation = RecommendedCatalogBook & {
   title: string;
+  save_key?: string;
+  added_at?: string;
+};
+
+export type RecommendationEdit = {
+  addition?: {
+    book: Recommendation;
+    at: string;
+  };
+  editions?: Record<string, string>;
+  hidden?: true;
+  blockedSaves?: string[];
+};
+
+export type RecommendationEdits = Record<string, RecommendationEdit>;
+
+export type RecommendationSnapshot = {
+  revision: number;
+  edits: RecommendationEdits;
+  wishlist: WishlistRecommendation[];
+};
+
+export type RecommendationPlanItem = Recommendation & {
+  id: string;
+  rank: number;
 };
 
 const titleKey = (title: string) =>
   title.normalize('NFKC').trim().replace(/\s+/g, ' ');
 
-export const distinctWishlistRecommendations = (
-  books: WishlistRecommendation[]
+const wishlistKey = (book: WishlistRecommendation) => book.save_key ?? book.id;
+
+const recommendationKeys = ({ title, editions, yes24 }: Recommendation) => [
+  'title:' + titleKey(title.split(' · ')[0]),
+  ...(editions ?? []).flatMap(({ catalogId, yes24ItemId }) => [
+    'catalog:' + catalogId,
+    ...(yes24ItemId ? ['yes24:' + yes24ItemId] : []),
+  ]),
+  ...(yes24 ? ['yes24:' + yes24.itemId] : []),
+];
+
+export const alreadyRecommended = (
+  next: Recommendation,
+  plan: RecommendationPlanItem[]
 ) => {
-  const catalogIds = new Set(
-    recommendedBooks.flatMap(({ editions }) =>
-      (editions ?? []).map(({ catalogId }) => catalogId)
+  const identities = new Set(recommendationKeys(next));
+  return plan.some((book) =>
+    recommendationKeys(book).some((key) => identities.has(key))
+  );
+};
+
+const toWishlistItem = (book: WishlistRecommendation): Recommendation => ({
+  title: book.title,
+  editions: [
+    {
+      catalogId: book.id,
+      yes24ItemId: book.source === 'yes24' ? book.provider_item_id : null,
+    },
+  ],
+});
+
+export const relatedRecommendationSaves = (
+  book: Recommendation,
+  original: Recommendation,
+  wishlist: WishlistRecommendation[]
+) => {
+  const keys = new Set([
+    ...recommendationKeys(book),
+    ...recommendationKeys(original),
+  ]);
+  return wishlist
+    .filter((candidate) =>
+      recommendationKeys(toWishlistItem(candidate)).some((key) => keys.has(key))
     )
-  );
-  const titles = new Set(
-    recommendedBooks.map(({ title }) => titleKey(title.split(' · ')[0]))
-  );
-  const yes24Items = new Set(
-    recommendedBooks.flatMap(({ editions, yes24 }) => [
-      ...(editions ?? []).map(({ yes24ItemId }) => yes24ItemId),
-      ...(yes24 ? [yes24.itemId] : []),
-    ])
-  );
-  return books.filter(({ id, title, source, provider_item_id }) => {
-    const key = titleKey(title);
-    const yes24Item = source === 'yes24' ? provider_item_id : null;
-    if (
-      catalogIds.has(id) ||
-      titles.has(key) ||
-      (yes24Item && yes24Items.has(yes24Item))
-    ) {
-      return false;
-    }
-    catalogIds.add(id);
-    titles.add(key);
-    if (yes24Item) yes24Items.add(yes24Item);
-    return true;
+    .map(wishlistKey);
+};
+
+const applyEdit = (
+  source: Recommendation,
+  edit: RecommendationEdit | undefined
+): Recommendation => {
+  if (!edit?.editions) return source;
+  const editions = (source.editions ?? []).map((edition, index) => {
+    const catalogId = edit.editions?.[index];
+    return catalogId ? { catalogId, label: edition.label } : edition;
   });
+  if (editions.length === 0 && edit.editions[0]) {
+    editions.push({ catalogId: edit.editions[0], label: undefined });
+  }
+  return { ...source, editions, yes24: undefined };
+};
+
+export const buildRecommendationPlan = (
+  wishlist: WishlistRecommendation[],
+  edits: RecommendationEdits = {}
+): RecommendationPlanItem[] => {
+  const displayed = new Map<string, RecommendationPlanItem>();
+  const seen = new Set<string>();
+  const blockedSaves = new Set(
+    Object.values(edits).flatMap(({ blockedSaves }) => blockedSaves ?? [])
+  );
+
+  const add = (source: Recommendation, id: string, rank: number) => {
+    const edit = edits[id];
+    if (edit?.hidden) return;
+    const book = applyEdit(source, edit);
+    displayed.set(id, { ...book, id, rank });
+    for (const key of [
+      ...recommendationKeys(source),
+      ...recommendationKeys(book),
+    ]) {
+      seen.add(key);
+    }
+  };
+
+  recommendedBooks.forEach((book, index) => {
+    add(book, 'recommendation-' + (index + 1), index + 1);
+  });
+  const newBooks = [
+    ...wishlist
+      .filter((book) => !blockedSaves.has(wishlistKey(book)))
+      .map((book) => ({
+        id: 'wishlist-' + wishlistKey(book),
+        book: toWishlistItem(book),
+        time: Date.parse(book.added_at ?? '') || 0,
+      })),
+    ...Object.entries(edits).flatMap(([id, edit]) =>
+      edit.addition
+        ? [
+            {
+              id,
+              book: edit.addition.book,
+              time: Date.parse(edit.addition.at) || 0,
+            },
+          ]
+        : []
+    ),
+  ].sort((left, right) => left.time - right.time);
+
+  let nextRank = recommendedBooks.length + 1;
+  for (const { id, book } of newBooks) {
+    if (
+      edits[id]?.hidden ||
+      recommendationKeys(book).some((key) => seen.has(key))
+    )
+      continue;
+    add(book, id, nextRank);
+    nextRank += 1;
+  }
+  return [...displayed.values()];
+};
+
+export const getOriginalRecommendation = (
+  id: string,
+  wishlist: WishlistRecommendation[],
+  edits: RecommendationEdits = {}
+) => {
+  const addition = edits[id]?.addition;
+  if (addition) return addition.book;
+  if (id.startsWith('recommendation-')) {
+    return recommendedBooks[Number(id.slice('recommendation-'.length)) - 1];
+  }
+  const book = wishlist.find((item) => 'wishlist-' + wishlistKey(item) === id);
+  return book ? toWishlistItem(book) : undefined;
 };
 
 type RecommendedVolume = {
@@ -88,30 +217,22 @@ type RecommendedVolume = {
   read_count: number;
 };
 
-type RecommendedEntry = RecommendedVolume & {
+export type RecommendedEntry = RecommendedVolume & {
   rank: number;
   editions: RecommendedVolume[];
 };
 
 export const buildRecommendedShelf = (
   catalog: RecommendedCatalogBook[] | null,
-  wishlist: readonly WishlistRecommendation[] = []
+  wishlist: WishlistRecommendation[] = [],
+  plan: RecommendationPlanItem[] = buildRecommendationPlan(wishlist)
 ): RecommendedEntry[] => {
-  const byId = new Map(
-    [...(catalog ?? []), ...wishlist].map((book) => [book.id, book])
+  const catalogBooks = [...wishlist, ...(catalog ?? [])];
+  const byId = new Map(catalogBooks.map((book) => [book.id, book]));
+  const byIsbn = new Map(
+    catalogBooks.flatMap((book) => (book.isbn ? [[book.isbn, book]] : []))
   );
-  const recommendations = [
-    ...recommendedBooks,
-    ...wishlist.map(({ id: catalogId, title, provider_item_id }) => ({
-      title,
-      yes24: undefined,
-      editions: [
-        { catalogId, yes24ItemId: provider_item_id, label: undefined },
-      ],
-    })),
-  ];
-  return recommendations.map(({ title, editions = [], yes24 }, index) => {
-    const id = `recommendation-${index + 1}`;
+  return plan.map(({ title, editions = [], yes24, id, rank }) => {
     const makeVolume = (
       edition?: (typeof editions)[number]
     ): RecommendedVolume => {
@@ -151,22 +272,30 @@ export const buildRecommendedShelf = (
     };
 
     const volumes = editions.map(makeVolume);
-    const mainVolume = volumes[0] ?? {
-      ...makeVolume(),
-      ...(yes24 && {
-        href: `https://www.yes24.com/product/goods/${yes24.itemId}`,
-        cover_image: buildYes24CoverUrl(yes24.itemId),
-        spine_image: yes24.hasSpine ? buildYes24SpineUrl(yes24.itemId) : null,
-        provider_item_id: yes24.itemId,
-      }),
-    };
+    const catalogMatch = yes24 && byIsbn.get(yes24.isbn);
+    const mainVolume =
+      volumes[0] ??
+      (catalogMatch
+        ? makeVolume({ catalogId: catalogMatch.id })
+        : {
+            ...makeVolume(),
+            ...(yes24 && {
+              href: `https://www.yes24.com/product/goods/${yes24.itemId}`,
+              cover_image: buildYes24CoverUrl(yes24.itemId),
+              spine_image: yes24.hasSpine
+                ? buildYes24SpineUrl(yes24.itemId)
+                : null,
+              provider_item_id: yes24.itemId,
+            }),
+          });
     const category =
-      volumes.find((volume) => volume.category)?.category ?? null;
+      volumes.find((volume) => volume.category)?.category ??
+      mainVolume.category;
     return {
       ...mainVolume,
       id,
       title,
-      rank: index + 1,
+      rank,
       category,
       editions:
         volumes.length > 1
