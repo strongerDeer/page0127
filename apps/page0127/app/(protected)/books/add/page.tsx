@@ -47,7 +47,10 @@ import {
 import { type CarryOver, toCarryOver } from '@/features/book/lib/carryOver';
 import { findManualDuplicate } from '@/features/book/lib/manualDuplicate';
 import { onNewBookEntryRequest } from '@/features/book/lib/newBookEntry';
-import { resolveReadCount } from '@/features/book/lib/resolveReadCount';
+import {
+  resolveReadCount,
+  withRemainingReadingCount,
+} from '@/features/book/lib/resolveReadCount';
 import { savedBookMessage } from '@/features/book/lib/savedBookMessage';
 import { BarcodeScanDialog } from '@/features/book/ui/BarcodeScanDialog';
 import {
@@ -296,7 +299,9 @@ const AddBookPage = () => {
 
     if (existingBooks.length > 0) {
       // 기존 책이 있다면 모달 표시
-      setExistingBook(existingBooks[0]);
+      setExistingBook(
+        withRemainingReadingCount(existingBooks[0], existingBooks)
+      );
       setPendingBook(book);
       setDuplicateDialogOpen(true);
       return;
@@ -432,7 +437,7 @@ const AddBookPage = () => {
       const mine: Book[] = await bookApi.getManualBooks().catch(() => []);
       const duplicate = findManualDuplicate(values, mine);
       if (duplicate) {
-        setExistingBook(duplicate);
+        setExistingBook(withRemainingReadingCount(duplicate, mine));
         setPendingBook(null);
         setPendingManual(formData);
         setDuplicateDialogOpen(true);
