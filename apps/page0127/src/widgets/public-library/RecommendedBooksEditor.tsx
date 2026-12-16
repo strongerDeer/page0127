@@ -41,6 +41,7 @@ export const RecommendedBooksEditor = ({
   const [pending, setPending] = useState(false);
   const [remove, setRemove] = useState<RecommendedEntry>();
   const [target, setTarget] = useState<Target>();
+  const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState('');
   const [editions, setEditions] = useState<
     Awaited<ReturnType<typeof searchRecommendationEditions>>['editions'] | null
@@ -51,6 +52,7 @@ export const RecommendedBooksEditor = ({
   const reset = () => {
     setRemove(undefined);
     setTarget(undefined);
+    setAdding(false);
     setError('');
     setEditions(null);
     setSelectedId('');
@@ -94,7 +96,11 @@ export const RecommendedBooksEditor = ({
         return;
       }
       toast.success(
-        choice.kind === 'hide' ? '추천 목록에서 뺐어요.' : '판본을 바꿨어요.'
+        choice.kind === 'hide'
+          ? '추천 목록에서 뺐어요.'
+          : choice.kind === 'add'
+            ? '추천 목록에 추가했어요.'
+            : '판본을 바꿨어요.'
       );
       reset();
     } catch {
@@ -139,14 +145,22 @@ export const RecommendedBooksEditor = ({
       <DialogContent className='grid max-h-[85dvh] max-w-lg grid-rows-[auto_minmax(0,1fr)] overflow-hidden'>
         <DialogHeader>
           <DialogTitle>
-            {remove ? '추천 책 빼기' : target ? '판본 바꾸기' : '추천 책 편집'}
+            {remove
+              ? '추천 책 빼기'
+              : target
+                ? '판본 바꾸기'
+                : adding
+                  ? '추천 책 추가'
+                  : '추천 책 편집'}
           </DialogTitle>
           <DialogDescription>
             {remove
               ? '『' + remove.title + '』을 공개 추천 목록에서 뺄까요?'
               : target
                 ? target.book.title + (target.label ? ' · ' + target.label : '')
-                : '책 상세에서 ‘읽고 싶어요’를 누르면 이 목록에 담겨요.'}
+                : adding
+                  ? '완독한 책도 추천에 담을 수 있어요.'
+                  : '책 상세에서 ‘읽고 싶어요’를 누르면 이 목록에 담겨요.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -170,7 +184,7 @@ export const RecommendedBooksEditor = ({
                 {pending ? '빼는 중…' : '목록에서 빼기'}
               </Button>
             </div>
-          ) : target ? (
+          ) : target || adding ? (
             <>
               <form
                 className='flex gap-2'
@@ -181,7 +195,7 @@ export const RecommendedBooksEditor = ({
               >
                 <Input
                   type='search'
-                  aria-label='판본 제목 또는 ISBN'
+                  aria-label='책 제목 또는 ISBN'
                   placeholder='책 제목 또는 ISBN'
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -263,23 +277,38 @@ export const RecommendedBooksEditor = ({
                 <Button
                   type='button'
                   disabled={pending || !selected}
-                  onClick={() =>
-                    selected &&
-                    void save(target.book.id, {
-                      kind: 'replace',
-                      slot: target.slot,
-                      ...(selected.id
-                        ? { catalogId: selected.id }
-                        : { isbn: selected.isbn }),
-                    })
-                  }
+                  onClick={() => {
+                    if (!selected) return;
+                    const edition = selected.id
+                      ? { catalogId: selected.id }
+                      : { isbn: selected.isbn };
+                    if (target) {
+                      void save(target.book.id, {
+                        kind: 'replace',
+                        slot: target.slot,
+                        ...edition,
+                      });
+                    } else {
+                      void save('', { kind: 'add', ...edition });
+                    }
+                  }}
                 >
-                  판본 저장
+                  {adding ? '추천에 담기' : '판본 저장'}
                 </Button>
               </div>
             </>
           ) : (
             <>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => {
+                  setQuery('');
+                  setAdding(true);
+                }}
+              >
+                추천 책 추가
+              </Button>
               <Input
                 type='search'
                 aria-label='추천 목록에서 책 찾기'

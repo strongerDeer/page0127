@@ -18,14 +18,18 @@ import type {
 import 'server-only';
 
 const readCachedCatalog = unstable_cache(
-  async (ids: string[]): Promise<RecommendedCatalogBook[]> => {
-    if (ids.length === 0) return [];
+  async (ids: string[], isbns: string[]): Promise<RecommendedCatalogBook[]> => {
+    const targets = [
+      ...(ids.length ? ['id.in.(' + ids.join(',') + ')'] : []),
+      ...(isbns.length ? ['isbn.in.(' + isbns.join(',') + ')'] : []),
+    ];
+    if (targets.length === 0) return [];
     const { data } = await createAnonClient()
       .from('global_books')
       .select(
-        'id,author,category,cover_image,spine_image,provider_item_id,source,width_mm,height_mm,thickness_mm'
+        'id,isbn,author,category,cover_image,spine_image,provider_item_id,source,width_mm,height_mm,thickness_mm'
       )
-      .in('id', ids)
+      .or(targets.join(','))
       .eq('review_status', 'approved')
       .or(catalogVisibilityFilter())
       .throwOnError();
@@ -69,7 +73,10 @@ export const loadRecommendationShelf = async () => {
         )
       ),
     ].sort();
-    const entries = readCachedCatalog(ids)
+    const isbns = [
+      ...new Set(plan.flatMap(({ yes24 }) => (yes24 ? [yes24.isbn] : []))),
+    ].sort();
+    const entries = readCachedCatalog(ids, isbns)
       .catch((error) => {
         console.warn('추천 서재 공개 도서 조회 실패:', error);
         return null;

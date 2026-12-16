@@ -212,6 +212,71 @@ describe('추천 서재', () => {
     expect(result.at(-1)).toMatchObject({ id: 'wishlist-new', rank: 58 });
   });
 
+  it('완독 상태와 별도로 담은 책을 자동으로 담은 책과 시간 순으로 섞고, 같은 책은 한 번만 보여 준다', () => {
+    const older = {
+      ...catalogBook('older', '소설'),
+      title: '먼저 담은 추천',
+      provider_item_id: 'older',
+      added_at: '2026-12-15T04:00:00+00:00',
+    };
+    const same = {
+      ...catalogBook('recent', '소설'),
+      title: '독서 기록이 있는 책',
+      provider_item_id: 'recent',
+      added_at: '2026-12-16T04:00:00+00:00',
+    };
+    const plan = buildRecommendationPlan([older, same], {
+      'added-completed': {
+        addition: {
+          book: { title: same.title, editions: [{ catalogId: same.id }] },
+          at: '2026-12-15T05:00:00.000Z',
+        },
+      },
+    });
+    expect(plan.slice(-2)).toMatchObject([
+      { id: 'wishlist-older', rank: 58 },
+      { id: 'added-completed', title: same.title, rank: 59 },
+    ]);
+  });
+
+  it('읽고 싶어요에도 저장된 소금혁명을 한 번만 표시하고 page0127 상세와 연결한다', () => {
+    const salt = {
+      ...catalogBook('3be38b5f-7b73-4748-8b4c-5196362c4cf8', '건강'),
+      title: '소금혁명! 환자의 반란',
+      provider_item_id: '125793049',
+      isbn: '9791193607251',
+    };
+    const books = buildRecommendedShelf([salt], [salt]);
+    expect(books.filter(({ title }) => title === salt.title)).toMatchObject([
+      {
+        href: '/books/info/' + salt.id,
+        provider_item_id: salt.provider_item_id,
+      },
+    ]);
+  });
+
+  it('최근 추천의 승인된 같은 ISBN을 서점 링크보다 우선한다', () => {
+    const targets = recommendedBooks.filter(({ yes24 }) => Boolean(yes24));
+    expect(targets).toHaveLength(9);
+    const catalog = targets.flatMap(({ yes24 }, index) =>
+      yes24
+        ? [
+            {
+              ...catalogBook('native-' + index, '소설'),
+              isbn: yes24.isbn,
+              provider_item_id: yes24.itemId,
+            },
+          ]
+        : []
+    );
+    const shelf = buildRecommendedShelf(catalog);
+    expect(
+      targets.map(
+        ({ title }) => shelf.find((book) => book.title === title)?.href
+      )
+    ).toEqual(catalog.map(({ id }) => '/books/info/' + id));
+  });
+
   it('카탈로그에 없는 책은 확인한 서점 판본의 상세와 책등을 연결한다', () => {
     const entries = buildRecommendedShelf([]);
     expect(entries.find(({ title }) => title === '쥬디 할머니')).toMatchObject({

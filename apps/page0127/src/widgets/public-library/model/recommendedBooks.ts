@@ -7,7 +7,7 @@ export type RecommendationEdition = {
 export type Recommendation = {
   title: string;
   editions?: readonly RecommendationEdition[];
-  yes24?: { itemId: string; hasSpine: boolean };
+  yes24?: { itemId: string; isbn: string; hasSpine: boolean };
   shareCover?: true;
 };
 
@@ -25,8 +25,9 @@ const book = (
 const yes24Book = (
   title: string,
   itemId: string,
+  isbn: string,
   hasSpine = true
-): Recommendation => ({ title, yes24: { itemId, hasSpine } });
+): Recommendation => ({ title, yes24: { itemId, isbn, hasSpine } });
 
 // 최초 공개 추천의 순서를 고정한다. 이후 추가와 수정은 공식 서재에서 관리한다.
 // 공개 카탈로그가 없으면 확인된 YES24 판본의 상세와 이미지를 사용한다.
@@ -170,15 +171,15 @@ export const recommendedBooks: readonly Recommendation[] = [
     '126673723'
   ),
   book('홈in홈', 'b3748ec4-edea-478a-a0b0-4e83c56f105c', '114944733'),
-  yes24Book('소금혁명! 환자의 반란', '125793049'),
-  yes24Book('지구에서 한아뿐', '76106687'),
-  yes24Book('인생', '122280138'),
-  yes24Book('위로의 책', '112198223', false),
-  yes24Book('밝은 밤', '102687133'),
+  yes24Book('소금혁명! 환자의 반란', '125793049', '9791193607251'),
+  yes24Book('지구에서 한아뿐', '76106687', '9791188862290'),
+  yes24Book('인생', '122280138', '9791156754312'),
+  yes24Book('위로의 책', '112198223', '9791162542965', false),
+  yes24Book('밝은 밤', '102687133', '9788954681179'),
   book('모순', 'abb5c267-df22-4570-abe3-7f8f85a82928', '8759796'),
-  yes24Book('마음 · 나쓰메 소세키', '29172898'),
-  yes24Book('쥬디 할머니', '172735124'),
-  yes24Book('독성 인간', '194300887'),
-  yes24Book('오베라는 남자', '17932082'),
+  yes24Book('마음 · 나쓰메 소세키', '29172898', '9788932317960'),
+  yes24Book('쥬디 할머니', '172735124', '9791141615055'),
+  yes24Book('독성 인간', '194300887', '9788901300283'),
+  yes24Book('오베라는 남자', '17932082', '9791130605210'),
   book('데미안', 'a755081c-430a-4af6-8a23-d035dbe3de47', '176787'),
 ];

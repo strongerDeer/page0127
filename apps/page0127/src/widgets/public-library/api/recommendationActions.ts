@@ -6,13 +6,14 @@ import { getBookProvider } from '@/shared/api/book-provider';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { createClient } from '@/shared/config/supabase/server';
-import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
+import { applyTokenSearch } from '@/shared/lib/tokenSearch';
 
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
 import { tryProviderCatalog } from '@/entities/book/api/ensureProviderCatalog';
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 
 import {
+  alreadyRecommended,
   buildRecommendationPlan,
   getOriginalRecommendation,
   relatedRecommendationSaves,
@@ -20,11 +21,12 @@ import {
 import { RECOMMENDATIONS_OG_PATH } from '../model/recommendedShelfView';
 import { readRecommendationSnapshot } from './getRecommendedCatalog';
 
+type CatalogChoice = { catalogId: string } | { isbn: string };
+
 type EditChoice =
   | { kind: 'hide' }
-  | ({ kind: 'replace'; slot: number } & (
-      { catalogId: string } | { isbn: string }
-    ));
+  | ({ kind: 'add' } & CatalogChoice)
+  | ({ kind: 'replace'; slot: number } & CatalogChoice);
 
 type EditionSearchResult = {
   id: string | null;
@@ -59,7 +61,9 @@ const isOfficialOwner = async () => {
 const approvedCatalog = () =>
   createAnonClient()
     .from('global_books')
-    .select('id,title,author,isbn,publisher,pub_date,cover_image')
+    .select(
+      'id,title,author,isbn,publisher,pub_date,cover_image,source,provider_item_id'
+    )
     .eq('review_status', 'approved')
     .or(catalogVisibilityFilter());
 
@@ -77,9 +81,7 @@ export const searchRecommendationEditions = async (
     const exactIsbn = isbnPattern.test(isbn);
     const search = exactIsbn
       ? queryBuilder.eq('isbn', isbn)
-      : queryBuilder.or(
-          'title.ilike.' + quotePostgrestValue('%' + query + '%')
-        );
+      : applyTokenSearch(queryBuilder, query, ['title']);
     const { data } = await search
       .order('title')
       .order('isbn')
@@ -110,6 +112,24 @@ export const searchRecommendationEditions = async (
   }
 };
 
+const lookupChoice = async (choice: CatalogChoice) => {
+  const catalog = approvedCatalog();
+  if ('catalogId' in choice) {
+    const { data } = await catalog
+      .eq('id', choice.catalogId)
+      .maybeSingle()
+      .throwOnError();
+    return data;
+  }
+  if (!(await tryProviderCatalog(choice.isbn, { withSpine: true })))
+    return null;
+  const { data } = await catalog
+    .eq('isbn', choice.isbn)
+    .maybeSingle()
+    .throwOnError();
+  return data;
+};
+
 export const editOfficialRecommendation = async (
   id: string,
   revision: number,
@@ -120,8 +140,8 @@ export const editOfficialRecommendation = async (
     !Number.isSafeInteger(revision) ||
     !choice ||
     (choice.kind !== 'hide' &&
-      (choice.kind !== 'replace' ||
-        !Number.isSafeInteger(choice.slot) ||
+      ((choice.kind !== 'replace' && choice.kind !== 'add') ||
+        (choice.kind === 'replace' && !Number.isSafeInteger(choice.slot)) ||
         ('catalogId' in choice
           ? typeof choice.catalogId !== 'string' || !uuid.test(choice.catalogId)
           : typeof choice.isbn !== 'string' || !isbnPattern.test(choice.isbn))))
@@ -134,56 +154,68 @@ export const editOfficialRecommendation = async (
     if (snapshot.revision !== revision) return { error: conflict };
 
     const plan = buildRecommendationPlan(snapshot.wishlist, snapshot.edits);
-    const entry = plan.find((book) => book.id === id);
-    const original = getOriginalRecommendation(id, snapshot.wishlist);
-    if (!entry || !original) return { error: conflict };
-
-    const previous = snapshot.edits[id];
     const next = { ...snapshot.edits };
-
-    if (choice.kind === 'hide') {
-      next[id] = {
-        ...previous,
-        hidden: true,
-        blockedSaves: relatedRecommendationSaves(
-          entry,
-          original,
-          snapshot.wishlist
-        ),
-      };
-    } else {
-      const editions = entry.editions ?? [];
-      if (choice.slot < 0 || choice.slot >= Math.max(editions.length, 1)) {
-        return { error: '다시 바꿀 권을 선택해 주세요.' };
-      }
-      const catalog = approvedCatalog();
-      if (
-        !('catalogId' in choice) &&
-        !(await tryProviderCatalog(choice.isbn, { withSpine: true }))
-      ) {
-        return { error: '서점에서 해당 ISBN의 판본을 확인하지 못했어요.' };
-      }
-      const selected =
-        'catalogId' in choice
-          ? catalog.eq('id', choice.catalogId)
-          : catalog.eq('isbn', choice.isbn);
-      const { data } = await selected.maybeSingle().throwOnError();
+    if (choice.kind === 'add') {
+      const data = await lookupChoice(choice);
       if (!data)
         return { error: '공개 도서 목록에 있는 판본을 선택해 주세요.' };
-      if (editions[choice.slot]?.catalogId === data.id) return {};
-
-      const alreadyOnShelf = plan.some((book) =>
-        book.editions?.some(
-          ({ catalogId }, index) =>
-            catalogId === data.id && (book.id !== id || index !== choice.slot)
-        )
-      );
-      if (alreadyOnShelf) return { error: '이미 추천 목록에 있는 판본이에요.' };
-
-      next[id] = {
-        ...previous,
-        editions: { ...previous?.editions, [choice.slot]: data.id },
+      const book = {
+        title: data.title,
+        editions: [
+          {
+            catalogId: data.id,
+            yes24ItemId: data.source === 'yes24' ? data.provider_item_id : null,
+          },
+        ],
       };
+      if (alreadyRecommended(book, plan))
+        return { error: '이미 추천 목록에 있는 책이에요.' };
+      next['added-' + crypto.randomUUID()] = {
+        addition: { book, at: new Date().toISOString() },
+      };
+    } else {
+      const entry = plan.find((book) => book.id === id);
+      const original = getOriginalRecommendation(
+        id,
+        snapshot.wishlist,
+        snapshot.edits
+      );
+      if (!entry || !original) return { error: conflict };
+      const previous = snapshot.edits[id];
+
+      if (choice.kind === 'hide') {
+        next[id] = {
+          ...previous,
+          hidden: true,
+          blockedSaves: relatedRecommendationSaves(
+            entry,
+            original,
+            snapshot.wishlist
+          ),
+        };
+      } else {
+        const editions = entry.editions ?? [];
+        if (choice.slot < 0 || choice.slot >= Math.max(editions.length, 1)) {
+          return { error: '다시 바꿀 권을 선택해 주세요.' };
+        }
+        const data = await lookupChoice(choice);
+        if (!data)
+          return { error: '공개 도서 목록에 있는 판본을 선택해 주세요.' };
+        if (editions[choice.slot]?.catalogId === data.id) return {};
+
+        const alreadyOnShelf = plan.some((book) =>
+          book.editions?.some(
+            ({ catalogId }, index) =>
+              catalogId === data.id && (book.id !== id || index !== choice.slot)
+          )
+        );
+        if (alreadyOnShelf)
+          return { error: '이미 추천 목록에 있는 판본이에요.' };
+        next[id] = {
+          ...previous,
+          editions: { ...previous?.editions, [choice.slot]: data.id },
+        };
+      }
     }
 
     const { data } = await createAdminClient()

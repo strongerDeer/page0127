@@ -130,6 +130,53 @@ describe('공식 추천 책 편집 권한과 저장', () => {
     expect(mocks.refresh).toHaveBeenCalledOnce();
   });
 
+  it('독서 상태와 별개로 공개 도서 정보를 추천 목록에 직접 등록한다', async () => {
+    mocks.approved.mockResolvedValueOnce({
+      data: {
+        id: replacement,
+        title: '이미 완독한 책',
+        source: 'yes24',
+        provider_item_id: '123',
+      },
+    });
+    expect(
+      await editOfficialRecommendation('', 3, {
+        kind: 'add',
+        catalogId: replacement,
+      })
+    ).toEqual({});
+    const [update] = mocks.update.mock.calls[0];
+    const [id] = Object.keys(update.edits);
+    expect(id).toMatch(/^added-/);
+    expect(update.edits[id]).toMatchObject({
+      addition: {
+        book: {
+          title: '이미 완독한 책',
+          editions: [{ catalogId: replacement, yes24ItemId: '123' }],
+        },
+        at: expect.any(String),
+      },
+    });
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+  });
+
+  it('이미 추천 중인 작품을 다시 추가하면 저장하지 않는다', async () => {
+    const id = '93e3b30f-274e-4081-81ac-f752476cebb5';
+    mocks.approved.mockResolvedValueOnce({
+      data: {
+        id,
+        title: '이처럼 사소한 것들',
+        source: 'yes24',
+        provider_item_id: '123400303',
+      },
+    });
+    expect(
+      (await editOfficialRecommendation('', 3, { kind: 'add', catalogId: id }))
+        .error
+    ).toContain('이미 추천');
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
   it('이미 같은 판본이 목록에 있으면 중복으로 교체하지 않는다', async () => {
     mocks.approved.mockResolvedValueOnce({
       data: { id: '38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5' },
