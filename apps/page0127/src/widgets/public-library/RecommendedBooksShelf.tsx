@@ -2,6 +2,8 @@
 
 import { use, useEffect, useState } from 'react';
 
+import dynamic from 'next/dynamic';
+
 import { Button } from '@repo/ui';
 import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
@@ -15,32 +17,34 @@ import { ShelfControls } from '@/features/stats/ui/ShelfControls';
 
 import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
 
-import {
-  buildRecommendedShelf,
-  sortRecommendedShelf,
-} from './model/recommendedShelf';
+import { sortRecommendedShelf } from './model/recommendedShelf';
 import {
   RECOMMENDATIONS_INTRO,
   RECOMMENDATIONS_TITLE,
 } from './model/recommendedShelfView';
 
-import type {
-  RecommendedCatalogBook,
-  WishlistRecommendation,
-} from './model/recommendedShelf';
+import type { RecommendedEntry } from './model/recommendedShelf';
+
+const RecommendedBooksEditor = dynamic(
+  () =>
+    import('./RecommendedBooksEditor').then(
+      ({ RecommendedBooksEditor }) => RecommendedBooksEditor
+    ),
+  { ssr: false }
+);
 
 type Props = {
   sharePath: string;
-  catalog: Promise<RecommendedCatalogBook[] | null>;
-  wishlist?: WishlistRecommendation[];
+  entries: Promise<RecommendedEntry[]>;
+  editRevision?: number;
 };
 
 export const RecommendedBooksShelf = ({
   sharePath,
-  catalog,
-  wishlist,
+  entries: entriesPromise,
+  editRevision,
 }: Props) => {
-  const entries = buildRecommendedShelf(use(catalog), wishlist);
+  const entries = use(entriesPromise);
   const [viewMode, setViewMode] = useState<'shelf' | 'feed'>('shelf');
   const [sortOption, setSortOption] = useState('created_at-desc');
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied'>(
@@ -91,6 +95,9 @@ export const RecommendedBooksShelf = ({
           <CopyIcon aria-hidden />
           {copied ? '복사 완료' : '주소 복사'}
         </Button>
+        {editRevision !== undefined && (
+          <RecommendedBooksEditor books={entries} revision={editRevision} />
+        )}
         <span role='status' className='sr-only'>
           {copied ? '주소를 복사했어요.' : ''}
         </span>
@@ -105,7 +112,11 @@ export const RecommendedBooksShelf = ({
         </div>
       </div>
 
-      {viewMode === 'shelf' ? (
+      {entries.length === 0 ? (
+        <p className='py-10 text-center text-sm text-text-body'>
+          아직 담은 책이 없어요.
+        </p>
+      ) : viewMode === 'shelf' ? (
         <PublicBookShelf
           books={sorted.flatMap((entry) =>
             entry.editions.length ? entry.editions : [entry]

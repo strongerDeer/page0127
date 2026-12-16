@@ -1,4 +1,3 @@
-import { buildYes24CoverUrl } from '@/shared/api/book-provider/yes24Image';
 import { loadCover } from '@/shared/lib/og/coverFit';
 import { renderOg } from '@/shared/lib/og/render';
 import {
@@ -9,8 +8,7 @@ import {
   StageSlogan,
 } from '@/shared/lib/og/StageCard';
 
-import { getRecommendedCatalog } from '@/widgets/public-library/api/getRecommendedCatalog';
-import { recommendedBooks } from '@/widgets/public-library/model/recommendedBooks';
+import { loadRecommendationShelf } from '@/widgets/public-library/api/getRecommendedCatalog';
 import {
   RECOMMENDATIONS_INTRO,
   RECOMMENDATIONS_TITLE,
@@ -21,24 +19,17 @@ const CTA = '추천 목록 보기';
 const COVER_SIZE = { width: 114, height: 208 };
 
 export const GET = async () => {
-  const catalog = await getRecommendedCatalog();
-  const byId = new Map(catalog?.map((book) => [book.id, book]));
-  const editions = recommendedBooks
-    .filter((book) => book.shareCover)
-    .slice(0, 4)
-    .flatMap((book) => book.editions?.slice(0, 1) ?? []);
-
-  const covers = (
-    await Promise.all(
-      editions.map(({ catalogId, yes24ItemId }) =>
-        loadCover(
-          catalog === null
-            ? buildYes24CoverUrl(yes24ItemId)
-            : byId.get(catalogId)?.cover_image
-        )
-      )
-    )
-  ).filter((cover) => cover !== null);
+  const shelf = await loadRecommendationShelf();
+  const entries = (await shelf?.entries) ?? [];
+  const shareIds = new Set(shelf?.sharedIds);
+  const featured = entries.filter(({ id }) => shareIds.has(id));
+  const remaining = entries.filter(({ id }) => !shareIds.has(id)).reverse();
+  const coverUrls = [...featured, ...remaining]
+    .flatMap(({ cover_image }) => (cover_image ? [cover_image] : []))
+    .slice(0, 4);
+  const covers = (await Promise.all(coverUrls.map(loadCover))).filter(
+    (cover) => cover !== null
+  );
 
   if (covers.length === 0) {
     return renderOg(<BrandStage cta={CTA} slogan={[RECOMMENDATIONS_TITLE]} />);

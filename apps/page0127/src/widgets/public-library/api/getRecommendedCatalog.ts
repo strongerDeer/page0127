@@ -1,59 +1,90 @@
 import { unstable_cache } from 'next/cache';
 
+import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
 
-import { recommendedBooks } from '../model/recommendedBooks';
-import { distinctWishlistRecommendations } from '../model/recommendedShelf';
+import {
+  buildRecommendationPlan,
+  buildRecommendedShelf,
+} from '../model/recommendedShelf';
 
 import type {
+  RecommendationSnapshot,
   RecommendedCatalogBook,
-  WishlistRecommendation,
 } from '../model/recommendedShelf';
 
 import 'server-only';
 
-const catalogIds = recommendedBooks.flatMap(({ editions }) =>
-  (editions ?? []).map(({ catalogId }) => catalogId)
-);
-
 const readCachedCatalog = unstable_cache(
   async (ids: string[]): Promise<RecommendedCatalogBook[]> => {
     if (ids.length === 0) return [];
-    const { data, error } = await createAnonClient()
+    const { data } = await createAnonClient()
       .from('global_books')
       .select(
         'id,author,category,cover_image,spine_image,provider_item_id,source,width_mm,height_mm,thickness_mm'
       )
       .in('id', ids)
       .eq('review_status', 'approved')
-      .or(catalogVisibilityFilter());
-    if (error) throw new Error(error.message);
+      .or(catalogVisibilityFilter())
+      .throwOnError();
     return data;
   },
   ['official-recommended-catalog'],
   { revalidate: 3600 }
 );
 
-export const getRecommendedCatalog = async () => {
-  try {
-    return await readCachedCatalog(catalogIds);
-  } catch (error) {
-    console.warn('추천 서재 공개 도서 조회 실패:', error);
-    return null;
-  }
-};
-
-export const getWishlistRecommendations = async () => {
-  try {
-    const { data } = await createAnonClient()
-      .rpc('get_official_wishlist_recommendations')
-      .returns<WishlistRecommendation[]>()
+export const readRecommendationSnapshot =
+  async (): Promise<RecommendationSnapshot> => {
+    const { data } = await createAdminClient()
+      .rpc('get_official_recommendation_snapshot')
+      .abortSignal(AbortSignal.timeout(5000))
       .throwOnError();
-    return Array.isArray(data) ? distinctWishlistRecommendations(data) : [];
+    const snapshot: unknown = data;
+    if (
+      !snapshot ||
+      typeof snapshot !== 'object' ||
+      !('revision' in snapshot) ||
+      !Number.isInteger(snapshot.revision) ||
+      !('edits' in snapshot) ||
+      !snapshot.edits ||
+      typeof snapshot.edits !== 'object' ||
+      !('wishlist' in snapshot) ||
+      !Array.isArray(snapshot.wishlist)
+    ) {
+      throw new Error('추천 서재 설정을 읽지 못했습니다.');
+    }
+    return snapshot as RecommendationSnapshot;
+  };
+
+export const loadRecommendationShelf = async () => {
+  try {
+    const { edits, revision, wishlist } = await readRecommendationSnapshot();
+    const plan = buildRecommendationPlan(wishlist, edits);
+    const ids = [
+      ...new Set(
+        plan.flatMap(({ editions }) =>
+          (editions ?? []).map(({ catalogId }) => catalogId)
+        )
+      ),
+    ].sort();
+    const entries = readCachedCatalog(ids)
+      .catch((error) => {
+        console.warn('추천 서재 공개 도서 조회 실패:', error);
+        return null;
+      })
+      .then((catalog) => buildRecommendedShelf(catalog, wishlist, plan));
+    return {
+      count: plan.length,
+      revision,
+      entries,
+      sharedIds: plan
+        .filter(({ shareCover }) => shareCover)
+        .map(({ id }) => id),
+    };
   } catch (error) {
-    console.warn('공식 서재 위시리스트 추천 조회 실패:', error);
-    return [];
+    console.warn('공식 추천 목록 조회 실패:', error);
+    return null;
   }
 };

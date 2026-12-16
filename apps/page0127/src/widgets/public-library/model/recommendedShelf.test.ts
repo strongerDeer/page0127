@@ -4,8 +4,9 @@ import { CATEGORY_SORT } from '@/features/stats/model/orderByCategory';
 
 import { recommendedBooks } from './recommendedBooks';
 import {
+  buildRecommendationPlan,
   buildRecommendedShelf,
-  distinctWishlistRecommendations,
+  relatedRecommendationSaves,
   sortRecommendedShelf,
 } from './recommendedShelf';
 
@@ -105,7 +106,7 @@ describe('추천 서재', () => {
       source: null,
       provider_item_id: null,
     };
-    const additions = distinctWishlistRecommendations([
+    const wishlist = [
       {
         ...catalogBook('38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5', '소설'),
         title: '같은 판본',
@@ -119,11 +120,14 @@ describe('추천 서재', () => {
       first,
       { ...first, id: 'duplicate-title', title: '새로   담은 책' },
       second,
-    ]);
+    ];
 
-    expect(additions).toEqual([first, second]);
-    const entries = buildRecommendedShelf(null, additions);
-    expect(entries).toHaveLength(recommendedBooks.length + additions.length);
+    const plan = buildRecommendationPlan(wishlist);
+    expect(
+      plan.slice(recommendedBooks.length).map(({ title }) => title)
+    ).toEqual([first.title, second.title]);
+    const entries = buildRecommendedShelf(null, wishlist, plan);
+    expect(entries).toHaveLength(recommendedBooks.length + 2);
     expect(
       sortRecommendedShelf(entries, 'created_at-desc').slice(0, 2)
     ).toMatchObject([
@@ -138,6 +142,74 @@ describe('추천 서재', () => {
         rank: recommendedBooks.length + 1,
       },
     ]);
+  });
+
+  it('같은 판본이 읽고 싶어요에도 있어도 기존 추천을 한 번에 빼고, 새로 담으면 돌아온다', () => {
+    const initial = buildRecommendationPlan([]).find(
+      ({ title }) => title === '데미안'
+    )!;
+    const saved = {
+      ...catalogBook(initial.editions![0].catalogId, '소설'),
+      title: '데미안',
+      provider_item_id: initial.editions![0].yes24ItemId ?? null,
+      save_key: 'old-save',
+    };
+    const edits = {
+      [initial.id]: {
+        hidden: true as const,
+        blockedSaves: relatedRecommendationSaves(initial, initial, [saved]),
+      },
+    };
+    expect(buildRecommendationPlan([saved], edits)).toHaveLength(56);
+    const readded = buildRecommendationPlan(
+      [{ ...saved, save_key: 'new-save' }],
+      edits
+    );
+    expect(readded).toHaveLength(57);
+    expect(readded.filter(({ title }) => title === '데미안')).toMatchObject([
+      { id: 'wishlist-new-save', rank: 58 },
+    ]);
+  });
+
+  it('두 권 묶음의 선택한 판본만 바꾸고 순서와 권수는 그대로 유지한다', () => {
+    const initial = buildRecommendationPlan([]).find(
+      ({ title }) => title === '곰탕 1·2'
+    )!;
+    const alternate = catalogBook('alternate-volume-two', '소설');
+    const plan = buildRecommendationPlan([], {
+      [initial.id]: { editions: { 1: alternate.id } },
+    });
+    const books = buildRecommendedShelf(
+      [catalogBook(initial.editions![0].catalogId, '소설'), alternate],
+      [],
+      plan
+    );
+    expect(books).toHaveLength(57);
+    const result = books.find(({ id }) => id === initial.id);
+    expect(result?.rank).toBe(initial.rank);
+    expect(result?.editions.map(({ href, label }) => [href, label])).toEqual([
+      ['/books/info/' + initial.editions![0].catalogId, '1권'],
+      ['/books/info/' + alternate.id, '2권'],
+    ]);
+  });
+
+  it('번호가 신규 위시리스트와 중복 판본 때문에 건너뛰지 않는다', () => {
+    const original = buildRecommendationPlan([]).find(
+      ({ title }) => title === '데미안'
+    )!;
+    const duplicate = {
+      ...catalogBook(original.editions![0].catalogId, '소설'),
+      title: '데미안',
+      save_key: 'duplicate',
+    };
+    const newBook = {
+      ...catalogBook('new', '소설'),
+      provider_item_id: 'new',
+      title: '새 책',
+      save_key: 'new',
+    };
+    const result = buildRecommendationPlan([duplicate, newBook]);
+    expect(result.at(-1)).toMatchObject({ id: 'wishlist-new', rank: 58 });
   });
 
   it('카탈로그에 없는 책은 확인한 서점 판본의 상세와 책등을 연결한다', () => {

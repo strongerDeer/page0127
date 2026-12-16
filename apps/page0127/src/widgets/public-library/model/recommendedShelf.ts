@@ -12,6 +12,7 @@ import {
 
 import { recommendedBooks } from './recommendedBooks';
 
+import type { Recommendation } from './recommendedBooks';
 import type { Book } from '@/entities/book';
 
 export type RecommendedCatalogBook = Pick<
@@ -31,43 +32,133 @@ export type RecommendedCatalogBook = Pick<
 
 export type WishlistRecommendation = RecommendedCatalogBook & {
   title: string;
+  save_key?: string;
+};
+
+export type RecommendationEdit = {
+  editions?: Record<string, string>;
+  hidden?: true;
+  blockedSaves?: string[];
+};
+
+export type RecommendationEdits = Record<string, RecommendationEdit>;
+
+export type RecommendationSnapshot = {
+  revision: number;
+  edits: RecommendationEdits;
+  wishlist: WishlistRecommendation[];
+};
+
+export type RecommendationPlanItem = Recommendation & {
+  id: string;
+  rank: number;
 };
 
 const titleKey = (title: string) =>
   title.normalize('NFKC').trim().replace(/\s+/g, ' ');
 
-export const distinctWishlistRecommendations = (
-  books: WishlistRecommendation[]
+const wishlistKey = (book: WishlistRecommendation) => book.save_key ?? book.id;
+
+const recommendationKeys = ({ title, editions, yes24 }: Recommendation) => [
+  'title:' + titleKey(title.split(' · ')[0]),
+  ...(editions ?? []).flatMap(({ catalogId, yes24ItemId }) => [
+    'catalog:' + catalogId,
+    ...(yes24ItemId ? ['yes24:' + yes24ItemId] : []),
+  ]),
+  ...(yes24 ? ['yes24:' + yes24.itemId] : []),
+];
+
+const toWishlistItem = (book: WishlistRecommendation): Recommendation => ({
+  title: book.title,
+  editions: [
+    {
+      catalogId: book.id,
+      yes24ItemId: book.source === 'yes24' ? book.provider_item_id : null,
+    },
+  ],
+});
+
+export const relatedRecommendationSaves = (
+  book: Recommendation,
+  original: Recommendation,
+  wishlist: WishlistRecommendation[]
 ) => {
-  const catalogIds = new Set(
-    recommendedBooks.flatMap(({ editions }) =>
-      (editions ?? []).map(({ catalogId }) => catalogId)
+  const keys = new Set([
+    ...recommendationKeys(book),
+    ...recommendationKeys(original),
+  ]);
+  return wishlist
+    .filter((candidate) =>
+      recommendationKeys(toWishlistItem(candidate)).some((key) => keys.has(key))
     )
-  );
-  const titles = new Set(
-    recommendedBooks.map(({ title }) => titleKey(title.split(' · ')[0]))
-  );
-  const yes24Items = new Set(
-    recommendedBooks.flatMap(({ editions, yes24 }) => [
-      ...(editions ?? []).map(({ yes24ItemId }) => yes24ItemId),
-      ...(yes24 ? [yes24.itemId] : []),
-    ])
-  );
-  return books.filter(({ id, title, source, provider_item_id }) => {
-    const key = titleKey(title);
-    const yes24Item = source === 'yes24' ? provider_item_id : null;
-    if (
-      catalogIds.has(id) ||
-      titles.has(key) ||
-      (yes24Item && yes24Items.has(yes24Item))
-    ) {
-      return false;
-    }
-    catalogIds.add(id);
-    titles.add(key);
-    if (yes24Item) yes24Items.add(yes24Item);
-    return true;
+    .map(wishlistKey);
+};
+
+const applyEdit = (
+  source: Recommendation,
+  edit: RecommendationEdit | undefined
+): Recommendation => {
+  if (!edit?.editions) return source;
+  const editions = (source.editions ?? []).map((edition, index) => {
+    const catalogId = edit.editions?.[index];
+    return catalogId ? { catalogId, label: edition.label } : edition;
   });
+  if (editions.length === 0 && edit.editions[0]) {
+    editions.push({ catalogId: edit.editions[0], label: undefined });
+  }
+  return { ...source, editions, yes24: undefined };
+};
+
+export const buildRecommendationPlan = (
+  wishlist: WishlistRecommendation[],
+  edits: RecommendationEdits = {}
+): RecommendationPlanItem[] => {
+  const displayed = new Map<string, RecommendationPlanItem>();
+  const seen = new Set<string>();
+  const blockedSaves = new Set(
+    Object.values(edits).flatMap(({ blockedSaves }) => blockedSaves ?? [])
+  );
+
+  const add = (source: Recommendation, id: string, rank: number) => {
+    const edit = edits[id];
+    if (edit?.hidden) return;
+    const book = applyEdit(source, edit);
+    displayed.set(id, { ...book, id, rank });
+    for (const key of [
+      ...recommendationKeys(source),
+      ...recommendationKeys(book),
+    ]) {
+      seen.add(key);
+    }
+  };
+
+  recommendedBooks.forEach((book, index) => {
+    add(book, 'recommendation-' + (index + 1), index + 1);
+  });
+  let nextRank = recommendedBooks.length + 1;
+  wishlist.forEach((book) => {
+    const key = wishlistKey(book);
+    const source = toWishlistItem(book);
+    if (
+      !blockedSaves.has(key) &&
+      !recommendationKeys(source).some((identity) => seen.has(identity))
+    ) {
+      add(source, 'wishlist-' + key, nextRank);
+      nextRank += 1;
+    }
+  });
+  return [...displayed.values()];
+};
+
+export const getOriginalRecommendation = (
+  id: string,
+  wishlist: WishlistRecommendation[]
+) => {
+  if (id.startsWith('recommendation-')) {
+    return recommendedBooks[Number(id.slice('recommendation-'.length)) - 1];
+  }
+  const book = wishlist.find((item) => 'wishlist-' + wishlistKey(item) === id);
+  return book ? toWishlistItem(book) : undefined;
 };
 
 type RecommendedVolume = {
@@ -88,30 +179,20 @@ type RecommendedVolume = {
   read_count: number;
 };
 
-type RecommendedEntry = RecommendedVolume & {
+export type RecommendedEntry = RecommendedVolume & {
   rank: number;
   editions: RecommendedVolume[];
 };
 
 export const buildRecommendedShelf = (
   catalog: RecommendedCatalogBook[] | null,
-  wishlist: readonly WishlistRecommendation[] = []
+  wishlist: WishlistRecommendation[] = [],
+  plan: RecommendationPlanItem[] = buildRecommendationPlan(wishlist)
 ): RecommendedEntry[] => {
   const byId = new Map(
-    [...(catalog ?? []), ...wishlist].map((book) => [book.id, book])
+    [...wishlist, ...(catalog ?? [])].map((book) => [book.id, book])
   );
-  const recommendations = [
-    ...recommendedBooks,
-    ...wishlist.map(({ id: catalogId, title, provider_item_id }) => ({
-      title,
-      yes24: undefined,
-      editions: [
-        { catalogId, yes24ItemId: provider_item_id, label: undefined },
-      ],
-    })),
-  ];
-  return recommendations.map(({ title, editions = [], yes24 }, index) => {
-    const id = `recommendation-${index + 1}`;
+  return plan.map(({ title, editions = [], yes24, id, rank }) => {
     const makeVolume = (
       edition?: (typeof editions)[number]
     ): RecommendedVolume => {
@@ -166,7 +247,7 @@ export const buildRecommendedShelf = (
       ...mainVolume,
       id,
       title,
-      rank: index + 1,
+      rank,
       category,
       editions:
         volumes.length > 1

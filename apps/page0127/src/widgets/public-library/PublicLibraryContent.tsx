@@ -41,13 +41,11 @@ import {
 } from './model/visitorLibraryBooks';
 import { OfficialLibraryStickyCta } from './OfficialLibraryStickyCta';
 import { PublicLibraryHeader } from './PublicLibraryHeader';
+import { PublicLibraryLoadError } from './PublicLibraryLoadError';
 import { VisitorSignupBanner } from './VisitorCta';
 
 import type { ReaderCard } from './model/readerCard';
-import type {
-  RecommendedCatalogBook,
-  WishlistRecommendation,
-} from './model/recommendedShelf';
+import type { RecommendedEntry } from './model/recommendedShelf';
 import type { Book } from '@/entities/book';
 import type { OverallStats } from '@/entities/book';
 import type { DailySentence } from '@/entities/daily-sentence';
@@ -93,8 +91,8 @@ const LibraryBadges = ({
 type PublicLibraryContentProps = {
   profile: Profile;
   username: string;
-  recommendedCatalog?: Promise<RecommendedCatalogBook[] | null>;
-  wishlistRecommendations?: WishlistRecommendation[];
+  recommendationEntries?: Promise<RecommendedEntry[]>;
+  recommendationRevision?: number;
   recommendationCount?: number;
   isOwnProfile: boolean;
   showGrowingLibrary: boolean;
@@ -144,8 +142,8 @@ type PublicLibraryContentProps = {
 export const PublicLibraryContent = ({
   profile,
   username,
-  recommendedCatalog,
-  wishlistRecommendations,
+  recommendationEntries,
+  recommendationRevision,
   recommendationCount,
   isOwnProfile,
   currentUserId,
@@ -412,22 +410,26 @@ export const PublicLibraryContent = ({
             </Suspense>
           }
           additionalView={
-            isOfficialLibrary && recommendedCatalog
+            isOfficialLibrary
               ? {
                   label: RECOMMENDATIONS_TITLE,
                   count: recommendationCount,
                   active: isRecommendationsView,
                   onSelect: () => handleViewChange(RECOMMENDATIONS_VIEW),
                   content: isRecommendationsView ? (
-                    <Suspense
-                      fallback={<p role='status'>추천 도서를 불러오는 중…</p>}
-                    >
-                      <RecommendedBooksShelf
-                        catalog={recommendedCatalog}
-                        wishlist={wishlistRecommendations}
-                        sharePath={RECOMMENDATIONS_PATH}
-                      />
-                    </Suspense>
+                    recommendationEntries ? (
+                      <Suspense
+                        fallback={<p role='status'>추천 도서를 불러오는 중…</p>}
+                      >
+                        <RecommendedBooksShelf
+                          entries={recommendationEntries}
+                          editRevision={recommendationRevision}
+                          sharePath={RECOMMENDATIONS_PATH}
+                        />
+                      </Suspense>
+                    ) : (
+                      <PublicLibraryLoadError message='추천 목록을 불러오지 못했어요.' />
+                    )
                   ) : null,
                 }
               : undefined

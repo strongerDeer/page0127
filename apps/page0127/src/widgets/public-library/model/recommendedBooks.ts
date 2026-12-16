@@ -1,12 +1,12 @@
-type Edition = {
+export type RecommendationEdition = {
   catalogId: string;
-  yes24ItemId: string;
+  yes24ItemId?: string | null;
   label?: string;
 };
 
-type Recommendation = {
+export type Recommendation = {
   title: string;
-  editions?: readonly Edition[];
+  editions?: readonly RecommendationEdition[];
   yes24?: { itemId: string; hasSpine: boolean };
   shareCover?: true;
 };
@@ -28,7 +28,7 @@ const yes24Book = (
   hasSpine = true
 ): Recommendation => ({ title, yes24: { itemId, hasSpine } });
 
-// 새 추천은 맨 아래에 추가한다. 도서나 판본이 불명확하면 { title }만 적는다.
+// 최초 공개 추천의 순서를 고정한다. 이후 추가와 수정은 공식 서재에서 관리한다.
 // 공개 카탈로그가 없으면 확인된 YES24 판본의 상세와 이미지를 사용한다.
 // shareCover는 소설·인문·에세이·자연과학에서 YES24 회원리뷰 수를 기준으로 고른 네 권이다.
 export const recommendedBooks: readonly Recommendation[] = [
