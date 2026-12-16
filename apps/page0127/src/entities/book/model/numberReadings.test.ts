@@ -6,6 +6,7 @@ type Row = {
   id: string;
   read_count: number;
   completed_date: string | null;
+  completed_year: number | null;
   created_at: string;
 };
 
@@ -13,6 +14,7 @@ const createRow = (overrides: Partial<Row> = {}): Row => ({
   id: crypto.randomUUID(),
   read_count: 1,
   completed_date: '2026-01-01',
+  completed_year: null,
   created_at: '2026-01-01T00:00:00.000Z',
   ...overrides,
 });
@@ -48,29 +50,52 @@ describe('numberReadings', () => {
     ]);
   });
 
-  it('저장된 회독 수가 더 크면 그 값을 존중한다', () => {
-    // 재독 다이얼로그로 제대로 3회독 등록했는데 방문자에게는 그 기록만
-    // 공개된 경우 — 세는 값(1)으로 덮으면 회독 수가 되레 줄어든다
+  it('첫 회독이 이미 삭제된 경우 남은 한 건을 1회독으로 센다', () => {
     const rows = [createRow({ id: 'only', read_count: 3 })];
 
-    expect(numberReadings(rows)[0].reading_number).toBe(3);
+    expect(numberReadings(rows)[0].reading_number).toBe(1);
   });
 
-  it('번호는 항상 뒤로 갈수록 커진다', () => {
-    // 저장값과 순번이 섞여도 같은 번호가 두 줄에 붙으면 안 된다
+  it('중간 회독이 삭제돼도 남은 기록의 순번은 연속이다', () => {
     const rows = [
-      createRow({ id: 'a', read_count: 2, completed_date: '2024-01-01' }),
-      createRow({ id: 'b', read_count: 1, completed_date: '2025-01-01' }),
-      createRow({ id: 'c', read_count: 1, completed_date: '2026-01-01' }),
+      createRow({ id: 'first', read_count: 1, completed_date: '2024-01-01' }),
+      createRow({ id: 'third', read_count: 3, completed_date: '2026-01-01' }),
     ];
 
     expect(
       numberReadings(rows).map((row) => [row.id, row.reading_number])
     ).toEqual([
-      ['c', 4],
-      ['b', 3],
-      ['a', 2],
+      ['third', 2],
+      ['first', 1],
     ]);
+  });
+
+  it('연도만 아는 완독은 등록일이 늦어도 해당 연도에 센다', () => {
+    const rows = [
+      createRow({ id: 'later', completed_date: '2023-02-12' }),
+      createRow({
+        id: 'earlier',
+        completed_date: null,
+        completed_year: 2020,
+        created_at: '2026-12-16T12:00:00.000Z',
+      }),
+    ];
+
+    expect(numberReadings(rows).map((row) => row.id)).toEqual([
+      'later',
+      'earlier',
+    ]);
+  });
+
+  it('완독일이 같으면 등록 시각과 기록 ID로 순서를 정한다', () => {
+    const rows = [
+      createRow({ id: 'b' }),
+      createRow({ id: 'c', created_at: '2025-12-31T00:00:00.000Z' }),
+      createRow({ id: 'a' }),
+    ];
+
+    expect(numberReadings(rows).map((row) => row.id)).toEqual(['b', 'a', 'c']);
+    expect(numberReadings([...rows].reverse())).toEqual(numberReadings(rows));
   });
 
   it('완독일이 없으면 등록 시각으로 순서를 정한다', () => {

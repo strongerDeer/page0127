@@ -30,7 +30,7 @@ import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
 
 // 기본 책장에는 두 그리드와 피드용 완독 순번 계산이 필요 없다.
 const BookFeedGrid = dynamic(() =>
-  import('./BookFeedGrid').then((m) => m.BookFeedGrid)
+  import('./BookFeedGrid').then((m) => m.BookFeedGrid<Book>)
 );
 const BookGridItem = dynamic(() =>
   import('./BookGridItem').then((m) => m.BookGridItem)

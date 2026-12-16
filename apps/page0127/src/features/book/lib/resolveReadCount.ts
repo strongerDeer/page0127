@@ -17,3 +17,12 @@ export const resolveReadCount = (
   existingBook && existingBook.isbn === selectedIsbn
     ? existingBook.read_count + 1
     : 1;
+
+/** 재독 다이얼로그는 같은 판본에 남아 있는 기록 수를 보여준다. */
+export const withRemainingReadingCount = <T extends Pick<Book, 'isbn'>>(
+  existingBook: T,
+  records: readonly Pick<Book, 'isbn'>[]
+): T & { read_count: number } => ({
+  ...existingBook,
+  read_count: records.filter(({ isbn }) => isbn === existingBook.isbn).length,
+});

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type ComponentProps,
   lazy,
   type ReactNode,
   Suspense,
@@ -199,6 +200,12 @@ type LibraryViewProps = {
   /** 위시리스트 책 목록 — 연도와 무관한 전체 want_to_read (내 서재만 주입) */
   wishlistBooks?: Book[];
 
+  additionalView?: NonNullable<
+    ComponentProps<typeof ViewTabs>['additionalView']
+  > & {
+    content: ReactNode;
+  };
+
   /** 연도별 균형 비교를 위한 재독 병합 전 전체 책 */
   allBooks: Book[];
 
@@ -254,6 +261,7 @@ export const LibraryView = ({
   wishlistOwnerId,
   isWishlistView = false,
   wishlistBooks = [],
+  additionalView,
   allBooks,
   isLibraryEmpty = false,
 }: LibraryViewProps) => {
@@ -493,10 +501,13 @@ export const LibraryView = ({
           onChange={onViewChange}
           wishlistCount={showWishlist ? wishlistBooks.length : undefined}
           isWishlistView={isWishlistView}
+          additionalView={additionalView}
           goalYear={onSetGoal ? currentYear : undefined}
         />
 
-        {isWishlistView ? (
+        {additionalView?.active ? (
+          additionalView.content
+        ) : isWishlistView ? (
           /* ── 읽고 싶어요(위시리스트) 뷰 ── 서재와 분리된 별도 목록 */
           <>
             <WishlistShelf

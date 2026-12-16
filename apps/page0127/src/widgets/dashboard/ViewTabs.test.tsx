@@ -19,3 +19,28 @@ it('모바일의 연도 선택은 첫 HTML에 있고 선택한 연도와 전체�
   expect(render(true)).toMatch(/<option[^>]+selected=""[^>]*>연도별/);
   expect(render(false)).toMatch(/<option[^>]+selected=""[^>]*>2025년/);
 });
+
+it('별도 서재 탭을 선택해도 전체, 연도, 읽고 싶어요 탭을 유지한다', () => {
+  const html = renderToStaticMarkup(
+    <ViewTabs
+      years={[2026, 2025]}
+      selectedYear={2025}
+      isAllView
+      onChange={() => {}}
+      wishlistCount={1}
+      additionalView={{
+        label: '추천받은 인생책',
+        count: 57,
+        active: true,
+        onSelect: () => {},
+      }}
+    />
+  );
+
+  expect(html).toMatch(
+    /aria-pressed="true"[^>]*>추천받은 인생책<span[^>]*>57권<\/span><\/button>/
+  );
+  expect(html).toMatch(/aria-pressed="false"[^>]*>전체<\/button>/);
+  expect(html).toMatch(/<select[^>]+data-active="false"/);
+  expect(html).toMatch(/aria-pressed="false"[^>]*>읽고 싶어요/);
+});

@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+
+import { CATEGORY_SORT } from '@/features/stats/model/orderByCategory';
+
+import { recommendedBooks } from './recommendedBooks';
+import {
+  buildRecommendedShelf,
+  distinctWishlistRecommendations,
+  sortRecommendedShelf,
+} from './recommendedShelf';
+
+import type { RecommendedCatalogBook } from './recommendedShelf';
+
+const catalogBook = (id: string, category: string): RecommendedCatalogBook => ({
+  id,
+  author: null,
+  category,
+  source: 'yes24',
+  provider_item_id: '147560984',
+  cover_image: 'https://example.com/cover.jpg',
+  spine_image: 'https://example.com/spine.jpg',
+  height_mm: 200,
+  width_mm: 125,
+  thickness_mm: 20,
+});
+
+describe('추천 서재', () => {
+  it('추가 순서가 번호를 정하고, 다섯 정렬에서 번호를 유지한다', () => {
+    const entries = buildRecommendedShelf([
+      catalogBook(
+        '38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5',
+        '국내도서>소설/시/희곡'
+      ),
+      catalogBook('240cd436-a9b2-41c5-ad8e-904a1b0f1d80', '기타'),
+    ]);
+    const collator = new Intl.Collator('ko', { numeric: true });
+    const ranks = new Map(entries.map(({ title, rank }) => [title, rank]));
+    const titles = entries.map(({ title }) => title);
+    const titleOrder = [...titles].sort(collator.compare);
+    const ordered = [
+      ['created_at-asc', titles],
+      ['created_at-desc', [...titles].reverse()],
+      ['title-asc', titleOrder],
+      ['title-desc', [...titleOrder].reverse()],
+      [CATEGORY_SORT, [titles[0], titles[1], ...titles.slice(2).reverse()]],
+    ] as const;
+
+    for (const [option, expected] of ordered) {
+      const sorted = sortRecommendedShelf(entries, option);
+      expect(sorted.map(({ title }) => title)).toEqual(expected);
+      expect(sorted.every(({ title, rank }) => ranks.get(title) === rank)).toBe(
+        true
+      );
+    }
+  });
+
+  it('확인된 공개 판본의 책등과 두 권 링크를 쓰고 미확정 책은 제목만 남긴다', () => {
+    const first = '3c3e59b9-1bc1-4d08-a580-3dc4ba7cee18';
+    const second = 'c44b53f7-4a94-4998-b70e-6a89e5ac0329';
+    const entries = buildRecommendedShelf([
+      catalogBook(first, '소설'),
+      catalogBook(second, '소설'),
+    ]);
+    expect(entries).toHaveLength(recommendedBooks.length);
+    expect(new Set(entries.map(({ title }) => title)).size).toBe(
+      entries.length
+    );
+    const grouped = entries.find(({ title }) => title === '곰탕 1·2');
+    expect(
+      grouped?.editions.map(({ href, label, spine_image }) => [
+        href,
+        label,
+        spine_image,
+      ])
+    ).toEqual([
+      ['/books/info/' + first, '1권', 'https://example.com/spine.jpg'],
+      ['/books/info/' + second, '2권', 'https://example.com/spine.jpg'],
+    ]);
+    expect(entries.find(({ title }) => title === '이방인')).toMatchObject({
+      href: null,
+      cover_image: null,
+      spine_image: null,
+    });
+    expect(entries[0]).toMatchObject({ href: null, cover_image: null });
+    expect(buildRecommendedShelf(null)[0]).toMatchObject({
+      href: '/books/info/38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5',
+      spine_image: null,
+    });
+  });
+
+  it('위시리스트 추천을 담은 순으로 추가하고 기존 작품이나 판본을 중복 표시하지 않는다', () => {
+    const first = {
+      ...catalogBook('wishlist-first', '소설'),
+      title: '새로 담은 책',
+      provider_item_id: 'wishlist-first',
+    };
+    const second = {
+      ...catalogBook('wishlist-second', '인문'),
+      title: '또 담은 책',
+      source: null,
+      provider_item_id: null,
+    };
+    const additions = distinctWishlistRecommendations([
+      {
+        ...catalogBook('38a555b5-dd1d-4fe6-bcab-5c4b6515b3f5', '소설'),
+        title: '같은 판본',
+      },
+      { ...catalogBook('kokoro', '소설'), title: '마음' },
+      {
+        ...catalogBook('same-storefront-edition', '소설'),
+        title: '쥬디 할머니 - 소설가가 사랑하는 박완서 단편 베스트 10',
+        provider_item_id: '172735124',
+      },
+      first,
+      { ...first, id: 'duplicate-title', title: '새로   담은 책' },
+      second,
+    ]);
+
+    expect(additions).toEqual([first, second]);
+    const entries = buildRecommendedShelf(null, additions);
+    expect(entries).toHaveLength(recommendedBooks.length + additions.length);
+    expect(
+      sortRecommendedShelf(entries, 'created_at-desc').slice(0, 2)
+    ).toMatchObject([
+      {
+        title: second.title,
+        href: '/books/info/wishlist-second',
+        rank: recommendedBooks.length + 2,
+      },
+      {
+        title: first.title,
+        href: '/books/info/wishlist-first',
+        rank: recommendedBooks.length + 1,
+      },
+    ]);
+  });
+
+  it('카탈로그에 없는 책은 확인한 서점 판본의 상세와 책등을 연결한다', () => {
+    const entries = buildRecommendedShelf([]);
+    expect(entries.find(({ title }) => title === '쥬디 할머니')).toMatchObject({
+      href: 'https://www.yes24.com/product/goods/172735124',
+      cover_image: 'https://image.yes24.com/goods/172735124/XL',
+      spine_image: 'https://image.yes24.com/goods/172735124/SIDE/XL',
+    });
+    expect(entries.find(({ title }) => title === '위로의 책')).toMatchObject({
+      href: 'https://www.yes24.com/product/goods/112198223',
+      spine_image: null,
+    });
+  });
+});
