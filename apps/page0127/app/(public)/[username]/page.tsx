@@ -53,6 +53,7 @@ import {
   libraryReaderCard,
   toReaderCard,
 } from '@/widgets/public-library/model/readerCard';
+import { recommendedBooks } from '@/widgets/public-library/model/recommendedBooks';
 import {
   RECOMMENDATIONS_INTRO,
   RECOMMENDATIONS_OG_PATH,
@@ -449,6 +450,9 @@ const LibraryContent = async ({
       profile={profile}
       username={username}
       recommendedCatalog={recommendedCatalog}
+      recommendationCount={
+        recommendedCatalog ? recommendedBooks.length : undefined
+      }
       isOwnProfile={isOwnProfile}
       showGrowingLibrary={showGrowingLibrary}
       currentUserId={currentUser?.id}

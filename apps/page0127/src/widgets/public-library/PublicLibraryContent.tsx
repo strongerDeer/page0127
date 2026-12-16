@@ -90,6 +90,7 @@ type PublicLibraryContentProps = {
   profile: Profile;
   username: string;
   recommendedCatalog?: Promise<RecommendedCatalogBook[] | null>;
+  recommendationCount?: number;
   isOwnProfile: boolean;
   showGrowingLibrary: boolean;
   currentUserId?: string;
@@ -139,6 +140,7 @@ export const PublicLibraryContent = ({
   profile,
   username,
   recommendedCatalog,
+  recommendationCount,
   isOwnProfile,
   currentUserId,
   showGrowingLibrary,
@@ -405,6 +407,7 @@ export const PublicLibraryContent = ({
             isOfficialLibrary && recommendedCatalog
               ? {
                   label: RECOMMENDATIONS_TITLE,
+                  count: recommendationCount,
                   active: isRecommendationsView,
                   onSelect: () => handleViewChange(RECOMMENDATIONS_VIEW),
                   content: isRecommendationsView ? (

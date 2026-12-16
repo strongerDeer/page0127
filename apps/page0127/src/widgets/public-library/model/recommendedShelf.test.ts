@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CATEGORY_SORT } from '@/features/stats/model/orderByCategory';
 
+import { recommendedBooks } from './recommendedBooks';
 import {
   buildRecommendedShelf,
   sortRecommendedShelf,
@@ -59,7 +60,10 @@ describe('추천 서재', () => {
       catalogBook(first, '소설'),
       catalogBook(second, '소설'),
     ]);
-    expect(entries).toHaveLength(46);
+    expect(entries).toHaveLength(recommendedBooks.length);
+    expect(new Set(entries.map(({ title }) => title)).size).toBe(
+      entries.length
+    );
     const grouped = entries.find(({ title }) => title === '곰탕 1·2');
     expect(
       grouped?.editions.map(({ href, label, spine_image }) => [
