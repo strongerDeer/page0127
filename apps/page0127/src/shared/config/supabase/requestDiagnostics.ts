@@ -1,5 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-
 import { DB_TIMEOUT_MARKER, getFetchMethod } from './timeout';
 
 import type { ObserveSupabaseFetch, SupabaseFetchAttempt } from './timeout';
@@ -11,27 +9,38 @@ export type SupabaseRenderContext = {
   phase: 'metadata' | 'page' | 'content';
 };
 
-const context = new AsyncLocalStorage<
-  SupabaseRenderContext & {
-    shelfBookList?: boolean;
-  }
->();
+// Storybook은 일부 서버 모듈의 의존성을 브라우저에서도 평가한다.
+// Node 내장 모듈은 실제 Node 런타임에서만 읽는다.
+const asyncHooks =
+  typeof process === 'undefined'
+    ? undefined
+    : process.getBuiltinModule?.('node:async_hooks');
+const context =
+  asyncHooks &&
+  new asyncHooks.AsyncLocalStorage<
+    SupabaseRenderContext & {
+      shelfBookList?: boolean;
+    }
+  >();
 
-export const supabaseDeployment = {
-  release: process.env.PAGE0127_BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA,
-  deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
-};
+export const supabaseDeployment = context
+  ? {
+      release:
+        process.env.PAGE0127_BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA,
+      deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
+    }
+  : {};
 
 export function withSupabaseRenderContext<T>(
   renderContext: SupabaseRenderContext,
   render: () => T
 ): T {
-  return context.run(renderContext, render);
+  return context ? context.run(renderContext, render) : render();
 }
 
 export function withShelfBookListDiagnostics<T>(read: () => T): T {
-  const active = context.getStore();
-  return active
+  const active = context?.getStore();
+  return context && active
     ? context.run({ ...active, shelfBookList: true }, read)
     : read();
 }
@@ -88,7 +97,7 @@ function serializeAttempt(attempt: SupabaseFetchAttempt, index: number) {
 }
 
 export const observeSupabaseFetch: ObserveSupabaseFetch = (input, init) => {
-  const active = context.getStore();
+  const active = context?.getStore();
   if (!active) return;
 
   const url =
