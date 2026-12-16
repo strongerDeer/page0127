@@ -7,7 +7,7 @@ import { useNearViewport } from '@/shared/lib/hooks/useNearViewport';
 import styles from './PublicBookShelf.module.css';
 
 type DeferredShelfImageProps = {
-  /** 자리 모양이 다르다 — 표지는 넓고(약 170px) 책등은 좁다(약 24px) */
+  /** 대기 중인 이미지 종류. 자리 크기는 책 칸에서 정한다. */
   kind: 'cover' | 'spine';
   children: ReactNode;
 };
@@ -20,7 +20,7 @@ type DeferredShelfImageProps = {
  * 책등 34장(97KB)을 첫 로드에 받았다(2026-12-14 맥 실측). 전체 도서의 DeferredCover 와
  * 같은 문제·같은 해법이다 — "언제 받기 시작할지"를 우리가 정한다.
  *
- * 그 전에는 같은 높이의 빈 자리(.imagePlaceholder)를 둔다. 서버 HTML 에도 빈 자리로
+ * 그 전에는 같은 크기의 빈 자리(.imagePlaceholder)를 둔다. 서버 HTML 에도 빈 자리로
  * 나가므로 첫 로드에 이 이미지들은 아예 요청되지 않는다. 화질은 그대로다 —
  * 받는 사본(M·L)은 바꾸지 않고 받는 시점만 늦춘다.
  */
@@ -37,9 +37,7 @@ export const DeferredShelfImage = ({
       ref={ref}
       data-shelf-placeholder={kind}
       aria-hidden='true'
-      className={`${styles.imagePlaceholder} ${
-        kind === 'cover' ? styles.placeholderCover : styles.placeholderSpine
-      }`}
+      className={styles.imagePlaceholder}
     />
   );
 };

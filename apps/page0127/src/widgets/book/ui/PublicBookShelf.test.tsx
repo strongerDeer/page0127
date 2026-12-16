@@ -10,13 +10,8 @@ import { findBookends, PublicBookShelf } from './PublicBookShelf';
 import type { Book } from '@/entities/book';
 
 /**
- * 책등 이미지는 **높이만 고정하고 폭은 원본 비율에 맡긴다.**
- *
- * 2026-09-29 두께(thickness_mm)로 책등 폭을 고정했다가 두 번 되돌렸다.
- * 두께에서 만든 폭(32~64px)이 스캔의 자연 폭(12~27px)보다 넓어서
- * - `object-fit: cover` → 위아래가 잘려 제목이 반쯤 사라졌다(평균 55% 손실)
- * - `object-fit: fill`  → 글자가 옆으로 늘어났다(평균 2.27배)
- * 비율을 지키려면 이미지에 폭을 강제하지 않는 수밖에 없다. 그 사실을 잠근다.
+ * 책 칸의 크기는 로딩 전부터 고정한다. 사진은 CSS의 object-fit: contain으로
+ * 원본 비율을 유지해 책등 글자가 늘어나거나 잘리지 않는다.
  */
 
 const makeBook = (overrides: Partial<Book>): Book =>
@@ -50,24 +45,50 @@ describe('PublicBookShelf 책등', () => {
     expect(html).toContain('2회독');
   });
 
-  it('책등 이미지에 폭·object-fit 을 강제하지 않는다 — 늘어나거나 잘리지 않게', () => {
+  it('표지와 책등은 이미지 요청 전과 이미지가 있는 경우에 같은 칸을 확보한다', () => {
+    const books = [
+      makeBook({ id: 'spine', shelf_height_mm: 188 }),
+      makeBook({ id: 'cover', shelf_height_mm: 188, rating: 5 }),
+    ];
+    const deferred = renderToStaticMarkup(
+      <PublicBookShelf books={books} compact deferOffscreenImages />
+    );
+    const eager = renderToStaticMarkup(
+      <PublicBookShelf books={books} compact />
+    );
+
+    expect(deferred).toContain('data-shelf-placeholder="spine"');
+    expect(deferred).toContain('data-shelf-placeholder="cover"');
+    for (const html of [deferred, eager]) {
+      expect(html).toContain('--volume-height:181px;--volume-width:26px');
+      expect(html).toContain('--volume-height:181px;--volume-width:129px');
+    }
+  });
+
+  it('책등 이미지에 인라인 스타일을 넣지 않아 선반 CSS로 비율을 유지한다', () => {
     const img = findImg(
       renderToStaticMarkup(<PublicBookShelf books={[makeBook({})]} />)
     );
 
     expect(img).toContain('src=');
     // next/image 가 기본으로 넣는 style 은 color 뿐이다. width·object-fit 이
-    // 인라인으로 들어가면 CSS 의 `width: auto` 를 이겨 비율이 깨진다.
+    // 인라인으로 들어가면 선반 CSS의 배치 규칙을 덮어쓴다.
     expect(img).not.toMatch(/style="[^"]*width/);
     expect(img).not.toMatch(/object-fit/);
   });
 
   it('책등 이미지가 없는 책은 두께로 폭을 만든다 — 늘어날 이미지가 없으니 안전하다', () => {
     const html = renderToStaticMarkup(
-      <PublicBookShelf books={[makeBook({ spine_image: null })]} />
+      <PublicBookShelf
+        books={[
+          makeBook({ id: 'thin', spine_image: null }),
+          makeBook({ id: 'thick', spine_image: null, thickness_mm: 32 }),
+        ]}
+      />
     );
 
-    expect(html).toContain(`width:${shelfSpineWidthPx(20)}px`);
+    expect(html).toContain('--volume-width:24px');
+    expect(html).toContain(`--volume-width:${shelfSpineWidthPx(32)}px`);
   });
 });
 

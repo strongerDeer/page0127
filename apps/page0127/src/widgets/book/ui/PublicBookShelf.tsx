@@ -26,7 +26,6 @@ import {
   toSpineSource,
 } from '@/entities/book';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
-import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
 
@@ -66,8 +65,12 @@ const DEFAULT_SHELF_WIDTH = 1100;
 const fillSpineEdges = (image: HTMLImageElement) => {
   const edges =
     image.parentElement?.querySelector<HTMLElement>('[data-spine-edges]');
-  if (!edges) return;
-  edges.hidden = image.width >= 24;
+  if (!edges || !image.naturalHeight) return;
+  const fittedWidth = Math.min(
+    image.width,
+    (image.height * image.naturalWidth) / image.naturalHeight
+  );
+  edges.hidden = fittedWidth >= 24;
   if (!edges.hidden) {
     const src = image.currentSrc || image.src;
     edges.style.borderImageSource = `url(${JSON.stringify(src)})`;
@@ -298,8 +301,6 @@ export const PublicBookShelf = <T extends ShelfBook>({
     );
     // 회독은 배지로만 표시하고 판형은 그대로 둔다.
     const isReread = book.read_count > 1;
-    // 이미지가 없는 책등만 두께로 폭을 만든다 (아래 Image 주석 참고)
-    const spineWidth = shelfSpineWidthPx(book.thickness_mm);
 
     // 방문자에게 안 보이는 책(내가 비공개로 둔 책·검수 중인 직접 등록 책)은
     // 천 북커버를 통째로 씌운다(HJ 결정 B안, 2026-11-03 — 무늬 없는 포인트 블루 단색에
@@ -317,7 +318,6 @@ export const PublicBookShelf = <T extends ShelfBook>({
       <div
         data-quilt
         className={`${styles.quilt} ${isCoverView ? styles.cover : styles.spine}`}
-        style={isCoverView ? undefined : { width: `${spineWidth}px` }}
       >
         {/* 겉으로는 무슨 책인지 드러내지 않는다 — 천에 서비스 아이콘 패치 하나만
                   (HJ, 2026-11-03). 제목은 화면낭독기와 꺼냈을 때의 말풍선으로만 */}
@@ -335,7 +335,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
       </div>
     );
 
-    // 로딩 전 비율 힌트. 실제 높이는 판형, 폭은 원본 이미지가 정한다.
+    // 이미지 요청 크기의 힌트. 선반에서 차지하는 폭과 높이는 bookStyle이 정한다.
     const imageBox = {
       width: isCoverView ? 170 : 50,
       height: 240,
@@ -350,6 +350,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
       .join(' ');
     const bookStyle = {
       '--volume-height': shelfHeightPx(book, size) + 'px',
+      '--volume-width': estimateShelfItemWidth(book, size) + 'px',
     } as CSSProperties;
     const itemBody = (
       <>
@@ -408,7 +409,6 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ) : (
           <div
             className={`${styles.noImage} ${styles.spine} ${bindingStyles.binding}`}
-            style={{ width: `${spineWidth}px` }}
             data-fallback-spine
           >
             <p>
