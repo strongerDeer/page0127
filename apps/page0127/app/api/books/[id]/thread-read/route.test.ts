@@ -1,5 +1,6 @@
-import { PGlite } from '@electric-sql/pglite';
 import { NextRequest } from 'next/server';
+
+import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
