@@ -80,6 +80,9 @@ export function available(pool: Tile[], board: Board) {
   );
 }
 
+// The upper-left of the four central cells is the anchor on even boards.
+const center = (size: number) => Math.floor((size - 1) / 2) * (size + 1);
+
 export function draw(size: number, pool: Tile[], previous: Board = []): Board {
   const fixed = Array.from({ length: size * size }, (_, i) => {
     const tile = previous[i];
@@ -90,6 +93,8 @@ export function draw(size: number, pool: Tile[], previous: Board = []): Board {
     const j = Math.floor(Math.random() * (i + 1));
     [choices[i], choices[j]] = [choices[j], choices[i]];
   }
+  if (!fixed.some(Boolean) && choices.length)
+    fixed[center(size)] = choices.pop()!;
   return fixed.map((tile) => {
     const book = tile ?? choices.pop();
     return book ? { ...book } : null;
@@ -132,6 +137,7 @@ export function sameBook(t: Tile, book: Tile) {
 export function placement(board: Board, book: Tile) {
   const index = board.findIndex((t) => t && sameBook(t, book));
   if (index !== -1) return index;
+  if (!board.some(Boolean)) return center(Math.sqrt(board.length));
   const empty = board.indexOf(null);
   return empty !== -1
     ? empty
@@ -188,71 +194,103 @@ export function score(board: Board) {
   };
 }
 
+export function parseGame(value: unknown): Game | null {
+  if (!value || typeof value !== 'object') return null;
+  try {
+    const { size, boards, mode, challenge, auto } = value as Game;
+    if (!boards || Array.isArray(boards)) return null;
+    const nullable = (s: unknown) => s === null || typeof s === 'string';
+    const valid = (t: Tile | null) =>
+      t === null ||
+      (nullable(t.id) &&
+        typeof t.title === 'string' &&
+        typeof t.isbn === 'string' &&
+        nullable(t.cover_image) &&
+        nullable(t.provider_item_id) &&
+        typeof t.read === 'boolean' &&
+        typeof t.pinned === 'boolean');
+    if (
+      sizes.includes(size) &&
+      boards[size] &&
+      Object.keys(boards).every((k) => {
+        const n = Number(k);
+        return (
+          String(n) === k &&
+          sizes.includes(n) &&
+          Array.isArray(boards[n]) &&
+          boards[n].length === n * n &&
+          boards[n].every(valid)
+        );
+      })
+    ) {
+      // Only transfer fields used by the board, even when importing older browser data.
+      const clean = (board: Board): Board =>
+        board.map(
+          (t) =>
+            t && {
+              id: t.id,
+              isbn: t.isbn,
+              title: t.title,
+              cover_image: t.cover_image,
+              provider_item_id: t.provider_item_id,
+              pinned: t.pinned,
+              read: t.read,
+            }
+        );
+      const restored: Game = {
+        size,
+        boards: Object.fromEntries(
+          Object.entries(boards).map(([key, board]) => [key, clean(board)])
+        ),
+      };
+      if (
+        Array.isArray(challenge) &&
+        sizes.includes(Math.sqrt(challenge.length)) &&
+        challenge.every(valid)
+      ) {
+        restored.challenge = clean(challenge);
+        restored.mode = mode === 'challenge' ? 'challenge' : 'free';
+      }
+      const ids = (value: unknown): value is string[] =>
+        Array.isArray(value) && value.every((id) => typeof id === 'string');
+      if (
+        ids(auto?.seen) &&
+        auto.queues &&
+        typeof auto.queues === 'object' &&
+        !Array.isArray(auto.queues)
+      ) {
+        const entries = Object.entries(auto.queues).filter(
+          (pair): pair is [string, string[]] => {
+            const [key, queue] = pair;
+            return (
+              ids(queue) &&
+              (key === 'challenge'
+                ? !!restored.challenge
+                : sizes.some((n) => key === String(n) && !!boards[n]))
+            );
+          }
+        );
+        if (entries.length)
+          restored.auto = {
+            seen: auto.seen,
+            queues: Object.fromEntries(entries),
+          };
+      }
+      return restored;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function restore(raw: string | null, pool: Tile[]): Game {
   if (raw) {
     try {
-      const { size, boards, mode, challenge, auto } = JSON.parse(raw);
-      const nullable = (s: unknown) => s === null || typeof s === 'string';
-      const valid = (t: Tile | null) =>
-        t === null ||
-        (nullable(t.id) &&
-          typeof t.title === 'string' &&
-          typeof t.isbn === 'string' &&
-          nullable(t.cover_image) &&
-          nullable(t.provider_item_id) &&
-          typeof t.read === 'boolean' &&
-          typeof t.pinned === 'boolean');
-      if (
-        sizes.includes(size) &&
-        boards[size] &&
-        Object.keys(boards).every((k) => {
-          const n = Number(k);
-          return (
-            sizes.includes(n) &&
-            Array.isArray(boards[k]) &&
-            boards[k].length === n * n &&
-            boards[k].every(valid)
-          );
-        })
-      ) {
-        const restored: Game = { size, boards };
-        if (
-          Array.isArray(challenge) &&
-          sizes.includes(Math.sqrt(challenge.length)) &&
-          challenge.every(valid)
-        ) {
-          restored.challenge = challenge;
-          restored.mode = mode === 'challenge' ? 'challenge' : 'free';
-        }
-        const ids = (value: unknown): value is string[] =>
-          Array.isArray(value) && value.every((id) => typeof id === 'string');
-        if (
-          ids(auto?.seen) &&
-          auto.queues &&
-          typeof auto.queues === 'object' &&
-          !Array.isArray(auto.queues)
-        ) {
-          const entries = Object.entries(auto.queues).filter(
-            (pair): pair is [string, string[]] => {
-              const [key, queue] = pair;
-              return (
-                ids(queue) &&
-                (key === 'challenge'
-                  ? !!restored.challenge
-                  : sizes.some((n) => key === String(n) && !!boards[n]))
-              );
-            }
-          );
-          if (entries.length)
-            restored.auto = {
-              seen: auto.seen,
-              queues: Object.fromEntries(entries),
-            };
-        }
-        return restored;
-      }
+      const parsed = parseGame(JSON.parse(raw));
+      if (parsed) return parsed;
     } catch {
-      /* A damaged local copy should not block opening the game. */
+      /* Ignore broken legacy browser data. */
     }
   }
   return { size: 3, boards: { 3: draw(3, pool) } };

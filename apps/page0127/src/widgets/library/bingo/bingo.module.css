@@ -561,3 +561,16 @@
 .autoFill[aria-checked="true"] > span:last-child::before {
   margin-left: auto;
 }
+
+.saved {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #506783;
+}
+.paper > div[role="alert"] {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 2px 0 10px;
+  background: white;
+}

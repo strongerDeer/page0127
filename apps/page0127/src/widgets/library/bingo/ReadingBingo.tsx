@@ -22,6 +22,7 @@ import {
 
 import { type Book, toCoverSource } from '@/entities/book';
 
+import { accountSession, type AccountState } from './account';
 import { boardKey, syncCompletions, toggleAuto } from './autoFill';
 import {
   available,
@@ -35,14 +36,12 @@ import {
   normalized,
   placement,
   readingChoices,
-  restore,
   ringAngle,
   ringPath,
   score,
   segments,
   shareTiles,
   sizes,
-  storageKey,
   type Tile,
 } from './board';
 
@@ -51,33 +50,16 @@ import styles from './bingo.module.css';
 type Props = { owner: string; books: Book[]; library: Book[] };
 
 export const ReadingBingo = ({ owner, books, library }: Props) => {
-  const [game, setGame] = useState<Game | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [{ game, status }, show] = useState<AccountState>({
+    game: null,
+    status: 'loading',
+  });
+  const [session] = useState(() => accountSession(owner, show));
   const pool = candidates(books, owner);
-  const key = storageKey(owner);
-  function save(next: Game) {
-    setGame(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }
-  function open() {
-    try {
-      const previous =
-        failed && game ? game : restore(localStorage.getItem(key), pool);
-      save(syncCompletions(previous, library, owner));
-    } catch {
-      setGame(game ?? restore(null, pool));
-      setFailed(true);
-    }
-  }
   return (
     <Dialog.Root
       onOpenChange={(show) => {
-        if (show) open();
+        if (show) void session.open(pool, library);
       }}
     >
       <Dialog.Trigger className='mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-semibold text-text-strong'>
@@ -93,25 +75,57 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
           <header>
             <div>
               <strong>page0127.</strong>
+              {(status === 'saved' || status === 'saving') && (
+                <span className={styles.saved} role='status'>
+                  {status === 'saving' ? '저장 중…' : '계정에 저장됨'}
+                </span>
+              )}
               <Dialog.Title>2027 독서 빙고</Dialog.Title>
             </div>
             <Dialog.Close aria-label='빙고 닫기'>
               <X size={21} />
             </Dialog.Close>
           </header>
+          {status === 'loading' && (
+            <p role='status'>내 빙고판을 불러오고 있어요.</p>
+          )}
+          {status === 'demo' && <p>체험 계정의 빙고는 저장되지 않아요.</p>}
+          {status === 'failed' && (
+            <div role='alert'>
+              <p>
+                {game
+                  ? '저장하지 못했어요. 이 화면을 나가기 전에 다시 시도해 주세요.'
+                  : '계정에서 빙고판을 불러오지 못했어요.'}
+              </p>
+              <button
+                onClick={() =>
+                  game ? session.retry() : session.open(pool, library)
+                }
+              >
+                다시 시도
+              </button>
+            </div>
+          )}
+          {status === 'conflict' && (
+            <div role='alert'>
+              <p>
+                다른 기기에서 판이 바뀌어 저장을 멈췄어요. 다시 불러오면 이
+                화면의 미저장 변경은 사라져요.
+              </p>
+              <button onClick={() => session.open(pool, library, true)}>
+                계정에 저장된 판 불러오기
+              </button>
+            </div>
+          )}
           {game && (
             <Play
               game={game}
-              save={save}
+              status={status}
+              save={session.save}
               pool={pool}
               owner={owner}
               library={library}
             />
-          )}
-          {failed && (
-            <p role='alert'>
-              브라우저 저장이 차단됐어요. 나가면 변경 사항이 사라질 수 있어요.
-            </p>
           )}
         </Dialog.Content>
       </Dialog.Portal>
@@ -121,12 +135,14 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
 
 const Play = ({
   game,
+  status,
   save,
   pool,
   owner,
   library,
 }: {
   game: Game;
+  status: AccountState['status'];
   save: (game: Game) => void;
   pool: Tile[];
   owner: string;
@@ -516,7 +532,16 @@ const Play = ({
           : challenge
             ? '판에 없는 책도 ‘읽은 책 찾기’로 넣을 수 있어요.'
             : '다시 뽑아도 읽거나 고정한 책은 그대로예요.'}
-        <br />이 브라우저에만 계정·모드별로 저장돼요.
+        <br />
+        <span>
+          {status === 'saving'
+            ? '계정에 저장 중…'
+            : status === 'saved'
+              ? '계정에 저장했어요. 다른 기기에서도 이어 할 수 있어요.'
+              : status === 'demo'
+                ? '체험 중에는 저장되지 않아요.'
+                : '저장되지 않았어요. 위의 안내를 확인하세요.'}
+        </span>
         <br />
         빙고 표시는 실제 독서 기록에 반영되지 않아요.
       </p>

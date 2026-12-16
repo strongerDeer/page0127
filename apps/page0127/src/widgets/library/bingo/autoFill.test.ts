@@ -50,11 +50,11 @@ describe('서재 완독 자동 채우기', () => {
     const library = [books[0], { ...books[0], id: 'reread' }];
     const game = syncCompletions(active(), library, owner);
     expect(score(game.boards[3]).read).toBe(1);
-    game.boards[3][0]!.read = false;
+    game.boards[3][4]!.read = false;
     const saved = reload(game);
     expect(syncCompletions(saved, library, owner)).toBe(saved);
     expect(
-      syncCompletions(saved, [...library, books[1]], owner).boards[3][0]?.read
+      syncCompletions(saved, [...library, books[1]], owner).boards[3][4]?.read
     ).toBe(false);
   });
   it('기존 칸을 먼저 맞추고 빈칸과 고정하지 않은 미완독 칸만 교체한다', () => {
@@ -112,8 +112,8 @@ describe('서재 완독 자동 채우기', () => {
     ];
     const next = syncCompletions(active(), library, owner);
     expect(next.auto?.seen).toEqual(['2']);
-    expect(next.boards[3][0]?.id).toBe('2');
-    expect(shareTiles(next.boards[3], library, owner)[0]).toEqual({
+    expect(next.boards[3][4]?.id).toBe('2');
+    expect(shareTiles(next.boards[3], library, owner)[4]).toEqual({
       book: null,
       read: true,
     });

@@ -12,6 +12,7 @@ import {
   expandStage,
   manualTile,
   markBook,
+  parseGame,
   placement,
   readingChoices,
   restore,
@@ -38,6 +39,25 @@ const books = Array.from({ length: 64 }, (_, i) =>
 const pool = candidates(books, owner);
 
 describe('2027 독서 빙고', () => {
+  it.each([
+    [3, 4],
+    [4, 5],
+    [5, 12],
+    [6, 14],
+    [7, 24],
+    [8, 27],
+  ])('%i열 빈 판은 뽑기와 완독 모두 가운데부터 채운다', (n, index) => {
+    expect(draw(n, [pool[0]])[index]).toEqual(pool[0]);
+    const first = markBook(draw(n, []), pool[0]);
+    expect(first[index]).toMatchObject({ id: pool[0].id, read: true });
+    expect(markBook(first, pool[1])[index]).toEqual(first[index]);
+  });
+  it('저장본을 불러올 때 책 메모와 알 수 없는 필드를 제외한다', () => {
+    const game = restore(null, pool);
+    Object.assign(game.boards[3][1]!, { personal_memo: 'secret' });
+    expect(JSON.stringify(parseGame(game))).not.toContain('secret');
+    expect(parseGame({ size: 3, boards: { 3: [] } })).toBeNull();
+  });
   it('빈 목록에서도 소유자만 기존 판을 열 수 있다', () => {
     const render = (ownerId?: string) =>
       renderToStaticMarkup(
@@ -253,7 +273,7 @@ describe('도전 모드', () => {
     expect(choices).toEqual([pool[1], pool[0]]);
     const next = markBook(board, choices[0]);
     expect(score(next).read).toBe(1);
-    expect(readingChoices(next, [], owner)[0]).toEqual(next[0]);
+    expect(readingChoices(next, [], owner)[0]).toEqual(next[4]);
     expect(books[1].status).toBe('want_to_read');
   });
 });
