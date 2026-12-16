@@ -6,6 +6,7 @@ import { getBookProvider } from '@/shared/api/book-provider';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { createClient } from '@/shared/config/supabase/server';
+import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 import { applyTokenSearch } from '@/shared/lib/tokenSearch';
 
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
@@ -48,7 +49,7 @@ const isOfficialOwner = async () => {
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) return false;
+  if (!user || isDemoUser(user)) return false;
   const { data } = await client
     .from('profiles')
     .select('id')

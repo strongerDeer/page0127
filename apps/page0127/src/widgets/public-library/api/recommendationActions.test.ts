@@ -105,6 +105,18 @@ describe('공식 추천 책 편집 권한과 저장', () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
+  it('공식 계정 검사에 앞서 데모 계정의 쓰기를 막는다', async () => {
+    mocks.user.mockResolvedValueOnce({
+      data: { user: { id: 'signed-in', app_metadata: { demo: true } } },
+    });
+    const result = await editOfficialRecommendation('recommendation-1', 3, {
+      kind: 'hide',
+    });
+    expect(result.error).toContain('공식 서재 주인');
+    expect(mocks.owner).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
   it('공용 도서에서 승인된 판본만 저장하며 읽기 기록은 고치지 않는다', async () => {
     const choice = {
       kind: 'replace' as const,

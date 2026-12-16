@@ -57,6 +57,22 @@ alter table public.official_recommendation_state enable row level security;
 revoke all on public.official_recommendation_state from public, anon, authenticated;
 grant select, update on public.official_recommendation_state to service_role;
 
+do $$
+declare
+  table_name text;
+begin
+  foreach table_name in array array['official_recommendation_state']
+  loop
+    execute format(
+      'create trigger zz_block_demo_writes
+         before insert or update or delete on public.%I
+         for each statement execute function public.block_demo_writes()',
+      table_name
+    );
+  end loop;
+end;
+$$;
+
 insert into public.official_recommendation_state default values;
 
 -- Once a public book is recommended through the official wishlist, marking it
