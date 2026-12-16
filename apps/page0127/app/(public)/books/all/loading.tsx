@@ -1,7 +1,9 @@
 import { Skeleton } from '@repo/ui';
 import { PageContainer } from '@repo/ui';
 
-import { BookListItemSkeleton } from '@/widgets/book/ui/BookListItemSkeleton';
+import { BookLoading } from '@/shared/ui/BookLoading';
+
+import { CatalogGridSkeleton } from '@/widgets/book/ui/CatalogGridSkeleton';
 
 /**
  * /books/all 라우트 로딩 UI
@@ -22,10 +24,14 @@ export default function Loading() {
         목록이 뜨면 사라지므로 눈으로는 잡기 어렵다(실측으로 발견).
         폭을 최대치로만 두고 좁은 화면에서는 줄어들게 한다.
       */}
-      <div className='mb-8 flex items-center justify-between gap-4'>
+      <div className='mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
         <div className='min-w-0 flex-1 space-y-2'>
           <Skeleton className='h-9 w-full max-w-56' />
-          <Skeleton className='h-5 w-full max-w-80' />
+          <BookLoading
+            label='도서를 불러오는 중…'
+            className='justify-start'
+            delayed
+          />
         </div>
         <div className='flex shrink-0 gap-2'>
           <Skeleton className='h-9 w-16' />
@@ -34,11 +40,7 @@ export default function Loading() {
       </div>
 
       {/* Book Grid — 한 페이지 limit이 24라 12개(2·3·4·6열 모두 꽉 찬 줄) 그려두면 첫 화면 충분. 열 구성은 page.tsx 와 같게 */}
-      <div className='grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
-        {Array.from({ length: 12 }).map((_, i) => (
-          <BookListItemSkeleton key={i} />
-        ))}
-      </div>
+      <CatalogGridSkeleton />
 
       {/* Pagination */}
       <div className='mt-12 flex justify-center gap-2'>

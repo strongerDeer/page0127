@@ -6,6 +6,7 @@ import { Button, ErrorBoundary, PageContainer, PageHeader } from '@repo/ui';
 import { UserRoundSearch } from 'lucide-react';
 
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { BookLoading } from '@/shared/ui/BookLoading';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { ACTIVITY_PAGE_SIZE } from '@/entities/activity/model/pageSize';
@@ -82,12 +83,11 @@ export default async function LoungePage() {
             </Suspense>
             <Suspense
               fallback={
-                <p
-                  role='status'
-                  className='py-12 text-center text-sm text-text-subtle'
-                >
-                  새로운 기록을 불러오고 있어요.
-                </p>
+                <BookLoading
+                  label='새로운 기록을 불러오는 중…'
+                  className='py-12'
+                  delayed
+                />
               }
             >
               <FirstActivities userId={user.id} />

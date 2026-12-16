@@ -2,8 +2,8 @@
 
 import { Button } from '@repo/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
 
+import { BookLoading } from '@/shared/ui/BookLoading';
 import { QueryErrorState } from '@/shared/ui/QueryErrorState';
 
 import { ACTIVITY_PAGE_SIZE as PAGE_SIZE } from '@/entities/activity/model/pageSize';
@@ -66,9 +66,7 @@ export const ActivityList = ({
 
   if (isLoading) {
     return (
-      <div className='flex items-center justify-center py-12'>
-        <Loader2 className='h-8 w-8 animate-spin text-muted-foreground' />
-      </div>
+      <BookLoading label='독서 기록을 불러오는 중…' className='py-12' delayed />
     );
   }
 
@@ -106,9 +104,7 @@ export const ActivityList = ({
           </div>
         )}
         {isFetchingNextPage && (
-          <div className='flex items-center justify-center'>
-            <Loader2 className='h-6 w-6 animate-spin text-muted-foreground' />
-          </div>
+          <BookLoading label='독서 기록을 더 불러오는 중…' delayed />
         )}
       </div>
       {!isError && !hasNextPage && activities.length > 0 && (

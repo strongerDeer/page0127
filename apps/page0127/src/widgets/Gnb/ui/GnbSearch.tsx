@@ -1,16 +1,25 @@
+import Form from 'next/form';
+
 import { Search } from 'lucide-react';
 
 /**
  * GNB 검색창
  *
  * 학습 포인트:
- * - JS 없는 GET 폼 — action='/books/all' 로 제출하면 ?q=... 쿼리가 붙는다.
- *   라우터 훅이 필요 없어 Server Component 그대로 둘 수 있다.
+ * - GET 폼을 유지하면서 앱 안에서는 검색 결과로 클라이언트 이동한다.
  */
-export const GnbSearch = ({ showSubmit = false }: { showSubmit?: boolean }) => {
+export const GnbSearch = ({
+  showSubmit = false,
+  onSubmit,
+}: {
+  showSubmit?: boolean;
+  onSubmit?: () => void;
+}) => {
   return (
-    <form
+    <Form
       action='/books/all'
+      prefetch={false}
+      onSubmit={onSubmit}
       role='search'
       className='relative flex w-full gap-2'
     >
@@ -33,6 +42,6 @@ export const GnbSearch = ({ showSubmit = false }: { showSubmit?: boolean }) => {
           검색
         </button>
       )}
-    </form>
+    </Form>
   );
 };

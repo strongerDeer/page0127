@@ -100,8 +100,12 @@
 }
 
 /* 표지 슬롯 — 높이만 고정한다. 너비는 책마다 다르다. */
-.cover {
+.cover,
+.coverPlaceholder {
   height: clamp(150px, 14vw, 190px);
+}
+
+.cover {
   position: relative;
   transform-style: preserve-3d;
   transform-origin: 0% 50%;
