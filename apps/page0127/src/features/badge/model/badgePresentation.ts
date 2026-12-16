@@ -108,6 +108,7 @@ export const badgeNoteColor = (id: Badge['id']) => {
     arts: '#fac4ae',
     history: '#f4d68a',
     comics: '#e8e8e8',
+    'series-reader': '#f7c68d',
   };
   return colors[id] ?? '#ffe181';
 };
