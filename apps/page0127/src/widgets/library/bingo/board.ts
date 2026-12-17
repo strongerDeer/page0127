@@ -1,5 +1,6 @@
 import type { Book } from '@/entities/book';
 
+export const lineGoal = 3;
 export const sizes = [3, 4, 5, 6, 7, 8];
 export const storageKey = (owner: string) => 'page0127:bingo:2027:v1:' + owner;
 
@@ -20,6 +21,8 @@ export type Game = {
   boards: Record<number, Board>;
   mode?: 'free' | 'challenge';
   challenge?: Board;
+  // Older snapshots have no draft marker and remain playable.
+  challengeDraft?: 'auto' | 'manual';
   // One snapshot of completed row IDs per owner, with a separate queue per opted-in board.
   auto?: { seen: string[]; queues: Record<string, string[]> };
 };
@@ -167,12 +170,16 @@ export function draw(size: number, pool: Tile[], previous: Board = []): Board {
 // A stage expands along the right and bottom edges without reflowing the old rows.
 export function expandStage(board: Board, pool: Tile[]): Board {
   const n = Math.sqrt(board.length);
-  if (!sizes.includes(n + 1) || !board.every((t) => t?.read)) return board;
-  const fixed: Board = Array((n + 1) ** 2).fill(null);
-  board.forEach((tile, i) => {
-    fixed[i + Math.floor(i / n)] = tile;
+  if (!sizes.includes(n + 1) || score(board).wins.length < lineGoal)
+    return board;
+  // Preserve unread choices and deliberate gaps as well as pinned and read books.
+  const extras = shuffled(available(pool, board));
+  return Array.from({ length: (n + 1) ** 2 }, (_, i) => {
+    const row = Math.floor(i / (n + 1));
+    const column = i % (n + 1);
+    if (row < n && column < n) return board[row * n + column];
+    return extras.pop() ?? null;
   });
-  return draw(n + 1, pool, fixed);
 }
 
 export function readingChoices(board: Board, library: Book[], owner: string) {
@@ -245,7 +252,8 @@ export function score(board: Board) {
 export function parseGame(value: unknown): Game | null {
   if (!value || typeof value !== 'object') return null;
   try {
-    const { size, boards, mode, challenge, auto } = value as Game;
+    const { size, boards, mode, challenge, challengeDraft, auto } =
+      value as Game;
     if (!boards || Array.isArray(boards)) return null;
     const nullable = (s: unknown) => s === null || typeof s === 'string';
     const valid = (t: Tile | null) =>
@@ -297,6 +305,12 @@ export function parseGame(value: unknown): Game | null {
         challenge.every(valid)
       ) {
         restored.challenge = clean(challenge);
+        if (
+          (challengeDraft === 'auto' || challengeDraft === 'manual') &&
+          challenge.length === 9 &&
+          !challenge.some((tile) => tile?.read)
+        )
+          restored.challengeDraft = challengeDraft;
         restored.mode = mode === 'challenge' ? 'challenge' : 'free';
       }
       const ids = (value: unknown): value is string[] =>
@@ -313,7 +327,7 @@ export function parseGame(value: unknown): Game | null {
             return (
               ids(queue) &&
               (key === 'challenge'
-                ? !!restored.challenge
+                ? !!restored.challenge && !restored.challengeDraft
                 : sizes.some((n) => key === String(n) && !!boards[n]))
             );
           }
@@ -332,7 +346,11 @@ export function parseGame(value: unknown): Game | null {
   return null;
 }
 
-export function restore(raw: string | null, pool: Tile[]): Game {
+export function restore(
+  raw: string | null,
+  pool: Tile[],
+  initialize?: (game: Game) => Game
+): Game {
   if (raw) {
     try {
       const parsed = parseGame(JSON.parse(raw));
@@ -341,7 +359,8 @@ export function restore(raw: string | null, pool: Tile[]): Game {
       /* Ignore broken legacy browser data. */
     }
   }
-  return { size: 3, boards: { 3: draw(3, pool) } };
+  const game = { size: 3, boards: { 3: draw(3, pool) } };
+  return initialize ? initialize(game) : game;
 }
 
 // Build the export from current public rows only. No title or URL from local storage.

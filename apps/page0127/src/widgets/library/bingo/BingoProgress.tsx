@@ -9,6 +9,7 @@ type Props = {
   read: number;
   wins: number;
   challenge: boolean;
+  selector?: ReactNode;
   medal?: ReactNode;
   message?: string;
 };
@@ -18,6 +19,7 @@ export const BingoProgress = ({
   read,
   wins,
   challenge,
+  selector,
   medal,
   message,
 }: Props) => {
@@ -28,14 +30,14 @@ export const BingoProgress = ({
     challenge
   );
   return (
-    <div className={styles.progress} role='status' aria-atomic='true'>
+    <div className={styles.progress}>
       <div className={styles.summary}>
         {medal}
         <div className={styles.summaryText}>
-          <span>
-            {level} · {count}
-          </span>
-          <div>
+          <div className={styles.levelRow}>
+            {selector ?? level} · {count}
+          </div>
+          <div className={styles.scoreRow}>
             <b>{wins} 빙고</b>
             {hint && <span data-last={last}>{hint}</span>}
           </div>
@@ -47,8 +49,8 @@ export const BingoProgress = ({
           </span>
         )}
       </div>
-      <span className='sr-only'>
-        총 {dots.length}줄 중 {wins}줄 완성
+      <span className='sr-only' role='status' aria-atomic='true'>
+        {level} · {count} · {hint} {message} 총 {dots.length}줄 중 {wins}줄 완성
       </span>
       <div className={styles.dots} aria-hidden='true'>
         {dots.map((filled, i) => (
@@ -63,4 +65,4 @@ export const BingoProgress = ({
       </div>
     </div>
   );
-}
+};

@@ -1,4 +1,4 @@
-import { syncCompletions } from './autoFill';
+import { syncCompletions, toggleAuto } from './autoFill';
 import { type Game, parseGame, restore, storageKey, type Tile } from './board';
 import { firstEdition } from './edition';
 
@@ -121,8 +121,15 @@ export function accountSession(
       currentYear = result.currentYear;
       nextYear = result.nextYear;
       years = result.years;
+      const initialize = (game: Game) =>
+        toggleAuto(
+          game,
+          edition === currentYear ? library : [],
+          owner,
+          edition
+        );
       if (result.demo) {
-        current = restore(null, pool);
+        current = restore(null, pool, initialize);
         notify('demo');
         return;
       }
@@ -145,7 +152,7 @@ export function accountSession(
         } catch {
           /* Storage may be disabled. */
         }
-        previous = restore(legacy, pool);
+        previous = restore(legacy, pool, initialize);
       } else {
         const parsed = parseGame(result.game);
         if (!parsed) throw new Error('invalid game');

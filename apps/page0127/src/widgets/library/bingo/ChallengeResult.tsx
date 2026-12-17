@@ -6,16 +6,23 @@ import { BadgeMedal } from '@/features/badge/ui/BadgeMedal';
 import { BingoProgress } from './BingoProgress';
 
 import type { AccountState } from './account';
+import type { ReactNode } from 'react';
 
-type Props = { size: number; wins: number; status: AccountState['status'] };
+type Props = {
+  selector?: ReactNode;
+  size: number;
+  wins: number;
+  status: AccountState['status'];
+};
 
 // Show this board's milestone even if a different year already earned a higher one.
-export const ChallengeResult = ({ size, status, wins }: Props) => {
+export const ChallengeResult = ({ size, status, wins, selector }: Props) => {
   const saved = status === 'saved' || status === 'archive';
   const level = badgeLevels('bingo').indexOf(size) + 1;
 
   return (
     <BingoProgress
+      selector={selector}
       size={size}
       read={size * size}
       wins={wins}
