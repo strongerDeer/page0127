@@ -20,7 +20,6 @@ import {
   readingChoices,
   restore,
   score,
-  segments,
   selectionFor,
   shareTiles,
   sizes,
@@ -283,14 +282,18 @@ describe('빙고 완성 강조', () => {
         return row === 0 || col === 0 || row === col || row + col === n - 1;
       });
       const wins = winningLines(marked);
-      expect(segments(wins)).toEqual(
-        expect.arrayContaining([
-          { x1: 0.5, y1: 0.5, x2: n - 0.5, y2: 0.5 },
-          { x1: 0.5, y1: 0.5, x2: 0.5, y2: n - 0.5 },
-          { x1: 0.5, y1: 0.5, x2: n - 0.5, y2: n - 0.5 },
-          { x1: n - 0.5, y1: 0.5, x2: 0.5, y2: n - 0.5 },
-        ])
-      );
+      const indices = Array.from({ length: n }, (_, i) => i);
+      const expected = [
+        indices,
+        indices.map((i) => i * n),
+        indices.map((i) => i * (n + 1)),
+        indices.map((i) => (i + 1) * (n - 1)),
+      ];
+      for (const line of expected) {
+        expect(
+          wins.filter((row) => row.every((k, i) => k === line[i]))
+        ).toHaveLength(1);
+      }
       expect(new Set(wins.flat()).size).toBe(marked.filter(Boolean).length);
       marked[0] = false;
       expect(winningLines(marked).flat()).not.toContain(0);

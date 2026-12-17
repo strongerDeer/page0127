@@ -234,21 +234,6 @@ export function winningLines(marked: boolean[]) {
   return lines;
 }
 
-// Coordinates in grid units. Covers are painted above the connecting strokes.
-export function segments(lines: number[][]) {
-  return lines.map((line) => {
-    const n = line.length;
-    const first = line[0],
-      last = line[n - 1];
-    return {
-      x1: (first % n) + 0.5,
-      y1: Math.floor(first / n) + 0.5,
-      x2: (last % n) + 0.5,
-      y2: Math.floor(last / n) + 0.5,
-    };
-  });
-}
-
 export function score(board: Board) {
   const marked = board.map((t) => !!t?.read);
   return {
@@ -379,7 +364,3 @@ export function shareTiles(
     return { read: tile.read, book: row ? cover(row) : null };
   });
 }
-
-export const ringPath =
-  'M68 8 C48 3 19 14 10 40 C-1 72 23 96 56 93 C86 90 100 64 90 36 C81 10 53 2 31 14';
-export const ringAngle = (i: number) => [0, 24, -32, 48, -17][i % 5];
