@@ -38,6 +38,12 @@ export function toggleAuto(
   edition = firstEdition
 ): Game {
   const key = boardKey(game);
+  if (key === 'challenge' && game.challengeDraft) {
+    return {
+      ...game,
+      challengeDraft: game.challengeDraft === 'auto' ? 'manual' : 'auto',
+    };
+  }
   const queues = { ...game.auto?.queues };
   if (queues[key]) delete queues[key];
   else queues[key] = [];
@@ -49,6 +55,25 @@ export function toggleAuto(
   const seen =
     game.auto?.seen ?? completions(library, owner, edition).map((b) => b.id);
   return { ...game, auto: { seen, queues } };
+}
+
+export function startChallenge(
+  game: Game,
+  library: CompletionRow[],
+  owner: string,
+  edition: number
+): Game {
+  if (game.mode !== 'challenge' || !game.challengeDraft || !game.challenge)
+    return game;
+  const { challengeDraft, ...started } = game;
+  if (challengeDraft === 'manual') return started;
+  // Process outstanding registrations on other boards before enrolling this one.
+  return toggleAuto(
+    syncCompletions(started, library, owner, edition),
+    library,
+    owner,
+    edition
+  );
 }
 
 // One-way import. Only new registrations in the board's completion year are eligible.

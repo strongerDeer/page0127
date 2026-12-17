@@ -106,7 +106,7 @@ it('새해에 기존 브라우저 판은 다시 가져오지 않고 지난 판�
   expect(JSON.parse(request.mock.calls[1][1].body)).toEqual({
     edition: 2028,
     revision: 0,
-    game: empty(),
+    game: { ...empty(), auto: { seen: [], queues: { '3': [] } } },
   });
   await session.open([], [], false, 2027);
   expect(last()).toMatchObject({ edition: 2027, status: 'archive', game: old });
@@ -222,4 +222,20 @@ it('12월 미리 만든 판은 새해 재접속 때 그해 완독만 한 번 채
   await session.open([], books);
   expect(last()).toMatchObject({ status: 'saved', game: filled });
   expect(request).toHaveBeenCalledTimes(5);
+});
+
+it('새 자유판은 자동 채우기를 켜고 이전 완독은 가져오지 않는다', async () => {
+  const { request, session, last } = setup();
+  const book = createTestBook({ user_id: 'reader', completed_year: 2027 });
+  request
+    .mockResolvedValueOnce(
+      Response.json({ ...season, revision: 0, game: null })
+    )
+    .mockResolvedValueOnce(Response.json({ revision: 1 }));
+  await session.open([], [book]);
+  await vi.waitFor(() => expect(last()?.status).toBe('saved'));
+  expect(last()?.game).toEqual({
+    ...empty(),
+    auto: { seen: [book.id], queues: { '3': [] } },
+  });
 });

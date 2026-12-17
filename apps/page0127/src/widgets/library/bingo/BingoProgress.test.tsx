@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 
 import { BingoProgress } from './BingoProgress';
 import { sizes, winningLines } from './board';
+import { boardProgress } from './progress';
 
 function render(size: number, marked: boolean[]) {
   const wins = winningLines(marked).length;
@@ -39,5 +40,21 @@ it.each(sizes)(
     expect(finished).not.toContain('완주까지');
     marked[0] = false;
     expect(render(size, marked)).toContain('완주까지 1권');
+  }
+);
+
+it.each([true, false])(
+  '도전 모드 여부 %s · 3빙고와 모든 칸 완주를 구분한다',
+  (challenge) => {
+    expect(boardProgress(3, 0, 0, challenge).hint).toBe('목표 3빙고');
+    expect(boardProgress(3, 5, 2, challenge).hint).toBe('목표까지 1줄');
+    expect(boardProgress(3, 6, 3, challenge)).toMatchObject({
+      hint: '목표 달성',
+      count: '6 / 9권',
+    });
+    expect(boardProgress(8, 22, 3, challenge).hint).toBe(
+      challenge ? '모든 단계 완료' : '목표 달성'
+    );
+    expect(boardProgress(8, 64, 18, challenge).count).toBe('64권 완주');
   }
 );

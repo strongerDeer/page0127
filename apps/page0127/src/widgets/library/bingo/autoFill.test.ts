@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
-import { syncCompletions, toggleAuto } from './autoFill';
+import { startChallenge, syncCompletions, toggleAuto } from './autoFill';
 import {
   draw,
   expandStage,
@@ -148,4 +148,49 @@ it('연도별 완독일과 완독 연도만 반영하고 연도 미상과 다른
   expect(syncCompletions(active(), library, owner, 2027).auto?.seen).toEqual([
     '0',
   ]);
+});
+
+describe('도전 준비와 시작', () => {
+  const draft = (): Game => ({
+    ...active(),
+    mode: 'challenge',
+    challenge: draw(3, []),
+    challengeDraft: 'auto',
+  });
+  it('준비 중에는 자유판만 채우고 시작 이후의 새 완독만 도전판에 반영한다', () => {
+    const prepared = draft();
+    prepared.challenge![0] = manualTile('고정할 책');
+    const pending = reload(syncCompletions(prepared, [books[0]], owner));
+    expect(score(pending.boards[3]).read).toBe(1);
+    expect(pending.challenge).toEqual(prepared.challenge);
+    const started = reload(
+      startChallenge(pending, books.slice(0, 2), owner, 2027)
+    );
+    expect(started.challengeDraft).toBeUndefined();
+    expect(started.challenge).toEqual(prepared.challenge);
+    expect(score(started.boards[3]).read).toBe(2);
+    expect(startChallenge(started, [], owner, 2027)).toBe(started);
+    const next = syncCompletions(started, books.slice(0, 3), owner);
+    expect(score(next.challenge!).read).toBe(1);
+    expect(next.challenge!.find((t) => t?.read)?.id).toBe(books[2].id);
+    expect(next.challenge![0]).toEqual(prepared.challenge![0]);
+  });
+  it('준비 중 자동 채우기를 끄면 다시 열고 시작해도 꺼져 있다', () => {
+    const manual = reload(toggleAuto(draft(), [], owner));
+    expect(manual.challengeDraft).toBe('manual');
+    const started = reload(startChallenge(manual, [], owner, 2027));
+    expect(started.auto?.queues).toEqual({ '3': [] });
+    expect(started.challengeDraft).toBeUndefined();
+    expect(syncCompletions(started, books, owner).challenge).toEqual(
+      manual.challenge
+    );
+  });
+  it('기존 도전판과 확장한 판은 준비 단계로 돌아가지 않는다', () => {
+    const game = draft();
+    delete game.challengeDraft;
+    expect(reload(game)).toEqual(game);
+    expect(
+      reload({ ...draft(), challenge: draw(4, []) }).challengeDraft
+    ).toBeUndefined();
+  });
 });

@@ -310,6 +310,51 @@ describe('빙고 완성 강조', () => {
   });
 });
 
+describe('3빙고 확장', () => {
+  it.each(sizes)(
+    '%i× 판은 2줄에서 멈추고 가로와 양 대각선이 완성되면 새 테두리만 채운다',
+    (n) => {
+      const board = draw(n, pool);
+      board.forEach((tile, i) => {
+        const row = Math.floor(i / n);
+        const col = i % n;
+        tile!.read = row === 0 || row === col || row + col === n - 1;
+      });
+      board[n * n - 1]!.read = false;
+      expect(score(board).wins).toHaveLength(2);
+      expect(expandStage(board, pool)).toBe(board);
+      board[n * n - 1]!.read = true;
+      board[n]!.pinned = true;
+      board[n * n - 2] = null;
+      expect(score(board).wins).toHaveLength(3);
+      const before = structuredClone(board);
+      const next = expandStage(board, pool);
+      expect(board).toEqual(before);
+      if (n === 8) {
+        expect(next).toBe(board);
+        return;
+      }
+      expect(next).toHaveLength((n + 1) ** 2);
+      before.forEach((t, i) => expect(next[i + Math.floor(i / n)]).toEqual(t));
+      expect(next.filter(Boolean)).toHaveLength(next.length - 1);
+      expect(new Set(next.map((t) => t?.id)).size).toBe(next.length);
+      expect(score(next).read).toBe(score(board).read);
+      expect(score(next).wins).toHaveLength(0);
+    }
+  );
+  it('3줄을 한 번에 넘겨도 판을 키우며 목록에 없는 미완독 책과 빈칸도 보존한다', () => {
+    const board = draw(3, pool);
+    board.forEach((t, i) => {
+      t!.read = i < 7;
+    });
+    expect(score(board).wins.length).toBeGreaterThan(3);
+    const next = expandStage(board, []);
+    expect(next[9]).toEqual(board[7]);
+    expect(next[10]).toEqual(board[8]);
+    expect(next.filter((t) => !t)).toHaveLength(7);
+  });
+});
+
 describe('도전 모드', () => {
   it('3×3부터 8×8까지 매 단계의 위치를 유지하고 새 칸만 뽑는다', () => {
     let board = draw(3, pool);
