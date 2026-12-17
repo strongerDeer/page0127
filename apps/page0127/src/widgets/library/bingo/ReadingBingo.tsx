@@ -645,64 +645,70 @@ const Play = ({
       <div
         className={styles.grid}
         data-started={read > 0}
-        style={
-          {
-            gridTemplateColumns: 'repeat(' + size + ',minmax(0,1fr))',
-            '--won': bingoColors.blue,
-            '--mint': bingoColors.mint,
-            '--last': bingoColors.last,
-          } as React.CSSProperties
-        }
+        style={{ gridTemplateColumns: 'repeat(' + size + ',minmax(0,1fr))' }}
       >
-        {board.map((tile, i) => (
-          <button
-            key={i}
-            disabled={archived}
-            className={styles.cell}
-            data-opens={i}
-            data-win={winning.has(i)}
-            data-read={!!tile?.read}
-            data-last={read === board.length - 1 && !tile?.read}
-            aria-label={
-              i +
-              1 +
-              '번 ' +
-              (tile
-                ? tile.title +
-                  (tile.pinned ? ' 고정됨' : '') +
-                  (edit ? ' 편집' : ' 읽음') +
-                  (winning.has(i) ? ' 빙고 완성' : '')
-                : archived
-                  ? '빈칸'
-                  : '책 추가')
-            }
-            aria-pressed={tile && !edit ? tile.read : undefined}
-            onClick={() => {
-              if (!tile || edit) changePanel(i);
-              else {
-                if (!tile.read) firstCheck();
-                update(
-                  board.map((t, j) =>
-                    j === i ? { ...tile, read: !tile.read } : t
-                  )
-                );
+        {board.map((tile, i) => {
+          const lastCell = read === board.length - 1 && !tile?.read;
+          return (
+            <button
+              key={i}
+              disabled={archived}
+              className={styles.cell}
+              data-opens={i}
+              data-win={winning.has(i)}
+              data-read={!!tile?.read}
+              data-last={lastCell}
+              style={
+                winning.has(i)
+                  ? { backgroundColor: bingoColors.blue }
+                  : lastCell
+                    ? {
+                        backgroundColor: bingoColors.last,
+                        boxShadow: 'inset 0 0 0 2px ' + bingoColors.mint,
+                      }
+                    : undefined
               }
-            }}
-          >
-            {tile ? (
-              <>
-                <BookFace tile={tile} />
-                {tile.pinned && (!complete || edit) && (
-                  <span className={styles.pin}>
-                    <Pin size={12} fill='currentColor' />
-                  </span>
-                )}
-              </>
-            ) : archived ? null : (
-              <Plus size={18} />
-            )}
-          </button>
-        ))}
+              aria-label={
+                i +
+                1 +
+                '번 ' +
+                (tile
+                  ? tile.title +
+                    (tile.pinned ? ' 고정됨' : '') +
+                    (edit ? ' 편집' : ' 읽음') +
+                    (winning.has(i) ? ' 빙고 완성' : '')
+                  : archived
+                    ? '빈칸'
+                    : '책 추가')
+              }
+              aria-pressed={tile && !edit ? tile.read : undefined}
+              onClick={() => {
+                if (!tile || edit) changePanel(i);
+                else {
+                  if (!tile.read) firstCheck();
+                  update(
+                    board.map((t, j) =>
+                      j === i ? { ...tile, read: !tile.read } : t
+                    )
+                  );
+                }
+              }}
+            >
+              {tile ? (
+                <>
+                  <BookFace tile={tile} />
+                  {tile.pinned && (!complete || edit) && (
+                    <span className={styles.pin}>
+                      <Pin size={12} fill='currentColor' />
+                    </span>
+                  )}
+                </>
+              ) : archived ? null : (
+                <Plus size={18} />
+              )}
+            </button>
+          );
+        })}
       </div>
       {last && (
         <div role='status' className={styles.notice}>
