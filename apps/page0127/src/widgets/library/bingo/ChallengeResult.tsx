@@ -11,12 +11,21 @@ import type { ReactNode } from 'react';
 type Props = {
   selector?: ReactNode;
   size: number;
+  read: number;
+  challenge: boolean;
   wins: number;
   status: AccountState['status'];
 };
 
 // Show this board's milestone even if a different year already earned a higher one.
-export const ChallengeResult = ({ size, status, wins, selector }: Props) => {
+export const ChallengeResult = ({
+  size,
+  status,
+  wins,
+  selector,
+  read,
+  challenge,
+}: Props) => {
   const saved = status === 'saved' || status === 'archive';
   const level = badgeLevels('bingo').indexOf(size) + 1;
 
@@ -24,13 +33,13 @@ export const ChallengeResult = ({ size, status, wins, selector }: Props) => {
     <BingoProgress
       selector={selector}
       size={size}
-      read={size * size}
+      read={read}
       wins={wins}
-      challenge
+      challenge={challenge}
       medal={
         saved ? (
           <span
-            aria-label={'서재 배지 · ' + size + '×' + size + ' 완주'}
+            aria-label={`서재 배지 · ${size}×${size} ${size}빙고 달성`}
             role='img'
           >
             <BadgeMedal
@@ -56,8 +65,8 @@ export const ChallengeResult = ({ size, status, wins, selector }: Props) => {
           : status === 'demo'
             ? '체험 중에는 배지가 저장되지 않아요.'
             : status === 'saving'
-              ? '완주 기록을 저장하고 있어요.'
-              : '완주 기록이 저장되지 않았어요.'
+              ? '배지 기록을 저장하고 있어요.'
+              : '배지 기록이 저장되지 않았어요.'
       }
     />
   );

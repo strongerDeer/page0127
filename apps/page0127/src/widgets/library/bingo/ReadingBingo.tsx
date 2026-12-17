@@ -48,7 +48,6 @@ import {
   draw,
   expandStage,
   type Game,
-  lineGoal,
   manualTile,
   markBook,
   normalized,
@@ -410,7 +409,7 @@ const Play = ({
   }
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
-  const reached = wins.length >= lineGoal;
+  const reached = wins.length >= size;
   const canAdvance = reached && !final && !edit && !archived;
   function selectSize(n: number) {
     setLast(null);
@@ -584,7 +583,7 @@ const Play = ({
         align='start'
         sideOffset={4}
       >
-        <b>단계마다 {lineGoal}빙고 달성</b>
+        <b>단계별 빙고 목표</b>
         <ol>
           {sizes.map((n, i) => (
             <li key={n} aria-current={size === n ? 'step' : undefined}>
@@ -592,6 +591,7 @@ const Play = ({
               <span>
                 {n}×{n}
               </span>
+              <span>{n}빙고</span>
               <span>
                 {n < size || (n === size && reached)
                   ? '통과'
@@ -607,8 +607,8 @@ const Play = ({
           ))}
         </ol>
         <p>
-          {lineGoal}줄을 완성하면 다음 단계로 넘어갈 수 있어요. 모든 칸을 채우면
-          완주 배지를 받아요.
+          목표를 달성하면 서재 배지를 받아요. 8×8에서 8빙고를 만들면 도전이
+          끝나요.
         </p>
       </Popover.Content>
     </Popover.Root>
@@ -624,7 +624,7 @@ const Play = ({
       >
         {sizes.map((n) => (
           <option key={n} value={n} disabled={archived && !boards[n]}>
-            {n}×{n} · {n * n}권
+            {n}×{n} · 목표 {n}빙고 · {n * n}권
             {boards[n] ? '' : archived ? ' · 기록 없음' : ' · 새 판'}
           </option>
         ))}
@@ -650,11 +650,13 @@ const Play = ({
       {preparing ? (
         <div className={styles.prepare}>
           {selector}
-          <span>목표 {lineGoal}빙고</span>
+          <span>목표 {size}빙고</span>
           <b>도전 준비 중</b>
         </div>
-      ) : challenge && complete ? (
+      ) : reached ? (
         <ChallengeResult
+          read={read}
+          challenge={challenge}
           selector={selector}
           size={size}
           status={status}

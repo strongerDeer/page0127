@@ -1,6 +1,5 @@
 import type { Book } from '@/entities/book';
 
-export const lineGoal = 3;
 export const sizes = [3, 4, 5, 6, 7, 8];
 export const storageKey = (owner: string) => 'page0127:bingo:2027:v1:' + owner;
 
@@ -170,8 +169,7 @@ export function draw(size: number, pool: Tile[], previous: Board = []): Board {
 // A stage expands along the right and bottom edges without reflowing the old rows.
 export function expandStage(board: Board, pool: Tile[]): Board {
   const n = Math.sqrt(board.length);
-  if (!sizes.includes(n + 1) || score(board).wins.length < lineGoal)
-    return board;
+  if (!sizes.includes(n + 1) || score(board).wins.length < n) return board;
   // Preserve unread choices and deliberate gaps as well as pinned and read books.
   const extras = shuffled(available(pool, board));
   return Array.from({ length: (n + 1) ** 2 }, (_, i) => {

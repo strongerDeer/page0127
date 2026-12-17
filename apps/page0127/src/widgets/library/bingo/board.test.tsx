@@ -310,23 +310,22 @@ describe('빙고 완성 강조', () => {
   });
 });
 
-describe('3빙고 확장', () => {
+describe('판 크기별 목표 달성과 확장', () => {
   it.each(sizes)(
-    '%i× 판은 2줄에서 멈추고 가로와 양 대각선이 완성되면 새 테두리만 채운다',
+    '%i× 판은 한 줄 부족하면 확장하지 않고 목표에 도달하면 새 테두리만 채운다',
     (n) => {
       const board = draw(n, pool);
+      // Fill n-1 rows. The next cell in column 2 completes just one column.
+      const lastRow = n * (n - 1);
       board.forEach((tile, i) => {
-        const row = Math.floor(i / n);
-        const col = i % n;
-        tile!.read = row === 0 || row === col || row + col === n - 1;
+        tile!.read = i < lastRow;
       });
-      board[n * n - 1]!.read = false;
-      expect(score(board).wins).toHaveLength(2);
+      board[lastRow]!.pinned = true;
+      board[n * n - 1] = null;
+      expect(score(board).wins).toHaveLength(n - 1);
       expect(expandStage(board, pool)).toBe(board);
-      board[n * n - 1]!.read = true;
-      board[n]!.pinned = true;
-      board[n * n - 2] = null;
-      expect(score(board).wins).toHaveLength(3);
+      board[lastRow + 1]!.read = true;
+      expect(score(board).wins).toHaveLength(n);
       const before = structuredClone(board);
       const next = expandStage(board, pool);
       expect(board).toEqual(before);

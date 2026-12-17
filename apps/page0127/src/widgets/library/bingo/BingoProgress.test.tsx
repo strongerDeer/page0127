@@ -52,9 +52,28 @@ it.each([true, false])(
       hint: '목표 달성',
       count: '6 / 9권',
     });
-    expect(boardProgress(8, 22, 3, challenge).hint).toBe(
+    expect(boardProgress(8, 22, 3, challenge).hint).toBe('목표까지 5줄');
+    expect(boardProgress(8, 43, 8, challenge).hint).toBe(
       challenge ? '모든 단계 완료' : '목표 달성'
     );
     expect(boardProgress(8, 64, 18, challenge).count).toBe('64권 완주');
+  }
+);
+
+it.each(sizes)(
+  '%i× 크기에 맞춰 두 모드의 남은 줄 수와 달성을 표시한다',
+  (size) => {
+    for (const challenge of [true, false]) {
+      expect(boardProgress(size, 0, 0, challenge).hint).toBe(
+        `목표 ${size}빙고`
+      );
+      const rows = size * (size - 1);
+      expect(boardProgress(size, rows, size - 1, challenge).hint).toBe(
+        '목표까지 1줄'
+      );
+      expect(boardProgress(size, rows + 1, size, challenge).hint).toBe(
+        challenge && size === 8 ? '모든 단계 완료' : '목표 달성'
+      );
+    }
   }
 );
