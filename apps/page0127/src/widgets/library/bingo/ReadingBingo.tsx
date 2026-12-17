@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { useRouter } from 'next/navigation';
 
@@ -8,6 +15,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { CoverImage } from '@repo/ui';
 import {
   ArrowRight,
+  BookOpenCheck,
   Check,
   ChevronDown,
   Download,
@@ -27,6 +35,7 @@ import { type Book, toCoverSource } from '@/entities/book';
 import { accountSession, type AccountState } from './account';
 import { boardKey, syncCompletions, toggleAuto } from './autoFill';
 import {
+  arrangeSelection,
   available,
   type Board,
   candidates,
@@ -37,11 +46,14 @@ import {
   markBook,
   normalized,
   placement,
+  planFill,
+  randomSelection,
   readingChoices,
   ringAngle,
   ringPath,
   score,
   segments,
+  selectionFor,
   shareTiles,
   sizes,
   type Tile,
@@ -51,7 +63,7 @@ import { firstEdition } from './edition';
 
 import styles from './bingo.module.css';
 
-type Panel = 'settings' | 'finder' | 'share' | number | null;
+type Panel = 'pick' | 'settings' | 'finder' | 'share' | number | null;
 
 type Props = { year?: number; owner: string; books: Book[]; library: Book[] };
 
@@ -320,6 +332,11 @@ const Play = ({
   library: Book[];
 }) => {
   const autoDescription = useId();
+  const fromLibrary = !pool.length;
+  const fallbackPool = useMemo(
+    () => (fromLibrary ? readingChoices([], library, owner) : []),
+    [fromLibrary, library, owner]
+  );
   const [edit, setEdit] = useState(false);
   const selected = typeof panel === 'number' ? panel : null;
   const [hint, setHint] = useState<'new' | 'visible' | 'seen'>('new');
@@ -333,8 +350,7 @@ const Play = ({
   }, [hint]);
   const [last, setLast] = useState<{
     previous: Board;
-    title: string;
-    index: number;
+    message: string;
   } | null>(null);
   const { boards } = game;
   const challenge = game.mode === 'challenge';
@@ -408,6 +424,7 @@ const Play = ({
       return '빙고에만 표시돼요. 서재의 완독 기록은 바뀌지 않아요.';
     if (queue?.length) return queue.length + '권 대기 · 자리가 나면 채워요.';
     if (empty) return '빈칸을 누르거나 읽은 책을 찾아보세요.';
+    if (board.includes(null)) return '빈칸을 누르면 책을 추가할 수 있어요.';
     return '읽은 책 표지를 눌러보세요.';
   }
   if (panel === 'finder')
@@ -424,8 +441,8 @@ const Play = ({
           update(next);
           setLast({
             previous: board,
-            title: book.title,
-            index: placement(board, book),
+            message:
+              placement(board, book) + 1 + '번 칸 · ' + book.title + ' 읽음',
           });
           changePanel(null);
         }}
@@ -442,12 +459,38 @@ const Play = ({
         close={() => changePanel(null)}
       />
     );
+  const choices = fromLibrary ? fallbackPool : pool;
+  const selection = selectionFor(board, choices);
+  const { selected: movable, capacity } = selection;
+  function arrange(tiles: Tile[]) {
+    const next = arrangeSelection(board, tiles);
+    update(next);
+    const spaces = next.filter((t) => !t).length;
+    setLast({
+      previous: board,
+      message: spaces
+        ? '빈칸 ' + spaces + '개 · 눌러서 책을 추가하세요.'
+        : '책을 섞었어요. 읽음·고정은 유지돼요.',
+    });
+    changePanel(null);
+  }
+  if (panel === 'pick')
+    return (
+      <MultiPicker
+        selection={selection}
+        board={board}
+        wishlist={pool}
+        source={fromLibrary ? '내 서재' : '읽고 싶어요'}
+        close={() => changePanel(null)}
+        apply={arrange}
+      />
+    );
   if (selected !== null)
     return (
       <Editor
         current={board[selected]}
-        fromLibrary={!pool.length}
-        pool={pool.length ? pool : readingChoices([], library, owner)}
+        fromLibrary={fromLibrary}
+        pool={choices}
         board={board}
         close={() => changePanel(null)}
         apply={(tile) => {
@@ -458,6 +501,7 @@ const Play = ({
         }}
       />
     );
+  const canPick = capacity > 0 && selection.options.length > 0;
   const shareButton = !empty && (
     <button
       className={
@@ -698,9 +742,7 @@ const Play = ({
       </div>
       {last && (
         <div role='status' className={styles.notice}>
-          <span>
-            {last.index + 1}번 칸 · {last.title} 읽음
-          </span>
+          <span>{last.message}</span>
           <button onClick={() => update(last.previous)}>되돌리기</button>
         </div>
       )}
@@ -714,38 +756,54 @@ const Play = ({
           <ArrowRight size={16} />
         </button>
       )}
-      {(!complete || edit || hint === 'visible' || archived) && (
-        <p className={styles.hint} role='status'>
-          {boardHint()}
-        </p>
-      )}
+      {(!last || hint === 'visible') &&
+        (!complete || edit || hint === 'visible' || archived) && (
+          <p className={styles.hint} role='status'>
+            {boardHint()}
+          </p>
+        )}
       {!archived && (
-        <div className={styles.actions}>
-          {edit && (
+        <div className={styles.actions} data-tools>
+          {canPick && (
             <button
-              disabled={
-                !pool.length || board.every((t) => t?.pinned || t?.read)
-              }
-              onClick={() => update(draw(size, pool, board))}
+              className={styles.shuffle}
+              data-opens='pick'
+              onClick={() => changePanel('pick')}
             >
+              <BookOpenCheck size={16} />책 고르기
+            </button>
+          )}
+          {movable.length > 1 && (
+            <button onClick={() => arrange(movable)}>
               <Shuffle size={16} />
-              {empty ? '목록에서 채우기' : '다시 뽑기'}
+              다시 섞기
             </button>
           )}
-          {!edit && !complete && (
-            <button data-opens='finder' onClick={() => changePanel('finder')}>
-              <Search size={16} />
-              읽은 책 찾기
+          {(!empty || edit) && (
+            <button
+              aria-pressed={edit}
+              onClick={() => {
+                setLast(null);
+                setEdit(!edit);
+              }}
+            >
+              {edit ? <Check size={16} /> : <Pencil size={16} />}
+              {edit ? '편집 완료' : '판 편집'}
             </button>
           )}
-          <button aria-pressed={edit} onClick={() => setEdit(!edit)}>
-            {edit ? <Check size={16} /> : <Pencil size={16} />}
-            {edit ? '편집 완료' : '판 편집'}
-          </button>
           {complete && !edit && shareButton}
         </div>
       )}
-      {(archived || !complete) && !edit && shareButton}
+      {!archived && !edit && !complete && (
+        <div className={styles.actions} data-tools>
+          <button data-opens='finder' onClick={() => changePanel('finder')}>
+            <Search size={16} />
+            읽은 책 찾기
+          </button>
+          {shareButton}
+        </div>
+      )}
+      {archived && shareButton}
     </>
   );
 };
@@ -855,7 +913,7 @@ const Finder = ({
   );
 };
 
-const BookFace = ({ tile }: { tile: Tile }) => {
+const BookFace = ({ tile, lazy = false }: { tile: Tile; lazy?: boolean }) => {
   return (
     <span className={styles.book}>
       <CoverImage
@@ -864,7 +922,7 @@ const BookFace = ({ tile }: { tile: Tile }) => {
         alt=''
         width={150}
         height={220}
-        loading='eager'
+        loading={lazy ? 'lazy' : 'eager'}
         fallback={
           <span>
             {tile.title.length > 22
@@ -874,6 +932,183 @@ const BookFace = ({ tile }: { tile: Tile }) => {
         }
       />
     </span>
+  );
+};
+
+const choiceKey = (tile: Tile) => tile.id ?? 'manual:' + normalized(tile.title);
+
+type PickMode =
+  | {
+      multiple: true;
+      keys: Set<string>;
+      full: boolean;
+      toggle: (key: string) => void;
+    }
+  | { multiple: false; id: string | null; select: (id: string) => void };
+
+const BookOptions = ({
+  options,
+  source,
+  query,
+  search,
+  mode,
+}: {
+  options: Tile[];
+  source: string;
+  query: string;
+  search: (value: string) => void;
+  mode: PickMode;
+}) => {
+  const group = useId();
+  const filter = normalized(query);
+  const matches = options.filter((t) => normalized(t.title).includes(filter));
+  return (
+    <>
+      {options.length > 6 && (
+        <input
+          type='search'
+          aria-label={source + '에서 책 제목 검색'}
+          placeholder={source + ' 검색 · ' + options.length + '권'}
+          autoComplete='off'
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      )}
+      <div
+        key={filter}
+        className={styles.picker}
+        role={mode.multiple ? 'group' : 'radiogroup'}
+        aria-label={source + '에서 선택'}
+      >
+        {matches.map((tile) => {
+          const key = choiceKey(tile);
+          const checked = mode.multiple ? mode.keys.has(key) : mode.id === key;
+          return (
+            <label key={key}>
+              <input
+                type={mode.multiple ? 'checkbox' : 'radio'}
+                name={group}
+                value={key}
+                checked={checked}
+                disabled={mode.multiple && mode.full && !checked}
+                onChange={() =>
+                  mode.multiple ? mode.toggle(key) : mode.select(key)
+                }
+              />
+              <span className={styles.coverSlot} aria-hidden='true'>
+                <BookFace tile={tile} lazy />
+              </span>
+              <span className={styles.choiceTitle}>{tile.title}</span>
+              {checked && (
+                <Check className={styles.picked} size={20} aria-hidden='true' />
+              )}
+            </label>
+          );
+        })}
+        {!matches.length && <p role='status'>일치하는 책이 없어요.</p>}
+      </div>
+    </>
+  );
+};
+
+const MultiPicker = ({
+  selection,
+  board,
+  wishlist,
+  source,
+  close,
+  apply,
+}: {
+  selection: ReturnType<typeof selectionFor>;
+  board: Board;
+  wishlist: Tile[];
+  source: string;
+  close: () => void;
+  apply: (tiles: Tile[]) => void;
+}) => {
+  const { selected, options, capacity } = selection;
+  const [keys, setKeys] = useState(() => new Set(selected.map(choiceKey)));
+  const [query, setQuery] = useState('');
+  const chosen = options.filter((t) => keys.has(choiceKey(t)));
+  const locked = board.length - capacity;
+  const left = capacity - chosen.length;
+  const [fill, setFill] = useState(false);
+  const plan = planFill(board, wishlist, chosen);
+  const extra = fill ? plan.count : 0;
+  const total = chosen.length + extra;
+  const blanks = left - extra;
+  function toggle(key: string) {
+    const next = new Set(keys);
+    if (next.has(key)) next.delete(key);
+    else if (left > 0) next.add(key);
+    setKeys(next);
+  }
+  return (
+    <div className={styles.editor}>
+      <div className={styles.pickHead}>
+        <b data-panel-start tabIndex={-1}>
+          책 고르기
+        </b>
+        <button disabled={!chosen.length} onClick={() => setKeys(new Set())}>
+          선택 해제
+        </button>
+        <button
+          onClick={() => {
+            setQuery('');
+            setKeys(new Set(randomSelection(options, capacity).map(choiceKey)));
+          }}
+        >
+          <Shuffle size={14} />
+          랜덤 뽑기
+        </button>
+      </div>
+      <div className={styles.pickCount} role='status'>
+        <b>
+          {chosen.length}/{capacity}권 선택
+        </b>
+        <span>
+          {locked > 0 && '읽음·고정 ' + locked + '권 유지 · '}
+          {extra > 0 && '랜덤 ' + extra + '권'}
+          {extra > 0 && blanks > 0 && ' · '}
+          {blanks > 0 ? '빈칸 ' + blanks + '개' : !extra && '선택 완료'}
+        </span>
+      </div>
+      <BookOptions
+        options={options}
+        source={source}
+        query={query}
+        search={setQuery}
+        mode={{ multiple: true, keys, full: left === 0, toggle }}
+      />
+      {plan.count > 0 ? (
+        <label className={styles.fill}>
+          <input
+            type='checkbox'
+            checked={fill}
+            onChange={(e) => setFill(e.target.checked)}
+          />
+          남은 칸 랜덤으로 채우기
+          <span aria-hidden='true'>+{plan.count}권</span>
+        </label>
+      ) : (
+        <p>
+          {left === 0
+            ? '다른 책을 고르려면 선택한 책을 먼저 눌러 빼세요.'
+            : '더 뽑을 책이 없어요. 빈칸은 나중에 채울 수 있어요.'}
+        </p>
+      )}
+      <div className={styles.actions}>
+        <button onClick={close}>취소</button>
+        <button
+          className={styles.primary}
+          disabled={!total}
+          onClick={() => apply(extra ? plan.draw() : chosen)}
+        >
+          <Shuffle size={16} />
+          {total}권 랜덤 배치
+        </button>
+      </div>
+    </div>
   );
 };
 
@@ -892,69 +1127,87 @@ const Editor = ({
   close: () => void;
   apply: (t: Tile | null) => void;
 }) => {
-  const [title, setTitle] = useState('');
-  const [id, setId] = useState('');
   const options = available(pool, board);
-  const custom = title.trim() ? manualTile(title) : null;
+  const [direct, setDirect] = useState(!options.length);
+  const [title, setTitle] = useState('');
+  const [query, setQuery] = useState('');
+  const [id, setId] = useState<string | null>(null);
+  const manual = direct || !options.length;
+  const custom = manual && title.trim() ? manualTile(title) : null;
   const duplicate = custom && !available([custom], board).length;
-  const next = custom ?? options.find((t) => t.id === id);
+  const next = manual ? custom : options.find((t) => choiceKey(t) === id);
+  const source = fromLibrary ? '내 서재' : '읽고 싶어요';
   return (
-    <div className={styles.editor} data-panel-start tabIndex={-1}>
+    <div className={styles.editor}>
       {current ? (
-        <>
-          <b>{current.title}</b>
+        <div className={styles.current}>
+          <span className={styles.thumb} aria-hidden='true'>
+            <BookFace tile={current} />
+          </span>
+          <div>
+            <small>현재 책</small>
+            <b data-panel-start tabIndex={-1}>
+              {current.title}
+            </b>
+          </div>
           <button
             onClick={() => apply({ ...current, pinned: !current.pinned })}
           >
-            <Pin size={16} />
+            <Pin size={15} />
             {current.pinned ? '고정 해제' : '이 자리에 고정'}
           </button>
+        </div>
+      ) : (
+        <b data-panel-start tabIndex={-1}>
+          빈칸에 책 추가
+        </b>
+      )}
+      {!!options.length && (
+        <div className={styles.modes} role='group' aria-label='책 선택 방법'>
+          <button aria-pressed={!manual} onClick={() => setDirect(false)}>
+            {source}
+          </button>
+          <button aria-pressed={manual} onClick={() => setDirect(true)}>
+            <Plus size={15} /> 직접 추가
+          </button>
+        </div>
+      )}
+      {manual ? (
+        <>
+          {!options.length && !!pool.length && (
+            <p>{source}에서 더 고를 책이 없어요.</p>
+          )}
+          <label>
+            {options.length ? '책 제목' : '직접 추가'}
+            <input
+              placeholder='책 제목 입력'
+              autoComplete='off'
+              maxLength={80}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          {duplicate ? (
+            <p role='alert'>이미 판에 있는 책이에요.</p>
+          ) : (
+            <p>직접 추가한 책은 자동으로 고정되고 공유할 때 가려져요.</p>
+          )}
         </>
       ) : (
-        <b>빈칸에 책 추가</b>
-      )}
-      {!!pool.length && (
-        <label>
-          {fromLibrary ? '내 서재에서 선택' : '읽고 싶어요에서 선택'}
-          <select
-            value={id}
-            disabled={!options.length}
-            onChange={(e) => {
-              setId(e.target.value);
-              setTitle('');
-            }}
-          >
-            <option value=''>
-              {options.length ? '책 선택' : '남은 책이 없어요'}
-            </option>
-            {options.map((t) => (
-              <option key={t.id} value={t.id!}>
-                {t.title}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <label>
-        직접 추가
-        <input
-          placeholder='책 제목'
-          autoComplete='off'
-          maxLength={80}
-          value={title}
-          onChange={(e) => {
-            setTitle(e.target.value);
-            setId('');
+        <BookOptions
+          options={options}
+          source={source}
+          query={query}
+          search={(value) => {
+            setQuery(value);
+            setId(null);
           }}
+          mode={{ multiple: false, id, select: setId }}
         />
-      </label>
-      {duplicate ? (
-        <p role='alert'>이미 판에 있는 책이에요.</p>
-      ) : (
-        <p>직접 추가한 책은 자동으로 고정되고 공유할 때 가려져요.</p>
       )}
       {current?.read && <p>교체하거나 비우면 이 칸의 읽음 표시가 사라져요.</p>}
       <div className={styles.actions}>
+        {current && <button onClick={() => apply(null)}>이 칸 비우기</button>}
         <button onClick={close}>취소</button>
         <button
           className={styles.primary}
@@ -964,7 +1217,6 @@ const Editor = ({
           {current ? '교체하기' : '추가하기'}
         </button>
       </div>
-      {current && <button onClick={() => apply(null)}>이 칸 비우기</button>}
     </div>
   );
 };

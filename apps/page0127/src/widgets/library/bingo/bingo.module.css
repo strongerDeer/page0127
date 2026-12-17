@@ -420,7 +420,7 @@
   gap: 5px;
   font-size: 13px;
 }
-.editor :is(select, input) {
+.editor input {
   font-size: 16px;
   font-weight: 400;
   background: white;
@@ -429,6 +429,209 @@
 .editor p {
   margin: 0;
 }
+
+.paper :is(.actions[data-tools], .editor .actions):has(> :nth-child(3)) {
+  grid-template-columns: 1.14fr 1.18fr 0.9fr;
+  gap: 5px;
+}
+.paper :is(.actions[data-tools], .editor .actions):has(> :nth-child(3)) button {
+  padding-inline: 2px;
+  gap: 4px;
+  font-size: clamp(12px, 3.6vw, 14px);
+  word-break: keep-all;
+}
+.paper .actions[data-tools] > :only-child {
+  grid-column: 1 / -1;
+}
+
+.actions[data-tools]:not(:empty) + .actions[data-tools] {
+  margin-top: 9px;
+}
+.pickHead,
+.pickCount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pickHead b {
+  font-size: 16px;
+  margin-right: auto;
+}
+.pickHead button {
+  width: auto;
+  color: var(--blue-700);
+  font-size: 13px;
+  padding: 5px 8px;
+}
+.pickCount {
+  justify-content: space-between;
+  color: #506783;
+  font-size: 12px;
+}
+.pickCount b {
+  color: var(--blue-700);
+  font-size: 14px;
+}
+.editor .fill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: #f5f7fb;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fill input[type="checkbox"] {
+  appearance: auto;
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--blue-600);
+  cursor: pointer;
+}
+.fill span {
+  margin-left: auto;
+  color: var(--blue-700);
+}
+.fill:has(:checked) {
+  background: #edf4ff;
+  color: var(--blue-700);
+}
+.picker label:has(input:disabled) {
+  opacity: 0.65;
+  cursor: default;
+}
+.picker input:disabled {
+  cursor: default;
+}
+.pickHead ~ .picker label:not(:has(:checked))::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #7189a5;
+  border-radius: 50%;
+  background: #fff;
+}
+@media (max-width: 340px) and (max-height: 600px) {
+  .actions[data-tools]:not(:empty) + .actions[data-tools] {
+    margin-top: 5px;
+  }
+}
+
+.paper .actions .shuffle {
+  background: #edf4ff;
+  color: var(--blue-700);
+  border-color: #c8dcfa;
+}
+.editor .modes {
+  margin-bottom: 0;
+}
+.current {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.current > div {
+  flex: 1;
+  min-width: 0;
+}
+.current small {
+  color: #506783;
+}
+.current b,
+.choiceTitle {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.current button {
+  width: auto;
+  color: var(--blue-700);
+  font-size: 12px;
+}
+.editor .picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: clamp(130px, 100dvh - 356px, 440px);
+  scrollbar-width: thin;
+}
+.picker p {
+  grid-column: 1 / -1;
+}
+.picker label {
+  position: relative;
+  padding: 6px 3px;
+  gap: 3px;
+  background: #f7f9fc;
+  border-radius: 10px;
+  text-align: center;
+  align-content: start;
+  cursor: pointer;
+}
+.picker input:is([type="radio"], [type="checkbox"]) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.picker label:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--blue-600);
+  background: #edf4ff;
+  color: var(--blue-700);
+}
+.picker label:has(:focus-visible) {
+  outline: 2px solid #182d45;
+  outline-offset: -3px;
+}
+.picked {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px;
+  color: white;
+  border-radius: 50%;
+  background: var(--blue-600);
+}
+.coverSlot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  height: clamp(76px, 13dvh, 110px);
+}
+.coverSlot .book {
+  height: 94%;
+  top: 3%;
+}
+.choiceTitle {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 500;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.paper .editor .actions:has(> :nth-child(3)) {
+  grid-template-columns: 1fr 0.7fr 1.15fr;
+}
+@media (max-height: 680px) {
+  .editor:has(.current, .picker) {
+    gap: 7px;
+  }
+}
+
 .preview {
   display: block;
   width: auto;
@@ -739,6 +942,14 @@
   .paper:has(.boardHeader) {
     max-height: calc(100dvh - 8px);
     padding-block: 8px;
+  }
+  .paper .notice {
+    margin-block: 1px;
+    font-size: 12px;
+  }
+  .paper .notice button {
+    min-height: 28px;
+    padding-block: 1px;
   }
   .paper .boardHeader {
     margin-bottom: 3px;

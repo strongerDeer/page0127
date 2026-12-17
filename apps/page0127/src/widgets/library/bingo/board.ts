@@ -85,16 +85,77 @@ export function available(pool: Tile[], board: Board) {
 // The upper-left of the four central cells is the anchor on even boards.
 const center = (size: number) => Math.floor((size - 1) / 2) * (size + 1);
 
+// Keep the saved tiles even if their wishlist entries have since disappeared.
+export function selectionFor(board: Board, pool: Tile[]) {
+  const selected = board.filter((t): t is Tile => !!t && !t.read && !t.pinned);
+  const capacity = board.filter((t) => !t?.read && !t?.pinned).length;
+  return {
+    selected,
+    capacity,
+    options: [...selected, ...available(pool, board)],
+  };
+}
+
+function shuffled<T>(items: T[]) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+export function randomSelection(options: Tile[], capacity: number) {
+  return shuffled(options).slice(0, capacity);
+}
+
+// Only the current wishlist can supply extras, never an old snapshot or the library fallback.
+export function planFill(board: Board, wishlist: Tile[], chosen: Tile[]) {
+  const fixed = board.filter((t) => t?.read || t?.pinned);
+  const remaining = available(wishlist, [...fixed, ...chosen]);
+  const spaces = Math.max(0, board.length - fixed.length - chosen.length);
+  const count = Math.min(spaces, remaining.length);
+  return {
+    count,
+    draw: () => [...chosen, ...randomSelection(remaining, count)],
+  };
+}
+
+// Shuffle only the chosen set. No other wishlist book can fill a spare cell.
+export function arrangeSelection(board: Board, selected: Tile[]): Board {
+  const fixed = board.map((t) => (t?.read || t?.pinned ? t : null));
+  const free = fixed.flatMap((t, i) => (t ? [] : [i]));
+  const chosen = available(selected, fixed);
+  if (chosen.length > free.length) return board;
+  const slots = shuffled(free);
+  if (!fixed.some(Boolean) && chosen.length) {
+    const anchor = center(Math.sqrt(board.length));
+    slots.splice(slots.indexOf(anchor), 1);
+    slots.unshift(anchor);
+  }
+  const books = shuffled(chosen);
+  // A shuffle should visibly change the board even for just two books.
+  if (
+    books.length > 1 &&
+    books.every((book, i) => {
+      const previous = board[slots[i]];
+      return previous && sameBook(previous, book);
+    })
+  ) {
+    [books[0], books[1]] = [books[1], books[0]];
+  }
+  books.forEach((book, i) => {
+    fixed[slots[i]] = book;
+  });
+  return fixed;
+}
+
 export function draw(size: number, pool: Tile[], previous: Board = []): Board {
   const fixed = Array.from({ length: size * size }, (_, i) => {
     const tile = previous[i];
     return tile?.pinned || tile?.read ? tile : null;
   });
-  const choices = available(pool, fixed);
-  for (let i = choices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [choices[i], choices[j]] = [choices[j], choices[i]];
-  }
+  const choices = shuffled(available(pool, fixed));
   if (!fixed.some(Boolean) && choices.length)
     fixed[center(size)] = choices.pop()!;
   return fixed.map((tile) => {
