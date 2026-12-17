@@ -4,8 +4,8 @@ export const shelfBookArt = (book: ShelfBook) => {
   const sources = [
     { src: book.art, kind: book.kind },
     { src: book.fallbackArt, kind: book.kind },
-    { src: book.detail?.cover, kind: 'cover' },
-    { src: book.detail?.coverFallback, kind: 'cover' },
+    { src: book.kind === 'cover' ? book.detail?.cover : null, kind: 'cover' },
+    { src: book.kind === 'cover' ? book.detail?.coverFallback : null, kind: 'cover' },
   ] as const;
 
   const seen = new Set<string>();
