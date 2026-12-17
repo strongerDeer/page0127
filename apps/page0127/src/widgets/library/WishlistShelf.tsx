@@ -20,7 +20,7 @@ import type { Book } from '@/entities/book';
 type WishlistShelfProps = {
   /** 읽고 싶은(want_to_read) 책 — 연도와 무관한 전체 위시리스트 */
   books: Book[];
-  ownerId?: string;
+  bingoOwnerId?: string;
   currentYear?: number;
   library?: Book[];
   /** 책 클릭 시 이동할 URL 생성 함수 */
@@ -30,7 +30,7 @@ type WishlistShelfProps = {
 export const WishlistShelf = ({
   books,
   bookHref,
-  ownerId,
+  bingoOwnerId,
   currentYear,
   library = [],
 }: WishlistShelfProps) => {
@@ -40,10 +40,10 @@ export const WishlistShelf = ({
     'created_at-desc'
   );
 
-  const bingo = ownerId && (
+  const bingo = bingoOwnerId && (
     <ReadingBingo
-      key={ownerId}
-      owner={ownerId}
+      key={bingoOwnerId}
+      owner={bingoOwnerId}
       year={currentYear}
       books={books}
       library={library}
@@ -55,7 +55,7 @@ export const WishlistShelf = ({
         {bingo}
         <div className='rounded-2xl bg-card p-12 text-center'>
           <p className='text-sm text-text-body'>
-            {ownerId
+            {bingoOwnerId
               ? '목록이 비어 있어도 빙고를 시작할 수 있어요. 읽은 책부터 한 권씩 채워 보세요.'
               : '아직 읽고 싶은 책이 없어요. 마음에 드는 책을 담아보세요.'}
           </p>

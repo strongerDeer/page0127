@@ -97,6 +97,7 @@ type PublicLibraryContentProps = {
   isOwnProfile: boolean;
   showGrowingLibrary: boolean;
   currentUserId?: string;
+  bingoOwnerId?: string;
   books: Book[] | VisitorLibraryBooks;
   readingMaps?: ReadingMapLinks;
   overallStats: OverallStats;
@@ -147,6 +148,7 @@ export const PublicLibraryContent = ({
   recommendationCount,
   isOwnProfile,
   currentUserId,
+  bingoOwnerId,
   showGrowingLibrary,
   books: bookData,
   readingMaps,
@@ -435,7 +437,7 @@ export const PublicLibraryContent = ({
               : undefined
           }
           showWishlist={showWishlist}
-          wishlistOwnerId={showWishlist ? currentUserId : undefined}
+          bingoOwnerId={showWishlist ? bingoOwnerId : undefined}
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}
           wishlistBooks={wishlistBooks}

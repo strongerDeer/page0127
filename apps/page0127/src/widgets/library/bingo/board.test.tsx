@@ -61,10 +61,10 @@ describe('2027 독서 빙고', () => {
     expect(JSON.stringify(parseGame(game))).not.toContain('secret');
     expect(parseGame({ size: 3, boards: { 3: [] } })).toBeNull();
   });
-  it('빈 목록에서도 소유자만 기존 판을 열 수 있다', () => {
+  it('빈 목록에서도 빙고가 허용된 소유자만 기존 판을 열 수 있다', () => {
     const render = (ownerId?: string) =>
       renderToStaticMarkup(
-        <WishlistShelf ownerId={ownerId} books={[]} bookHref={() => ''} />
+        <WishlistShelf bingoOwnerId={ownerId} books={[]} bookHref={() => ''} />
       );
     expect(render(owner)).toContain('독서 빙고');
     expect(render(owner)).not.toContain('2027 독서 빙고');

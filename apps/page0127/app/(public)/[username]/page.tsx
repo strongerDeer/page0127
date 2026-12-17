@@ -45,6 +45,7 @@ import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 
+import { bingoOwnerId } from '@/widgets/library/bingo/visibility';
 import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
 import { loadRecommendationShelf } from '@/widgets/public-library/api/getRecommendedCatalog';
@@ -463,6 +464,7 @@ const renderLibraryContent = async ({
       isOwnProfile={isOwnProfile}
       showGrowingLibrary={showGrowingLibrary}
       currentUserId={currentUser?.id}
+      bingoOwnerId={bingoOwnerId(currentUser, profile.id)}
       books={books}
       readingMaps={readingMaps}
       overallStats={overallStats}
