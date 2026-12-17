@@ -11,16 +11,19 @@ export const CharacterList = ({
 }: {
   groups: StoryCharacterGroup[];
 }) => (
-  <div className='grid gap-x-8 gap-y-6 sm:grid-cols-2'>
+  <div className='grid grid-cols-1 gap-6'>
     {groups.map((group) => (
-      <div key={group.name} className='min-w-0'>
-        <h3 className='text-base font-semibold text-text-strong'>
+      <div key={group.name} className='min-w-0 wrap-anywhere break-keep'>
+        <h3 className='text-base font-semibold text-primary'>
           {group.name}
         </h3>
-        <dl className='mt-2 space-y-1 text-sm'>
+        <dl className='mt-1 divide-y divide-line-soft text-sm leading-relaxed'>
           {group.people.map((person) => (
-            <div key={person.name} className='flex gap-2 break-keep'>
-              <dt className='shrink-0 font-medium text-text-strong'>
+            <div
+              key={person.name}
+              className='grid grid-cols-[min(9rem,34%)_minmax(0,1fr)] items-start gap-x-3 py-1.5'
+            >
+              <dt className='font-medium text-text-strong'>
                 {person.name}
               </dt>
               <dd className='text-text-subtle'>{person.role}</dd>
