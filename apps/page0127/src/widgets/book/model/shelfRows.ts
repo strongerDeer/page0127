@@ -27,6 +27,9 @@ const ITEM_GAP = { normal: 0, compact: 0 } as const;
 /** 누르는 칸 최소 폭(WCAG 2.5.8) — CSS 의 `.item { min-width: 24px }` */
 const MIN_ITEM_PX = 24;
 
+// 가로로 긴 특수 판형도 작은 화면에서 자르지 않고 칸 안에 맞춘다.
+const MAX_COVER_WIDTH_PX = 280;
+
 // 한 서재의 검색·정렬에 따라 같은 책의 높이가 달라지지 않도록 축척을 고정한다.
 // 예시 판형 224mm가 선반 안에 들어오는 크기. 작은 판형도 제목을 읽을 수 있게 한다.
 const MAX_HEIGHT_PX = { normal: 246, compact: 216 } as const;
@@ -65,12 +68,25 @@ export const estimateShelfItemWidth = (
     | 'thickness_mm'
     | 'is_public'
     | 'shelf_height_mm'
+    | 'shelf_cover_aspect'
+    | 'is_masked'
   >,
   size: Size = 'normal'
 ): number => {
   const isCover = isTopRated(book.rating, book.is_life_book);
-  // 표지 칸은 170:240을 기준으로 잡고 사진은 칸 안에서 원본 비율을 유지한다.
-  if (isCover) return Math.ceil((shelfHeightPx(book, size) * 170) / 240);
+  if (isCover) {
+    const height = shelfHeightPx(book, size);
+    const aspect =
+      book.is_public !== false && !book.is_masked
+        ? book.shelf_cover_aspect
+        : undefined;
+    if (aspect && Number.isFinite(aspect) && aspect > 0) {
+      // 한 값으로 이미지 자리와 단을 계산한다. 부분 픽셀도 남겨 표지에 빈 띠가 생기지 않게 한다.
+      const width = Math.round(height * aspect * 1000) / 1000;
+      return Math.min(MAX_COVER_WIDTH_PX, Math.max(MIN_ITEM_PX, width));
+    }
+    return Math.ceil((height * 170) / 240);
+  }
 
   // 이미지 책등만 폭을 모른다. 북커버(비공개)·글자 책등은 두께로 폭이 정해진다
   const hasSpineImage = Boolean(book.spine_image) && book.is_public !== false;

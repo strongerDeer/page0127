@@ -47,6 +47,8 @@ export type Book = {
   thickness_mm: number | null;
   /** 서재 조회 시에만 붙이는 표시용 높이. books 테이블의 열이 아니다. */
   shelf_height_mm?: number;
+  /** 일반 서재에서 이미지를 받기 전에 알 수 있는 앞표지의 가로 ÷ 세로. */
+  shelf_cover_aspect?: number;
   author: string | null;
   publisher: string | null;
   cover_image: string | null;
