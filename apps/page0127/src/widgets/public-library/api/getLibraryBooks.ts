@@ -1,11 +1,13 @@
 import { withShelfBookListDiagnostics } from '@/shared/config/supabase/requestDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 
+import { isTopRated } from '@/entities/book/model/rating';
 import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
 
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
 
 import { LIBRARY_BOOK_COLUMNS } from '../model/libraryBookColumns';
+import { getShelfCoverAspects } from './getShelfCoverAspects';
 
 import type { Book } from '@/entities/book';
 
@@ -16,6 +18,13 @@ import 'server-only';
  * 그래서 이 크기씩 끊어서 끝까지 받는다.
  */
 const BOOKS_PAGE_SIZE = 1000;
+
+// 카탈로그에 판형이 없는 판본의 서재 표시용 값. 카탈로그에 값이 생기면 그 값을 쓴다.
+// 예스24 품목정보: 상품 32696588(128×188mm), 37300128(134×195mm).
+const verifiedShelfFormats = new Map([
+  ['9791130609966', { width_mm: 128, height_mm: 188 }],
+  ['9788936434267', { width_mm: 134, height_mm: 195 }],
+]);
 
 /**
  * 서재 책 목록 조회 — 소유자면 전체(공개+보관), 방문자면 공개된 것만(publicOnly)
@@ -52,7 +61,9 @@ const readLibraryBooks = async (
       query = query.eq('is_public', true);
     }
 
-    const { data, error } = await withShelfBookListDiagnostics(async () => query);
+    const { data, error } = await withShelfBookListDiagnostics(
+      async () => query
+    );
 
     if (error) {
       console.error('책 목록 조회 실패:', error.message);
@@ -66,9 +77,27 @@ const readLibraryBooks = async (
   // 방문자용 압축에서 출판사가 빠지기 전에 시리즈를 판별한다.
   if (!includeShelfHeights) return books;
   const visible = books.filter((book) => book.is_public && !book.is_masked);
-  const dimensions = await getShelfBookDimensions(supabase, visible);
+  const [dimensions, coverAspects] = await Promise.all([
+    getShelfBookDimensions(supabase, visible),
+    getShelfCoverAspects(visible),
+  ]);
+
   for (const book of visible) {
-    book.shelf_height_mm = shelfHeightMm(dimensions.get(book.isbn));
+    const size = dimensions.get(book.isbn);
+    const verified = verifiedShelfFormats.get(book.isbn);
+    const width = size?.width_mm ?? verified?.width_mm;
+    const height = size?.height_mm ?? verified?.height_mm;
+    book.shelf_height_mm = shelfHeightMm({
+      width_mm: width ?? null,
+      height_mm: height ?? null,
+    });
+    if (isTopRated(book.rating, book.is_life_book)) {
+      book.shelf_cover_aspect =
+        coverAspects.get(book.id) ??
+        (width && height && width > 0 && height > 0
+          ? width / height
+          : undefined);
+    }
   }
   return books;
 };

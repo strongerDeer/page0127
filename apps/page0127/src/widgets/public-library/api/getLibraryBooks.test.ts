@@ -5,8 +5,12 @@ import { createClient } from '@/shared/config/supabase/server';
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
 import { getLibraryBooks, getLibraryBooksOrNull } from './getLibraryBooks';
+import { getShelfCoverAspects } from './getShelfCoverAspects';
 
 vi.mock('server-only', () => ({}));
+vi.mock('./getShelfCoverAspects', () => ({
+  getShelfCoverAspects: vi.fn().mockResolvedValue(new Map()),
+}));
 vi.mock('@/shared/config/supabase/server', () => ({ createClient: vi.fn() }));
 
 const sampleBooks = () =>
@@ -95,9 +99,43 @@ describe('서재 판형 조회', () => {
     );
   });
 
+  it('앞표지 원본 비율이 우선이고 확인된 판본은 카탈로그 판형 누락을 보완한다', async () => {
+    const books = [
+      createTestBook({ id: 'leadership', isbn: '9791130609966', rating: 5 }),
+      createTestBook({ id: 'almond', isbn: '9788936434267', rating: 5 }),
+      createTestBook({
+        id: 'private',
+        isbn: '9791130609966',
+        rating: 5,
+        is_public: false,
+      }),
+    ];
+    const lookup = prepare(books);
+    lookup.mockResolvedValueOnce({
+      data: [{ isbn: '9791130609966', width_mm: null, height_mm: null }],
+      error: null,
+    });
+    vi.mocked(getShelfCoverAspects).mockResolvedValueOnce(
+      new Map([['leadership', 270 / 400]])
+    );
+    const result = await getLibraryBooksOrNull('reader', false);
+    expect(
+      result?.map(({ shelf_height_mm, shelf_cover_aspect }) => [
+        shelf_height_mm,
+        shelf_cover_aspect,
+      ])
+    ).toEqual([
+      [188, 270 / 400],
+      [195, 134 / 195],
+      [undefined, undefined],
+    ]);
+  });
+
   it('자라는 서재에서는 이미 별도 조회하는 판형을 중복 요청하지 않는다', async () => {
     const lookup = prepare();
+    vi.mocked(getShelfCoverAspects).mockClear();
     await getLibraryBooks('reader', false);
     expect(lookup).not.toHaveBeenCalled();
+    expect(getShelfCoverAspects).not.toHaveBeenCalled();
   });
 });

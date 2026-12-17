@@ -47,7 +47,18 @@ describe('PublicBookShelf 책등', () => {
   it('표지와 책등은 이미지 요청 전과 이미지가 있는 경우에 같은 칸을 확보한다', () => {
     const books = [
       makeBook({ id: 'spine', shelf_height_mm: 188 }),
-      makeBook({ id: 'cover', shelf_height_mm: 188, rating: 5 }),
+      makeBook({
+        id: 'cover',
+        shelf_height_mm: 188,
+        shelf_cover_aspect: 270 / 400,
+        rating: 5,
+      }),
+      makeBook({
+        id: 'wide-cover',
+        shelf_height_mm: 222,
+        shelf_cover_aspect: 359 / 400,
+        rating: 5,
+      }),
     ];
     const deferred = renderToStaticMarkup(
       <PublicBookShelf books={books} compact deferOffscreenImages />
@@ -60,7 +71,8 @@ describe('PublicBookShelf 책등', () => {
     expect(deferred).toContain('data-shelf-placeholder="cover"');
     for (const html of [deferred, eager]) {
       expect(html).toContain('--volume-height:181px;--volume-width:26px');
-      expect(html).toContain('--volume-height:181px;--volume-width:129px');
+      expect(html).toContain('--volume-height:181px;--volume-width:122.175px');
+      expect(html).toContain('--volume-height:214px;--volume-width:192.065px');
     }
   });
 
