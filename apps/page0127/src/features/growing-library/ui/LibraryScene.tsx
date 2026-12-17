@@ -63,7 +63,6 @@ import {
 import { shelfBookArt } from '../model/shelfBookArt';
 import { centerShelfRun, joinShelfSections } from '../model/shelfContinuity';
 import {
-  displayShelfSlot,
   fillShelfRow,
   type RoomPlan,
   SHELF_CATEGORY_DIVIDER_GAP,
@@ -91,6 +90,7 @@ import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 import { DEFAULT_HEIGHT_MM } from '../model/toShelfBook';
 import { wingShelfDecor } from '../model/wingShelfDecor';
 import { AvatarLayers } from './AvatarLayers';
+import { BookSpineArt } from './BookSpineArt';
 import {
   DESK_STACK_CX,
   DESK_STACK_LEFT_CX,
@@ -976,17 +976,6 @@ const SceneCat = ({
   );
 };
 
-/**
- * 그림을 칸에 꽉 채우는 방식(HJ A안, 2026-12-07).
- * 선반에서는 앞표지도 책의 치수로 계산한 칸에 채워 옆 책과 맞닿게 한다.
- * - 책등: 'none' — 몇 픽셀 늘리는 정도라 티가 안 나고, 책등 글씨가 잘리지 않는다.
- * - 표지: 'meet' — 원본 비율을 유지하고 선반 바닥에 붙여 표지 전체를 보여 준다.
- */
-const FIT: Record<ShelfSlot['book']['kind'], string> = {
-  spine: 'none',
-  cover: 'xMidYMax meet',
-};
-
 const BookArt = ({
   slot,
   sources,
@@ -998,44 +987,23 @@ const BookArt = ({
 }) => {
   const [attempt, setAttempt] = useState(0);
   const art = sources[attempt];
-  // 책등이 없으면 윗부분에 제목을 인쇄하고, 대체 표지는 하단에만 작게 둔다.
-  if (!art || (slot.book.kind === 'spine' && art.kind === 'cover')) {
+  if (!art) {
     const { book, x, y, w, h } = slot;
     if (book.title === PRIVATE_BOOK_TITLE) return null;
     const spine = book.kind === 'spine';
-    const imprint = Math.min(h * 0.24, w * 1.55);
-    const size = Math.min(spine ? w * 0.65 : w * 0.18, 4.2);
-    const limit = Math.max(1, Math.floor((spine ? h * 0.67 : w - 3) / size));
+    const size = spine ? Math.min(w * 0.44, 2.7) : Math.min(w * 0.18, 4.2);
+    const limit = Math.max(1, Math.floor((spine ? h * 0.76 : w - 3) / size));
     const chars = Array.from(book.title);
     const title =
       chars.length > limit
         ? `${chars.slice(0, limit - 1).join('')}…`
         : book.title;
     const cx = x + w / 2;
-    const cy = y + h * (spine ? 0.42 : 0.5);
+    const cy = y + h / 2;
     return (
       <>
-        {spine ? (
-          <path
-            d={`M${x} ${y + h * 0.8}h${w}`}
-            stroke='#37291f'
-            strokeOpacity={0.44}
-            strokeWidth={0.32}
-          />
-        ) : (
+        {!spine && (
           <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
-        )}
-        {art && (
-          <image
-            key={art.src}
-            href={art.src}
-            x={x}
-            y={y + h - imprint}
-            width={w}
-            height={imprint}
-            preserveAspectRatio='xMidYMax meet'
-            onError={() => setAttempt(attempt + 1)}
-          />
         )}
         <text
           x={cx}
@@ -1044,7 +1012,7 @@ const BookArt = ({
           textAnchor='middle'
           fontFamily={CARD_FONT}
           fontSize={size}
-          fontWeight={spine ? 600 : undefined}
+          fontWeight={spine ? 500 : undefined}
           transform={spine ? `rotate(90 ${cx} ${cy})` : undefined}
           fill='#1f282c'
           pointerEvents='none'
@@ -1052,6 +1020,16 @@ const BookArt = ({
           {title}
         </text>
       </>
+    );
+  }
+  if (art.kind === 'spine') {
+    return (
+      <BookSpineArt
+        key={art.src}
+        src={art.src}
+        slot={slot}
+        onError={() => setAttempt(attempt + 1)}
+      />
     );
   }
   return (
@@ -1062,7 +1040,7 @@ const BookArt = ({
       y={slot.y}
       width={slot.w}
       height={slot.h}
-      preserveAspectRatio={fillCover ? 'none' : FIT[art.kind]}
+      preserveAspectRatio={fillCover ? 'none' : 'xMidYMax meet'}
       style={
         art.kind === 'cover' && !fillCover
           ? { filter: 'drop-shadow(0.35px 0.35px 0.3px #0004)' }
@@ -1305,7 +1283,7 @@ const Volumes = ({
             <ShelfCategoryBookend slot={slot} bottom={row.b} />
           )}
           <Volume
-            slot={displayShelfSlot(slot, row.t)}
+            slot={slot}
             walnut={walnut}
             fresh={freshBookIds?.has(slot.book.id)}
             inserting={slot.book.id === insertingBookId}

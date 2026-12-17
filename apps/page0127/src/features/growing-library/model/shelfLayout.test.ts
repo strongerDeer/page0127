@@ -12,7 +12,6 @@ import {
   allocate,
   CABINET_SHELVES,
   cycleBooks,
-  displayShelfSlot,
   fillShelfRow,
   LAST_STAGE,
   ROOM_STAGES,
@@ -46,25 +45,20 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
 
-describe('선반에 보이는 책등', () => {
-  const slot = { book: book(1), x: 12, y: 20, w: 4, h: 40 };
+it('책등과 앞표지를 판형 높이로 배치하고 선반 바닥선을 맞춘다', () => {
+  const spine = book(1, { h: 224, w: 30 });
+  const cover = book(2, { kind: 'cover', h: 182, w: 122 });
+  const [row] = allocate(
+    [{ l: 0, t: 0, r: 70, b: 58, label: '검수 선반' }],
+    [spine, cover],
+    'pack'
+  ).rows;
 
-  it('넓은 칸에서도 배치와 바닥선을 유지하고 높이만 최대 16% 키운다', () => {
-    const shown = displayShelfSlot(slot, 0);
-    expect(shown.h).toBeCloseTo(46.4);
-    expect(shown.y + shown.h).toBeCloseTo(60);
-    expect(shown.x).toBe(slot.x);
-    expect(shown.w).toBe(slot.w);
-    expect(shown.book).toBe(slot.book);
-    expect(slot.h).toBe(40);
-  });
-
-  it('낮은 칸에서는 윗판 밑의 여백에 맞추고, 앞표지는 늘리지 않는다', () => {
-    expect(displayShelfSlot(slot, 13).y).toBeCloseTo(18);
-    expect(displayShelfSlot(slot, 18)).toBe(slot);
-    const cover = { ...slot, book: book(2, { kind: 'cover' }) };
-    expect(displayShelfSlot(cover, 0)).toBe(cover);
-  });
+  expect(row.slots).toHaveLength(2);
+  for (const { book, y, w, h } of row.slots) {
+    expect(h / book.h).toBeCloseTo(w / book.w);
+    expect(y + h).toBeCloseTo(row.b);
+  }
 });
 
 describe('선반 중간에 예약한 공간', () => {

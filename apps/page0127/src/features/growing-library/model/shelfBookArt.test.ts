@@ -25,7 +25,7 @@ describe('서재의 실제 책 그림', () => {
     completedOn: null,
   };
 
-  it('실제 책등, 대체 책등, 같은 책 표지의 순서로 시도한다', () => {
+  it('책등 칸에는 실제 책등과 대체 책등만 사용한다', () => {
     expect(
       shelfBookArt({
         ...book,
@@ -36,16 +36,18 @@ describe('서재의 실제 책 그림', () => {
     ).toEqual([
       { src: '/spine.webp', kind: 'spine' },
       { src: '/backup-spine.webp', kind: 'spine' },
-      { src: '/cover.webp', kind: 'cover' },
-      { src: '/backup-cover.webp', kind: 'cover' },
     ]);
   });
 
-  it('책등을 모르면 표지부터 시도하고 동일한 이미지 주소는 한 번만 쓴다', () => {
-    expect(shelfBookArt({ ...book, detail })[0]).toEqual({
-      src: '/cover.webp',
-      kind: 'cover',
-    });
+  it('책등이 없으면 표지가 있어도 글자로 표시한다', () => {
+    expect(shelfBookArt({ ...book, detail })).toEqual([]);
+  });
+
+  it('정면 표지는 기존 대체 순서를 유지하고 동일 주소는 한 번만 쓴다', () => {
+    expect(shelfBookArt({ ...book, kind: 'cover', detail })).toEqual([
+      { src: detail.cover, kind: 'cover' },
+      { src: detail.coverFallback, kind: 'cover' },
+    ]);
     expect(
       shelfBookArt({
         ...book,

@@ -9,6 +9,10 @@
  *   (next.config 의 images.remotePatterns 에 YES24·Storage 가 이미 열려 있다).
  */
 
+import { isSpineShaped } from '@/entities/book/model/spineShape';
+
+import { paintSpineEdges, spineImageSize } from './bookSpineEdges';
+
 /** 그림 주소 → data URL. 영상처럼 여러 장을 그릴 때는 같은 캐시를 넘겨 한 번만 받는다 */
 export type ImageCache = Map<string, Promise<string | null>>;
 
@@ -67,11 +71,26 @@ export const sceneToImage = async (
   await Promise.all(
     [...clone.querySelectorAll('image')].map(async (image) => {
       const href = image.getAttribute('href');
-      if (!href || href.startsWith('data:')) return;
-      if (!cache.has(href)) cache.set(href, toDataUrl(href));
-      const data = await cache.get(href)!;
-      if (data) image.setAttribute('href', data);
-      else image.remove();
+      if (!href) return;
+      if (!href.startsWith('data:')) {
+        if (!cache.has(href)) cache.set(href, toDataUrl(href));
+        const data = await cache.get(href)!;
+        if (!data) {
+          image.remove();
+          return;
+        }
+        image.setAttribute('href', data);
+      }
+      if (image.hasAttribute('data-book-spine-art') &&
+          !image.previousElementSibling?.hasAttribute('data-spine-edges-ready')) {
+        // Replay frames can be captured before the corresponding SVG image has loaded.
+        const size = await spineImageSize(href, image.getAttribute('href')!);
+        if (size && !isSpineShaped({ naturalWidth: size.width, naturalHeight: size.height })) {
+          image.remove();
+        } else {
+          paintSpineEdges(image, size);
+        }
+      }
     })
   );
 
