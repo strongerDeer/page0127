@@ -207,7 +207,7 @@ export const BadgeTile = ({
                     {badge.id === 'bingo'
                       ? stage.value === 1
                         ? '첫 한 줄'
-                        : `${stage.value}×${stage.value} · ${stage.value * stage.value}권`
+                        : `${stage.value}×${stage.value} · ${stage.value}빙고`
                       : stage.value.toLocaleString('en-US') +
                         badgeUnit(badge.id)}
                   </span>
@@ -226,8 +226,8 @@ export const BadgeTile = ({
             {badge.id !== 'bingo'
               ? '이 성장 단계를 달성했어요'
               : nextBoard
-                ? `다음 표지 · ${nextBoard}×${nextBoard} 완주 (${nextBoard * nextBoard}권)`
-                : '최고 단계 · 8×8 완주'}
+                ? `다음 표지 · ${nextBoard}×${nextBoard} ${nextBoard}빙고`
+                : '최고 단계 · 8×8 8빙고'}
           </p>
         )}
       </DialogContent>

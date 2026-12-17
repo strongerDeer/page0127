@@ -416,7 +416,7 @@ export const computeBadges = ({
         description:
           bingo.level < 2
             ? '가로·세로·대각선 중 한 줄을 완성하면 첫 빙고를 받아요.'
-            : `${bingoSize}×${bingoSize} 빙고판의 ${bingoSize * bingoSize}권을 모두 읽었어요.`,
+            : `${bingoSize}×${bingoSize} 빙고판에서 ${bingoSize}빙고를 달성했어요.`,
       },
       bingo.hit,
       { level: bingo.level, stages: bingo.stages }

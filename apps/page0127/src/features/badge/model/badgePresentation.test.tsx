@@ -287,6 +287,6 @@ it('자유 모드에서 건너뛴 크기의 기록은 비워 두고 최고 표�
     }).find((b) => b.id === 'bingo')!;
     expect(b.level).toBe(size - 1);
     expect(badgePresentation(b).title).toBe('독서 빙고 · ' + size + '×' + size);
-    expect(b.description).toContain(size * size + '권');
+    expect(b.description).toContain(`${size}×${size} 빙고판에서 ${size}빙고`);
   }
 });

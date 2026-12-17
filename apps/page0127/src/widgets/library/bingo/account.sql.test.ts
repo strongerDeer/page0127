@@ -2,11 +2,32 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
+import { manualTile, score } from './board';
+
 const db = new PGlite();
+const threeLines = (n: number) =>
+  Array.from({ length: n * n }, (_, i) => ({
+    ...manualTile('비공개 ' + i),
+    read: i < n || i % n === 1 || i % (n + 1) === 0,
+  }));
+const rowsAndColumn = (n: number, reached: boolean) =>
+  Array.from({ length: n * n }, (_, i) => ({
+    ...manualTile('비공개 ' + i),
+    read: i < n * (n - 1) || (reached && i % n === 1),
+  }));
 const migration = (name: string) =>
   readFileSync('../../supabase/migrations/' + name + '.sql', 'utf8');
 const me = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
+const prior = '33333333-3333-4333-8333-333333333333';
+const existing = {
+  boards: {
+    7: rowsAndColumn(7, true),
+    6: threeLines(6),
+    5: threeLines(5).map((t) => ({ ...t, read: true })),
+  },
+  challenge: Array(16).fill(null),
+};
 const year = Math.max(
   2027,
   new Date(Date.now() + 9 * 3600000).getUTCFullYear()
@@ -39,7 +60,29 @@ beforeAll(async () => {
  ${migration('20261216070000_reading_bingo_badge')}
  ${migration('20261216080000_reading_bingo_levels')}
  `);
+  await db.exec(`insert into auth.users values ('${prior}');`);
+  await db.query(
+    'insert into public.reading_bingo_games(user_id,edition,revision,game) values ($1,2027,8,$2)',
+    [prior, existing]
+  );
+  await db.exec(migration('20261217061000_reading_bingo_size_goals'));
 }, 20000);
+it('크기별 목표를 달성한 기존 판과 통과한 도전 단계만 소급하고 자유판 건너뛰기·게임·저장 버전을 보존한다', async () => {
+  const {
+    rows: [row],
+  } = await db.query<{
+    game: unknown;
+    revision: number;
+    dates: Record<string, string>;
+  }>(
+    'select game,revision,bingo_completed_on as dates from public.reading_bingo_games where user_id=$1',
+    [prior]
+  );
+  expect(row.game).toEqual(existing);
+  expect(row.revision).toBe(8);
+  expect(Object.keys(row.dates)).toEqual(['3', '5', '7']);
+  await db.query('delete from auth.users where id=$1', [prior]);
+});
 afterAll(async () => {
   await db.close();
 });
@@ -187,7 +230,7 @@ it('3~8열의 가로·세로·대각선과 미완성 판에서 DB 배지가 화�
   }
 });
 
-it('완주한 크기의 최초 날짜만 공개하고 판 확장·수정·연도 변경에도 보존한다', async () => {
+it('목표를 달성한 크기의 최초 날짜만 공개하고 판 확장·수정·연도 변경에도 보존한다', async () => {
   const full = (n: number) =>
     Array.from({ length: n * n }, (_, i) => ({
       title: 'private ' + i,
@@ -217,14 +260,15 @@ it('완주한 크기의 최초 날짜만 공개하고 판 확장·수정·연도
       year,
     ]);
   await save({
-    boards: { 4: [null, ...full(4).slice(1)] },
-    challenge: full(3),
+    boards: { 4: threeLines(4).map((t, i) => ({ ...t, read: i < 8 })) },
+    challenge: threeLines(3),
   });
   expect(await read()).toEqual([
     { size: 3, at: day },
     { size: 5, at: day },
   ]);
-  for (let n = 4; n <= 8; n++) await save({ challenge: full(n) });
+  for (let n = 4; n <= 8; n++)
+    await save({ challenge: rowsAndColumn(n, true) });
   await save({ challenge: [] });
   const expected = [3, 4, 5, 6, 7, 8].map((size) => ({ size, at: day }));
   expect(await read()).toEqual(expected);
@@ -238,3 +282,89 @@ it('완주한 크기의 최초 날짜만 공개하고 판 확장·수정·연도
   expect(await read()).toEqual(expected);
   await db.exec('reset role');
 });
+
+it('첫 한 줄과 크기별 목표는 별개이며 자유판과 도전판의 줄 수를 더하지 않는다', async () => {
+  await db.exec('begin; reset role;');
+  try {
+    await db.query('insert into auth.users values ($1)', [prior]);
+    await db.exec(`set role authenticated;set test.reader_id='${prior}';`);
+    await insert(prior);
+    const save = async (game: unknown) =>
+      (
+        await db.query<{ day: string; dates: Record<string, string> }>(
+          'update public.reading_bingo_games set game=$1 returning first_bingo_on::text as day,bingo_completed_on as dates',
+          [game]
+        )
+      ).rows[0];
+    const grid = threeLines(3);
+    const one = grid.map((t, i) => ({ ...t, read: i < 3 }));
+    const two = grid.map((t, i) => ({ ...t, read: i < 6 }));
+    const first = await save({ boards: { 3: two }, challenge: one });
+    expect(first.day).toBeTruthy();
+    expect(first.dates).toEqual({});
+    expect((await save({ challenge: Array(64).fill(null) })).dates).toEqual({});
+    const won = await save({ boards: { 3: grid }, challenge: one });
+    expect(won.dates).toEqual({ 3: first.day });
+    expect(await save({ boards: { 3: one } })).toEqual(won);
+  } finally {
+    await db.exec('rollback');
+  }
+});
+it.each([3, 4, 5, 6, 7, 8])(
+  '%i× 최소 3줄과 대각선 교차 판정을 화면과 맞춘다',
+  async (n) => {
+    const grid = threeLines(n);
+    expect(score(grid).read).toBe(3 * n - 3);
+    for (const board of [
+      grid,
+      grid.slice().reverse(),
+      grid.map((t, i) => ({
+        ...t,
+        read:
+          i < n || i % (n + 1) === 0 || (i % (n - 1) === 0 && i <= n * (n - 1)),
+      })),
+      grid.map((t, i) => ({ ...t, read: i < 2 * n })),
+    ]) {
+      const {
+        rows: [row],
+      } = await db.query<{ lines: number }>(
+        'select public.reading_bingo_line_count($1::jsonb) as lines',
+        [JSON.stringify(board)]
+      );
+      expect(row.lines).toBe(score(board).wins.length);
+    }
+  }
+);
+
+it.each([3, 4, 5, 6, 7, 8])(
+  '%i× 배지는 한 판에서 크기만큼 줄을 완성해야 받는다',
+  async (n) => {
+    for (const challenge of [true, false]) {
+      await db.exec('begin; reset role;');
+      try {
+        await db.query('insert into auth.users values ($1)', [prior]);
+        await db.exec(`set role authenticated; set test.reader_id='${prior}';`);
+        await insert(prior);
+        const save = async (reached: boolean) => {
+          const grid = rowsAndColumn(n, reached);
+          const game = challenge
+            ? { challenge: grid }
+            : { boards: { [n]: grid } };
+          const result = await db.query<{ dates: Record<string, string> }>(
+            'update public.reading_bingo_games set game=$1 returning bingo_completed_on as dates',
+            [game]
+          );
+          return result.rows[0].dates;
+        };
+        expect(await save(false)).toEqual({});
+        const earned = await save(true);
+        expect(earned).toEqual({
+          [n]: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        });
+        expect(await save(false)).toEqual(earned);
+      } finally {
+        await db.exec('rollback');
+      }
+    }
+  }
+);

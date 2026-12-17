@@ -1,4 +1,4 @@
-import { lineGoal, sizes } from './board';
+import { sizes } from './board';
 
 // The modal and the exported image use the same completed-line count.
 export const bingoColors = {
@@ -20,14 +20,13 @@ export function boardProgress(
   const last = read === capacity - 1;
   const stage = sizes.indexOf(size) + 1;
   const final = size === sizes.at(-1);
-  const reached = wins >= lineGoal;
+  const reached = wins >= size;
   let hint = '';
   if (last) hint = '완주까지 1권';
   else if (challenge && final && reached) hint = '모든 단계 완료';
   else if (!complete && reached) hint = '목표 달성';
-  else if (wins === lineGoal - 1) hint = '목표까지 1줄';
-  else if (wins === 1) hint = '첫 줄 완성';
-  else if (!wins) hint = '목표 ' + lineGoal + '빙고';
+  else if (!wins) hint = '목표 ' + size + '빙고';
+  else if (!reached) hint = '목표까지 ' + (size - wins) + '줄';
   return {
     dots: Array.from({ length: 2 * size + 2 }, (_, i) => i < wins),
     level: challenge ? stage + '단계' : size + '×' + size,
