@@ -3,14 +3,8 @@ import { yes24CoverLoader } from '@repo/ui';
 import { toCoverSource } from '@/entities/book';
 import { moments } from '@/entities/reader-bingo/moments';
 
-import {
-  type Cover,
-  ringAngle,
-  ringPath,
-  segments,
-  type ShareTile,
-  winningLines,
-} from './board';
+import { type Cover, type ShareTile, winningLines } from './board';
+import { bingoColors, boardProgress } from './progress';
 
 // Like exportSceneImage, keep cross-origin pixels off the canvas.
 async function loadCover(book: Cover) {
@@ -105,6 +99,32 @@ function frame(title: string, lines: number, progress: string, footer: string) {
   return ctx;
 }
 
+function drawStamp(ctx: CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.translate(895, 102);
+  ctx.rotate(-0.113);
+  ctx.strokeStyle = bingoColors.blue;
+  ctx.fillStyle = bingoColors.blue;
+  for (const inset of [0, 9]) {
+    ctx.lineWidth = inset ? 2 : 6;
+    ctx.beginPath();
+    ctx.roundRect(
+      -114 + inset,
+      -41 + inset,
+      228 - 2 * inset,
+      82 - 2 * inset,
+      inset ? 5 : 11
+    );
+    ctx.stroke();
+  }
+  ctx.textAlign = 'center';
+  ctx.font = '900 46px Arial, sans-serif';
+  ctx.fillText('BINGO!', 0, 3, 162);
+  ctx.font = 'bold 19px ' + font;
+  for (const x of [-91, 91]) ctx.fillText('✦', x, 2);
+  ctx.restore();
+}
+
 export async function makePoster(
   tiles: ShareTile[],
   challenge: boolean,
@@ -117,94 +137,98 @@ export async function makePoster(
   const winning = new Set(wins.flat());
   const n = Math.sqrt(tiles.length);
   const count = tiles.filter((t) => t?.read).length;
-  const complete = count === tiles.length;
+  const progress = boardProgress(n, count, wins.length, challenge);
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
-  ctx.fillStyle = '#fffefa';
+  const muted = '#536982';
+  ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, 1080, 1350);
+  ctx.textBaseline = 'middle';
   ctx.fillStyle = ink;
-  ctx.font = 'bold 62px ' + font;
-  ctx.fillText(edition + ' 독서 빙고', 44, 102);
-  ctx.fillStyle = blue;
-  ctx.font = 'bold 43px ' + font;
-  ctx.textAlign = 'right';
-  ctx.fillText(
-    complete
-      ? count + '권 ' + (challenge && n === 8 ? '완주' : '완독')
-      : count + ' / ' + tiles.length + '권',
-    1035,
-    99
-  );
-  ctx.textAlign = 'left';
-  ctx.font = 'bold 44px Georgia, serif';
-  ctx.fillText('page0127.', 44, 1300);
-  ctx.textAlign = 'right';
-  ctx.font = 'bold 37px ' + font;
-  ctx.fillStyle = ink;
-  ctx.fillText(
-    (challenge ? n - 2 + '단계' : n + ' × ' + n) +
-      '   ·   ' +
-      wins.length +
-      ' 빙고',
-    1035,
-    1299
-  );
-  const width = 1000,
-    height = 1088;
-  const dx = width / n,
-    dy = height / n;
-  ctx.translate(40, 148);
-  ctx.beginPath();
-  ctx.roundRect(0, 0, width, height, 22);
-  ctx.clip();
-  ctx.fillStyle = '#e4ecf7';
-  ctx.fillRect(0, 0, width, height);
-  tiles.forEach((tile, i) => {
-    ctx.fillStyle = complete
-      ? '#f0f5fc'
-      : winning.has(i)
-        ? '#dbeaff'
-        : tile?.read
-          ? '#edf5ff'
-          : '#fbfaf7';
-    ctx.fillRect((i % n) * dx + 1, Math.floor(i / n) * dy + 1, dx - 2, dy - 2);
+  ctx.font = '750 58px ' + font;
+  ctx.fillText(edition + ' 독서 빙고', 44, 69);
+  ctx.font = '720 43px ' + font;
+  const label = wins.length + ' 빙고';
+  ctx.fillText(label, 44, 136);
+  const at = 75 + ctx.measureText(label).width;
+  ctx.fillStyle = muted;
+  ctx.font = '540 36px ' + font;
+  ctx.fillText(progress.count, at, 137);
+  if (progress.last) {
+    const left = at + ctx.measureText(progress.count).width + 30;
+    ctx.fillStyle = bingoColors.hint;
+    ctx.font = '700 36px ' + font;
+    ctx.fillText(progress.hint, left, 137);
+  }
+  if (wins.length) drawStamp(ctx);
+  progress.dots.forEach((filled, i) => {
+    ctx.beginPath();
+    ctx.arc(
+      62 + (956 * i) / (progress.dots.length - 1),
+      193,
+      12.75,
+      0,
+      2 * Math.PI
+    );
+    ctx.fillStyle = filled ? bingoColors.mint : bingoColors.pending;
+    ctx.fill();
   });
-  // Put the pen strokes behind the books. A full board becomes a clean cover mosaic.
-  if (!complete) {
-    for (const { x1, y1, x2, y2 } of segments(wins)) {
+  ctx.font = '760 38px ' + font;
+  ctx.fillStyle = blue;
+  ctx.fillText('page0127.', 44, 1288);
+  ctx.font = '520 30px ' + font;
+  ctx.fillStyle = muted;
+  ctx.textAlign = 'right';
+  ctx.fillText(
+    (challenge ? '도전 모드   ·   ' + progress.level : '자유 모드') +
+      '   ·   ' +
+      n +
+      '×' +
+      n,
+    1036,
+    1289
+  );
+  ctx.textBaseline = 'alphabetic';
+  const width = 992,
+    height = 998,
+    dx = width / n,
+    dy = height / n;
+  ctx.translate(44, 236);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, height, 25);
+  ctx.strokeStyle = '#dae3ef';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.clip();
+  tiles.forEach((tile, i) => {
+    const last = progress.last && !tile?.read;
+    const win = winning.has(i);
+    const x = (i % n) * dx,
+      y = Math.floor(i / n) * dy;
+    ctx.fillStyle = last ? bingoColors.last : win ? bingoColors.blue : '#fff';
+    ctx.fillRect(x, y, dx + 1, dy + 1);
+    ctx.strokeStyle = win ? '#ffffff38' : '#dae3ef';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x, y, dx, dy);
+    if (last) {
+      ctx.strokeStyle = bingoColors.mint;
+      ctx.lineWidth = 6;
       ctx.beginPath();
-      ctx.moveTo(x1 * dx, y1 * dy);
-      ctx.lineTo(x2 * dx, y2 * dy);
-      ctx.strokeStyle = blue;
-      ctx.lineWidth = dx * 0.034;
+      ctx.roundRect(x + 5, y + 5, dx - 10, dy - 10, 14);
       ctx.stroke();
     }
-  }
-  const ring = new Path2D(ringPath);
-  tiles.forEach((tile, i) => {
     if (!tile) return;
     ctx.save();
-    ctx.translate(((i % n) + 0.5) * dx, (Math.floor(i / n) + 0.5) * dy);
+    ctx.translate(x + dx / 2, y + dy / 2);
     const image = images[i];
     const ratio = image ? image.naturalWidth / image.naturalHeight : 0.69;
     const dim = count > 0 && !tile.read;
-    const h = Math.min(dy * (dim ? 0.72 : 0.91), (dx * 0.92) / ratio);
+    const h = Math.min(dy * (dim && !last ? 0.69 : 0.82), (dx * 0.88) / ratio);
     const w = h * ratio;
-    if (!complete && tile.read) {
-      ctx.save();
-      ctx.rotate((ringAngle(i) * Math.PI) / 180);
-      ctx.scale(dx / 100, dx / 100);
-      ctx.translate(-50, -50);
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = blue;
-      ctx.stroke(ring);
-      ctx.restore();
-    }
-    if (dim) ctx.globalAlpha = 0.36;
+    if (dim) ctx.globalAlpha = last ? 0.85 : 0.5;
     ctx.shadowColor = 'rgba(23,40,65,.24)';
     ctx.shadowOffsetY = dx * 0.012;
     ctx.shadowBlur = dx * 0.024;

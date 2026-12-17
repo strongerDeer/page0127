@@ -34,6 +34,7 @@ import { type Book, toCoverSource } from '@/entities/book';
 
 import { accountSession, type AccountState } from './account';
 import { boardKey, syncCompletions, toggleAuto } from './autoFill';
+import { BingoProgress } from './BingoProgress';
 import {
   arrangeSelection,
   available,
@@ -49,10 +50,7 @@ import {
   planFill,
   randomSelection,
   readingChoices,
-  ringAngle,
-  ringPath,
   score,
-  segments,
   selectionFor,
   shareTiles,
   sizes,
@@ -60,6 +58,7 @@ import {
 } from './board';
 import { ChallengeResult } from './ChallengeResult';
 import { firstEdition } from './edition';
+import { bingoColors } from './progress';
 
 import styles from './bingo.module.css';
 
@@ -633,48 +632,28 @@ const Play = ({
           도전 모드
         </button>
       </div>
-      {challenge && complete && (
+      {challenge && complete ? (
         <ChallengeResult size={size} status={status} wins={wins.length} />
-      )}
-      {!(challenge && complete) && (
-        <div className={styles.score} aria-live='polite'>
-          <span>
-            {challenge
-              ? stage + '단계'
-              : size + '×' + size + (complete ? ' 완주' : '')}
-          </span>
-          <b>
-            {read}/{board.length}권{' '}
-            <span className={styles.badge} data-win={wins.length > 0}>
-              {wins.length} 빙고
-            </span>
-          </b>
-        </div>
+      ) : (
+        <BingoProgress
+          size={size}
+          read={read}
+          wins={wins.length}
+          challenge={challenge}
+        />
       )}
       <div
         className={styles.grid}
-        style={{ gridTemplateColumns: 'repeat(' + size + ',minmax(0,1fr))' }}
+        data-started={read > 0}
+        style={
+          {
+            gridTemplateColumns: 'repeat(' + size + ',minmax(0,1fr))',
+            '--won': bingoColors.blue,
+            '--mint': bingoColors.mint,
+            '--last': bingoColors.last,
+          } as React.CSSProperties
+        }
       >
-        {!complete && wins.length > 0 && (
-          <svg
-            className={styles.connections}
-            viewBox={'0 0 ' + size + ' ' + size}
-            aria-hidden='true'
-          >
-            {Array.from(winning, (i) => (
-              <rect
-                key={i}
-                x={i % size}
-                y={Math.floor(i / size)}
-                width={1}
-                height={1}
-              />
-            ))}
-            {segments(wins).map((line) => (
-              <line pathLength={1} key={JSON.stringify(line)} {...line} />
-            ))}
-          </svg>
-        )}
         {board.map((tile, i) => (
           <button
             key={i}
@@ -682,6 +661,8 @@ const Play = ({
             className={styles.cell}
             data-opens={i}
             data-win={winning.has(i)}
+            data-read={!!tile?.read}
+            data-last={read === board.length - 1 && !tile?.read}
             aria-label={
               i +
               1 +
@@ -711,23 +692,6 @@ const Play = ({
             {tile ? (
               <>
                 <BookFace tile={tile} />
-                {tile.read && !complete && (
-                  <svg
-                    className={styles.ring}
-                    viewBox='0 0 100 100'
-                    aria-hidden='true'
-                  >
-                    <path
-                      transform={'rotate(' + ringAngle(i) + ' 50 50)'}
-                      pathLength={1}
-                      d={ringPath}
-                      stroke='currentColor'
-                      strokeWidth='3.1'
-                      strokeLinecap='round'
-                      fill='none'
-                    />
-                  </svg>
-                )}
                 {tile.pinned && (!complete || edit) && (
                   <span className={styles.pin}>
                     <Pin size={12} fill='currentColor' />
@@ -758,7 +722,17 @@ const Play = ({
       )}
       {(!last || hint === 'visible') &&
         (!complete || edit || hint === 'visible' || archived) && (
-          <p className={styles.hint} role='status'>
+          <p
+            className={styles.hint}
+            role='status'
+            data-compact={
+              !archived &&
+              !edit &&
+              hint !== 'visible' &&
+              !queue?.length &&
+              !board.includes(null)
+            }
+          >
             {boardHint()}
           </p>
         )}
