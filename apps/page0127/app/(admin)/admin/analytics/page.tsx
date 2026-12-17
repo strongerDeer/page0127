@@ -660,7 +660,7 @@ const SearchBlock = async ({
 }) => {
   const search = await promise;
   return search.status === 'ok' ? (
-    <SearchQueryTable rows={search.rows} />
+    <SearchQueryTable rows={search.rows} showLowImpressionLabel />
   ) : (
     <SetupNotice
       source='Search Console'
