@@ -74,6 +74,31 @@ export type RoomAvatarLook = {
   headphones: boolean;
 };
 
+export const FIRST_RELEASE_HAIRSTYLES: Record<AvatarGender, readonly AvatarHairstyle[]> = {
+  woman: ['default', 'blunt-bob'],
+  man: ['default', 'part'],
+};
+
+export const FIRST_RELEASE_HAIR_COLORS: readonly AvatarHairColor[] = [
+  'natural-black',
+  'dark-brown',
+];
+
+// Apply the release limits when rendering. Keep the saved preferences for future use.
+export const firstReleaseAvatarLook = (look: RoomAvatarLook): RoomAvatarLook => ({
+  hair: {
+    woman: FIRST_RELEASE_HAIRSTYLES.woman.includes(look.hair.woman) ? look.hair.woman : 'default',
+    man: FIRST_RELEASE_HAIRSTYLES.man.includes(look.hair.man) ? look.hair.man : 'default',
+  },
+  hairColor: {
+    woman: FIRST_RELEASE_HAIR_COLORS.includes(look.hairColor.woman) ? look.hairColor.woman : 'natural-black',
+    man: FIRST_RELEASE_HAIR_COLORS.includes(look.hairColor.man) ? look.hairColor.man : 'natural-black',
+  },
+  outfit: 'season',
+  outfitColor: 'default',
+  headphones: false,
+});
+
 const readHair = (gender: AvatarGender, value: unknown): AvatarHairstyle =>
   AVATAR_HAIRSTYLES[gender].find(({ id }) => id === value)?.id ?? 'default';
 

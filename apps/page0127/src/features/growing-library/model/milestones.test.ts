@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  FIRST_RELEASE_ROOM_REWARDS,
   isUnlocked,
   lockedProps,
   nextMilestone,
@@ -72,6 +73,23 @@ describe('기록 따라 열리는 소품', () => {
 });
 
 describe('서재 소품 배치', () => {
+  it('전자책을 저장하고 예전 키보드선택은 아이맥 세트로 복원한다', () => {
+    expect(readRoomDecor({ deskSetup: 'ebook' }).deskSetup).toBe('ebook');
+    expect(readRoomDecor({ deskSetup: 'keyboard' }).deskSetup).toBe('computer');
+  });
+
+  it('첫 공개에서 기본 소품만 쓰고 저장된 변형은 보존한다', () => {
+    const decor = readRoomDecor({ choices: { mug: 'mug-cream' } });
+    expect(FIRST_RELEASE_ROOM_REWARDS.map(({ count }) => count)).toEqual([
+      1, 3, 5, 10, 20, 30, 50,
+    ]);
+    const placed = roomDecorFor(decor, 100, FIRST_RELEASE_ROOM_REWARDS);
+    expect(placed.mug?.id).toBe('mug');
+    expect(placed.vase).toBeUndefined();
+    expect(decor.choices.mug).toBe('mug-cream');
+    expect(roomDecorFor(decor, 100).mug?.id).toBe('mug-cream');
+  });
+
   it('유효한 소품만 숨기고 자격이 바뀌어도 숨김 설정을 유지한다', () => {
     const decor = readRoomDecor({
       choices: { mug: 'mug-cream' },

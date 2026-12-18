@@ -148,8 +148,6 @@ const Stack = ({
   const floor = kind === 'wanted';
   const multiplePiles = piles.length > 1;
   const widthScale = multiplePiles ? 0.81 : 1;
-  const countX = piles[0].cx - (multiplePiles ? 23 : 0);
-  const countY = piles[0].bottom + 10;
 
   useEffect(() => {
     if (!anchor) return;
@@ -182,6 +180,7 @@ const Stack = ({
     <>
       <g
         data-desk-stack={kind}
+        data-wanted-count={floor ? list.length : undefined}
         role={onSelect ? 'button' : undefined}
         tabIndex={onSelect ? 0 : undefined}
         aria-label={onSelect ? `${label} ${list.length}권` : undefined}
@@ -252,32 +251,6 @@ const Stack = ({
             </g>
           );
         })}
-        {floor && (
-          <g data-wanted-count={list.length} aria-hidden='true'>
-            <rect
-              x={countX - 30}
-              y={countY - 6}
-              width={60}
-              height={12}
-              rx={6}
-              fill='#253852'
-              fillOpacity={0.89}
-              pointerEvents={onSelect ? 'all' : 'none'}
-            />
-            <text
-              x={countX}
-              y={countY}
-              textAnchor='middle'
-              dominantBaseline='central'
-              fill='#fff7e8'
-              fontSize={5.5}
-              fontWeight={650}
-              pointerEvents='none'
-            >
-              {label} · {list.length}권
-            </text>
-          </g>
-        )}
       </g>
       {anchor &&
         createPortal(

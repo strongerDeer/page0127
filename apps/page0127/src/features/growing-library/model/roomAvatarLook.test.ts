@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { avatarWardrobe, readRoomAvatarLook } from './roomAvatarLook';
+import { avatarWardrobe, firstReleaseAvatarLook, readRoomAvatarLook } from './roomAvatarLook';
 
 const wardrobe = (input: unknown) => {
   const { outfit, outfitColor } = readRoomAvatarLook(input);
@@ -8,6 +8,26 @@ const wardrobe = (input: unknown) => {
 };
 
 describe('서재 아바타 의상 설정', () => {
+  it('첫 공개에서 저장된 아바타를 보존하며 공개한 선택지만 그린다', () => {
+    const saved = readRoomAvatarLook({
+      hair: { woman: 'waves', man: 'part' },
+      hairColor: { woman: 'bleach-blonde', man: 'dark-brown' },
+      outfit: 'hoodie',
+      outfitColor: 'navy',
+      headphones: true,
+    });
+    expect(firstReleaseAvatarLook(saved)).toEqual({
+      hair: { woman: 'default', man: 'part' },
+      hairColor: { woman: 'natural-black', man: 'dark-brown' },
+      outfit: 'season',
+      outfitColor: 'default',
+      headphones: false,
+    });
+    expect(saved.outfit).toBe('hoodie');
+    expect(saved.hair.woman).toBe('waves');
+    expect(saved.headphones).toBe(true);
+  });
+
   it.each(['cream', 'berry'])('기존 %s 니트는 기본 꽈배기 니트로 읽는다', (outfit) => {
     expect(wardrobe({ outfit })).toEqual({ garment: 'winter', tint: undefined });
   });

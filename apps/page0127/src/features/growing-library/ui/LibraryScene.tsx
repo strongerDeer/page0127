@@ -27,6 +27,8 @@ import {
   CHAIR_BLANKET,
   CHAIR_FOREGROUND,
   CHRISTMAS_TREE_PROP,
+  EREADER_ART,
+  IMAC_SCREEN,
   imacWallpaper,
   PERSONALITY_ASSETS,
   ROOM_SIGNATURE_PROPS,
@@ -816,7 +818,7 @@ const EReader = () => {
       />
       <ImagePart
         part={{
-          src: '/images/library-preview/props/ereader-v1.webp',
+          src: EREADER_ART,
           x,
           y,
           w,
@@ -950,6 +952,7 @@ const SceneCat = ({
             rx={3}
             fill='transparent'
             pointerEvents='all'
+            data-cat-hitbox=''
             className='stroke-transparent stroke-1 group-focus-visible/taste:stroke-current'
           />
         )}
@@ -2369,7 +2372,6 @@ const RoomLightLayer = ({
 /**
  * 아이맥 화면 자리(장면 좌표) — 그림 속 파란 바탕화면 영역을 재서 옮겼다(이미지 1094×922 중 x 28~1066, y 26~610).
  */
-const IMAC_SCREEN = { x: 232.3, y: 526.85, w: 86.45, h: 48.7 } as const;
 
 /**
  * 밤의 아이맥 화면 빛(HJ, 2026-12-07) — 화면은 스스로 빛나서 방 색 막을 받지 않아야 한다.

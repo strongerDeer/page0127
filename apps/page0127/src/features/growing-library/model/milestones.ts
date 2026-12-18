@@ -192,6 +192,13 @@ export const ROOM_REWARDS: readonly RoomReward[] = [
 export const PROP_MILESTONES = ROOM_REWARDS.filter(
   ({ id, prop }) => id === prop
 );
+const FIRST_RELEASE_REWARD_IDS = [
+  'rug', 'desk-lamp', 'mug', 'plant', 'print-olive', 'cat-house', 'cat',
+];
+export const FIRST_RELEASE_ROOM_REWARDS = PROP_MILESTONES.filter(
+  ({ id }) => FIRST_RELEASE_REWARD_IDS.includes(id)
+);
+
 export const roomReward = (id: string) =>
   ROOM_REWARDS.find((reward) => reward.id === id);
 

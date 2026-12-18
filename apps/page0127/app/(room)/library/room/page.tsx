@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 
 import { createClient } from '@/shared/config/supabase/server';
+import { getAdminEmails, isAdminEmail } from '@/shared/lib/admin/config';
 import { ONBOARDING_PATH } from '@/shared/lib/auth/onboardingRedirect';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
@@ -43,11 +44,7 @@ import {
   FLOOR_STACK_MAX,
   recentShelfBooks,
 } from '@/features/growing-library/model/roomGrowthLayout';
-import {
-  isRoomResultSource,
-  readAppliedRoomPersonality,
-  ROOM_PERSONALITY_METADATA_KEY,
-} from '@/features/growing-library/model/roomPersonalityResult';
+import { isRoomResultSource } from '@/features/growing-library/model/roomPersonalityResult';
 import { roomReadingData } from '@/features/growing-library/model/roomReadingData';
 import { toFirstShelfBook } from '@/features/growing-library/model/toShelfBook';
 import { PersonalGrowingLibrary } from '@/features/growing-library/ui/PersonalGrowingLibrary';
@@ -112,7 +109,6 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     books,
     privateRows,
     test,
-    analysis,
     notes,
     sentence,
     appearance,
@@ -127,9 +123,6 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     isOwner ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
     isOwner
       ? getRoomPersonalityResult(supabase, user.id, 'test')
-      : Promise.resolve(null),
-    isOwner
-      ? getRoomPersonalityResult(supabase, user.id, 'analysis')
       : Promise.resolve(null),
     getGuestbookPage(profile.id, user.id),
     getCalendarSentence(supabase, user.id, now),
@@ -174,10 +167,6 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     totalBooks: publicShelf.totalBooks,
     yearBooks: publicShelf.yearBooks,
   });
-  const applied = readAppliedRoomPersonality(
-    user.user_metadata[ROOM_PERSONALITY_METADATA_KEY]
-  );
-
   completed.sort(compareShelfOrder);
   publicCompleted.sort(compareShelfOrder);
   const dimensions = await getShelfBookDimensions(supabase, [
@@ -270,14 +259,12 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
       {isOwner ? (
         <PersonalGrowingLibrary
           key={`${user.id}:${typeof source === 'string' ? source : ''}`}
-          applied={applied}
           savedStyle={appearance.style}
+          canPreviewGrowth={isAdminEmail(user.email, getAdminEmails())}
           onSaveAvatar={canWrite ? saveRoomAvatarAction : undefined}
           onSaveAvatarLook={canWrite ? saveRoomAvatarLookAction : undefined}
           onSaveDecor={saveRoomDecorAction}
-          openDecorOnLoad={decor === '1'}
-          results={[test, analysis].filter((result) => result !== null)}
-          preferredSource={isRoomResultSource(source) ? source : undefined}
+          openDecorOnLoad={decor === '1' || isRoomResultSource(source)}
           room={room}
         />
       ) : (

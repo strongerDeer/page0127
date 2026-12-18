@@ -12,19 +12,20 @@ import {
   unlockedTastes,
 } from './tasteProps';
 
+import type { DeskSetup } from './props';
+
 export const ROOM_DECOR_METADATA_KEY = 'growing_library_decor';
 
 export const ROOM_DESK_OPTIONS = [
   { id: 'reading', label: '독서대' },
   { id: 'computer', label: '아이맥 세트' },
-] as const;
-
-type RoomDeskSetup = (typeof ROOM_DESK_OPTIONS)[number]['id'];
+  { id: 'ebook', label: '전자책' },
+] as const satisfies readonly { id: DeskSetup; label: string }[];
 
 export type RoomDecor = {
   choices: Partial<Record<RoomRewardSlot, string>>;
   shelf: ShelfTasteId | null;
-  deskSetup?: RoomDeskSetup;
+  deskSetup?: DeskSetup;
   hiddenTastes?: TasteId[];
 };
 
@@ -73,9 +74,13 @@ export const setRoomTasteHidden = (
   return next.size ? { ...rest, hiddenTastes: [...next] } : rest;
 };
 
-export const roomDecorFor = (decor: RoomDecor, books: number) => {
+export const roomDecorFor = (
+  decor: RoomDecor,
+  books: number,
+  rewards = ROOM_REWARDS
+) => {
   const placed: Partial<Record<RoomRewardSlot, RoomReward>> = {};
-  for (const reward of ROOM_REWARDS) {
+  for (const reward of rewards) {
     if (reward.count > books) break;
     if (!placed[reward.slot] || decor.choices[reward.slot] === reward.id) {
       placed[reward.slot] = reward;
