@@ -364,6 +364,7 @@ const renderLibraryContent = async ({
     hasSentencePool,
     readingGoals,
     publicTasteTest,
+    visitorTasteTest,
     ownerTasteData,
     showGrowingLibrary,
     recommendations,
@@ -381,6 +382,15 @@ const renderLibraryContent = async ({
     isOwnProfile ? getReadingGoals(profile.id) : Promise.resolve([]),
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
     getPublicTasteTestResult(profile.id),
+    // 완료 여부는 로그인한 방문자 자신의 결과 한 건으로 본다. 비공개 결과도 포함된다.
+    currentUser && !isOwnProfile
+      ? supabase
+          .from('taste_test_results')
+          .select('id')
+          .eq('user_id', currentUser.id)
+          .limit(1)
+          .maybeSingle()
+      : null,
     ownerTaste,
     canAccessGrowingLibrary(currentUser),
     isOfficialLibrary ? loadRecommendationShelf() : null,
@@ -480,6 +490,12 @@ const renderLibraryContent = async ({
       analysisHistory={tasteHistory.slice(0, 1)}
       firstTasteAnalysisAt={tasteHistory.at(-1)?.created_at ?? null}
       publicTasteTest={publicTasteTest}
+      showVisitorTasteTest={
+        !currentUser ||
+        Boolean(
+          visitorTasteTest && !visitorTasteTest.error && !visitorTasteTest.data
+        )
+      }
       tasteAnalysisRemaining={tasteAnalysisRemaining}
       badgeActivity={badgeActivity}
       followSnapshot={followSnapshot}
