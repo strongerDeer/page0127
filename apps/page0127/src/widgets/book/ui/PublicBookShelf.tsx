@@ -82,6 +82,33 @@ const fitSpineImage = (
   }
 };
 
+const extendSpineEdges = (
+  image: HTMLImageElement,
+  width: number,
+  height: number
+) => {
+  const { naturalWidth, naturalHeight } = image;
+  if (!naturalWidth || !naturalHeight) return;
+
+  const extension = image.parentElement?.querySelector<HTMLElement>(
+    '[data-spine-extension]'
+  );
+  if (!extension) return;
+
+  // object-fit: contain, object-position: center bottom이 남기는 영역만 덮는다.
+  const scale = Math.min(width / naturalWidth, height / naturalHeight);
+  const side = Math.max(0, (width - naturalWidth * scale) / 2);
+  const top = Math.max(0, height - naturalHeight * scale);
+  extension.hidden = Math.max(side, top) < 0.01;
+  if (extension.hidden) return;
+
+  extension.dataset.spineExtension = top > side ? 'top' : 'sides';
+  extension.style.setProperty('--spine-extension-top', top + 'px');
+  extension.style.setProperty('--spine-extension-side', side + 'px');
+  const src = image.currentSrc || image.src;
+  extension.style.borderImageSource = `url(${JSON.stringify(src)})`;
+};
+
 // 보통 크기의 책장에는 가상 스크롤 런타임이 필요 없다.
 const VirtualShelfRows = lazy(() =>
   import('./VirtualShelfRows').then((m) => ({ default: m.VirtualShelfRows }))
@@ -387,14 +414,15 @@ export const PublicBookShelf = <T extends ShelfBook>({
           deferImage(
             'spine',
             <Fragment key={renderedSpine}>
-              {!physicalSpines && (
-                <span
-                  data-spine-edges
-                  hidden
-                  aria-hidden='true'
-                  className={styles.spineEdges}
-                />
-              )}
+              <span
+                data-spine-edges={!physicalSpines || undefined}
+                data-spine-extension={physicalSpines ? '' : undefined}
+                hidden
+                aria-hidden='true'
+                className={
+                  physicalSpines ? styles.spineExtension : styles.spineEdges
+                }
+              />
               <Image
                 src={renderedSpine}
                 {...imageBox}
@@ -411,9 +439,8 @@ export const PublicBookShelf = <T extends ShelfBook>({
                     onSpineFail(book.id, renderedSpine);
                     return;
                   }
-                  if (!physicalSpines) {
-                    fitSpineImage(currentTarget, volumeWidth, volumeHeight);
-                  }
+                  const fit = physicalSpines ? extendSpineEdges : fitSpineImage;
+                  fit(currentTarget, volumeWidth, volumeHeight);
                 }}
               />
             </Fragment>

@@ -316,6 +316,25 @@
   mix-blend-mode: lighten;
 }
 
+/* 칸에 남은 곳을 원본의 바깥 한 줄로 연결한다. 사진과 글자는 이 위에 원본 비율로 그린다. */
+.spineExtension {
+  --spine-extension-top: 0px;
+  --spine-extension-side: 0px;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 0 solid transparent;
+  border-image-slice: 0 1;
+  /* 원본 아래로 1px 더 이어 그려 소수점 픽셀 경계에서 선반 바탕이 비치지 않게 한다. */
+  border-image-width: 0 calc(var(--spine-extension-side) + 1px);
+  border-image-repeat: stretch;
+}
+
+.spineExtension[data-spine-extension="top"] {
+  border-image-slice: 1 0 0;
+  border-image-width: calc(var(--spine-extension-top) + 1px) 0 0;
+}
+
 /* 일반 서재는 실물 두께를 선반 전체에 같은 축척으로 적용한다. */
 .physicalSpines .books li .item.spineItem {
   min-width: 0;
