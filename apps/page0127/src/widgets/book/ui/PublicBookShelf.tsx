@@ -115,6 +115,8 @@ type PublicBookShelfProps<T extends ShelfBook> = {
   username?: string;
   /** 대시보드처럼 카드 안에 들어갈 때 사용하는 조밀한 선반 */
   compact?: boolean;
+  /** 일반 서재에서 확인된 실물 두께로 칸을 잡고 책등 그림의 원본 비율을 지킨다. */
+  physicalSpines?: boolean;
   /** 선반 끝에 책갈피를 달고 꽂을 읽는 중인 책 */
   readingBooks?: T[];
   /** 마지막 단 오른쪽 아래 연도 명판 (장식) */
@@ -186,6 +188,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
   bookHref,
   username,
   compact = false,
+  physicalSpines = false,
   readingBooks = [],
   plateLabel,
   trailingSlot,
@@ -354,7 +357,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
       .filter(Boolean)
       .join(' ');
     const volumeHeight = shelfHeightPx(book, size);
-    const volumeWidth = estimateShelfItemWidth(book, size);
+    const volumeWidth = estimateShelfItemWidth(book, size, physicalSpines);
     const bookStyle = {
       '--volume-height': volumeHeight + 'px',
       '--volume-width': volumeWidth + 'px',
@@ -384,12 +387,14 @@ export const PublicBookShelf = <T extends ShelfBook>({
           deferImage(
             'spine',
             <Fragment key={renderedSpine}>
-              <span
-                data-spine-edges
-                hidden
-                aria-hidden='true'
-                className={styles.spineEdges}
-              />
+              {!physicalSpines && (
+                <span
+                  data-spine-edges
+                  hidden
+                  aria-hidden='true'
+                  className={styles.spineEdges}
+                />
+              )}
               <Image
                 src={renderedSpine}
                 {...imageBox}
@@ -406,7 +411,9 @@ export const PublicBookShelf = <T extends ShelfBook>({
                     onSpineFail(book.id, renderedSpine);
                     return;
                   }
-                  fitSpineImage(currentTarget, volumeWidth, volumeHeight);
+                  if (!physicalSpines) {
+                    fitSpineImage(currentTarget, volumeWidth, volumeHeight);
+                  }
                 }}
               />
             </Fragment>
@@ -543,7 +550,8 @@ export const PublicBookShelf = <T extends ShelfBook>({
   // ── 더 보기 ── 가상화하는 큰 책장(300권+)은 이미 보이는 단만 그리므로 나누지 않는다
   const itemWidths = shelfItems.map(
     ({ book, bookend }) =>
-      estimateShelfItemWidth(book, size) + (bookend ? BOOKEND_PX : 0)
+      estimateShelfItemWidth(book, size, physicalSpines) +
+      (bookend ? BOOKEND_PX : 0)
   );
   const canPaginate = paginate && !shouldVirtualize;
   // 재기 전: 넓은 화면 어림으로 그리고, 폰 어림을 넘는 책은 CSS(폰에서만 숨김)로 감춘다.
@@ -585,7 +593,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
     <>
       <div
         ref={shelfRef}
-        className={`${styles.shelf} ${compact ? styles.compact : ''}`}
+        className={`${styles.shelf} ${compact ? styles.compact : ''} ${physicalSpines ? styles.physicalSpines : ''}`}
       >
         {shouldVirtualize ? (
           <Suspense

@@ -16,7 +16,7 @@ type Props = { title: string; books: Book[]; bookHref: (book: Book) => string };
 export const ShelfListPreview = ({ title, books, bookHref }: Props) => {
   const widths = books
     .slice(0, 150)
-    .map((book) => estimateShelfItemWidth(book, 'compact'));
+    .map((book) => estimateShelfItemWidth(book, 'compact', true));
   const height = (width: number, limit: number) =>
     120 +
     Math.min(packShelfRows(widths, width, 'compact').length, limit) *

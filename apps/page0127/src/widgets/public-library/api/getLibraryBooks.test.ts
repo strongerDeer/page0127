@@ -131,6 +131,57 @@ describe('서재 판형 조회', () => {
     ]);
   });
 
+  it('등록 두께와 확인된 ISBN의 실물 두께를 일반 서재에 사용한다', async () => {
+    const isbnList = [
+      '9788937460449',
+      '9791188248674',
+      '9791187165460',
+      '9788966261192',
+      'unmeasured',
+      'catalog-only',
+      'already-recorded',
+      'private',
+    ];
+    const books = isbnList.map((isbn) =>
+      createTestBook({
+        isbn,
+        is_public: isbn !== 'private',
+        thickness_mm: isbn === 'already-recorded' ? 33 : null,
+      })
+    );
+    const lookup = prepare(books);
+    lookup.mockResolvedValueOnce({
+      data: [
+        {
+          isbn: 'catalog-only',
+          width_mm: null,
+          height_mm: null,
+          thickness_mm: 31,
+        },
+        {
+          isbn: 'already-recorded',
+          width_mm: null,
+          height_mm: null,
+          thickness_mm: 32,
+        },
+        { isbn: 'private', width_mm: null, height_mm: null, thickness_mm: 10 },
+      ],
+      error: null,
+    });
+
+    const result = await getLibraryBooksOrNull('reader', false);
+    expect(result?.map((book) => book.thickness_mm)).toEqual([
+      20,
+      30,
+      15,
+      12,
+      null,
+      31,
+      33,
+      null,
+    ]);
+  });
+
   it('자라는 서재에서는 이미 별도 조회하는 판형을 중복 요청하지 않는다', async () => {
     const lookup = prepare();
     vi.mocked(getShelfCoverAspects).mockClear();
