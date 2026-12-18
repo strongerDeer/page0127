@@ -69,6 +69,9 @@ describe('서재 통계 공개 범위', () => {
       expect(room.statistics.lifetimeCount).toBe(3);
       expect(room.completed).toHaveLength(3);
     }
+    expect(owner.publicCompleted.map((book) => book.id)).toEqual(['one']);
+    expect(owner.publicCompleted[0]).toMatchObject({ rating: 3, read_count: 1 });
+    expect(visitor.publicCompleted).toEqual(owner.publicCompleted);
     expect(owner.statistics.scope).toBe('all');
     expect(owner.statistics.overall.journey.totalPages).toBe(600);
     expect(owner.statistics.overall.journey.lifeBookCount).toBe(1);
@@ -100,6 +103,24 @@ describe('서재 통계 공개 범위', () => {
       [2025, [1, 1, 0, 0, 0, 0, 1]],
       [2026, [2, 2, 1, 0, 0, 0, 0]],
     ]);
+  });
+
+  it('공유할 책이 없으면 소유자에게만 완독 기록을 반환한다', () => {
+    const owner = roomReadingData({
+      ...info,
+      audience: 'owner',
+      privateRows: [],
+      books: [reading({
+        id: 'private',
+        is_public: false,
+        is_life_book: true,
+        rating: 5,
+        completed_date: '2026-06-12',
+      })],
+    });
+    expect(owner.card.yearBook).not.toBeNull();
+    expect(owner.completed).toHaveLength(1);
+    expect(owner.publicCompleted).toEqual([]);
   });
 
   it('빈 서재와 연도를 모르는 완독을 처리한다', () => {
