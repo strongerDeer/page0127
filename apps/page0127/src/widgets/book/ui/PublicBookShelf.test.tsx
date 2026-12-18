@@ -76,6 +76,31 @@ describe('PublicBookShelf 책등', () => {
     }
   });
 
+  it('일반 서재는 실물 두께만 예약하고 이미지를 늘리는 가장자리 레이어를 만들지 않는다', () => {
+    const books = [
+      makeBook({ id: 'scan', thickness_mm: 20 }),
+      makeBook({ id: 'text', thickness_mm: 12, spine_image: null }),
+    ];
+    const deferred = renderToStaticMarkup(
+      <PublicBookShelf
+        books={books}
+        compact
+        physicalSpines
+        deferOffscreenImages
+      />
+    );
+    const eager = renderToStaticMarkup(
+      <PublicBookShelf books={books} compact physicalSpines />
+    );
+
+    expect(deferred).toContain('data-shelf-placeholder="spine"');
+    for (const html of [deferred, eager]) {
+      expect(html).toContain('--volume-height:203px;--volume-width:19.286px');
+      expect(html).toContain('--volume-height:203px;--volume-width:11.571px');
+      expect(html).not.toContain('data-spine-edges');
+    }
+  });
+
   it('책등 이미지에 인라인 스타일을 넣지 않아 선반 CSS로 비율을 유지한다', () => {
     const img = findImg(
       renderToStaticMarkup(<PublicBookShelf books={[makeBook({})]} />)

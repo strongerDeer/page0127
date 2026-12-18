@@ -316,6 +316,26 @@
   mix-blend-mode: lighten;
 }
 
+/* 일반 서재는 실물 두께를 선반 전체에 같은 축척으로 적용한다. */
+.physicalSpines .books li .item.spineItem {
+  min-width: 0;
+  background-color: var(--book-border);
+}
+
+.physicalSpines .spineItem .noImage.spine {
+  padding-inline: 0;
+}
+
+.physicalSpines .spineItem .noImage.spine p {
+  padding-block-start: 0;
+  line-height: 1;
+  font-size: min(0.75rem, var(--volume-width));
+}
+
+.physicalSpines .readCountSpine {
+  width: min(18px, var(--volume-width));
+}
+
 .spineItem > img {
   position: relative;
 }

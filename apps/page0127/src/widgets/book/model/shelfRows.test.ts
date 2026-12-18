@@ -48,6 +48,43 @@ describe('estimateShelfItemWidth', () => {
     expect(estimateShelfItemWidth(book({ rating: 5 }), 'compact')).toBe(144);
   });
 
+  it('일반 서재에서 사진과 글자 책등을 같은 실물 축척으로 놓는다', () => {
+    const spine = 'https://x/s.jpg';
+    const editions = [
+      book({ thickness_mm: 20, spine_image: spine }),
+      book({ thickness_mm: 30, spine_image: spine }),
+      book({ thickness_mm: 15, spine_image: spine }),
+      book({ thickness_mm: 12 }),
+    ];
+    expect(
+      editions.map((item) => estimateShelfItemWidth(item, 'compact', true))
+    ).toEqual([19.286, 28.929, 14.464, 11.571]);
+    expect(
+      estimateShelfItemWidth(
+        book({ spine_image: spine, thickness_mm: null }),
+        'compact',
+        true
+      )
+    ).toBe(26);
+    expect(
+      estimateShelfItemWidth(book({ thickness_mm: null }), 'compact', true)
+    ).toBe(28);
+    expect(
+      estimateShelfItemWidth(
+        book({ is_public: false, thickness_mm: 12 }),
+        'compact',
+        true
+      )
+    ).toBe(24);
+    expect(
+      estimateShelfItemWidth(
+        book({ rating: 5, thickness_mm: 12 }),
+        'compact',
+        true
+      )
+    ).toBe(144);
+  });
+
   it('책등 이미지가 있으면 이미지 폭(넓은 쪽)으로 어림한다', () => {
     const spine = book({ spine_image: 'https://x/s.jpg' });
     expect(estimateShelfItemWidth(spine)).toBe(28);
