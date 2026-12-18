@@ -6,13 +6,15 @@ import { Check, Lock } from 'lucide-react';
 
 import { RenderWhenNear } from '@/shared/ui/RenderWhenNear';
 
-import { sceneAssets } from '../config/sceneAssets';
+import { EREADER_ART, IMAC_SCREEN, imacWallpaper, sceneAssets } from '../config/sceneAssets';
 import { walnutPropImages } from '../config/walnutBookcase';
 import {
+  FIRST_RELEASE_ROOM_REWARDS,
   ROOM_REWARD_LOCATIONS,
   ROOM_REWARDS,
   type RoomReward,
 } from '../model/milestones';
+import { type DeskSetup, IMAC_PART_IDS } from '../model/props';
 import {
   isRoomTasteHidden,
   ROOM_DESK_OPTIONS,
@@ -107,13 +109,50 @@ for (const reward of ROOM_REWARDS) {
   else rewardGroups.set(reward.prop, [reward]);
 }
 
+const deskSetupPreviews = {
+  reading: {
+    viewBox: '227 547 96 66',
+    parts: sceneAssets.props.filter(({ id }) => id === 'reading-stand'),
+  },
+  computer: {
+    viewBox: '222 520 108 93',
+    parts: sceneAssets.props.filter(({ id }) => IMAC_PART_IDS.some((part) => part === id)),
+  },
+  ebook: {
+    viewBox: '0 0 44 54',
+    parts: [{ id: 'ereader', src: EREADER_ART, x: 5.5, y: 4, w: 33, h: 46 }],
+  },
+} satisfies Record<DeskSetup, {
+  viewBox: string;
+  parts: readonly { id: string; src: string; x: number; y: number; w: number; h: number }[];
+}>;
+
+const DeskSetupPreview = ({ setup }: { setup: DeskSetup }) => {
+  const { viewBox, parts } = deskSetupPreviews[setup];
+  return (
+    <svg viewBox={viewBox} className='h-16 w-full' aria-hidden='true'>
+      {parts.map(({ id, src, x, y, w, h }) => (
+        <image key={id} href={src} x={x} y={y} width={w} height={h} />
+      ))}
+      {setup === 'computer' && (
+        <image
+          href={imacWallpaper(720)}
+          x={IMAC_SCREEN.x}
+          y={IMAC_SCREEN.y}
+          width={IMAC_SCREEN.w}
+          height={IMAC_SCREEN.h}
+        />
+      )}
+    </svg>
+  );
+};
+
 type Props = {
   books: { category?: string | null; is_public?: boolean }[];
   decor?: RoomDecor;
   style: RoomStyle;
   onChange?: (decor: RoomDecor) => void;
   onPreviewGrowth?: (style: RoomStyle) => void;
-  actions?: ReactNode;
 };
 
 const DecorCard = ({
@@ -181,7 +220,7 @@ const RewardCard = ({
   style,
   onSelect,
 }: {
-  variants: RoomReward[];
+  variants: readonly RoomReward[];
   activeId?: string;
   count: number;
   style: RoomStyle;
@@ -293,14 +332,29 @@ export const RoomDecorCatalog = ({
   style,
   onChange,
   onPreviewGrowth,
-  actions,
 }: Props) => {
   const [kind, setKind] = useState<'rewards' | 'tastes'>('rewards');
   const [stylePreview, setStylePreview] = useState<RoomStyle>();
   const shownStyle = stylePreview ?? style;
-  const placed = roomDecorFor(decor, books.length);
+  const deskSetup = decor.deskSetup ?? 'reading';
+  const placed = roomDecorFor(
+    decor,
+    books.length,
+    onChange ? FIRST_RELEASE_ROOM_REWARDS : ROOM_REWARDS
+  );
+  const nextReward = onChange && FIRST_RELEASE_ROOM_REWARDS.find(
+    ({ count }) => count > books.length
+  );
+  const shownRewardGroups = onChange
+    ? FIRST_RELEASE_ROOM_REWARDS.filter(({ count }) => count <= books.length)
+        .map((reward) => [reward.prop, [reward]] as const)
+    : Array.from(rewardGroups);
   const tastes = new Map(
     tasteCounts(books).map(({ id, count }) => [id, count])
+  );
+
+  const earnedTastes = TASTE_RULES.filter(
+    ({ id }) => (tastes.get(id) ?? 0) >= TASTE_THRESHOLD
   );
 
   return (
@@ -354,35 +408,38 @@ export const RoomDecorCatalog = ({
       )}
       <p className='text-sm leading-relaxed text-text-subtle'>
         {kind === 'rewards'
-          ? `완독 ${books.length.toLocaleString('ko-KR')}권. 같은 자리에 놓이는 소품은 하나씩 고를 수 있어요.`
+          ? `완독 ${books.length.toLocaleString('ko-KR')}권`
           : '같은 분야를 3권 완독하면 열려요. 숨긴 소품은 여기서 다시 놓을 수 있어요.'}
       </p>
-      {onChange && (
-        <div
-          className='flex flex-wrap items-center gap-1.5'
-          role='group'
-          aria-label='책상 구성'
-        >
-          <span className='mr-1 text-sm text-text-body'>책상 구성</span>
-          {ROOM_DESK_OPTIONS.map(({ id, label }) => (
-            <button
-              key={id}
-              type='button'
-              className={tab}
-              aria-pressed={(decor.deskSetup ?? 'reading') === id}
-              onClick={() =>
-                onChange({
-                  ...decor,
-                  deskSetup: id === 'computer' && decor.deskSetup === 'computer' ? 'reading' : id,
-                })
-              }
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      {kind === 'rewards' && nextReward && (
+        <p className='text-sm text-text-body'>
+          {nextReward.name} · {nextReward.count}권 완독 시
+        </p>
       )}
-      {actions}
+      {onChange && (
+        <fieldset className='min-w-0'>
+          <legend className='mb-2 text-sm font-medium text-text-strong'>책상 구성</legend>
+          <div className='grid grid-cols-3 gap-2'>
+            {ROOM_DESK_OPTIONS.map(({ id, label }) => (
+              <button
+                key={id}
+                type='button'
+                className='grid min-w-0 justify-items-center gap-1 rounded-lg border border-line bg-sunken/55 px-1.5 py-2 text-xs font-medium text-text-body hover:bg-sunken focus-visible:outline-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary'
+                aria-pressed={deskSetup === id}
+                onClick={() => {
+                  if (deskSetup !== id) onChange({ ...decor, deskSetup: id });
+                }}
+              >
+                <DeskSetupPreview setup={id} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {kind === 'tastes' && !earnedTastes.length && (
+        <p className='text-sm text-text-subtle'>아직 획득한 취향 소품이 없어요.</p>
+      )}
       {kind === 'tastes' && onChange && decor.shelf && (
         <button
           type='button'
@@ -394,36 +451,26 @@ export const RoomDecorCatalog = ({
       )}
       <ul className='grid grid-cols-2 gap-2.5'>
         {kind === 'rewards'
-          ? Array.from(rewardGroups, ([prop, variants]) => (
+          ? shownRewardGroups.map(([prop, variants]) => (
               <RewardCard
                 key={prop}
                 variants={variants}
                 count={books.length}
                 style={shownStyle}
                 activeId={placed[variants[0].slot]?.id}
-                onSelect={
-                  onChange &&
-                  (({ slot, id }) =>
-                    onChange({
-                      ...decor,
-                      choices: { ...decor.choices, [slot]: id },
-                    }))
-                }
               />
             ))
-          : TASTE_RULES.map(({ id, label, genre }) => {
-              const count = tastes.get(id) ?? 0;
-              const locked = count < TASTE_THRESHOLD;
+          : earnedTastes.map(({ id, label, genre }) => {
               const hidden = isRoomTasteHidden(decor, id);
               return (
                 <DecorCard
                   key={id}
                   name={label}
-                  condition={`${genre} ${Math.min(count, TASTE_THRESHOLD)}/${TASTE_THRESHOLD}권`}
+                  condition={`${genre} ${TASTE_THRESHOLD}권 완독으로 획득`}
                   location={TASTE_LOCATIONS[id]}
-                  locked={locked}
+                  locked={false}
                   selected={!hidden && decor.shelf === id}
-                  options={onChange && !locked && (
+                  options={onChange && (
                     <button
                       type='button'
                       aria-label={`${label} ${hidden ? '다시 놓기' : '숨기기'}`}
@@ -434,7 +481,7 @@ export const RoomDecorCatalog = ({
                     </button>
                   )}
                   onSelect={
-                    onChange && !locked && !hidden && isShelfTaste(id)
+                    onChange && !hidden && isShelfTaste(id)
                       ? () => onChange({ ...decor, shelf: id })
                       : undefined
                   }

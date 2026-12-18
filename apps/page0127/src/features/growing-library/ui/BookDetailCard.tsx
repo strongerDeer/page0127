@@ -26,7 +26,7 @@ export const BookDetailCard = ({
   const review = detail.review?.trim();
   return (
     <div
-      className='w-full max-w-[390px] rounded-lg border border-line bg-sunken p-3 text-left'
+      className='relative w-full max-w-[390px] rounded-lg border border-line bg-sunken p-3 text-left'
       data-testid='book-detail'
     >
       <div className='flex gap-3'>
@@ -44,7 +44,7 @@ export const BookDetailCard = ({
           </span>
         )}
         <div className='min-w-0 flex-1'>
-          <p className='text-[15px] font-semibold text-text-strong wrap-anywhere'>
+          <p className='pr-9 text-[15px] font-semibold text-text-strong wrap-anywhere'>
             {book.title}
           </p>
           {detail.author && (
@@ -78,6 +78,8 @@ export const BookDetailCard = ({
             </div>
           )}
         </div>
+      </div>
+      <div className='absolute top-0.5 right-0.5'>
         <RoomCloseButton label='책의 독서 기록 닫기' onClose={onClose} />
       </div>
       {completionForm}

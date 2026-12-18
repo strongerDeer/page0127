@@ -227,6 +227,9 @@ const IMAC_WALLPAPERS = [
   [5 * 60, 'dawn'],
 ] as const;
 
+export const IMAC_SCREEN = { x: 232.3, y: 526.85, w: 86.45, h: 48.7 } as const;
+export const EREADER_ART = '/images/library-preview/props/ereader-v1.webp';
+
 export const imacWallpaper = (minutes: number) => {
   const name = IMAC_WALLPAPERS.find(([start]) => minutes >= start)?.[1] ?? 'night';
   return `/images/library-preview/props/imac-screens/imac-${name}-v3.webp`;
