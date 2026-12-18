@@ -129,8 +129,8 @@ describe('양쪽 확장 책장 소품', () => {
     expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(4);
     decorations.forEach(({ objects }, index) => {
       for (const { bottom } of objects) {
-        expect(rows[index].b - bottom).toBeGreaterThanOrEqual(1);
-        expect(rows[index].b - bottom).toBeLessThan(3);
+        expect(rows[index].b - bottom).toBeGreaterThanOrEqual(0.3);
+        expect(rows[index].b - bottom).toBeLessThanOrEqual(0.7);
       }
     });
   });

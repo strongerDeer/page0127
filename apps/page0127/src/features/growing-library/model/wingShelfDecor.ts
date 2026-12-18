@@ -70,10 +70,10 @@ const rightTop: DecorGroup[] = [
   {
     id: 'perfume',
     objects: [
-      sprite('amber-perfume-bottle-v2', 20, 0.31, 7, 0.15),
-      sprite('sage-perfume-bottle-v1', 27, 0.45, 3.6, 0.85),
-      sprite('rose-perfume-bottle-v1', 19.5, 0.58, 4.2, 0.25),
-      sprite('blue-perfume-bottle-v1', 23, 0.72, 5, 0.75),
+      sprite('amber-perfume-bottle-v2', 20, 0.31, 7),
+      sprite('sage-perfume-bottle-v1', 27, 0.45, 3.6, 0.34),
+      sprite('rose-perfume-bottle-v1', 19.5, 0.58, 4.2, 0.08),
+      sprite('blue-perfume-bottle-v1', 23, 0.72, 5, 0.25),
     ],
   },
   {
@@ -122,7 +122,7 @@ export const wingShelfDecor = (
       ? remaining
       : [signature('knitting', objects[0].at)];
     const scale = Math.min(1, (row.r - row.l) / 109);
-    const shelfDepth = 1.9;
+    const shelfDepth = 0.35;
     const center = (at: number) => row.l + (row.r - row.l) * at;
     const halfArt = ({ artWidth }: ShelfObject) => (artWidth * scale) / 2;
     const left = Math.min(...visible.map((object) => center(object.at) - halfArt(object)));
@@ -141,9 +141,9 @@ export const wingShelfDecor = (
           const contacts = id === 'gears'
             ? [43 / 512, 468.5 / 512].map((at) => ({
                 x: cx + (at - 0.5) * w * scale,
-                radius: 2.05 * scale,
+                radius: 2.6 * scale,
               }))
-            : [{ x: cx + 0.2, radius: shadow * scale }];
+            : [{ x: cx, radius: shadow * scale }];
           return {
             id,
             bottom,

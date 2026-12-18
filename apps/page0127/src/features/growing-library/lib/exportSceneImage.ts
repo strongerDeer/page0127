@@ -119,7 +119,7 @@ export const downloadBlob = (blob: Blob, filename: string) => {
 export const exportSceneImage = async (
   svg: SVGSVGElement,
   { width = 1080, filename = 'page0127-library.png' } = {}
-): Promise<void> => {
+): Promise<File> => {
   const { image, height } = await sceneToImage(svg, width);
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -129,5 +129,5 @@ export const exportSceneImage = async (
     canvas.toBlob(resolve, 'image/png')
   );
   if (!png) throw new Error('이미지를 만들지 못했어요');
-  downloadBlob(png, filename);
+  return new File([png], filename, { type: 'image/png' });
 };

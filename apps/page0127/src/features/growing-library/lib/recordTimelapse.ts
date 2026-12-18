@@ -1,5 +1,4 @@
 import {
-  downloadBlob,
   type ImageCache,
   sceneToImage,
 } from './exportSceneImage';
@@ -15,7 +14,7 @@ import type { TimelapseFrame } from '../model/timelapse';
  * 그 조합은 Safari나 QuickTime에서 열리지 않을 수 있다.
  */
 const pickMimeType = () =>
-  ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find(
+  ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(
     (type) => MediaRecorder.isTypeSupported(type)
   ) ?? '';
 
@@ -54,7 +53,7 @@ export const recordTimelapse = async ({
   showStep: (step: number) => void;
   width?: number;
   filename: string;
-}): Promise<void> => {
+}): Promise<File> => {
   const mimeType = pickMimeType();
   const cache: ImageCache = new Map();
   const canvas = document.createElement('canvas');
@@ -97,15 +96,15 @@ export const recordTimelapse = async ({
       previous = image;
     }
 
-    if (!recorder) return;
+    if (!recorder) throw new Error('영상 장면을 찾지 못했어요');
     const done = new Promise<void>((resolve) => {
       recorder!.onstop = () => resolve();
     });
     recorder.stop();
     await done;
-    const type = recorder.mimeType || mimeType || 'video/webm';
+    const type = (recorder.mimeType || mimeType || 'video/webm').split(';', 1)[0];
     const extension = type.includes('mp4') ? 'mp4' : 'webm';
-    downloadBlob(new Blob(chunks, { type }), `${filename}.${extension}`);
+    return new File(chunks, `${filename}.${extension}`, { type });
   } finally {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
     stream?.getTracks().forEach((track) => track.stop());

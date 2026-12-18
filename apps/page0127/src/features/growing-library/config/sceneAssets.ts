@@ -84,8 +84,8 @@ const SHELF_TASTE_PATH = '/images/library-preview/props/taste';
 export const SHELF_TASTE_ART = {
   candle: { src: `${SHELF_TASTE_PATH}/candle-v1.webp`, aspect: 58 / 320 },
   flowers: { src: `${SHELF_TASTE_PATH}/flowers-v1.webp`, aspect: 227 / 320 },
-  frame: { src: `${SHELF_TASTE_PATH}/frame-v2.webp`, aspect: 281 / 320 },
-  teapot: { src: `${SHELF_TASTE_PATH}/teapot-v1.webp`, aspect: 320 / 210 },
+  frame: { src: `${SHELF_TASTE_PATH}/frame-v2.webp`, aspect: 281 / 320, foot: 318 / 320 },
+  teapot: { src: `${SHELF_TASTE_PATH}/teapot-v1.webp`, aspect: 320 / 210, foot: 209 / 210 },
   flask: { src: `${SHELF_TASTE_PATH}/flask-v1.webp`, aspect: 220 / 320 },
   brushes: { src: `${SHELF_TASTE_PATH}/brushes-v1.webp`, aspect: 152 / 320 },
   'plaster-bust': {
@@ -93,7 +93,7 @@ export const SHELF_TASTE_ART = {
     aspect: 1,
     foot: 232 / 256,
   },
-  trophy: { src: `${SHELF_TASTE_PATH}/trophy-v1.webp`, aspect: 320 / 249 },
+  trophy: { src: `${SHELF_TASTE_PATH}/trophy-v1.webp`, aspect: 320 / 249, foot: 248 / 249 },
   hourglass: { src: `${SHELF_TASTE_PATH}/hourglass-v1.webp`, aspect: 219 / 320 },
 } as const;
 

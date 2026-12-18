@@ -30,7 +30,7 @@ import type { blueBookcase } from '../config/walnutBookcase';
 type BookcaseArt = typeof blueBookcase;
 export const ROOM_SHELF_LIMIT = 500;
 export const DESK_STACK_MAX = 5;
-export const FLOOR_STACK_MAX = 8;
+export const FLOOR_STACK_MAX = 100;
 export const WING_OFFSETS: Record<Side, number> = { left: -130, right: 128 };
 
 /** 서버에서 먼저 완독한 순서로 정렬한 목록의 마지막 500권만 꽂는다. */

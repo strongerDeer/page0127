@@ -10,6 +10,7 @@ import {
   type TasteEvidenceId,
 } from '../model/tasteProps';
 import { formatCompletedOn } from './bookDetailFormat';
+import { RoomCloseButton } from './RoomCloseButton';
 
 import type { ShelfBook } from '../model/shelfLayout';
 
@@ -91,13 +92,7 @@ export const TasteEvidenceShelf = ({
             {isTaste(id) ? `근거 ${books.length}권` : `${books.length}권`}
           </span>
         </h2>
-        <button
-          type='button'
-          onClick={onClose}
-          className='min-h-8 shrink-0 rounded px-2 text-[13px] text-text-body hover:bg-sunken'
-        >
-          접기
-        </button>
+        <RoomCloseButton label='소품의 독서 기록 닫기' onClose={onClose} />
       </div>
       {isTaste(id) && (
         <p className='mb-3 text-sm leading-relaxed text-text-body'>

@@ -13,10 +13,20 @@ import { DEFAULT_HEIGHT_MM, DEFAULT_THICKNESS_MM } from '../model/toShelfBook';
  *   떨어질 것 같던 더미를 안쪽으로). 지금 읽는 책은 독서대·리더가 보여 주므로 펼친 책은 두지 않는다.
  * - 책상 오른쪽 바닥: 읽고 싶어요 책을 눕혀 쌓는다.
  * 눕힌 책은 책등 그림을 90° 돌려 그린다 — 실제로 쌓인 책은 책등이 옆으로 보인다.
- * 너무 높이 쌓이면 장면을 가리니 보이는 권수에 상한을 둔다(나머지는 캡션 숫자로).
+ * 읽고 싶어요 책이 많으면 바닥에 여러 더미로 나눠 놓고 전체 권수를 표시한다.
  */
 const DESK_TOP = 605.2;
-const FLOOR = 707;
+const SINGLE_FLOOR_PILE_MAX = 8;
+const BOOKS_PER_FLOOR_PILE = 15;
+const FLOOR_PILE_POSITIONS = [
+  [420, 707],
+  [452, 727],
+  [423, 762],
+  [455, 769],
+  [486, 777],
+  [438, 807],
+  [470, 814],
+] as const;
 export { DESK_STACK_MAX, FLOOR_STACK_MAX } from '../model/roomGrowthLayout';
 
 export type DeskStackKind = 'reading' | 'wanted';
@@ -94,19 +104,40 @@ const LyingBook = ({
 export const stackHeight = (books: ShelfBook[]) =>
   books.reduce((sum, book) => sum + thickness(book), 0);
 
-const Stack = ({
-  books,
-  list,
-  kind,
-  cx,
-  bottom,
-  onSelect,
-}: {
+type BookPile = {
   books: ShelfBook[];
-  list: ShelfBook[];
-  kind: DeskStackKind;
   cx: number;
   bottom: number;
+  heightScale: number;
+};
+
+const floorPilesOf = (wanted: ShelfBook[]): BookPile[] => {
+  const books = wanted.slice(0, FLOOR_STACK_MAX);
+  if (!books.length) return [];
+
+  const [cx, bottom] = FLOOR_PILE_POSITIONS[0];
+  if (books.length <= SINGLE_FLOOR_PILE_MAX) {
+    return [{ books, cx, bottom, heightScale: 1 }];
+  }
+
+  const pileCount = Math.max(2, Math.ceil(books.length / BOOKS_PER_FLOOR_PILE));
+  return FLOOR_PILE_POSITIONS.slice(0, pileCount).map(([cx, bottom], index) => {
+    const start = Math.floor((index * books.length) / pileCount);
+    const end = Math.floor(((index + 1) * books.length) / pileCount);
+    const pile = books.slice(start, end);
+    return { books: pile, cx, bottom, heightScale: Math.min(0.78, 33 / stackHeight(pile)) };
+  });
+};
+
+const Stack = ({
+  piles,
+  list,
+  kind,
+  onSelect,
+}: {
+  piles: BookPile[];
+  list: ShelfBook[];
+  kind: DeskStackKind;
   onSelect?: (kind: DeskStackKind) => void;
 }) => {
   const tooltipId = useId();
@@ -114,8 +145,11 @@ const Stack = ({
     null
   );
   const label = DESK_STACK_LABEL[kind];
-  const height = stackHeight(books);
-  const bottoms = books.map((_, i) => bottom - stackHeight(books.slice(0, i)));
+  const floor = kind === 'wanted';
+  const multiplePiles = piles.length > 1;
+  const widthScale = multiplePiles ? 0.81 : 1;
+  const countX = piles[0].cx - (multiplePiles ? 23 : 0);
+  const countY = piles[0].bottom + 10;
 
   useEffect(() => {
     if (!anchor) return;
@@ -174,26 +208,75 @@ const Stack = ({
           }
         }}
       >
-        <ellipse
-          cx={cx}
-          cy={bottom - 0.3}
-          rx={LENGTH * 0.62}
-          ry={1.65}
-          fill='url(#gl-contact-desk)'
-          opacity={0.82}
-        />
-        {books.map((book, i) => (
-          <LyingBook key={book.id} book={book} cx={cx} bottom={bottoms[i]} />
-        ))}
-        {onSelect && (
-          <rect
-            x={cx - LENGTH * 0.65}
-            y={bottom - height - 2}
-            width={LENGTH * 1.3}
-            height={height + 5}
-            fill='transparent'
-            pointerEvents='all'
-          />
+        {piles.map(({ books, cx, bottom, heightScale }) => {
+          let bookBottom = 0;
+          const height = stackHeight(books);
+          return (
+            <g
+              key={bottom}
+              data-desk-book-pile=''
+              transform={`translate(${cx} ${bottom}) scale(${widthScale} ${heightScale})`}
+            >
+              <ellipse
+                cx={0}
+                cy={floor ? 1 / heightScale : -0.3}
+                rx={LENGTH * 0.62}
+                ry={floor ? 3.5 / heightScale : 1.65}
+                fill={floor ? 'url(#gl-contact-floor)' : 'url(#gl-contact-desk)'}
+                opacity={0.82}
+              />
+              {floor && (
+                <ellipse
+                  cx={0}
+                  cy={0.25 / heightScale}
+                  rx={LENGTH * 0.53}
+                  ry={1.4 / heightScale}
+                  fill='url(#gl-contact-floor)'
+                />
+              )}
+              {books.map((book) => {
+                const position = bookBottom;
+                bookBottom -= thickness(book);
+                return <LyingBook key={book.id} book={book} cx={0} bottom={position} />;
+              })}
+              {onSelect && (
+                <rect
+                  x={-LENGTH * 0.65}
+                  y={-height - 2}
+                  width={LENGTH * 1.3}
+                  height={height + 5}
+                  fill='transparent'
+                  pointerEvents='all'
+                />
+              )}
+            </g>
+          );
+        })}
+        {floor && (
+          <g data-wanted-count={list.length} aria-hidden='true'>
+            <rect
+              x={countX - 30}
+              y={countY - 6}
+              width={60}
+              height={12}
+              rx={6}
+              fill='#253852'
+              fillOpacity={0.89}
+              pointerEvents={onSelect ? 'all' : 'none'}
+            />
+            <text
+              x={countX}
+              y={countY}
+              textAnchor='middle'
+              dominantBaseline='central'
+              fill='#fff7e8'
+              fontSize={5.5}
+              fontWeight={650}
+              pointerEvents='none'
+            >
+              {label} · {list.length}권
+            </text>
+          </g>
         )}
       </g>
       {anchor &&
@@ -207,6 +290,11 @@ const Stack = ({
             <p className='text-xs font-semibold'>
               {label} · {list.length}권
             </p>
+            {floor && list.length > FLOOR_STACK_MAX && (
+              <p className='mt-0.5 text-[11px] text-text-subtle'>
+                바닥에는 최대 {FLOOR_STACK_MAX}권을 쌓아 보여요.
+              </p>
+            )}
             <ul className='mt-1 space-y-0.5 text-xs text-text-body'>
               {list.slice(0, 2).map((book) => (
                 <li key={book.id} className='truncate'>
@@ -248,7 +336,7 @@ export const DeskBooks = ({
   onSelect?: (kind: DeskStackKind) => void;
 }) => {
   const deskStack = deskStackOf(reading);
-  const floorStack = wanted.slice(0, FLOOR_STACK_MAX);
+  const floorPiles = floorPilesOf(wanted);
   return (
     <g data-layer='desk-books'>
       <defs>
@@ -261,23 +349,14 @@ export const DeskBooks = ({
       </defs>
       {deskVisible && deskStack.length > 0 && (
         <Stack
-          books={deskStack}
+          piles={[{ books: deskStack, cx: deskStackCx, bottom: DESK_TOP, heightScale: 1 }]}
           list={reading}
           kind='reading'
-          cx={deskStackCx}
-          bottom={DESK_TOP}
           onSelect={onSelect}
         />
       )}
-      {floorStack.length > 0 && (
-        <Stack
-          books={floorStack}
-          list={wanted}
-          kind='wanted'
-          cx={420}
-          bottom={FLOOR}
-          onSelect={onSelect}
-        />
+      {floorPiles.length > 0 && (
+        <Stack piles={floorPiles} list={wanted} kind='wanted' onSelect={onSelect} />
       )}
     </g>
   );
