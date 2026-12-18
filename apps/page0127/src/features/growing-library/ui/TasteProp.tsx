@@ -163,11 +163,11 @@ export const TasteProp = ({
         <ellipse
           data-taste-contact=''
           cx={10}
-          cy={20.05}
+          cy={20.12}
           rx={contactWidth}
-          ry={0.66}
-          fill='#271d16'
-          opacity={0.43}
+          ry={0.65}
+          fill='url(#gl-contact-shelf)'
+          opacity={id === 'plaster-bust' ? 0.64 : 0.88}
           pointerEvents='none'
         />
       )}
@@ -184,7 +184,7 @@ export const TasteProp = ({
       <image
         href={image.src}
         x={10 - width / 2}
-        y={image.foot !== undefined ? 20 * (1 - image.foot) : shelfContact ? (id === 'frame' ? 0.125 : 0.07) : 0}
+        y={20 * (1 - (image.foot ?? (shelfContact ? 319 / 320 : 1)))}
         width={width}
         height={20}
       />

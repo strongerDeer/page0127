@@ -1869,8 +1869,9 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop stopColor='#726570' stopOpacity={0.35} />
         <stop offset='1' stopColor='#726570' stopOpacity={0} />
       </radialGradient>
-      <radialGradient id='gl-contact-shelf'>
-        <stop stopColor={shelfShade} stopOpacity={0.65} />
+      <radialGradient id='gl-contact-shelf' fy='.35'>
+        <stop stopColor={shelfShade} stopOpacity={0.76} />
+        <stop offset='.52' stopColor={shelfShade} stopOpacity={0.36} />
         <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
       </radialGradient>
       {/* 책상 윗면 — 책상 위 그림자가 책상 밖으로 번지지 않게 자른다 */}
@@ -1917,14 +1918,6 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
           stopOpacity={walnut ? 0.37 : 0.44}
         />
       </linearGradient>
-      {/* 시계 숫자의 흰 빛 — 숫자를 흐리게 한 겹 깔고 그 위에 또렷한 숫자 */}
-      <filter id='gl-clock-glow' x='-20%' y='-60%' width='140%' height='220%'>
-        <feGaussianBlur in='SourceGraphic' stdDeviation='0.33' result='blur' />
-        <feMerge>
-          <feMergeNode in='blur' />
-          <feMergeNode in='SourceGraphic' />
-        </feMerge>
-      </filter>
       <clipPath id='gl-window-panes'>
         {WINDOW_PANES.map((pane) => (
           <rect
@@ -2012,9 +2005,9 @@ const Wing = ({
                     key={x}
                     aria-hidden='true'
                     cx={x}
-                    cy={bottom}
+                    cy={bottom + 0.1}
                     rx={radius}
-                    ry={1.05}
+                    ry={0.85}
                     fill='url(#gl-contact-shelf)'
                     data-wing-prop-contact=''
                   />
@@ -2206,7 +2199,7 @@ const segmentRects = (x: number, y: number) => {
 const CLOCK_DIGIT_COLOR = '#f5f8ff';
 
 /**
- * 시계 숫자(HH:MM) — 7세그먼트로 그리고 흰 빛을 살짝 번지게 한다.
+ * 시계 숫자(HH:MM) — 확대해도 잘리지 않도록 필터 없이 그린다.
  * 꺼진 조각도 아주 옅게 그려 LCD 처럼 보이게 했다.
  * 밤에는 색 막 위에 한 번 더 그려(clock-glow 층) 어두워지지 않고 빛나 보이게 한다.
  */
@@ -2240,7 +2233,6 @@ const ClockDigits = ({
       data-time={text}
       role='img'
       aria-label={`시계 ${text}`}
-      filter='url(#gl-clock-glow)'
       fill={CLOCK_DIGIT_COLOR}
     >
       {digits.map((digit, i) => {
@@ -4159,12 +4151,12 @@ export const LibraryScene = ({
         <g data-prop='vase' data-placement={vaseShelf ? 'shelf' : 'desk'}>
           <ellipse
             cx={vasePlacement.cx}
-            cy={vasePlacement.bottom - 0.15}
-            rx={vase.w * 0.29}
-            ry={1.25}
+            cy={vasePlacement.bottom + 0.12}
+            rx={vase.w * 0.23}
+            ry={0.85}
             fill={
               vaseShelf
-                ? 'url(#gl-book-shelf-contact)'
+                ? 'url(#gl-contact-shelf)'
                 : 'url(#gl-contact-desk)'
             }
           />
@@ -4172,7 +4164,7 @@ export const LibraryScene = ({
             part={{
               ...vase,
               x: vasePlacement.cx - vase.w / 2,
-              y: vasePlacement.bottom - vase.h,
+              y: vasePlacement.bottom - vase.h * (257 / 260),
             }}
           />
         </g>

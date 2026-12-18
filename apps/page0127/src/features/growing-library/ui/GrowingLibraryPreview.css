@@ -1,0 +1,10 @@
+[data-growing-library][data-room-input="pointer"]
+  :is(button, a, [tabindex]):focus-visible:not(input, select, textarea) {
+  outline: none;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+[data-growing-library][data-room-input="pointer"] g[role="button"]:focus-visible > rect[fill="transparent"],
+[data-growing-library][data-room-input="pointer"] svg a:focus-visible > rect[fill="transparent"] {
+  stroke: transparent;
+}

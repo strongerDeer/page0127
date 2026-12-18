@@ -32,7 +32,6 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Target,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -65,6 +64,7 @@ import { type AvatarGender, sceneAssets } from '../config/sceneAssets';
 import { blueBookcase, walnutBookcase } from '../config/walnutBookcase';
 import { animateRoomExpansion } from '../lib/animateRoomExpansion';
 import { animateShelfInsertion } from '../lib/animateShelfInsertion';
+import { downloadBlob } from '../lib/exportSceneImage';
 import { doneDaysIn } from '../model/calendar';
 import {
   CAT_APPEARANCES,
@@ -193,6 +193,7 @@ import {
 import { MapArrivalHint } from './MapArrivalHint';
 import { RoomAvatarLookControls } from './RoomAvatarLookControls';
 import { RoomAvatarPicker, type RoomAvatarSelection } from './RoomAvatarPicker';
+import { RoomCloseButton } from './RoomCloseButton';
 import { RoomGrowthPreview } from './RoomGrowthPreview';
 import { RoomGuestbook } from './RoomGuestbook';
 import { RoomSelect } from './RoomSelect';
@@ -211,6 +212,8 @@ import type { RoomReadingData } from '../model/roomReadingData';
 import type { ShareCardInfo } from '../model/shareCard';
 import type { Badge, BadgeId } from '@/features/badge/model/badges';
 import type { CalendarSentenceState } from '@/features/daily-sentence/api/getCalendarSentence';
+
+import './GrowingLibraryPreview.css';
 
 const ROOM_SETTINGS_SECTIONS = [
   { id: 'style', label: '스타일' },
@@ -402,6 +405,21 @@ export const GrowingLibraryPreview = ({
 }: GrowingLibraryPreviewProps) => {
   const router = useRouter();
   const figureRef = useRef<HTMLElement>(null);
+  const roomInputRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const pointer = () => roomInputRef.current?.setAttribute('data-room-input', 'pointer');
+    const keyboard = (event: KeyboardEvent) => {
+      if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing) {
+        roomInputRef.current?.removeAttribute('data-room-input');
+      }
+    };
+    document.addEventListener('pointerdown', pointer, true);
+    document.addEventListener('keydown', keyboard, true);
+    return () => {
+      document.removeEventListener('pointerdown', pointer, true);
+      document.removeEventListener('keydown', keyboard, true);
+    };
+  }, []);
   useEffect(() => {
     if (!placedBookId) return;
     const url = new URL(window.location.href);
@@ -523,6 +541,29 @@ export const GrowingLibraryPreview = ({
   const openDeskBadge = deskBadges?.find(({ id }) => id === openDeskBadgeId);
   const [yearBookId, setYearBookId] = useState<string | null>(null);
   const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle');
+  const [fileToSave, setFileToSave] = useState<File | null>(null);
+  const [sharingFailed, setSharingFailed] = useState(false);
+  const offerFile = (file: File) => {
+    if (window.matchMedia('(any-pointer: coarse)').matches &&
+        navigator.canShare?.({ files: [file] })) {
+      setSharingFailed(false);
+      setFileToSave(file);
+      return;
+    }
+    downloadBlob(file, file.name);
+  };
+  const saveToPhotos = async () => {
+    if (!fileToSave) return;
+    setSharingFailed(false);
+    try {
+      await navigator.share({ files: [fileToSave] });
+      setFileToSave(null);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        setSharingFailed(true);
+      }
+    }
+  };
   const [exportKind, setExportKind] = useState<RoomExport | null>(null);
   const exportInProgress = useRef(false);
   const exportSvg = (kind: RoomExport) => {
@@ -1386,12 +1427,13 @@ export const GrowingLibraryPreview = ({
     });
     try {
       const { recordTimelapse } = await import('../lib/recordTimelapse');
-      await recordTimelapse({
+      const file = await recordTimelapse({
         getSvg: () => exportSvg('video'),
         frames: TIMELAPSE_FRAMES,
         showStep: (step) => flushSync(() => setTimelapseFrame(step)),
         filename: `page0127-${card.ownerName}-${card.year}`,
       });
+      offerFile(file);
       setRecording('idle');
     } catch {
       setRecording('failed');
@@ -1544,9 +1586,10 @@ export const GrowingLibraryPreview = ({
       const svg = exportSvg('image');
       if (!svg) throw new Error('공유할 서재를 찾지 못했어요.');
       const { exportSceneImage } = await import('../lib/exportSceneImage');
-      await exportSceneImage(svg, {
+      const file = await exportSceneImage(svg, {
         filename: `page0127-${card.ownerName}-서재.png`,
       });
+      offerFile(file);
       setSaving('idle');
     } catch {
       setSaving('failed');
@@ -1559,6 +1602,9 @@ export const GrowingLibraryPreview = ({
     }
   };
 
+  const mobileSettings = Boolean(
+    presentation && !desktopRecords && roomSettings && roomPanel === 'settings'
+  );
   const sideDialogOpen =
     presentation &&
     desktopRecords &&
@@ -1710,6 +1756,8 @@ export const GrowingLibraryPreview = ({
 
   return (
     <div
+      ref={roomInputRef}
+      data-growing-library=''
       className={
         presentation
           ? `relative grid h-svh grid-cols-1 grid-rows-[minmax(0,1fr)] ${hasSidePanel ? 'min-[1024px]:grid-cols-[minmax(0,1fr)_var(--room-panel-width)]' : ''}`
@@ -1718,8 +1766,9 @@ export const GrowingLibraryPreview = ({
             : 'mx-auto grid w-full max-w-[880px] gap-4 px-4 pb-10 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:items-start'
       }
       style={
-        hasSidePanel
+        hasSidePanel || mobileSettings
           ? ({
+              '--room-settings-height': 'min(46dvh, 28rem)',
               '--room-panel-width': sideDialogOpen
                 ? '32rem'
                 : 'clamp(360px, 32vw, 580px)',
@@ -1733,7 +1782,7 @@ export const GrowingLibraryPreview = ({
         id={presentation ? 'library-room' : undefined}
         className={
           presentation
-            ? 'relative m-0 h-full min-w-0 [container-type:size]'
+            ? `relative m-0 min-w-0 [container-type:size] ${mobileSettings ? 'h-[calc(100svh-var(--room-settings-height))]' : 'h-full'}`
             : `m-0 grid justify-items-center gap-2 rounded-lg border border-line bg-card p-2 ${ownerRoom ? '' : 'md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:overflow-y-auto'}`
         }
       >
@@ -1763,15 +1812,15 @@ export const GrowingLibraryPreview = ({
           shelfPlan={scene.plan}
           label={sceneLabel}
           immersive={Boolean(presentation)}
-          fit={timelapseActive || showFullRoom}
+          fit={timelapseActive || (!mobileSettings && showFullRoom)}
           frameWindow={!timelapseActive && Boolean(presentation) && (
-            wideRoomViewport || hasSidePanel || (settingsPreview && desktopRecords)
+            mobileSettings || wideRoomViewport || hasSidePanel || (settingsPreview && desktopRecords)
           )}
           fitWidth={!timelapseActive && (hasSidePanel || (settingsPreview && desktopRecords))}
           cameraPanelWidth={settingsPreview && desktopRecords && !timelapseActive ? '32rem' : undefined}
-          zoom={timelapseActive ? 1 : roomZoom}
+          zoom={timelapseActive || mobileSettings ? 1 : roomZoom}
           onZoomChange={
-            timelapseActive || expandingFrom
+            timelapseActive || mobileSettings || expandingFrom
               ? undefined
               : (zoom, fit) => {
                   setBookToFind(undefined);
@@ -1800,6 +1849,7 @@ export const GrowingLibraryPreview = ({
               iconOnly
             />
           )}
+          showToolbar={!mobileSettings}
           toolbarActions={
             presentation && (
               <>
@@ -2200,7 +2250,7 @@ export const GrowingLibraryPreview = ({
           )}
         </figcaption>
         {!presentation && bookPanel}
-        {presentation && !timelapseActive && (
+        {presentation && !timelapseActive && !mobileSettings && (
           <LibraryRoomWidget
             name={ownerName}
             username={presentation.username}
@@ -2243,14 +2293,10 @@ export const GrowingLibraryPreview = ({
             >
               <div className='flex shrink-0 items-center justify-between gap-3 border-b border-line bg-card px-5 py-3'>
                 <h2 className='text-base font-semibold'>프로필과 독서 기록</h2>
-                <button
-                  type='button'
-                  onClick={() => setShowDesktopRecords(false)}
-                  aria-label='독서 기록 닫기'
-                  className='grid size-9 place-items-center rounded-full text-text-subtle hover:bg-sunken'
-                >
-                  <X size={17} aria-hidden='true' />
-                </button>
+                <RoomCloseButton
+                  label='독서 기록 닫기'
+                  onClose={() => setShowDesktopRecords(false)}
+                />
               </div>
               <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
                 {starterProgress}
@@ -2529,6 +2575,33 @@ export const GrowingLibraryPreview = ({
         </RoomRecordDialog>
       )}
 
+      {fileToSave && (
+        <RoomRecordDialog
+          label={fileToSave.type.startsWith('image/') ? '이미지 준비 완료' : '영상 준비 완료'}
+          onClose={() => setFileToSave(null)}
+          showHeading
+          sheet
+        >
+          <div className='grid gap-3 p-5'>
+            <p className='text-sm'>공유 메뉴에서 ‘{fileToSave.type.startsWith('image/') ? '이미지 저장' : '비디오 저장'}’을 선택하면 사진 앱에 저장돼요.</p>
+            <button type='button' className='min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground' onClick={() => void saveToPhotos()}>
+              사진 앱에 저장
+            </button>
+            <button
+              type='button'
+              className='min-h-11 rounded-lg border border-line px-4 text-sm'
+              onClick={() => {
+                downloadBlob(fileToSave, fileToSave.name);
+                setFileToSave(null);
+              }}
+            >
+              파일로 다운로드
+            </button>
+            {sharingFailed && <p role='alert' className='text-sm'>공유 메뉴를 열지 못했어요. 파일로 다운로드할 수 있어요.</p>}
+          </div>
+        </RoomRecordDialog>
+      )}
+
       {roomPanel === 'decor' && (
         <RoomRecordDialog
           label='소품 미리보기'
@@ -2551,8 +2624,9 @@ export const GrowingLibraryPreview = ({
           label='서재 꾸미기'
           onClose={() => setRoomPanel(roomSettingsReturn)}
           panel
-        >
-          <div className='sticky top-[61px] z-20 border-b border-line bg-card px-4 py-2'>
+          previewSheet
+          bodyKey={roomSettingsSection}
+          header={<div className='shrink-0 border-b border-line bg-card px-4 py-2'>
             <div
               className='flex gap-1 rounded-lg bg-sunken p-0.5'
               role='group'
@@ -2564,7 +2638,7 @@ export const GrowingLibraryPreview = ({
                 <button
                   key={id}
                   type='button'
-                  className='min-h-10 min-w-0 flex-1 rounded-md px-1 text-sm font-medium text-text-subtle hover:text-text-strong aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm'
+                  className='min-h-11 min-w-0 flex-1 rounded-md px-1 text-sm font-medium text-text-subtle hover:text-text-strong aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm'
                   aria-pressed={roomSettingsSection === id}
                   onClick={() => setRoomSettingsSection(id)}
                 >
@@ -2572,7 +2646,8 @@ export const GrowingLibraryPreview = ({
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
+        >
           {roomSettingsSection === 'decor' ? (
             decorCatalog?.(setGrowthStyle)
           ) : (
@@ -3064,9 +3139,9 @@ export const GrowingLibraryPreview = ({
 const roomOverlayAction =
   'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-2.5 text-xs font-medium whitespace-nowrap text-white hover:bg-white/15 aria-pressed:bg-white/25 disabled:opacity-50 max-[360px]:px-1.5';
 
-const compactRoomAction = `${roomOverlayAction} max-lg:h-11 max-lg:w-10 max-lg:px-0`;
+const compactRoomAction = `${roomOverlayAction} max-lg:size-11 max-lg:px-0`;
 const mobileViewAction =
-  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-sm text-text-body hover:bg-sunken aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line px-2.5 text-sm text-text-body hover:bg-sunken aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary';
 
 const PreviewSettings = ({
   presentation,
@@ -3093,6 +3168,9 @@ const RoomRecordDialog = ({
   panel = false,
   sheet = false,
   showHeading = panel,
+  previewSheet = false,
+  header,
+  bodyKey,
   restoreFocusRef,
 }: {
   label: string;
@@ -3101,6 +3179,9 @@ const RoomRecordDialog = ({
   panel?: boolean;
   sheet?: boolean;
   showHeading?: boolean;
+  previewSheet?: boolean;
+  header?: ReactNode;
+  bodyKey?: string;
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
@@ -3180,29 +3261,19 @@ const RoomRecordDialog = ({
       }}
       className={
         panel
-          ? 'inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-lg overflow-hidden border-l border-line bg-card text-text-strong shadow-xl open:flex open:flex-col backdrop:bg-black/15'
+          ? `inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-lg overflow-hidden border-l border-line bg-card text-text-strong shadow-xl open:flex open:flex-col backdrop:bg-black/15 ${previewSheet ? 'max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:h-[var(--room-settings-height)] max-lg:max-w-none max-lg:rounded-t-2xl max-lg:border-l-0 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:backdrop:bg-transparent' : ''}`
           : `m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-[390px] rounded-lg bg-card text-text-strong shadow-xl backdrop:bg-black/45 ${showHeading ? 'overflow-hidden open:flex open:flex-col' : 'overflow-y-auto'} ${sheet ? 'max-sm:mt-auto max-sm:mb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:max-h-[60dvh]' : ''}`
       }
     >
       {showHeading && (
         <div className='flex shrink-0 items-center justify-between gap-2 border-b border-line bg-card px-5 py-3'>
           <h2 className='text-sm font-semibold'>{label}</h2>
-          <button
-            type='button'
-            onClick={onClose}
-            aria-label={panel ? `${label} 닫기` : undefined}
-            className={
-              panel
-                ? 'grid size-9 place-items-center rounded-full text-text-subtle hover:bg-sunken'
-                : 'rounded-full border border-line px-3 py-1.5 text-sm hover:bg-sunken'
-            }
-          >
-            {panel ? <X size={17} aria-hidden='true' /> : '닫기'}
-          </button>
+          <RoomCloseButton label={`${label} 닫기`} onClose={onClose} />
         </div>
       )}
+      {header}
       {showHeading || panel ? (
-        <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
+        <div key={bodyKey} className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
           {children}
         </div>
       ) : (
@@ -3239,6 +3310,7 @@ const Panorama = ({
   onShelfBookMissing,
   surround,
   toolbarActions,
+  showToolbar,
   mobileViewTrigger,
   mobileViewingTools,
   mobileTimeControl,
@@ -3263,6 +3335,7 @@ const Panorama = ({
   onShelfBookMissing: (id: string) => void;
   surround: string;
   toolbarActions?: ReactNode;
+  showToolbar: boolean;
   mobileViewTrigger: RefObject<HTMLButtonElement | null>;
   mobileViewingTools?: (close: () => void) => ReactNode;
   mobileTimeControl?: ReactNode;
@@ -3272,7 +3345,12 @@ const Panorama = ({
   const frameRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
   const centerScale = useRef<number>(undefined);
-  const zoomAnchor = useRef<{ x: number; y: number }>(undefined);
+  const zoomAnchor = useRef<{ x: number; y: number; viewportX: number; viewportY: number }>(undefined);
+  const zoomState = useRef({ zoom, fit, onZoomChange });
+  const canPinch = immersive && Boolean(onZoomChange);
+  useLayoutEffect(() => {
+    zoomState.current = { zoom, fit, onZoomChange };
+  }, [zoom, fit, onZoomChange]);
   const dragRef = useRef<{
     id: number;
     x: number;
@@ -3319,6 +3397,8 @@ const Panorama = ({
     zoomAnchor.current = {
       x: (viewport.left + frame.clientWidth / 2 - scene.left) / scene.width,
       y: (viewport.top + frame.clientHeight / 2 - scene.top) / scene.height,
+      viewportX: frame.clientWidth / 2,
+      viewportY: frame.clientHeight / 2,
     };
     onZoomChange(Math.min(2, zoom + direction * 0.25), false);
   };
@@ -3338,6 +3418,98 @@ const Panorama = ({
     });
     setSelected(next);
   }, []);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    const art = artRef.current;
+    if (!canPinch || !frame || !art) return;
+
+    const pointsOf = ({ touches }: TouchEvent) => {
+      const [a, b] = Array.from(touches);
+      if (!a || !b) return;
+      return {
+        distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        x: (a.clientX + b.clientX) / 2,
+        y: (a.clientY + b.clientY) / 2,
+      };
+    };
+    let gesture: { distance: number; zoom: number; x: number; y: number } | undefined;
+    let pending: ReturnType<typeof pointsOf>;
+    let paint: number | undefined;
+    let pinching = false;
+
+    const apply = () => {
+      paint = undefined;
+      if (!gesture || !pending) return;
+      const { fit, onZoomChange: resize, zoom: current } = zoomState.current;
+      const bounds = frame.getBoundingClientRect();
+      const anchor = {
+        x: gesture.x,
+        y: gesture.y,
+        viewportX: pending.x - bounds.left,
+        viewportY: pending.y - bounds.top,
+      };
+      const ratio = pending.distance / gesture.distance;
+      const next = Math.round(Math.min(2, Math.max(1, gesture.zoom * ratio)) * 1000) / 1000;
+      if (fit && ratio < 1.04) return;
+      if (current === next && !fit) {
+        const scene = art.getBoundingClientRect();
+        frame.scrollBy({
+          left: scene.left + scene.width * anchor.x - pending.x,
+          top: scene.top + scene.height * anchor.y - pending.y,
+        });
+      } else if (resize) {
+        zoomAnchor.current = anchor;
+        resize(next, false);
+      }
+    };
+    const start = (event: TouchEvent) => {
+      if (event.touches.length === 1) {
+        suppressClick.current = false;
+        pinching = false;
+      }
+      if (event.touches.length !== 2) return;
+      const points = pointsOf(event);
+      if (!points || points.distance < 1) return;
+      if (event.cancelable) event.preventDefault();
+      const scene = art.getBoundingClientRect();
+      gesture = {
+        distance: points.distance,
+        zoom: zoomState.current.zoom,
+        x: (points.x - scene.left) / scene.width,
+        y: (points.y - scene.top) / scene.height,
+      };
+      pinching = true;
+      suppressClick.current = true;
+    };
+    const move = (event: TouchEvent) => {
+      if (!pinching) return;
+      if (event.cancelable) event.preventDefault();
+      pending = pointsOf(event);
+      if (pending && paint === undefined) paint = requestAnimationFrame(apply);
+    };
+    const end = (event: TouchEvent) => {
+      if (event.touches.length >= 2) return;
+      if (paint !== undefined) cancelAnimationFrame(paint);
+      if (pending) apply();
+      pending = undefined;
+      gesture = undefined;
+      if (pinching && event.cancelable) event.preventDefault();
+      if (!event.touches.length) pinching = false;
+    };
+
+    frame.addEventListener('touchstart', start, { passive: false });
+    frame.addEventListener('touchmove', move, { passive: false });
+    frame.addEventListener('touchend', end, { passive: false });
+    frame.addEventListener('touchcancel', end);
+    return () => {
+      frame.removeEventListener('touchstart', start);
+      frame.removeEventListener('touchmove', move);
+      frame.removeEventListener('touchend', end);
+      frame.removeEventListener('touchcancel', end);
+      if (paint !== undefined) cancelAnimationFrame(paint);
+    };
+  }, [canPinch]);
 
   // Position the scrollable room before the first client paint.
   useLayoutEffect(() => {
@@ -3375,7 +3547,9 @@ const Panorama = ({
               travel
           )
         : 0;
-      windowPositionRef.current = Math.max(goalPosition, minimumWindowPosition);
+      windowPositionRef.current = frame.clientWidth < 640
+        ? 0.5
+        : Math.max(goalPosition, minimumWindowPosition);
       const verticalTravel = frame.scrollHeight - frame.clientHeight;
       const defaultTop = immersive && !fit ? verticalTravel * 0.68 : 0;
       windowTopRef.current = undefined;
@@ -3412,8 +3586,8 @@ const Panorama = ({
       const scene = artRef.current?.getBoundingClientRect();
       if (anchor && scene) {
         frame.scrollBy({
-          left: scene.left + scene.width * anchor.x - viewport.left - frame.clientWidth / 2,
-          top: scene.top + scene.height * anchor.y - viewport.top - frame.clientHeight / 2,
+          left: scene.left + scene.width * anchor.x - viewport.left - anchor.viewportX,
+          top: scene.top + scene.height * anchor.y - viewport.top - anchor.viewportY,
         });
         setSelected(
           travel > 0
@@ -3695,10 +3869,10 @@ const Panorama = ({
           onOpen={(opener) => onTasteSelect('travel-map', opener)}
         />
       )}
-      {immersive ? (
+      {immersive && showToolbar ? (
         <nav
           aria-label='서재 보기'
-          className='absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/35 bg-black/55 p-0.5 backdrop-blur-md max-lg:top-[max(0.75rem,env(safe-area-inset-top))] max-lg:max-w-[calc(100%-1rem)] max-lg:gap-0'
+          className='absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/40 bg-[#233343] p-0.5 max-lg:top-[max(0.5rem,env(safe-area-inset-top))] max-lg:max-w-[calc(100%-1rem)] max-lg:gap-0'
         >
           {toolbarActions}
           {onZoomChange && (
@@ -3807,7 +3981,7 @@ const Panorama = ({
           )}
         </nav>
       ) : (
-        canPan && (
+        !immersive && canPan && (
           <nav
             aria-label='서재 위치'
             className='grid w-full max-w-[390px] grid-cols-[1fr_.8fr_1fr] gap-1.5'

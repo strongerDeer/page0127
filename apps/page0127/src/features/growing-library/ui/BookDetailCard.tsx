@@ -1,6 +1,7 @@
 import { CoverImage } from '@repo/ui';
 
 import { formatCompletedOn, RATING_LABEL_FALLBACK } from './bookDetailFormat';
+import { RoomCloseButton } from './RoomCloseButton';
 
 import type { ShelfBook } from '../model/shelfLayout';
 import type { ReactNode } from 'react';
@@ -77,14 +78,7 @@ export const BookDetailCard = ({
             </div>
           )}
         </div>
-        <button
-          type='button'
-          onClick={onClose}
-          className='self-start text-[13px] text-text-subtle'
-          aria-label='닫기'
-        >
-          ✕
-        </button>
+        <RoomCloseButton label='책의 독서 기록 닫기' onClose={onClose} />
       </div>
       {completionForm}
     </div>
