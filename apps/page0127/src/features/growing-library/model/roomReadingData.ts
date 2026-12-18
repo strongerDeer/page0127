@@ -108,7 +108,7 @@ export const roomReadingData = ({
   year: number;
 }) => {
   const allFetched = books.filter((book) => book.status === 'completed');
-  const publicReadings = allFetched.filter((book) => book.is_public);
+  const publicReadings = allFetched.filter((book) => book.is_public === true);
   const detailedReadings = audience === 'owner' ? allFetched : publicReadings;
   const hiddenReadings = audience === 'visitor' ? privateRows : [];
   const publicKeys = new Set(publicReadings.map(toShelfBookKey));
@@ -134,6 +134,8 @@ export const roomReadingData = ({
   return {
     completed,
     card,
+    // A private reread must not replace a public reading in a shared export.
+    publicCompleted: dedupeReadings(publicReadings),
     publicShelf: countShelf(publicReadings, year),
     statistics: readingDetails(
       detailedReadings,

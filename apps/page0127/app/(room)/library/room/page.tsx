@@ -158,7 +158,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
   });
   const date = seoulMonthDay(now);
   const year = seoulYear(now);
-  const { completed, card, publicShelf, statistics } = roomReadingData({
+  const { completed, card, publicCompleted, publicShelf, statistics } = roomReadingData({
     books,
     privateRows,
     ownerId: profile.id,
@@ -179,17 +179,21 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
   );
 
   completed.sort(compareShelfOrder);
+  publicCompleted.sort(compareShelfOrder);
   const dimensions = await getShelfBookDimensions(supabase, [
     ...recentShelfBooks(completed),
+    ...recentShelfBooks(publicCompleted),
     ...reading.slice(0, DESK_STACK_MAX),
     ...wanted.slice(0, FLOOR_STACK_MAX),
   ]);
   const sizeOf = (isbn: string | null) => dimensions.get(isbn ?? '');
   const toRoomBook = completed.length === 1 ? toFirstShelfBook : toShelfBook;
+  const toPublicRoomBook = publicCompleted.length === 1 ? toFirstShelfBook : toShelfBook;
 
   const room = {
     ownerName,
     books: completed.map((book) => toRoomBook(book, sizeOf(book.isbn))),
+    publicBooks: publicCompleted.map((book) => toPublicRoomBook(book, sizeOf(book.isbn))),
     placedBookId: isOwner
       ? completed.find(({ id }) => id === (placedBook ?? firstBook))?.id
       : undefined,

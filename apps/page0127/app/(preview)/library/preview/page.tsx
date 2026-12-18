@@ -132,6 +132,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
   const {
     completed,
     card: shareCard,
+    publicCompleted,
     publicShelf,
     statistics,
   } = roomReadingData({
@@ -155,9 +156,11 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
 
   completed.sort(compareShelfOrder);
+  publicCompleted.sort(compareShelfOrder);
   const dimensions = supabase
     ? await getShelfBookDimensions(supabase, [
         ...recentShelfBooks(completed),
+        ...recentShelfBooks(publicCompleted),
         ...reading.slice(0, DESK_STACK_MAX),
         ...wanted.slice(0, FLOOR_STACK_MAX),
       ])
@@ -188,6 +191,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
       <GrowingLibraryPreview
         key={sample?.id ?? `${profile.id}:${personalityPreview}`}
         books={shelfBooks}
+        publicBooks={sample ? undefined : publicCompleted.map(toRoomBook)}
         exampleBooks={Boolean(sample)}
         personalityPreview={personalityPreview}
         openDecorOnLoad={decor === '1'}

@@ -275,6 +275,8 @@ export type GrowingLibraryPreviewProps = {
   };
   /** 공유 카드 글자(이름·올해 권수·올해의 책) — 서버가 실제 책으로 계산한다 */
   card: ShareCardInfo;
+  /** Public completed readings, scoped before rereads were merged. */
+  publicBooks?: ShelfBook[];
   /** 읽는 중(먼저 시작한 책부터)·읽고 싶어요 책 — 책상 위·옆 더미 */
   deskBooks: { reading: ShelfBook[]; wanted: ShelfBook[] };
 };
@@ -282,6 +284,7 @@ export type GrowingLibraryPreviewProps = {
 type Source = 'mine' | 'demo';
 type ShelfOrder = 'completed' | 'category';
 type View = 'room' | 'wide';
+type RoomExport = 'image' | 'video';
 
 const DESKTOP_RECORDS = '(min-width: 1024px)';
 const DEFAULT_DESKTOP_RECORDS = '(min-width: 1440px)';
@@ -395,6 +398,7 @@ export const GrowingLibraryPreview = ({
   profilePhoto,
   card,
   deskBooks,
+  publicBooks,
 }: GrowingLibraryPreviewProps) => {
   const router = useRouter();
   const figureRef = useRef<HTMLElement>(null);
@@ -519,23 +523,12 @@ export const GrowingLibraryPreview = ({
   const openDeskBadge = deskBadges?.find(({ id }) => id === openDeskBadgeId);
   const [yearBookId, setYearBookId] = useState<string | null>(null);
   const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle');
-  const saveImage = async (prepare?: () => Promise<void>) => {
-    setSaving('saving');
-    await prepare?.();
-    const svg = figureRef.current?.querySelector('svg');
-    if (!svg) {
-      setSaving('failed');
-      return;
-    }
-    try {
-      const { exportSceneImage } = await import('../lib/exportSceneImage');
-      await exportSceneImage(svg, {
-        filename: `page0127-${card.ownerName}-서재.png`,
-      });
-      setSaving('idle');
-    } catch {
-      setSaving('failed');
-    }
+  const [exportKind, setExportKind] = useState<RoomExport | null>(null);
+  const exportInProgress = useRef(false);
+  const exportSvg = (kind: RoomExport) => {
+    const figure = figureRef.current;
+    if (figure?.dataset.exportKind !== kind) return null;
+    return figure.querySelector<SVGSVGElement>('svg[data-room-style]');
   };
   const [source, setSource] = useState<Source>('mine');
   const canUseDemo = !ownerRoom && !visitorView;
@@ -706,7 +699,12 @@ export const GrowingLibraryPreview = ({
     () => demoYear(samples, card.year),
     [samples, card.year]
   );
-  const timelineBooks = source === 'mine' ? books : demoYearBooks;
+  const exportBooks = useMemo(
+    () => (publicBooks ?? books).filter(({ is_public }) => is_public === true),
+    [books, publicBooks]
+  );
+  const roomBooks = exportKind ? exportBooks : books;
+  const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
   // 돌려보기 중이면 그달 말까지 다 읽은 책만 — 단계(방 크기)도 그 권수에 맞춰 자란다
   const timelapseBooks = useMemo(
     () =>
@@ -749,12 +747,13 @@ export const GrowingLibraryPreview = ({
   );
   const pendingPlacementId = deskBookOnShelf ?? placedBookId;
   const insertingBook =
-    timelapseStep === null && pendingPlacementId !== finishedPlacementId
+    !exportKind && timelapseStep === null && pendingPlacementId !== finishedPlacementId
       ? shelfBooks.find(({ id }) => id === pendingPlacementId)
       : undefined;
   const insertingBookId = insertingBook?.id;
   useEffect(() => {
     if (
+      !exportKind &&
       pendingPlacementId &&
       pendingPlacementId !== finishedPlacementId &&
       !insertingBook &&
@@ -764,6 +763,7 @@ export const GrowingLibraryPreview = ({
       finishPlacement(pendingPlacementId);
     }
   }, [
+    exportKind,
     pendingPlacementId,
     finishedPlacementId,
     insertingBook,
@@ -1025,14 +1025,16 @@ export const GrowingLibraryPreview = ({
       : realCount === 0
         ? `${ownerName}님은 아직 다 읽은 책이 없어요 · 첫 책이 벽 선반 1단에 꽂혀요`
         : `${ownerName}님의 책 ${realCount}권 · ${scene.expanded ? scene.plan.stage.name : view === 'wide' ? '창가 11칸과 양옆 확장' : scene.plan.stage.name}${realCount > ROOM_SHELF_LIMIT ? ` · 최근 완독 ${ROOM_SHELF_LIMIT}권 표시` : ''}`;
-  const sceneLabel = `창가 서재 일러스트 — ${caption}`;
+  const sceneLabel = exportKind
+    ? `창가 서재 일러스트 — ${ownerName}님의 서재`
+    : `창가 서재 일러스트 — ${caption}`;
   const deskSetup = currentDeskSetup(props);
   // 돌려보기 중엔 그달까지 쌓인 권수로 소품이 열린다(고양이는 50권 즈음 나타난다)
   const recordCount =
     timelapseStep !== null
       ? timelapseBooks.length
       : source === 'mine'
-        ? realCount
+        ? roomBooks.length
         : scene.plan.wall.reduce((n, row) => n + row.slots.length, 0) +
           scene.plan.upper.reduce((n, row) => n + row.slots.length, 0);
   const evidenceFor = (id: TasteEvidenceId) => {
@@ -1059,6 +1061,7 @@ export const GrowingLibraryPreview = ({
       ? avatar
       : 'none';
   const showFirstBookPrompt =
+    !exportKind &&
     canSetReadingGoal &&
     source === 'mine' &&
     realCount === 0 &&
@@ -1078,10 +1081,13 @@ export const GrowingLibraryPreview = ({
   }, [showAvatarPrompt]);
   const readingGoal =
     goalTarget > 0 && source === 'mine' && !timelapseActive
-      ? { target: goalTarget, completed: card.yearCount }
+      ? {
+          target: goalTarget,
+          completed: exportKind ? yearSummary(roomBooks, card.year).yearCount : card.yearCount,
+        }
       : undefined;
   const shownBadges =
-    source === 'mine'
+    !exportKind && source === 'mine'
       ? timelapseStep === null
         ? deskBadges
         : deskBadges?.filter(
@@ -1090,7 +1096,7 @@ export const GrowingLibraryPreview = ({
           )
       : undefined;
   const hasCatBooks = evidenceFor('cat-visit').length > 0;
-  const adoptedHere = source === 'mine' && !timelapseActive && catAdopted;
+  const adoptedHere = !exportKind && source === 'mine' && !timelapseActive && catAdopted;
   const residentCat = adoptedHere || isUnlocked('cat', recordCount);
   const roomProps =
     source === 'mine' && roomDecor?.deskSetup
@@ -1212,7 +1218,7 @@ export const GrowingLibraryPreview = ({
     // A second visit to the same title starts a new camera move and highlight.
     setBookToFind({ ...book });
   };
-  const yearBooks = recentBooks.filter(
+  const yearBooks = (exportKind ? exportBooks : recentBooks).filter(
     (book) => book.completedOn?.slice(0, 4) === String(card.year)
   );
   const lifeBooks = yearBooks.filter((book) => book.detail?.lifeBook);
@@ -1226,10 +1232,11 @@ export const GrowingLibraryPreview = ({
   const yearBook =
     yearBooks.find((book) => book.id === yearBookId) ??
     (yearCandidates.length === 1 ? yearCandidates[0] : null);
-  const shownCard: ShareCardInfo = presentation
+  const shownCard: ShareCardInfo = presentation || exportKind
     ? {
         ...card,
-        yearCount: yearSummary(books, card.year).yearCount,
+        totalCount: exportKind ? roomBooks.length : card.totalCount,
+        yearCount: yearSummary(roomBooks, card.year).yearCount,
         yearBook: yearBook
           ? {
               title: yearBook.title,
@@ -1368,15 +1375,19 @@ export const GrowingLibraryPreview = ({
     setTimelapsePlaying(true);
   };
   const saveTimelapse = async () => {
-    if (recording === 'recording') return;
+    if (exportInProgress.current) return;
+    exportInProgress.current = true;
     if (!timelapseActive) viewBeforeTimelapse.current = view;
-    setView('room');
-    setTimelapsePlaying(false);
-    setRecording('recording');
+    flushSync(() => {
+      setExportKind('video');
+      setView('room');
+      setTimelapsePlaying(false);
+      setRecording('recording');
+    });
     try {
       const { recordTimelapse } = await import('../lib/recordTimelapse');
       await recordTimelapse({
-        getSvg: () => figureRef.current?.querySelector<SVGSVGElement>('svg[data-room-style]'),
+        getSvg: () => exportSvg('video'),
         frames: TIMELAPSE_FRAMES,
         showStep: (step) => flushSync(() => setTimelapseFrame(step)),
         filename: `page0127-${card.ownerName}-${card.year}`,
@@ -1386,6 +1397,9 @@ export const GrowingLibraryPreview = ({
       setRecording('failed');
       toast.error('영상을 저장하지 못했어요. 다시 시도해 주세요.');
       setTimelapseFrame(TIMELAPSE_FRAMES.length - 1);
+    } finally {
+      setExportKind(null);
+      exportInProgress.current = false;
     }
   };
   const addNote = () => {
@@ -1514,21 +1528,35 @@ export const GrowingLibraryPreview = ({
     playTimelapse();
     showRoomTop();
   };
-  const saveRoomCard = () => {
-    void saveImage(async () => {
-      setSource('mine');
-      setView('room');
-      setTimelapsePlaying(false);
-      setTimelapseFrame(null);
-      setShowCard(true);
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => resolve())
-      );
-    }).finally(() => {
+  const saveRoomCard = async () => {
+    if (exportInProgress.current) return;
+    exportInProgress.current = true;
+    try {
+      flushSync(() => {
+        setExportKind('image');
+        setSaving('saving');
+        setSource('mine');
+        setView('room');
+        setTimelapsePlaying(false);
+        setTimelapseFrame(null);
+        setShowCard(true);
+      });
+      const svg = exportSvg('image');
+      if (!svg) throw new Error('공유할 서재를 찾지 못했어요.');
+      const { exportSceneImage } = await import('../lib/exportSceneImage');
+      await exportSceneImage(svg, {
+        filename: `page0127-${card.ownerName}-서재.png`,
+      });
+      setSaving('idle');
+    } catch {
+      setSaving('failed');
+    } finally {
       setShowCard(showCard);
       setSource(source);
       setView(view);
-    });
+      setExportKind(null);
+      exportInProgress.current = false;
+    }
   };
 
   const sideDialogOpen =
@@ -1701,6 +1729,7 @@ export const GrowingLibraryPreview = ({
     >
       <figure
         ref={figureRef}
+        data-export-kind={exportKind ?? undefined}
         id={presentation ? 'library-room' : undefined}
         className={
           presentation
@@ -1970,7 +1999,12 @@ export const GrowingLibraryPreview = ({
             insertingBookId={insertingBookId}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
-                ? deskBooks
+                ? exportKind
+                  ? {
+                      reading: deskBooks.reading.filter((book) => book.is_public === true),
+                      wanted: deskBooks.wanted.filter((book) => book.is_public === true),
+                    }
+                  : deskBooks
                 : undefined
             }
             onDeskStackClick={presentation ? selectStack : undefined}
