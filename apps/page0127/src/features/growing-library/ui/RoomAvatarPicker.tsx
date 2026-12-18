@@ -8,7 +8,7 @@ import type { AvatarGender } from '../config/sceneAssets';
 export type RoomAvatarSelection = {
   value: AvatarGender | null | undefined;
   pending: boolean;
-  error: string;
+  error?: string;
   onSelect: (value: AvatarGender) => void;
 };
 
@@ -26,7 +26,7 @@ export const RoomAvatarPicker = ({
     aria-busy={pending}
   >
     <legend className='pb-2 text-sm font-semibold sm:text-base'>
-      아바타를 골라주세요.
+      아바타 선택
     </legend>
     <div className='grid grid-cols-2 gap-2'>
       {ROOM_AVATAR_OPTIONS.map(({ id, label }) => {

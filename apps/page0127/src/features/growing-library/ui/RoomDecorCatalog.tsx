@@ -20,9 +20,10 @@ import {
   ROOM_DESK_OPTIONS,
   type RoomDecor,
   roomDecorFor,
+  setRoomRewardHidden,
   setRoomTasteHidden,
 } from '../model/roomDecor';
-import { ROOM_STYLE_OPTIONS, type RoomStyle } from '../model/roomStyle';
+import { type RoomStyle } from '../model/roomStyle';
 import {
   isShelfTaste,
   TASTE_RULES,
@@ -122,12 +123,12 @@ const deskSetupPreviews = {
     viewBox: '0 0 44 54',
     parts: [{ id: 'ereader', src: EREADER_ART, x: 5.5, y: 4, w: 33, h: 46 }],
   },
-} satisfies Record<DeskSetup, {
+} satisfies Record<Exclude<DeskSetup, 'none'>, {
   viewBox: string;
   parts: readonly { id: string; src: string; x: number; y: number; w: number; h: number }[];
 }>;
 
-const DeskSetupPreview = ({ setup }: { setup: DeskSetup }) => {
+const DeskSetupPreview = ({ setup }: { setup: Exclude<DeskSetup, 'none'> }) => {
   const { viewBox, parts } = deskSetupPreviews[setup];
   return (
     <svg viewBox={viewBox} className='h-16 w-full' aria-hidden='true'>
@@ -200,17 +201,36 @@ const DecorCard = ({
       {onSelect && (
         <button
           type='button'
-          aria-label={`${selectionName} 선택`}
+          aria-label={`${selectionName} 우선 배치`}
           aria-pressed={selected}
           onClick={onSelect}
           className='mt-auto flex min-h-8 items-center gap-1 rounded-full border border-line px-2.5 text-xs text-text-body aria-pressed:border-primary aria-pressed:text-primary'
         >
           {selected && <Check size={12} aria-hidden='true' />}
-          {selected ? '선택됨' : '이 소품 선택'}
+          {selected ? '우선 배치 중' : '우선 배치'}
         </button>
       )}
     </div>
   </li>
+);
+
+const PlacementButton = ({
+  name,
+  placed,
+  onClick,
+}: {
+  name: string;
+  placed: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    type='button'
+    aria-label={`${name} ${placed ? '빼기' : '놓기'}`}
+    className='min-h-11 rounded-md border border-line px-2.5 text-xs text-text-body hover:bg-sunken'
+    onClick={onClick}
+  >
+    {placed ? '빼기' : '놓기'}
+  </button>
 );
 
 const RewardCard = ({
@@ -218,13 +238,13 @@ const RewardCard = ({
   activeId,
   count,
   style,
-  onSelect,
+  onPlacementChange,
 }: {
   variants: readonly RoomReward[];
   activeId?: string;
   count: number;
   style: RoomStyle;
-  onSelect?: (reward: RoomReward) => void;
+  onPlacementChange?: () => void;
 }) => {
   const [previewId, setPreviewId] = useState<string>();
   const reward =
@@ -249,9 +269,16 @@ const RewardCard = ({
       location={ROOM_REWARD_LOCATIONS[slot]}
       locked={locked}
       selected={activeId === id}
-      onSelect={onSelect && !locked ? () => onSelect(reward) : undefined}
       options={
-        multiple && (
+        <>
+          {onPlacementChange && (
+            <PlacementButton
+              name={cardName}
+              placed={Boolean(activeId)}
+              onClick={onPlacementChange}
+            />
+          )}
+        {multiple && (
           <div
             className='flex flex-wrap'
             role='group'
@@ -288,7 +315,8 @@ const RewardCard = ({
               );
             })}
           </div>
-        )
+        )}
+        </>
       }
     >
       {prop === 'desk-lamp' && catalogLamp ? (
@@ -334,8 +362,6 @@ export const RoomDecorCatalog = ({
   onPreviewGrowth,
 }: Props) => {
   const [kind, setKind] = useState<'rewards' | 'tastes'>('rewards');
-  const [stylePreview, setStylePreview] = useState<RoomStyle>();
-  const shownStyle = stylePreview ?? style;
   const deskSetup = decor.deskSetup ?? 'reading';
   const placed = roomDecorFor(
     decor,
@@ -378,28 +404,11 @@ export const RoomDecorCatalog = ({
             취향 소품
           </button>
         </div>
-        <div
-          className='flex gap-1.5'
-          role='group'
-          aria-label='소품 미리보기 테마'
-        >
-          {ROOM_STYLE_OPTIONS.map(({ id, label }) => (
-            <button
-              key={id}
-              type='button'
-              className={tab}
-              aria-pressed={id === shownStyle}
-              onClick={() => setStylePreview(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
       {onPreviewGrowth && (
         <button
           type='button'
-          onClick={() => onPreviewGrowth(shownStyle)}
+          onClick={() => onPreviewGrowth(style)}
           className='flex min-h-10 w-full items-center justify-between rounded-lg border border-line bg-sunken/50 px-3 py-2 text-sm font-medium text-text-strong hover:border-primary'
         >
           <span>서재 성장 미리보기</span>
@@ -409,7 +418,7 @@ export const RoomDecorCatalog = ({
       <p className='text-sm leading-relaxed text-text-subtle'>
         {kind === 'rewards'
           ? `완독 ${books.length.toLocaleString('ko-KR')}권`
-          : '같은 분야를 3권 완독하면 열려요. 숨긴 소품은 여기서 다시 놓을 수 있어요.'}
+          : '같은 분야를 3권 완독하면 취향 소품을 얻어요.'}
       </p>
       {kind === 'rewards' && nextReward && (
         <p className='text-sm text-text-body'>
@@ -435,6 +444,15 @@ export const RoomDecorCatalog = ({
               </button>
             ))}
           </div>
+          {deskSetup !== 'none' && (
+            <div className='mt-2 flex justify-end'>
+              <PlacementButton
+                name='책상 소품'
+                placed
+                onClick={() => onChange({ ...decor, deskSetup: 'none' })}
+              />
+            </div>
+          )}
         </fieldset>
       )}
       {kind === 'tastes' && !earnedTastes.length && (
@@ -456,8 +474,12 @@ export const RoomDecorCatalog = ({
                 key={prop}
                 variants={variants}
                 count={books.length}
-                style={shownStyle}
+                style={style}
                 activeId={placed[variants[0].slot]?.id}
+                onPlacementChange={onChange && (() => {
+                  const { slot } = variants[0];
+                  onChange(setRoomRewardHidden(decor, slot, !decor.hiddenRewards?.includes(slot)));
+                })}
               />
             ))
           : earnedTastes.map(({ id, label, genre }) => {
@@ -471,14 +493,11 @@ export const RoomDecorCatalog = ({
                   locked={false}
                   selected={!hidden && decor.shelf === id}
                   options={onChange && (
-                    <button
-                      type='button'
-                      aria-label={`${label} ${hidden ? '다시 놓기' : '숨기기'}`}
-                      className='min-h-8 rounded-md border border-line px-2 text-xs text-text-body hover:bg-sunken'
+                    <PlacementButton
+                      name={label}
+                      placed={!hidden}
                       onClick={() => onChange(setRoomTasteHidden(decor, id, !hidden))}
-                    >
-                      {hidden ? '다시 놓기' : '숨기기'}
-                    </button>
+                    />
                   )}
                   onSelect={
                     onChange && !hidden && isShelfTaste(id)

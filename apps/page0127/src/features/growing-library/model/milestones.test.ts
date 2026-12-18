@@ -11,9 +11,11 @@ import {
 } from './milestones';
 import {
   eligibleRoomDecor,
+  hiddenRoomRewardProps,
   isRoomTasteHidden,
   readRoomDecor,
   roomDecorFor,
+  setRoomRewardHidden,
   setRoomTasteHidden,
 } from './roomDecor';
 
@@ -73,6 +75,19 @@ describe('기록 따라 열리는 소품', () => {
 });
 
 describe('서재 소품 배치', () => {
+  it('개별 보상과 비운 책상을 저장하고 보상을 다시 놓을 수 있다', () => {
+    const decor = readRoomDecor({
+      deskSetup: 'none',
+      hiddenRewards: ['rug', 'desk-left', 'rug', 'unknown'],
+      choices: { rug: 'rug-oat-border' },
+    });
+    expect(decor.deskSetup).toBe('none');
+    expect(decor.hiddenRewards).toEqual(['rug', 'desk-left']);
+    expect(hiddenRoomRewardProps(decor)).toEqual({ rug: false, 'desk-lamp': false });
+    expect(roomDecorFor(decor, 50).rug).toBeUndefined();
+    expect(roomDecorFor(setRoomRewardHidden(decor, 'rug', false), 50).rug?.id).toBe('rug-oat-border');
+  });
+
   it('전자책을 저장하고 예전 키보드선택은 아이맥 세트로 복원한다', () => {
     expect(readRoomDecor({ deskSetup: 'ebook' }).deskSetup).toBe('ebook');
     expect(readRoomDecor({ deskSetup: 'keyboard' }).deskSetup).toBe('computer');

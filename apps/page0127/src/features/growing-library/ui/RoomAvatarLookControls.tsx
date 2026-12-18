@@ -47,7 +47,7 @@ export const RoomAvatarLookControls = ({
   return (
     <fieldset className='grid min-w-0 gap-3' disabled={disabled}>
       <legend className='mb-2 text-sm font-semibold text-text-strong'>
-        아바타 꾸미기
+        헤어
       </legend>
       <svg
         viewBox='120 69 470 545'
@@ -84,10 +84,10 @@ export const RoomAvatarLookControls = ({
         </div>
       </div>
       <div>
-        <p className='mb-1.5 text-xs font-medium text-text-subtle'>헤어 컬러</p>
+        <p className='mb-1.5 text-xs font-medium text-text-subtle'>머리색</p>
         <div
           role='group'
-          aria-label='헤어 컬러'
+          aria-label='머리색'
           className='flex flex-wrap gap-1.5'
         >
           {hairColors.map(({ id, label, swatch }) => (

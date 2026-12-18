@@ -3,7 +3,7 @@ import { type PropPart, sceneAssets } from '../config/sceneAssets';
 /** 소품 id → 켜짐 여부. 없는 id 는 소품의 기본값(defaultVisible, 없으면 켜짐)을 따른다 */
 export type PropVisibility = Record<string, boolean>;
 
-export type DeskSetup = 'reading' | 'computer' | 'ebook';
+export type DeskSetup = 'reading' | 'computer' | 'ebook' | 'none';
 
 export const IMAC_PART_IDS = ['computer', 'keyboard', 'mouse'] as const;
 
@@ -13,6 +13,13 @@ export const IMAC_PART_IDS = ['computer', 'keyboard', 'mouse'] as const;
  * sceneAssets 에 없고, LibraryScene 이 이 값을 보고 직접 그린다. 나중엔 책 기록의 "읽은 방식"으로 고른다.
  */
 export const DESK_SETUPS: Record<DeskSetup, PropVisibility> = {
+  none: {
+    'reading-stand': false,
+    computer: false,
+    keyboard: false,
+    mouse: false,
+    ereader: false,
+  },
   reading: {
     'reading-stand': true,
     computer: false,
