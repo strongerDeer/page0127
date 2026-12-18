@@ -63,32 +63,7 @@ export const saveRoomDecorAction = async (input: unknown) => {
   return { ok: true } as const;
 };
 
-export async function saveRoomAvatarLookAction(input: unknown) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: '다시 로그인해 주세요.' } as const;
-  if (!(await canAccessGrowingLibrary(user)))
-    return { ok: false, message: ROOM_ACCESS_MESSAGE } as const;
-  if (isDemoUser(user))
-    return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
-
-  if (
-    !(await writeRoomAppearance(user.id, {
-      avatar_look: readRoomAvatarLook(input),
-    }))
-  )
-    return {
-      ok: false,
-      message: '아바타를 저장하지 못했어요. 다시 시도해 주세요.',
-    } as const;
-
-  revalidatePath('/library/room');
-  return { ok: true } as const;
-}
-
-export const saveRoomAvatarAction = async (avatar: unknown) => {
+export const saveRoomAvatarAction = async (avatar: unknown, look: unknown) => {
   if (!isRoomAvatar(avatar))
     return { ok: false, message: '아바타를 다시 골라 주세요.' } as const;
 
@@ -102,7 +77,7 @@ export const saveRoomAvatarAction = async (avatar: unknown) => {
   if (isDemoUser(user))
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 
-  if (!(await writeRoomAppearance(user.id, { avatar })))
+  if (!(await writeRoomAppearance(user.id, { avatar, avatar_look: readRoomAvatarLook(look) })))
     return {
       ok: false,
       message: '아바타를 저장하지 못했어요. 다시 시도해 주세요.',

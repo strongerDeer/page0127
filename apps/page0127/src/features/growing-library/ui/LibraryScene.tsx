@@ -229,6 +229,7 @@ export type LibrarySceneProps = {
   /** 읽은 장르로 생긴 취향 소품(많이 읽은 순) — 책장 틈·빈 칸에 놓는다 */
   tastes?: TasteId[];
   preferredShelfTaste?: ShelfTasteId | null;
+  hideSeasonalPlant?: boolean;
   placedRewards?: ReturnType<typeof roomDecorFor> | null;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
@@ -2709,6 +2710,7 @@ export const LibraryScene = ({
   tastes = [],
   preferredShelfTaste,
   placedRewards,
+  hideSeasonalPlant,
   season,
   hasChristmasBooks = false,
   weather = 'clear',
@@ -3138,7 +3140,7 @@ export const LibraryScene = ({
     (wide
       ? { y: Math.max(plant.y, bookcase.cabinets.right.base.y + 4) }
       : undefined);
-  const seasonalArt = season && hasShelvedBooks
+  const seasonalArt = season && hasShelvedBooks && !hideSeasonalPlant
     ? (season === 'winter' && hasChristmasBooks ? CHRISTMAS_TREE_PROP : seasonalKumquat(season))
     : undefined;
   let seasonProp: (ScenePart & { artFilter?: string }) | undefined;

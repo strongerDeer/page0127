@@ -56,7 +56,6 @@ import { toReaderCard } from '@/widgets/public-library/model/readerCard';
 
 import {
   saveRoomAvatarAction,
-  saveRoomAvatarLookAction,
   saveRoomDecorAction,
 } from './actions';
 
@@ -262,7 +261,6 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
           savedStyle={appearance.style}
           canPreviewGrowth={isAdminEmail(user.email, getAdminEmails())}
           onSaveAvatar={canWrite ? saveRoomAvatarAction : undefined}
-          onSaveAvatarLook={canWrite ? saveRoomAvatarLookAction : undefined}
           onSaveDecor={saveRoomDecorAction}
           openDecorOnLoad={decor === '1' || isRoomResultSource(source)}
           room={room}

@@ -9,3 +9,35 @@
 [data-growing-library][data-room-input="pointer"] svg a:focus-visible > rect[fill="transparent"] {
   stroke: transparent;
 }
+
+.gl-room-top-edge {
+  display: contents;
+}
+
+@media (width < 64rem) {
+  .gl-room-figure {
+    --gl-room-top-height: calc(env(safe-area-inset-top, 0px) + 4.125rem);
+  }
+
+  .gl-room-figure[data-room-compact-top] {
+    --gl-room-top-height: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  }
+
+  /* WebKit samples the viewport edge from a wide, opaque sticky element. */
+  .gl-room-top-edge {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: var(--gl-room-top-height);
+    padding-top: env(safe-area-inset-top, 0px);
+    background-color: #f9f7f2;
+  }
+
+  .gl-room-frame {
+    height: calc(100% - var(--gl-room-top-height));
+  }
+}
