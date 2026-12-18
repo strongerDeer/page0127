@@ -1826,6 +1826,11 @@ export const GrowingLibraryPreview = ({
         data-export-kind={exportKind ?? undefined}
         id={presentation ? 'library-room' : undefined}
         data-room-compact-top={mobileSettings || undefined}
+        style={
+          presentation
+            ? ({ '--room-camera-clearance': `${ROOM_TOOLBAR_CLEARANCE}px` } as CSSProperties)
+            : undefined
+        }
         className={
           presentation
             ? `gl-room-figure relative m-0 min-w-0 [container-type:size] ${mobileSettings ? 'h-[calc(100svh-var(--room-settings-height))]' : 'h-full'}`
@@ -2163,7 +2168,7 @@ export const GrowingLibraryPreview = ({
         {showFirstBookPrompt && !mobileSettings && (
           <section
             aria-label='빈 서재 안내'
-            className={`absolute left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-items-center gap-2 rounded-2xl border border-white/60 bg-[#fffaf0] px-4 py-3 text-center text-[#293d5b] shadow-lg shadow-[#4c422d]/15 sm:px-5 ${showRoomTime && !wideRoomViewport ? 'lg:top-28' : 'lg:top-20'} top-[calc(var(--gl-room-top-height,0px)+0.5rem)]`}
+            className={`gl-room-first-book absolute left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 justify-items-center gap-2 rounded-2xl border border-white/60 bg-[#fffaf0] px-4 py-3 text-center text-[#293d5b] shadow-lg shadow-[#4c422d]/15 sm:px-5 ${showRoomTime && !wideRoomViewport ? 'lg:top-28' : 'lg:top-20'}`}
           >
             {showAvatarPrompt && avatarSelection ? (
               <RoomAvatarPicker {...avatarSelection} />
@@ -3438,7 +3443,7 @@ const Panorama = ({
   const canPan = immersive ? !fit : wide;
   const widthRatio = wide ? PANORAMA_WIDTH / SCENE_WIDTH : 1;
   const zoomWidth = `max(${wide ? 100 : 116}cqw, var(--room-viewport-zoom, 65cqh))`;
-  const focusWidth = `calc((100cqh - var(--gl-room-top-height, ${ROOM_TOOLBAR_CLEARANCE}px) - ${ROOM_FLOOR_CLEARANCE}px) * ${SCENE_WIDTH} / ${ROOM_FOCUS_BOTTOM - WINDOW_FRAME.y})`;
+  const focusWidth = `calc((100cqh - var(--room-camera-clearance, ${ROOM_TOOLBAR_CLEARANCE}px) - ${ROOM_FLOOR_CLEARANCE}px) * ${SCENE_WIDTH} / ${ROOM_FOCUS_BOTTOM - WINDOW_FRAME.y})`;
   // Keep the preview's zoom when the settings panel opens and closes.
   const cameraWidth = cameraPanelWidth
     ? `min(100cqw, calc(100vw - ${cameraPanelWidth}))`

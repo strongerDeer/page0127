@@ -38,6 +38,11 @@
   }
 
   .gl-room-frame {
+    --room-camera-clearance: var(--gl-room-top-height);
     height: calc(100% - var(--gl-room-top-height));
+  }
+
+  .gl-room-first-book {
+    top: calc(var(--gl-room-top-height) + 0.5rem);
   }
 }
