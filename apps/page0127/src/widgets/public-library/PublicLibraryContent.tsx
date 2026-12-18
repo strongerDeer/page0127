@@ -112,6 +112,7 @@ type PublicLibraryContentProps = {
   analysisHistory: PublicTasteHistoryItem[];
   /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
   publicTasteTest: PublicTasteTestBadge | null;
+  showVisitorTasteTest: boolean;
   tasteAnalysisRemaining: number;
   badgeActivity: Promise<BadgeActivity | undefined>;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
@@ -161,6 +162,7 @@ export const PublicLibraryContent = ({
   firstTasteAnalysisAt,
   analysisHistory,
   publicTasteTest,
+  showVisitorTasteTest,
   tasteAnalysisRemaining,
   badgeActivity,
   followSnapshot = null,
@@ -333,6 +335,7 @@ export const PublicLibraryContent = ({
         newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
         analysisHistory={analysisHistory}
         publicTasteTest={publicTasteTest}
+        showVisitorTasteTest={showVisitorTasteTest}
         tasteAnalysisRemaining={tasteAnalysisRemaining}
         ratingNudge={ratingNudge}
         readerCard={readerCard}
