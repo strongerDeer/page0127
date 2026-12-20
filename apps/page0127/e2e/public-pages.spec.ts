@@ -88,7 +88,9 @@ test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', asyn
   const trigger = page.getByRole('button', { name: '도서 검색', exact: true });
   await trigger.click();
   const search = page.getByRole('dialog', { name: '도서 검색' });
-  const input = search.getByRole('searchbox', { name: '도서 검색' });
+  const input = search.getByRole('searchbox', {
+    name: '제목·저자·출판사로 검색',
+  });
   await expect(input).toBeFocused();
   await expect(page).toHaveURL('/');
 

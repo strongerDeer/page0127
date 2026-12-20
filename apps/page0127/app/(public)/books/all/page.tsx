@@ -21,6 +21,7 @@ import {
   type CatalogPage,
   getCachedCatalogPage,
 } from '@/entities/book/api/getCachedCatalogPage';
+import { BOOK_SEARCH_FIELDS } from '@/entities/book/model/bookSearch';
 import { toCatalogCacheKey } from '@/entities/book/model/catalogPageCache';
 
 import { BookListItem } from '@/widgets/book/ui/BookListItem';
@@ -185,8 +186,8 @@ export default async function GlobalBooksPage(props: {
     .eq('review_status', 'approved')
     // 직접 등록 책은 등록한 사람에게만
     .or(catalogVisibilityFilter(user?.id));
-  // 검색어의 단어가 모두 (제목이나 저자에) 들어간 책 — "세네카 오늘", "한강 소년"도 찾는다
-  booksQuery = applyTokenSearch(booksQuery, q, ['title', 'author']);
+  // 검색어의 단어가 모두 (제목·저자·출판사에) 들어간 책 — "세네카 오늘", "한강 소년"도 찾는다
+  booksQuery = applyTokenSearch(booksQuery, q, BOOK_SEARCH_FIELDS);
   booksQuery = booksQuery
     .order(sort, { ascending: order === 'asc' })
     .range(from, to);

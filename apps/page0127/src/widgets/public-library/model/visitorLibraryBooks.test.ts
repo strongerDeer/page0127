@@ -112,3 +112,16 @@ it('공개 사진의 표시 정보만 방문자에게 넘긴다', () => {
     )
   ).toEqual(['#112233', undefined, undefined]);
 });
+
+it('공개 책만 출판사로 검색할 수 있고 가린 책은 출판사도 전송하지 않는다', () => {
+  const b = createTestBook({ publisher: '문학동네' });
+  const packed = packVisitorLibraryBooks([
+    b,
+    { ...b, is_masked: true, publisher: '가림' },
+    { ...b, is_public: false, publisher: '비밀' },
+  ]);
+  expect(JSON.stringify(packed)).not.toMatch(/가림|비밀/);
+  expect(
+    unpackVisitorLibraryBooks(packed, 'guest').map((b) => b.publisher)
+  ).toEqual(['문학동네', null, null]);
+});

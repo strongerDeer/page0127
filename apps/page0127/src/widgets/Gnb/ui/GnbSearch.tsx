@@ -30,8 +30,8 @@ export const GnbSearch = ({
       <input
         type='search'
         name='q'
-        placeholder='책 제목이나 저자를 검색해 보세요'
-        aria-label='도서 검색'
+        placeholder='제목·저자·출판사로 검색'
+        aria-label='제목·저자·출판사로 검색'
         className='h-9 min-w-0 w-full rounded-full border border-line bg-sunken pl-9 pr-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-transparent focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring/50'
       />
       {showSubmit && (

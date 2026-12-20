@@ -21,8 +21,8 @@ export const BookListFilterInput = ({
       type='text'
       value={query}
       onChange={(event) => onSearchChange(event.target.value)}
-      placeholder='제목이나 저자로 검색'
-      aria-label='서재에서 제목이나 저자로 검색'
+      placeholder='제목·저자·출판사로 검색'
+      aria-label='서재에서 제목·저자·출판사로 검색'
       className='bg-card pr-10 pl-10 shadow-none'
     />
     <div className='pointer-events-none absolute inset-y-0 left-2 grid w-6 place-items-center'>
