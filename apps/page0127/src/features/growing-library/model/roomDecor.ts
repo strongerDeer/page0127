@@ -1,4 +1,5 @@
 import {
+  ROOM_REWARD_LOCATIONS,
   ROOM_REWARDS,
   type RoomReward,
   roomReward,
@@ -12,7 +13,7 @@ import {
   unlockedTastes,
 } from './tasteProps';
 
-import type { DeskSetup } from './props';
+import type { DeskSetup, PropVisibility } from './props';
 
 export const ROOM_DECOR_METADATA_KEY = 'growing_library_decor';
 
@@ -27,6 +28,7 @@ export type RoomDecor = {
   shelf: ShelfTasteId | null;
   deskSetup?: DeskSetup;
   hiddenTastes?: TasteId[];
+  hiddenRewards?: RoomRewardSlot[];
 };
 
 export const readRoomDecor = (value: unknown): RoomDecor => {
@@ -43,20 +45,50 @@ export const readRoomDecor = (value: unknown): RoomDecor => {
     }
   }
   const savedDeskSetup = 'deskSetup' in input ? input.deskSetup : undefined;
-  const deskSetup = savedDeskSetup === 'keyboard' || savedDeskSetup === 'mouse'
-    ? 'computer'
-    : ROOM_DESK_OPTIONS.find(({ id }) => id === savedDeskSetup)?.id;
+  const deskSetup =
+    savedDeskSetup === 'none'
+      ? 'none'
+      : savedDeskSetup === 'keyboard' || savedDeskSetup === 'mouse'
+        ? 'computer'
+        : ROOM_DESK_OPTIONS.find(({ id }) => id === savedDeskSetup)?.id;
   const hiddenTastes =
     'hiddenTastes' in input && Array.isArray(input.hiddenTastes)
       ? [...new Set(input.hiddenTastes.filter(isTaste))]
       : [];
+  const hiddenRewards =
+    'hiddenRewards' in input && Array.isArray(input.hiddenRewards)
+      ? [...new Set(input.hiddenRewards.filter(isRoomRewardSlot))]
+      : [];
   return {
     choices,
+    ...(hiddenRewards.length ? { hiddenRewards } : {}),
     ...(hiddenTastes.length ? { hiddenTastes } : {}),
     ...(deskSetup ? { deskSetup } : {}),
     shelf: 'shelf' in input && isShelfTaste(input.shelf) ? input.shelf : null,
   };
 };
+
+const isRoomRewardSlot = (value: unknown): value is RoomRewardSlot =>
+  typeof value === 'string' && Object.hasOwn(ROOM_REWARD_LOCATIONS, value);
+
+export const setRoomRewardHidden = (
+  decor: RoomDecor,
+  slot: RoomRewardSlot,
+  hide: boolean
+): RoomDecor => {
+  const { hiddenRewards, ...rest } = decor;
+  const next = new Set(hiddenRewards);
+  if (hide) next.add(slot);
+  else next.delete(slot);
+  return next.size ? { ...rest, hiddenRewards: [...next] } : rest;
+};
+
+export const hiddenRoomRewardProps = (decor?: RoomDecor): PropVisibility =>
+  Object.fromEntries(
+    ROOM_REWARDS.filter(({ slot }) => decor?.hiddenRewards?.includes(slot)).map(
+      ({ prop }) => [prop, false]
+    )
+  );
 
 export const isRoomTasteHidden = (decor: RoomDecor | undefined, id: TasteId) =>
   decor?.hiddenTastes?.includes(id) ?? false;
@@ -82,6 +114,7 @@ export const roomDecorFor = (
   const placed: Partial<Record<RoomRewardSlot, RoomReward>> = {};
   for (const reward of rewards) {
     if (reward.count > books) break;
+    if (decor.hiddenRewards?.includes(reward.slot)) continue;
     if (!placed[reward.slot] || decor.choices[reward.slot] === reward.id) {
       placed[reward.slot] = reward;
     }

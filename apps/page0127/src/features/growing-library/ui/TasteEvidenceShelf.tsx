@@ -108,7 +108,7 @@ export const TasteEvidenceShelf = ({
             onClick={onHide}
             className='min-h-9 rounded-md border border-line px-3 text-sm text-text-body hover:bg-sunken disabled:opacity-60'
           >
-            {hiding ? '숨기는 중…' : '이 소품 숨기기'}
+            {hiding ? '빼는 중…' : '이 소품 빼기'}
           </button>
           {hideError && <p role='alert' className='text-xs text-text-body'>{hideError}</p>}
         </div>
