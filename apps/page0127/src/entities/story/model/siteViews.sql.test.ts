@@ -10,6 +10,7 @@ it('공개 글만 집계하고 글 삭제·비공개, 중복·기간 경계·권
     await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
  create table public.stories(id uuid primary key,is_published boolean);
  grant select,update on public.stories to service_role;
+ alter default privileges in schema public grant all on tables to anon, authenticated;
  insert into public.stories values ('${id}',true),('${hidden}',false);`);
     await db.exec(
       readFileSync(
@@ -31,9 +32,17 @@ it('공개 글만 집계하고 글 삭제·비공개, 중복·기간 경계·권
           [offset]
         )
       ).rows[0].r;
-    await db.exec('set role anon');
-    await expect(record(id)).rejects.toThrow();
-    await expect(read()).rejects.toThrow();
+    for (const role of ['anon', 'authenticated']) {
+      await db.exec(`set role ${role}`);
+      await expect(record(id)).rejects.toThrow(/permission denied/);
+      await expect(read()).rejects.toThrow(/permission denied/);
+      const { rows } =
+        await db.query(`select table_name from information_schema.role_table_grants
+        where table_schema = 'public' and grantee = current_user
+        and table_name in ('story_view_start','story_daily_views','story_view_receipts')`);
+      expect(rows).toEqual([]);
+      await db.exec('reset role');
+    }
     await db.exec('set role service_role');
     await record(hidden, hidden);
     expect(await read()).toEqual({ started: null, counts: {} });
