@@ -195,7 +195,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 22px 2px 18px;
+  padding: 22px 2px;
 }
 
 .spineFallback p {
@@ -204,15 +204,15 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--book-jacket-serif);
-  font-size: 11px;
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  font-size: 9.25px;
   font-weight: 500;
   line-height: 1.2;
-  letter-spacing: 0.05em;
-  text-align: start;
+  letter-spacing: 0.04em;
+  text-align: center;
   word-break: keep-all;
   color: var(--book-jacket-ink);
-  padding-block-start: 0.15em;
+  padding-block-start: 0;
 }
 
 /* 터치는 첫 탭에 상세로 이동한다. 뒤집기는 정밀 포인터와 키보드에만 적용한다. */

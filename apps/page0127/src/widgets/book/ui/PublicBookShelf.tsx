@@ -25,9 +25,14 @@ import {
   toCoverSource,
   toSpineSource,
 } from '@/entities/book';
+import {
+  bindingBackground,
+  SPINE_DEPTH,
+} from '@/entities/book/model/spinePresentation';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
+import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
-import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
+import { TitleSpine } from '@/entities/book/ui/TitleSpine';
 
 import {
   BOOKEND_PX,
@@ -38,6 +43,7 @@ import {
   SHELF_ROW_GAP,
   SHELF_ROW_HEIGHT,
   shelfHeightPx,
+  shelfSpinePresentation,
   TRAILING_SLOT_PX,
 } from '../model/shelfRows';
 import { tooltipShift } from '../model/tooltipShift';
@@ -47,7 +53,6 @@ import { observeCoverShadows } from './observeCoverShadows';
 import type { Book } from '@/entities/book';
 
 import styles from './PublicBookShelf.module.css';
-import bindingStyles from '@/entities/book/ui/VerticalBookTitle.module.css';
 
 /**
  * 이 권수를 넘으면 보이는 단만 그린다(가상화).
@@ -72,6 +77,8 @@ type ShelfBook = Pick<
   | 'title'
   | 'author'
   | 'cover_image'
+  | 'shelf_spine'
+  | 'shelf_spine_color'
   | 'spine_image'
   | 'provider_item_id'
   | 'thickness_mm'
@@ -337,11 +344,20 @@ export const PublicBookShelf = <T extends ShelfBook>({
     ]
       .filter(Boolean)
       .join(' ');
+    const binding =
+      physicalSpines &&
+      !isCoverView &&
+      renderedSpine &&
+      renderedSpine === spineSource.src
+        ? shelfSpinePresentation(book).binding
+        : undefined;
     const volumeHeight = shelfHeightPx(book, size);
     const volumeWidth = estimateShelfItemWidth(book, size, physicalSpines);
     const bookStyle = {
       '--volume-height': volumeHeight + 'px',
       '--volume-width': volumeWidth + 'px',
+      '--spine-background': binding ? bindingBackground(binding) : undefined,
+      '--spine-depth': SPINE_DEPTH,
     } as CSSProperties;
     const itemBody = (
       <>
@@ -383,14 +399,17 @@ export const PublicBookShelf = <T extends ShelfBook>({
             />
           )
         ) : (
-          <div
-            className={`${styles.noImage} ${styles.spine} ${bindingStyles.binding}`}
-            data-fallback-spine
-          >
-            <p>
-              <VerticalBookTitle title={book.title} />
-            </p>
-          </div>
+          <TitleSpine
+            className={styles.noImage}
+            title={book.title}
+            w={volumeWidth}
+            h={volumeHeight}
+            color={
+              (book.is_public && !isMasked
+                ? book.shelf_spine_color
+                : undefined) ?? SPINE_TONE_COLORS[spineTone(book.id)]
+            }
+          />
         )}
 
         {/* 인생책 왕관 — 표지 가운데 위에 얹는다(HJ, 2026-11-24). 전체 보기의 인생책 칸을 없애고

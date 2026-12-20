@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
 import { PRIVATE_BOOK_TITLE } from '@/entities/book';
+import { spineInk } from '@/entities/book/model/spinePresentation';
+import { TitleSpine } from '@/entities/book/ui/TitleSpine';
 
 import { BookSpineArt } from './BookSpineArt';
 
@@ -22,9 +24,20 @@ export const BookArt = ({
   if (!art) {
     const { book, x, y, w, h } = slot;
     if (book.title === PRIVATE_BOOK_TITLE) return null;
-    const spine = book.kind === 'spine';
-    const size = spine ? Math.min(w * 0.44, 2.7) : Math.min(w * 0.18, 4.2);
-    const limit = Math.max(1, Math.floor((spine ? h * 0.76 : w - 3) / size));
+    if (book.kind === 'spine') {
+      return (
+        <TitleSpine
+          title={book.title}
+          color={book.color}
+          x={x}
+          y={y}
+          w={w}
+          h={h}
+        />
+      );
+    }
+    const size = Math.min(w * 0.18, 4.2);
+    const limit = Math.max(1, Math.floor((w - 3) / size));
     const chars = Array.from(book.title);
     const title =
       chars.length > limit
@@ -34,9 +47,7 @@ export const BookArt = ({
     const cy = y + h / 2;
     return (
       <>
-        {!spine && (
-          <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
-        )}
+        <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
         <text
           x={cx}
           y={cy}
@@ -44,9 +55,7 @@ export const BookArt = ({
           textAnchor='middle'
           fontFamily={CARD_FONT}
           fontSize={size}
-          fontWeight={spine ? 500 : undefined}
-          transform={spine ? `rotate(90 ${cx} ${cy})` : undefined}
-          fill='#1f282c'
+          fill={spineInk(book.color)}
           pointerEvents='none'
         >
           {title}
@@ -57,6 +66,7 @@ export const BookArt = ({
   if (art.kind === 'spine') {
     return (
       <BookSpineArt
+        binding={attempt === 0 ? slot.book.binding : undefined}
         key={art.src}
         src={art.src}
         slot={slot}

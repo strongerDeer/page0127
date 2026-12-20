@@ -225,37 +225,6 @@
   margin: 0 1px;
 }
 
-.noImage.spine {
-  display: flex;
-  justify-content: center;
-  overflow: hidden;
-  padding: 29px 2px 18px;
-}
-
-/*
-  책등 제목은 세로 한 줄로 쓰고, 넘치면 말줄임(…)한다.
-  예전에는 두 줄까지 보이게 폭(max-width = 줄 높이 × 2)으로 잘랐는데, 세로쓰기에서는
-  -webkit-line-clamp 가 동작하지 않아 긴 제목이 "…" 없이 뚝 끊겼고(HJ, 2026-11-04 미움받을 용기),
-  얇은 책등은 둘째 줄이 반쯤 잘려 보였다. 전체 도서 카드 책등과 같은 규칙으로 맞춘다.
-  높이는 100% 로 채운다 — max-height 로 두면 Chromium 이
-  세로 글줄 길이를 짧게 재서 마지막 글자가 반쯤 잘렸다.
-*/
-.noImage.spine p {
-  writing-mode: vertical-rl;
-  height: 100%;
-  font-family: var(--book-jacket-serif);
-  font-size: 0.75rem;
-  line-height: 1.2;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--book-jacket-ink);
-  padding-block-start: 0.15em;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-align: start;
-}
-
 /* 대시보드 카드 안에서는 책을 작게, 왼쪽부터 배치해 빈 공간을 줄인다. */
 .compact {
   --shelf-book-h: 210px;
@@ -287,26 +256,18 @@
 
 /* 얇은 책도 터치 폭 24px를 채우되, 사진은 고유 비율 그대로 가운데 둔다. */
 .books li .item.spineItem {
+  --spine-background: #f6f4ef;
+  --spine-depth: 0.8;
   display: grid;
   justify-items: center;
   padding: 0;
   box-shadow: 1px 2px 3px rgb(25 17 10 / 24%);
 }
 
-/* 일반 서재는 실물 두께를 선반 전체에 같은 축척으로 적용한다. */
+/* 사진 비율로 정한 폭이나 배경을 포함한 두께를 선반 배치와 일치시킨다. */
 .physicalSpines .books li .item.spineItem {
   min-width: 0;
   background-color: var(--book-border);
-}
-
-.physicalSpines .spineItem .noImage.spine {
-  padding-inline: 0;
-}
-
-.physicalSpines .spineItem .noImage.spine p {
-  padding-block-start: 0;
-  line-height: 1;
-  font-size: min(0.75rem, var(--volume-width));
 }
 
 .physicalSpines .readCountSpine {
@@ -314,7 +275,7 @@
 }
 
 .books li .item.spineItem > img {
-  background-color: #f6f4ef;
+  background: var(--spine-background);
 }
 
 .books li .item.spineItem > :is(img, .noImage, .quilt, .imagePlaceholder) {
@@ -393,27 +354,19 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  opacity: var(--spine-depth);
   background:
-    linear-gradient(to top, rgb(26 17 11 / 34%), transparent 10%),
+    linear-gradient(to top, #21170f61, transparent 8%),
     linear-gradient(
       90deg,
-      rgb(23 14 9 / 55%),
-      rgb(57 39 22 / 12%) 9%,
-      rgb(255 248 226 / 26%) 17%,
-      transparent 38% 66%,
-      rgb(53 35 28 / 15%) 88%,
-      rgb(22 15 11 / 62%)
+      #1e1109a1,
+      #2b1b1322 8%,
+      #fff9de54 17%,
+      #fff8e921 25%,
+      transparent 39% 64%,
+      #35241d28 84%,
+      #170d08ae
     );
-}
-
-/* 원본 가장자리까지 인쇄된 작은 글자가 그림자에 묻히지 않도록 한다. */
-.spineItem:has(> img)::after {
-  background: linear-gradient(
-    90deg,
-    rgb(23 14 9 / 22%),
-    transparent 8% 92%,
-    rgb(22 15 11 / 27%)
-  );
 }
 
 .readCountSpine,

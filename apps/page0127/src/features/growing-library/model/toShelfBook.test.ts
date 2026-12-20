@@ -360,3 +360,21 @@ describe('데모 책', () => {
     });
   });
 });
+
+it('책장과 눕힌 책에 같은 사진 비율과 제본 배경을 전달한다', () => {
+  const b = createTestBook({
+    rating: 3,
+    is_public: true,
+    thickness_mm: 30,
+    spine_image: 's.jpg',
+    shelf_spine: { aspect: 0.085 },
+  });
+  const size = { width_mm: 128, height_mm: 188, thickness_mm: 30 };
+  expect(toShelfBook(b, size).w).toBeCloseTo(188 * 0.085);
+  const sides = { color: '#221123', lower: '#ccddee', split: 0.72 };
+  const filled = { ...b, shelf_spine: { aspect: 0.085, sides } };
+  expect(toShelfBook(filled, size)).toMatchObject({ w: 30, binding: sides });
+  expect(
+    toShelfBook({ ...filled, rating: 5, cover_image: 'cover.jpg' }, size).spine
+  ).toMatchObject({ w: 30, binding: sides });
+});

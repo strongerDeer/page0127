@@ -49,3 +49,16 @@ describe('판본별 표시 치수', () => {
       expect(thicknessMm({ thickness_mm: null, page_count })).toBe(20);
   });
 });
+
+it('피로사회는 충돌하는 구판 치수만 보정하고 다른 기록과 두께는 유지한다', () => {
+  const size = { width_mm: 153, height_mm: 224, thickness_mm: 20 };
+  expect(editionDimensions('9788932022888', size)).toEqual({
+    ...size,
+    width_mm: 125,
+    height_mm: 200,
+  });
+  expect(editionDimensions('other', size)).toEqual(size);
+  expect(
+    editionDimensions('9788932022888', { ...size, height_mm: 210 })?.height_mm
+  ).toBe(210);
+});

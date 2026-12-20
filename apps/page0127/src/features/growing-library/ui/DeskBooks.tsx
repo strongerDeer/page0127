@@ -6,6 +6,7 @@ import { shelfBookArt } from '../model/shelfBookArt';
 import { type ShelfBook } from '../model/shelfLayout';
 import { DEFAULT_HEIGHT_MM, DEFAULT_THICKNESS_MM } from '../model/toShelfBook';
 import { BookArt } from './BookArt';
+import { SpineLighting } from './SpineLighting';
 
 /**
  * 책상 위·옆 책 더미(HJ, 2026-12-07) — "읽는 중 책은 쌓여 있고, 읽는 책은 펼쳐져 있고,
@@ -89,14 +90,8 @@ const LyingBook = ({
       <rect x={x} y={y} width={length} height={t} fill={book.color} />
       <g transform={`translate(${x} ${y + t}) rotate(-90)`}>
         <BookArt key={JSON.stringify(sources)} sources={sources} slot={{ book: spine, x: 0, y: 0, w: t, h: length }}/>
+        <SpineLighting x={0} y={0} w={t} h={length} />
       </g>
-      <rect x={x} y={y} width={length} height={t} fill='url(#gl-book-lying)' />
-      <path
-        d={`M${x + 0.25} ${y + 0.28}H${x + length - 0.25}`}
-        stroke='#fff6e4'
-        strokeWidth={0.32}
-        opacity={0.44}
-      />
     </g>
   );
 };
@@ -146,8 +141,6 @@ const Stack = ({
   );
   const label = DESK_STACK_LABEL[kind];
   const floor = kind === 'wanted';
-  const multiplePiles = piles.length > 1;
-  const widthScale = multiplePiles ? 0.81 : 1;
 
   useEffect(() => {
     if (!anchor) return;
@@ -214,7 +207,7 @@ const Stack = ({
             <g
               key={bottom}
               data-desk-book-pile=''
-              transform={`translate(${cx} ${bottom}) scale(${widthScale} ${heightScale})`}
+              transform={`translate(${cx} ${bottom}) scale(${heightScale})`}
             >
               <ellipse
                 cx={0}
@@ -312,14 +305,6 @@ export const DeskBooks = ({
   const floorPiles = floorPilesOf(wanted);
   return (
     <g data-layer='desk-books'>
-      <defs>
-        <linearGradient id='gl-book-lying' x1='0' y1='0' x2='0' y2='1'>
-          <stop offset='0' stopColor='#fff' stopOpacity={0.18} />
-          <stop offset='0.25' stopColor='#fff' stopOpacity={0} />
-          <stop offset='0.65' stopColor='#362a27' stopOpacity={0} />
-          <stop offset='1' stopColor='#362a27' stopOpacity={0.42} />
-        </linearGradient>
-      </defs>
       {deskVisible && deskStack.length > 0 && (
         <Stack
           piles={[{ books: deskStack, cx: deskStackCx, bottom: DESK_TOP, heightScale: 1 }]}

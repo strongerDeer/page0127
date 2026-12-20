@@ -12,6 +12,7 @@ import {
   positive,
   thicknessMm,
 } from '@/entities/book/model/shelfDimensions';
+import { spinePresentation } from '@/entities/book/model/spinePresentation';
 export {
   type CatalogBookDimensions,
   DEFAULT_THICKNESS_MM,
@@ -81,7 +82,8 @@ function shelfBookFromRecord(
   const cover = isPrivate ? null : toCoverSource(book);
   const color = isPrivate
     ? PRIVATE_BOOK_COLOR
-    : SPINE_TONE_COLORS[spineTone(book.id)];
+    : ((book.is_public ? book.shelf_spine_color : undefined) ??
+      SPINE_TONE_COLORS[spineTone(book.id)]);
   const record = {
     category: isPrivate ? null : book.category,
     is_public: book.is_public,
@@ -124,7 +126,17 @@ function shelfBookFromRecord(
         },
         catalog?.seriesThickness
       );
-  const spine = { w: thickness * scale, art: src, fallbackArt: fallbackSrc };
+  const { width: spineWidth, binding } = spinePresentation(
+    !isPrivate && book.is_public && src ? book.shelf_spine : undefined,
+    height,
+    thickness
+  );
+  const spine = {
+    w: spineWidth * scale,
+    art: src,
+    fallbackArt: fallbackSrc,
+    ...(binding ? { binding } : {}),
+  };
 
   if (cover && (showCover || isTopRated(book.rating, book.is_life_book))) {
     return {

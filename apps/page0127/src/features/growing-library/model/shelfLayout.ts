@@ -1,5 +1,7 @@
 import { DESK_CALENDAR } from './calendar';
 
+import type { Binding } from '@/entities/book/model/spinePresentation';
+
 /**
  * 자라는 서재 — 책을 어느 선반 어느 자리에 꽂을지 계산한다.
  *
@@ -26,8 +28,9 @@ export type ShelfBook = {
   art: string | null;
   /** 그림이 깨졌을 때 다시 시도할 주소(YES24 작은 사본 → Storage 사본) */
   fallbackArt?: string | null;
+  binding?: Binding;
   /** 표지를 세울 자리가 모자라면 같은 책을 책등으로 꽂는다. */
-  spine?: Pick<ShelfBook, 'w' | 'art' | 'fallbackArt'>;
+  spine?: Pick<ShelfBook, 'w' | 'art' | 'fallbackArt' | 'binding'>;
   /** 데모 책이면 true — 화면에 "예시"로 알린다 */
   demo?: boolean;
   /** 도서 분류 경로(예: 국내도서>소설/시/희곡>한국소설) — 취향 소품을 고른다 */

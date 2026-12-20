@@ -217,3 +217,21 @@ describe('선반 안에서 같은 축척을 사용한다', () => {
     expect(estimateShelfItemWidth(wide, 'compact', true)).toBe(280);
   });
 });
+
+it('이미지가 로딩되기 전에 사진 비율 또는 배경을 포함한 폭을 확정한다', () => {
+  const photo = book({
+    spine_image: 's.jpg',
+    shelf_height_mm: 188,
+    shelf_spine: { aspect: 0.07 },
+  });
+  expect(estimateShelfItemWidth(photo, 'compact', true)).toBeCloseTo(
+    181 * 0.07
+  );
+  expect(
+    estimateShelfItemWidth(
+      { ...photo, shelf_spine: { aspect: 0.07, sides: { color: '#333' } } },
+      'compact',
+      true
+    )
+  ).toBeCloseTo((20 * 216) / 224);
+});

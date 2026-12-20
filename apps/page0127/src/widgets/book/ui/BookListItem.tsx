@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CoverImage, parseYes24CoverItemId } from '@repo/ui';
 
 import { toCoverSource } from '@/entities/book';
+import { titleSpineStyle } from '@/entities/book/model/spinePresentation';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
@@ -61,6 +62,7 @@ type BookListItemCoverProps = {
   spine: string | null;
   /** 책등 이미지가 없을 때 글자 책등 폭을 정하는 실물 두께 */
   thicknessMm?: number | null;
+  spineColor?: string;
   description: string | null;
   publisher: string | null;
   category: string | null;
@@ -87,6 +89,7 @@ const BookListItemCover = ({
   coverFallback,
   spine,
   thicknessMm,
+  spineColor,
   description,
   publisher,
   category,
@@ -141,6 +144,7 @@ const BookListItemCover = ({
               <div
                 className={`${styles.spineFallback} ${bindingStyles.binding}`}
                 style={{
+                  ...titleSpineStyle(spineColor),
                   width: `${Math.round(shelfSpineWidthPx(thicknessMm) * SPINE_SLOT_SCALE)}px`,
                 }}
               >
@@ -249,6 +253,11 @@ export const BookListItem = ({
         cover={cover.src}
         coverFallback={cover.fallbackSrc}
         spine={book.spine_image}
+        spineColor={
+          'shelf_spine_color' in book && book.is_public && !book.is_masked
+            ? book.shelf_spine_color
+            : undefined
+        }
         // 전체 도서(GlobalBook)는 두께를 모른다 → 기본 폭
         thicknessMm={'thickness_mm' in book ? book.thickness_mm : null}
         description={book.description}

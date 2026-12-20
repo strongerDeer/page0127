@@ -5,13 +5,16 @@ import { isSpineShaped } from '@/entities/book/model/spineShape';
 import { spineImageSize } from '../lib/spineImageSize';
 
 import type { ShelfSlot } from '../model/shelfLayout';
+import type { Binding } from '@/entities/book/model/spinePresentation';
 
 export const BookSpineArt = ({
   src,
+  binding,
   slot: { x, y, w, h },
   onError,
 }: {
   src: string;
+  binding?: Binding;
   slot: Pick<ShelfSlot, 'x' | 'y' | 'w' | 'h'>;
   onError: () => void;
 }) => {
@@ -30,7 +33,10 @@ export const BookSpineArt = ({
 
   return (
     <>
-      <rect x={x} y={y} width={w} height={h} fill='#f6f4ef' />
+      <rect x={x} y={y} width={w} height={h} fill={binding?.color ?? '#f6f4ef'} />
+      {binding?.lower && binding.split && (
+        <rect x={x} y={y + h * binding.split} width={w} height={h * (1 - binding.split)} fill={binding.lower} />
+      )}
       <image
         data-book-spine-art=''
         href={src}

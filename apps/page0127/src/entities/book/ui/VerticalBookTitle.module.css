@@ -38,3 +38,12 @@
   font-size: 0;
   letter-spacing: 0;
 }
+
+.digits {
+  text-orientation: upright;
+}
+
+.numberPair {
+  text-combine-upright: all;
+  letter-spacing: 0;
+}
