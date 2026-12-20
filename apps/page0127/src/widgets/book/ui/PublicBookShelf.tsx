@@ -25,6 +25,7 @@ import {
   toCoverSource,
   toSpineSource,
 } from '@/entities/book';
+import { COVER_BLEED, coverFrame } from '@/entities/book/model/coverFrame';
 import {
   bindingBackground,
   bindingForSlot,
@@ -63,6 +64,28 @@ import styles from './PublicBookShelf.module.css';
  * 그려도 충분히 빠르다(2026-11-20 측정: 1,000권 전체 보기 검색 반응 0.09초).
  */
 const VIRTUALIZE_MIN_ITEMS = 300;
+
+const ShelfCoverImage = ({
+  w,
+  h,
+  ...props
+}: React.ComponentProps<typeof CoverImage> & { w: number; h: number }) => {
+  const [aspect, setAspect] = useState<number>();
+  const { left, top, width, height } = coverFrame(w, h, aspect);
+  return (
+    <div className={styles.coverFace} style={{ left, top, width, height }}>
+      <CoverImage
+        {...props}
+        alt={props.alt}
+        style={{ transform: 'scale(' + COVER_BLEED + ')' }}
+        onLoad={({ currentTarget: img }) => {
+          if (img.naturalHeight)
+            setAspect(img.naturalWidth / img.naturalHeight);
+        }}
+      />
+    </div>
+  );
+};
 
 const ShelfSpineImage = ({
   alt,
@@ -405,7 +428,10 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ) : isCoverView ? (
           deferImage(
             'cover',
-            <CoverImage
+            <ShelfCoverImage
+              key={book.cover_image}
+              w={volumeWidth}
+              h={volumeHeight}
               {...toCoverSource(book)}
               {...imageBox}
               // sizes 를 주지 않는다 — 폭이 고정이라 next/image 가 1x·2x 두 후보만 만든다.

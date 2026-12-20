@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
 
 import { PRIVATE_BOOK_TITLE } from '@/entities/book';
-import { spineInk } from '@/entities/book/model/spinePresentation';
+import { COVER_BLEED, coverFrame } from '@/entities/book/model/coverFrame';
+import { SPINE_DEPTH, spineInk } from '@/entities/book/model/spinePresentation';
 import { TitleSpine } from '@/entities/book/ui/TitleSpine';
 
+import { spineImageSize } from '../lib/spineImageSize';
 import { BookSpineArt } from './BookSpineArt';
 
 import type { shelfBookArt } from '../model/shelfBookArt';
@@ -80,6 +82,15 @@ export const BookArt = ({
       />
     );
   }
+  if (onShelf)
+    return (
+      <ShelfCoverArt
+        key={art.src}
+        slot={slot}
+        src={art.src}
+        onError={() => setAttempt(attempt + 1)}
+      />
+    );
   return (
     <image
       key={art.src}
@@ -98,3 +109,65 @@ export const BookArt = ({
     />
   );
 };
+
+const ShelfCoverArt = ({
+  src,
+  slot,
+  onError,
+}: {
+  src: string;
+  slot: ShelfSlot;
+  onError: () => void;
+}) => {
+  const [aspect, setAspect] = useState<number>();
+  useEffect(() => {
+    let alive = true;
+    void spineImageSize(src).then((size) => {
+      if (alive && size?.height) setAspect(size.width / size.height);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+  const { left, top, width: w, height: h } = coverFrame(slot.w, slot.h, aspect);
+  const x = slot.x + left,
+    y = slot.y + top;
+  return (
+    <>
+      <rect
+        x={x + w}
+        y={y + 0.6}
+        width={1.4}
+        height={Math.max(0, h - 0.6)}
+        fill='url(#gl-cover-cast)'
+        pointerEvents='none'
+      />
+      <svg x={x} y={y} width={w} height={h} overflow='hidden'>
+        <image
+          href={src}
+          x={(w * (1 - COVER_BLEED)) / 2}
+          y={(h * (1 - COVER_BLEED)) / 2}
+          width={w * COVER_BLEED}
+          height={h * COVER_BLEED}
+          preserveAspectRatio='xMidYMax meet'
+          onError={onError}
+        />
+        <g data-cover-shadow='' aria-hidden='true' pointerEvents='none'>
+          <rect
+            width={w}
+            height={h}
+            fill='url(#gl-book-top)'
+            opacity={SPINE_DEPTH}
+          />
+          <rect
+            x={w - 1.65}
+            width={1.65}
+            height={h}
+            fill='url(#gl-cover-edge)'
+          />
+          <rect y={h - 3.6} width={w} height={3.6} fill='url(#gl-cover-foot)' />
+        </g>
+      </svg>
+    </>
+  );
+}

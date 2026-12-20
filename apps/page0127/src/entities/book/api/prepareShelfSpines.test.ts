@@ -170,3 +170,16 @@ it('국내판 나루토 37권만 누락 이미지를 채우고 개인 기록과 
   ]);
   expect(book.shelf_spine?.aspect).toBe(27 / 400);
 });
+
+it('민음사 책등은 분석을 기다리지 않고 사진 비율 그대로 배치한다', async () => {
+  const request = vi.fn();
+  vi.stubGlobal('fetch', request);
+  const b = createTestBook({
+    spine_image: 'https://image.yes24.com/goods/176787/SIDE/XL',
+  });
+  await prepareShelfSpines([b]);
+  expect(request).not.toHaveBeenCalled();
+  expect(spinePresentation(b.shelf_spine, 225, 20).width).toBeCloseTo(
+    (225 * 19) / 400
+  );
+});

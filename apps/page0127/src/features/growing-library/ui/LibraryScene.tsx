@@ -2,8 +2,6 @@
 
 import { type CSSProperties, Fragment, memo, useEffect, useId, useRef, useState } from 'react';
 
-import { SPINE_DEPTH } from '@/entities/book/model/spinePresentation';
-
 import {
   type BackgroundSeason,
   COAST_LIGHTHOUSE,
@@ -1026,48 +1024,12 @@ const Volume = memo(function Volume({
           pointerEvents='none'
         />
       )}
-      {onShelf && book.kind === 'cover' && (
-        <rect
-          x={slot.x + slot.w}
-          y={slot.y + 0.6}
-          width={1.4}
-          height={slot.h - 0.6}
-          fill='url(#gl-cover-cast)'
-          pointerEvents='none'
-        />
-      )}
       <BookArt
         key={JSON.stringify(sources)}
         slot={slot}
         sources={sources}
         onShelf={onShelf}
       />
-      {onShelf && book.kind === 'cover' && (
-        <g data-cover-shadow='' aria-hidden='true' pointerEvents='none'>
-          <rect
-            x={slot.x}
-            y={slot.y}
-            width={slot.w}
-            height={slot.h}
-            fill='url(#gl-book-top)'
-            opacity={SPINE_DEPTH}
-          />
-          <rect
-            x={slot.x + slot.w - 1.65}
-            y={slot.y}
-            width={1.65}
-            height={slot.h}
-            fill='url(#gl-cover-edge)'
-          />
-          <rect
-            x={slot.x}
-            y={slot.y + slot.h - 3.6}
-            width={slot.w}
-            height={3.6}
-            fill='url(#gl-cover-foot)'
-          />
-        </g>
-      )}
       {slot.book.kind === 'spine' && (
         <SpineLighting x={slot.x} y={slot.y} w={slot.w} h={slot.h} />
       )}

@@ -19,6 +19,19 @@ type Candidate = Pick<
   | 'shelf_spine_color'
   | 'cover_image'
 > & { isbn?: string | null };
+// 전집의 초상과 색 띠가 양끝까지 인쇄된 YES24 SIDE/L 원본(높이 400px).
+// 첫 응답의 분석 예산을 넘겨도 흰 칸이 남지 않도록 확인한 사진의 비율을 미리 제공한다.
+const fullBleedWidths = new Map([
+  ['6157159', 17],
+  ['1387488', 20],
+  ['176787', 19],
+  ['372300', 36],
+  ['17352', 17],
+  ['370331', 24],
+  ['4827619', 39],
+  ['4827613', 21],
+  ['2950700', 17],
+]);
 const MAX_BYTES = 96 * 1024;
 const BUDGET_MS = 500;
 
@@ -96,6 +109,14 @@ export async function prepareShelfSpines(books: readonly Candidate[]) {
       continue;
     }
     const { src } = toSpineSource(book);
+    const id = src?.match(
+      /^https:\/\/image\.yes24\.com\/goods\/(\d+)\/SIDE\/L$/
+    )?.[1];
+    const width = id && fullBleedWidths.get(id);
+    if (width) {
+      book.shelf_spine = { aspect: width / 400 };
+      continue;
+    }
     if (src && allowedSource(src)) enqueue(book, src, 'spine');
     else enqueue(book, coverUrl(book), 'cover');
   }
