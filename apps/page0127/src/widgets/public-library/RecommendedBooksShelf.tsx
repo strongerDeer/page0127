@@ -124,6 +124,7 @@ export const RecommendedBooksShelf = ({
           bookHref={(book) => book.href}
           groupBy={sortOption === CATEGORY_SORT ? bookendCategory : undefined}
           compact
+          physicalSpines
           deferOffscreenImages
         />
       ) : (

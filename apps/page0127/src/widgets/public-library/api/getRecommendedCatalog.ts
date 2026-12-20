@@ -27,7 +27,7 @@ const readCachedCatalog = unstable_cache(
     const { data } = await createAnonClient()
       .from('global_books')
       .select(
-        'id,isbn,author,category,cover_image,spine_image,provider_item_id,source,width_mm,height_mm,thickness_mm'
+        'id,isbn,author,category,cover_image,spine_image,provider_item_id,source,page_count,width_mm,height_mm,thickness_mm'
       )
       .or(targets.join(','))
       .eq('review_status', 'approved')

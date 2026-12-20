@@ -1,5 +1,8 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const sizes = new Map<string, Promise<{ width: number; height: number } | null>>();
+const sizes = new Map<
+  string,
+  Promise<{ width: number; height: number } | null>
+>();
 
 export const spineImageSize = (key: string, href = key) => {
   const cached = sizes.get(key);
@@ -29,7 +32,13 @@ export const paintSpineEdges = (
 ) => {
   const edges = image.previousElementSibling;
   const href = image.getAttribute('href');
-  if (!edges?.hasAttribute('data-spine-edges') || !natural?.width || !natural.height || !href) return;
+  if (
+    !edges?.hasAttribute('data-spine-edges') ||
+    !natural?.width ||
+    !natural.height ||
+    !href
+  )
+    return;
 
   const x = Number(image.getAttribute('x'));
   const y = Number(image.getAttribute('y'));
@@ -61,24 +70,29 @@ export const paintSpineEdges = (
   // across the remaining space so the fallback book color does not form a cap.
   const topGap = height - (width * natural.height) / natural.width;
   if (topGap > 0.001) {
-    edges.append(slice(x, width, topGap, `0 0 ${natural.width} 1`));
+    edges.append(
+      slice(
+        x,
+        width,
+        Math.min(height, topGap + width / natural.width),
+        `0 0 ${natural.width} 1`
+      )
+    );
     return;
   }
 
   const gap = (width - (height * natural.width) / natural.height) / 2;
   if (gap <= 0.001) return;
 
-  for (const [left, sourceLeft, sourceRight] of [
-    [x, 0, natural.width - 1],
-    [x + width - gap, natural.width - 1, 0],
-  ]) {
-    const band = document.createElementNS(SVG_NS, 'g');
-    band.style.isolation = 'isolate';
-    const edge = slice(left, gap, height, `${sourceLeft} 0 1 ${natural.height}`);
-    const reflected = slice(left, gap, height, `${sourceRight} 0 1 ${natural.height}`);
-    // The opposite edge reduces dark streaks where lettering touches the crop.
-    reflected.style.mixBlendMode = 'lighten';
-    band.append(edge, reflected);
-    edges.append(band);
-  }
+  // 양쪽 가장자리 한 열씩만 잇는다. 다른 쪽의 글자·무늬를 겹쳐 그리지 않는다.
+  const overlap = Math.min(width / 4, height / natural.height);
+  edges.append(
+    slice(x, gap + overlap, height, `0 0 1 ${natural.height}`),
+    slice(
+      x + width - gap - overlap,
+      gap + overlap,
+      height,
+      `${natural.width - 1} 0 1 ${natural.height}`
+    )
+  );
 };

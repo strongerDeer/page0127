@@ -22,8 +22,8 @@ export const BookSpineArt = ({
     const edges = image?.previousElementSibling;
     let active = true;
     void spineImageSize(src).then((size) => {
-      if (!active || !image || !size) return;
-      if (!isSpineShaped({ naturalWidth: size.width, naturalHeight: size.height })) {
+      if (!active || !image) return;
+      if (!size || !isSpineShaped({ naturalWidth: size.width, naturalHeight: size.height })) {
         onError();
         return;
       }

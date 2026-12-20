@@ -2,8 +2,6 @@
 
 import { type CSSProperties, Fragment, memo, useEffect, useId, useRef, useState } from 'react';
 
-import { PRIVATE_BOOK_TITLE } from '@/entities/book';
-
 import {
   type BackgroundSeason,
   COAST_LIGHTHOUSE,
@@ -92,7 +90,7 @@ import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
 import { DEFAULT_HEIGHT_MM } from '../model/toShelfBook';
 import { wingShelfDecor } from '../model/wingShelfDecor';
 import { AvatarLayers } from './AvatarLayers';
-import { BookSpineArt } from './BookSpineArt';
+import { BookArt } from './BookArt';
 import {
   DESK_STACK_CX,
   DESK_STACK_LEFT_CX,
@@ -980,87 +978,11 @@ const SceneCat = ({
   );
 };
 
-const BookArt = ({
-  slot,
-  sources,
-  fillCover = false,
-}: {
-  slot: ShelfSlot;
-  sources: ReturnType<typeof shelfBookArt>;
-  fillCover?: boolean;
-}) => {
-  const [attempt, setAttempt] = useState(0);
-  const art = sources[attempt];
-  if (!art) {
-    const { book, x, y, w, h } = slot;
-    if (book.title === PRIVATE_BOOK_TITLE) return null;
-    const spine = book.kind === 'spine';
-    const size = spine ? Math.min(w * 0.44, 2.7) : Math.min(w * 0.18, 4.2);
-    const limit = Math.max(1, Math.floor((spine ? h * 0.76 : w - 3) / size));
-    const chars = Array.from(book.title);
-    const title =
-      chars.length > limit
-        ? `${chars.slice(0, limit - 1).join('')}…`
-        : book.title;
-    const cx = x + w / 2;
-    const cy = y + h / 2;
-    return (
-      <>
-        {!spine && (
-          <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
-        )}
-        <text
-          x={cx}
-          y={cy}
-          dominantBaseline='central'
-          textAnchor='middle'
-          fontFamily={CARD_FONT}
-          fontSize={size}
-          fontWeight={spine ? 500 : undefined}
-          transform={spine ? `rotate(90 ${cx} ${cy})` : undefined}
-          fill='#1f282c'
-          pointerEvents='none'
-        >
-          {title}
-        </text>
-      </>
-    );
-  }
-  if (art.kind === 'spine') {
-    return (
-      <BookSpineArt
-        key={art.src}
-        src={art.src}
-        slot={slot}
-        onError={() => setAttempt(attempt + 1)}
-      />
-    );
-  }
-  return (
-    <image
-      key={art.src}
-      href={art.src}
-      x={slot.x}
-      y={slot.y}
-      width={slot.w}
-      height={slot.h}
-      preserveAspectRatio={fillCover ? 'none' : 'xMidYMax meet'}
-      style={
-        art.kind === 'cover' && !fillCover
-          ? { filter: 'drop-shadow(0.35px 0.35px 0.3px #0004)' }
-          : undefined
-      }
-      onError={() => setAttempt(attempt + 1)}
-    />
-  );
-};
-
 const Volume = memo(function Volume({
   slot,
   fresh,
   inserting,
   onShelf = false,
-  walnut,
 }: {
   slot: ShelfSlot;
   fresh?: boolean;
@@ -1086,24 +1008,7 @@ const Volume = memo(function Volume({
         {slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
       </title>
       {slot.book.kind === 'spine' && (
-        <>
-          <rect
-            x={slot.x + 0.35}
-            y={slot.y + 0.55}
-            width={slot.w + 0.45}
-            height={slot.h - 0.55}
-            fill={walnut ? '#311906' : '#102437'}
-            opacity={0.38}
-            pointerEvents='none'
-          />
-          <rect
-            x={slot.x}
-            y={slot.y}
-            width={slot.w}
-            height={slot.h}
-            fill={slot.book.color}
-          />
-        </>
+        <rect x={slot.x} y={slot.y} width={slot.w} height={slot.h} fill={slot.book.color} />
       )}
       {onShelf && (
         <ellipse
@@ -1111,7 +1016,7 @@ const Volume = memo(function Volume({
           data-book-shelf-contact=''
           cx={slot.x + slot.w / 2}
           cy={slot.y + slot.h + (book.kind === 'cover' ? 0.55 : 0.22)}
-          rx={slot.w * 0.5 + (book.kind === 'cover' ? 0.9 : 0.16)}
+          rx={slot.w * 0.5 + (book.kind === 'cover' ? 0.9 : 0)}
           ry={book.kind === 'cover' ? 1.7 : 1.15}
           fill='url(#gl-book-shelf-contact)'
           opacity={inserting ? 0 : 1}
@@ -1132,7 +1037,7 @@ const Volume = memo(function Volume({
         key={JSON.stringify(sources)}
         slot={slot}
         sources={sources}
-        fillCover={onShelf && book.kind === 'cover'}
+        onShelf={onShelf}
       />
       {onShelf && book.kind === 'cover' && (
         <g data-cover-shadow='' aria-hidden='true' pointerEvents='none'>

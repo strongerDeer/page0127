@@ -29,9 +29,9 @@ describe('두께', () => {
       DEFAULT_THICKNESS_MM
     );
   });
-  it('읽을 수 있는 범위로 자른다', () => {
-    expect(thicknessMm({ thickness_mm: 2, page_count: null })).toBe(8);
-    expect(thicknessMm({ thickness_mm: 120, page_count: null })).toBe(60);
+  it('확인된 두께는 추정 범위 밖이어도 보존한다', () => {
+    expect(thicknessMm({ thickness_mm: 2, page_count: null })).toBe(2);
+    expect(thicknessMm({ thickness_mm: 120, page_count: null })).toBe(120);
   });
 });
 
@@ -161,7 +161,7 @@ describe('시리즈 판형', () => {
     expect(shelf[0].w).not.toEqual(shelf[1].w);
   });
 
-  it('높이가 동률이면 책 순서와 상관없이 큰 높이를 쓰고 다른 판본은 분리한다', () => {
+  it('판형이 섞이면 확인된 높이를 유지하고 불명확한 판본을 추측하지 않는다', () => {
     const first = volume('만화 시리즈 1', '1');
     const second = volume('만화 시리즈 2', '2');
     const third = volume('만화 시리즈 3', '3');
@@ -179,8 +179,8 @@ describe('시리즈 판형', () => {
 
     const result = withSeriesDimensions(books, catalog);
     expect(withSeriesDimensions([...books].reverse(), catalog)).toEqual(result);
-    expect(result.get(first.isbn)).toEqual({ ...small, height_mm: 198 });
-    expect(result.get(second.isbn)).toEqual({ ...large, thickness_mm: null });
+    expect(result.get(first.isbn)).toEqual(small);
+    expect(result.get(second.isbn)).toBeUndefined();
     expect(result.get(third.isbn)).toEqual(large);
     expect(result.get(special.isbn)).toEqual(small);
     expect(result.get(collected.isbn)).toEqual(small);
@@ -188,7 +188,7 @@ describe('시리즈 판형', () => {
     expect(catalog.has(second.isbn)).toBe(false);
   });
 
-  it('같은 시리즈는 가장 흔한 높이를 쓰고 가로와 두께는 각 권의 값을 보존한다', () => {
+  it('가로가 같은 판본의 높이만 보완하고 두께가 다르면 각 권의 값을 보존한다', () => {
     const books = [
       volume('NARUTO 나루토 1', '1'),
       volume('NARUTO 나루토 2', '2'),
@@ -206,13 +206,13 @@ describe('시리즈 판형', () => {
       toShelfBook(book, result.get(book.isbn))
     );
 
-    expect(rendered.map(({ h }) => h)).toEqual([176, 176, 176, 176]);
+    expect(rendered.map(({ h }) => h)).toEqual([176, 176, 188, 188]);
     expect(rendered.map(({ w }) => w)).toEqual([17, 18, 20, 11]);
     expect(result.get('3')?.width_mm).toBe(128);
     expect(result.get('4')?.width_mm).toBe(128);
   });
 
-  it('세로 치수가 하나도 없으면 가장 흔한 가로로 높이를 추정한다', () => {
+  it('세로 치수가 하나도 없으면 각 권의 가로로 높이를 추정한다', () => {
     const books = ['1', '2', '3'].map((id) => volume('시리즈 ' + id, id));
     const catalog = new Map(
       books.map(({ isbn }) => [
@@ -227,9 +227,26 @@ describe('시리즈 판형', () => {
     const result = withSeriesDimensions(books, catalog);
     expect(
       books.map((book) => toShelfBook(book, result.get(book.isbn)).h)
-    ).toEqual([192, 192, 192]);
+    ).toEqual([192, 192, 186]);
   });
 
+  it('같은 판형에서 두 권 이상이 일치해야 쪽수보다 우선한다', () => {
+    const books = ['1', '2', '3'].map((id) => volume('시리즈 ' + id, id));
+    const size = { width_mm: 128, height_mm: 188, thickness_mm: 20 };
+    for (const other of [20, 22]) {
+      const dims = withSeriesDimensions(
+        books,
+        new Map([
+          ['1', size],
+          ['2', { ...size, thickness_mm: other }],
+        ])
+      );
+      expect(dims.get('3')?.thickness_mm).toBeNull();
+      expect(toShelfBook(books[2], dims.get('3')).w).toBeCloseTo(
+        other === 20 ? 20 : 11.6
+      );
+    }
+  });
   it('같은 권의 중복판과 출판사나 판형 이름이 다른 책은 묶지 않는다', () => {
     const first = volume('만화 시리즈 1', '9788936439651');
     const duplicate = volume('만화 시리즈 1권', '9788936439652');

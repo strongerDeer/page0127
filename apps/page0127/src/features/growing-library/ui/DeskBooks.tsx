@@ -2,8 +2,10 @@ import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { DESK_STACK_MAX, FLOOR_STACK_MAX } from '../model/roomGrowthLayout';
-import { SHELF_UNIT, type ShelfBook } from '../model/shelfLayout';
+import { shelfBookArt } from '../model/shelfBookArt';
+import { type ShelfBook } from '../model/shelfLayout';
 import { DEFAULT_HEIGHT_MM, DEFAULT_THICKNESS_MM } from '../model/toShelfBook';
+import { BookArt } from './BookArt';
 
 /**
  * 책상 위·옆 책 더미(HJ, 2026-12-07) — "읽는 중 책은 쌓여 있고, 읽는 책은 펼쳐져 있고,
@@ -42,12 +44,11 @@ export const DESK_STACK_LABEL: Record<DeskStackKind, string> = {
 const LYING_SCALE = 1.3;
 const LENGTH = 25 * LYING_SCALE;
 
+const lengthOf = (book: ShelfBook) =>
+  Math.min(LENGTH + 4, LENGTH * book.h / DEFAULT_HEIGHT_MM);
 const thickness = (book: ShelfBook) =>
-  Math.max(
-    (book.kind === 'spine' ? book.w : (book.spine?.w ?? DEFAULT_THICKNESS_MM)) *
-      SHELF_UNIT,
-    2.2
-  ) * LYING_SCALE;
+  (book.kind === 'spine' ? book.w : (book.spine?.w ?? DEFAULT_THICKNESS_MM)) *
+  lengthOf(book) / book.h;
 
 /** 책마다 길이·좌우가 조금씩 달라야 손으로 쌓은 더미처럼 보인다(id 로 고정 — 새로고침해도 같다) */
 const jitter = (id: string, range: number) => {
@@ -66,8 +67,13 @@ const LyingBook = ({
   bottom: number;
 }) => {
   const t = thickness(book);
-  const length = Math.min(LENGTH + 4, (LENGTH * book.h) / DEFAULT_HEIGHT_MM);
-  const art = book.kind === 'spine' ? book.art : book.spine?.art;
+  const length = lengthOf(book);
+  const spine: ShelfBook = book.kind === 'spine' ? book : {
+    ...book,
+    kind: 'spine',
+    ...(book.spine ?? { w: DEFAULT_THICKNESS_MM, art: null, fallbackArt: null }),
+  };
+  const sources = shelfBookArt(spine);
   const x = cx - length / 2 + jitter(`${book.id}x`, 2.4);
   const y = bottom - t;
   return (
@@ -81,15 +87,9 @@ const LyingBook = ({
         opacity={0.86}
       />
       <rect x={x} y={y} width={length} height={t} fill={book.color} />
-      {art && (
-        <image
-          href={art}
-          transform={`translate(${x} ${y + t}) rotate(-90)`}
-          width={t}
-          height={length}
-          preserveAspectRatio='none'
-        />
-      )}
+      <g transform={`translate(${x} ${y + t}) rotate(-90)`}>
+        <BookArt key={JSON.stringify(sources)} sources={sources} slot={{ book: spine, x: 0, y: 0, w: t, h: length }}/>
+      </g>
       <rect x={x} y={y} width={length} height={t} fill='url(#gl-book-lying)' />
       <path
         d={`M${x + 0.25} ${y + 0.28}H${x + length - 0.25}`}

@@ -3,6 +3,7 @@ import {
   buildYes24SpineUrl,
 } from '@/shared/api/book-provider/yes24Image';
 
+import { editionDimensions } from '@/entities/book/model/shelfDimensions';
 import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
 
 import {
@@ -26,6 +27,7 @@ export type RecommendedCatalogBook = Pick<
   | 'thickness_mm'
 > & {
   source: string | null;
+  page_count?: number | null;
   isbn?: string;
   height_mm: number | null;
   width_mm: number | null;
@@ -211,6 +213,8 @@ type RecommendedVolume = {
   provider_item_id: string | null;
   thickness_mm: number | null;
   shelf_height_mm?: number;
+  shelf_series_thickness_mm?: number;
+  page_count?: number | null;
   is_public: true;
   is_life_book: false;
   rating: null;
@@ -240,6 +244,10 @@ export const buildRecommendedShelf = (
       // 승인 목록 조회에 성공했는데 없는 판본은 제목만 남긴다.
       // 조회가 일시 실패했을 때는 편집 시 검증한 기존 링크·표지를 사용할 수 있다.
       const verifiedEdition = data || catalog === null ? edition : undefined;
+      const size = editionDimensions(
+        data?.isbn ?? (!edition ? yes24?.isbn : undefined),
+        data
+      );
       const itemId = data
         ? data.source === 'yes24'
           ? data.provider_item_id
@@ -262,8 +270,10 @@ export const buildRecommendedShelf = (
             : null,
         spine_image: data?.spine_image ?? null,
         provider_item_id: itemId,
-        thickness_mm: data?.thickness_mm ?? null,
-        shelf_height_mm: data ? shelfHeightMm(data) : undefined,
+        thickness_mm: size?.thickness_mm ?? null,
+        shelf_series_thickness_mm: size?.seriesThickness,
+        page_count: data?.page_count ?? null,
+        shelf_height_mm: size ? shelfHeightMm(size) : undefined,
         is_public: true,
         is_life_book: false,
         rating: null,

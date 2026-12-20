@@ -123,6 +123,8 @@ type ShelfBook = Pick<
   | 'spine_image'
   | 'provider_item_id'
   | 'thickness_mm'
+  | 'shelf_series_thickness_mm'
+  | 'shelf_cover_aspect'
   | 'shelf_height_mm'
   | 'is_public'
   | 'is_masked'
@@ -431,11 +433,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
                 onError={() => onSpineFail(book.id, renderedSpine)}
                 onLoad={({ currentTarget }) => {
                   // YES24의 회색 대체 그림(420×600) 대신 저장된 사본을 시도한다.
-                  if (
-                    spineSource.fallbackSrc &&
-                    renderedSpine !== spineSource.fallbackSrc &&
-                    !isSpineShaped(currentTarget)
-                  ) {
+                  if (!isSpineShaped(currentTarget)) {
                     onSpineFail(book.id, renderedSpine);
                     return;
                   }

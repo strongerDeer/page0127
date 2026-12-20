@@ -65,10 +65,10 @@ describe('estimateShelfItemWidth', () => {
         'compact',
         true
       )
-    ).toBe(26);
+    ).toBe(19.286);
     expect(
       estimateShelfItemWidth(book({ thickness_mm: null }), 'compact', true)
-    ).toBe(28);
+    ).toBe(19.286);
     expect(
       estimateShelfItemWidth(
         book({ is_public: false, thickness_mm: 12 }),
@@ -185,5 +185,35 @@ describe('countShelfItemsAfterBatches — 더 보기 정확히 100권씩(HJ 2026
     expect(countShelfItemsAfterBatches(widths.slice(0, 177), 1000, 1)).toBe(
       177
     );
+  });
+});
+
+describe('선반 안에서 같은 축척을 사용한다', () => {
+  it.each([90, 176, 188, 224, 297])(
+    '%i mm의 책등과 표지 비율을 유지한다',
+    (mm) => {
+      const spine = book({
+        shelf_height_mm: mm,
+        thickness_mm: 16,
+        shelf_cover_aspect: 0.7,
+      });
+      const height = shelfHeightPx(spine, 'compact');
+      expect(
+        estimateShelfItemWidth(spine, 'compact', true) / height
+      ).toBeCloseTo(16 / mm, 2);
+      expect(
+        estimateShelfItemWidth({ ...spine, rating: 5 }, 'compact', true) /
+          height
+      ).toBeCloseTo(0.7, 3);
+    }
+  );
+  it('가로로 긴 판형의 높이도 줄인다', () => {
+    const wide = book({
+      shelf_height_mm: 210,
+      shelf_cover_aspect: 2,
+      rating: 5,
+    });
+    expect(shelfHeightPx(wide, 'compact')).toBe(140);
+    expect(estimateShelfItemWidth(wide, 'compact', true)).toBe(280);
   });
 });

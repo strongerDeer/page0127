@@ -1,5 +1,9 @@
 import { isTopRated } from '@/entities/book';
-import { DEFAULT_HEIGHT_MM } from '@/entities/book/model/shelfHeight';
+import { positive, thicknessMm } from '@/entities/book/model/shelfDimensions';
+import {
+  COVER_RATIO,
+  DEFAULT_HEIGHT_MM,
+} from '@/entities/book/model/shelfHeight';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 
 import type { Book } from '@/entities/book';
@@ -34,17 +38,32 @@ const MAX_COVER_WIDTH_PX = 280;
 // 예시 판형 224mm가 선반 안에 들어오는 크기. 작은 판형도 제목을 읽을 수 있게 한다.
 const MAX_HEIGHT_PX = { normal: 246, compact: 216 } as const;
 const REFERENCE_HEIGHT_MM = 224;
-export const shelfHeightPx = (
-  book: Pick<Book, 'is_public' | 'shelf_height_mm'>,
-  size: Size
-) => {
-  const mm = book.is_public === false ? undefined : book.shelf_height_mm;
-  const height = mm && Number.isFinite(mm) && mm > 0 ? mm : DEFAULT_HEIGHT_MM;
-  return Math.round(
-    MAX_HEIGHT_PX[size] *
-      Math.min(1, Math.max(0.55, height / REFERENCE_HEIGHT_MM))
+type ShelfSize = Pick<
+  Book,
+  'is_public' | 'shelf_height_mm' | 'shelf_cover_aspect' | 'is_masked'
+>;
+const heightMm = (book: ShelfSize) =>
+  book.is_public === false || book.is_masked
+    ? DEFAULT_HEIGHT_MM
+    : (positive(book.shelf_height_mm) ?? DEFAULT_HEIGHT_MM);
+const coverRatio = (book: ShelfSize) =>
+  book.is_public === false || book.is_masked
+    ? undefined
+    : positive(book.shelf_cover_aspect);
+
+const shelfScale = (book: ShelfSize, size: Size) => {
+  const height = heightMm(book);
+  return Math.min(
+    MAX_HEIGHT_PX[size] / REFERENCE_HEIGHT_MM,
+    MAX_HEIGHT_PX[size] / height,
+    MAX_COVER_WIDTH_PX / ((coverRatio(book) ?? COVER_RATIO) * height)
   );
 };
+export const shelfHeightPx = (book: ShelfSize, size: Size) =>
+  Math.min(
+    Math.round(heightMm(book) * shelfScale(book, size)),
+    MAX_COVER_WIDTH_PX / (coverRatio(book) ?? COVER_RATIO)
+  );
 
 /**
  * 책등 사진의 실제 폭은 로딩 전에 모른다. 실측 범위(15~24px)보다 넓은 칸을 먼저 두고,
@@ -70,20 +89,19 @@ export const estimateShelfItemWidth = (
     | 'thickness_mm'
     | 'is_public'
     | 'shelf_height_mm'
+    | 'shelf_series_thickness_mm'
     | 'shelf_cover_aspect'
     | 'is_masked'
-  >,
+  > &
+    Partial<Pick<Book, 'page_count'>>,
   size: Size = 'normal',
   physicalSpines = false
 ): number => {
   const isCover = isTopRated(book.rating, book.is_life_book);
   if (isCover) {
     const height = shelfHeightPx(book, size);
-    const aspect =
-      book.is_public !== false && !book.is_masked
-        ? book.shelf_cover_aspect
-        : undefined;
-    if (aspect && Number.isFinite(aspect) && aspect > 0) {
+    const aspect = coverRatio(book);
+    if (aspect) {
       // 한 값으로 이미지 자리와 단을 계산한다. 부분 픽셀도 남겨 표지에 빈 띠가 생기지 않게 한다.
       const width = Math.round(height * aspect * 1000) / 1000;
       return Math.min(MAX_COVER_WIDTH_PX, Math.max(MIN_ITEM_PX, width));
@@ -91,21 +109,10 @@ export const estimateShelfItemWidth = (
     return Math.ceil((height * 170) / 240);
   }
 
-  const thickness = book.thickness_mm;
-  if (
-    physicalSpines &&
-    book.is_public !== false &&
-    !book.is_masked &&
-    thickness &&
-    Number.isFinite(thickness) &&
-    thickness > 0
-  ) {
-    // 높이와 같은 축척으로 실물 두께를 표시한다. 이미지 로딩 이후에는 적용하지 않는다.
-    return (
-      Math.round(
-        (thickness * MAX_HEIGHT_PX[size] * 1000) / REFERENCE_HEIGHT_MM
-      ) / 1000
-    );
+  if (physicalSpines && book.is_public !== false && !book.is_masked) {
+    const thickness = thicknessMm(book, book.shelf_series_thickness_mm);
+    const scale = shelfScale(book, size);
+    return Math.round(thickness * scale * 1000) / 1000;
   }
 
   // 두께를 모르는 책은 이미지·글자 책등의 기존 기본 폭을 쓴다.

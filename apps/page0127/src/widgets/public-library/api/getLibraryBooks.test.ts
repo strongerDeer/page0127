@@ -65,7 +65,7 @@ describe('서재 판형 조회', () => {
       undefined,
     ]);
   });
-  it('나루토 60권 중 5권만 더 작게 등록돼 있어도 모든 권의 높이를 맞춘다', async () => {
+  it('나루토 시리즈의 서로 다른 높이를 보존하고 판형 미상은 기본 높이를 쓴다', async () => {
     const books = Array.from({ length: 60 }, (_, i) =>
       createTestBook({
         isbn: String(i + 1),
@@ -94,9 +94,20 @@ describe('서재 판형 조회', () => {
       error: null,
     });
     const result = await getLibraryBooksOrNull('reader', true);
-    expect(result?.map((book) => book.shelf_height_mm)).toEqual(
-      Array(60).fill(188)
-    );
+    expect(result?.map((book) => book.shelf_height_mm)).toEqual([
+      ...Array(49).fill(210),
+      176,
+      188,
+      176,
+      176,
+      176,
+      176,
+      188,
+      188,
+      188,
+      188,
+      188,
+    ]);
   });
 
   it('앞표지 원본 비율이 우선이고 확인된 판본은 카탈로그 판형 누락을 보완한다', async () => {
