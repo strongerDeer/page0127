@@ -94,6 +94,14 @@ export function editionDimensions(
   isbn: string | null | undefined,
   size?: CatalogBookDimensions
 ) {
+  // 피로사회 초판. 출판유통통합전산망 seq_20220914000000088107의 125×200과
+  // 충돌하는 기존 값 한 쌍만 표시용으로 보정한다. 다른 판형과 두께는 유지한다.
+  if (
+    isbn === '9788932022888' &&
+    size?.width_mm === 153 &&
+    size.height_mm === 224
+  )
+    return { ...size, width_mm: 125, height_mm: 200 };
   const verified = isbn && editions.get(isbn);
   if (!verified) return size;
   // 같은 판형의 3·7·10권 등에서 일치한 두께. 단권만 있는 서재에서도 동일하게 표시한다.

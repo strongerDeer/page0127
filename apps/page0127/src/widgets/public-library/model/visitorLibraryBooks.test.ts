@@ -89,3 +89,20 @@ describe('방문자 서재 책 데이터', () => {
     });
   });
 });
+
+it('공개 사진의 표시 정보만 방문자에게 넘긴다', () => {
+  const book = createTestBook({
+    is_public: true,
+    shelf_spine: { aspect: 0.08, top: '#554433' },
+  });
+  const packed = packVisitorLibraryBooks([
+    book,
+    { ...book, is_masked: true },
+    { ...book, is_public: false },
+  ]);
+  expect(
+    unpackVisitorLibraryBooks(JSON.parse(JSON.stringify(packed)), 'reader').map(
+      (b) => b.shelf_spine
+    )
+  ).toEqual([book.shelf_spine, undefined, undefined]);
+});

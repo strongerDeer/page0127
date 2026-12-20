@@ -4,6 +4,7 @@ import {
   COVER_RATIO,
   DEFAULT_HEIGHT_MM,
 } from '@/entities/book/model/shelfHeight';
+import { spinePresentation } from '@/entities/book/model/spinePresentation';
 import { shelfSpineWidthPx } from '@/entities/book/model/spineWidth';
 
 import type { Book } from '@/entities/book';
@@ -79,12 +80,32 @@ export const TRAILING_SLOT_PX = 60;
 
 type Size = 'normal' | 'compact';
 
+export const shelfSpinePresentation = (
+  book: ShelfSize &
+    Pick<
+      Book,
+      | 'spine_image'
+      | 'shelf_spine'
+      | 'thickness_mm'
+      | 'shelf_series_thickness_mm'
+    > &
+    Partial<Pick<Book, 'page_count'>>
+) =>
+  spinePresentation(
+    book.spine_image && book.is_public && !book.is_masked
+      ? book.shelf_spine
+      : undefined,
+    heightMm(book),
+    thicknessMm(book, book.shelf_series_thickness_mm)
+  );
+
 /** 책 한 권이 선반에서 차지할 폭을 그리기 전에 어림한다 */
 export const estimateShelfItemWidth = (
   book: Pick<
     Book,
     | 'rating'
     | 'is_life_book'
+    | 'shelf_spine'
     | 'spine_image'
     | 'thickness_mm'
     | 'is_public'
@@ -110,9 +131,12 @@ export const estimateShelfItemWidth = (
   }
 
   if (physicalSpines && book.is_public !== false && !book.is_masked) {
-    const thickness = thicknessMm(book, book.shelf_series_thickness_mm);
-    const scale = shelfScale(book, size);
-    return Math.round(thickness * scale * 1000) / 1000;
+    const { width, binding } = shelfSpinePresentation(book);
+    const px =
+      book.spine_image && book.shelf_spine && !binding
+        ? shelfHeightPx(book, size) * book.shelf_spine.aspect
+        : width * shelfScale(book, size);
+    return Math.round(px * 1000) / 1000;
   }
 
   // 두께를 모르는 책은 이미지·글자 책등의 기존 기본 폭을 쓴다.

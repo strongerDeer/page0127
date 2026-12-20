@@ -1,0 +1,106 @@
+import { encode } from 'jpeg-js';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { createTestBook } from '../model/createTestBook';
+import { spinePresentation } from '../model/spinePresentation';
+import { analyzeSpine } from './analyzeSpine';
+import { prepareShelfSpines } from './prepareShelfSpines';
+
+vi.mock('server-only', () => ({}));
+vi.mock('next/cache', () => ({ unstable_cache: (f: unknown) => f }));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+const jpeg = (
+  fill: (x: number, y: number) => number,
+  width = 20,
+  height = 200
+) => {
+  const data = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      data.fill(fill(x, y), i, i + 3);
+      data[i + 3] = 255;
+    }
+  return encode({ width, height, data }, 95).data;
+};
+const bands = () =>
+  jpeg((x, y) => (x === 10 && y > 20 ? 113 : y < 144 ? 32 : 208));
+it('위가 단색인 사진과 양옆이 두 색인 사진의 빈 곳만 채운다', () => {
+  const p = analyzeSpine(bands())!;
+  expect(p.aspect).toBe(0.1);
+  expect(p.sides?.split).toBeCloseTo(0.72);
+  expect(spinePresentation(p, 200, 32)).toEqual({
+    width: 32,
+    binding: p.sides,
+  });
+  expect(spinePresentation(p, 200, 18)).toEqual({
+    width: 18,
+    binding: { color: p.top },
+  });
+  expect(spinePresentation(p, 200, 45)).toEqual({ width: 20 });
+  expect(spinePresentation(p, 200, 10)).toEqual({ width: 20 });
+});
+it('인쇄가 가장자리에 닿으면 원본 폭을 사용하고 대체 이미지는 무시한다', () => {
+  const p = analyzeSpine(jpeg((x, y) => ((x + y) % 2 ? 20 : 240)))!;
+  expect(p).toEqual({ aspect: 0.1 });
+  expect(spinePresentation(p, 188, 30).width).toBeCloseTo(18.8);
+  expect(analyzeSpine(jpeg(() => 220, 140))).toBeNull();
+  expect(analyzeSpine(new Uint8Array(16))).toBeNull();
+  expect(spinePresentation(undefined, 200, 15)).toEqual({ width: 15 });
+});
+const photo = () =>
+  createTestBook({
+    is_public: true,
+    spine_image: 'https://image.yes24.com/goods/123/SIDE/L',
+  });
+it('공개 사진만 주소별 한 번 분석한다', async () => {
+  const request = vi.fn(
+    async () =>
+      new Response(new Uint8Array(bands()), {
+        headers: { 'content-type': 'image/jpeg' },
+      })
+  );
+  vi.stubGlobal('fetch', request);
+  const list = [
+    photo(),
+    photo(),
+    { ...photo(), is_masked: true },
+    { ...photo(), is_public: false },
+    { ...photo(), spine_image: 'https://example.test/book.jpg' },
+  ];
+  await prepareShelfSpines(list);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(list.map((b) => b.shelf_spine?.aspect)).toEqual([
+    0.1,
+    0.1,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+});
+it('늦게 받은 결과는 이미 결정된 칸을 바꾸지 않는다', async () => {
+  vi.useFakeTimers();
+  const body = new Uint8Array(bands());
+  vi.stubGlobal(
+    'fetch',
+    () =>
+      new Promise((resolve) =>
+        setTimeout(
+          () =>
+            resolve(
+              new Response(body, { headers: { 'content-type': 'image/jpeg' } })
+            ),
+          750
+        )
+      )
+  );
+  const b = photo();
+  const task = prepareShelfSpines([b]);
+  await vi.advanceTimersByTimeAsync(500);
+  await task;
+  await vi.advanceTimersByTimeAsync(500);
+  expect(b.shelf_spine).toBeUndefined();
+});

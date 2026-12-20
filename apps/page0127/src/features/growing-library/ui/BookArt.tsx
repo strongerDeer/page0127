@@ -57,6 +57,7 @@ export const BookArt = ({
   if (art.kind === 'spine') {
     return (
       <BookSpineArt
+        binding={attempt === 0 ? slot.book.binding : undefined}
         key={art.src}
         src={art.src}
         slot={slot}

@@ -25,6 +25,10 @@ import {
   toCoverSource,
   toSpineSource,
 } from '@/entities/book';
+import {
+  bindingBackground,
+  SPINE_DEPTH,
+} from '@/entities/book/model/spinePresentation';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
@@ -38,6 +42,7 @@ import {
   SHELF_ROW_GAP,
   SHELF_ROW_HEIGHT,
   shelfHeightPx,
+  shelfSpinePresentation,
   TRAILING_SLOT_PX,
 } from '../model/shelfRows';
 import { tooltipShift } from '../model/tooltipShift';
@@ -72,6 +77,7 @@ type ShelfBook = Pick<
   | 'title'
   | 'author'
   | 'cover_image'
+  | 'shelf_spine'
   | 'spine_image'
   | 'provider_item_id'
   | 'thickness_mm'
@@ -337,11 +343,20 @@ export const PublicBookShelf = <T extends ShelfBook>({
     ]
       .filter(Boolean)
       .join(' ');
+    const binding =
+      physicalSpines &&
+      !isCoverView &&
+      renderedSpine &&
+      renderedSpine === spineSource.src
+        ? shelfSpinePresentation(book).binding
+        : undefined;
     const volumeHeight = shelfHeightPx(book, size);
     const volumeWidth = estimateShelfItemWidth(book, size, physicalSpines);
     const bookStyle = {
       '--volume-height': volumeHeight + 'px',
       '--volume-width': volumeWidth + 'px',
+      '--spine-background': binding ? bindingBackground(binding) : undefined,
+      '--spine-depth': SPINE_DEPTH,
     } as CSSProperties;
     const itemBody = (
       <>

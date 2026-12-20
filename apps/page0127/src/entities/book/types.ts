@@ -1,3 +1,5 @@
+import type { SpineProfile } from './model/spinePresentation';
+
 /**
  * 도서 공급자 타입 re-export
  *
@@ -51,6 +53,8 @@ export type Book = {
   shelf_series_thickness_mm?: number;
   /** 일반 서재에서 이미지를 받기 전에 알 수 있는 앞표지의 가로 ÷ 세로. */
   shelf_cover_aspect?: number;
+  /** 공개 책장 표시 전용. 저장된 사진이나 실측 두께를 바꾸지 않는다. */
+  shelf_spine?: SpineProfile;
   author: string | null;
   publisher: string | null;
   cover_image: string | null;

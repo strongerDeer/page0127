@@ -1,14 +1,28 @@
+import { prepareShelfSpines } from '@/entities/book/api/prepareShelfSpines';
+
 import {
   type ShelfSeriesBook,
   withSeriesDimensions,
 } from '../model/shelfSeriesDimensions';
 
 import type { CatalogBookDimensions } from '../model/toShelfBook';
+import type { Book } from '@/entities/book';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import 'server-only';
 
+/** 치수와 사진을 병렬로 준비해 최초 렌더부터 같은 줄 배치를 사용한다. */
 export async function getShelfBookDimensions(
+  supabase: SupabaseClient,
+  books: readonly Book[]
+) {
+  const [dimensions] = await Promise.all([
+    readDimensions(supabase, books),
+    prepareShelfSpines(books),
+  ]);
+  return dimensions;
+}
+async function readDimensions(
   supabase: SupabaseClient,
   books: readonly ShelfSeriesBook[]
 ) {

@@ -4,6 +4,7 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 
 import { catalogVisibilityFilter } from '@/entities/book/api/catalogVisibility';
+import { prepareShelfSpines } from '@/entities/book/api/prepareShelfSpines';
 
 import {
   buildRecommendationPlan,
@@ -81,7 +82,11 @@ export const loadRecommendationShelf = async () => {
         console.warn('추천 서재 공개 도서 조회 실패:', error);
         return null;
       })
-      .then((catalog) => buildRecommendedShelf(catalog, wishlist, plan));
+      .then(async (catalog) => {
+        const shelf = buildRecommendedShelf(catalog, wishlist, plan);
+        await prepareShelfSpines(shelf.flatMap((e) => [e, ...e.editions]));
+        return shelf;
+      });
     return {
       count: plan.length,
       revision,

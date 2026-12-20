@@ -118,6 +118,7 @@ import {
   WindowWeather,
   WinterLights,
 } from './SeasonEffects';
+import { SpineLighting, SpineLightingDefs } from './SpineLighting';
 import { LaptopScreenEmission, TasteProp, tastePropAspect } from './TasteProp';
 import { DeskCalendar, WallCalendar } from './WallCalendar';
 import { WindowClouds } from './WindowClouds';
@@ -1058,14 +1059,7 @@ const Volume = memo(function Volume({
         </g>
       )}
       {slot.book.kind === 'spine' && (
-        <rect
-          x={slot.x}
-          y={slot.y}
-          width={slot.w}
-          height={slot.h}
-          fill='url(#gl-book-spine-round)'
-          pointerEvents='none'
-        />
+        <SpineLighting x={slot.x} y={slot.y} w={slot.w} h={slot.h} />
       )}
     </g>
   );
@@ -1804,12 +1798,7 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
       </linearGradient>
       {/* 책 한 권의 입체감(Volume) */}
-      <linearGradient id='gl-book-spine-round' x1='0' y1='0' x2='1' y2='0'>
-        <stop stopColor='#170e09' stopOpacity={0.22} />
-        <stop offset='0.08' stopColor='#170e09' stopOpacity={0} />
-        <stop offset='0.92' stopColor='#160f0b' stopOpacity={0} />
-        <stop offset='1' stopColor='#160f0b' stopOpacity={0.27} />
-      </linearGradient>
+      <SpineLightingDefs />
       <linearGradient id='gl-book-cover-edge' x1='0' y1='0' x2='1' y2='0'>
         <stop stopColor='#000' stopOpacity={0.12} />
         <stop offset='0.04' stopColor='#000' stopOpacity={0} />

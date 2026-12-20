@@ -293,7 +293,7 @@
   box-shadow: 1px 2px 3px rgb(25 17 10 / 24%);
 }
 
-/* 일반 서재는 실물 두께를 선반 전체에 같은 축척으로 적용한다. */
+/* 사진 비율로 정한 폭이나 배경을 포함한 두께를 선반 배치와 일치시킨다. */
 .physicalSpines .books li .item.spineItem {
   min-width: 0;
   background-color: var(--book-border);
@@ -314,7 +314,7 @@
 }
 
 .books li .item.spineItem > img {
-  background-color: #f6f4ef;
+  background: var(--spine-background, #f6f4ef);
 }
 
 .books li .item.spineItem > :is(img, .noImage, .quilt, .imagePlaceholder) {
@@ -393,27 +393,19 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  opacity: var(--spine-depth, 0.8);
   background:
-    linear-gradient(to top, rgb(26 17 11 / 34%), transparent 10%),
+    linear-gradient(to top, #21170f61, transparent 8%),
     linear-gradient(
       90deg,
-      rgb(23 14 9 / 55%),
-      rgb(57 39 22 / 12%) 9%,
-      rgb(255 248 226 / 26%) 17%,
-      transparent 38% 66%,
-      rgb(53 35 28 / 15%) 88%,
-      rgb(22 15 11 / 62%)
+      #1e1109a1,
+      #2b1b1322 8%,
+      #fff9de54 17%,
+      #fff8e921 25%,
+      transparent 39% 64%,
+      #35241d28 84%,
+      #170d08ae
     );
-}
-
-/* 원본 가장자리까지 인쇄된 작은 글자가 그림자에 묻히지 않도록 한다. */
-.spineItem:has(> img)::after {
-  background: linear-gradient(
-    90deg,
-    rgb(23 14 9 / 22%),
-    transparent 8% 92%,
-    rgb(22 15 11 / 27%)
-  );
 }
 
 .readCountSpine,
