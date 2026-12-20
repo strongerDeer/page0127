@@ -1805,13 +1805,10 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
       </linearGradient>
       {/* 책 한 권의 입체감(Volume) */}
       <linearGradient id='gl-book-spine-round' x1='0' y1='0' x2='1' y2='0'>
-        <stop stopColor='#170e09' stopOpacity={0.56} />
-        <stop offset='0.09' stopColor='#392716' stopOpacity={0.14} />
-        <stop offset='0.17' stopColor='#fff8e2' stopOpacity={0.29} />
-        <stop offset='0.38' stopColor='#fff' stopOpacity={0.02} />
-        <stop offset='0.66' stopColor='#fff' stopOpacity={0} />
-        <stop offset='0.88' stopColor='#35231c' stopOpacity={0.16} />
-        <stop offset='1' stopColor='#160f0b' stopOpacity={0.62} />
+        <stop stopColor='#170e09' stopOpacity={0.22} />
+        <stop offset='0.08' stopColor='#170e09' stopOpacity={0} />
+        <stop offset='0.92' stopColor='#160f0b' stopOpacity={0} />
+        <stop offset='1' stopColor='#160f0b' stopOpacity={0.27} />
       </linearGradient>
       <linearGradient id='gl-book-cover-edge' x1='0' y1='0' x2='1' y2='0'>
         <stop stopColor='#000' stopOpacity={0.12} />

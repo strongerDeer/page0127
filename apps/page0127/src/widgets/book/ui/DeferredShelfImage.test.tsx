@@ -80,13 +80,14 @@ describe('PublicBookShelf — 화면 밖 이미지 늦게 받기', () => {
     expect(html).toContain('data-shelf-placeholder="spine"');
   });
 
-  it('공개 책등 사진에만 가장자리 장식을 두고 표지와 비공개 책은 그대로 둔다', () => {
+  it('책등 사진을 한 번만 그리고 비공개 책에는 북커버를 유지한다', () => {
     const privateBook = { ...spineBook, id: 'private', is_public: false };
     const html = renderToStaticMarkup(
       <PublicBookShelf books={[...books, privateBook]} />
     );
-    expect(html.match(/data-spine-edges/g)).toHaveLength(1);
-    expect(html).toMatch(/data-spine-edges[^>]*aria-hidden="true"/);
+    expect(html.match(/<img [^>]*alt="채식주의자"/g)).toHaveLength(1);
+    expect(html).toContain('data-quilt');
+    expect(html).not.toContain('data-spine-edges');
     expect(html).not.toContain('border-image-source');
   });
 

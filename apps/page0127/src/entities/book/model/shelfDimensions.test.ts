@@ -1,4 +1,4 @@
-import { describe, expect,it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { editionDimensions, thicknessMm } from './shelfDimensions';
 
@@ -11,6 +11,13 @@ describe('판본별 표시 치수', () => {
       width_mm: w,
       height_mm: h,
       thickness_mm: 20,
+    });
+  });
+  it('파우스트 단권본의 누락된 치수만 보완한다', () => {
+    expect(editionDimensions('9788932404363')).toEqual({
+      width_mm: 128,
+      height_mm: 188,
+      thickness_mm: 40,
     });
   });
   it('운영 카탈로그 치수가 우선한다', () => {
