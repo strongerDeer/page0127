@@ -83,6 +83,7 @@ const meta = {
     isOwnProfile: true,
     compatibilityBookCount: 0,
     currentUserId: 'u1',
+    showVisitorTasteTest: true,
     analyzableBookCount: 12,
     newBooksSinceLastAnalysis: 1,
     analysisHistory: history,

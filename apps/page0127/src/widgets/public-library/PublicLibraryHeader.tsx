@@ -99,6 +99,7 @@ type PublicLibraryHeaderProps = {
   analysisHistory: PublicTasteHistoryItem[];
   /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
   publicTasteTest: PublicTasteTestBadge | null;
+  showVisitorTasteTest: boolean;
   /** 이번 달 취향분석 남은 횟수 (0~3) — 방문자는 항상 0 */
   tasteAnalysisRemaining: number;
   /** 별점만 남기면 취향 분석이 열리는 책이 있을 때 — 소유자 전용, 없으면 null */
@@ -121,6 +122,7 @@ export const PublicLibraryHeader = ({
   newBooksSinceLastAnalysis,
   analysisHistory,
   publicTasteTest,
+  showVisitorTasteTest,
   tasteAnalysisRemaining,
   ratingNudge,
   readerCard,
@@ -302,10 +304,10 @@ export const PublicLibraryHeader = ({
         </>
       }
     />
-  ) : !currentUserId || compatibilityBookCount < COMPATIBILITY_MIN_BOOKS ? (
+  ) : showVisitorTasteTest &&
+    (!currentUserId || compatibilityBookCount < COMPATIBILITY_MIN_BOOKS) ? (
     /*
-      로그인 방문자도 케미를 못 하는 경우(책이 모자람)엔 같은 '나는?' 배너 — 예전엔 배너가 아예 없었다.
-      로그인 사용자는 다 풀면 기록이 남는다(HJ 12/3, taste_test_results).
+      케미를 할 수 없는 로그인 방문자에게는 본인 테스트를 완료하기 전까지만 '나는?' 배너를 보인다.
     */
     /*
       비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
