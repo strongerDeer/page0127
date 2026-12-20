@@ -38,6 +38,12 @@ const ALLOWED: Record<string, string> = {
     '인증 완료 계측 — 세션 교환·온보딩 완료 후 서버만 쓰며 체험 계정은 제외한다',
   mosun_poll_votes:
     '비회원 독자 투표 — 브라우저별 익명 기록으로 서버(service_role)만 쓰며 계정에 귀속되지 않는다',
+  story_view_start:
+    '공개 글 첫 조회 시각 — 서버(service_role)만 쓰며 계정 정보가 없다',
+  story_daily_views:
+    '글별 일일 합계 — 서버(service_role)만 쓰며 계정 정보가 없다',
+  story_view_receipts:
+    '조회 중복 방지 키 — 서버(service_role)만 쓰며 계정에 귀속되지 않는다',
   story_poll_votes:
     '비회원 책 이야기 투표 — 서버(service_role)만 쓰며 계정에 귀속되지 않는다',
   typing_guest_scores:

@@ -14,11 +14,13 @@ import { storyMapPath, storyPath } from '@/entities/story/model/paths';
 
 import { getLatestBlogIndex } from '@/features/admin-analytics/api/getMetricSnapshots';
 import { getBlogSearch } from '@/features/admin-analytics/api/getSearchTrend';
+import { getSiteStoryViews } from '@/features/admin-analytics/api/getSiteStoryViews';
 import { getStoryViews } from '@/features/admin-analytics/api/getStoryViews';
 import {
   indexLabel,
   type IndexTone,
 } from '@/features/admin-analytics/lib/indexStatus';
+import { storyViewLabels } from '@/features/admin-analytics/lib/siteStoryViews';
 import { getAdminStories } from '@/features/admin-stories/api/getAdminStories';
 import { getMapRequests } from '@/features/admin-stories/api/getMapRequests';
 import { getStoryEngagement } from '@/features/admin-stories/api/getStoryEngagement';
@@ -81,22 +83,26 @@ export default async function AdminStoriesPage({
   const params = await searchParams;
   const range = parseDateRange(params, now);
   const sort: StorySortValue =
-    params.sort === 'views' || params.sort === 'impressions'
+    params.sort === 'site' ||
+    params.sort === 'views' ||
+    params.sort === 'impressions'
       ? params.sort
       : 'updated';
   // 글 목록(DB)·조회수(GA)·검색(GSC)·색인(크론 스냅샷)·좋아요/댓글(DB)은 서로 기다릴 필요가 없다.
   // 곁가지 숫자는 각자 실패해도 글 목록은 그대로 보인다(결과 타입·null 로 실패를 표현)
-  const [stories, views, search, index, engagement, mapRequests] =
+  const [stories, views, site, search, index, engagement, mapRequests] =
     await Promise.all([
       getAdminStories(),
       getStoryViews(range),
+      getSiteStoryViews(range),
       getBlogSearch(range),
       getLatestBlogIndex(),
       getStoryEngagement(),
       getMapRequests(),
     ]);
   const indexItems = index?.payload?.items;
-  const metric = (slug: string) => {
+  const metric = (slug: string, id: string) => {
+    if (sort === 'site' && site.status === 'ok') return site.counts[id] ?? 0;
     if (sort === 'views' && views.status === 'ok')
       return views.bySlug.get(slug)?.views ?? 0;
     if (sort === 'impressions' && search.status === 'ok')
@@ -107,7 +113,7 @@ export default async function AdminStoriesPage({
     stories &&
     [...stories].sort(
       (a, b) =>
-        metric(b.slug) - metric(a.slug) ||
+        metric(b.slug, b.id) - metric(a.slug, a.id) ||
         b.updatedAt.localeCompare(a.updatedAt)
     );
 
@@ -205,14 +211,29 @@ export default async function AdminStoriesPage({
           />
           <StorySort value={sort} />
         </div>
+        <p className='text-xs text-text-subtle'>
+          {site.status === 'error'
+            ? '사이트 조회를 불러오지 못했어요.'
+            : site.status === 'before'
+              ? site.started
+                ? '사이트 조회 수집 전 기간이에요. ' +
+                  site.started +
+                  '부터 집계해요.'
+                : '사이트 조회는 첫 공개 글 조회부터 집계해요.'
+              : '사이트 조회는 ' +
+                site.started +
+                ' 최초 수집 시점부터 집계해요.'}
+        </p>
         <details className='text-xs text-text-subtle'>
           <summary className='w-fit cursor-pointer'>
             조회·검색 지표 기준
           </summary>
           <p className='mt-1'>
-            조회는 선택 기간의 국내 페이지뷰와 방문자 수예요. 검색 지표는 2~3일
-            늦게 반영돼요.
-            {views.status !== 'ok' && ' 조회 데이터를 불러오지 못했어요.'}
+            사이트 조회는 한국 시간 기준 공개 글이 화면에 표시된 횟수예요. 같은
+            브라우저에서 같은 글은 첫 조회 후 30분 동안 한 번만 세요. GA4 국내
+            조회·방문자는 한국 접속 기준이며 사이트 조회와 집계 방식이 달라요.
+            검색 지표는 2~3일 늦게 반영돼요.
+            {views.status !== 'ok' && ' GA4 데이터를 불러오지 못했어요.'}
             {search.status !== 'ok' && ' 검색 데이터를 불러오지 못했어요.'}
             {index?.date && ` 색인은 ${index.date} 검사 기준이에요.`}
           </p>
@@ -229,25 +250,26 @@ export default async function AdminStoriesPage({
         <div className='overflow-hidden rounded-md border border-line'>
           <div
             aria-hidden
-            className='hidden grid-cols-[minmax(0,1fr)_5rem_6.75rem_6.5rem] gap-4 border-b border-line bg-muted px-4 py-2 text-xs font-medium text-text-subtle md:grid'
+            className='hidden grid-cols-[minmax(0,1fr)_11rem_6rem_5rem] gap-4 border-b border-line bg-muted px-4 py-2 text-xs font-medium text-text-subtle md:grid'
           >
             <span>글</span>
-            <span className='text-right'>조회 · 방문자</span>
+            <span className='text-right'>
+              사이트 조회
+              <br />
+              GA4 국내 조회 · 방문자
+            </span>
             <span className='text-right'>수정일</span>
             <span className='text-center'>공개 페이지</span>
           </div>
           <ul className='divide-y divide-line'>
             {ordered.map((story) => {
-              const stats =
-                views.status === 'ok'
-                  ? views.bySlug.get(story.slug)
-                  : undefined;
+              const stats = storyViewLabels(site, views, story.id, story.slug);
               return (
                 <li
                   key={story.id}
-                  className='grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-2 px-3 py-3.5 hover:bg-accent/50 sm:px-4 md:grid-cols-[minmax(0,1fr)_5rem_6.75rem_6.5rem]'
+                  className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-3 py-3.5 hover:bg-accent/50 sm:px-4 md:grid-cols-[minmax(0,1fr)_11rem_6rem_5rem]'
                 >
-                  <div className='col-span-3 min-w-0 md:col-span-1'>
+                  <div className='col-span-2 min-w-0 md:col-span-1'>
                     <div className='flex items-start gap-2'>
                       <StoryVisibility published={story.isPublished} />
                       <Link
@@ -278,21 +300,15 @@ export default async function AdminStoriesPage({
                       />
                     )}
                   </div>
-                  <div className='text-xs tabular-nums text-text-subtle md:text-right'>
-                    {stats ? (
-                      <>
-                        <span className='text-sm font-semibold text-text-strong'>
-                          {formatCount(stats.views)} 조회
-                        </span>
-                        <span className='ml-1 md:ml-0 md:block'>
-                          {formatCount(stats.users)}명
-                        </span>
-                      </>
-                    ) : (
-                      <span aria-label='조회 기록 없음'>—</span>
-                    )}
+                  <div className='col-span-2 text-xs tabular-nums text-text-subtle md:col-span-1 md:text-right'>
+                    <div className='font-semibold text-text-strong'>
+                      사이트 조회 {stats.site}
+                    </div>
+                    <div className='mt-1'>
+                      GA4 국내 조회 · 방문자 {stats.ga}
+                    </div>
                   </div>
-                  <div className='text-right text-xs tabular-nums text-text-subtle'>
+                  <div className='text-left text-xs tabular-nums text-text-subtle md:text-right'>
                     <time dateTime={story.updatedAt}>
                       {formatStoryShortDate(story.updatedAt)}
                     </time>
