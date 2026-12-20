@@ -51,6 +51,17 @@ function rgbPixels(bytes: Uint8Array) {
   return rgb;
 }
 
+// WebP 교체본은 헤더로 크기를 제한한 뒤 기존 공유 카드용 디코더를 재사용한다.
+export async function analyzeShelfSpine(bytes: Uint8Array) {
+  if (bytes[0] !== 0x52) return analyzeSpine(bytes);
+  const buffer = Uint8Array.from(bytes).buffer;
+  const size = readImageSize(buffer);
+  if (!size || !validSpine(size)) return null;
+  const { webpToPng } = await import('@/shared/lib/og/webpToPng');
+  const png = await webpToPng(buffer);
+  return png ? analyzeSpine(png) : null;
+}
+
 export function analyzeSpine(bytes: Uint8Array): SpineProfile | null {
   const size = imageHeader(bytes);
   if (!size || !validSpine(size)) return null;

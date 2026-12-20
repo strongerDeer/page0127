@@ -1,9 +1,13 @@
 'use server';
 
+import { after } from 'next/server';
+
 import { checkYes24SpineOnServer } from '@/shared/api/book-provider/checkYes24SpineOnServer';
 import { createClient } from '@/shared/config/supabase/server';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
+
+import { warmSpine } from './warmShelfImage';
 
 /**
  * 결과: 'filled' 채움 · 'none' YES24 에도 책등이 없음(또는 대상 아님) · 'error' 확인 자체를 못 함
@@ -38,7 +42,7 @@ export const fillMissingSpineAction = async (
 
   const { data: book, error: readError } = await supabase
     .from('books')
-    .select('id, spine_image, source, provider_item_id')
+    .select('id, spine_image, source, provider_item_id, is_public')
     .eq('id', bookId)
     .eq('user_id', user.id)
     .maybeSingle();
@@ -61,5 +65,7 @@ export const fillMissingSpineAction = async (
     console.error('책등 채우기 실패:', updateError.message);
     return 'error';
   }
+  if (book.is_public)
+    after(() => warmSpine({ ...book, spine_image: candidate }));
   return 'filled';
 };

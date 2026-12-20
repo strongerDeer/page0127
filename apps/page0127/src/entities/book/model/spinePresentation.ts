@@ -14,8 +14,7 @@ export const spinePresentation = (
   // 너무 넓은 여백·큰 축소·반올림 수준의 차이는 보정하지 않는다.
   if (ratio >= 1.03 && ratio <= 2 && profile.sides)
     return { width: thickness, binding: profile.sides };
-  if (ratio >= 0.8 && ratio <= 0.97 && profile.top)
-    return { width: thickness, binding: { color: profile.top } };
+  // 좁은 칸에 맞춰 사진을 축소하면 제목까지 내려간다. 이때는 사진 폭을 쓴다.
   return { width };
 };
 

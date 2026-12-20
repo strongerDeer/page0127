@@ -36,7 +36,8 @@ export function validSpine({
 }) {
   return (
     height >= 80 &&
-    height <= 1600 &&
+    height <= 2400 &&
+    width * height <= 600_000 &&
     width >= 2 &&
     isSpineShaped({ naturalWidth: width, naturalHeight: height })
   );
@@ -133,6 +134,36 @@ export function spinePixels({
       split === height
         ? { color: color(first) }
         : { color: color(first), lower: color(last), split: split / height };
+  // 제본 곡면의 반사광은 좌우 밝기가 다르다. 각 면이 자체적으로 안정적인지
+  // 따로 검사한다. 글자·무늬가 가장자리에 닿으면 기존처럼 원본 폭을 유지한다.
+  if (!result.sides && detail < height * 0.08) {
+    const band = (start: number, end: number) => {
+      const a = average(left, start, end),
+        b = average(right, start, end);
+      const offset = a.map((v, i) => v - b[i]);
+      if (
+        Math.max(...offset) - Math.min(...offset) > 125 ||
+        distance(a, b) > 135
+      )
+        return;
+      let outliers = 0;
+      for (let y = start; y < end; y++) {
+        if (distance(a, left[y]) > 60 || distance(b, right[y]) > 60) outliers++;
+      }
+      if (outliers > (end - start) * 0.18) return;
+      // 반사광이 섞인 쪽보다 채도가 높은 면에 가중치를 둔다.
+      const saturation = (v: RGB) => Math.max(...v) - Math.min(...v);
+      const vivid = saturation(a) > saturation(b) ? a : b;
+      return color(average([a, b, vivid, vivid]));
+    };
+    const upper = band(0, split);
+    const lower = split === height ? undefined : band(split, height);
+    if (upper && (split === height || lower)) {
+      result.sides = lower
+        ? { color: upper, lower, split: split / height }
+        : { color: upper };
+    }
+  }
   return result;
 }
 

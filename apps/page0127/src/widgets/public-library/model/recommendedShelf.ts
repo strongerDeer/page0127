@@ -5,8 +5,8 @@ import {
 
 import { editionDimensions } from '@/entities/book/model/shelfDimensions';
 import {
+  displayHeightMm,
   mostFrequentSize,
-  shelfHeightMm,
 } from '@/entities/book/model/shelfHeight';
 
 import {
@@ -278,7 +278,7 @@ export const buildRecommendedShelf = (
         thickness_mm: size?.thickness_mm ?? null,
         shelf_series_thickness_mm: size?.seriesThickness,
         page_count: data?.page_count ?? null,
-        shelf_height_mm: size ? shelfHeightMm(size) : undefined,
+        shelf_height_mm: size ? displayHeightMm(size) : undefined,
         is_public: true,
         is_life_book: false,
         rating: null,

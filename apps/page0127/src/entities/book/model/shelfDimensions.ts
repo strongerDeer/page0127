@@ -1,3 +1,5 @@
+import { isValidIsbn13 } from '@/shared/lib/isbn';
+
 import type { Book } from '../types';
 
 export type CatalogBookDimensions = {
@@ -35,6 +37,15 @@ const editions = new Map<string, Edition>([
   ['9791130609966', [128, 188, null]], // 32696588
   ['9788936434267', [134, 195, null]], // 37300128
   // 2026-12-21 YES24 품목정보 대조. 같은 제목의 다른 판본에는 적용하지 않는다.
+  ['9788901230658', [130, 210, 22]], // 시작의 기술 · 72127469
+  ['9788954675987', [128, 188, 20]], // 일인칭 단수 · 95538356
+  ['9788937473135', [127, 188, 20]], // 82년생 김지영 · 32972572
+  ['9791190090018', [130, 198, 30]], // 우리가 빛의 속도로 갈 수 없다면 · 74261416
+  ['9788934992493', [130, 190, 20]], // 죽은 자의 집 청소 · 90367653
+  ['9788954655972', [130, 200, 20]], // 여행의 이유 · 71923011
+  ['9788956608846', [140, 210, 20]], // 낭만적 연애와 그 후의 일상 · 30547371
+  ['9788925566122', [145, 210, 21]], // 나는 7년 동안 세계 최고를 만났다 · 71923789
+  ['9788932909349', [128, 188, 30]], // 그리스인 조르바 · 3647046
   ['9788978496629', [128, 188, 20]], // 초역 니체의 말 · 112013526
   ['9788990982773', [140, 195, 35]], // 인어가 잠든 집 · 69726076
   ['9788936434496', [128, 188, 23]], // 달까지 가자 · 99111756
@@ -103,6 +114,14 @@ const editions = new Map<string, Edition>([
   ['9791136299505', [124, 176, 20]], // 나루토 49 · 3777633
 ]);
 
+export function isMinumSeries(isbn?: string | null) {
+  return (
+    !!isbn &&
+    ((isbn.startsWith('978893746') && isValidIsbn13(isbn)) ||
+      isbn === '9788937443848')
+  );
+}
+
 export function editionDimensions(
   isbn: string | null | undefined,
   size?: CatalogBookDimensions
@@ -116,7 +135,26 @@ export function editionDimensions(
   )
     return { ...size, width_mm: 125, height_mm: 200 };
   const verified = isbn && editions.get(isbn);
-  if (!verified) return size;
+  // 민음사 세계문학전집은 저자와 제목이 권마다 다르다. 표준 판형만 묶고
+  // 누락값은 표시 높이로만 제공한다. 번호 밖의 이방인은 판본 키로 확인한다.
+  const minum = isMinumSeries(isbn);
+  const height = positive(size?.height_mm) ?? (verified ? verified[1] : null);
+  const width = positive(size?.width_mm) ?? (verified ? verified[0] : null);
+  const sameFormat =
+    minum &&
+    (height
+      ? [224, 225].includes(height)
+      : !width || (width >= 130 && width <= 134));
+  if (!verified)
+    return sameFormat
+      ? {
+          width_mm: null,
+          height_mm: null,
+          thickness_mm: null,
+          ...size,
+          seriesHeight: 225,
+        }
+      : size;
   // 같은 판형의 3·7·10권 등에서 일치한 두께. 단권만 있는 서재에서도 동일하게 표시한다.
   const seriesEstimate =
     (isbn === '9791168944466' || isbn === '9791168944602') &&
@@ -124,12 +162,7 @@ export function editionDimensions(
     (positive(size?.height_mm) ?? verified[1]) === 176 &&
     !positive(size?.thickness_mm);
   return {
-    // 위에서 확인한 민음사 세계문학전집은 서점 표기 224~225mm의 차이만 통일한다.
-    // 실제 판형·두께는 별도로 보존하고 다른 높이가 들어온 판본은 제외한다.
-    ...(isbn?.startsWith('978893746') &&
-    [224, 225].includes(positive(size?.height_mm) ?? verified[1] ?? 0)
-      ? { seriesHeight: 225 }
-      : {}),
+    ...(sameFormat ? { seriesHeight: 225 } : {}),
     ...(seriesEstimate ? { seriesThickness: 20 } : {}),
     ...size,
     width_mm: positive(size?.width_mm) ?? verified[0],

@@ -1,10 +1,11 @@
-import { NextRequest } from 'next/server';
+import { after, NextRequest } from 'next/server';
 
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
 import { toKstDateKey } from '@/shared/lib/date';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';
 import { ensureProviderCatalog } from '@/entities/book/api/ensureProviderCatalog';
+import { warmSpine } from '@/entities/book/api/warmShelfImage';
 import { pickBookUpdate } from '@/entities/book/model/bookUpdateFields';
 import {
   isNewlyCompleted,
@@ -175,6 +176,15 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         activityType: 'book_completed',
       });
     }
+
+    if (
+      data.is_public &&
+      data.spine_image &&
+      (body.spine_image !== undefined ||
+        body.isbn !== undefined ||
+        body.is_public === true)
+    )
+      after(() => warmSpine(data, body.spine_image !== undefined));
 
     revalidateBookInfoPages();
     return successResponse(data);

@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server';
+import { after, NextRequest } from 'next/server';
 
 import { createHash } from 'node:crypto';
 
@@ -11,6 +11,7 @@ import {
   ensureProviderCatalog,
   tryProviderCatalog,
 } from '@/entities/book/api/ensureProviderCatalog';
+import { warmSpine } from '@/entities/book/api/warmShelfImage';
 
 import { validateManualBook } from '@/features/book-review/model/review';
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
@@ -277,6 +278,8 @@ export async function POST(request: NextRequest) {
         body.status === 'completed' ? 'book_completed' : 'book_added',
     });
 
+    if (data.is_public && data.spine_image) after(() => warmSpine(data));
+
     revalidateBookInfoPages();
     return successResponse(data, 201);
   } catch {
@@ -369,6 +372,7 @@ async function savePreviewReading(
     bookId: data.id,
     activityType: 'book_completed',
   });
+  if (data.is_public && data.spine_image) after(() => warmSpine(data));
   revalidateBookInfoPages();
   return successResponse(data, 201);
 }
