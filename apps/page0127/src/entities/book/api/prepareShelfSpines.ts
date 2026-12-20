@@ -1,8 +1,7 @@
 import { unstable_cache } from 'next/cache';
 
-import { parseYes24CoverItemId, toYes24CoverBase } from '@repo/ui';
-
 import { toCoverSource } from '../model/coverSource';
+import { allowedSource, smallShelfCover } from '../model/shelfImageSource';
 import { toSpineSource } from '../model/spineSource';
 import { analyzeSpine, coverSpineColor } from './analyzeSpine';
 
@@ -19,33 +18,13 @@ type Candidate = Pick<
   | 'shelf_spine'
   | 'shelf_spine_color'
   | 'cover_image'
->;
+> & { isbn?: string | null };
 const MAX_BYTES = 96 * 1024;
 const BUDGET_MS = 500;
 
 function coverUrl(book: Candidate) {
   const { src } = toCoverSource(book);
-  const id = parseYes24CoverItemId(src);
-  return id ? toYes24CoverBase(id) + '/M' : src;
-}
-function allowedSource(src: string) {
-  if (/^https:\/\/image\.yes24\.com\/goods\/\d+\/(?:SIDE\/L|M)$/.test(src))
-    return true;
-  try {
-    const url = new URL(src);
-    return (
-      url.protocol === 'https:' &&
-      !url.username &&
-      !url.password &&
-      url.origin ===
-        new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').origin &&
-      url.pathname.startsWith('/storage/v1/object/public/book-covers/') &&
-      !url.search &&
-      !url.hash
-    );
-  } catch {
-    return false;
-  }
+  return smallShelfCover(src) ?? null;
 }
 
 const inspect = unstable_cache(
@@ -105,6 +84,17 @@ export async function prepareShelfSpines(books: readonly Candidate[]) {
   };
   for (const book of books) {
     if (!book.is_public || book.is_masked) continue;
+    // 사용자 제공 책등으로 누락된 국내판 37권만 보완한다. 등록된 원본을 우선한다.
+    if (
+      !book.spine_image &&
+      (book.isbn
+        ? book.isbn === '9791136298201'
+        : book.provider_item_id === '2664950')
+    ) {
+      book.spine_image = '/images/book-spines/naruto-37.png';
+      book.shelf_spine = { aspect: 27 / 400 };
+      continue;
+    }
     const { src } = toSpineSource(book);
     if (src && allowedSource(src)) enqueue(book, src, 'spine');
     else enqueue(book, coverUrl(book), 'cover');

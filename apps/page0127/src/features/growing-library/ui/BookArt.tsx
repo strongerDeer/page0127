@@ -28,7 +28,9 @@ export const BookArt = ({
       return (
         <TitleSpine
           title={book.title}
-          color={book.color}
+          color={book.pendingCoverColor ? undefined : book.color}
+          cover={book.pendingCoverColor ? book.detail?.cover : null}
+          coverFallback={book.detail?.coverFallback}
           x={x}
           y={y}
           w={w}
@@ -66,6 +68,10 @@ export const BookArt = ({
   if (art.kind === 'spine') {
     return (
       <BookSpineArt
+        pending={
+          slot.book.is_public === true &&
+          (slot.book.pendingBinding || attempt > 0)
+        }
         binding={attempt === 0 ? slot.book.binding : undefined}
         key={art.src}
         src={art.src}

@@ -62,3 +62,19 @@ it('피로사회는 충돌하는 구판 치수만 보정하고 다른 기록과 
     editionDimensions('9788932022888', { ...size, height_mm: 210 })?.height_mm
   ).toBe(210);
 });
+
+it('민음사 전집의 1mm 차이만 표시 높이를 맞추고 다른 판형은 유지한다', () => {
+  const old = editionDimensions('9788937462788');
+  expect(old).toMatchObject({
+    height_mm: 224,
+    seriesHeight: 225,
+    thickness_mm: 20,
+  });
+  expect(editionDimensions('9788937460777')).toMatchObject({
+    seriesHeight: 225,
+    thickness_mm: 30,
+  });
+  const other = { height_mm: 190, width_mm: 120, thickness_mm: 12 };
+  expect(editionDimensions('9788937462788', other)).toEqual(other);
+  expect(editionDimensions('9788937469999')).toBeUndefined();
+});

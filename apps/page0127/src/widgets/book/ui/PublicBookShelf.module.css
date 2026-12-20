@@ -261,7 +261,7 @@
   display: grid;
   justify-items: center;
   padding: 0;
-  box-shadow: 1px 2px 3px rgb(25 17 10 / 24%);
+  box-shadow: 1px 1px 3px rgb(25 17 10 / 16%);
 }
 
 /* 사진 비율로 정한 폭이나 배경을 포함한 두께를 선반 배치와 일치시킨다. */
@@ -293,7 +293,7 @@
 .books li .item.coverItem {
   --cast-start: 150%;
   padding: 0;
-  box-shadow: 0 2px 3px -1px rgb(29 17 8 / 39%);
+  box-shadow: 0 1px 3px rgb(29 17 8 / 16%);
 }
 
 .books li .coverItem > :is(img, .noImage, .imagePlaceholder) {
@@ -302,20 +302,21 @@
   box-shadow: none;
 }
 
-/* 정면 표지에는 제본 홈이나 종이 단면 없이 부드러운 접촉 그림자만 얹는다. */
+/* 밝은 책도 흰 벽에서 구분되도록 상단 안쪽에만 짧은 음영을 준다. */
 .coverItem::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
+    linear-gradient(to bottom, rgb(33 23 15 / 17%), transparent 1.6%),
     linear-gradient(
       90deg,
-      rgb(15 12 12 / 25%),
+      rgb(15 12 12 / 16%),
       transparent 6%,
-      transparent 80%,
-      rgb(15 12 12 / 6%) 92%,
-      rgb(15 12 12 / 30%)
+      transparent 88%,
+      rgb(15 12 12 / 4%) 95%,
+      rgb(15 12 12 / 21%)
     ),
     linear-gradient(
       to top,
@@ -333,22 +334,19 @@
   pointer-events: none;
   z-index: 1;
   background: linear-gradient(
-    92.3deg,
-    rgb(16 13 12 / 50%),
-    rgb(16 13 12 / 39%) 4%,
-    rgb(16 13 12 / 29%) 9%,
-    rgb(16 13 12 / 15%) 18%,
-    rgb(16 13 12 / 5%) 29%,
-    transparent 45%
+    90deg,
+    rgb(16 13 12 / 21%),
+    rgb(16 13 12 / 9%) 4%,
+    transparent 14%
   );
   mask-image: linear-gradient(
-    164deg,
+    175deg,
     transparent calc(var(--cast-start) - 7px),
     black calc(var(--cast-start) + 13px)
   );
 }
 
-/* 책등의 옆면과 바닥만 어둡게 한다. 윗면에 윤곽선이 생기지 않도록 안쪽에 그린다. */
+/* 책등의 기존 곡률은 유지하고 표지와 같은 높이에서 윗면 음영을 끝낸다. */
 .spineItem::after {
   content: "";
   position: absolute;
@@ -356,6 +354,7 @@
   pointer-events: none;
   opacity: var(--spine-depth);
   background:
+    linear-gradient(to bottom, rgb(33 23 15 / 21%), transparent 1.6%),
     linear-gradient(to top, #21170f61, transparent 8%),
     linear-gradient(
       90deg,

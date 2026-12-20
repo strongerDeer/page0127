@@ -2,6 +2,8 @@
 
 import { type CSSProperties, Fragment, memo, useEffect, useId, useRef, useState } from 'react';
 
+import { SPINE_DEPTH } from '@/entities/book/model/spinePresentation';
+
 import {
   type BackgroundSeason,
   COAST_LIGHTHOUSE,
@@ -1043,6 +1045,14 @@ const Volume = memo(function Volume({
       {onShelf && book.kind === 'cover' && (
         <g data-cover-shadow='' aria-hidden='true' pointerEvents='none'>
           <rect
+            x={slot.x}
+            y={slot.y}
+            width={slot.w}
+            height={slot.h}
+            fill='url(#gl-book-top)'
+            opacity={SPINE_DEPTH}
+          />
+          <rect
             x={slot.x + slot.w - 1.65}
             y={slot.y}
             width={1.65}
@@ -1757,12 +1767,12 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
       </radialGradient>
       <linearGradient id='gl-cover-cast'>
-        <stop stopColor={shelfShade} stopOpacity={0.42} />
+        <stop stopColor={shelfShade} stopOpacity={0.24} />
         <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
       </linearGradient>
       <linearGradient id='gl-cover-edge'>
         <stop stopColor={shelfShade} stopOpacity={0} />
-        <stop offset='1' stopColor={shelfShade} stopOpacity={0.29} />
+        <stop offset='1' stopColor={shelfShade} stopOpacity={0.21} />
       </linearGradient>
       <linearGradient id='gl-cover-foot' x2='0' y2='1'>
         <stop stopColor={shelfShade} stopOpacity={0} />

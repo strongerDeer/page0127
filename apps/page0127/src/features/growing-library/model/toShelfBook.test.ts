@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 import { maskPrivateBooks } from '@/entities/book/model/maskPrivateBook';
-import { SPINE_TONE_COLORS } from '@/entities/book/model/spineTone';
 
 import { withSeriesDimensions } from './shelfSeriesDimensions';
 import {
@@ -96,7 +95,7 @@ describe('toShelfBook', () => {
     expect(shelf.h).toBeCloseTo(192);
   });
 
-  it('책등 그림이 있으면 그림, 없으면 책 id 로 고정한 색', () => {
+  it('책등 그림이 있으면 그림, 분석 전에는 네이비', () => {
     const withSpine = toShelfBook(
       createTestBook({
         id: 'a',
@@ -107,7 +106,7 @@ describe('toShelfBook', () => {
 
     const plain = toShelfBook(createTestBook({ id: 'b', spine_image: null }));
     expect(plain.art).toBeNull();
-    expect(SPINE_TONE_COLORS).toContain(plain.color);
+    expect(plain.color).toBe('#303c4e');
     // 같은 책은 언제 그려도 같은 색
     expect(toShelfBook(createTestBook({ id: 'b' })).color).toBe(plain.color);
   });

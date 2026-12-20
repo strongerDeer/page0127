@@ -3,7 +3,7 @@ import { encode } from 'jpeg-js';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '../model/createTestBook';
-import { spinePresentation } from '../model/spinePresentation';
+import { bindingForSlot, spinePresentation } from '../model/spinePresentation';
 import { analyzeSpine, coverSpineColor } from './analyzeSpine';
 import { prepareShelfSpines } from './prepareShelfSpines';
 
@@ -138,4 +138,35 @@ it('PNG 표지와 책등의 바탕색도 읽는다', () => {
     });
   expect(coverSpineColor(solid(65))).toEqual('#a5a5a5');
   expect(analyzeSpine(solid(10))?.sides?.color).toEqual('#a5a5a5');
+});
+
+it('늦은 분석은 칸 크기를 유지하고 위·옆의 빈 영역에만 적용한다', () => {
+  const p = analyzeSpine(bands())!;
+  expect(bindingForSlot(p, 19, 200)).toEqual({ color: p.top });
+  expect(bindingForSlot(p, 32, 200)).toEqual(p.sides);
+  expect(bindingForSlot({ aspect: 0.1 }, 32, 200)).toBeUndefined();
+  expect(bindingForSlot(p, 20, 200)).toBeUndefined();
+});
+it('국내판 나루토 37권만 누락 이미지를 채우고 개인 기록과 다른 판본은 보존한다', async () => {
+  const book = createTestBook({
+    isbn: '9791136298201',
+    provider_item_id: '2664950',
+  });
+  const saved = '/other.jpg';
+  const list = [
+    book,
+    { ...book, isbn: '9791168944695' },
+    { ...book, is_masked: true },
+    { ...book, is_public: false },
+    { ...book, spine_image: saved },
+  ];
+  await prepareShelfSpines(list);
+  expect(list.map((b) => b.spine_image)).toEqual([
+    '/images/book-spines/naruto-37.png',
+    null,
+    null,
+    null,
+    saved,
+  ]);
+  expect(book.shelf_spine?.aspect).toBe(27 / 400);
 });

@@ -29,8 +29,10 @@ export type ShelfBook = {
   /** 그림이 깨졌을 때 다시 시도할 주소(YES24 작은 사본 → Storage 사본) */
   fallbackArt?: string | null;
   binding?: Binding;
+  pendingCoverColor?: boolean;
+  pendingBinding?: boolean;
   /** 표지를 세울 자리가 모자라면 같은 책을 책등으로 꽂는다. */
-  spine?: Pick<ShelfBook, 'w' | 'art' | 'fallbackArt' | 'binding'>;
+  spine?: Pick<ShelfBook, 'w' | 'art' | 'fallbackArt' | 'binding' | 'pendingBinding'>;
   /** 데모 책이면 true — 화면에 "예시"로 알린다 */
   demo?: boolean;
   /** 도서 분류 경로(예: 국내도서>소설/시/희곡>한국소설) — 취향 소품을 고른다 */
