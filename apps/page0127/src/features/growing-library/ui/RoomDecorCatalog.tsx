@@ -175,10 +175,8 @@ const DecorCard = ({
   action?: ReactNode;
 }) => (
   <li className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card'>
-    <div
-      className={`relative shrink-0 bg-sunken/70 p-3 ${action ? 'h-32' : 'h-28'}`}
-    >
-      <div aria-hidden='true' className={`h-full ${action ? 'pb-8' : ''}`}>
+    <div className='relative h-28 shrink-0 bg-sunken/70 p-3'>
+      <div aria-hidden='true' className={`h-full ${action ? 'pb-4' : ''}`}>
         <RenderWhenNear
           className='flex h-full items-center justify-center'
           placeholder={null}
@@ -187,7 +185,7 @@ const DecorCard = ({
           {children}
         </RenderWhenNear>
       </div>
-      {action && <div className='absolute right-2 bottom-1'>{action}</div>}
+      {action && <div className='absolute right-6 bottom-1'>{action}</div>}
     </div>
     <div className='flex flex-1 flex-col gap-1 p-3'>
       <h3 className='text-sm font-semibold break-keep text-text-strong'>
@@ -217,11 +215,11 @@ const PlacementButton = ({
   <button
     type='button'
     aria-label={`${name} ${placed ? '빼기' : '놓기'}`}
-    className='group flex min-h-11 min-w-16 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-primary'
+    className='group flex min-h-11 min-w-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-primary'
     onClick={onClick}
   >
     <span
-      className={`inline-flex h-8 min-w-16 items-center justify-center rounded-md border px-2.5 text-xs font-medium ${placed ? 'border-line bg-card text-text-body group-hover:bg-sunken' : 'border-primary/20 bg-card text-primary group-hover:bg-accent'}`}
+      className={`inline-flex h-6 min-w-10 items-center justify-center rounded-md border px-2 text-xs font-medium ${placed ? 'border-line bg-card text-text-body group-hover:bg-sunken' : 'border-primary/20 bg-card text-primary group-hover:bg-accent'}`}
     >
       {placed ? '빼기' : '놓기'}
     </span>
