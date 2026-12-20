@@ -175,8 +175,8 @@ const DecorCard = ({
   action?: ReactNode;
 }) => (
   <li className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card'>
-    <div className='relative h-28 shrink-0 bg-sunken/70 p-3'>
-      <div aria-hidden='true' className={`h-full ${action ? 'pb-4' : ''}`}>
+    <div className={`relative shrink-0 bg-sunken/70 ${action ? 'h-25 px-3 pt-2' : 'h-28 p-3'}`}>
+      <div aria-hidden='true' className={`h-full ${action ? 'pb-5' : ''}`}>
         <RenderWhenNear
           className='flex h-full items-center justify-center'
           placeholder={null}
@@ -185,9 +185,9 @@ const DecorCard = ({
           {children}
         </RenderWhenNear>
       </div>
-      {action && <div className='absolute right-6 bottom-1'>{action}</div>}
+      {action && <div className='absolute right-3 -bottom-1'>{action}</div>}
     </div>
-    <div className='flex flex-1 flex-col gap-1 p-3'>
+    <div className='flex flex-1 flex-col gap-1 px-3 py-2.5'>
       <h3 className='text-sm font-semibold break-keep text-text-strong'>
         {name}
       </h3>
