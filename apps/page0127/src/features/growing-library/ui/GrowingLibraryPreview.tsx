@@ -3415,6 +3415,7 @@ const Panorama = ({
   label: string;
   children: ReactNode;
 }) => {
+  const topEdgeRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
   const centerScale = useRef<number>(undefined);
@@ -3591,9 +3592,7 @@ const Panorama = ({
     frame.style.setProperty('--room-initial-transform', 'none');
     const resetCamera = () => {
       const toolbarClearance =
-        getComputedStyle(frame).getPropertyValue('--gl-room-top-height') === ''
-          ? ROOM_TOOLBAR_CLEARANCE
-          : 0;
+        topEdgeRef.current?.offsetHeight || ROOM_TOOLBAR_CLEARANCE;
       const travel = frame.scrollWidth - frame.clientWidth;
       setHasHorizontalTravel(travel > 1);
       const viewport = frame.getBoundingClientRect();
@@ -3833,7 +3832,7 @@ const Panorama = ({
   return (
     <>
       {immersive && (
-        <div className='gl-room-top-edge'>
+        <div ref={topEdgeRef} className='gl-room-top-edge'>
           {showToolbar && (
             <nav
               aria-label='서재 보기'
