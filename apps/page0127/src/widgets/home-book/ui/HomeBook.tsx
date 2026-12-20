@@ -133,9 +133,6 @@ const cloneInto = (
  * - 쪽 내용은 서버에서 그린 HTML 그대로라 검색엔진·스크린리더가 모두 읽는다.
  * - 동작 줄이기·JS 실패 → data-book 을 켜지 않아 쪽이 평범하게 위아래로 이어진다.
  */
-// 브라우저가 "사람이 눌렀다"로 쳐 주는 이벤트(이때만 AudioContext 를 켤 수 있다)
-const UNLOCK_EVENTS = ['pointerup', 'keydown', 'touchend'] as const;
-
 export const HomeBook = ({ chapters, children }: HomeBookProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -147,7 +144,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
   const edgesRef = useRef<HTMLDivElement>(null);
   const tocRef = useRef<HTMLElement>(null);
   // 넘김 소리 — 기본 켜짐(2026-11-17 HJ). 끈 사람은 브라우저에 기억해 다음에도 꺼 둔다.
-  // 브라우저는 사람이 한 번 누르기(탭·클릭·키) 전엔 소리를 막아서, 실제 소리는 첫 누르기 뒤부터 난다.
+  // 브라우저는 사람이 한 번 누르기(탭·클릭·키) 전엔 소리를 막아서, 실제 소리는 책을 조작한 뒤부터 난다.
   // 스크롤 처리(effect 안)에서도 읽게 ref 에 함께 둔다
   const [sound, setSound] = useLocalStorage('page0127:book-sound', true);
   const soundRef = useRef(sound);
@@ -164,7 +161,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
   );
   const soundWaiting = sound && !audioReady;
   // 누르기 시작한 순간(pointerdown·keydown)에 대기였는지 기억한다.
-  // 문서 쪽 unlock 이 pointerup·keydown 에서 오디오를 먼저 깨우면 click 이 오기 전에 '켜짐'으로 바뀔 수 있어서다
+  // 누르는 동안 오디오 상태가 바뀌어도 처음 누른 의도를 따른다
   const pressedWhileWaitingRef = useRef(false);
   const markPress = () => {
     pressedWhileWaitingRef.current = soundWaiting;
@@ -744,11 +741,30 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       requestAnimationFrame(() => jump(k, false));
     };
 
+    // 홈의 다른 기능(당근·메뉴 등)을 여는 동안 오디오를 시작하지 않는다.
+    // 터치는 pointerup과 touchend가 함께 오므로 손을 뗄 때 한 번만 처리한다.
+    const unlockSound = () => {
+      if (soundRef.current && !isPageSoundReady()) ensurePageSound();
+    };
+    const onBookPointerUp = (event: PointerEvent) => {
+      // 마우스로 책을 누른 뒤 휠로 넘기는 경우. 링크와 도구는 각자 처리한다.
+      if (
+        event.pointerType === 'touch' ||
+        !(event.target instanceof Element) ||
+        event.target.closest(
+          'a, button, input, textarea, select, summary, [role="button"]'
+        )
+      )
+        return;
+      unlockSound();
+    };
+
     // 쪽 이동 링크(쪽번호·접힌 귀·목차·첫 화면 버튼)는 앵커 그대로도 맞는 자리에 가지만, 부드럽게 넘기려고 가로챈다
     const onClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest('a[data-book-restart]')) {
         e.preventDefault();
+        unlockSound();
         jump(0, true);
         history.replaceState(null, '', location.pathname + location.search);
         return;
@@ -759,6 +775,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       const k = indexOfHash(href);
       if (k < 0) return;
       e.preventDefault();
+      unlockSound();
       trackEvent('home_book_jump', {
         to: k,
         from: a.closest('#book-toc')
@@ -781,6 +798,8 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     // 방향키·PageUp/Down·스페이스로 한 쪽씩. 글을 쓰는 중이거나 책 밖이면 건드리지 않는다
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]'))
+        return;
       const fwd = ['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key);
       const bwd = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key);
       if (!fwd && !bwd) return;
@@ -789,6 +808,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       if (scrollY < start - 2 || scrollY > restOf(TURNS) + 2) return;
       if ((fwd && cur >= TURNS) || (bwd && cur <= 0)) return;
       e.preventDefault();
+      unlockSound();
       jump(cur + (fwd ? 1 : -1), true);
     };
 
@@ -826,7 +846,23 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       }, 160);
     };
 
+    let bookTouchY: number | null = null;
     const onTouch = (event: TouchEvent) => {
+      if (event.type === 'touchstart') {
+        bookTouchY =
+          event.touches.length === 1 &&
+          event.target instanceof Node &&
+          stage.contains(event.target)
+            ? scrollY
+            : null;
+      } else if (event.type === 'touchend' && bookTouchY !== null) {
+        // 표지는 직접 넘기며, 안쪽 장은 브라우저 스크롤로 넘어간다.
+        if (coverTouch?.turning || Math.abs(scrollY - bookTouchY) >= 24)
+          unlockSound();
+        bookTouchY = null;
+      } else {
+        bookTouchY = null;
+      }
       touchHeld = event.touches.length > 0;
       if (event.touches.length > 1 || event.type === 'touchcancel') {
         if (coverTouch?.turning) cancelCoverTurn();
@@ -951,13 +987,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
     addEventListener('hashchange', onHash);
     // 첫 화면 버튼·목차(popover 는 최상위 층)도 받으려고 문서에서 받는다
     document.addEventListener('click', onClick);
-    // 소리가 켜져 있으면 첫 누르기(탭·클릭·키)에서 오디오를 깨운다 — 그 전엔 브라우저가 막는다
-    const unlock = () => {
-      if (soundRef.current) ensurePageSound();
-    };
-    UNLOCK_EVENTS.forEach((t) =>
-      document.addEventListener(t, unlock, { capture: true, passive: true })
-    );
+    stage.addEventListener('pointerup', onBookPointerUp);
     root.addEventListener('focusin', onFocusIn);
     root.addEventListener('focusout', onFocusOut);
 
@@ -983,9 +1013,7 @@ export const HomeBook = ({ chapters, children }: HomeBookProps) => {
       removeEventListener('keydown', onKey);
       removeEventListener('hashchange', onHash);
       document.removeEventListener('click', onClick);
-      UNLOCK_EVENTS.forEach((t) =>
-        document.removeEventListener(t, unlock, { capture: true })
-      );
+      stage.removeEventListener('pointerup', onBookPointerUp);
       root.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('focusout', onFocusOut);
       html.style.scrollSnapType = '';
