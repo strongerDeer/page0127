@@ -1,6 +1,10 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
+
 import { useQuery } from '@tanstack/react-query';
+
+import { bookLoginHref } from '@/shared/lib/auth/loginContext';
 
 import { userKeys } from '@/entities/user/model/queryKeys';
 import { useCurrentUserContext } from '@/entities/user/providers/CurrentUserProvider';
@@ -30,6 +34,7 @@ export const ClientAppShellLayout = ({
   news: NewsStamp[];
   children: React.ReactNode;
 }) => {
+  const pathname = usePathname();
   const { currentUser } = useCurrentUserContext();
 
   const { data: shellUser } = useQuery({
@@ -44,7 +49,11 @@ export const ClientAppShellLayout = ({
   });
 
   return (
-    <AppShellLayout user={currentUser ? (shellUser ?? null) : null} news={news}>
+    <AppShellLayout
+      loginHref={bookLoginHref(pathname)}
+      user={currentUser ? (shellUser ?? null) : null}
+      news={news}
+    >
       {children}
     </AppShellLayout>
   );

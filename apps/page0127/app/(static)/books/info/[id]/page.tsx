@@ -483,7 +483,7 @@ export default async function GlobalBookDetailPage({ params }: PageProps) {
         {/* 비로그인 방문자 큰 안내 상자 — 한 줄평 칸("나도 한 줄 남기기")이나 미리보기 카드
               ("이 책 꽂고 시작하기")가 같은 일을 하므로, 둘 다 못 그린 경우(한 줄평 조회 실패)에만.
               가입 버튼이 세 개씩 겹쳐 산만했다(HJ B안 2026-12-04) */}
-        {reviews === null && <BookInfoGuestCta />}
+        {reviews === null && <BookInfoGuestCta id={book.id} />}
       </BookDetailLayout>
     </PageContainer>
   );

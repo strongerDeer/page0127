@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { loginContext } from './loginContext';
+import { bookLoginHref, loginContext } from './loginContext';
 it('선택한 책의 한글과 특수문자를 표시하고 원래 책으로 돌아간다', () => {
   const id = '12345678-1234-1234-1234-123456789012';
   const params = new URLSearchParams({
@@ -29,4 +29,20 @@ it.each([
   '/typing/little-prince',
 ])('일반 로그인은 그대로 둔다 %s', (next) => {
   expect(loginContext(next)).toBeNull();
+});
+
+it('도서 상세에서 로그인 및 취소 경로가 같은 책을 가리킨다', () => {
+  const detail = '/books/info/12345678-1234-1234-1234-123456789012';
+  const login = new URL(bookLoginHref(detail), 'https://page0127.com');
+  expect(login.searchParams.get('redirect')).toBe(detail);
+  expect(loginContext(detail)?.back).toBe(detail);
+  for (const path of [
+    '/books/all',
+    detail + '/edit',
+    '/books/info/abc',
+    '//example.com' + detail,
+  ]) {
+    expect(bookLoginHref(path)).toBe('/login');
+    expect(loginContext(path)).toBeNull();
+  }
 });
