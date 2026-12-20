@@ -7,11 +7,13 @@ import {
 } from './specialDay';
 
 describe('sentenceThemeFor', () => {
-  it('12월 24·25일은 크리스마스', () => {
-    expect(sentenceThemeFor('2026-12-24')).toBe('christmas');
-    expect(sentenceThemeFor('2026-12-25')).toBe('christmas');
-    expect(sentenceThemeFor('2027-12-25')).toBe('christmas');
-  });
+  it.each([20, 21, 22, 23, 24, 25])(
+    '매년 12월 %i일은 크리스마스 테마',
+    (day) => {
+      expect(sentenceThemeFor(`2026-12-${day}`)).toBe('christmas');
+      expect(sentenceThemeFor(`2027-12-${day}`)).toBe('christmas');
+    }
+  );
 
   it('1월 1일은 새해 첫 문장', () => {
     expect(sentenceThemeFor('2027-01-01')).toBe('newyear');
@@ -20,7 +22,7 @@ describe('sentenceThemeFor', () => {
   });
 
   it('앞뒤 날은 평소 화면', () => {
-    expect(sentenceThemeFor('2026-12-23')).toBeNull();
+    expect(sentenceThemeFor('2026-12-19')).toBeNull();
     expect(sentenceThemeFor('2026-12-26')).toBeNull();
     expect(sentenceThemeFor('2026-12-01')).toBeNull();
   });
