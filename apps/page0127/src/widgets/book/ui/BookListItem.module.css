@@ -204,7 +204,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--book-jacket-serif);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.2;

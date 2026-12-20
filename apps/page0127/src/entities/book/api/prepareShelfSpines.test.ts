@@ -1,9 +1,10 @@
+import { encode as encodePng } from 'fast-png';
 import { encode } from 'jpeg-js';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '../model/createTestBook';
 import { spinePresentation } from '../model/spinePresentation';
-import { analyzeSpine } from './analyzeSpine';
+import { analyzeSpine, coverSpineColor } from './analyzeSpine';
 import { prepareShelfSpines } from './prepareShelfSpines';
 
 vi.mock('server-only', () => ({}));
@@ -103,4 +104,38 @@ it('늦게 받은 결과는 이미 결정된 칸을 바꾸지 않는다', async 
   await task;
   await vi.advanceTimersByTimeAsync(500);
   expect(b.shelf_spine).toBeUndefined();
+});
+
+it('책등이 없거나 대체 그림인 새 공개 책은 표지 대표색을 가져온다', async () => {
+  const cover_image = 'https://image.yes24.com/goods/567/XL';
+  const b = createTestBook({ cover_image });
+  const bad = { ...photo(), cover_image };
+  const masked = { ...b, is_masked: true };
+  const request = vi.fn(
+    async (_url: string) =>
+      new Response(new Uint8Array(jpeg((x) => (x < 65 ? 32 : 220), 100)), {
+        headers: { 'content-type': 'image/jpeg' },
+      })
+  );
+  vi.stubGlobal('fetch', request);
+  await prepareShelfSpines([b, bad, masked]);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(request.mock.calls.map(([url]) => url)).toContain(
+    'https://image.yes24.com/goods/567/M'
+  );
+  expect(b.shelf_spine_color).toMatch(/^#2[0-2]2[0-2]2[0-2]$/);
+  expect(bad.shelf_spine_color).toBe(b.shelf_spine_color);
+  expect(masked.shelf_spine_color).toBeUndefined();
+});
+
+it('PNG 표지와 책등의 바탕색도 읽는다', () => {
+  const solid = (width: number) =>
+    encodePng({
+      width,
+      height: 100,
+      channels: 3,
+      data: new Uint8Array(width * 100 * 3).fill(165),
+    });
+  expect(coverSpineColor(solid(65))).toEqual('#a5a5a5');
+  expect(analyzeSpine(solid(10))?.sides?.color).toEqual('#a5a5a5');
 });

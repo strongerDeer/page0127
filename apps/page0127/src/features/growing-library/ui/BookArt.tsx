@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { PRIVATE_BOOK_TITLE } from '@/entities/book';
+import {spineInk,titleCells} from '@/entities/book/model/spinePresentation';
 
 import { BookSpineArt } from './BookSpineArt';
 
@@ -25,18 +26,39 @@ export const BookArt = ({
     const spine = book.kind === 'spine';
     const size = spine ? Math.min(w * 0.44, 2.7) : Math.min(w * 0.18, 4.2);
     const limit = Math.max(1, Math.floor((spine ? h * 0.76 : w - 3) / size));
-    const chars = Array.from(book.title);
+    const chars = spine ? titleCells(book.title) : Array.from(book.title);
     const title =
       chars.length > limit
         ? `${chars.slice(0, limit - 1).join('')}…`
         : book.title;
     const cx = x + w / 2;
     const cy = y + h / 2;
+    if (spine) {
+      const cells = titleCells(title);
+      const step = size * 1.08;
+      return (
+        <text
+          x={cx}
+          dominantBaseline='central'
+          textAnchor='middle'
+          fontFamily={`"Pretendard Variable", ${CARD_FONT}`}
+          fontSize={size}
+          fontWeight={600}
+          fill={spineInk(book.color)}
+          pointerEvents='none'
+          aria-label={book.title}
+        >
+          {cells.map((cell, i) => (
+            <tspan key={i} x={cx} y={cy + (i - (cells.length - 1) / 2) * step}>
+              {cell}
+            </tspan>
+          ))}
+        </text>
+      );
+    }
     return (
       <>
-        {!spine && (
-          <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
-        )}
+        <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
         <text
           x={cx}
           y={cy}
@@ -44,9 +66,7 @@ export const BookArt = ({
           textAnchor='middle'
           fontFamily={CARD_FONT}
           fontSize={size}
-          fontWeight={spine ? 500 : undefined}
-          transform={spine ? `rotate(90 ${cx} ${cy})` : undefined}
-          fill='#1f282c'
+          fill={spineInk(book.color)}
           pointerEvents='none'
         >
           {title}

@@ -82,7 +82,8 @@ function shelfBookFromRecord(
   const cover = isPrivate ? null : toCoverSource(book);
   const color = isPrivate
     ? PRIVATE_BOOK_COLOR
-    : SPINE_TONE_COLORS[spineTone(book.id)];
+    : ((book.is_public ? book.shelf_spine_color : undefined) ??
+      SPINE_TONE_COLORS[spineTone(book.id)]);
   const record = {
     category: isPrivate ? null : book.category,
     is_public: book.is_public,

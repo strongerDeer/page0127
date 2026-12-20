@@ -55,6 +55,8 @@ export type Book = {
   shelf_cover_aspect?: number;
   /** 공개 책장 표시 전용. 저장된 사진이나 실측 두께를 바꾸지 않는다. */
   shelf_spine?: SpineProfile;
+  /** 사진이 없는 제목형 책등에 쓸 공개 표지 대표색. */
+  shelf_spine_color?: string;
   author: string | null;
   publisher: string | null;
   cover_image: string | null;

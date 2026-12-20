@@ -1,9 +1,16 @@
 import styles from './VerticalBookTitle.module.css';
 
 export const VerticalBookTitle = ({ title }: { title: string }) =>
-  title.split(/([가-힣][,，] *)/).map((part, index) =>
+  title.split(/([가-힣][,，] *|[0-9]+)/).map((part, index) =>
     index % 2 === 0 ? (
       part
+    ) : /^[0-9]/.test(part) ? (
+      <span
+        key={index}
+        className={part.length === 2 ? styles.numberPair : styles.digits}
+      >
+        {part}
+      </span>
     ) : (
       <span key={index} className={styles.character}>
         {part[0]}

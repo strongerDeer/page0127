@@ -1,7 +1,10 @@
 import { unstable_cache } from 'next/cache';
 
+import { parseYes24CoverItemId, toYes24CoverBase } from '@repo/ui';
+
+import { toCoverSource } from '../model/coverSource';
 import { toSpineSource } from '../model/spineSource';
-import { analyzeSpine } from './analyzeSpine';
+import { analyzeSpine, coverSpineColor } from './analyzeSpine';
 
 import type { Book } from '../types';
 
@@ -9,13 +12,24 @@ import 'server-only';
 
 type Candidate = Pick<
   Book,
-  'is_public' | 'is_masked' | 'spine_image' | 'provider_item_id' | 'shelf_spine'
+  | 'is_public'
+  | 'is_masked'
+  | 'spine_image'
+  | 'provider_item_id'
+  | 'shelf_spine'
+  | 'shelf_spine_color'
+  | 'cover_image'
 >;
 const MAX_BYTES = 96 * 1024;
 const BUDGET_MS = 500;
 
+function coverUrl(book: Candidate) {
+  const { src } = toCoverSource(book);
+  const id = parseYes24CoverItemId(src);
+  return id ? toYes24CoverBase(id) + '/M' : src;
+}
 function allowedSource(src: string) {
-  if (/^https:\/\/image\.yes24\.com\/goods\/\d+\/SIDE\/L$/.test(src))
+  if (/^https:\/\/image\.yes24\.com\/goods\/\d+\/(?:SIDE\/L|M)$/.test(src))
     return true;
   try {
     const url = new URL(src);
@@ -35,7 +49,7 @@ function allowedSource(src: string) {
 }
 
 const inspect = unstable_cache(
-  async (url: string) => {
+  async (url: string, kind: 'spine' | 'cover') => {
     const response = await fetch(url, {
       cache: 'no-store',
       redirect: 'error',
@@ -46,7 +60,9 @@ const inspect = unstable_cache(
     try {
       if (!response.ok) throw new Error('책등 이미지 응답 실패');
       if (
-        !response.headers.get('content-type')?.startsWith('image/jpeg') ||
+        !/^image\/(jpeg|png)\b/i.test(
+          response.headers.get('content-type') ?? ''
+        ) ||
         Number(response.headers.get('content-length')) > MAX_BYTES
       )
         return null;
@@ -59,36 +75,56 @@ const inspect = unstable_cache(
         bytes.set(value, length);
         length += value.length;
       }
-      return analyzeSpine(bytes.subarray(0, length));
+      const image = bytes.subarray(0, length);
+      return kind === 'cover' ? coverSpineColor(image) : analyzeSpine(image);
     } finally {
       await reader.cancel().catch(() => {});
     }
   },
-  ['shelf-spine-profile-v1'],
+  ['shelf-spine-profile-v2'],
   { revalidate: 7 * 24 * 3600 }
 );
 
 /** 공개 이미지 한 장당 한 번만 분석한다. 조회가 늦으면 이번 렌더에서는 기존 칸을 유지한다. */
 export async function prepareShelfSpines(books: readonly Candidate[]) {
-  const groups = new Map<string, Candidate[]>();
+  const groups = new Map<
+    string,
+    { src: string; kind: 'spine' | 'cover'; books: Candidate[]; color?: string }
+  >();
+  const enqueue = (
+    book: Candidate,
+    src: string | null,
+    kind: 'spine' | 'cover'
+  ) => {
+    if (!src || !allowedSource(src)) return;
+    const key = kind + src;
+    const existing = groups.get(key);
+    if (existing?.color) book.shelf_spine_color = existing.color;
+    else if (existing) existing.books.push(book);
+    else groups.set(key, { src, kind, books: [book] });
+  };
   for (const book of books) {
-    if (!book.is_public || book.is_masked || !book.spine_image) continue;
+    if (!book.is_public || book.is_masked) continue;
     const { src } = toSpineSource(book);
-    if (!src || !allowedSource(src)) continue;
-    const group = groups.get(src);
-    if (group) group.push(book);
-    else groups.set(src, [book]);
+    if (src && allowedSource(src)) enqueue(book, src, 'spine');
+    else enqueue(book, coverUrl(book), 'cover');
   }
   if (!groups.size) return;
-  const entries = groups.entries();
+  const entries = groups.values();
   let expired = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   async function worker() {
-    for (const [url, group] of entries) {
+    for (const entry of entries) {
+      const { src, kind, books: group } = entry;
       if (expired) break;
-      const profile = await inspect(url).catch(() => null);
+      const profile = await inspect(src, kind).catch(() => null);
       if (expired) break;
-      if (profile) for (const book of group) book.shelf_spine = profile;
+      if (typeof profile === 'string') entry.color = profile;
+      for (const book of group) {
+        if (typeof profile === 'string') book.shelf_spine_color = profile;
+        else if (profile) book.shelf_spine = profile;
+        else if (kind === 'spine') enqueue(book, coverUrl(book), 'cover');
+      }
     }
   }
   try {

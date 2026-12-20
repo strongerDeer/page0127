@@ -413,3 +413,23 @@ it('가상화하는 대형 책장도 서버 응답에 첫 책 링크를 남긴�
   expect(html).toContain('/books/large-0');
   expect(html).not.toContain('/books/large-300');
 });
+
+it('제목형 책등의 표지 대표색과 글자 대비를 적용하고 두 자리 권 번호를 묶는다', () => {
+  const book = makeBook({
+    is_public: true,
+    title: '나루토 37',
+    spine_image: null,
+    shelf_spine_color: '#123456',
+  });
+  const html = renderToStaticMarkup(
+    <PublicBookShelf books={[book]} physicalSpines />
+  );
+  expect(html).toContain('--book-jacket-surface:#123456');
+  expect(html).toContain('--book-jacket-ink:#ffffff');
+  expect(html).toContain('>37</span>');
+  expect(
+    renderToStaticMarkup(
+      <PublicBookShelf books={[{ ...book, is_masked: true }]} physicalSpines />
+    )
+  ).not.toContain('#123456');
+});

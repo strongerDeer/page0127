@@ -28,6 +28,7 @@ import {
 import {
   bindingBackground,
   SPINE_DEPTH,
+  titleSpineStyle,
 } from '@/entities/book/model/spinePresentation';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
@@ -78,6 +79,7 @@ type ShelfBook = Pick<
   | 'author'
   | 'cover_image'
   | 'shelf_spine'
+  | 'shelf_spine_color'
   | 'spine_image'
   | 'provider_item_id'
   | 'thickness_mm'
@@ -400,6 +402,9 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ) : (
           <div
             className={`${styles.noImage} ${styles.spine} ${bindingStyles.binding}`}
+            style={titleSpineStyle(
+              book.is_public && !isMasked ? book.shelf_spine_color : undefined
+            )}
             data-fallback-spine
           >
             <p>

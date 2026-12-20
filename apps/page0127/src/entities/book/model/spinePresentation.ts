@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 /** 사진에서 얻은 정보만 캐시한다. 배치 두께와 표시 높이는 책장마다 다시 계산한다. */
 export type Binding = { color: string; lower?: string; split?: number };
 export type SpineProfile = { aspect: number; top?: string; sides?: Binding };
@@ -25,3 +26,30 @@ export function bindingBackground({ color, lower, split }: Binding) {
 }
 
 export const SPINE_DEPTH = 0.8;
+
+/** 같은 색상에서 흰색과 검은색 중 대비가 높은 쪽을 선택한다. */
+export function spineInk(surface: string) {
+  if (!/^#[\da-f]{6}$/i.test(surface)) return '#1f282c';
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(surface.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000000' : '#ffffff';
+}
+export function titleSpineStyle(surface?: string): CSSProperties | undefined {
+  if (!surface) return;
+  const ink = spineInk(surface);
+  return {
+    '--book-jacket-surface': surface,
+    '--book-jacket-ink': ink,
+    '--book-jacket-rule': ink + '66',
+  } as CSSProperties;
+}
+
+/** 한두 자리 숫자는 한 칸에 가로로, 긴 숫자는 위에서 아래로 읽는다. */
+export const titleCells = (title: string) =>
+  title
+    .split(/([0-9]+)/)
+    .flatMap((part, i) =>
+      i % 2 && part.length === 2 ? [part] : Array.from(part)
+    );

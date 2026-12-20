@@ -218,6 +218,7 @@ type RecommendedVolume = {
   shelf_height_mm?: number;
   shelf_series_thickness_mm?: number;
   shelf_spine?: Book['shelf_spine'];
+  shelf_spine_color?: string;
   page_count?: number | null;
   is_public: true;
   is_life_book: false;
