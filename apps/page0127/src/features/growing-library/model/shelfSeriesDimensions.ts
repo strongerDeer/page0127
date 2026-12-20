@@ -3,6 +3,10 @@ import {
   editionDimensions,
   positive,
 } from '@/entities/book/model/shelfDimensions';
+import {
+  mostFrequentSize,
+  shelfHeightMm,
+} from '@/entities/book/model/shelfHeight';
 
 import type { Book } from '@/entities/book';
 
@@ -34,7 +38,7 @@ const unique = (values: (number | null | undefined)[]) => {
   return sizes.size === 1 ? [...sizes][0] : undefined;
 };
 
-/** 서로 다른 판형이 섞인 시리즈는 이미 알려진 치수와 일치하는 권만 참고한다. */
+/** 시리즈의 표시 높이는 통일하되 두께는 원본 판형이 맞는 권에서만 보완한다. */
 export const withSeriesDimensions = (
   books: readonly ShelfSeriesBook[],
   catalog: ReadonlyMap<string, CatalogBookDimensions>
@@ -55,6 +59,17 @@ export const withSeriesDimensions = (
   const result = new Map(known);
   for (const group of groups.values()) {
     if (new Set(group.values()).size < 2) continue;
+    // 기존 서재의 대표 높이를 유지한다. ISBN 누락 보완분은 카탈로그 높이가 없을 때만 참고한다.
+    const isbns = [...group.keys()];
+    const representative =
+      mostFrequentSize(isbns.map((id) => catalog.get(id)?.height_mm)) ??
+      mostFrequentSize(isbns.map((id) => known.get(id)?.height_mm));
+    const seriesHeight =
+      representative ??
+      shelfHeightMm({
+        width_mm: mostFrequentSize(isbns.map((id) => known.get(id)?.width_mm)),
+        height_mm: null,
+      });
     const sources = [...group].flatMap(([isbn, volume]) => {
       const size = known.get(isbn);
       return size && positive(size.width_mm) && positive(size.height_mm)
@@ -63,6 +78,13 @@ export const withSeriesDimensions = (
     });
     for (const [isbn, volume] of group) {
       const size = known.get(isbn);
+      result.set(isbn, {
+        width_mm: null,
+        height_mm: null,
+        thickness_mm: null,
+        ...size,
+        seriesHeight,
+      });
       const width = positive(size?.width_mm),
         height = positive(size?.height_mm);
       if (
@@ -87,6 +109,7 @@ export const withSeriesDimensions = (
           ? unique(measured.map((p) => p.thickness_mm))
           : undefined;
       result.set(isbn, {
+        seriesHeight,
         width_mm: w,
         height_mm: h,
         thickness_mm: size?.thickness_mm ?? null,

@@ -161,7 +161,7 @@ describe('시리즈 판형', () => {
     expect(shelf[0].w).not.toEqual(shelf[1].w);
   });
 
-  it('판형이 섞이면 확인된 높이를 유지하고 불명확한 판본을 추측하지 않는다', () => {
+  it('표시 높이는 동률이면 큰 쪽으로 통일하고 원본 치수와 별도 판본을 보존한다', () => {
     const first = volume('만화 시리즈 1', '1');
     const second = volume('만화 시리즈 2', '2');
     const third = volume('만화 시리즈 3', '3');
@@ -179,16 +179,16 @@ describe('시리즈 판형', () => {
 
     const result = withSeriesDimensions(books, catalog);
     expect(withSeriesDimensions([...books].reverse(), catalog)).toEqual(result);
-    expect(result.get(first.isbn)).toEqual(small);
-    expect(result.get(second.isbn)).toBeUndefined();
-    expect(result.get(third.isbn)).toEqual(large);
+    expect(result.get(first.isbn)).toEqual({ ...small, seriesHeight: 198 });
+    expect(result.get(second.isbn)?.seriesHeight).toBe(198);
+    expect(result.get(third.isbn)).toEqual({ ...large, seriesHeight: 198 });
     expect(result.get(special.isbn)).toEqual(small);
     expect(result.get(collected.isbn)).toEqual(small);
     expect(catalog.get(first.isbn)?.height_mm).toBe(175);
     expect(catalog.has(second.isbn)).toBe(false);
   });
 
-  it('가로가 같은 판본의 높이만 보완하고 두께가 다르면 각 권의 값을 보존한다', () => {
+  it('높이는 최빈값으로 맞추고 두께는 각 권의 값을 보존한다', () => {
     const books = [
       volume('NARUTO 나루토 1', '1'),
       volume('NARUTO 나루토 2', '2'),
@@ -206,13 +206,13 @@ describe('시리즈 판형', () => {
       toShelfBook(book, result.get(book.isbn))
     );
 
-    expect(rendered.map(({ h }) => h)).toEqual([176, 176, 188, 188]);
+    expect(rendered.map(({ h }) => h)).toEqual([176, 176, 176, 176]);
     expect(rendered.map(({ w }) => w)).toEqual([17, 18, 20, 11]);
     expect(result.get('3')?.width_mm).toBe(128);
     expect(result.get('4')?.width_mm).toBe(128);
   });
 
-  it('세로 치수가 하나도 없으면 각 권의 가로로 높이를 추정한다', () => {
+  it('세로 치수가 하나도 없으면 대표 가로로 높이를 통일한다', () => {
     const books = ['1', '2', '3'].map((id) => volume('시리즈 ' + id, id));
     const catalog = new Map(
       books.map(({ isbn }) => [
@@ -227,9 +227,35 @@ describe('시리즈 판형', () => {
     const result = withSeriesDimensions(books, catalog);
     expect(
       books.map((book) => toShelfBook(book, result.get(book.isbn)).h)
-    ).toEqual([192, 192, 186]);
+    ).toEqual([192, 192, 192]);
   });
 
+  it('나루토 49·57·37권은 표지와 책등 모두 같은 높이로 보이고 표지 비율이 유지된다', () => {
+    const books = [
+      volume('나루토 49', '9791136299505'),
+      volume('나루토 57', '9791136298232'),
+      volume('나루토 37', '9791136298201'),
+    ];
+    const sizes = withSeriesDimensions(
+      books,
+      new Map([
+        ['9791136298232', { width_mm: 128, height_mm: 188, thickness_mm: 20 }],
+      ])
+    );
+    const spines = books.map((book) => toShelfBook(book, sizes.get(book.isbn)));
+    expect(spines.map((b) => [b.h, b.w])).toEqual([
+      [188, 20],
+      [188, 20],
+      [188, 20],
+    ]);
+    const cover = toShelfBook(
+      { ...books[0], rating: 5 },
+      sizes.get(books[0].isbn)
+    );
+    expect(cover.h).toBe(188);
+    expect(cover.w / cover.h).toBeCloseTo(124 / 176);
+    expect(sizes.get(books[0].isbn)?.height_mm).toBe(176);
+  });
   it('같은 판형에서 두 권 이상이 일치해야 쪽수보다 우선한다', () => {
     const books = ['1', '2', '3'].map((id) => volume('시리즈 ' + id, id));
     const size = { width_mm: 128, height_mm: 188, thickness_mm: 20 };

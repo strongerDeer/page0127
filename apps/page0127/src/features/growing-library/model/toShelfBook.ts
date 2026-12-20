@@ -17,7 +17,11 @@ export {
   DEFAULT_THICKNESS_MM,
   thicknessMm,
 } from '@/entities/book/model/shelfDimensions';
-import { COVER_RATIO, shelfHeightMm } from '@/entities/book/model/shelfHeight';
+import {
+  COVER_RATIO,
+  displayHeightMm,
+  shelfHeightMm,
+} from '@/entities/book/model/shelfHeight';
 import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 
 import type { ShelfBook } from './shelfLayout';
@@ -102,8 +106,10 @@ function shelfBookFromRecord(
     ? undefined
     : editionDimensions(book.isbn, dimensions);
   const recordedWidth = positive(catalog?.width_mm);
-  const height = shelfHeightMm(catalog);
-  const width = recordedWidth ?? height * COVER_RATIO;
+  const height = displayHeightMm(catalog);
+  const width = recordedWidth
+    ? recordedWidth * (height / shelfHeightMm(catalog))
+    : height * COVER_RATIO;
   // 가장 낮은 벽 선반에도 담을 수 있도록 큰 판형은 같은 비율로 줄인다.
   const scale = Math.min(1, 285 / height, 280 / width);
   const thickness = isPrivate

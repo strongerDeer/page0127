@@ -4,7 +4,10 @@ import {
 } from '@/shared/api/book-provider/yes24Image';
 
 import { editionDimensions } from '@/entities/book/model/shelfDimensions';
-import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
+import {
+  mostFrequentSize,
+  shelfHeightMm,
+} from '@/entities/book/model/shelfHeight';
 
 import {
   CATEGORY_SORT,
@@ -282,6 +285,17 @@ export const buildRecommendedShelf = (
     };
 
     const volumes = editions.map(makeVolume);
+    // 한 추천에 권 번호로 묶은 책도 같은 선반 높이로 세운다.
+    if (
+      volumes.length > 1 &&
+      volumes.every((v) => /^\d+권$/.test(v.label ?? ''))
+    ) {
+      const height =
+        mostFrequentSize(
+          editions.map((e) => byId.get(e.catalogId)?.height_mm)
+        ) ?? mostFrequentSize(volumes.map((v) => v.shelf_height_mm));
+      if (height) for (const volume of volumes) volume.shelf_height_mm = height;
+    }
     const catalogMatch = yes24 && byIsbn.get(yes24.isbn);
     const mainVolume =
       volumes[0] ??

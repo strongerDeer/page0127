@@ -6,6 +6,8 @@ export type CatalogBookDimensions = {
   thickness_mm: number | null;
   /** 같은 판형이 일치할 때만 사용하는 표시용 추정값. DB 필드와 분리한다. */
   seriesThickness?: number;
+  /** 시리즈 공통 표시 높이. 원본 판형과 별개다. */
+  seriesHeight?: number;
 };
 
 export const DEFAULT_THICKNESS_MM = 20;

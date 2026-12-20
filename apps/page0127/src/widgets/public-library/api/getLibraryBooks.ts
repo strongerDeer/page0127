@@ -3,7 +3,7 @@ import { createClient } from '@/shared/config/supabase/server';
 
 import { isTopRated } from '@/entities/book/model/rating';
 import { positive } from '@/entities/book/model/shelfDimensions';
-import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
+import { displayHeightMm } from '@/entities/book/model/shelfHeight';
 
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
 
@@ -84,7 +84,7 @@ const readLibraryBooks = async (
     book.shelf_series_thickness_mm = size?.seriesThickness;
     const width = positive(size?.width_mm),
       height = positive(size?.height_mm);
-    book.shelf_height_mm = shelfHeightMm(size);
+    book.shelf_height_mm = displayHeightMm(size);
     if (isTopRated(book.rating, book.is_life_book)) {
       book.shelf_cover_aspect =
         coverAspects.get(book.id) ??
