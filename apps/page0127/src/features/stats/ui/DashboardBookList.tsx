@@ -18,6 +18,7 @@ import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 
 import { compareCompleted } from '@/entities/book';
+import { matchesLibraryBook } from '@/entities/book/model/bookSearch';
 
 import { CATEGORY_SORT, orderByCategory } from '../model/orderByCategory';
 import { BookListFilterInput } from './BookListFilterInput';
@@ -90,7 +91,7 @@ type DashboardBookListProps = {
  * - 부모 컴포넌트에서 상태 관리 (lift state up)
  * - 필터 뱃지로 현재 필터 표시
  * - 책 표지 그리드 레이아웃
- * - 제목/저자 검색 (대소문자 무시)
+ * - 제목/저자/출판사 검색 (대소문자 무시)
  */
 export const DashboardBookList = ({
   books,
@@ -143,9 +144,7 @@ export const DashboardBookList = ({
   // Compiler가 books·필터 조건 의존성을 자동 추적해 같은 입력이면 캐시 반환한다
   const isCategorySort = sortOption === CATEGORY_SORT;
   const [field, order] = sortOption.split('-');
-  const query = deferredSearchQuery.trim()
-    ? deferredSearchQuery.toLowerCase()
-    : '';
+  const query = deferredSearchQuery.trim().toLowerCase();
   const sortedBooks = books
     .filter((book) => {
       // 1. 카테고리 필터 확인
@@ -196,11 +195,7 @@ export const DashboardBookList = ({
 
   // 검색어만 바뀌면 이미 정렬된 목록을 거른다.
   const matchingBooks = query
-    ? sortedBooks.filter(
-        (book) =>
-          book.title.toLowerCase().includes(query) ||
-          book.author?.toLowerCase().includes(query)
-      )
+    ? sortedBooks.filter((book) => matchesLibraryBook(book, query))
     : sortedBooks;
   const filteredBooks = isCategorySort
     ? orderByCategory(matchingBooks)
