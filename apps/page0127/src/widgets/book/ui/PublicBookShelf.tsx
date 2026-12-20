@@ -25,14 +25,16 @@ import {
   toCoverSource,
   toSpineSource,
 } from '@/entities/book';
+import { COVER_BLEED, coverFrame } from '@/entities/book/model/coverFrame';
 import {
   bindingBackground,
+  bindingForSlot,
   SPINE_DEPTH,
 } from '@/entities/book/model/spinePresentation';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
-import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
 import { TitleSpine } from '@/entities/book/ui/TitleSpine';
+import { useShelfImage } from '@/entities/book/ui/useShelfImage';
 
 import {
   BOOKEND_PX,
@@ -62,6 +64,58 @@ import styles from './PublicBookShelf.module.css';
  * 그려도 충분히 빠르다(2026-11-20 측정: 1,000권 전체 보기 검색 반응 0.09초).
  */
 const VIRTUALIZE_MIN_ITEMS = 300;
+
+const ShelfCoverImage = ({
+  w,
+  h,
+  ...props
+}: React.ComponentProps<typeof CoverImage> & { w: number; h: number }) => {
+  const [aspect, setAspect] = useState<number>();
+  const { left, top, width, height } = coverFrame(w, h, aspect);
+  return (
+    <div className={styles.coverFace} style={{ left, top, width, height }}>
+      <CoverImage
+        {...props}
+        alt={props.alt}
+        style={{ transform: 'scale(' + COVER_BLEED + ')' }}
+        onLoad={({ currentTarget: img }) => {
+          if (img.naturalHeight)
+            setAspect(img.naturalWidth / img.naturalHeight);
+        }}
+      />
+    </div>
+  );
+};
+
+const ShelfSpineImage = ({
+  alt,
+  pending,
+  volumeWidth,
+  volumeHeight,
+  ...props
+}: React.ComponentProps<typeof Image> & {
+  src: string;
+  pending: boolean;
+  volumeWidth: number;
+  volumeHeight: number;
+}) => {
+  const { ref, result } = useShelfImage<HTMLImageElement>(
+    'spine',
+    pending ? props.src : null
+  );
+  const binding =
+    result && typeof result !== 'string'
+      ? bindingForSlot(result, volumeWidth, volumeHeight)
+      : undefined;
+  return (
+    <Image
+      {...props}
+      alt={alt}
+      ref={ref}
+      style={binding ? { background: bindingBackground(binding) } : undefined}
+    />
+  );
+};
 
 /** 서버는 책장 폭을 모른다 — 데스크톱 책장 폭으로 가정하고 첫 단들을 나눈다 */
 const DEFAULT_SHELF_WIDTH = 1100;
@@ -304,6 +358,14 @@ export const PublicBookShelf = <T extends ShelfBook>({
     // 방문자에게도 같은 북커버로 꽂히지만(is_masked, HJ 2026-11-04) 제목·id 를 가린
     // 책이라 상세로 가지 않고 "비공개 도서"라고만 알린다.
     const isMasked = book.is_masked === true;
+    const titleCover =
+      book.is_public &&
+      !isMasked &&
+      !renderedSpine &&
+      !isCoverView &&
+      !book.shelf_spine_color
+        ? toCoverSource(book)
+        : null;
     const href = isMasked ? null : getHref(book);
     const privateLabel = isMasked
       ? PRIVATE_BOOK_TITLE
@@ -366,7 +428,10 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ) : isCoverView ? (
           deferImage(
             'cover',
-            <CoverImage
+            <ShelfCoverImage
+              key={book.cover_image}
+              w={volumeWidth}
+              h={volumeHeight}
               {...toCoverSource(book)}
               {...imageBox}
               // sizes 를 주지 않는다 — 폭이 고정이라 next/image 가 1x·2x 두 후보만 만든다.
@@ -383,7 +448,15 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ) : renderedSpine ? (
           deferImage(
             'spine',
-            <Image
+            <ShelfSpineImage
+              pending={
+                physicalSpines &&
+                !!book.is_public &&
+                !isMasked &&
+                (!book.shelf_spine || renderedSpine !== spineSource.src)
+              }
+              volumeWidth={volumeWidth}
+              volumeHeight={volumeHeight}
               key={renderedSpine}
               src={renderedSpine}
               {...imageBox}
@@ -405,10 +478,10 @@ export const PublicBookShelf = <T extends ShelfBook>({
             w={volumeWidth}
             h={volumeHeight}
             color={
-              (book.is_public && !isMasked
-                ? book.shelf_spine_color
-                : undefined) ?? SPINE_TONE_COLORS[spineTone(book.id)]
+              book.is_public && !isMasked ? book.shelf_spine_color : undefined
             }
+            cover={titleCover?.src}
+            coverFallback={titleCover?.fallbackSrc}
           />
         )}
 

@@ -1024,40 +1024,12 @@ const Volume = memo(function Volume({
           pointerEvents='none'
         />
       )}
-      {onShelf && book.kind === 'cover' && (
-        <rect
-          x={slot.x + slot.w}
-          y={slot.y + 0.6}
-          width={1.4}
-          height={slot.h - 0.6}
-          fill='url(#gl-cover-cast)'
-          pointerEvents='none'
-        />
-      )}
       <BookArt
         key={JSON.stringify(sources)}
         slot={slot}
         sources={sources}
         onShelf={onShelf}
       />
-      {onShelf && book.kind === 'cover' && (
-        <g data-cover-shadow='' aria-hidden='true' pointerEvents='none'>
-          <rect
-            x={slot.x + slot.w - 1.65}
-            y={slot.y}
-            width={1.65}
-            height={slot.h}
-            fill='url(#gl-cover-edge)'
-          />
-          <rect
-            x={slot.x}
-            y={slot.y + slot.h - 3.6}
-            width={slot.w}
-            height={3.6}
-            fill='url(#gl-cover-foot)'
-          />
-        </g>
-      )}
       {slot.book.kind === 'spine' && (
         <SpineLighting x={slot.x} y={slot.y} w={slot.w} h={slot.h} />
       )}
@@ -1757,12 +1729,12 @@ const ShadowDefs = ({ roomStyle }: { roomStyle: RoomStyle }) => {
         <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
       </radialGradient>
       <linearGradient id='gl-cover-cast'>
-        <stop stopColor={shelfShade} stopOpacity={0.42} />
+        <stop stopColor={shelfShade} stopOpacity={0.24} />
         <stop offset='1' stopColor={shelfShade} stopOpacity={0} />
       </linearGradient>
       <linearGradient id='gl-cover-edge'>
         <stop stopColor={shelfShade} stopOpacity={0} />
-        <stop offset='1' stopColor={shelfShade} stopOpacity={0.29} />
+        <stop offset='1' stopColor={shelfShade} stopOpacity={0.21} />
       </linearGradient>
       <linearGradient id='gl-cover-foot' x2='0' y2='1'>
         <stop stopColor={shelfShade} stopOpacity={0} />

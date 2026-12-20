@@ -25,6 +25,18 @@ export function bindingBackground({ color, lower, split }: Binding) {
   return `linear-gradient(${color} ${boundary}%, ${lower} ${boundary}%)`;
 }
 
+/** 분석이 늦을 땐 칸을 바꾸지 않고 남는 방향의 배경만 채운다. */
+export function bindingForSlot(
+  profile: SpineProfile,
+  width: number,
+  height: number
+): Binding | undefined {
+  const ratio = width / (height * profile.aspect);
+  if (ratio < 1 && profile.top) return { color: profile.top };
+  return ratio > 1 ? profile.sides : undefined;
+}
+
+export const DEFAULT_SPINE_COLOR = '#303c4e';
 export const SPINE_DEPTH = 0.8;
 
 /** 같은 색상에서 흰색과 검은색 중 대비가 높은 쪽을 선택한다. */

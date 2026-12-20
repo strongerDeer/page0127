@@ -12,7 +12,10 @@ import {
   positive,
   thicknessMm,
 } from '@/entities/book/model/shelfDimensions';
-import { spinePresentation } from '@/entities/book/model/spinePresentation';
+import {
+  DEFAULT_SPINE_COLOR,
+  spinePresentation,
+} from '@/entities/book/model/spinePresentation';
 export {
   type CatalogBookDimensions,
   DEFAULT_THICKNESS_MM,
@@ -23,7 +26,6 @@ import {
   displayHeightMm,
   shelfHeightMm,
 } from '@/entities/book/model/shelfHeight';
-import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 
 import type { ShelfBook } from './shelfLayout';
 import type { Book } from '@/entities/book';
@@ -40,8 +42,7 @@ export const PRIVATE_BOOK_COLOR = '#cbbfae';
  * 서재 책(Book) → 선반에 꽂을 책.
  *
  * 책등 그림은 공개 서재 책장과 같은 toSpineSource 규칙(YES24 작은 사본 먼저, Storage 사본은 대체)을 쓴다.
- * 그림이 없으면 spineTone 의 여덟 색 중 책 id 로 고정한 색 — 새로고침해도, 서버와 브라우저가
- * 그려도 같은 색이어야 hydration 경고가 나지 않는다.
+ * 공개 책등의 분석 전 바탕은 네이비로 통일한다.
  * 방문자에게 가린 비공개 책(PRIVATE_BOOK_TITLE)은 그림 없이 같은 색 한 가지로만 꽂는다.
  *
  * 5점이거나 인생책이면 표지가 앞을 보게 세운다 — 공개 서재 책장(PublicBookShelf)과 같은
@@ -83,8 +84,11 @@ function shelfBookFromRecord(
   const color = isPrivate
     ? PRIVATE_BOOK_COLOR
     : ((book.is_public ? book.shelf_spine_color : undefined) ??
-      SPINE_TONE_COLORS[spineTone(book.id)]);
+      DEFAULT_SPINE_COLOR);
   const record = {
+    ...(book.is_public && !isPrivate && !book.shelf_spine_color && cover?.src
+      ? { pendingCoverColor: true }
+      : {}),
     category: isPrivate ? null : book.category,
     is_public: book.is_public,
     completedOn: completedOnOf(book),
@@ -132,6 +136,9 @@ function shelfBookFromRecord(
     thickness
   );
   const spine = {
+    ...(book.is_public && !isPrivate && src && !book.shelf_spine
+      ? { pendingBinding: true }
+      : {}),
     w: spineWidth * scale,
     art: src,
     fallbackArt: fallbackSrc,

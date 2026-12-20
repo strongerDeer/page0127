@@ -1,8 +1,17 @@
-import { spineInk, titleCells } from '../model/spinePresentation';
+'use client';
+
+import {
+  DEFAULT_SPINE_COLOR,
+  spineInk,
+  titleCells,
+} from '../model/spinePresentation';
+import { useShelfImage } from './useShelfImage';
 
 type Props = {
   title: string;
-  color: string;
+  color?: string;
+  cover?: string | null;
+  coverFallback?: string | null;
   w: number;
   h: number;
   x?: number;
@@ -13,13 +22,22 @@ type Props = {
 /** 서재 종류와 무관하게 같은 제본 위에 조판한다. 아래 숫자는 높이 1000 기준. */
 export const TitleSpine = ({
   title,
-  color,
+  color: initialColor,
+  cover,
+  coverFallback,
   w,
   h,
   x = 0,
   y = 0,
   className,
 }: Props) => {
+  const { ref, result } = useShelfImage<SVGSVGElement>(
+    'cover',
+    initialColor ? null : cover,
+    coverFallback
+  );
+  const color =
+    initialColor ?? (typeof result === 'string' ? result : DEFAULT_SPINE_COLOR);
   const width = Math.round(((1000 * w) / h) * 10) / 10;
   const cx = width / 2;
   const ink = spineInk(color);
@@ -46,6 +64,7 @@ export const TitleSpine = ({
   const line = Math.min(4, width * 0.045);
   return (
     <svg
+      ref={ref}
       className={className}
       data-fallback-spine=''
       x={x}
