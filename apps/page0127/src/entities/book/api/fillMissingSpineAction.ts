@@ -1,7 +1,5 @@
 'use server';
 
-import { after } from 'next/server';
-
 import { checkYes24SpineOnServer } from '@/shared/api/book-provider/checkYes24SpineOnServer';
 import { createClient } from '@/shared/config/supabase/server';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
@@ -65,7 +63,10 @@ export const fillMissingSpineAction = async (
     console.error('책등 채우기 실패:', updateError.message);
     return 'error';
   }
-  if (book.is_public)
+  if (book.is_public) {
+    // 공용 책 UI에서 참조하는 액션이므로 서버에서 실행될 때만 불러온다.
+    const { after } = await import('next/server');
     after(() => warmSpine({ ...book, spine_image: candidate }));
+  }
   return 'filled';
 };
