@@ -6,7 +6,8 @@ import { ChevronDown } from 'lucide-react';
 
 export const STORY_SORT_OPTIONS = [
   ['updated', '최근 수정순'],
-  ['views', '조회수순'],
+  ['site', '사이트 조회순'],
+  ['views', 'GA4 국내 조회순'],
   ['impressions', '검색 노출순'],
 ] as const;
 

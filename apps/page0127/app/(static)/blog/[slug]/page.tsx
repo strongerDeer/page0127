@@ -18,6 +18,7 @@ import {
   getPublishedStories,
   getPublishedStory,
 } from '@/entities/story/server';
+import { StoryView } from '@/entities/story/ui/StoryView';
 
 import { MyRecordBlock } from '@/features/story-my-record';
 import { getStoryPoll } from '@/features/story-poll/model';
@@ -155,6 +156,7 @@ export default async function StoryPage({ params }: PageProps) {
   return (
     <PageContainer>
       <JsonLd data={jsonLd} />
+      <StoryView id={story.id} slug={story.slug} />
       <StoryArticle
         story={story}
         isReview={isReview}
