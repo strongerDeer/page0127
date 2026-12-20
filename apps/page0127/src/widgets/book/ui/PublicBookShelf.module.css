@@ -225,37 +225,6 @@
   margin: 0 1px;
 }
 
-.noImage.spine {
-  display: flex;
-  justify-content: center;
-  overflow: hidden;
-  padding: 29px 2px 18px;
-}
-
-/*
-  책등 제목은 세로 한 줄로 쓰고, 넘치면 말줄임(…)한다.
-  예전에는 두 줄까지 보이게 폭(max-width = 줄 높이 × 2)으로 잘랐는데, 세로쓰기에서는
-  -webkit-line-clamp 가 동작하지 않아 긴 제목이 "…" 없이 뚝 끊겼고(HJ, 2026-11-04 미움받을 용기),
-  얇은 책등은 둘째 줄이 반쯤 잘려 보였다. 전체 도서 카드 책등과 같은 규칙으로 맞춘다.
-  높이는 100% 로 채운다 — max-height 로 두면 Chromium 이
-  세로 글줄 길이를 짧게 재서 마지막 글자가 반쯤 잘렸다.
-*/
-.noImage.spine p {
-  writing-mode: vertical-rl;
-  height: 100%;
-  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
-  font-size: 0.75rem;
-  line-height: 1.2;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--book-jacket-ink);
-  padding-block-start: 0.15em;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-align: start;
-}
-
 /* 대시보드 카드 안에서는 책을 작게, 왼쪽부터 배치해 빈 공간을 줄인다. */
 .compact {
   --shelf-book-h: 210px;
@@ -297,16 +266,6 @@
 .physicalSpines .books li .item.spineItem {
   min-width: 0;
   background-color: var(--book-border);
-}
-
-.physicalSpines .spineItem .noImage.spine {
-  padding-inline: 0;
-}
-
-.physicalSpines .spineItem .noImage.spine p {
-  padding-block-start: 0;
-  line-height: 1;
-  font-size: min(0.75rem, var(--volume-width));
 }
 
 .physicalSpines .readCountSpine {

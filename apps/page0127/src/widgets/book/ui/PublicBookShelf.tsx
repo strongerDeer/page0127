@@ -28,11 +28,11 @@ import {
 import {
   bindingBackground,
   SPINE_DEPTH,
-  titleSpineStyle,
 } from '@/entities/book/model/spinePresentation';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
+import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
-import { VerticalBookTitle } from '@/entities/book/ui/VerticalBookTitle';
+import { TitleSpine } from '@/entities/book/ui/TitleSpine';
 
 import {
   BOOKEND_PX,
@@ -53,7 +53,6 @@ import { observeCoverShadows } from './observeCoverShadows';
 import type { Book } from '@/entities/book';
 
 import styles from './PublicBookShelf.module.css';
-import bindingStyles from '@/entities/book/ui/VerticalBookTitle.module.css';
 
 /**
  * 이 권수를 넘으면 보이는 단만 그린다(가상화).
@@ -400,17 +399,17 @@ export const PublicBookShelf = <T extends ShelfBook>({
             />
           )
         ) : (
-          <div
-            className={`${styles.noImage} ${styles.spine} ${bindingStyles.binding}`}
-            style={titleSpineStyle(
-              book.is_public && !isMasked ? book.shelf_spine_color : undefined
-            )}
-            data-fallback-spine
-          >
-            <p>
-              <VerticalBookTitle title={book.title} />
-            </p>
-          </div>
+          <TitleSpine
+            className={styles.noImage}
+            title={book.title}
+            w={volumeWidth}
+            h={volumeHeight}
+            color={
+              (book.is_public && !isMasked
+                ? book.shelf_spine_color
+                : undefined) ?? SPINE_TONE_COLORS[spineTone(book.id)]
+            }
+          />
         )}
 
         {/* 인생책 왕관 — 표지 가운데 위에 얹는다(HJ, 2026-11-24). 전체 보기의 인생책 칸을 없애고

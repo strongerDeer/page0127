@@ -424,9 +424,9 @@ it('제목형 책등의 표지 대표색과 글자 대비를 적용하고 두 �
   const html = renderToStaticMarkup(
     <PublicBookShelf books={[book]} physicalSpines />
   );
-  expect(html).toContain('--book-jacket-surface:#123456');
-  expect(html).toContain('--book-jacket-ink:#ffffff');
-  expect(html).toContain('>37</span>');
+  expect(html).toContain('fill="#123456"');
+  expect(html).toContain('fill="#ffffff"');
+  expect(html).toContain('>37</tspan>');
   expect(
     renderToStaticMarkup(
       <PublicBookShelf books={[{ ...book, is_masked: true }]} physicalSpines />
