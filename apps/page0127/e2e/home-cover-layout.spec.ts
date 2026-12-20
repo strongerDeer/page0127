@@ -89,6 +89,41 @@ const watchFirstCoverScroll = async (page: Page) => {
 test.describe('모바일 홈 표지', () => {
   test.use({ isMobile: true, hasTouch: true });
 
+  test('당근과 메뉴는 책 소리를 시작하지 않고 첫 스와이프는 한 번만 준비한다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 750 });
+    await page.addInitScript(() => {
+      const resume = AudioContext.prototype.resume;
+      let calls = 0;
+      AudioContext.prototype.resume = function () {
+        document.documentElement.dataset.audioResumes = String(++calls);
+        return resume.call(this);
+      };
+    });
+    await openCover(page);
+    const html = page.locator('html');
+    await page.getByRole('button', { name: '메뉴 열기' }).tap();
+    const close = page.getByRole('button', { name: '메뉴 닫기' });
+    await expect(close).toBeVisible();
+    expect(await html.getAttribute('data-audio-resumes')).toBeNull();
+    await close.tap();
+    await expect(page.getByRole('dialog')).toBeHidden();
+
+    // 당근 가운데는 표지 뒤에 가려진다. 보이는 잎 부분을 누른다.
+    await cover(page)
+      .locator('a[href="/sentence"]')
+      .tap({
+        position: { x: 20, y: 10 },
+      });
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await html.getAttribute('data-audio-resumes')).toBeNull();
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await swipeCover(page);
+    await expect(html).toHaveAttribute('data-audio-resumes', '1');
+  });
+
   test('320px 모바일에서 첫 스와이프로 책이 펼쳐진다', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await openCover(page);
