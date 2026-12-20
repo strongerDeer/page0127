@@ -176,16 +176,18 @@ const DecorCard = ({
 }) => (
   <li className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card'>
     <div
-      aria-hidden='true'
-      className='h-28 shrink-0 overflow-hidden bg-sunken/70 p-3'
+      className={`relative shrink-0 bg-sunken/70 p-3 ${action ? 'h-32' : 'h-28'}`}
     >
-      <RenderWhenNear
-        className='flex h-full items-center justify-center'
-        placeholder={null}
-        rootMargin='120px 0px'
-      >
-        {children}
-      </RenderWhenNear>
+      <div aria-hidden='true' className={`h-full ${action ? 'pb-8' : ''}`}>
+        <RenderWhenNear
+          className='flex h-full items-center justify-center'
+          placeholder={null}
+          rootMargin='120px 0px'
+        >
+          {children}
+        </RenderWhenNear>
+      </div>
+      {action && <div className='absolute right-2 bottom-1'>{action}</div>}
     </div>
     <div className='flex flex-1 flex-col gap-1 p-3'>
       <h3 className='text-sm font-semibold break-keep text-text-strong'>
@@ -199,11 +201,6 @@ const DecorCard = ({
         {locked && <Lock size={11} className='shrink-0' aria-hidden='true' />}
         {condition}
       </p>
-      {action && (
-        <div className='mt-auto flex justify-end pt-2'>
-          {action}
-        </div>
-      )}
     </div>
   </li>
 );
@@ -220,10 +217,14 @@ const PlacementButton = ({
   <button
     type='button'
     aria-label={`${name} ${placed ? '빼기' : '놓기'}`}
-    className={`min-h-11 min-w-16 rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary ${placed ? 'border-line text-text-body hover:bg-sunken' : 'border-transparent bg-primary/10 text-primary hover:bg-primary/15'}`}
+    className='group flex min-h-11 min-w-16 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-primary'
     onClick={onClick}
   >
-    {placed ? '빼기' : '놓기'}
+    <span
+      className={`inline-flex h-8 min-w-16 items-center justify-center rounded-md border px-2.5 text-xs font-medium ${placed ? 'border-line bg-card text-text-body group-hover:bg-sunken' : 'border-primary/20 bg-card text-primary group-hover:bg-accent'}`}
+    >
+      {placed ? '빼기' : '놓기'}
+    </span>
   </button>
 );
 
