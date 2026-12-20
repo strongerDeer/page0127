@@ -16,30 +16,42 @@
 
 @media (width < 64rem) {
   .gl-room-figure {
-    --gl-room-top-height: calc(env(safe-area-inset-top, 0px) + 4.125rem);
+    --gl-room-safe-top: env(safe-area-inset-top, 0px);
+    --gl-room-top-height: calc(var(--gl-room-safe-top) + 4.125rem);
   }
 
   .gl-room-figure[data-room-compact-top] {
-    --gl-room-top-height: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+    --gl-room-top-height: calc(var(--gl-room-safe-top) + 0.75rem);
   }
 
-  /* WebKit samples the viewport edge from a wide, opaque sticky element. */
   .gl-room-top-edge {
-    position: sticky;
-    top: 0;
+    position: absolute;
+    inset: 0 0 auto;
     z-index: 10;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
     height: var(--gl-room-top-height);
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: var(--gl-room-safe-top);
+    pointer-events: none;
+  }
+
+  /* Keep the WebKit edge tint at the status bar, above the floating controls. */
+  .gl-room-top-edge::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--gl-room-safe-top);
     background-color: #f9f7f2;
+  }
+
+  .gl-room-top-edge > nav {
+    pointer-events: auto;
   }
 
   .gl-room-frame {
     --room-camera-clearance: var(--gl-room-top-height);
-    height: calc(100% - var(--gl-room-top-height));
   }
 
   .gl-room-first-book {
