@@ -18,7 +18,10 @@ type SpecialDay = {
 };
 
 const SPECIAL_DAYS: readonly SpecialDay[] = [
-  { theme: 'christmas', days: ['12-24', '12-25'] },
+  {
+    theme: 'christmas',
+    days: ['12-20', '12-21', '12-22', '12-23', '12-24', '12-25'],
+  },
   // 양력 1월 1일 — 띠(동물)는 음력 설부터라 여기엔 넣지 않는다(설날은 날짜가 해마다 달라 따로)
   { theme: 'newyear', days: ['01-01'] },
 ];

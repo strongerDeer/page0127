@@ -5,13 +5,14 @@ import { buildSpecialDraws, specialDrawTitle } from './specialDraw';
 const draws = (...dates: string[]) => dates.map((draw_date) => ({ draw_date }));
 
 describe('buildSpecialDraws', () => {
-  it('12/24·25에 뽑은 날은 크리스마스', () => {
-    const map = buildSpecialDraws(
-      draws('2026-12-23', '2026-12-24', '2026-12-25')
+  it('크리스마스 테마 기간에도 12/24·25만 선물로 표시한다', () => {
+    const dates = [19, 20, 21, 22, 23, 24, 25, 26].map(
+      (day) => `2026-12-${day}`
     );
-    expect(map.get('2026-12-23')).toBeUndefined();
-    expect(map.get('2026-12-24')).toBe('christmas');
-    expect(map.get('2026-12-25')).toBe('christmas');
+    expect([...buildSpecialDraws(draws(...dates))]).toEqual([
+      ['2026-12-24', 'christmas'],
+      ['2026-12-25', 'christmas'],
+    ]);
   });
 
   it('그해 첫 뽑기가 1월이면 그날만 year-first — 순서와 상관없이', () => {

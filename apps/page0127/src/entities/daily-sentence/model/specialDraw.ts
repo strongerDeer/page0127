@@ -1,5 +1,3 @@
-import { sentenceThemeFor } from './specialDay';
-
 /**
  * 특별한 날에 뽑은 문장 — 서재 캘린더·문장 보관함에서 당근 대신 다른 아이콘을 그린다 (HJ 2026-12-04, 세트 2)
  *
@@ -9,7 +7,7 @@ import { sentenceThemeFor } from './specialDay';
  * 왜 DB에 칸을 두지 않고 여기서 계산하나
  * - 두 화면 모두 주인의 뽑은 기록(sentence_draws)을 이미 전부 받는다. "그해 첫 뽑기"는
  *   그 목록에서 언제든 다시 계산되는 파생 데이터라 따로 저장하면 원본과 어긋날 곳만 늘어난다.
- * - 크리스마스 날짜는 /sentence 테마와 같은 표(specialDay.ts)를 쓴다 — 날짜가 한 곳에만 있게.
+ * - 화면·공유 카드의 크리스마스 테마 기간과 별개로 선물은 이브와 당일에만 표시한다.
  */
 export type SpecialDrawKind = 'christmas' | 'year-first';
 
@@ -27,7 +25,8 @@ export const buildSpecialDraws = (
 
   const result = new Map<string, SpecialDrawKind>();
   for (const { draw_date } of draws) {
-    if (sentenceThemeFor(draw_date) === 'christmas') {
+    const monthDay = draw_date.slice(5, 10);
+    if (monthDay === '12-24' || monthDay === '12-25') {
       result.set(draw_date, 'christmas');
     }
   }
