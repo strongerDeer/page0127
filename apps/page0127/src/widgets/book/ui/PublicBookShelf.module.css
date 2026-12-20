@@ -256,6 +256,8 @@
 
 /* 얇은 책도 터치 폭 24px를 채우되, 사진은 고유 비율 그대로 가운데 둔다. */
 .books li .item.spineItem {
+  --spine-background: #f6f4ef;
+  --spine-depth: 0.8;
   display: grid;
   justify-items: center;
   padding: 0;
@@ -273,7 +275,7 @@
 }
 
 .books li .item.spineItem > img {
-  background: var(--spine-background, #f6f4ef);
+  background: var(--spine-background);
 }
 
 .books li .item.spineItem > :is(img, .noImage, .quilt, .imagePlaceholder) {
@@ -352,7 +354,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: var(--spine-depth, 0.8);
+  opacity: var(--spine-depth);
   background:
     linear-gradient(to top, #21170f61, transparent 8%),
     linear-gradient(
