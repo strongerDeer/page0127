@@ -1,6 +1,13 @@
-import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
+import {
+  type CatalogBookDimensions,
+  editionDimensions,
+  positive,
+} from '@/entities/book/model/shelfDimensions';
+import {
+  mostFrequentSize,
+  shelfHeightMm,
+} from '@/entities/book/model/shelfHeight';
 
-import type { CatalogBookDimensions } from './toShelfBook';
 import type { Book } from '@/entities/book';
 
 export type ShelfSeriesBook = Pick<
@@ -26,62 +33,91 @@ const volumeOf = (book: ShelfSeriesBook) => {
   return { key: JSON.stringify([series, author, publisher]), volume };
 };
 
-// 동률일 때는 큰 쪽을 택해 서재 정렬 순서가 바뀌어도 같은 결과를 낸다.
-const mostFrequentSize = (sizes: readonly (number | null | undefined)[]) => {
-  const counts = new Map<number, number>();
-  let best: number | null = null;
-  let maxCount = 0;
-  for (const size of sizes) {
-    if (!size || !Number.isFinite(size) || size <= 0) continue;
-    const count = (counts.get(size) ?? 0) + 1;
-    counts.set(size, count);
-    if (count > maxCount || (count === maxCount && size > (best ?? 0))) {
-      best = size;
-      maxCount = count;
-    }
-  }
-  return best;
+const unique = (values: (number | null | undefined)[]) => {
+  const sizes = new Set(values.map(positive).filter(Boolean));
+  return sizes.size === 1 ? [...sizes][0] : undefined;
 };
 
-/** 같은 판본의 표시 높이만 통일한다. 가로와 두께는 권별 기록을 우선한다. */
+/** 시리즈의 표시 높이는 통일하되 두께는 원본 판형이 맞는 권에서만 보완한다. */
 export const withSeriesDimensions = (
   books: readonly ShelfSeriesBook[],
   catalog: ReadonlyMap<string, CatalogBookDimensions>
 ): Map<string, CatalogBookDimensions> => {
-  const series = new Map<string, Map<string, number>>();
+  const groups = new Map<string, Map<string, number>>();
+  const known = new Map(catalog);
   for (const book of books) {
     const { isbn } = book;
     if (!isbn || isbn.startsWith('private-')) continue;
+    const size = editionDimensions(isbn, catalog.get(isbn));
+    if (size) known.set(isbn, size);
     const volume = volumeOf(book);
     if (!volume) continue;
-    const volumes = series.get(volume.key) ?? new Map<string, number>();
-    volumes.set(isbn, volume.volume);
-    series.set(volume.key, volumes);
+    const group = groups.get(volume.key) ?? new Map<string, number>();
+    group.set(isbn, volume.volume);
+    groups.set(volume.key, group);
   }
-
-  const dimensions = new Map(catalog);
-  for (const volumes of series.values()) {
-    if (new Set(volumes.values()).size < 2) continue;
-    const measured = [...volumes.keys()].map((isbn) => catalog.get(isbn));
-    const height = mostFrequentSize(measured.map((size) => size?.height_mm));
-    const width = mostFrequentSize(
-      measured.map((size) =>
-        !height || size?.height_mm === height ? size?.width_mm : null
+  const result = new Map(known);
+  for (const group of groups.values()) {
+    if (new Set(group.values()).size < 2) continue;
+    // 기존 서재의 대표 높이를 유지한다. ISBN 누락 보완분은 카탈로그 높이가 없을 때만 참고한다.
+    const isbns = [...group.keys()];
+    const representative =
+      mostFrequentSize(isbns.map((id) => catalog.get(id)?.height_mm)) ??
+      mostFrequentSize(isbns.map((id) => known.get(id)?.height_mm));
+    const seriesHeight =
+      representative ??
+      shelfHeightMm({
+        width_mm: mostFrequentSize(isbns.map((id) => known.get(id)?.width_mm)),
+        height_mm: null,
+      });
+    const sources = [...group].flatMap(([isbn, volume]) => {
+      const size = known.get(isbn);
+      return size && positive(size.width_mm) && positive(size.height_mm)
+        ? [{ ...size, volume }]
+        : [];
+    });
+    for (const [isbn, volume] of group) {
+      const size = known.get(isbn);
+      result.set(isbn, {
+        width_mm: null,
+        height_mm: null,
+        thickness_mm: null,
+        ...size,
+        seriesHeight,
+      });
+      const width = positive(size?.width_mm),
+        height = positive(size?.height_mm);
+      if (
+        width &&
+        height &&
+        (positive(size?.thickness_mm) || size?.seriesThickness)
       )
-    );
-    // 높이가 전혀 없을 때만 시리즈 대표 너비로 높이를 추정한다.
-    const displayHeight =
-      height ??
-      (width ? shelfHeightMm({ width_mm: width, height_mm: null }) : null);
-
-    for (const isbn of volumes.keys()) {
-      const size = catalog.get(isbn);
-      dimensions.set(isbn, {
-        width_mm: size?.width_mm ?? width,
-        height_mm: displayHeight,
+        continue;
+      const peers = sources.filter(
+        (p) =>
+          p.volume !== volume &&
+          (!width || p.width_mm === width) &&
+          (!height || p.height_mm === height)
+      );
+      if (!peers.length) continue;
+      const w = width ?? unique(peers.map((p) => p.width_mm));
+      const h = height ?? unique(peers.map((p) => p.height_mm));
+      if (!w || !h) continue;
+      const measured = peers.filter((p) => positive(p.thickness_mm));
+      const thickness =
+        new Set(measured.map((p) => p.volume)).size >= 2
+          ? unique(measured.map((p) => p.thickness_mm))
+          : undefined;
+      result.set(isbn, {
+        seriesHeight,
+        width_mm: w,
+        height_mm: h,
         thickness_mm: size?.thickness_mm ?? null,
+        ...(thickness && !positive(size?.thickness_mm)
+          ? { seriesThickness: thickness }
+          : {}),
       });
     }
   }
-  return dimensions;
+  return result;
 };

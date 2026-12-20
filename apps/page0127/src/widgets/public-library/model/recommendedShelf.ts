@@ -3,7 +3,11 @@ import {
   buildYes24SpineUrl,
 } from '@/shared/api/book-provider/yes24Image';
 
-import { shelfHeightMm } from '@/entities/book/model/shelfHeight';
+import { editionDimensions } from '@/entities/book/model/shelfDimensions';
+import {
+  mostFrequentSize,
+  shelfHeightMm,
+} from '@/entities/book/model/shelfHeight';
 
 import {
   CATEGORY_SORT,
@@ -26,6 +30,7 @@ export type RecommendedCatalogBook = Pick<
   | 'thickness_mm'
 > & {
   source: string | null;
+  page_count?: number | null;
   isbn?: string;
   height_mm: number | null;
   width_mm: number | null;
@@ -211,6 +216,8 @@ type RecommendedVolume = {
   provider_item_id: string | null;
   thickness_mm: number | null;
   shelf_height_mm?: number;
+  shelf_series_thickness_mm?: number;
+  page_count?: number | null;
   is_public: true;
   is_life_book: false;
   rating: null;
@@ -240,6 +247,10 @@ export const buildRecommendedShelf = (
       // 승인 목록 조회에 성공했는데 없는 판본은 제목만 남긴다.
       // 조회가 일시 실패했을 때는 편집 시 검증한 기존 링크·표지를 사용할 수 있다.
       const verifiedEdition = data || catalog === null ? edition : undefined;
+      const size = editionDimensions(
+        data?.isbn ?? (!edition ? yes24?.isbn : undefined),
+        data
+      );
       const itemId = data
         ? data.source === 'yes24'
           ? data.provider_item_id
@@ -262,8 +273,10 @@ export const buildRecommendedShelf = (
             : null,
         spine_image: data?.spine_image ?? null,
         provider_item_id: itemId,
-        thickness_mm: data?.thickness_mm ?? null,
-        shelf_height_mm: data ? shelfHeightMm(data) : undefined,
+        thickness_mm: size?.thickness_mm ?? null,
+        shelf_series_thickness_mm: size?.seriesThickness,
+        page_count: data?.page_count ?? null,
+        shelf_height_mm: size ? shelfHeightMm(size) : undefined,
         is_public: true,
         is_life_book: false,
         rating: null,
@@ -272,6 +285,17 @@ export const buildRecommendedShelf = (
     };
 
     const volumes = editions.map(makeVolume);
+    // 한 추천에 권 번호로 묶은 책도 같은 선반 높이로 세운다.
+    if (
+      volumes.length > 1 &&
+      volumes.every((v) => /^\d+권$/.test(v.label ?? ''))
+    ) {
+      const height =
+        mostFrequentSize(
+          editions.map((e) => byId.get(e.catalogId)?.height_mm)
+        ) ?? mostFrequentSize(volumes.map((v) => v.shelf_height_mm));
+      if (height) for (const volume of volumes) volume.shelf_height_mm = height;
+    }
     const catalogMatch = yes24 && byIsbn.get(yes24.isbn);
     const mainVolume =
       volumes[0] ??

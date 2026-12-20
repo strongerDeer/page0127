@@ -383,13 +383,14 @@ export const planWideRoom = (
     if (!compact.overflow) return compact;
   }
 
-  // 두꺼운 책만으로 채운 서재에서는 책등 너비의 상한을 필요한 만큼만 낮춘다.
+  // 더 들어갈 자리가 없으면 모든 책을 같은 배율로 축소해 상대 높이와 두께를 유지한다.
   const spines = asSpines(covers.length);
-  return leastAdjustment(44, (reduction) =>
-    arrange(
-      spines.map((book) =>
-        book.w > 60 - reduction ? { ...book, w: 60 - reduction } : book
-      )
-    )
-  );
+  const maxWidth = spines.reduce((max, book) => Math.max(max, book.w), 16);
+  const minScale = 16 / maxWidth;
+  return leastAdjustment(100, (step) => {
+    const scale = 1 - (1 - minScale) * step / 100;
+    return arrange(spines.map((book) => ({
+      ...book, w: book.w * scale, h: book.h * scale,
+    })));
+  });
 };

@@ -130,17 +130,18 @@ export const ThickAndThinSpines: Story = {
     const thick = await canvas.findByRole('img', { name: '두꺼운 책등' });
     const thin = await canvas.findByRole('img', { name: '얇은 책등' });
     const cover = await canvas.findByRole('img', { name: '표지' });
-    const thickEdges = thick.parentElement!.querySelector('[data-spine-edges]');
-    const thinEdges = thin.parentElement!.querySelector('[data-spine-edges]');
-
-    await waitFor(async () => {
-      await expect(thick).toHaveAttribute('data-spine-fill');
-      await expect(thinEdges).not.toHaveAttribute('hidden');
-    });
-    await expect(thickEdges).toHaveAttribute('hidden');
-    await expect(thin).not.toHaveAttribute('data-spine-fill');
-    await expect(getComputedStyle(thick).objectFit).toBe('fill');
-    await expect(getComputedStyle(thin).objectFit).toBe('contain');
+    for (const spine of [thick, thin]) {
+      await waitFor(() =>
+        expect((spine as HTMLImageElement).naturalWidth).toBeGreaterThan(0)
+      );
+      await expect(getComputedStyle(spine).objectFit).toBe('contain');
+      await expect(getComputedStyle(spine).objectPosition).toBe('50% 100%');
+      await expect(
+        spine.parentElement!.querySelector(
+          '[data-spine-edges], [data-spine-extension]'
+        )
+      ).toBeNull();
+    }
     await expect(getComputedStyle(cover).objectFit).toBe('contain');
 
     for (const spine of [thick, thin]) {

@@ -11,7 +11,7 @@
 
 import { isSpineShaped } from '@/entities/book/model/spineShape';
 
-import { paintSpineEdges, spineImageSize } from './bookSpineEdges';
+import { spineImageSize } from './spineImageSize';
 
 /** 그림 주소 → data URL. 영상처럼 여러 장을 그릴 때는 같은 캐시를 넘겨 한 번만 받는다 */
 export type ImageCache = Map<string, Promise<string | null>>;
@@ -81,14 +81,11 @@ export const sceneToImage = async (
         }
         image.setAttribute('href', data);
       }
-      if (image.hasAttribute('data-book-spine-art') &&
-          !image.previousElementSibling?.hasAttribute('data-spine-edges-ready')) {
+      if (image.hasAttribute('data-book-spine-art')) {
         // Replay frames can be captured before the corresponding SVG image has loaded.
         const size = await spineImageSize(href, image.getAttribute('href')!);
         if (size && !isSpineShaped({ naturalWidth: size.width, naturalHeight: size.height })) {
           image.remove();
-        } else {
-          paintSpineEdges(image, size);
         }
       }
     })

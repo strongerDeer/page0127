@@ -293,48 +293,6 @@
   box-shadow: 1px 2px 3px rgb(25 17 10 / 24%);
 }
 
-/* 책등과 세로 좌표를 맞추고 양 끝 한 열을 가로로만 늘려 색 경계를 보존한다. */
-.spineEdges {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  isolation: isolate;
-  border: solid transparent;
-  border-width: 0 12px;
-  border-image-slice: 0 1;
-  border-image-repeat: stretch;
-}
-
-/* 한쪽 끝까지 닿은 검은 글자가 옆으로 길게 번지지 않게 같은 높이의 반대쪽 색으로 보완한다. */
-.spineEdges::before {
-  content: "";
-  position: absolute;
-  inset: 0 -12px;
-  border: inherit;
-  border-image: inherit;
-  transform: scaleX(-1);
-  mix-blend-mode: lighten;
-}
-
-/* 칸에 남은 곳을 원본의 바깥 한 줄로 연결한다. 사진과 글자는 이 위에 원본 비율로 그린다. */
-.spineExtension {
-  --spine-extension-top: 0px;
-  --spine-extension-side: 0px;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border: 0 solid transparent;
-  border-image-slice: 0 1;
-  /* 원본 아래로 1px 더 이어 그려 소수점 픽셀 경계에서 선반 바탕이 비치지 않게 한다. */
-  border-image-width: 0 calc(var(--spine-extension-side) + 1px);
-  border-image-repeat: stretch;
-}
-
-.spineExtension[data-spine-extension="top"] {
-  border-image-slice: 1 0 0;
-  border-image-width: calc(var(--spine-extension-top) + 1px) 0 0;
-}
-
 /* 일반 서재는 실물 두께를 선반 전체에 같은 축척으로 적용한다. */
 .physicalSpines .books li .item.spineItem {
   min-width: 0;
@@ -355,12 +313,8 @@
   width: min(18px, var(--volume-width));
 }
 
-.spineItem > img {
-  position: relative;
-}
-
-.books li .spineItem > img[data-spine-fill] {
-  object-fit: fill;
+.books li .item.spineItem > img {
+  background-color: #f6f4ef;
 }
 
 .books li .item.spineItem > :is(img, .noImage, .quilt, .imagePlaceholder) {
@@ -450,6 +404,16 @@
       rgb(53 35 28 / 15%) 88%,
       rgb(22 15 11 / 62%)
     );
+}
+
+/* 원본 가장자리까지 인쇄된 작은 글자가 그림자에 묻히지 않도록 한다. */
+.spineItem:has(> img)::after {
+  background: linear-gradient(
+    90deg,
+    rgb(23 14 9 / 22%),
+    transparent 8% 92%,
+    rgb(22 15 11 / 27%)
+  );
 }
 
 .readCountSpine,

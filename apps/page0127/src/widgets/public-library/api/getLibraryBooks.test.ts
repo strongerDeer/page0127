@@ -65,7 +65,7 @@ describe('서재 판형 조회', () => {
       undefined,
     ]);
   });
-  it('나루토 60권 중 5권만 더 작게 등록돼 있어도 모든 권의 높이를 맞춘다', async () => {
+  it('나루토 60권 모두 같은 대표 높이로 표시한다', async () => {
     const books = Array.from({ length: 60 }, (_, i) =>
       createTestBook({
         isbn: String(i + 1),

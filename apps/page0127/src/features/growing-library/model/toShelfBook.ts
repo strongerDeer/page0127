@@ -6,7 +6,22 @@ import {
   toCoverSource,
   toSpineSource,
 } from '@/entities/book';
-import { COVER_RATIO, shelfHeightMm } from '@/entities/book/model/shelfHeight';
+import {
+  type CatalogBookDimensions,
+  editionDimensions,
+  positive,
+  thicknessMm,
+} from '@/entities/book/model/shelfDimensions';
+export {
+  type CatalogBookDimensions,
+  DEFAULT_THICKNESS_MM,
+  thicknessMm,
+} from '@/entities/book/model/shelfDimensions';
+import {
+  COVER_RATIO,
+  displayHeightMm,
+  shelfHeightMm,
+} from '@/entities/book/model/shelfHeight';
 import { SPINE_TONE_COLORS, spineTone } from '@/entities/book/model/spineTone';
 
 import type { ShelfBook } from './shelfLayout';
@@ -17,28 +32,8 @@ export {
   DEFAULT_HEIGHT_MM,
 } from '@/entities/book/model/shelfHeight';
 
-/** 두께도 쪽수도 모르는 책 — 운영 중앙값(20mm) */
-export const DEFAULT_THICKNESS_MM = 20;
-
 /** 북커버 씌운 비공개 책의 바탕색 — 무슨 책인지 드러나지 않게 모두 같은 색 */
 export const PRIVATE_BOOK_COLOR = '#cbbfae';
-
-/**
- * 두께(mm)를 정한다: 실측 thickness_mm → 쪽수로 어림 → 기본값.
- * 쪽수 어림은 모조지 80g 기준 한 장(2쪽) 0.1mm + 양장·표지 2mm 다.
- * 너무 얇거나 두꺼운 값은 선반에서 읽을 수 있는 범위(8~60mm)로 자른다.
- */
-export const thicknessMm = (
-  book: Pick<Book, 'thickness_mm' | 'page_count'>
-): number => {
-  if (typeof book.thickness_mm === 'number' && book.thickness_mm > 0) {
-    return Math.min(Math.max(book.thickness_mm, 8), 60);
-  }
-  if (typeof book.page_count === 'number' && book.page_count > 0) {
-    return Math.min(Math.max(book.page_count * 0.05 + 2, 8), 60);
-  }
-  return DEFAULT_THICKNESS_MM;
-};
 
 /**
  * 서재 책(Book) → 선반에 꽂을 책.
@@ -66,12 +61,6 @@ const completedOnOf = (book: Book): string | null =>
   book.completed_date ??
   (book.completed_year ? String(book.completed_year) : null);
 
-export type CatalogBookDimensions = {
-  width_mm: number | null;
-  height_mm: number | null;
-  thickness_mm: number | null;
-};
-
 export const toShelfBook = (
   book: Book,
   dimensions?: CatalogBookDimensions
@@ -82,17 +71,13 @@ export const toFirstShelfBook = (
   dimensions?: CatalogBookDimensions
 ): ShelfBook => shelfBookFromRecord(book, true, dimensions);
 
-const positive = (value: number | null | undefined) =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : undefined;
-
 function shelfBookFromRecord(
   book: Book,
   showCover: boolean,
   dimensions?: CatalogBookDimensions
 ): ShelfBook {
-  const isPrivate = book.title === PRIVATE_BOOK_TITLE && !book.spine_image;
+  const isPrivate =
+    book.is_masked || (book.title === PRIVATE_BOOK_TITLE && !book.spine_image);
   const cover = isPrivate ? null : toCoverSource(book);
   const color = isPrivate
     ? PRIVATE_BOOK_COLOR
@@ -117,17 +102,28 @@ function shelfBookFromRecord(
   const { src, fallbackSrc } = isPrivate
     ? { src: null, fallbackSrc: null }
     : toSpineSource(book);
-  const catalog = isPrivate ? undefined : dimensions;
+  const catalog = isPrivate
+    ? undefined
+    : editionDimensions(book.isbn, dimensions);
   const recordedWidth = positive(catalog?.width_mm);
-  const height = shelfHeightMm(catalog);
-  const width = recordedWidth ?? height * COVER_RATIO;
+  const height = displayHeightMm(catalog);
+  const width = recordedWidth
+    ? recordedWidth * (height / shelfHeightMm(catalog))
+    : height * COVER_RATIO;
   // 가장 낮은 벽 선반에도 담을 수 있도록 큰 판형은 같은 비율로 줄인다.
   const scale = Math.min(1, 285 / height, 280 / width);
-  const thickness = thicknessMm({
-    thickness_mm:
-      positive(book.thickness_mm) ?? positive(catalog?.thickness_mm) ?? null,
-    page_count: book.page_count,
-  });
+  const thickness = isPrivate
+    ? thicknessMm({ thickness_mm: null })
+    : thicknessMm(
+        {
+          thickness_mm:
+            positive(book.thickness_mm) ??
+            positive(catalog?.thickness_mm) ??
+            null,
+          page_count: book.page_count,
+        },
+        catalog?.seriesThickness
+      );
   const spine = { w: thickness * scale, art: src, fallbackArt: fallbackSrc };
 
   if (cover && (showCover || isTopRated(book.rating, book.is_life_book))) {

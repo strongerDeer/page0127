@@ -2,7 +2,6 @@
 
 import {
   type CSSProperties,
-  Fragment,
   lazy,
   type ReactNode,
   Suspense,
@@ -62,53 +61,6 @@ const VIRTUALIZE_MIN_ITEMS = 300;
 /** 서버는 책장 폭을 모른다 — 데스크톱 책장 폭으로 가정하고 첫 단들을 나눈다 */
 const DEFAULT_SHELF_WIDTH = 1100;
 
-const fitSpineImage = (
-  image: HTMLImageElement,
-  width: number,
-  height: number
-) => {
-  if (!image.naturalHeight) return;
-  const widthAtFullHeight = (height * image.naturalWidth) / image.naturalHeight;
-  // 칸보다 넓은 사진만 가로를 맞춰, 위 여백 없이 제목과 그림 전체를 보여 준다.
-  image.toggleAttribute('data-spine-fill', widthAtFullHeight > width);
-
-  const edges =
-    image.parentElement?.querySelector<HTMLElement>('[data-spine-edges]');
-  if (!edges) return;
-  edges.hidden = widthAtFullHeight >= 24;
-  if (!edges.hidden) {
-    const src = image.currentSrc || image.src;
-    edges.style.borderImageSource = `url(${JSON.stringify(src)})`;
-  }
-};
-
-const extendSpineEdges = (
-  image: HTMLImageElement,
-  width: number,
-  height: number
-) => {
-  const { naturalWidth, naturalHeight } = image;
-  if (!naturalWidth || !naturalHeight) return;
-
-  const extension = image.parentElement?.querySelector<HTMLElement>(
-    '[data-spine-extension]'
-  );
-  if (!extension) return;
-
-  // object-fit: contain, object-position: center bottom이 남기는 영역만 덮는다.
-  const scale = Math.min(width / naturalWidth, height / naturalHeight);
-  const side = Math.max(0, (width - naturalWidth * scale) / 2);
-  const top = Math.max(0, height - naturalHeight * scale);
-  extension.hidden = Math.max(side, top) < 0.01;
-  if (extension.hidden) return;
-
-  extension.dataset.spineExtension = top > side ? 'top' : 'sides';
-  extension.style.setProperty('--spine-extension-top', top + 'px');
-  extension.style.setProperty('--spine-extension-side', side + 'px');
-  const src = image.currentSrc || image.src;
-  extension.style.borderImageSource = `url(${JSON.stringify(src)})`;
-};
-
 // 보통 크기의 책장에는 가상 스크롤 런타임이 필요 없다.
 const VirtualShelfRows = lazy(() =>
   import('./VirtualShelfRows').then((m) => ({ default: m.VirtualShelfRows }))
@@ -123,6 +75,8 @@ type ShelfBook = Pick<
   | 'spine_image'
   | 'provider_item_id'
   | 'thickness_mm'
+  | 'shelf_series_thickness_mm'
+  | 'shelf_cover_aspect'
   | 'shelf_height_mm'
   | 'is_public'
   | 'is_masked'
@@ -413,37 +367,20 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ) : renderedSpine ? (
           deferImage(
             'spine',
-            <Fragment key={renderedSpine}>
-              <span
-                data-spine-edges={!physicalSpines || undefined}
-                data-spine-extension={physicalSpines ? '' : undefined}
-                hidden
-                aria-hidden='true'
-                className={
-                  physicalSpines ? styles.spineExtension : styles.spineEdges
+            <Image
+              key={renderedSpine}
+              src={renderedSpine}
+              {...imageBox}
+              alt={book.title}
+              unoptimized={isPreOptimizedImageSrc(renderedSpine)}
+              onError={() => onSpineFail(book.id, renderedSpine)}
+              onLoad={({ currentTarget }) => {
+                // YES24의 회색 대체 그림(420×600) 대신 저장된 사본을 시도한다.
+                if (!isSpineShaped(currentTarget)) {
+                  onSpineFail(book.id, renderedSpine);
                 }
-              />
-              <Image
-                src={renderedSpine}
-                {...imageBox}
-                alt={book.title}
-                unoptimized={isPreOptimizedImageSrc(renderedSpine)}
-                onError={() => onSpineFail(book.id, renderedSpine)}
-                onLoad={({ currentTarget }) => {
-                  // YES24의 회색 대체 그림(420×600) 대신 저장된 사본을 시도한다.
-                  if (
-                    spineSource.fallbackSrc &&
-                    renderedSpine !== spineSource.fallbackSrc &&
-                    !isSpineShaped(currentTarget)
-                  ) {
-                    onSpineFail(book.id, renderedSpine);
-                    return;
-                  }
-                  const fit = physicalSpines ? extendSpineEdges : fitSpineImage;
-                  fit(currentTarget, volumeWidth, volumeHeight);
-                }}
-              />
-            </Fragment>
+              }}
+            />
           )
         ) : (
           <div
