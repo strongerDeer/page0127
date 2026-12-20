@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react';
 
 import { Button } from '@repo/ui';
 
+import { bookLoginHref } from '@/shared/lib/auth/loginContext';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { useCurrentUserContext } from '@/entities/user';
@@ -106,7 +107,7 @@ export const BookInfoMyMemo = ({ isbn }: { isbn: string }) => {
   ) : null;
 };
 /** 비로그인 방문자 — 여기서 서비스를 처음 만난다 (확인 중에도 손님 모양으로 먼저 그린다, 2026-12-07 CLS) */
-export const BookInfoGuestCta = () => {
+export const BookInfoGuestCta = ({ id }: { id: string }) => {
   const { currentUser } = useCurrentUserContext();
   if (currentUser) return null;
 
@@ -122,7 +123,9 @@ export const BookInfoGuestCta = () => {
         읽은 책을 기록하면, 몰랐던 취향이 보이기 시작해요.
       </p>
       <Button asChild className='mt-1'>
-        <IntentPrefetchLink href='/login'>내 책장 만들기</IntentPrefetchLink>
+        <IntentPrefetchLink href={bookLoginHref(`/books/info/${id}`)}>
+          내 책장 만들기
+        </IntentPrefetchLink>
       </Button>
     </div>
   );

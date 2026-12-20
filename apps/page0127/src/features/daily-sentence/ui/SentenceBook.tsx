@@ -33,6 +33,7 @@ import { ShareSheetButton } from '@/features/share';
 import { useDailySentenceDraw } from '../model/useDailySentenceDraw';
 import { CarrotSvg } from './CarrotSvg';
 import { ChristmasWreath } from './ChristmasWreath';
+import { FirstSentenceTap } from './FirstSentenceTap';
 import { NewYearSun } from './NewYearSun';
 import { SunRiseSvg } from './SentenceDayIcon';
 
@@ -404,6 +405,7 @@ export const SentenceBook = ({
         )}
         {shown !== 'result' && (
           <section className={styles.coverScene} aria-label='오늘의 문장 표지'>
+            {variant === 'page' && <FirstSentenceTap className={styles.firstTap} />}
             <div className={styles.book}>
               {/* 책 뒤 리스(HJ E2) — 책이 펼쳐지면 사라진다 */}
               {theme === 'christmas' && (
@@ -430,6 +432,7 @@ export const SentenceBook = ({
               </div>
               <button
                 ref={carrotRef}
+                data-sentence-start=''
                 type='button'
                 className={`${styles.carrot} ${coverDetails.wiggle}`}
                 aria-label='당근 뽑고 오늘의 문장 펼치기'
@@ -498,6 +501,7 @@ export const SentenceBook = ({
               <button
                 type='button'
                 className={styles.carrotBtn}
+                data-sentence-start=''
                 onClick={open}
                 disabled={phase !== 'closed'}
               >

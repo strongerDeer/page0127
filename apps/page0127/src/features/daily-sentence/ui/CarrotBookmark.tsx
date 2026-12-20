@@ -2,13 +2,14 @@
 
 import { useSyncExternalStore } from 'react';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 
 import { toKstDateKey } from '@/shared/lib/date';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 
 import { AUTO_DRAW_KEY, LAST_DRAWN_KEY } from '../model/useDailySentenceDraw';
 import { CarrotSvg } from './CarrotSvg';
+import { FirstSentenceTap } from './FirstSentenceTap';
 
 import styles from './CarrotBookmark.module.css';
 import coverDetails from '@/shared/ui/BookCoverDetails.module.css';
@@ -17,6 +18,15 @@ type CarrotBookmarkProps = {
   /** 뽑기 전 말풍선 문구 */
   label?: string;
   className?: string;
+};
+
+const CarrotHint = ({ label }: { label: string }) => {
+  const { pending } = useLinkStatus();
+  return (
+    <span role='status' className={`${coverDetails.bubble} ${styles.bubble}`}>
+      {pending ? '문장을 여는 중이에요' : label}
+    </span>
+  );
 };
 
 const noopSubscribe = () => () => {};
@@ -48,6 +58,7 @@ export const CarrotBookmark = ({
   return (
     <Link
       href='/sentence'
+      data-sentence-start=''
       scroll={false}
       onClick={() => {
         if (drawnToday) return;
@@ -61,13 +72,9 @@ export const CarrotBookmark = ({
       data-drawn={drawnToday ? '' : undefined}
       aria-label={drawnToday ? '오늘의 문장 보기' : '오늘의 문장 뽑기'}
     >
+      <FirstSentenceTap className={`${coverDetails.bubble} ${styles.bubble}`} />
       {hydrated && (
-        <span
-          aria-hidden='true'
-          className={`${coverDetails.bubble} ${styles.bubble}`}
-        >
-          {drawnToday ? '오늘의 문장 보기' : label}
-        </span>
+        <CarrotHint label={drawnToday ? '오늘의 문장 보기' : label} />
       )}
       <CarrotSvg className={`${styles.svg} ${coverDetails.wiggle}`} />
     </Link>

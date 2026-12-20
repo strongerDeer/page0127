@@ -26,9 +26,10 @@ type GnbUser = {
 type GnbProps = {
   /** null이면 비로그인 방문자 */
   user: GnbUser | null;
+  loginHref?: string;
 };
 
-export const Gnb = ({ user }: GnbProps) => {
+export const Gnb = ({ user, loginHref = '/login' }: GnbProps) => {
   return (
     // 그림자는 "떠 있는 것"에만 — sticky 헤더는 1px 선으로 충분하다
     <header className='sticky top-0 z-40 border-b border-line bg-card'>
@@ -77,10 +78,10 @@ export const Gnb = ({ user }: GnbProps) => {
           ) : (
             <>
               <Button asChild variant='ghost' className='hidden sm:inline-flex'>
-                <IntentPrefetchLink href='/login'>로그인</IntentPrefetchLink>
+                <IntentPrefetchLink href={loginHref}>로그인</IntentPrefetchLink>
               </Button>
               <Button asChild>
-                <IntentPrefetchLink href='/login'>시작하기</IntentPrefetchLink>
+                <IntentPrefetchLink href={loginHref}>시작하기</IntentPrefetchLink>
               </Button>
             </>
           )}
@@ -90,6 +91,7 @@ export const Gnb = ({ user }: GnbProps) => {
             폰에선 프로필 아바타 대신 목차 맨 위가 내 이름·내 서재 묶음·로그아웃을 맡는다.
           */}
           <TocMenu
+            loginHref={loginHref}
             user={
               user
                 ? {

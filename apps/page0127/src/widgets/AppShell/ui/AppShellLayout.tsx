@@ -24,6 +24,7 @@ type AppShellLayoutProps = {
    * 최근 소식(공지 기록·책 이야기) — 메뉴 빨간 점과 서재 소식 카드가 쓴다.
    * 레이아웃이 서버에서 getNewsStamps() 로 읽어 넘긴다(widgets/news-notice).
    */
+  loginHref?: string;
   news: NewsStamp[];
   children: React.ReactNode;
 };
@@ -31,6 +32,7 @@ type AppShellLayoutProps = {
 export const AppShellLayout = ({
   user,
   news,
+  loginHref,
   children,
 }: AppShellLayoutProps) => {
   return (
@@ -48,7 +50,7 @@ export const AppShellLayout = ({
         </a>
         {/* 리뷰어용 체험 계정 — 지금 체험 중이고 저장은 안 된다는 것을 늘 보여 준다 */}
         {user?.isDemo && <DemoBanner />}
-        <Gnb user={user} />
+        <Gnb user={user} loginHref={loginHref} />
         {/*
         탭바 높이 확보는 이제 푸터가 맡는다 — 본문 다음에 푸터가 오므로
         여기서도 pb 를 주면 본문과 푸터 사이에 빈 띠가 두 번 생긴다.

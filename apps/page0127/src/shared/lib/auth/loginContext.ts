@@ -1,10 +1,26 @@
 import { toSafeRedirect } from './safeRedirect';
 
+const BOOK_DETAIL =
+  /^\/books\/info\/[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
+
+export const bookLoginHref = (pathname: string) =>
+  BOOK_DETAIL.test(pathname)
+    ? `/login?redirect=${encodeURIComponent(pathname)}`
+    : '/login';
+
 // 안내 문구와 취소 목적지는 허용한 경로에서만 만든다. 원래 next는 인증과 재시도에 그대로 쓴다.
 export function loginContext(next?: string | null) {
   const safe = toSafeRedirect(next);
   if (!safe) return null;
   const { pathname, searchParams } = new URL(safe, 'https://internal.invalid');
+  if (BOOK_DETAIL.test(pathname)) {
+    return {
+      title: '책 정보로 이어가기',
+      description: '로그인하면 보고 있던 책으로 돌아가요.',
+      back: pathname,
+      backLabel: '책 정보로 돌아가기',
+    };
+  }
   if (pathname === '/books/add' && searchParams.get('isbn')) {
     const title = searchParams.get('title')?.trim().slice(0, 100);
     const id = searchParams.get('fromBook');

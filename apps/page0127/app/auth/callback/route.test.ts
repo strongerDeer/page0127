@@ -229,3 +229,39 @@ it('중단 추정 뒤 도착한 콜백은 실제 결과를 전달한다', async 
     'login_success'
   );
 });
+
+it('도서 상세는 인증 성공·온보딩·취소·교환 실패에서 같은 책을 유지한다', async () => {
+  const next = '/books/info/12345678-1234-1234-1234-123456789012';
+  const params = { next, [AUTH_ENTRY_PARAM]: '' };
+  const success = await GET(request(params));
+  expect(success.headers.get('location')).toBe('https://page0127.com' + next);
+  expect(success.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_success');
+  mocks.profile.mockResolvedValueOnce({
+    username: 'reader',
+    onboarded_at: null,
+  });
+  const signup = await GET(request(params));
+  expect(signup.headers.get('location')).toBe(
+    'https://page0127.com/onboarding?next=' + encodeURIComponent(next)
+  );
+  const cancel = await GET(
+    request({
+      ...params,
+      code: '',
+      error: 'access_denied',
+      error_description: 'User denied access',
+    })
+  );
+  mocks.exchange.mockResolvedValueOnce({
+    data: { user: null },
+    error: { message: 'failed' },
+  });
+  const failure = await GET(request(params));
+  expect(cancel.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_cancelled');
+  expect(failure.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_failed');
+  for (const response of [cancel, failure]) {
+    const retry = new URL(response.headers.get('location')!);
+    expect(retry.pathname).toBe('/auth/auth-code-error');
+    expect(retry.searchParams.get('next')).toBe(next);
+  }
+});

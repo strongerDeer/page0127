@@ -109,6 +109,18 @@
 }
 
 /* ---------- 1) 표지 장면 ---------- */
+.firstTap {
+  position: absolute;
+  top: 12px;
+  z-index: 2;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: white;
+  background: #14294e;
+  font-size: 14px;
+  pointer-events: none;
+}
+
 .coverScene {
   position: absolute;
   inset: 0;
