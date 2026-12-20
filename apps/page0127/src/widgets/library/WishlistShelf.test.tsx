@@ -50,6 +50,24 @@ describe('읽고 싶어요', () => {
     expect(books.map((book) => book.id)).toEqual(['old', 'new', 'middle']);
   });
 
+  it('제목·저자·출판사 부분 일치 후 정렬하며 가린 출판사와 빈 값은 제외한다', () => {
+    const list = books.map((b, i) => ({
+      ...b,
+      author: i === 1 ? 'Anne' : null,
+      publisher: i === 0 ? null : '문학동네',
+      is_masked: i === 1,
+    }));
+    const search = (q: string) =>
+      sortWishlist(list, 'created_at-desc', q).map((b) => b.id);
+    expect(search(' 문학동 ')).toEqual(['middle']);
+    expect(search('나무')).toEqual(['old']);
+    expect(search('   ')).toEqual(['new', 'middle', 'old']);
+    expect(search('없음')).toEqual([]);
+    expect(
+      sortWishlist([{ ...list[1], is_masked: false }], 'title-asc', 'ANN')
+    ).toHaveLength(1);
+  });
+
   it('같은 시리즈는 권 번호를 숫자로 비교한다', () => {
     const series = ['여행 10', '여행 2'].map((title) =>
       createTestBook({ title, status: 'want_to_read' })
@@ -63,6 +81,7 @@ describe('읽고 싶어요', () => {
     const html = renderToStaticMarkup(
       <WishlistShelf books={books} bookHref={(book) => '/me/' + book.id} />
     );
+    expect(html).toContain('검색');
     expect(html).toContain('책등');
     expect(html).toContain('표지');
     expect(html).toContain('aria-label="정렬 기준"');

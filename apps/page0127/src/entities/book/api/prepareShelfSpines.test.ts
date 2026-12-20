@@ -4,11 +4,18 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '../model/createTestBook';
 import { bindingForSlot, spinePresentation } from '../model/spinePresentation';
-import { analyzeSpine, coverSpineColor } from './analyzeSpine';
-import { prepareShelfSpines } from './prepareShelfSpines';
+import {
+  analyzeShelfSpine,
+  analyzeSpine,
+  coverSpineColor,
+} from './analyzeSpine';
+import { prepareShelfSpines, warmSpineProfile } from './prepareShelfSpines';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next/cache', () => ({ unstable_cache: (f: unknown) => f }));
+vi.mock('next/cache', () => ({
+  unstable_cache: (f: unknown) => f,
+  revalidateTag: vi.fn(),
+}));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -37,10 +44,9 @@ it('위가 단색인 사진과 양옆이 두 색인 사진의 빈 곳만 채운�
     width: 32,
     binding: p.sides,
   });
-  expect(spinePresentation(p, 200, 18)).toEqual({
-    width: 18,
-    binding: { color: p.top },
-  });
+  // 폭이 좁아도 윗면을 덧붙여 인쇄면을 줄이지 않는다.
+  expect(spinePresentation(p, 200, 18)).toEqual({ width: 20 });
+  expect(bindingForSlot(p, 18, 200)).toEqual({ color: p.top });
   expect(spinePresentation(p, 200, 45)).toEqual({ width: 20 });
   expect(spinePresentation(p, 200, 10)).toEqual({ width: 20 });
 });
@@ -182,4 +188,73 @@ it('민음사 책등은 분석을 기다리지 않고 사진 비율 그대로 �
   expect(spinePresentation(b.shelf_spine, 225, 20).width).toBeCloseTo(
     (225 * 19) / 400
   );
+});
+
+it('공용 사진은 대규모 첫 조회에도 원본 비율을 알고, 새 주소에는 옛 비율을 쓰지 않는다', async () => {
+  const request = vi.fn(
+    async () =>
+      new Response(new Uint8Array(bands()), {
+        headers: { 'content-type': 'image/jpeg' },
+      })
+  );
+  vi.stubGlobal('fetch', request);
+  const list = Array.from({ length: 100 }, () =>
+    createTestBook({
+      spine_image: 'https://image.yes24.com/goods/176913261/SIDE/XL',
+    })
+  );
+  await prepareShelfSpines(list);
+  expect(list.every((b) => b.shelf_spine?.aspect === 37 / 400)).toBe(true);
+  expect(request).not.toHaveBeenCalled();
+  list[0].spine_image = 'https://image.yes24.com/goods/123/SIDE/XL';
+  await prepareShelfSpines(list);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(list[0].shelf_spine?.aspect).toBe(0.1);
+});
+it('등록한 공개 사진을 준비하고 교체 시 해당 주소만 무효화한다', async () => {
+  const { revalidateTag } = await import('next/cache');
+  const request = vi.fn(
+    async () =>
+      new Response(new Uint8Array(bands()), {
+        headers: { 'content-type': 'image/jpeg' },
+      })
+  );
+  vi.stubGlobal('fetch', request);
+  await warmSpineProfile({ ...photo(), is_public: false }, true);
+  await warmSpineProfile(
+    { ...photo(), spine_image: 'https://example.test/other.jpg' },
+    true
+  );
+  await warmSpineProfile(photo());
+  await warmSpineProfile(photo(), true);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(revalidateTag).toHaveBeenCalledTimes(1);
+});
+it('빛이 다른 양쪽을 따로 보고 경계가 있는 바탕만 확장한다', () => {
+  const profile = analyzeSpine(
+    jpeg((x, y) => (y < 130 ? (x < 10 ? 30 : 100) : 200))
+  )!;
+  expect(profile.sides?.split).toBeCloseTo(0.65, 1);
+  expect(spinePresentation(profile, 200, 24).binding).toBeTruthy();
+});
+
+it('새로 올린 WebP 책등도 등록된 주소 목록 없이 원본 비율을 얻는다', async () => {
+  // 20 × 200 단색 무손실 WebP
+  const bytes = Buffer.from(
+    'UklGRiQAAABXRUJQVlA4TBcAAAAvE8AxAAfQ115Upv8BICH8ny9F9D+1AgA=',
+    'base64'
+  );
+  expect((await analyzeShelfSpine(bytes))?.aspect).toBe(0.1);
+});
+it('새 민음사 전집 책등은 단색이어도 양옆에 여백을 만들지 않는다', async () => {
+  vi.stubGlobal(
+    'fetch',
+    async () =>
+      new Response(new Uint8Array(bands()), {
+        headers: { 'content-type': 'image/jpeg' },
+      })
+  );
+  const book = { ...photo(), isbn: '9788937460777' };
+  await prepareShelfSpines([book]);
+  expect(book.shelf_spine).toEqual({ aspect: 0.1 });
 });

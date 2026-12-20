@@ -78,3 +78,22 @@ it('민음사 전집의 1mm 차이만 표시 높이를 맞추고 다른 판형�
   expect(editionDimensions('9788937462788', other)).toEqual(other);
   expect(editionDimensions('9788937469999')).toBeUndefined();
 });
+
+it.each(['9788937460463', '9788937460586', '9788937461606', '9788937460340'])(
+  '제목과 저자가 다른 전집 %s도 표시 높이를 공유한다',
+  (isbn) => {
+    const missing = { height_mm: null, width_mm: null, thickness_mm: null };
+    expect(editionDimensions(isbn, missing)).toEqual({
+      ...missing,
+      seriesHeight: 225,
+    });
+    expect(editionDimensions(isbn, { ...missing, height_mm: 190 })).toEqual({
+      ...missing,
+      height_mm: 190,
+    });
+    expect(editionDimensions(isbn, { ...missing, width_mm: 156 })).toEqual({
+      ...missing,
+      width_mm: 156,
+    });
+  }
+);

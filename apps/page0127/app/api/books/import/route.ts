@@ -6,6 +6,7 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
 
+import { warmSpine } from '@/entities/book/api/warmShelfImage';
 import {
   buildOwnedFilter,
   toOwnedKeySet,
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
       .from('books')
       .insert(fresh.map(({ item, book }) => toBookRow(userId, item, book)))
       .select(
-        'id, isbn, spine_image, source, provider_item_id, title, cover_image, user_id, status, completed_date, completed_year, created_at'
+        'id, isbn, is_public, spine_image, source, provider_item_id, title, cover_image, user_id, status, completed_date, completed_year, created_at'
       );
 
     if (error) {
@@ -131,9 +132,16 @@ export async function POST(request: NextRequest) {
     // 브라우저가 확인하지 못한 책등은 응답을 보낸 뒤 서버에서 다시 본다.
     // 폰 데이터에서 1200px 책등 확인이 끊겨 빈 책등으로 남던 것(2026-11-04)과 같은 이유다.
     // 기다리지 않으므로 담기 응답은 늦어지지 않는다(after).
+    const ready = data.filter((row) => row.is_public && row.spine_image);
+    if (ready.length)
+      after(async () => {
+        await mapWithLimit(ready, SPINE_CHECK_CONCURRENCY, async (row) =>
+          warmSpine(row)
+        );
+      });
     const unchecked = data.flatMap((row) => {
       const url = missingSpineCandidate(row);
-      return url ? [{ id: row.id, url }] : [];
+      return url ? [{ id: row.id, url, book: row }] : [];
     });
     if (unchecked.length > 0) {
       after(async () => {
@@ -145,6 +153,8 @@ export async function POST(request: NextRequest) {
             .eq('id', row.id)
             .eq('user_id', userId)
             .is('spine_image', null);
+          if (!spineError)
+            await warmSpine({ ...row.book, spine_image: row.url });
           if (spineError)
             console.warn('일괄 등록 책등 채우기 실패:', spineError.message);
         });

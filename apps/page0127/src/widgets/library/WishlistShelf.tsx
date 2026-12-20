@@ -1,3 +1,8 @@
+import { useDeferredValue, useState } from 'react';
+
+import { Button } from '@repo/ui';
+import { Search } from 'lucide-react';
+
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 
 import {
@@ -5,6 +10,7 @@ import {
   CATEGORY_SORT,
 } from '@/features/stats/model/orderByCategory';
 import { BookFeedGrid } from '@/features/stats/ui/BookFeedGrid';
+import { BookListFilterInput } from '@/features/stats/ui/BookListFilterInput';
 import {
   ShelfControls,
   useShelfViewMode,
@@ -34,6 +40,9 @@ export const WishlistShelf = ({
   currentYear,
   library = [],
 }: WishlistShelfProps) => {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const deferred = useDeferredValue(query);
   const [viewMode, setViewMode] = useShelfViewMode();
   const [sortOption, setSortOption] = useLocalStorage(
     'wishlist-sort-option',
@@ -64,7 +73,7 @@ export const WishlistShelf = ({
     );
   }
 
-  const sortedBooks = sortWishlist(books, sortOption);
+  const sortedBooks = sortWishlist(books, sortOption, deferred);
   // 완독 서재와 마찬가지로 정렬을 바꿔도 한 책의 번호는 유지한다.
   const rankMap = new Map<string, number>();
   if (viewMode === 'feed') {
@@ -77,19 +86,53 @@ export const WishlistShelf = ({
     <section>
       {bingo}
       <div className='mb-4 flex flex-wrap items-center gap-2'>
-        <h2 className='mr-auto text-lg font-medium text-text-strong max-sm:w-full'>
+        <h2 className='mr-auto text-lg font-medium text-text-strong'>
           읽고 싶은 책
+          {deferred.trim() && (
+            <span
+              className='ml-2 font-normal text-text-body'
+              aria-live='polite'
+            >
+              {sortedBooks.length}권
+            </span>
+          )}
         </h2>
-        <ShelfControls
-          wishlist
-          viewMode={viewMode}
-          onViewChange={setViewMode}
-          sortOption={sortOption}
-          onSortChange={setSortOption}
-        />
+        <Button
+          variant='ghost'
+          size='sm'
+          aria-expanded={searchOpen}
+          onClick={() => {
+            if (searchOpen) setQuery('');
+            setSearchOpen(!searchOpen);
+          }}
+        >
+          <Search className='h-4 w-4' aria-hidden />
+          <span>검색</span>
+        </Button>
+        <div className='flex flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-end'>
+          <ShelfControls
+            wishlist
+            viewMode={viewMode}
+            onViewChange={setViewMode}
+            sortOption={sortOption}
+            onSortChange={setSortOption}
+          />
+        </div>
       </div>
-
-      {viewMode === 'shelf' ? (
+      {searchOpen && (
+        <div className='mb-4 max-w-sm'>
+          <BookListFilterInput
+            query={query}
+            onSearchChange={setQuery}
+            pending={query !== deferred}
+          />
+        </div>
+      )}
+      {sortedBooks.length === 0 ? (
+        <p role='status' className='py-10 text-center text-sm text-text-body'>
+          검색 결과가 없어요.
+        </p>
+      ) : viewMode === 'shelf' ? (
         <PublicBookShelf
           books={sortedBooks}
           bookHref={bookHref}
