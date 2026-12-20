@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 
-import { Check, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 import { RenderWhenNear } from '@/shared/ui/RenderWhenNear';
 
@@ -33,6 +33,7 @@ import {
 } from '../model/tasteProps';
 import { DeskLightFixture, deskLightGeometry } from './ReadingLights';
 import { RoomFinishFilter } from './RoomFinishFilter';
+import { RoomSelect } from './RoomSelect';
 import { TasteProp } from './TasteProp';
 
 import type { ReactNode } from 'react';
@@ -158,58 +159,46 @@ type Props = {
 
 const DecorCard = ({
   name,
-  selectionName = name,
   condition,
   location,
   locked,
-  selected,
   children,
   options,
-  onSelect,
+  action,
 }: {
   name: string;
-  selectionName?: string;
   condition: string;
   location: string;
   locked: boolean;
-  selected?: boolean;
   children: ReactNode;
   options?: ReactNode;
-  onSelect?: () => void;
+  action?: ReactNode;
 }) => (
   <li className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card'>
-    <div
-      aria-hidden='true'
-      className='h-28 shrink-0 overflow-hidden bg-sunken/70 p-3'
-    >
-      <RenderWhenNear
-        className='flex h-full items-center justify-center'
-        placeholder={null}
-        rootMargin='120px 0px'
-      >
-        {children}
-      </RenderWhenNear>
+    <div className={`relative shrink-0 bg-sunken/70 ${action ? 'h-25 px-3 pt-2' : 'h-28 p-3'}`}>
+      <div aria-hidden='true' className={`h-full ${action ? 'pb-5' : ''}`}>
+        <RenderWhenNear
+          className='flex h-full items-center justify-center'
+          placeholder={null}
+          rootMargin='120px 0px'
+        >
+          {children}
+        </RenderWhenNear>
+      </div>
+      {action && <div className='absolute right-3 -bottom-1'>{action}</div>}
     </div>
-    <div className='flex flex-1 flex-col items-start gap-1 p-3'>
-      <h3 className='text-sm font-semibold text-text-strong'>{name}</h3>
+    <div className='flex flex-1 flex-col gap-1 px-3 py-2.5'>
+      <h3 className='text-sm font-semibold break-keep text-text-strong'>
+        {name}
+      </h3>
       {options}
-      <p className='text-xs text-text-subtle'>{location}</p>
-      <p className='flex items-center gap-1 text-xs text-text-subtle'>
-        {locked && <Lock size={11} aria-hidden='true' />}
+      <p className='text-xs leading-relaxed break-keep text-text-subtle'>
+        {location}
+      </p>
+      <p className='flex items-center gap-1 text-xs leading-relaxed break-keep text-text-subtle'>
+        {locked && <Lock size={11} className='shrink-0' aria-hidden='true' />}
         {condition}
       </p>
-      {onSelect && (
-        <button
-          type='button'
-          aria-label={`${selectionName} 우선 배치`}
-          aria-pressed={selected}
-          onClick={onSelect}
-          className='mt-auto flex min-h-8 items-center gap-1 rounded-full border border-line px-2.5 text-xs text-text-body aria-pressed:border-primary aria-pressed:text-primary'
-        >
-          {selected && <Check size={12} aria-hidden='true' />}
-          {selected ? '우선 배치 중' : '우선 배치'}
-        </button>
-      )}
     </div>
   </li>
 );
@@ -226,10 +215,14 @@ const PlacementButton = ({
   <button
     type='button'
     aria-label={`${name} ${placed ? '빼기' : '놓기'}`}
-    className='min-h-11 rounded-md border border-line px-2.5 text-xs text-text-body hover:bg-sunken'
+    className='group flex min-h-11 min-w-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-primary'
     onClick={onClick}
   >
-    {placed ? '빼기' : '놓기'}
+    <span
+      className={`inline-flex h-6 min-w-10 items-center justify-center rounded-md border px-2 text-xs font-medium ${placed ? 'border-line bg-card text-text-body group-hover:bg-sunken' : 'border-primary/20 bg-card text-primary group-hover:bg-accent'}`}
+    >
+      {placed ? '빼기' : '놓기'}
+    </span>
   </button>
 );
 
@@ -264,21 +257,20 @@ const RewardCard = ({
   return (
     <DecorCard
       name={cardName}
-      selectionName={name}
       condition={`${multiple ? `${name} · ` : ''}${locked ? `${reward.count}권에 열려요` : `완독 ${reward.count}권 보상`}`}
       location={ROOM_REWARD_LOCATIONS[slot]}
       locked={locked}
-      selected={activeId === id}
+      action={
+        onPlacementChange && (
+          <PlacementButton
+            name={cardName}
+            placed={Boolean(activeId)}
+            onClick={onPlacementChange}
+          />
+        )
+      }
       options={
-        <>
-          {onPlacementChange && (
-            <PlacementButton
-              name={cardName}
-              placed={Boolean(activeId)}
-              onClick={onPlacementChange}
-            />
-          )}
-        {multiple && (
+        multiple && (
           <div
             className='flex flex-wrap'
             role='group'
@@ -315,8 +307,7 @@ const RewardCard = ({
               );
             })}
           </div>
-        )}
-        </>
+        )
       }
     >
       {prop === 'desk-lamp' && catalogLamp ? (
@@ -362,6 +353,7 @@ export const RoomDecorCatalog = ({
   onPreviewGrowth,
 }: Props) => {
   const [kind, setKind] = useState<'rewards' | 'tastes'>('rewards');
+  const shelfPreferenceHelp = useId();
   const deskSetup = decor.deskSetup ?? 'reading';
   const placed = roomDecorFor(
     decor,
@@ -382,6 +374,13 @@ export const RoomDecorCatalog = ({
   const earnedTastes = TASTE_RULES.filter(
     ({ id }) => (tastes.get(id) ?? 0) >= TASTE_THRESHOLD
   );
+
+  const shelfChoices = earnedTastes.filter(
+    ({ id }) =>
+      isShelfTaste(id) &&
+      (id === decor.shelf || !isRoomTasteHidden(decor, id))
+  );
+  const shelfChoice = shelfChoices.find(({ id }) => id === decor.shelf);
 
   return (
     <section aria-label='소품 목록' className='space-y-4 px-4 pt-4 pb-6'>
@@ -458,14 +457,34 @@ export const RoomDecorCatalog = ({
       {kind === 'tastes' && !earnedTastes.length && (
         <p className='text-sm text-text-subtle'>아직 획득한 취향 소품이 없어요.</p>
       )}
-      {kind === 'tastes' && onChange && decor.shelf && (
-        <button
-          type='button'
-          className='text-sm font-medium text-primary underline-offset-2 hover:underline'
-          onClick={() => onChange({ ...decor, shelf: null })}
-        >
-          책장 여유 자리 자동 배치
-        </button>
+      {kind === 'tastes' && onChange && shelfChoices.length > 0 && (
+        <label className='grid gap-2 rounded-lg border border-line bg-sunken/35 p-3'>
+          <span className='text-sm font-semibold text-text-strong'>
+            책장에 먼저 놓을 소품
+          </span>
+          <RoomSelect
+            className='min-h-11 text-sm'
+            aria-label='책장에 먼저 놓을 소품'
+            aria-describedby={shelfPreferenceHelp}
+            value={shelfChoice?.id ?? ''}
+            onChange={({ currentTarget: { value } }) => {
+              onChange({ ...decor, shelf: isShelfTaste(value) ? value : null });
+            }}
+          >
+            <option value=''>자동 배치</option>
+            {shelfChoices.map(({ id, label }) => {
+              const hidden = isRoomTasteHidden(decor, id);
+              return (
+                <option key={id} value={id} disabled={hidden}>
+                  {hidden ? `${label} (빼둠)` : label}
+                </option>
+              );
+            })}
+          </RoomSelect>
+          <span id={shelfPreferenceHelp} className='text-xs leading-relaxed text-text-subtle'>
+            선택한 소품 하나의 책장 자리를 먼저 확보해요.
+          </span>
+        </label>
       )}
       <ul className='grid grid-cols-2 gap-2.5'>
         {kind === 'rewards'
@@ -491,19 +510,13 @@ export const RoomDecorCatalog = ({
                   condition={`${genre} ${TASTE_THRESHOLD}권 완독으로 획득`}
                   location={TASTE_LOCATIONS[id]}
                   locked={false}
-                  selected={!hidden && decor.shelf === id}
-                  options={onChange && (
+                  action={onChange && (
                     <PlacementButton
                       name={label}
                       placed={!hidden}
                       onClick={() => onChange(setRoomTasteHidden(decor, id, !hidden))}
                     />
                   )}
-                  onSelect={
-                    onChange && !hidden && isShelfTaste(id)
-                      ? () => onChange({ ...decor, shelf: id })
-                      : undefined
-                  }
                 >
                   <svg viewBox='0 0 48 26' className='size-full'>
                     <TasteProp id={id} cx={24} bottom={24} size={22} />
