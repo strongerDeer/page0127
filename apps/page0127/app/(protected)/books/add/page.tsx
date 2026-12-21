@@ -129,6 +129,7 @@ const AddBookPage = () => {
     books,
     catalogBooks,
     isLoading: isSearching,
+    resultQuery,
     error: searchError,
     search,
     goToPage,
@@ -329,11 +330,16 @@ const AddBookPage = () => {
   const [searchPrefill, setSearchPrefill] = useState<string | null>(
     () => searchParams.get('q')?.trim().slice(0, 200) || null
   );
+  const [searchDraft, setSearchDraft] = useState(searchPrefill ?? '');
+  const prefillSearch = (query: string) => {
+    setSearchPrefill(query);
+    setSearchDraft(query);
+  };
   const handleScanned = (isbn: string, source: 'camera' | 'photo') =>
     runSelection(async () => {
       setIsScanOpen(false);
       setSelectionTitle(null);
-      setSearchPrefill(isbn);
+      prefillSearch(isbn);
       const book = await getBookDetail(isbn).catch(() => null);
       trackEvent('book_barcode_scan', { source, found: !!book });
       if (!book) {
@@ -361,7 +367,7 @@ const AddBookPage = () => {
           await openBook(book, true);
           return;
         }
-        setSearchPrefill(title || isbn);
+        prefillSearch(title || isbn);
       } finally {
         setPresetSettled(true);
       }
@@ -803,6 +809,11 @@ const AddBookPage = () => {
     !isSelectingBook &&
     !isConfirmingBook;
   const openingTitle = isOpeningPreset ? presetTitle : selectionTitle;
+  // 새 검색어를 입력한 순간부터 디바운스 전에도 이전 결과를 고를 수 없게 한다.
+  const draftQuery = searchDraft.trim();
+  const searchPending =
+    isSearching || (!!draftQuery && draftQuery !== lastQuery);
+  const showResults = !searchPending && resultQuery === lastQuery;
 
   return (
     <ErrorBoundary>
@@ -903,15 +914,12 @@ const AddBookPage = () => {
               initialQuery={searchPrefill ?? undefined}
               ref={searchInputRef}
               onSearch={handleSearch}
+              onQueryChange={setSearchDraft}
               isLoading={isSearching}
               onScanClick={() => setIsScanOpen(true)}
             />
-            {isSearching && (
-              <BookLoading
-                label='서점에서 책을 찾는 중…'
-                className='pointer-events-none absolute inset-x-0 top-full mt-0.5'
-                delayed
-              />
+            {searchPending && (
+              <BookLoading label='책을 검색하고 있어요…' className='mt-2' />
             )}
           </div>
 
@@ -930,7 +938,7 @@ const AddBookPage = () => {
             />
           </div>
 
-          {catalogBooks.length > 0 && (
+          {showResults && catalogBooks.length > 0 && (
             <section className='space-y-3'>
               <h2 className='text-sm font-medium'>
                 검수 승인된 직접 등록 도서
@@ -949,7 +957,7 @@ const AddBookPage = () => {
           )}
 
           {/* 검색 결과 — 행 리스트를 카드 하나에 담는다 */}
-          {books.length > 0 && (
+          {showResults && books.length > 0 && (
             <div className='space-y-3'>
               <div className='flex flex-wrap items-baseline justify-between gap-x-3'>
                 <p className='text-sm text-text-subtle'>
@@ -1049,14 +1057,14 @@ const AddBookPage = () => {
             </div>
           )}
 
-          {/* 검색 실패 — 직전 결과는 그대로 두고, 실패했다는 사실만 알린다 */}
-          {!isSearching && searchError && (
+          {/* 같은 검색어의 쪽 넘김에 실패하면 해당 검색어의 직전 결과를 남긴다. */}
+          {!searchPending && searchError && (
             <p role='alert' className='text-center text-sm text-destructive'>
               {searchError}
             </p>
           )}
 
-          {!isSearching && totalResults > itemsPerPage && (
+          {showResults && totalResults > itemsPerPage && (
             <BookSearchPagination
               currentPage={currentPage}
               totalResults={totalResults}
@@ -1066,16 +1074,19 @@ const AddBookPage = () => {
           )}
 
           {/* 검색 결과 없음 */}
-          {!isSearching && books.length === 0 && catalogBooks.length === 0 && (
-            <p className='text-center text-muted-foreground'>
-              {lastQuery
-                ? `'${lastQuery}'(으)로 찾은 책이 없어요`
-                : '도서 제목을 검색해주세요'}
-            </p>
-          )}
+          {!searchPending &&
+            !searchError &&
+            books.length === 0 &&
+            catalogBooks.length === 0 && (
+              <p className='text-center text-muted-foreground'>
+                {lastQuery
+                  ? `'${lastQuery}'(으)로 찾은 책이 없어요`
+                  : '도서 제목을 검색해주세요'}
+              </p>
+            )}
 
           {/* 직접 등록 입구 — 검색을 먼저 해 보고, 없을 때 내려오는 자리라 결과 아래에 둔다 */}
-          {!isSearching && (
+          {!searchPending && (
             <div className='flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-line pt-5 text-sm text-text-subtle'>
               <span>찾는 책이 없나요?</span>
               <Button type='button' variant='outline' onClick={openManual}>

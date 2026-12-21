@@ -1,5 +1,7 @@
 'use client';
 
+import { useId } from 'react';
+
 import { BookCover, Button } from '@repo/ui';
 import { Check } from 'lucide-react';
 
@@ -36,10 +38,12 @@ export const BookSearchResultCard = ({
   isOwned = false,
   selection,
 }: BookSearchResultCardProps) => {
+  const checkboxId = useId();
   return (
     <article className='flex items-center gap-4 py-3.5'>
       {selection && (
         <input
+          id={checkboxId}
           type='checkbox'
           className='size-5 shrink-0 accent-primary'
           aria-label={`${book.title} 선택`}
@@ -57,7 +61,19 @@ export const BookSearchResultCard = ({
 
       <div className='min-w-0 flex-1'>
         <h3 className='truncate text-base font-medium text-text-strong'>
-          {book.title}
+          {selection ? (
+            <>
+              <label
+                htmlFor={checkboxId}
+                className='block cursor-pointer truncate md:hidden'
+              >
+                {book.title}
+              </label>
+              <span className='hidden md:inline'>{book.title}</span>
+            </>
+          ) : (
+            book.title
+          )}
         </h3>
         {/* 여러 권을 이어서 담을 때 어디까지 담았는지 목록에서 바로 보이게(2026-12-11) */}
         {isOwned && (

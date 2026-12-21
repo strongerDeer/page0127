@@ -23,6 +23,7 @@ type SearchState = {
   currentPage: number;
   totalResults: number;
   currentQuery: string;
+  resultQuery: string;
 };
 
 // ─── Action 타입 정의 ──────────────────────────────────────────────
@@ -50,6 +51,7 @@ const initialState: SearchState = {
   currentPage: 1,
   totalResults: 0,
   currentQuery: '',
+  resultQuery: '',
 };
 
 // ─── Reducer 함수 ─────────────────────────────────────────────────
@@ -73,6 +75,7 @@ function searchReducer(state: SearchState, action: SearchAction): SearchState {
         isLoading: false,
         books: action.books,
         currentPage: action.page,
+        resultQuery: state.currentQuery,
         catalogBooks: action.catalogBooks ?? [],
         totalResults: action.totalResults,
       };
@@ -193,6 +196,7 @@ export const useBookSearch = () => {
     error: state.error,
     currentPage: state.currentPage,
     totalResults: state.totalResults,
+    resultQuery: state.resultQuery,
     itemsPerPage: ITEMS_PER_PAGE,
     search,
     goToPage,
