@@ -65,9 +65,11 @@ async function requestBallot(
 export const StoryPoll = ({
   headingLevel,
   poll,
+  preview = false,
 }: {
   headingLevel: 2 | 3;
   poll: StoryPollDefinition;
+  preview?: boolean;
 }) => {
   const path = storyPollPath(poll.slug);
   const headingId = `${poll.slug}-poll-heading`;
@@ -87,6 +89,7 @@ export const StoryPoll = ({
   const writeIn = poll.choices.find(({ id }) => id === choice)?.writeIn;
 
   useEffect(() => {
+    if (preview) return;
     const controller = new AbortController();
     requestBallot(path, { signal: controller.signal })
       .then((loaded) => {
@@ -98,7 +101,7 @@ export const StoryPoll = ({
         }
       });
     return () => controller.abort();
-  }, [loadAttempt, path]);
+  }, [loadAttempt, path, preview]);
 
   useEffect(() => {
     if (ballot?.choice && submittedHere.current) resultHeading.current?.focus();
@@ -116,7 +119,15 @@ export const StoryPoll = ({
 
   async function vote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!choice || pending || !ballot || ballot.choice) return;
+    if (
+      preview ||
+      poll.closed ||
+      !choice ||
+      pending ||
+      !ballot ||
+      ballot.choice
+    )
+      return;
     if (writeIn && !otherAnswer.trim()) return;
     trackPollView();
     setPending(true);
@@ -223,112 +234,141 @@ export const StoryPoll = ({
       </Heading>
       {poll.title && <p className={styles.question}>{poll.question}</p>}
 
-      <form onSubmit={vote} aria-busy={pending}>
-        <fieldset className={styles.choices} disabled={pending}>
-          <legend className='sr-only'>투표할 선택지</legend>
-          {poll.choices.map(
-            (
-              { id, label, description, illustration, writeIn: optionWriteIn },
-              index
-            ) =>
-              optionWriteIn ? (
-                <label key={id} className={styles.other}>
-                  <input
-                    type='radio'
-                    name={`${poll.slug}-poll-choice`}
-                    value={id}
-                    checked={choice === id}
-                    onChange={() => setChoice(id)}
-                  />
-                  기타 · 직접 쓰기
-                </label>
-              ) : (
-                <label
-                  key={id}
-                  className={
-                    poll.layout === 'list' ? styles.listChoice : styles.page
-                  }
-                  data-side={
-                    poll.layout === 'book' && index === 1 ? 'right' : undefined
-                  }
-                  data-tone={index === 1 ? 'mint' : undefined}
-                >
-                  {illustration && (
-                    <Image
-                      src={illustration}
-                      alt=''
-                      width={288}
-                      height={228}
-                      className={styles.illustration}
-                      unoptimized
+      {poll.closed ? (
+        <p className={styles.question}>마감된 투표입니다.</p>
+      ) : (
+        <form onSubmit={vote} aria-busy={pending}>
+          <fieldset className={styles.choices} disabled={pending}>
+            <legend className='sr-only'>투표할 선택지</legend>
+            {poll.choices.map(
+              (
+                {
+                  id,
+                  label,
+                  description,
+                  illustration,
+                  writeIn: optionWriteIn,
+                },
+                index
+              ) =>
+                optionWriteIn ? (
+                  <label key={id} className={styles.other}>
+                    <input
+                      type='radio'
+                      name={`${poll.slug}-poll-choice`}
+                      value={id}
+                      checked={choice === id}
+                      onChange={() => setChoice(id)}
                     />
-                  )}
-                  <input
-                    type='radio'
-                    name={`${poll.slug}-poll-choice`}
-                    value={id}
-                    checked={choice === id}
-                    onChange={() => setChoice(id)}
-                  />
-                  {description && <span>{description}</span>}
-                  <strong>{label}</strong>
-                </label>
-              )
-          )}
-          {poll.layout === 'book' && (
-            <span className={styles.versus} aria-hidden='true'>
-              VS
-            </span>
-          )}
-        </fieldset>
+                    기타 · 직접 쓰기
+                  </label>
+                ) : (
+                  <label
+                    key={id}
+                    className={
+                      poll.layout === 'list' ? styles.listChoice : styles.page
+                    }
+                    data-side={
+                      poll.layout === 'book' && index === 1
+                        ? 'right'
+                        : undefined
+                    }
+                    data-tone={index === 1 ? 'mint' : undefined}
+                  >
+                    {illustration && (
+                      <Image
+                        src={illustration}
+                        alt=''
+                        width={288}
+                        height={228}
+                        className={styles.illustration}
+                        unoptimized
+                      />
+                    )}
+                    <input
+                      type='radio'
+                      name={`${poll.slug}-poll-choice`}
+                      value={id}
+                      checked={choice === id}
+                      onChange={() => setChoice(id)}
+                    />
+                    {poll.layout === 'list' && description ? (
+                      <span className={styles.listText}>
+                        <strong>{label}</strong>
+                        <small>{description}</small>
+                      </span>
+                    ) : (
+                      <>
+                        {description && <span>{description}</span>}
+                        <strong>{label}</strong>
+                      </>
+                    )}
+                  </label>
+                )
+            )}
+            {poll.layout === 'book' && (
+              <span className={styles.versus} aria-hidden='true'>
+                VS
+              </span>
+            )}
+          </fieldset>
 
-        {writeIn && (
-          <div className={styles.answer}>
-            <label htmlFor={answerId}>내 답변 한 줄 남기기</label>
-            <input
-              id={answerId}
-              type='text'
-              data-clarity-mask='true'
-              autoComplete='off'
-              value={otherAnswer}
-              maxLength={OTHER_ANSWER_LIMIT}
-              onChange={(event) => setOtherAnswer(event.target.value)}
-              placeholder='예: 둘 다 고르지 않을래요.'
-              disabled={pending}
-              required
-            />
-            <p>투표 결과에는 ‘기타’로 집계돼요.</p>
-          </div>
-        )}
+          {writeIn && (
+            <div className={styles.answer}>
+              <label htmlFor={answerId}>내 답변 한 줄 남기기</label>
+              <input
+                id={answerId}
+                type='text'
+                data-clarity-mask='true'
+                autoComplete='off'
+                value={otherAnswer}
+                maxLength={OTHER_ANSWER_LIMIT}
+                onChange={(event) => setOtherAnswer(event.target.value)}
+                placeholder='예: 둘 다 고르지 않을래요.'
+                disabled={pending}
+                required
+              />
+              <p>투표 결과에는 ‘기타’로 집계돼요.</p>
+            </div>
+          )}
 
-        {error && (
-          <p className={styles.error} role='alert'>
-            {error}
-          </p>
-        )}
-        {error && !ballot ? (
-          <button
-            className={styles.button}
-            type='button'
-            onClick={() => {
-              setError('');
-              setLoadAttempt((attempt) => attempt + 1);
-            }}
-          >
-            다시 시도
-          </button>
-        ) : (
-          <button
-            className={styles.button}
-            type='submit'
-            disabled={
-              !ballot || !choice || pending || (writeIn && !otherAnswer.trim())
-            }
-          >
-            {pending ? '투표 중…' : '투표하기'}
-          </button>
-        )}
-      </form>
+          {error && (
+            <p className={styles.error} role='alert'>
+              {error}
+            </p>
+          )}
+          {error && !ballot ? (
+            <button
+              className={styles.button}
+              type='button'
+              onClick={() => {
+                setError('');
+                setLoadAttempt((attempt) => attempt + 1);
+              }}
+            >
+              다시 시도
+            </button>
+          ) : (
+            <button
+              className={styles.button}
+              type='submit'
+              disabled={
+                preview ||
+                !ballot ||
+                !choice ||
+                pending ||
+                (writeIn && !otherAnswer.trim())
+              }
+            >
+              {preview
+                ? '미리보기 · 투표 불가'
+                : pending
+                  ? '투표 중…'
+                  : '투표하기'}
+            </button>
+          )}
+        </form>
+      )}
     </section>
   );
 };

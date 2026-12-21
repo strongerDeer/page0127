@@ -22,7 +22,6 @@ import { StoryView } from '@/entities/story/ui/StoryView';
 
 import { MyRecordBlock } from '@/features/story-my-record';
 import { getStoryPoll } from '@/features/story-poll/model';
-import { StoryPoll } from '@/features/story-poll/ui/StoryPoll';
 import { StoryReactions } from '@/features/story-reactions';
 
 import {
@@ -115,7 +114,7 @@ export default async function StoryPage({ params }: PageProps) {
   if (!story) notFound();
 
   const { bookId, coverImage } = story;
-  const poll = getStoryPoll(slug);
+  const poll = getStoryPoll(slug, story.poll);
   const book = bookId ? await getStoryBook(bookId) : null;
   // 본문 [[링크카드 /경로]] 표시의 제목·썸네일(표시가 없으면 빈 객체)
   const linkCards = await getLinkCards(story.body);
@@ -159,6 +158,7 @@ export default async function StoryPage({ params }: PageProps) {
       <StoryView id={story.id} slug={story.slug} />
       <StoryArticle
         story={story}
+        poll={poll}
         isReview={isReview}
         linkCards={linkCards}
         renderMyRecord={() => <MyRecordBlock />}
@@ -168,17 +168,6 @@ export default async function StoryPage({ params }: PageProps) {
                 endsWith: '다음에 읽을 한 권을 골라 보세요.',
                 content: <ReadingStatsRecordLink />,
               }
-            : undefined
-        }
-        afterCharacterMap={
-          poll
-            ? (headingLevel) => (
-                <StoryPoll
-                  key={poll.slug}
-                  headingLevel={headingLevel}
-                  poll={poll}
-                />
-              )
             : undefined
         }
         beforeBody={

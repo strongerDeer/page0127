@@ -4,6 +4,8 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
 
+import { parseStoryPoll } from '@/entities/story/model/poll';
+
 import {
   getStoryPoll,
   OTHER_ANSWER_LIMIT,
@@ -109,13 +111,32 @@ async function readBallot(
   };
 }
 
+async function resolvePoll(slug: string) {
+  const legacy = getStoryPoll(slug);
+  if (legacy) return legacy;
+  if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  try {
+    const { data, error } = await createAdminClient()
+      .from('stories')
+      .select('poll')
+      .eq('slug', slug)
+      .eq('is_published', true)
+      .maybeSingle();
+    if (error) throw error;
+    return getStoryPoll(slug, parseStoryPoll(data?.poll)) ?? null;
+  } catch {
+    return reply({ error: '투표 상태를 불러오지 못했어요.' }, 503);
+  }
+}
+
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { slug } = await params;
-  const poll = getStoryPoll(slug);
+  const poll = await resolvePoll(slug);
+  if (poll instanceof NextResponse) return poll;
   if (!poll) return reply({ error: '이 글에는 투표가 없어요.' }, 404);
-
   const hash = voterHash(request, slug);
   if (!hash) {
+    if (poll.closed) return reply({ choice: null });
     const response = reply({ choice: null });
     response.cookies.set(cookieName(slug), randomUUID(), {
       path: storyPollPath(slug),
@@ -137,8 +158,10 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { slug } = await params;
-  const poll = getStoryPoll(slug);
+  const poll = await resolvePoll(slug);
+  if (poll instanceof NextResponse) return poll;
   if (!poll) return reply({ error: '이 글에는 투표가 없어요.' }, 404);
+  if (poll.closed) return reply({ error: '마감된 투표입니다.' }, 409);
 
   if (
     request.headers.get('content-type')?.split(';')[0]?.trim() !==

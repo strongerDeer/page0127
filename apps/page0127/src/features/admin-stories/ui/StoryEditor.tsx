@@ -31,8 +31,13 @@ import {
   storyPath,
 } from '@/entities/story';
 import { withImageSize } from '@/entities/story/model/bodyImage';
+import {
+  parseStoryPoll,
+  type StoryPollConfig,
+} from '@/entities/story/model/poll';
 
 import { BookPicker } from '@/features/admin-sentences/ui/BookPicker';
+import { getStoryPoll } from '@/features/story-poll/model';
 
 import { deleteStory, saveStory } from '../api/storyClient';
 import { focusMarkdownOffset } from '../model/focusMarkdownOffset';
@@ -44,6 +49,7 @@ import {
   validateSlug,
 } from '../model/storyForm';
 import { CoverImageField } from './CoverImageField';
+import { StoryPollEditor } from './StoryPollEditor';
 import { StoryPreviewButton } from './StoryPreviewButton';
 import { uploadStoryImageFile } from './uploadStoryImageFile';
 
@@ -160,6 +166,12 @@ export const StoryEditor = ({
         }
       : null
   );
+  const [poll, setPoll] = useState<StoryPollConfig | null>(story?.poll ?? null);
+  const locked =
+    !!story &&
+    !!getStoryPoll(story.slug, story.poll) &&
+    (story.pollCounts == null ||
+      Object.values(story.pollCounts).some((count) => count > 0));
   const [slug, setSlug] = useState(story?.slug ?? '');
   const [title, setTitle] = useState(story?.title ?? '');
   const [description, setDescription] = useState(story?.description ?? '');
@@ -200,6 +212,8 @@ export const StoryEditor = ({
   const showsReviewHeading = Boolean(book) && kind === 'review';
 
   const getPreviewDraft = (): StoryPreviewDraft => ({
+    slug: slug.trim(),
+    poll: parseStoryPoll(poll),
     title: title.trim() || '제목 없는 글',
     bookTitle,
     author: book?.kind === 'linked' ? book.author : (book?.book.author ?? ''),
@@ -346,6 +360,7 @@ export const StoryEditor = ({
   const onSave = () => {
     const input: StoryInput = {
       id: story?.id,
+      poll,
       isbn: book?.kind === 'picked' ? book.book.isbn : undefined,
       bookId: book?.kind === 'linked' ? book.id : undefined,
       slug,
@@ -484,6 +499,7 @@ export const StoryEditor = ({
             <span className='shrink-0 text-xs text-text-subtle'>/blog/</span>
             <input
               value={slug}
+              readOnly={locked || !!(story && getStoryPoll(story.slug))}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
               placeholder='daeonsil-repair-report'
               className={INPUT}
@@ -708,6 +724,14 @@ export const StoryEditor = ({
         </div>
       </section>
 
+      <StoryPollEditor
+        slug={slug.trim()}
+        poll={poll}
+        onChange={setPoll}
+        hasMap={!!mapImage || cardImages.length > 0}
+        locked={locked}
+        counts={story?.pollCounts}
+      />
       {/* 인물관계도 */}
       <section className='flex flex-col gap-3'>
         <h2 className='text-sm font-medium'>인물관계도</h2>
@@ -935,7 +959,7 @@ export const StoryEditor = ({
           <button
             type='button'
             onClick={onDelete}
-            disabled={busy}
+            disabled={busy || locked}
             className='ml-auto inline-flex items-center gap-1 rounded-md border border-line px-3 py-2 text-sm text-destructive hover:bg-accent disabled:opacity-50'
           >
             <Trash2 className='size-4' aria-hidden />

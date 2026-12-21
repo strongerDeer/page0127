@@ -9,11 +9,15 @@ import {
   StoryMarkdown,
 } from '@/entities/story';
 
+import { StoryPoll } from '@/features/story-poll/ui/StoryPoll';
+import { withStoryPoll } from '@/features/story-poll/withStoryPoll';
+
 import { needsSecondTitleLine } from '../model/needsSecondTitleLine';
 import { CharacterList } from './CharacterList';
 import { CharacterMap } from './CharacterMap';
 
 import type { Story } from '@/entities/story';
+import type { StoryPollDefinition } from '@/features/story-poll/model';
 import type { ComponentProps, ReactNode } from 'react';
 
 type StoryArticleProps = {
@@ -30,7 +34,7 @@ type StoryArticleProps = {
   isReview: boolean;
   beforeBody?: ReactNode;
   afterBody?: ReactNode;
-  afterCharacterMap?: (headingLevel: 2 | 3) => ReactNode;
+  poll?: StoryPollDefinition;
   afterParagraph?: ComponentProps<typeof StoryMarkdown>['afterParagraph'];
   renderMyRecord?: () => ReactNode;
   linkCards?: ComponentProps<typeof StoryMarkdown>['linkCards'];
@@ -42,12 +46,21 @@ export const StoryArticle = ({
   isReview,
   beforeBody,
   afterBody,
-  afterCharacterMap,
+  poll,
   afterParagraph,
   renderMyRecord,
   linkCards,
   preview,
 }: StoryArticleProps) => {
+  const renderPoll = (headingLevel: 2 | 3) =>
+    poll && (
+      <StoryPoll
+        key={poll.slug}
+        headingLevel={headingLevel}
+        poll={poll}
+        preview={preview}
+      />
+    );
   const hasCharacters = story.characters.length > 0;
   // 전체 그림이 없어도 카드만 있으면 관계도가 있는 글이다(2026-12-01 혼모노)
   const hasMap = mapThumb(story) !== null;
@@ -82,7 +95,9 @@ export const StoryArticle = ({
           />
         </section>
       )}
-      {hasMap && afterCharacterMap?.(Heading === 'h3' ? 3 : 2)}
+      {hasMap &&
+        poll?.placement !== 'end' &&
+        renderPoll(Heading === 'h3' ? 3 : 2)}
       {hasCharacters && (
         // 본문 안에서는 위 관계도와 붙여(mt-10), 맨 끝에서는 article 의 gap 이 띄운다
         <section
@@ -166,7 +181,7 @@ export const StoryArticle = ({
       <section id='review' className='scroll-mt-20'>
         {isReview && <h2 className='heading-2 mb-5'>독후감</h2>}
         <StoryMarkdown
-          body={story.body}
+          body={withStoryPoll(story, poll).body}
           afterParagraph={afterParagraph}
           // 독후감은 위 "독후감" h2 아래라 h3, 그 밖의 글은 본문 소제목이 곧 h2
           headingLevel={isReview ? 3 : 2}
@@ -194,6 +209,8 @@ export const StoryArticle = ({
 
       {!mapInBody && renderMapSection('h2')}
 
+      {(poll?.placement === 'end' || (!hasMap && poll?.placement === 'map')) &&
+        renderPoll(2)}
       {afterBody}
     </article>
   );

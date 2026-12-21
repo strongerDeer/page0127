@@ -1,4 +1,5 @@
 import { STORY_KINDS } from './paths';
+import { parseStoryPoll } from './poll';
 
 import type {
   Story,
@@ -38,6 +39,7 @@ export type StoryRow = {
   updated_at: string;
   created_at?: string;
   body?: string | null;
+  poll?: unknown;
   map_cards?: unknown;
   characters?: unknown;
   global_books?: unknown;
@@ -45,7 +47,7 @@ export type StoryRow = {
 
 export const STORY_SUMMARY_COLUMNS =
   'id, slug, book_id, book_title, book_author, title, description, rating, map_image, map_cards, lead_stat, cover_image, cover_position, kind, published_at, updated_at, characters, global_books(isbn, source, review_status)';
-export const STORY_COLUMNS = `${STORY_SUMMARY_COLUMNS}, body`;
+export const STORY_COLUMNS = `${STORY_SUMMARY_COLUMNS}, body, poll`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -157,5 +159,6 @@ export const toStorySummary = (row: StoryRow): StorySummary => ({
 export const toStory = (row: StoryRow): Story => ({
   ...toStorySummary(row),
   body: row.body ?? '',
+  poll: parseStoryPoll(row.poll),
   characters: toCharacterGroups(row.characters),
 });
