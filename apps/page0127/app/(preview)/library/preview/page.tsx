@@ -30,6 +30,7 @@ import {
 import { getGuestbookPage } from '@/features/growing-library/api/getGuestbookPage';
 import { getRoomPersonalityResult } from '@/features/growing-library/api/getRoomPersonalityResult';
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
+import { verifyRoomExport } from '@/features/growing-library/api/verifyRoomExport';
 import { recentRoomBadges } from '@/features/growing-library/model/roomBadge';
 import {
   DESK_STACK_MAX,
@@ -195,6 +196,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         key={sample?.id ?? `${profile.id}:${personalityPreview}`}
         books={shelfBooks}
         publicBooks={sample ? undefined : publicCompleted.map(toRoomBook)}
+        verifyExport={isOwnLibrary && !sample ? verifyRoomExport.bind(null, profile.id) : undefined}
         exampleBooks={Boolean(sample)}
         personalityPreview={personalityPreview}
         openDecorOnLoad={decor === '1'}

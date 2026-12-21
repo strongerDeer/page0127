@@ -36,6 +36,7 @@ import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPu
 import { getRoomPersonalityResult } from '@/features/growing-library/api/getRoomPersonalityResult';
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
+import { verifyRoomExport } from '@/features/growing-library/api/verifyRoomExport';
 import { cityWindowPlace } from '@/features/growing-library/config/backgrounds';
 import { recentRoomBadges } from '@/features/growing-library/model/roomBadge';
 import { eligibleRoomDecor } from '@/features/growing-library/model/roomDecor';
@@ -175,6 +176,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
   ]);
   const sizeOf = (isbn: string | null) => dimensions.get(isbn ?? '');
   const room = {
+    verifyExport: isOwner ? verifyRoomExport.bind(null, profile.id) : undefined,
     ownerName,
     books: completed.map((book) => toShelfBook(book, sizeOf(book.isbn))),
     publicBooks: publicCompleted.map((book) => toShelfBook(book, sizeOf(book.isbn))),
