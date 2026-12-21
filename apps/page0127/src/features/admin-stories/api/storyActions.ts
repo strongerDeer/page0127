@@ -146,6 +146,10 @@ export async function saveStory(
   const { data, error } = await query;
 
   if (error || !data) {
+    if (error?.message.includes('story_poll_locked'))
+      return fail(
+        '이미 투표가 있어 주소·질문·선택지를 바꿀 수 없어요. 새로고침해 주세요.'
+      );
     if (error?.code === '23505')
       return fail('이미 다른 글이 쓰는 주소예요. 주소(영문)를 바꿔 주세요.');
     console.error('[admin] 책 이야기 저장 실패:', error?.message);
@@ -176,6 +180,10 @@ export async function deleteStory(id: string): Promise<StoryActionResult> {
     .eq('id', id)
     .select('slug, book_id, published_at');
   if (error) {
+    if (error?.message.includes('story_poll_locked'))
+      return fail(
+        '표가 있는 글은 삭제할 수 없어요. 대신 공개를 해제해 주세요.'
+      );
     console.error('[admin] 책 이야기 삭제 실패:', error.message);
     return fail('삭제하지 못했어요. 다시 시도해 주세요.');
   }

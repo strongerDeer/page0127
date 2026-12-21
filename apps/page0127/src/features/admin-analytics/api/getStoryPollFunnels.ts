@@ -1,3 +1,4 @@
+import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 import {
   getCachedGoogleAccessToken,
@@ -67,10 +68,19 @@ async function loadStoryPollFunnels(
 
 const cached = cacheGaResult(loadStoryPollFunnels, 'ga-story-poll-funnels');
 
-export async function getStoryPollFunnels(range: DateRange) {
+export async function getStoryPollFunnels(range: DateRange): Promise<Result> {
   await assertAdmin();
-  return cached(
-    range,
-    STORY_POLLS.map(({ slug }) => slug)
-  );
+  const { data, error } = await createAdminClient()
+    .from('stories')
+    .select('slug')
+    .eq('is_published', true)
+    .not('poll', 'is', null)
+    .order('slug');
+  if (error) return { status: 'error' };
+  return cached(range, [
+    ...new Set([
+      ...STORY_POLLS.map(({ slug }) => slug),
+      ...(data ?? []).map((row) => row.slug as string),
+    ]),
+  ]);
 }

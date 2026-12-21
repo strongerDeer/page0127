@@ -3,6 +3,8 @@ import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 
 import { toStory } from '@/entities/story/model/toStory';
 
+import { getStoryPoll } from '@/features/story-poll/model';
+
 import type { Story } from '@/entities/story';
 import type { StoryRow } from '@/entities/story/model/toStory';
 
@@ -19,6 +21,7 @@ export type AdminStoryListItem = {
 };
 
 export type AdminStory = Story & {
+  pollCounts?: Record<string, number> | null;
   isPublished: boolean;
 };
 
@@ -57,8 +60,17 @@ export async function getAdminStory(id: string): Promise<AdminStory | null> {
     .maybeSingle();
   if (error) throw new Error(`책 이야기 조회 실패: ${error.message}`);
   if (!data) return null;
+  const story = toStory(data as StoryRow);
+  let pollCounts: Record<string, number> | null = null;
+  if (getStoryPoll(story.slug, story.poll)) {
+    const result = await createAdminClient().rpc('story_poll_totals', {
+      p_slug: story.slug,
+    });
+    if (!result.error) pollCounts = result.data as Record<string, number>;
+  }
   return {
-    ...toStory(data as StoryRow),
+    ...story,
+    pollCounts,
     isPublished: Boolean((data as { is_published: boolean }).is_published),
   };
 }

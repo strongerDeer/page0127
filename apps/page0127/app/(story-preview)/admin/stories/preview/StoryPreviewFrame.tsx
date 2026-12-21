@@ -10,6 +10,7 @@ import {
   type StoryPreviewDraft,
 } from '@/features/admin-stories/model/storyPreview';
 import { MyRecordBlock } from '@/features/story-my-record';
+import { getStoryPoll } from '@/features/story-poll/model';
 
 import { StoryArticle } from '@/widgets/story/ui/StoryArticle';
 import { StoryBookCard } from '@/widgets/story/ui/StoryBookCard';
@@ -50,6 +51,7 @@ export const StoryPreviewFrame = () => {
     <PageContainer>
       <StoryArticle
         story={draft}
+        poll={getStoryPoll(draft.slug, draft.poll)}
         isReview={draft.kind === 'review' && Boolean(draft.book)}
         beforeBody={bookProps && <StoryBookCard {...bookProps} />}
         afterBody={bookProps && <StoryBookCard {...bookProps} variant='end' />}

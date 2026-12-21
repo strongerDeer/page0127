@@ -8,6 +8,12 @@ import {
   parseChartBlock,
 } from '@/entities/story/model/chartBlock';
 import { STORY_KINDS } from '@/entities/story/model/paths';
+import {
+  parseStoryPoll,
+  type StoryPollConfig,
+} from '@/entities/story/model/poll';
+
+import { getStoryPoll } from '@/features/story-poll/model';
 
 import type {
   StoryCharacterGroup,
@@ -54,6 +60,7 @@ export type StoryInput = {
   kind: StoryKind;
   /** 등장인물 — 사람이 쓰기 쉬운 글자 형식(parseCharactersText) */
   charactersText: string;
+  poll?: StoryPollConfig | null;
   isPublished: boolean;
 };
 
@@ -74,6 +81,7 @@ export type ValidStory = {
   characters: StoryCharacterGroup[];
   /** 본문 첫 숫자 차트 — 목록·공유 이미지용(서버가 계산) */
   lead_stat: StoryLeadStat | null;
+  poll?: StoryPollConfig | null;
   is_published: boolean;
 };
 
@@ -276,6 +284,18 @@ export const validateStoryInput = (
   if (!COVER_POSITION.test(coverPosition))
     return { ok: false, message: '대표 이미지 위치를 다시 골라 주세요.' };
 
+  const poll = parseStoryPoll(input.poll);
+  if (input.poll != null && (!poll || getStoryPoll(slug)))
+    return {
+      ok: false,
+      message: '투표 질문과 서로 다른 선택지 2~7개를 확인해 주세요.',
+    };
+  if (poll?.placement === 'map' && !mapImage && !mapCards.length)
+    return {
+      ok: false,
+      message: '관계도 그림을 등록하거나 투표 위치를 글 끝으로 바꿔 주세요.',
+    };
+
   const kind = STORY_KINDS.find((k) => k === input.kind);
   if (!kind) return { ok: false, message: '글 종류를 골라 주세요.' };
   if (kind === 'review' && !bookTitle)
@@ -309,6 +329,7 @@ export const validateStoryInput = (
       is_review: kind === 'review',
       characters: parseCharactersText(input.charactersText),
       lead_stat: findLeadStat(body),
+      ...(input.poll !== undefined ? { poll } : {}),
       is_published: Boolean(input.isPublished),
     },
   };

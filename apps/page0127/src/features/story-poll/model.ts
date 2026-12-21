@@ -1,3 +1,4 @@
+import type { StoryPollConfig } from '@/entities/story/model/poll';
 export type PollChoice = {
   id: string;
   label: string;
@@ -10,6 +11,8 @@ export type StoryPollDefinition = {
   slug: string;
   question: string;
   title?: string;
+  placement?: StoryPollConfig['placement'];
+  closed?: boolean;
   layout: 'book' | 'portrait-grid' | 'list';
   choices: readonly PollChoice[];
 };
@@ -69,24 +72,36 @@ export const STORY_POLLS: readonly StoryPollDefinition[] = [
       { id: 'metal', label: '메탈' },
     ],
   },
-  {
-    slug: 'brahms',
-    title: '투표 · 시몽 vs 로제',
-    question: '내가 폴이라면, 누구에게 더 마음이 갈까요?',
-    layout: 'book',
-    choices: [
-      {
-        id: 'simon',
-        label: '시몽',
-        description: '마음을 솔직하게 표현하는 사람',
-      },
-      { id: 'roger', label: '로제', description: '오래 함께한 익숙한 사람' },
-    ],
-  },
 ];
 
-export function getStoryPoll(slug: string): StoryPollDefinition | undefined {
-  return STORY_POLLS.find((poll) => poll.slug === slug);
+// 브람스 원고에 이미 적힌 안내를 편집기가 한 번에 불러올 수 있도록 제공한다.
+// 저장하지 않은 투표는 공개 페이지나 API에서 활성화되지 않는다.
+export const BRAHMS_POLL: StoryPollConfig = {
+  question: '내가 폴이라면, 누구에게 더 마음이 갈까요?',
+  choices: [
+    {
+      id: 'simon',
+      label: '시몽',
+      description: '마음을 솔직하게 표현하는 사람',
+    },
+    { id: 'roger', label: '로제', description: '오래 함께한 익숙한 사람' },
+  ],
+  placement: 'map',
+  closed: false,
+};
+
+export function getStoryPoll(
+  slug: string,
+  config?: StoryPollConfig | null
+): StoryPollDefinition | undefined {
+  const original = STORY_POLLS.find((poll) => poll.slug === slug);
+  if (original || !config) return original;
+  const book =
+    config.choices.length === 2 &&
+    config.choices.every(
+      (c) => c.label.length <= 8 && (c.description?.length ?? 0) <= 18
+    );
+  return { ...config, slug, layout: book ? 'book' : 'list' };
 }
 
 export function storyPollPath(slug: string) {

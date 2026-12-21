@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { getStoryPoll } from '@/features/story-poll/model';
-
+import { BRAHMS_POLL, getStoryPoll } from './model';
 import { withStoryPoll } from './withStoryPoll';
 
 const story = {
@@ -32,7 +31,7 @@ const story = {
   mapImage: { src: '/map.webp', width: 720, height: 840, alt: '인물관계도' },
   mapCards: [],
 };
-const poll = getStoryPoll('brahms');
+const poll = getStoryPoll('brahms', BRAHMS_POLL);
 
 it.each(['\n', '\r\n'])(
   '관계도와 접힌 감상 사이의 임시 투표만 제거하고 원고를 보존한다 (%j)',

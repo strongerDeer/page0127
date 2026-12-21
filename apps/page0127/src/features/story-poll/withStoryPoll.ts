@@ -5,8 +5,9 @@ import {
   SPOILER_OPEN,
 } from '@/entities/story';
 
+import { BRAHMS_POLL, type StoryPollDefinition } from './model';
+
 import type { Story } from '@/entities/story';
-import type { StoryPollDefinition } from '@/features/story-poll/model';
 
 // 브람스 초안에 넣어 둔 안내만 공개 화면의 실제 투표로 대체한다.
 // 관계도가 없거나 편집자가 내용을 바꾼 경우에는 어떤 문단도 지우지 않는다.
@@ -22,11 +23,11 @@ export function withStoryPoll<
   const placeholder = [
     MAP_MARKER,
     '',
-    `## ${poll.title}`,
+    '## 투표 · 시몽 vs 로제',
     '',
-    `**${poll.question}**`,
+    `**${BRAHMS_POLL.question}**`,
     '',
-    ...poll.choices.map(
+    ...BRAHMS_POLL.choices.map(
       ({ label, description }) => `- **${label}** · ${description}`
     ),
     '',

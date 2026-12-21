@@ -12,6 +12,8 @@ export type StoryPreviewBook = {
 
 export type StoryPreviewDraft = Pick<
   Story,
+  | 'slug'
+  | 'poll'
   | 'title'
   | 'bookTitle'
   | 'author'

@@ -315,3 +315,55 @@ describe('공유용 그림', () => {
     ).toBe(false);
   });
 });
+
+describe('독자 투표 저장', () => {
+  const poll = {
+    question: ' 질문 ',
+    placement: 'end',
+    closed: false,
+    choices: [
+      { id: 'a', label: '첫째' },
+      { id: 'b', label: '둘째', description: ' 설명 ' },
+    ],
+  } as const;
+  const check = (value: unknown, slug = 'sample') =>
+    validateStoryInput(
+      input({ slug, poll: value as StoryInput['poll'] }),
+      SUPABASE,
+      '책'
+    );
+  it('투표가 없는 예전 편집기의 저장과 명시적으로 제거하는 저장을 구분한다', () => {
+    const old = validateStoryInput(input(), SUPABASE, '책');
+    expect(old.ok && old.value).not.toHaveProperty('poll');
+    expect(check(null)).toMatchObject({ ok: true, value: { poll: null } });
+    expect(check(poll)).toMatchObject({
+      ok: true,
+      value: {
+        poll: {
+          question: '질문',
+          choices: [{ label: '첫째' }, { description: '설명' }],
+        },
+      },
+    });
+  });
+  it('기존 투표 덮어쓰기와 그림 없는 관계도 위치, 잘못된 선택지를 거부한다', () => {
+    expect(check(poll, 'mosun').ok).toBe(false);
+    for (const patch of [
+      { question: ' ' },
+      { placement: 'map' },
+      { closed: 'true' },
+      { choices: [null, null] },
+      { choices: [poll.choices[0]] },
+      { choices: [...poll.choices, { id: 'c', label: ' 둘째 ' }] },
+      { choices: [...poll.choices, { id: 'a', label: '셋째' }] },
+      {
+        choices: Array.from({ length: 8 }, (_, i) => ({
+          id: String(i),
+          label: String(i),
+        })),
+      },
+    ]) {
+      expect(check({ ...poll, ...patch }).ok).toBe(false);
+    }
+  });
+});

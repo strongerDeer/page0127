@@ -88,6 +88,7 @@ export type StorySummary = {
 };
 
 export type Story = StorySummary & {
+  poll?: import('./poll').StoryPollConfig | null;
   /** 독후감 본문(마크다운) */
   body: string;
   /** 그림과 같은 내용을 글자로 — 검색엔진·AI 가 읽는 부분 */

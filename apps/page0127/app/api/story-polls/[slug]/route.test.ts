@@ -24,6 +24,8 @@ vi.mock('@/shared/config/supabase/admin', () => ({
   }),
 }));
 
+import { BRAHMS_POLL } from '@/features/story-poll/model';
+
 import { GET, POST } from './route';
 
 const context = (slug: string) => ({ params: Promise.resolve({ slug }) });
@@ -48,7 +50,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.filter.mockReturnThis();
   mocks.publication.mockResolvedValue({
-    data: { id: 'published' },
+    data: { poll: BRAHMS_POLL },
     error: null,
   });
   mocks.upsert.mockReturnValue({
@@ -161,7 +163,50 @@ describe('새 책 이야기 투표', () => {
       context(slug)
     );
 
+  it('새 글은 등록된 선택지만 받고 마감 후에는 기존 표를 읽을 수 있다', async () => {
+    const config = {
+      ...BRAHMS_POLL,
+      choices: [
+        { id: 'one', label: '첫째' },
+        { id: 'two', label: '둘째' },
+      ],
+    };
+    mocks.publication.mockResolvedValue({
+      data: { poll: config },
+      error: null,
+    });
+    expect((await voteFor('new-story', 'simon')).status).toBe(400);
+    mocks.rpc.mockResolvedValue({
+      data: { choice: 'two', counts: { two: 1 } },
+      error: null,
+    });
+    expect(await (await voteFor('new-story', 'two')).json()).toMatchObject({
+      choice: 'two',
+      shares: { one: 0, two: 100 },
+    });
+    mocks.publication.mockResolvedValue({
+      data: { poll: { ...config, closed: true } },
+      error: null,
+    });
+    expect((await voteFor('new-story', 'one')).status).toBe(409);
+    expect(mocks.upsert).toHaveBeenCalledTimes(1);
+    const previous = await GET(
+      new NextRequest(endpoint('new-story'), {
+        headers: { cookie: cookie.replace('mosun_', 'new-story_') },
+      }),
+      context('new-story')
+    );
+    expect(await previous.json()).toMatchObject({
+      choice: 'two',
+      shares: { one: 0, two: 100 },
+    });
+  });
+
   it('지원하지 않는 글에는 투표나 투표 쿠키를 만들지 않는다', async () => {
+    mocks.publication.mockResolvedValueOnce({
+      data: { poll: null },
+      error: null,
+    });
     const response = await GET(
       new NextRequest(endpoint('unknown')),
       context('unknown')
