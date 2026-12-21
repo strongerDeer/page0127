@@ -162,14 +162,22 @@ export function accountSession(
       if (edition > currentYear && verified.auto) {
         const auto = verified.auto;
         const queues = { ...auto.queues };
+        // An enrolled challenge already started in the old UI. A preview
+        // cannot count any reading before January 1, even if it enrolled earlier.
+        if (queues.challenge && !verified.missions?.challenge?.startedOn) {
+          verified = {
+            ...verified,
+            missions: {
+              ...verified.missions,
+              challenge: { startedOn: edition + '-01-01' },
+            },
+          };
+        }
         for (const key of Object.keys(queues)) {
           if (key !== 'challenge' && !verified.missions?.[key]?.startedOn)
             delete queues[key];
         }
-        if (
-          Object.keys(queues).length !==
-          Object.keys(verified.auto.queues).length
-        ) {
+        if (Object.keys(queues).length !== Object.keys(auto.queues).length) {
           verified = { ...verified };
           if (Object.keys(queues).length) verified.auto = { ...auto, queues };
           else delete verified.auto;
