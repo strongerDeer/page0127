@@ -446,6 +446,8 @@ export const GrowingLibraryPreview = ({
       window.history.replaceState(window.history.state, '', url);
     }
   }, [placedBookId]);
+  // 일반 서재와 관리자 미리보기 모두 서버에서 로그인 사용자와 서재 주인을 비교한다.
+  const canUseRecap = !visitorView;
   const [showCard, setShowCard] = useState(false);
   const [readingGoalOpen, setReadingGoalOpen] = useState(false);
   const closeReadingGoal = useCallback(() => setReadingGoalOpen(false), []);
@@ -578,7 +580,7 @@ export const GrowingLibraryPreview = ({
     downloadBlob(file, file.name);
   };
   const saveToPhotos = async () => {
-    if (!fileToSave) return;
+    if (!canUseRecap || !fileToSave) return;
     setSharingFailed(false);
     try {
       await navigator.share({ files: [fileToSave] });
@@ -678,7 +680,7 @@ export const GrowingLibraryPreview = ({
   // 몇 번째 컷인지(TIMELAPSE_FRAMES) — 컷마다 달·밤 여부·조명 세기가 정해져 있다
   const [timelapseFrame, setTimelapseFrame] = useState<number | null>(null);
   const frame =
-    timelapseFrame === null ? null : TIMELAPSE_FRAMES[timelapseFrame];
+    !canUseRecap || timelapseFrame === null ? null : TIMELAPSE_FRAMES[timelapseFrame];
   const timelapseStep = frame?.step ?? null;
   const [timelapsePlaying, setTimelapsePlaying] = useState(false);
   const viewBeforeTimelapse = useRef<View>('room');
@@ -1485,6 +1487,7 @@ export const GrowingLibraryPreview = ({
     setView(viewBeforeTimelapse.current);
   };
   const playTimelapse = () => {
+    if (!canUseRecap) return;
     if (!timelapseActive) viewBeforeTimelapse.current = view;
     setRecording('idle');
     setView('room');
@@ -1495,7 +1498,7 @@ export const GrowingLibraryPreview = ({
     setTimelapsePlaying(true);
   };
   const saveTimelapse = async () => {
-    if (!videoBookCount || exportInProgress.current) return;
+    if (!canUseRecap || !videoBookCount || exportInProgress.current) return;
     exportInProgress.current = true;
     if (!timelapseActive) viewBeforeTimelapse.current = view;
     flushSync(() => {
@@ -1663,7 +1666,7 @@ export const GrowingLibraryPreview = ({
     showRoomTop();
   };
   const saveRoomCard = async () => {
-    if (exportInProgress.current) return;
+    if (!canUseRecap || exportInProgress.current) return;
     exportInProgress.current = true;
     try {
       flushSync(() => {
@@ -2437,13 +2440,7 @@ export const GrowingLibraryPreview = ({
               className='relative z-10 hidden h-full min-h-0 flex-col overflow-hidden border-l border-line bg-card px-5 text-text-strong min-[1024px]:flex min-[1800px]:px-7'
               aria-label='펼쳐진 독서 기록'
             >
-              <div className='flex shrink-0 items-center justify-between gap-3 border-b border-line bg-card px-5 py-3'>
-                <h2 className='text-base font-semibold'>프로필과 독서 기록</h2>
-                <RoomCloseButton
-                  label='독서 기록 닫기'
-                  onClose={() => setShowDesktopRecords(false)}
-                />
-              </div>
+              <RoomRecordsHeader onClose={() => setShowDesktopRecords(false)} />
               <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain'>
                 {starterReward && realCount > 0 && (
                   <p className='mx-5 mt-3 text-sm text-text-subtle'>
@@ -2462,12 +2459,14 @@ export const GrowingLibraryPreview = ({
                 label='프로필과 독서 기록'
                 onClose={() => setRoomPanel(null)}
                 restoreFocusRef={profileOpener}
+                showHeading={false}
+                header={<RoomRecordsHeader onClose={() => setRoomPanel(null)} />}
                 panel
               >
                 {roomRecords(false)}
               </RoomRecordDialog>
             )}
-          {roomPanel === 'recap' && (
+          {canUseRecap && roomPanel === 'recap' && (
             <RoomRecordDialog
               label={`${card.year}년 독서 결산`}
               bottomSheet
@@ -2742,7 +2741,7 @@ export const GrowingLibraryPreview = ({
         </RoomRecordDialog>
       )}
 
-      {fileToSave && (
+      {canUseRecap && fileToSave && (
         <RoomRecordDialog
           label={fileToSave.type.startsWith('image/') ? '이미지 준비 완료' : '영상 준비 완료'}
           onClose={() => setFileToSave(null)}
@@ -3336,6 +3335,15 @@ const PreviewSettings = ({
   ) : (
     children
   );
+
+const RoomRecordsHeader = ({ onClose }: { onClose: () => void }) => (
+  <div className='flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-line bg-card pl-4 lg:py-3 lg:pl-5'>
+    <h2 className='text-sm font-semibold lg:text-base'>프로필과 독서 기록</h2>
+    <div className='shrink-0'>
+      <RoomCloseButton label='독서 기록 닫기' onClose={onClose} />
+    </div>
+  </div>
+);
 
 const RoomRecordDialog = ({
   label,

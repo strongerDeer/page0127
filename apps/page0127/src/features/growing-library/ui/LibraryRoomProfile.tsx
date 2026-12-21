@@ -589,7 +589,7 @@ export const LibraryRoomProfile = ({
       canLeaveGuestbookNote={canLeaveGuestbookNote}
       unreadGuestbookCount={unreadGuestbookCount}
     />
-    {recap}
+    {!visitor && recap}
     {shelfLimit && (
       <p className='text-xs text-text-subtle'>
         책장에는 최근 완독 {shelfLimit}권을 보여줘요.
