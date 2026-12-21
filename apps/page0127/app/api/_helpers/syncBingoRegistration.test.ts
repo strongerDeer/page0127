@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
-import { toggleAuto } from '@/widgets/library/bingo/autoFill';
+import { startMission } from '@/widgets/library/bingo/autoFill';
 import {
   draw,
   type Game,
@@ -41,7 +41,7 @@ const books = Array.from({ length: 65 }, (_, i) =>
     personal_memo: 'secret',
   })
 );
-const start = () => toggleAuto(restore(null, []), [], owner);
+const start = () => startMission(restore(null, []), [], owner);
 function setup() {
   const db = {
     from: vi.fn().mockReturnThis(),
@@ -143,7 +143,7 @@ it('도전 모드에서 마지막 한 권을 등록하면 64권과 18줄이 완�
   const challenge = draw(8, []).map((_, i) =>
     i === 63 ? null : { ...manualTile('책' + i), read: true }
   );
-  const active = toggleAuto(
+  const active = startMission(
     { ...restore(null, []), mode: 'challenge', challenge },
     [],
     owner

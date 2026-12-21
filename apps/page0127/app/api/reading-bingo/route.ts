@@ -97,6 +97,7 @@ export async function PUT(request: Request) {
           .eq('edition', edition)
           .eq('revision', base);
   const { data, error } = await query.select('revision').maybeSingle();
+  if (error?.code === '23514') return reply(null, 409);
   if (error && error.code !== '23505') return reply(null, 503);
   if (data) return reply(data);
   // The book endpoint may have applied this exact completion while the board was open.

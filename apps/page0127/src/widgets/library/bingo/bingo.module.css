@@ -174,14 +174,6 @@
   color: var(--blue-700);
   font-weight: 650;
 }
-.notice,
-.findHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  justify-content: space-between;
-}
-.paper .autoHelp,
 .paper .goals p {
   text-align: left;
   word-break: keep-all;
@@ -467,124 +459,9 @@
   margin: 0;
 }
 
-.paper :is(.actions[data-tools], .editor .actions):has(> :nth-child(3)) {
-  grid-template-columns: 1.14fr 1.18fr 0.9fr;
-  gap: 5px;
-}
-.paper :is(.actions[data-tools], .editor .actions):has(> :nth-child(3)) button {
-  padding-inline: 2px;
-  gap: 4px;
-  font-size: clamp(12px, 3.6vw, 14px);
-  word-break: keep-all;
-}
-.paper .actions[data-tools][data-advance="true"]:has(> :nth-child(3)) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.paper .actions[data-tools] > :only-child {
-  grid-column: 1 / -1;
-}
-
-.actions[data-tools]:not(:empty) + .actions[data-tools] {
-  margin-top: 9px;
-}
-.pickHead,
-.pickCount {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.pickHead b {
-  font-size: 16px;
-  margin-right: auto;
-}
-.pickHead button {
-  width: auto;
-  color: var(--blue-700);
-  font-size: 13px;
-  padding: 5px 8px;
-}
-.pickCount {
-  justify-content: space-between;
-  color: #506783;
-  font-size: 12px;
-}
-.pickCount b {
-  color: var(--blue-700);
-  font-size: 14px;
-}
-.editor .fill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px 10px;
-  background: #f5f7fb;
-  border-radius: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fill input[type="checkbox"] {
-  appearance: auto;
-  width: 18px;
-  min-height: 18px;
-  height: 18px;
-  padding: 0;
-  accent-color: var(--blue-600);
-  cursor: pointer;
-}
-.fill span {
-  margin-left: auto;
-  color: var(--blue-700);
-}
-.fill:has(:checked) {
-  background: #edf4ff;
-  color: var(--blue-700);
-}
-.picker label:has(input:disabled) {
-  opacity: 0.65;
-  cursor: default;
-}
-.picker input:disabled {
-  cursor: default;
-}
-.pickHead ~ .picker label:not(:has(:checked))::after {
-  content: "";
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 18px;
-  height: 18px;
-  border: 1px solid #7189a5;
-  border-radius: 50%;
-  background: #fff;
-}
-@media (max-width: 340px) and (max-height: 600px) {
-  .actions[data-tools]:not(:empty) + .actions[data-tools] {
-    margin-top: 5px;
-  }
-}
-
-.paper .actions .shuffle {
-  background: #edf4ff;
-  color: var(--blue-700);
-  border-color: #c8dcfa;
-}
 .editor .modes {
   margin-bottom: 0;
 }
-.current {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.current > div {
-  flex: 1;
-  min-width: 0;
-}
-.current small {
-  color: #506783;
-}
-.current b,
 .choiceTitle {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -672,7 +549,12 @@
   }
 }
 
+.paper .actions > :only-child {grid-column:1/-1}
+.paper .hint[data-completed='true'] {color:#007761;font-weight:700;font-size:16px}
 .preview {
+  max-width:100%;
+  -webkit-touch-callout:default;
+  user-select:auto;
   display: block;
   width: auto;
   margin: 10px auto;
@@ -812,42 +694,6 @@
 }
 .invite p {
   margin: 0;
-}
-
-.paper .autoFill {
-  margin-top: 9px;
-  padding: 6px 10px;
-  justify-content: space-between;
-  text-align: left;
-  border: 0;
-  background: #f5f7fa;
-  line-height: 1.45;
-  font-size: 13px;
-}
-.autoFill > span:last-child {
-  flex: none;
-  width: 36px;
-  padding: 3px;
-  border-radius: 20px;
-  background: #8998ab;
-}
-.autoFill > span:last-child::before {
-  display: block;
-  content: "";
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: white;
-}
-.autoFill[aria-checked="true"] {
-  background: #edf4ff;
-  color: var(--blue-700);
-}
-.autoFill[aria-checked="true"] > span:last-child {
-  background: var(--blue-600);
-}
-.autoFill[aria-checked="true"] > span:last-child::before {
-  margin-left: auto;
 }
 
 .saved {
@@ -1028,20 +874,8 @@
     font-size: 12px;
     margin-block: 2px 4px;
   }
-  .paper:has(.autoFill) .hint {
-    display: none;
-  }
-  .paper .autoFill {
-    margin-top: 4px;
-    min-height: 38px;
-  }
-  .paper .autoHelp {
-    margin-top: 3px;
-    line-height: 1.35;
-  }
   .grid + .actions,
   .primary + .actions,
-  .actions[data-tools]:not(:empty) + .actions[data-tools],
   .boardHeader ~ .primary {
     margin-top: 5px;
   }
@@ -1053,5 +887,17 @@
   }
   .progress {
     margin-block: 9px;
+  }
+}
+
+@media (max-height: 660px) {
+  .paper:has(.boardHeader) .preview {
+    max-height: min(46dvh, calc(100dvh - 308px));
+    min-height: 138px;
+    margin-block: 6px;
+  }
+  .paper:has(.boardHeader) .preview ~ p {
+    margin-block: 5px;
+    line-height: 1.4;
   }
 }

@@ -1,4 +1,4 @@
-import { syncCompletions, toggleAuto } from './autoFill';
+import { syncCompletions, verifyMarks } from './autoFill';
 import { type Game, parseGame, restore, storageKey, type Tile } from './board';
 import { firstEdition } from './edition';
 
@@ -121,15 +121,8 @@ export function accountSession(
       currentYear = result.currentYear;
       nextYear = result.nextYear;
       years = result.years;
-      const initialize = (game: Game) =>
-        toggleAuto(
-          game,
-          edition === currentYear ? library : [],
-          owner,
-          edition
-        );
       if (result.demo) {
-        current = restore(null, pool, initialize);
+        current = restore(null, pool);
         notify('demo');
         return;
       }
@@ -152,16 +145,40 @@ export function accountSession(
         } catch {
           /* Storage may be disabled. */
         }
-        previous = restore(legacy, pool, initialize);
+        previous = restore(legacy, pool);
       } else {
         const parsed = parseGame(result.game);
         if (!parsed) throw new Error('invalid game');
         previous = parsed;
       }
+      let verified = verifyMarks(
+        previous,
+        edition === currentYear ? library : [],
+        owner,
+        edition
+      );
+      // Older free boards enrolled automatically just by opening the preview.
+      // Require an explicit start for them, retaining the layout and any pins.
+      if (edition > currentYear && verified.auto) {
+        const auto = verified.auto;
+        const queues = { ...auto.queues };
+        for (const key of Object.keys(queues)) {
+          if (key !== 'challenge' && !verified.missions?.[key]?.startedOn)
+            delete queues[key];
+        }
+        if (
+          Object.keys(queues).length !==
+          Object.keys(verified.auto.queues).length
+        ) {
+          verified = { ...verified };
+          if (Object.keys(queues).length) verified.auto = { ...auto, queues };
+          else delete verified.auto;
+        }
+      }
       current =
         edition === currentYear
-          ? syncCompletions(previous, library, owner, edition)
-          : previous;
+          ? syncCompletions(verified, library, owner, edition)
+          : verified;
       if (!revision || current !== previous) save(current);
       else notify('saved');
     } catch {

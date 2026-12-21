@@ -368,3 +368,53 @@ it.each([3, 4, 5, 6, 7, 8])(
     }
   }
 );
+
+it('저장과 배지 판정에 본인의 해당 연도 완독만 한 번씩 인정한다', async () => {
+  await db.exec('begin;reset role;');
+  try {
+    const check = migration('20261221053500_reading_bingo_records').replace(
+      "extract(year from now() at time zone 'Asia/Seoul')",
+      String(year)
+    );
+    await db.exec(`
+   create table public.books(id uuid primary key default gen_random_uuid(), user_id uuid, isbn text,title text,status text,completed_date date,completed_year int);
+   grant select on public.books to authenticated;
+   insert into auth.users values ('${prior}');
+   insert into public.books(user_id,isbn,title,status,completed_year)
+    select '${prior}','i'||i,'책 '||i,'completed',${year} from generate_series(1,6) i;
+   insert into public.books(user_id,isbn,title,status,completed_year) values
+   ('${other}','i7','다른 회원','completed',${year}),('${prior}','i8','작년 책','completed',${year - 1}),('${prior}','i9','미완독','want_to_read',${year});
+   ${check}
+   set role authenticated;set test.reader_id='${prior}';
+ `);
+    await insert(prior);
+    const board = Array.from({ length: 9 }, (_, i) => ({
+      ...manualTile('책' + (i + 1)),
+      read: i < 6,
+    }));
+    const save = (challenge: typeof board) =>
+      db.query<{ dates: Record<string, string> }>(
+        'update public.reading_bingo_games set game=$1 returning bingo_completed_on as dates',
+        [{ challenge }]
+      );
+    for (const title of ['없는 책', '다른 회원', '작년 책', '미완독', '책2']) {
+      await db.exec('savepoint invalid');
+      await expect(
+        save(board.map((tile, i) => (i === 0 ? { ...tile, title } : tile)))
+      ).rejects.toMatchObject({ code: '23514' });
+      await db.exec('rollback to invalid');
+    }
+    board[0] = {
+      ...board[0],
+      id: 'wish-id',
+      isbn: 'i1',
+      title: '표지의 원래 제목',
+    };
+    board[8] = { ...board[8], id: 'wish-id-2', isbn: 'i4', read: true };
+    board[3].read = false;
+    const res = await save(board);
+    expect(res.rows[0].dates['3']).toBeTruthy();
+  } finally {
+    await db.exec('rollback');
+  }
+}, 15000);
