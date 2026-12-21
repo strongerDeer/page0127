@@ -139,6 +139,7 @@ export const WishlistShelf = ({
           groupBy={sortOption === CATEGORY_SORT ? bookendCategory : undefined}
           compact
           physicalSpines
+          naturalSpines
           paginate
           deferOffscreenImages
         />

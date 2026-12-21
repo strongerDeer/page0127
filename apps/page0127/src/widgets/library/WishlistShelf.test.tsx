@@ -92,6 +92,20 @@ describe('읽고 싶어요', () => {
     ]);
   });
 
+  it('얇은 책등에는 그림 폭과 다른 링크 폭을 예약하지 않는다', () => {
+    const book = createTestBook({
+      status: 'want_to_read',
+      spine_image: '/scan.png',
+      shelf_spine: { aspect: 0.05 },
+      shelf_height_mm: 210,
+    });
+    const html = renderToStaticMarkup(
+      <WishlistShelf books={[book]} bookHref={() => '/me/thin-spine'} />
+    );
+    expect(html).toContain('--volume-width:10.15px');
+    expect(html).not.toContain('--item-width:24px');
+  });
+
   it('표지 보기에서 완독 서재와 같은 카드를 쓰고 담은 순서로 WISH 번호를 매긴다', ({
     onTestFinished,
   }) => {

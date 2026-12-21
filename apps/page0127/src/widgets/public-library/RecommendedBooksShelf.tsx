@@ -125,6 +125,7 @@ export const RecommendedBooksShelf = ({
           groupBy={sortOption === CATEGORY_SORT ? bookendCategory : undefined}
           compact
           physicalSpines
+          naturalSpines
           deferOffscreenImages
         />
       ) : (
