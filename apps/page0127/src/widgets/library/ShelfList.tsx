@@ -60,6 +60,7 @@ export const ShelfList = ({
             groupBy={groupByCategory ? bookendCategory : undefined}
             compact
             physicalSpines
+            naturalSpines
             paginate
             deferOffscreenImages
             readingBooks={showExtras ? readingBooks : []}

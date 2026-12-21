@@ -270,6 +270,10 @@
   background-color: var(--book-border);
 }
 
+.physicalSpines.naturalSpines .books li .item.spineItem {
+  min-width: 0;
+}
+
 /* 얇은 책등은 그림과 그 음영을 넓어진 링크의 가운데에 둔다. */
 .physicalSpines .books li .item.spineHitTarget {
   background-color: transparent;

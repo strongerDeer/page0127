@@ -106,6 +106,11 @@ describe('PublicBookShelf 책등', () => {
     }
     expect(deferred).not.toContain('data-spine-extension');
     expect(eager).not.toContain('data-spine-extension');
+    const natural = renderToStaticMarkup(
+      <PublicBookShelf books={books} compact physicalSpines naturalSpines />
+    );
+    expect(natural).toContain('--volume-height:203px;--volume-width:19.286px');
+    expect(natural).not.toContain('--item-width:24px');
   });
 
   it('책등 이미지에 인라인 스타일을 넣지 않아 선반 CSS로 비율을 유지한다', () => {
