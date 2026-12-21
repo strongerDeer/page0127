@@ -4,12 +4,8 @@ import { useState, useTransition } from 'react';
 
 import { Button } from '@repo/ui';
 
-import { applyRoomStyleAction } from '../api/applyRoomStyleAction';
-import {
-  readRoomAvatarLook,
-  type RoomAvatarLook,
-} from '../model/roomAvatarLook';
-import { type RoomDecor, setRoomTasteHidden } from '../model/roomDecor';
+import { readRoomAvatarLook } from '../model/roomAvatarLook';
+import { setRoomTasteHidden } from '../model/roomDecor';
 import { type RoomStyle } from '../model/roomStyle';
 import {
   GrowingLibraryPreview,
@@ -20,7 +16,7 @@ import { RoomAvatarLookControls } from './RoomAvatarLookControls';
 import { RoomAvatarPicker } from './RoomAvatarPicker';
 import { RoomStylePicker } from './RoomStylePicker';
 
-import type { AvatarGender } from '../config/sceneAssets';
+import type { RoomSettingsChanges } from '../model/roomAppearance';
 import type { TasteId } from '../model/tasteProps';
 
 type SaveResult = { ok: true } | { ok: false; message: string };
@@ -33,11 +29,8 @@ type Props = {
   savedStyle: RoomStyle;
   openDecorOnLoad?: boolean;
   canPreviewGrowth?: boolean;
-  onSaveAvatar?: (
-    avatar: AvatarGender,
-    look: RoomAvatarLook
-  ) => Promise<SaveResult>;
-  onSaveDecor: (decor: RoomDecor) => Promise<SaveResult>;
+  canEditAvatar: boolean;
+  onSaveSettings: (changes: RoomSettingsChanges) => Promise<SaveResult>;
 };
 
 const SettingsFooter = ({
@@ -84,126 +77,73 @@ export const PersonalGrowingLibrary = ({
   savedStyle,
   openDecorOnLoad,
   canPreviewGrowth = false,
-  onSaveAvatar,
-  onSaveDecor,
+  canEditAvatar,
+  onSaveSettings,
 }: Props) => {
-  const [appliedStyle, setAppliedStyle] = useState<RoomStyle>();
-  const [styleDraft, setStyleDraft] = useState<RoomStyle>();
-  const [styleMessage, setStyleMessage] = useState('');
-  const [savingStyle, startSavingStyle] = useTransition();
-  const currentStyle = appliedStyle ?? savedStyle;
-  const shownStyle = styleDraft ?? currentStyle;
-  const cancelStyle = () => {
-    setStyleDraft(undefined);
-    setStyleMessage('');
+  const [saved, setSaved] = useState<RoomSettingsChanges>({});
+  const [draft, setDraft] = useState<RoomSettingsChanges>({});
+  const [message, setMessage] = useState('');
+  const [pending, startSaving] = useTransition();
+  const currentStyle = saved.style ?? savedStyle;
+  const shownStyle = draft.style ?? currentStyle;
+  const currentAvatar = saved.avatar?.gender ?? room.roomAvatar;
+  const shownAvatar = draft.avatar?.gender ?? currentAvatar;
+  const currentLook = saved.avatar?.look ?? room.roomAvatarLook ?? readRoomAvatarLook();
+  const look = draft.avatar?.look ?? currentLook;
+  const shownDecor = draft.decor ?? saved.decor ?? room.roomDecor;
+  const dirty = Boolean(draft.style || draft.avatar || draft.decor);
+  const change = (changes: RoomSettingsChanges) => {
+    if (pending) return;
+    setMessage('');
+    setDraft((previous) => ({ ...previous, ...changes }));
   };
-  const saveStyle = () => {
-    if (!styleDraft || savingStyle) return;
-    setStyleMessage('');
-    startSavingStyle(async () => {
+  const cancelSettings = () => {
+    setDraft({});
+    setMessage('');
+  };
+  const saveSettings = () => {
+    if (!dirty || pending) return;
+    setMessage('');
+    startSaving(async () => {
       try {
-        const result = await applyRoomStyleAction(styleDraft);
-        if (result.ok) {
-          setAppliedStyle(styleDraft);
-          setStyleDraft(undefined);
-          setStyleMessage('스타일을 적용했어요.');
-        } else setStyleMessage(result.message);
-      } catch {
-        setStyleMessage('스타일을 적용하지 못했어요. 다시 시도해 주세요.');
-      }
-    });
-  };
-
-  const [savedAvatar, setSavedAvatar] = useState<AvatarGender>();
-  const [avatarDraft, setAvatarDraft] = useState<AvatarGender>();
-  const [savedLook, setSavedLook] = useState<RoomAvatarLook>();
-  const [lookDraft, setLookDraft] = useState<RoomAvatarLook>();
-  const [avatarMessage, setAvatarMessage] = useState('');
-  const [savingAvatar, startSavingAvatar] = useTransition();
-  const currentAvatar = savedAvatar ?? room.roomAvatar;
-  const shownAvatar = avatarDraft ?? currentAvatar;
-  const look =
-    lookDraft ?? savedLook ?? room.roomAvatarLook ?? readRoomAvatarLook();
-  const cancelAvatar = () => {
-    setAvatarDraft(undefined);
-    setLookDraft(undefined);
-    setAvatarMessage('');
-  };
-  const saveAvatar = (avatar: AvatarGender, initial = false) => {
-    if (!onSaveAvatar || savingAvatar) return;
-    setAvatarMessage('');
-    if (initial) setAvatarDraft(avatar);
-    startSavingAvatar(async () => {
-      try {
-        const result = await onSaveAvatar(avatar, look);
-        if (result.ok) {
-          setSavedAvatar(avatar);
-          setSavedLook(look);
-          cancelAvatar();
-          if (!initial) setAvatarMessage('아바타를 적용했어요.');
-        } else {
-          if (initial) setAvatarDraft(undefined);
-          setAvatarMessage(result.message);
+        const changes: RoomSettingsChanges = {};
+        if (draft.style) changes.style = draft.style;
+        if (draft.avatar) changes.avatar = draft.avatar;
+        if (draft.decor) changes.decor = draft.decor;
+        const result = await onSaveSettings(changes);
+        if (!result.ok) {
+          setMessage(result.message);
+          return;
         }
+        setSaved((previous) => ({ ...previous, ...changes }));
+        setDraft({});
+        setMessage('변경 사항을 모두 적용했어요.');
       } catch {
-        if (initial) setAvatarDraft(undefined);
-        setAvatarMessage('아바타를 적용하지 못했어요. 다시 시도해 주세요.');
+        setMessage('서재를 저장하지 못했어요. 다시 적용해 주세요.');
       }
     });
   };
-  const avatarSelection = onSaveAvatar
-    ? {
-        value: currentAvatar,
-        pending: savingAvatar,
-        error: avatarMessage,
-        onSelect: (avatar: AvatarGender) => saveAvatar(avatar, true),
-      }
-    : undefined;
 
-  const [decorDraft, setDecorDraft] = useState<RoomDecor>();
-  const [savedDecor, setSavedDecor] = useState<RoomDecor>();
-  const [savingDecor, startSavingDecor] = useTransition();
-  const [decorMessage, setDecorMessage] = useState('');
   const [hideTasteError, setHideTasteError] = useState<{
     id: TasteId;
     message: string;
   } | null>(null);
-  const shownDecor = decorDraft ?? savedDecor ?? room.roomDecor;
-  const cancelDecor = () => {
-    setDecorDraft(undefined);
-    setDecorMessage('');
-  };
-  const saveDecor = () => {
-    if (!decorDraft || savingDecor) return;
-    setDecorMessage('');
-    startSavingDecor(async () => {
-      try {
-        const result = await onSaveDecor(decorDraft);
-        if (result.ok) {
-          setSavedDecor(decorDraft);
-          setDecorDraft(undefined);
-          setDecorMessage('소품을 적용했어요.');
-        } else setDecorMessage(result.message);
-      } catch {
-        setDecorMessage('소품을 적용하지 못했어요. 다시 시도해 주세요.');
-      }
-    });
-  };
 
   const hideTaste = (id: TasteId, onHidden: () => void) => {
-    if (savingDecor) return;
-    const next = setRoomTasteHidden(savedDecor ?? room.roomDecor, id, true);
+    if (pending) return;
+    const next = setRoomTasteHidden(saved.decor ?? room.roomDecor, id, true);
     setHideTasteError(null);
-    startSavingDecor(async () => {
+    startSaving(async () => {
       try {
-        const result = await onSaveDecor(next);
+        const result = await onSaveSettings({ decor: next });
         if (!result.ok) {
           setHideTasteError({ id, message: result.message });
           return;
         }
-        setSavedDecor(next);
-        setDecorDraft(
-          (current) => current && setRoomTasteHidden(current, id, true)
+        setSaved((previous) => ({ ...previous, decor: next }));
+        setDraft((previous) => previous.decor
+          ? { ...previous, decor: setRoomTasteHidden(previous.decor, id, true) }
+          : previous
         );
         onHidden();
       } catch {
@@ -228,22 +168,24 @@ export const PersonalGrowingLibrary = ({
           >
             <RoomStylePicker
               value={shownStyle}
-              disabled={savingStyle}
+              disabled={pending}
               onChange={(style) => {
-                setStyleDraft(style === currentStyle ? undefined : style);
-                setStyleMessage('');
+                change({ style: style === currentStyle ? undefined : style });
               }}
             />
           </section>
         ),
-        avatar: onSaveAvatar && (
+        avatar: canEditAvatar && (
           <div className='mx-auto w-full max-w-[550px] space-y-4 px-4 pb-4'>
             <RoomAvatarPicker
               value={shownAvatar}
-              pending={savingAvatar}
+              pending={pending}
               onSelect={(avatar) => {
-                setAvatarDraft(avatar === currentAvatar ? undefined : avatar);
-                setAvatarMessage('');
+                change({
+                  avatar: avatar === currentAvatar && look === currentLook
+                    ? undefined
+                    : { gender: avatar, look },
+                });
               }}
             />
             {shownAvatar && (
@@ -251,70 +193,41 @@ export const PersonalGrowingLibrary = ({
                 avatar={shownAvatar}
                 look={look}
                 season={room.initialSeason}
-                disabled={savingAvatar}
+                disabled={pending}
                 onChange={(next) => {
-                  setLookDraft(next);
-                  setAvatarMessage('');
+                  change({ avatar: { gender: shownAvatar, look: next } });
                 }}
               />
             )}
           </div>
         ),
       }}
-      roomSettingsFooters={{
-        style: (
-          <SettingsFooter
-            dirty={Boolean(styleDraft)}
-            pending={savingStyle}
-            message={styleMessage}
-            onCancel={cancelStyle}
-            onApply={saveStyle}
-          />
-        ),
-        avatar: (
-          <SettingsFooter
-            dirty={Boolean(avatarDraft || lookDraft)}
-            pending={savingAvatar}
-            message={avatarMessage}
-            onCancel={cancelAvatar}
-            onApply={() => shownAvatar && saveAvatar(shownAvatar)}
-          />
-        ),
-        decor: (
-          <SettingsFooter
-            dirty={Boolean(decorDraft)}
-            pending={savingDecor}
-            message={decorMessage}
-            onCancel={cancelDecor}
-            onApply={saveDecor}
-          />
-        ),
-      }}
-      roomSettingsPending={savingStyle || savingAvatar || savingDecor}
-      onCloseRoomSettings={() => {
-        cancelStyle();
-        cancelAvatar();
-        cancelDecor();
-      }}
+      roomSettingsFooter={
+        <SettingsFooter
+          dirty={dirty}
+          pending={pending}
+          message={message}
+          onCancel={cancelSettings}
+          onApply={saveSettings}
+        />
+      }
+      roomSettingsPending={pending}
+      onCloseRoomSettings={cancelSettings}
       roomDecor={shownDecor}
       onHideTaste={hideTaste}
-      hidingTaste={savingDecor}
+      hidingTaste={pending}
       hideTasteError={hideTasteError}
       roomAvatar={shownAvatar}
       roomAvatarLook={look}
-      avatarSelection={avatarSelection}
       openDecorOnLoad={openDecorOnLoad}
-      decorCatalog={(previewGrowth) => (
+      decorCatalog={(previewGrowth, placedTastes) => (
         <LazyRoomDecorCatalog
           books={room.books}
+          placedTastes={placedTastes}
           style={shownStyle}
           onPreviewGrowth={canPreviewGrowth ? previewGrowth : undefined}
           decor={shownDecor}
-          onChange={(next) => {
-            if (savingDecor) return;
-            setDecorMessage('');
-            setDecorDraft(next);
-          }}
+          onChange={(next) => change({ decor: next })}
         />
       )}
     />

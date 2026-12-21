@@ -133,6 +133,7 @@ export const TASTE_LABEL: Record<TasteId, string> = Object.fromEntries(
 ) as Record<TasteId, string>;
 
 export const SHELF_TASTES = [
+  'astronomy-telescope',
   'candle',
   'flowers',
   'frame',

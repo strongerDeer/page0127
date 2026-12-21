@@ -25,6 +25,7 @@ export const ROOM_DESK_OPTIONS = [
 
 export type RoomDecor = {
   choices: Partial<Record<RoomRewardSlot, string>>;
+  /** Kept for compatibility with settings saved before automatic placement. */
   shelf: ShelfTasteId | null;
   deskSetup?: DeskSetup;
   hiddenTastes?: TasteId[];

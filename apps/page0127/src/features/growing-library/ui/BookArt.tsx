@@ -51,7 +51,7 @@ export const BookArt = ({
     const cy = y + h / 2;
     return (
       <>
-        <rect x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
+        <rect data-shelf-book-face='' x={x} y={y} width={w} height={h} rx={0.5} fill={book.color} />
         <text
           x={cx}
           y={cy}
@@ -142,7 +142,7 @@ const ShelfCoverArt = ({
         fill='url(#gl-cover-cast)'
         pointerEvents='none'
       />
-      <svg x={x} y={y} width={w} height={h} overflow='hidden'>
+      <svg data-shelf-book-face='' x={x} y={y} width={w} height={h} overflow='hidden'>
         <image
           href={src}
           x={(w * (1 - COVER_BLEED)) / 2}

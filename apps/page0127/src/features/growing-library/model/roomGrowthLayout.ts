@@ -17,6 +17,7 @@ import {
   type ShelfCategoryDivider,
   type ShelfCategoryDividers,
   type ShelfFrame,
+  type ShelfPropReservation,
   type ShelfRow,
   type Side,
   stageForBooks,
@@ -222,9 +223,31 @@ const addLifeShelf = (plan: RoomPlan, row: ShelfRow): RoomPlan =>
     : plan;
 
 /** 진열 칸은 방의 크기를 키우지 않고 기존 위 선반에 여유가 있을 때 쓴다. */
-export const planUnexpandedRoom = (books: ShelfBook[], options: RoomPlanOptions) => {
+export const planUnexpandedRoom = (books: ShelfBook[], options: RoomPlanOptions): RoomPlan => {
   const stage = stageForBooks(books, options);
   const ordinary = roomPlan(stage, books, { ...options, pack: true });
+  // 분류 표지가 차지할 폭이 부족하면 선반 앞면에 분류 이름을 붙인다.
+  if (ordinary.remainder.length && options.categoryDividers?.size) {
+    const withoutDividers = planUnexpandedRoom(books, { ...options, categoryDividers: undefined });
+    if (!withoutDividers.remainder.length) {
+      const lifeShelf = withoutDividers.upper.find(({ label }) => label === withoutDividers.lifeBookShelf?.label);
+      const labels = lifeShelf
+        ? groupShelfBooksByCategory(withoutLifeShelf(books, lifeShelf)).dividers
+        : options.categoryDividers;
+      const labelRow = (row: ShelfRow): ShelfRow => ({
+        ...row,
+        slots: row.slots.map((slot) => {
+          const categoryLabel = labels.get(slot.book.id);
+          return categoryLabel ? { ...slot, categoryLabel } : slot;
+        }),
+      });
+      return {
+        ...withoutDividers,
+        wall: withoutDividers.wall.map(labelRow),
+        upper: withoutDividers.upper.map(labelRow),
+      };
+    }
+  }
   const [firstShelf] = ordinary.wall;
   const firstBook = firstShelf?.slots[0];
   if (stage === 1 && books.length === 1 && firstBook && !firstBook.categoryDivider) {
@@ -252,6 +275,37 @@ export const planUnexpandedRoom = (books: ShelfBook[], options: RoomPlanOptions)
       : undefined,
   });
   return withLifeBooks.remainder.length ? ordinary : addLifeShelf(withLifeBooks, lifeRow);
+};
+
+/** Make room for active décor within the same bookcase when all books still fit. */
+export const planRoomWithShelfTastes = (
+  books: ShelfBook[],
+  options: RoomPlanOptions,
+  tastes: readonly ShelfPropReservation[]
+): RoomPlan => {
+  const base = planUnexpandedRoom(books, options);
+  if (base.remainder.length || base.stage.ledges || !tastes.length) return base;
+
+  const dividerCount = (plan: RoomPlan) => [...plan.wall, ...plan.upper].reduce(
+    (total, { slots }) => total + slots.filter(({ categoryDivider }) => categoryDivider).length, 0
+  );
+  const baseDividers = options.categoryDividers ? dividerCount(base) : 0;
+  const reserveProps = [...(options.reserveProps ?? [])];
+  let plan = base;
+  for (const taste of [...tastes].sort((a, b) => a.width - b.width)) {
+    const candidate = planUnexpandedRoom(books, { ...options, reserveProps: [...reserveProps, taste] });
+    const holdsTaste = [...candidate.wall, ...candidate.upper].some(
+      ({ props }) => props?.some(({ id }) => id === taste.id)
+    );
+    if (
+      candidate.stage !== base.stage || candidate.remainder.length || !holdsTaste ||
+      candidate.lifeBookShelf?.label !== base.lifeBookShelf?.label ||
+      (baseDividers && dividerCount(candidate) < baseDividers)
+    ) continue;
+    plan = candidate;
+    reserveProps.push(taste);
+  }
+  return plan;
 };
 
 /** 같은 창과 책장 외곽을 두고 오래된 책을 양옆과 맨 위에 이어서 꽂는다. */

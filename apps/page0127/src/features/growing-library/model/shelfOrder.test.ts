@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
+import { createTestBook } from '@/entities/book/model/createTestBook';
+
 import { blueBookcase } from '../config/walnutBookcase';
 import { groupShelfBooksByCategory, planUnexpandedRoom, planWideRoom } from './roomGrowthLayout';
 import {
   allocate,
+  LAST_STAGE,
+  roomPlan,
   SHELF_CATEGORY_DIVIDER_GAP,
   SHELF_CATEGORY_DIVIDER_SIZE,
   type ShelfBook,
 } from './shelfLayout';
+import { toShelfBook } from './toShelfBook';
 
 const book = (id: string, category?: string | null): ShelfBook => ({
   id,
@@ -31,6 +36,38 @@ it('첫 표지 한 권을 벽 선반 가운데에 바닥과 맞춰 세운다', (
   expect(slot.book).toBe(cover);
   expect(slot.x + slot.w / 2).toBeCloseTo((row.l + row.r) / 2);
   expect(slot.y + slot.h).toBeCloseTo(row.b);
+});
+
+describe('처음부터 같은 책등·표지 기준', () => {
+  const books = Array.from({ length: 6 }, (_, i) =>
+    toShelfBook(createTestBook({
+      id: String(i), rating: 4, is_life_book: false,
+      cover_image: 'cover.jpg', spine_image: 'spine.jpg', thickness_mm: 18,
+    }))
+  );
+
+  it.each([1, 2, 3, 4, 5, 6])('%i권 모두 책등으로 꽂고 등장 연출용 표지를 유지한다', (count) => {
+    const plan = planUnexpandedRoom(books.slice(0, count), {});
+    expect(plan.wall).toHaveLength(1);
+    const [row] = plan.wall;
+    expect(row.slots).toHaveLength(count);
+    for (const slot of row.slots) {
+      expect(slot.book.kind).toBe('spine');
+      expect(slot.book.detail?.cover).toBeTruthy();
+      expect(slot.y + slot.h).toBeCloseTo(row.b);
+    }
+  });
+
+  it('별점 5점과 인생책만 표지로 남는다', () => {
+    const items = [
+      toShelfBook(createTestBook({ id: 'five', rating: 5 })),
+      books[0],
+      toShelfBook(createTestBook({ id: 'life', rating: 2, is_life_book: true })),
+    ];
+    const plan = planUnexpandedRoom(items, {});
+    expect(plan.wall.flatMap(({ slots }) => slots.map(({ book }) => book.kind)))
+      .toEqual(['cover', 'spine', 'cover']);
+  });
 });
 
 describe('카테고리순 책장', () => {
@@ -140,6 +177,26 @@ describe('카테고리순 책장', () => {
       categoryDividers: grouped.dividers,
     });
     expect(category.remainder).toEqual([]);
+  });
+
+  it('분류 표지 때문에 공간이 모자라면 책장 폭을 유지하고 분류 라벨만 붙인다', () => {
+    const categories = ['소설', '에세이', '디자인', '컴퓨터/IT', '여행', '역사'];
+    const books = Array.from({ length: 326 }, (_, index) =>
+      book(String(index), categories[index % categories.length])
+    );
+    const grouped = groupShelfBooksByCategory(books);
+    const options = { centerOrder: 'start' as const, categoryDividers: grouped.dividers };
+
+    expect(roomPlan(LAST_STAGE, grouped.books, { ...options, pack: true }).remainder.length)
+      .toBeGreaterThan(0);
+
+    const plan = planUnexpandedRoom(grouped.books, options);
+    const slots = [...plan.wall, ...plan.upper].flatMap(({ slots }) => slots);
+    expect(plan.remainder).toEqual([]);
+    expect(slots.map(({ book }) => book.id)).toEqual(grouped.books.map(({ id }) => id));
+    expect(slots.some(({ categoryDivider }) => categoryDivider)).toBe(false);
+    expect(slots.flatMap(({ categoryLabel }) => categoryLabel ?? []))
+      .toEqual([...grouped.dividers.values()]);
   });
 
   it('확장 선반에서 인생책은 정렬에 관계없이 같은 순서로 진열하며 분야 박스를 한 번만 둔다', () => {

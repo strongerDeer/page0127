@@ -1,5 +1,6 @@
 import {
   BOOK_TOPIC_ASSETS,
+  PLASTER_CASTS,
   SHELF_TASTE_ART,
   TASTE_GLOBE,
   TASTE_LAPTOP,
@@ -18,8 +19,6 @@ const TASTE_ART: Record<TasteId, { src: string; aspect: number; foot?: number }>
   'development-laptop': TASTE_LAPTOP,
   'travel-map': TASTE_WORLD_MAP,
 };
-
-export const tastePropAspect = (id: TasteId) => TASTE_ART[id].aspect;
 
 // 30 × 20 그림 상자에서 노트북 액정 안쪽. 베젤과 키보드는 빛을 내지 않는다.
 const LAPTOP_DISPLAY =
@@ -121,8 +120,10 @@ export const TasteProp = ({
     ? (opener: SVGGElement) => onSelect(id, opener)
     : undefined;
   const image = TASTE_ART[id];
-  const width = 20 * image.aspect;
-  const contactWidth = width * (id === 'brushes' ? 0.32 : id === 'flowers' || id === 'teapot' ? 0.22 : 0.39);
+  const castSet = id === 'plaster-bust' && shelfContact;
+  const width = id === 'plaster-bust' && !castSet ? 20 : 20 * image.aspect;
+  const compactContact = id === 'brushes';
+  const contactWidth = width * (compactContact ? 0.22 : id === 'flowers' || id === 'teapot' ? 0.22 : 0.39);
   return (
     <g
       data-taste={id}
@@ -159,15 +160,15 @@ export const TasteProp = ({
           className='stroke-transparent stroke-1 group-focus-visible/taste:stroke-current'
         />
       )}
-      {shelfContact && (
+      {shelfContact && !castSet && (
         <ellipse
           data-taste-contact=''
           cx={10}
-          cy={20.12}
+          cy={compactContact ? 19.96 : 20.12}
           rx={contactWidth}
-          ry={0.65}
+          ry={compactContact ? 0.42 : 0.65}
           fill='url(#gl-contact-shelf)'
-          opacity={id === 'plaster-bust' ? 0.64 : 0.88}
+          opacity={compactContact ? 1 : 0.88}
           pointerEvents='none'
         />
       )}
@@ -181,13 +182,33 @@ export const TasteProp = ({
           opacity={0.18}
         />
       )}
-      <image
-        href={image.src}
-        x={10 - width / 2}
-        y={20 * (1 - (image.foot ?? (shelfContact ? 319 / 320 : 1)))}
-        width={width}
-        height={20}
-      />
+      {castSet ? (
+        <g data-shelf-object-group='casts'>
+          {[...PLASTER_CASTS.companions, PLASTER_CASTS.david].map((name, index) => {
+            const x = 10 - width / 2 + index * PLASTER_CASTS.step * 20;
+            return (
+              <g key={name} data-shelf-object={name}>
+                <ellipse data-taste-contact='' cx={x + 10} cy={20} rx={4.5} ry={0.6} fill='url(#gl-contact-shelf)' />
+                <image
+                  href={`/images/library-preview/props/wing-shelf/${name}.webp`}
+                  x={x}
+                  y={20 * (1 - (image.foot ?? 1))}
+                  width={20}
+                  height={20}
+                />
+              </g>
+            );
+          })}
+        </g>
+      ) : (
+        <image
+          href={image.src}
+          x={10 - width / 2}
+          y={20 * (1 - (image.foot ?? (shelfContact ? 319 / 320 : 1)))}
+          width={width}
+          height={20}
+        />
+      )}
       {laptop && (
         <>
           <defs>

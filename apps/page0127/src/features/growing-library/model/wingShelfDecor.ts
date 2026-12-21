@@ -1,4 +1,4 @@
-import { ROOM_SIGNATURE_PROPS } from '../config/sceneAssets';
+import { PLASTER_CASTS, ROOM_SIGNATURE_PROPS } from '../config/sceneAssets';
 
 import type { ShelfRow, Side } from './shelfLayout';
 
@@ -48,19 +48,15 @@ const signature = (
 
 type DecorGroup = { id: string; objects: ShelfObject[] };
 
-const rightBottom: DecorGroup[] = [
+// null은 기본 장식을 비워 두고 책과 획득한 소품에 내주는 칸이다.
+const rightBottom: (DecorGroup | null)[] = [
   {
     id: 'casts',
-    objects: [
-      sprite('agrippa-plaster-bust-v3', 43, 0.19, 9),
-      sprite('venus-plaster-head-v3', 43, 0.5, 9),
-      sprite('julien-plaster-head-v3', 43, 0.81, 9),
-    ],
+    objects: PLASTER_CASTS.companions.map((id, index) =>
+      sprite(id, PLASTER_CASTS.height / CANVAS_TO_ART, 0.29 + index * 0.21, 6)
+    ),
   },
-  {
-    id: 'tissue-case',
-    objects: [sprite('ceramic-tissue-case-v2', 53, 0.48, 22)],
-  },
+  null,
   {
     id: 'tulips',
     objects: [sprite('pebble-tulip-vase-v1', 41, 0.58, 8)],
@@ -81,18 +77,9 @@ const rightTop: DecorGroup[] = [
     objects: [sprite('brass-armillary-v2', 41, 0.5, 11)],
   },
 ];
-const leftBottom: DecorGroup[] = [
-  { id: 'stones', objects: [signature('stones', 0.61)] },
-  {
-    id: 'stationery',
-    objects: [signature('ink', 0.35), sprite('bookmark-tray-v2', 37, 0.68, 15)],
-  },
-  { id: 'magnifier', objects: [signature('magnifier', 0.39)] },
-  { id: 'photo-album', objects: [signature('photoAlbum', 0.6)] },
-];
-const documentTray: DecorGroup = {
-  id: 'document-tray',
-  objects: [signature('documentTray', 0.44)],
+const stationery: DecorGroup = {
+  id: 'stationery',
+  objects: [signature('ink', 0.35), sprite('bookmark-tray-v3', 27.75, 0.68, 11.25)],
 };
 const letters: DecorGroup = {
   id: 'letters',
@@ -104,18 +91,22 @@ const gears: DecorGroup = { id: 'gears', objects: [signature('gears', 0.39)] };
 export const wingShelfDecor = (
   side: Side,
   rows: readonly ShelfRow[],
-  activeSignature?: string
+  activeSignature?: string,
+  showDavid = false
 ) => {
   if (rows.length < 5) return [];
   const compact = rows.length > 5;
   const groups =
     side === 'left'
-      ? [...leftBottom, ...(compact ? [letters] : []), documentTray]
+      ? [null, stationery, null, null, compact ? letters : null]
       : [...rightBottom, ...(compact ? [gears] : []), ...rightTop];
 
-  return groups.flatMap(({ id, objects }, index) => {
+  return groups.flatMap((group, index) => {
+    if (!group) return [];
+    const { id, objects } = group;
     const row = rows[index];
-    if (row.slots.length) return [];
+    // 다비드가 있으면 네 점을 하나의 취향 소품으로 배치한다.
+    if (row.slots.length || (id === 'casts' && showDavid)) return [];
 
     const remaining = objects.filter((object) => object.id !== activeSignature);
     const visible = remaining.length
@@ -127,13 +118,14 @@ export const wingShelfDecor = (
     const halfArt = ({ artWidth }: ShelfObject) => (artWidth * scale) / 2;
     const left = Math.min(...visible.map((object) => center(object.at) - halfArt(object)));
     const right = Math.max(...visible.map((object) => center(object.at) + halfArt(object)));
-    const margin = id === 'gears' ? 11 : 7;
+    const margin = id === 'gears' || id === 'armillary' ? 24 : id === 'casts' ? 18 : 11;
     const towardEnd = side === 'left'
       ? Math.min(0, row.l + margin - left)
       : Math.max(0, row.r - margin - right);
     return [
       {
         id,
+        rowIndex: index,
         objects: visible.map(({ id, src, w, h, foot, at, shadow, setback = 0 }) => {
           const cx = center(at) + towardEnd;
           const bottom = row.b - shelfDepth - setback;
@@ -161,3 +153,23 @@ export const wingShelfDecor = (
     ];
   });
 };
+
+/** 기본 장식 양옆의 빈자리도 쓰되, 세트 사이에 다른 소품을 끼워 넣지 않는다. */
+export const wingTasteShelves = (
+  rows: readonly ShelfRow[],
+  decorations: ReturnType<typeof wingShelfDecor>,
+  offset: number
+): ShelfRow[] => rows.map((row, index) => {
+  const group = decorations.find(({ rowIndex }) => rowIndex === index);
+  const gap = group ? {
+    l: Math.min(...group.objects.map(({ part }) => part.x)),
+    r: Math.max(...group.objects.map(({ part }) => part.x + part.w)),
+  } : row.bookGap;
+  return {
+    ...row,
+    l: row.l + offset,
+    r: row.r + offset,
+    bookGap: gap && { l: gap.l + offset, r: gap.r + offset },
+    slots: row.slots.map((slot) => ({ ...slot, x: slot.x + offset })),
+  };
+});

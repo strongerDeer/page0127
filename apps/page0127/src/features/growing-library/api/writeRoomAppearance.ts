@@ -7,10 +7,12 @@ import type { RoomStyle } from '../model/roomStyle';
 
 import 'server-only';
 
-type AppearancePatch =
-  | { style: RoomStyle }
-  | { avatar: AvatarGender; avatar_look: RoomAvatarLook }
-  | { decor: RoomDecor };
+type AppearancePatch = {
+  style?: RoomStyle;
+  avatar?: AvatarGender;
+  avatar_look?: RoomAvatarLook;
+  decor?: RoomDecor;
+};
 
 /** Call only after the action authenticates the user and validates its patch. */
 export const writeRoomAppearance = async (

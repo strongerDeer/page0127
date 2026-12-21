@@ -46,18 +46,15 @@ import {
 } from '@/features/growing-library/model/roomGrowthLayout';
 import { isRoomResultSource } from '@/features/growing-library/model/roomPersonalityResult';
 import { roomReadingData } from '@/features/growing-library/model/roomReadingData';
-import { toFirstShelfBook } from '@/features/growing-library/model/toShelfBook';
 import { PersonalGrowingLibrary } from '@/features/growing-library/ui/PersonalGrowingLibrary';
+import { RoomBooksError } from '@/features/growing-library/ui/RoomBooksError';
 import { SignupTracker } from '@/features/onboarding';
 import { PendingShelfClaimer } from '@/features/shelf-preview/ui/PendingShelfClaimer';
 
 import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
 
-import {
-  saveRoomAvatarAction,
-  saveRoomDecorAction,
-} from './actions';
+import { saveRoomSettingsAction } from './actions';
 
 import type { Metadata } from 'next';
 
@@ -101,7 +98,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
       : viewer;
   if (!profile?.username || !profile.onboarded_at) notFound();
 
-  const isOwner = profile.id === viewer.id;
+  const isOwner = profile.id === user.id;
   const canWrite = !isDemoUser(user);
   const now = new Date();
   const [
@@ -133,8 +130,10 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     getBadgeActivity(profile.id),
     isOwner && canWrite ? getGuestbookUnreadCount(supabase, user.id) : null,
   ]);
+  if (books === null) return <RoomBooksError />;
+
   const reading = books
-    .filter(({ status }) => status === 'reading')
+    .filter((book) => book.status === 'reading' && (isOwner || book.is_public))
     .sort((a, b) =>
       (b.start_date ?? b.created_at).localeCompare(a.start_date ?? a.created_at)
     );
@@ -175,13 +174,10 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     ...wanted.slice(0, FLOOR_STACK_MAX),
   ]);
   const sizeOf = (isbn: string | null) => dimensions.get(isbn ?? '');
-  const toRoomBook = completed.length === 1 ? toFirstShelfBook : toShelfBook;
-  const toPublicRoomBook = publicCompleted.length === 1 ? toFirstShelfBook : toShelfBook;
-
   const room = {
     ownerName,
-    books: completed.map((book) => toRoomBook(book, sizeOf(book.isbn))),
-    publicBooks: publicCompleted.map((book) => toPublicRoomBook(book, sizeOf(book.isbn))),
+    books: completed.map((book) => toShelfBook(book, sizeOf(book.isbn))),
+    publicBooks: publicCompleted.map((book) => toShelfBook(book, sizeOf(book.isbn))),
     placedBookId: isOwner
       ? completed.find(({ id }) => id === (placedBook ?? firstBook))?.id
       : undefined,
@@ -260,13 +256,17 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
           key={`${user.id}:${typeof source === 'string' ? source : ''}`}
           savedStyle={appearance.style}
           canPreviewGrowth={isAdminEmail(user.email, getAdminEmails())}
-          onSaveAvatar={canWrite ? saveRoomAvatarAction : undefined}
-          onSaveDecor={saveRoomDecorAction}
+          canEditAvatar={canWrite}
+          onSaveSettings={saveRoomSettingsAction}
           openDecorOnLoad={decor === '1' || isRoomResultSource(source)}
           room={room}
         />
       ) : (
-        <GrowingLibraryPreview key={profile.id} {...room} visitorView />
+        <GrowingLibraryPreview
+          key={`${profile.id}:${user.id}`}
+          {...room}
+          visitorView
+        />
       )}
     </main>
   );

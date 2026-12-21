@@ -97,8 +97,15 @@ const readLibraryBooks = async (
 export const getLibraryBooksOrNull = (userId: string, publicOnly: boolean) =>
   readLibraryBooks(userId, publicOnly, true);
 
-/** 빈 배열로 대체하는 기존 서재 미리보기·자라는 서재용 조회. */
+// 자라는 서재는 판형을 별도로 조회한다. 조회 실패와 실제 빈 서재를 구분한다.
 export const getLibraryBooks = async (
   userId: string,
   publicOnly: boolean
-): Promise<Book[]> => (await readLibraryBooks(userId, publicOnly, false)) ?? [];
+): Promise<Book[] | null> => {
+  try {
+    return await readLibraryBooks(userId, publicOnly, false);
+  } catch {
+    console.error('자라는 서재 책 목록 연결 실패');
+    return null;
+  }
+};

@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, Fragment, memo, useEffect, useId, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import {
   type BackgroundSeason,
@@ -77,18 +77,17 @@ import {
   type Side,
   WALL_LEDGES,
 } from '../model/shelfLayout';
-import { SHELF_SIGNATURES, shelfTasteHeight } from '../model/shelfPropReservations';
+import { SHELF_SIGNATURES } from '../model/shelfPropReservations';
+import { interleaveShelfTastes, placeOnCabinetTops, placeShelfTastes, type ShelfTastePlacement } from '../model/shelfTasteLayout';
 import {
   BOOK_TOPIC_IDS,
   isShelfTaste,
-  type ShelfTasteId,
   TASTE_EVIDENCE,
   type TasteEvidenceId,
   type TasteId,
 } from '../model/tasteProps';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
-import { DEFAULT_HEIGHT_MM } from '../model/toShelfBook';
-import { wingShelfDecor } from '../model/wingShelfDecor';
+import { wingShelfDecor, wingTasteShelves } from '../model/wingShelfDecor';
 import { AvatarLayers } from './AvatarLayers';
 import { BookArt } from './BookArt';
 import {
@@ -119,7 +118,7 @@ import {
   WinterLights,
 } from './SeasonEffects';
 import { SpineLighting, SpineLightingDefs } from './SpineLighting';
-import { LaptopScreenEmission, TasteProp, tastePropAspect } from './TasteProp';
+import { LaptopScreenEmission, TasteProp } from './TasteProp';
 import { DeskCalendar, WallCalendar } from './WallCalendar';
 import { WindowClouds } from './WindowClouds';
 
@@ -215,11 +214,13 @@ export type LibrarySceneProps = {
   animateCatChanges?: boolean;
   visitingCat?: boolean;
   catHasEvidence?: boolean;
+  catInteractive?: boolean;
   catAppearance?: CatAppearance;
   onFloorCatReady?: (node: SVGGElement | null) => void;
   label: string;
   /** 서울 기준 자정부터 몇 분 — 빛(새벽·낮·저녁·밤)과 시계 바늘이 여기서 정해진다 */
   minutes: number;
+  cloudMinutes?: number;
   /** 조명이 켜진 정도(0 = 끔, 1 = 그 시간대만큼) — 돌려보기 시작에 불이 서서히 켜진다 */
   lampLevel?: number;
   /** 책상 위 탁상 디지털 시계를 놓을지(책상을 끄면 같이 사라진다) */
@@ -227,7 +228,7 @@ export type LibrarySceneProps = {
   roomStyle?: RoomStyle;
   /** 읽은 장르로 생긴 취향 소품(많이 읽은 순) — 책장 틈·빈 칸에 놓는다 */
   tastes?: TasteId[];
-  preferredShelfTaste?: ShelfTasteId | null;
+  onPlacedTastesChange?: (ids: TasteId[]) => void;
   hideSeasonalPlant?: boolean;
   placedRewards?: ReturnType<typeof roomDecorFor> | null;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
@@ -890,6 +891,7 @@ const SceneCat = ({
   frame,
   animation,
   onSelect,
+  interactive,
   onLeave,
   floorRef,
   expanded,
@@ -897,6 +899,7 @@ const SceneCat = ({
   frame: CatFrame;
   animation?: 'enter' | 'leave';
   onSelect?: (opener: SVGGElement) => void;
+  interactive: boolean;
   onLeave: () => void;
   floorRef?: (node: SVGGElement | null) => void;
   expanded: boolean;
@@ -904,6 +907,16 @@ const SceneCat = ({
   const { part, appearance, visiting } = frame;
   const coatFilter = appearance === 'mackerel';
   const evidence = TASTE_EVIDENCE['cat-visit'];
+  const [heart, setHeart] = useState(0);
+  useEffect(() => {
+    if (!heart) return;
+    const timer = window.setTimeout(() => setHeart(0), 950);
+    return () => window.clearTimeout(timer);
+  }, [heart]);
+  const select = (opener: SVGGElement) => {
+    setHeart((previous) => previous + 1);
+    onSelect?.(opener);
+  };
   return (
     <g
       ref={visiting ? undefined : floorRef}
@@ -912,21 +925,21 @@ const SceneCat = ({
       data-cat-transition={animation}
       data-cat-placement={visiting ? 'window' : 'floor'}
       data-taste-action={onSelect ? '' : undefined}
-      role={onSelect ? 'button' : undefined}
-      aria-label={onSelect ? evidence.title : undefined}
+      role={interactive ? 'button' : undefined}
+      aria-label={onSelect ? evidence.title : interactive ? '고양이에게 인사하기' : undefined}
       aria-expanded={onSelect ? expanded : undefined}
       aria-controls={onSelect && expanded ? evidence.panelId : undefined}
-      tabIndex={onSelect ? 0 : undefined}
+      tabIndex={interactive ? 0 : undefined}
       className={
-        onSelect ? 'group/taste cursor-pointer outline-hidden' : undefined
+        interactive ? 'group/taste cursor-pointer outline-hidden' : undefined
       }
-      onClick={onSelect ? (event) => onSelect(event.currentTarget) : undefined}
+      onClick={interactive ? (event) => select(event.currentTarget) : undefined}
       onKeyDown={
-        onSelect
+        interactive
           ? (event) => {
               if (event.key !== 'Enter' && event.key !== ' ') return;
               event.preventDefault();
-              onSelect(event.currentTarget);
+              select(event.currentTarget);
             }
           : undefined
       }
@@ -943,7 +956,7 @@ const SceneCat = ({
           }
         }}
       >
-        {onSelect && (
+        {interactive && (
           <rect
             x={part.x - 2}
             y={part.y - 2}
@@ -974,6 +987,23 @@ const SceneCat = ({
         <g filter={coatFilter ? 'url(#gl-cat-coat)' : undefined}>
           <ImagePart part={part} flip={part.flip} preserve='xMidYMax meet' />
         </g>
+        {heart > 0 && (
+          <g
+            key={heart}
+            data-cat-heart=''
+            aria-hidden='true'
+            pointerEvents='none'
+            transform={`translate(${part.x + part.w * (part.flip ? 0.62 : 0.38)} ${part.y - 4})`}
+          >
+            <path
+              className='gl-cat-heart'
+              d='M0 4C-2 2-5 0-5-3A2.8 2.8 0 0 1 0-4.5 2.8 2.8 0 0 1 5-3C5 0 2 2 0 4Z'
+              fill='#ee7996'
+              stroke='#fff1ed'
+              strokeWidth={0.7}
+            />
+          </g>
+        )}
       </g>
     </g>
   );
@@ -1009,7 +1039,7 @@ const Volume = memo(function Volume({
         {slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
       </title>
       {slot.book.kind === 'spine' && (
-        <rect x={slot.x} y={slot.y} width={slot.w} height={slot.h} fill={slot.book.color} />
+        <rect data-shelf-book-face='' x={slot.x} y={slot.y} width={slot.w} height={slot.h} fill={slot.book.color} />
       )}
       {onShelf && (
         <ellipse
@@ -1103,6 +1133,53 @@ const ShelfCategoryBookend = ({
   );
 };
 
+const ShelfCategoryLabels = ({ row }: { row: ShelfRow }) => {
+  const labels = row.slots.flatMap(({ x, categoryLabel }) =>
+    categoryLabel ? [{ ...categoryLabel, x }] : []
+  );
+  if (!labels.length) return null;
+
+  const gap = 2;
+  const maxWidth = (row.r - row.l - gap * (labels.length - 1)) / labels.length;
+  const tags = labels.map(({ label, count, x }) => {
+    const caption = `${label} · ${count}권`;
+    const textWidth = Array.from(caption).reduce(
+      (width, character) => width + (/[가-힣]/u.test(character) ? 5.6 : 3.1),
+      0
+    );
+    return { label, count, x, caption, textWidth, width: Math.min(maxWidth, textWidth + 5) };
+  });
+  let remaining = tags.reduce((width, tag) => width + tag.width, gap * (tags.length - 1));
+  let left = row.l;
+  const positioned = [];
+  for (const tag of tags) {
+    const x = Math.min(Math.max(tag.x, left), row.r - remaining);
+    remaining -= tag.width + gap;
+    left = x + tag.width + gap;
+    positioned.push({ ...tag, x });
+  }
+  return (
+    <g pointerEvents='none'>
+      {positioned.map(({ label, count, x, caption, textWidth, width }) => (
+        <g key={label} role='img' aria-label={`${label} ${count}권`} data-category-shelf-label={label}>
+          <rect x={x} y={row.b + 0.5} width={width} height={7.5} rx={1.3} fill='var(--primary)' />
+          <text
+            x={x + 2.5}
+            y={row.b + 6}
+            fontSize={5.6}
+            fontWeight={600}
+            fill='var(--primary-foreground)'
+            textLength={textWidth > width - 5 ? width - 5 : undefined}
+            lengthAdjust='spacingAndGlyphs'
+          >
+            {caption}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
+};
+
 const Volumes = ({
   row,
   freshBookIds,
@@ -1183,6 +1260,7 @@ const Volumes = ({
           />
         );
       })}
+      <ShelfCategoryLabels row={row} />
     </g>
   );
 };
@@ -1233,13 +1311,7 @@ const ShelfDecor = ({ row, index }: { row: ShelfFrame; index: number }) => {
   );
 };
 
-/**
- * 취향 소품 자리 — 책 줄 끝에 남은 틈(폭 12 이상)이 먼저, 그다음 빈 칸.
- * 책 옆에 소품을 세워 두는 게 실제 책장 꾸미기와 같아서, 책이 많은 서재에서도 취향이 보인다.
- */
-const TASTE_GAP = 17;
 const TASTE_BOOK_GAP = 4;
-const TASTE_WALL_INSET = 6;
 // 이 높이보다 아래쪽인 선반은 책상 위 물건이 앞을 가리기 쉽다.
 const DESK_HIDES_BELOW = 540;
 
@@ -1293,107 +1365,6 @@ const extendLedge = (row: ShelfRow, width: number): PropShelfSpot => {
   const start = last ? last.x + last.w : row.l;
   const cx = start + 4 + width / 2;
   return { rowIndex: 0, cx, bottom: row.b, ledgeRight: cx + width / 2 + 3 };
-};
-
-type ShelfTasteSpot = TasteSpot & {
-  availableWidth: number;
-  neighborEnd?: number;
-};
-type ShelfTastePlacement = TasteSpot & {
-  id: ShelfTasteId;
-  ledgeRight?: number;
-};
-const SHELF_TASTE_BOOK_SCALE: Partial<Record<ShelfTasteId, number>> = {
-  candle: 0.78,
-  flowers: 0.9,
-};
-const tasteSpots = (rows: ShelfRow[]): ShelfTasteSpot[] => {
-  const gaps: ShelfTasteSpot[] = [];
-  const empties: ShelfTasteSpot[] = [];
-  rows.forEach((row, rowIndex) => {
-    const height = row.b - row.t;
-    if (!row.slots.length) {
-      empties.push({
-        cx: (row.l + row.r) / 2,
-        bottom: row.b,
-        size: Math.min(height * 0.68, 29),
-        rowIndex,
-        availableWidth: row.r - row.l - TASTE_WALL_INSET * 2,
-      });
-      return;
-    }
-    const last = row.slots[row.slots.length - 1];
-    const neighborEnd = last.x + last.w;
-    const gap = row.r - neighborEnd;
-    if (gap >= TASTE_GAP) {
-      gaps.push({
-        cx: neighborEnd + (gap + TASTE_BOOK_GAP - TASTE_WALL_INSET) / 2,
-        bottom: row.b,
-        size: Math.min(height * 0.7, 29),
-        rowIndex,
-        availableWidth: gap - TASTE_BOOK_GAP - TASTE_WALL_INSET,
-        neighborEnd,
-      });
-    }
-  });
-  return [...gaps, ...empties];
-};
-
-const sizeShelfTaste = (
-  id: ShelfTasteId,
-  spot: ShelfTasteSpot,
-  row: ShelfRow,
-  ledges: boolean
-): ShelfTastePlacement => {
-  const aspect = tastePropAspect(id);
-  const scale = SHELF_TASTE_BOOK_SCALE[id];
-  const bookHeight = row.slots.length
-    ? Math.max(...row.slots.map(({ h }) => h))
-    : DEFAULT_HEIGHT_MM * SHELF_UNIT * 0.9;
-  const target = Math.min(
-    scale === undefined ? shelfTasteHeight(id) : bookHeight * scale,
-    spot.size,
-    row.b - row.t - 2
-  );
-  // 책이 놓일 폭은 유지하고, 벽 선반 판만 창틀 여유 안에서 소품을 받칠 만큼 늘린다.
-  const extension = ledges
-    ? Math.min(
-        Math.max(0, target * aspect - spot.availableWidth),
-        Math.max(0, WINDOW_FRAME.x - row.r - 8)
-      )
-    : 0;
-  const size = Math.min(target, (spot.availableWidth + extension) / aspect);
-  const center = spot.cx + extension / 2;
-  return {
-    ...spot,
-    id,
-    cx: spot.neighborEnd === undefined
-      ? center
-      : Math.min(center, spot.neighborEnd + TASTE_BOOK_GAP + size * aspect / 2),
-    size,
-    ledgeRight: extension > 0 ? row.r + extension : undefined,
-  };
-};
-
-const flowerLedgeFor = (
-  useUpperLedge: boolean,
-  expandedBookcaseTop?: number
-): ShelfRow => {
-  if (useUpperLedge) {
-    return { ...WALL_LEDGES[1], slots: [] };
-  }
-
-  // 오른쪽 벽 액자와 바닥 화분 사이. 양옆 책장이 펼쳐진 방에서는 책장 위 벽을 쓴다.
-  const bottom =
-    expandedBookcaseTop === undefined ? 510 : expandedBookcaseTop - 10;
-  return {
-    l: 485,
-    t: bottom - 44,
-    r: 529,
-    b: bottom,
-    label: '꽃병 선반',
-    slots: [],
-  };
 };
 
 const EmptyShelfDecor = ({
@@ -1838,19 +1809,18 @@ const Wing = ({
   side,
   layout,
   walnut,
-  activeSignature,
+  decorations,
   insertingBookId,
   drawStorage,
 }: {
   side: Side;
   layout: ReturnType<typeof wingLayout>;
   walnut: boolean;
-  activeSignature?: string;
+  decorations: ReturnType<typeof wingShelfDecor>;
   insertingBookId?: string;
   drawStorage: boolean;
 }) => {
   const { cabinet, rows } = layout;
-  const decorations = wingShelfDecor(side, rows, activeSignature);
   return (
     <g data-wing={side} transform={`translate(${WING_OFFSETS[side]} 0)`}>
       {drawStorage && <ImagePart part={cabinet.base} />}
@@ -2553,10 +2523,12 @@ export const LibraryScene = ({
   animateCatChanges = false,
   visitingCat = false,
   catHasEvidence = false,
+  catInteractive = false,
   catAppearance = 'cheese',
   onFloorCatReady,
   label,
   minutes,
+  cloudMinutes,
   lampLevel = 1,
   showClock,
   roomStyle = DEFAULT_ROOM_STYLE,
@@ -2571,7 +2543,7 @@ export const LibraryScene = ({
   readingGoal,
   onReadingGoalClick,
   tastes = [],
-  preferredShelfTaste,
+  onPlacedTastesChange,
   placedRewards,
   hideSeasonalPlant,
   season,
@@ -2646,6 +2618,7 @@ export const LibraryScene = ({
   );
   const { stage } = plan;
   const decorRows = [...plan.wall, ...plan.upper];
+  const propSpans = new Map<number, { l: number; r: number }>();
   const reservedProps = new Map<string, TasteSpot & PropShelfSpot>(
     decorRows.flatMap(({ props, b, l, r, slots }, rowIndex) => {
       if (!props?.length) return [];
@@ -2658,6 +2631,7 @@ export const LibraryScene = ({
         ? last.x + last.w + TASTE_BOOK_GAP
         : (l + r - groupWidth) / 2;
       const shift = Math.min(0, desiredLeft - groupLeft);
+      propSpans.set(rowIndex, { l: groupLeft + shift, r: groupLeft + shift + groupWidth });
       return props.map(({ id, cx, height }) => [
         id,
         { cx: cx + shift, bottom: b, rowIndex, size: height },
@@ -2702,7 +2676,7 @@ export const LibraryScene = ({
         GLOBE_HEIGHT,
         [calendarRow, ...reservedShelfRows]
       ) ??
-      (firstLedge && authorShelfRow !== 0
+      (firstLedge && authorShelfRow !== 0 && firstLedge.r + GLOBE_WIDTH + 7 < WINDOW_FRAME.x
         ? extendLedge(firstLedge, GLOBE_WIDTH)
         : null))
     : null;
@@ -2724,19 +2698,13 @@ export const LibraryScene = ({
       ))
     : null;
   if (signatureShelfSpot) topicRows.push(signatureShelfSpot.rowIndex);
-  const topicProps = BOOK_TOPIC_IDS.filter((id) => tastes.includes(id)).map(
+  const flexibleTopics = BOOK_TOPIC_IDS.filter((id) => !isShelfTaste(id));
+  const topicProps = flexibleTopics.filter((id) => tastes.includes(id)).map(
     (id) => {
       const { aspect, size, fallback } = BOOK_TOPIC_ASSETS[id];
-      const shelf =
-        id === 'astronomy-telescope'
-          ? null
-          : (reservedProps.get(id) ?? propShelfSpot(
-              decorRows,
-              Boolean(stage.ledges),
-              size * aspect,
-              size,
-              topicRows
-            ));
+      const shelf = reservedProps.get(id) ?? propShelfSpot(
+        decorRows, Boolean(stage.ledges), size * aspect, size, topicRows
+      );
       if (shelf) topicRows.push(shelf.rowIndex);
       const position = shelf
         ? { cx: shelf.cx, bottom: shelf.bottom, place: 'shelf' }
@@ -2759,76 +2727,30 @@ export const LibraryScene = ({
       };
     }
   );
-  const eligibleShelfTastes = tastes.filter(isShelfTaste);
-  const shelfTastes =
-    preferredShelfTaste && eligibleShelfTastes.includes(preferredShelfTaste)
-      ? [
-          preferredShelfTaste,
-          ...eligibleShelfTastes.filter((id) => id !== preferredShelfTaste),
-        ]
-      : eligibleShelfTastes;
-  const unreservedTastes = shelfTastes.filter((id) => !reservedProps.has(id));
-  const placedShelfTastes: ShelfTastePlacement[] = shelfTastes.flatMap((id) => {
-    const reserved = reservedProps.get(id);
-    return reserved ? [{ id, ...reserved }] : [];
-  });
-  const freeTasteSpots = tasteSpots(decorRows)
-    .filter(({ rowIndex }) => !topicRows.includes(rowIndex));
-  for (const id of unreservedTastes) {
-    const minSize = shelfTasteHeight(id) * 0.73;
-    const placement = freeTasteSpots
-      .map((spot) => sizeShelfTaste(id, spot, decorRows[spot.rowIndex], Boolean(stage.ledges)))
-      .find(({ size }) => size >= minSize);
-    if (!placement) continue;
-    placedShelfTastes.push(placement);
-    const next = freeTasteSpots.findIndex(({ rowIndex }) => rowIndex === placement.rowIndex);
-    freeTasteSpots.splice(next, 1);
-  }
   const wide = showExpansion && Boolean(wings || expandedBookcase);
   const topExtension = wide ? (expandedBookcase?.top ?? []) : [];
   const paintedBookcase = wide && expandedBookcase
     ? expandedBookcaseArtwork[roomStyle]
     : undefined;
-  const flowerLedge =
-    shelfTastes.includes('flowers') &&
-    !placedShelfTastes.some(({ id }) => id === 'flowers')
-      ? flowerLedgeFor(
-          stage.ledges === 1,
-          wide ? (topExtension[0]?.y ?? bookcase.upper.y) : undefined
-        )
-      : undefined;
-  if (flowerLedge) {
-    const [spot] = tasteSpots([flowerLedge]);
-    placedShelfTastes.push({
-      ...sizeShelfTaste('flowers', spot, flowerLedge, false),
-      rowIndex: decorRows.length,
-    });
-  }
   const vase = sceneAssets.props.find(
     (part) => part.id === 'vase' && isPropVisible(part, props)
   );
   const vaseSpot = vase
-    ? (reservedProps.get(vase.id) ?? propShelfSpot(decorRows, Boolean(stage.ledges), vase.w, vase.h, [
-        ...topicRows,
-        ...placedShelfTastes.map(({ rowIndex }) => rowIndex),
-      ]))
+    ? (reservedProps.get(vase.id) ?? propShelfSpot(
+        decorRows, Boolean(stage.ledges), vase.w, vase.h, topicRows
+      ))
     : null;
   if (vaseSpot) topicRows.push(vaseSpot.rowIndex);
 
-  // 소품을 놓기로 한 칸은 책등을 늘려 그 자리를 채우지 않는다.
-  const occupiedShelfRows = [
-    ...topicRows,
-    ...placedShelfTastes.map(({ rowIndex }) => rowIndex),
-  ];
   const wallMap = stage.right
     ? TASTE_WORLD_MAP.outerWall
     : TASTE_WORLD_MAP.besideWindow;
-  // 선반 폭을 채우고 아래쪽을 선반 판에 맞춘다. 액자 비율은 유지한다.
+  // 선반에 놓인 지도는 아래쪽 중앙을 기준으로 윗판과 여백을 둔다.
   const mapHeight = travelMapShelf
     ? Math.min(
         (travelMapShelf.r - travelMapShelf.l) / TASTE_WORLD_MAP.aspect,
         travelMapShelf.b - travelMapShelf.t
-      )
+      ) * TASTE_WORLD_MAP.shelfScale
     : wallMap.width / TASTE_WORLD_MAP.aspect;
   const parts = sceneAssets;
   const hasShelvedBooks =
@@ -2853,7 +2775,7 @@ export const LibraryScene = ({
   const joinedRows = new Map<ShelfRow, ShelfRow>();
   if (wide) {
     const reserved = new Set(
-      occupiedShelfRows.flatMap((index) => index === undefined ? [] : [decorRows[index]])
+      topicRows.flatMap((index) => index === undefined ? [] : [decorRows[index]])
     );
     const section = (row: ShelfRow, side?: Side) => ({
       row,
@@ -2912,7 +2834,70 @@ export const LibraryScene = ({
     join(topExtension.map(({ row }) => section(row)), 'left');
   }
   const positionedRow = (row: ShelfRow) => joinedRows.get(row) ?? row;
-  const cabinetBookRows = [...plan.wall, ...plan.upper].map(positionedRow);
+  const alignedRows = [...plan.wall, ...plan.upper].map(positionedRow);
+  const shelfTastes = tastes.filter(isShelfTaste);
+  const activeSignature = signatureOnShelf ?? (personality ? deskSignature[personality] : undefined);
+  const positionedWings = wingLayouts.map(({ side, layout }) => {
+    const rows = layout.rows.map(positionedRow);
+    const decorations = wingShelfDecor(side, rows, activeSignature?.id, shelfTastes.includes('plaster-bust'));
+    return { side, layout: { ...layout, rows }, decorations };
+  });
+  const wingTasteRows = shelfTastes.length
+    ? positionedWings.flatMap(({ side, layout, decorations }) =>
+        wingTasteShelves(layout.rows, decorations, WING_OFFSETS[side])
+      )
+    : [];
+  const topTasteRows = topExtension.map(({ row }) => positionedRow(row));
+  const mainTasteRows = [
+    ...alignedRows.map((row, index) => {
+      const span = propSpans.get(index);
+      return span ? { ...row, bookGap: span } : row;
+    }),
+    ...wingTasteRows,
+  ];
+  const tasteRows = [...mainTasteRows, ...topTasteRows];
+  // 확장 선반에서는 이어 꽂힌 책이 합쳐진 칸의 경계를 넘을 수 있다.
+  const availableTasteRows = wingTasteRows.length
+    ? tasteRows.map((row) => ({
+        ...row,
+        slots: tasteRows.flatMap((other) =>
+          Math.abs(row.b - other.b) <= 1 ? other.slots.filter(({ x, w, categoryDivider }) =>
+            x + w > row.l && x - (categoryDivider ? SHELF_CATEGORY_DIVIDER_SIZE + SHELF_CATEGORY_DIVIDER_GAP : 0) < row.r
+          ) : []
+        ),
+      }))
+    : tasteRows;
+  // 예약 소품은 책 옆으로 이동한 폭만 비우고 프레임·달력 등 전용 칸은 보호한다.
+  const reservedTasteRows = topicRows.filter((index) => index === undefined || !propSpans.has(index));
+  const allocatedTastes = shelfTastes.flatMap((id) => {
+    const position = reservedProps.get(id);
+    return position ? [{ id, ...position }] : [];
+  });
+  allocatedTastes.push(...placeShelfTastes(
+    availableTasteRows, shelfTastes.filter((id) => !reservedProps.has(id)), reservedTasteRows
+  ));
+  const remainingTastes = shelfTastes.filter((id) => !allocatedTastes.some((spot) => spot.id === id));
+  // 작은 서재는 달력이 걸린 왼쪽 벽을 피하고 오른쪽 벽에 보조 선반을 쓴다.
+  const extraLedge: ShelfRow | undefined = stage.ledges && remainingTastes.length
+    ? { ...WALL_LEDGES[1], label: '소품 선반', l: 351, r: 471, slots: [] }
+    : undefined;
+  if (remainingTastes.length) {
+    const tops = extraLedge ? [extraLedge] : sides.map((side): ShelfRow => {
+      const { base, rows } = bookcase.cabinets[side];
+      const b = stage.upper || wide
+        ? (topExtension[0]?.y ?? bookcase.upper.y)
+        : rows[(stage[side] ?? 1) - 1].y;
+      return { l: base.x, r: base.x + base.w, t: b - 44, b, label: `${side} 윗판`, slots: [] };
+    });
+    allocatedTastes.push(...placeOnCabinetTops(tops, remainingTastes, tasteRows.length));
+  }
+  const { rows: cabinetBookRows, tastes: placedShelfTastes } = interleaveShelfTastes(
+    alignedRows, wingTasteRows, allocatedTastes,
+    stage.ledges || categoryDividers ? 0 : plan.wall.length,
+    [authorShelfRow, bookendShelfRow, profileRow, calendarRow]
+  );
+  const liftWallCalendar = stage.left === 2 && remainingTastes.length > 0;
+  const occupiedShelfRows = [...topicRows, ...placedShelfTastes.map(({ rowIndex }) => rowIndex)];
   const wideShadeRows: ShelfFrame[] = [];
   for (const { side, layout } of wingLayouts) {
     const columns = plan.wall.filter((_, index) => index % 2 === (side === 'left' ? 0 : 1));
@@ -3121,6 +3106,7 @@ export const LibraryScene = ({
   const cat = shownCat && (
     <SceneCat
       frame={shownCat}
+      interactive={catInteractive || Boolean(catHasEvidence && onTasteClick)}
       animation={
         animateCatChanges ? (catChanged ? 'leave' : 'enter') : undefined
       }
@@ -3189,6 +3175,19 @@ export const LibraryScene = ({
           size: LAPTOP_HEIGHT,
         }
       : null;
+  const laptopPlaced = Boolean(laptop);
+
+  // 예약 칸과 빈 칸 배치가 모두 끝난 뒤의 결과만 꾸미기 목록에 전달한다.
+  useLayoutEffect(() => {
+    if (!onPlacedTastesChange) return;
+    const placed = tastes.filter((id) => {
+      if (isShelfTaste(id)) return placedShelfTastes.some((spot) => spot.id === id);
+      if (id === 'development-laptop') return laptopPlaced;
+      return true;
+    });
+    onPlacedTastesChange(placed);
+  }, [laptopPlaced, onPlacedTastesChange, placedShelfTastes, tastes]);
+
   const laptopGlow = period === 'night' ? lampGlow : 0;
   const mugPart = standing.find((part) => part.id === 'mug');
   const globeDesk =
@@ -3206,7 +3205,7 @@ export const LibraryScene = ({
           (globeDesk ? globeDesk.x + (laptop ? 15 : globeDesk.w - 13) : 379)
         }
         bottom={globeOnShelf?.bottom ?? (globeDesk ? globeDesk.y + 5.5 : 718)}
-        size={GLOBE_HEIGHT}
+        size={wide && globeOnShelf ? GLOBE_HEIGHT * TASTE_GLOBE.expandedShelfScale : GLOBE_HEIGHT}
         shelfContact={Boolean(globeOnShelf)}
         onSelect={onTasteClick}
         expanded={expandedTaste === 'science-globe'}
@@ -3277,9 +3276,9 @@ export const LibraryScene = ({
     vaseSpot ??
     (vase && vaseDeskX === undefined
       ? propShelfSpot(
-          topExtension
-            .map(({ row }) => row)
-            .filter(({ slots, bookGap }) => !slots.length && !bookGap),
+          topTasteRows.filter(({ slots, bookGap }, index) =>
+            !slots.length && !bookGap && !occupiedShelfRows.includes(mainTasteRows.length + index)
+          ),
           false,
           vase.w,
           vase.h,
@@ -3322,6 +3321,7 @@ export const LibraryScene = ({
       data-room-style={roomStyle}
       role={
         onTasteClick ||
+        (catInteractive && shownCat) ||
         (calendar && onCalendarClick) ||
         (readingGoal && onReadingGoalClick) ||
         (hasBoard && (onBoardGuestbook || onDeskBadgeClick || boardEmptyState?.kind === 'edit'))
@@ -3511,7 +3511,7 @@ export const LibraryScene = ({
             season={season}
           />
           {movingSky && !overcast && (
-            <WindowClouds minutes={minutes} paintedLight={backgroundTimed ? period : undefined} />
+            <WindowClouds minutes={cloudMinutes ?? minutes} paintedLight={backgroundTimed ? period : undefined} />
           )}
           {!backgroundTimed && (
             // 낮엔 투명하게 두고 늘 그려 둔다 — 시간대가 바뀌면 색·짙기가 서서히 바뀐다
@@ -3609,7 +3609,9 @@ export const LibraryScene = ({
         .map(({ node }) => node)}
       {shownCat?.visiting && cat}
       {calendar && !deskCalendar && (
-        <WallCalendar calendar={calendar} onOpen={onCalendarClick} />
+        <g transform={liftWallCalendar ? 'translate(0 -20)' : undefined}>
+          <WallCalendar calendar={calendar} onOpen={onCalendarClick} />
+        </g>
       )}
       {profilePhoto && !shelfProfile &&
         (profilePhotoStyle === 'cd' ? (
@@ -3665,13 +3667,13 @@ export const LibraryScene = ({
           )}
         </g>
       )}
-      {wingLayouts.map(({ side, layout }) => (
+      {positionedWings.map(({ side, layout, decorations }) => (
         <Wing
           key={side}
           side={side}
-          layout={{ ...layout, rows: layout.rows.map(positionedRow) }}
+          layout={layout}
           walnut={walnut}
-          activeSignature={shelfPersonalityProp?.id ?? personalityDeskProp?.id}
+          decorations={decorations}
           insertingBookId={insertingBookId}
           drawStorage={!paintedBookcase}
         />
@@ -3736,15 +3738,10 @@ export const LibraryScene = ({
             <Ledge
               key={row.label}
               row={row}
-              right={
-                rowIndex === globeOnShelf?.rowIndex
-                  ? globeOnShelf.ledgeRight
-                  : placedShelfTastes.find((spot) => spot.rowIndex === rowIndex)
-                      ?.ledgeRight
-              }
+              right={rowIndex === globeOnShelf?.rowIndex ? globeOnShelf.ledgeRight : undefined}
             />
           ))}
-        {flowerLedge && <Ledge row={flowerLedge} />}
+        {extraLedge && <Ledge row={extraLedge} />}
       </g>
       <g data-layer='wall-books'>
         {/* 새로 꽂힌 책은 앞에서 살짝 크게 빛나며 나타났다가 칸 안으로 쏙 들어간다(1년 돌려보기, HJ 12/8 자연스럽게).
@@ -3758,6 +3755,8 @@ export const LibraryScene = ({
           @keyframes gl-cat-out { from { opacity: 1 } to { opacity: 0 } }
           .gl-cat-enter { animation: gl-cat-in 0.38s ease-out both; }
           .gl-cat-leave { animation: gl-cat-out 0.22s ease-in both; }
+          @keyframes gl-cat-heart { 0% { opacity: 0; } 18%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+          @media (prefers-reduced-motion: no-preference) { .gl-cat-heart { animation: gl-cat-heart 0.95s ease-out both; } }
           @keyframes gl-season-fade { from { opacity: 0 } to { opacity: 1 } }
           .gl-season-in, .gl-window-in { animation: gl-season-fade 1s ease-out both; }
           @keyframes gl-cloud-drift { from { transform: translateX(0); } to { transform: translateX(var(--gl-cloud-distance)); } }
@@ -3813,7 +3812,7 @@ export const LibraryScene = ({
       )}
       {(!stage.ledges || placedShelfTastes.length > 0) && (
         <EmptyShelfDecor
-          rows={flowerLedge ? [...decorRows, flowerLedge] : decorRows}
+          rows={decorRows}
           placements={placedShelfTastes}
           fillEmptyShelves={!stage.ledges && !wide}
           reservedRows={topicRows}

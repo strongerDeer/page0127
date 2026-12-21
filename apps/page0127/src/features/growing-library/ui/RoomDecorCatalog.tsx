@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 
-import { Lock } from 'lucide-react';
+import { Clock3, Lock } from 'lucide-react';
 
 import { RenderWhenNear } from '@/shared/ui/RenderWhenNear';
 
@@ -25,7 +25,6 @@ import {
 } from '../model/roomDecor';
 import { type RoomStyle } from '../model/roomStyle';
 import {
-  isShelfTaste,
   TASTE_RULES,
   TASTE_THRESHOLD,
   tasteCounts,
@@ -33,7 +32,6 @@ import {
 } from '../model/tasteProps';
 import { DeskLightFixture, deskLightGeometry } from './ReadingLights';
 import { RoomFinishFilter } from './RoomFinishFilter';
-import { RoomSelect } from './RoomSelect';
 import { TasteProp } from './TasteProp';
 
 import type { ReactNode } from 'react';
@@ -52,7 +50,7 @@ const TASTE_LOCATIONS: Record<TasteId, string> = {
   'science-globe': '선반, 책상 또는 바닥',
   'travel-map': '창 위 오른쪽 칸 또는 벽',
   'travel-postcards': '선반 또는 왼쪽 창턱',
-  'astronomy-telescope': '오른쪽 창턱',
+  'astronomy-telescope': '책 옆이나 빈 선반',
   'plants-pot': '선반 또는 책상 오른쪽 앞 바닥',
 };
 
@@ -152,6 +150,7 @@ const DeskSetupPreview = ({ setup }: { setup: Exclude<DeskSetup, 'none'> }) => {
 type Props = {
   books: { category?: string | null; is_public?: boolean }[];
   decor?: RoomDecor;
+  placedTastes: readonly TasteId[];
   style: RoomStyle;
   onChange?: (decor: RoomDecor) => void;
   onPreviewGrowth?: (style: RoomStyle) => void;
@@ -165,6 +164,7 @@ const DecorCard = ({
   children,
   options,
   action,
+  waiting,
 }: {
   name: string;
   condition: string;
@@ -173,6 +173,7 @@ const DecorCard = ({
   children: ReactNode;
   options?: ReactNode;
   action?: ReactNode;
+  waiting?: boolean;
 }) => (
   <li className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card'>
     <div className={`relative shrink-0 bg-sunken/70 ${action ? 'h-25 px-3 pt-2' : 'h-28 p-3'}`}>
@@ -188,8 +189,14 @@ const DecorCard = ({
       {action && <div className='absolute right-3 -bottom-1'>{action}</div>}
     </div>
     <div className='flex flex-1 flex-col gap-1 px-3 py-2.5'>
-      <h3 className='text-sm font-semibold break-keep text-text-strong'>
+      <h3 className='flex flex-wrap items-center justify-between gap-1 text-sm font-semibold break-keep text-text-strong'>
         {name}
+        {waiting && (
+          <span className='inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200'>
+            <Clock3 size={12} aria-hidden='true' />
+            자리 대기
+          </span>
+        )}
       </h3>
       {options}
       <p className='text-xs leading-relaxed break-keep text-text-subtle'>
@@ -348,12 +355,12 @@ const RewardCard = ({
 export const RoomDecorCatalog = ({
   books,
   decor = emptyDecor,
+  placedTastes,
   style,
   onChange,
   onPreviewGrowth,
 }: Props) => {
   const [kind, setKind] = useState<'rewards' | 'tastes'>('rewards');
-  const shelfPreferenceHelp = useId();
   const deskSetup = decor.deskSetup ?? 'reading';
   const placed = roomDecorFor(
     decor,
@@ -375,12 +382,10 @@ export const RoomDecorCatalog = ({
     ({ id }) => (tastes.get(id) ?? 0) >= TASTE_THRESHOLD
   );
 
-  const shelfChoices = earnedTastes.filter(
-    ({ id }) =>
-      isShelfTaste(id) &&
-      (id === decor.shelf || !isRoomTasteHidden(decor, id))
+  const selected = earnedTastes.filter(({ id }) => !isRoomTasteHidden(decor, id));
+  const waiting = new Set(
+    selected.filter(({ id }) => !placedTastes.includes(id)).map(({ id }) => id)
   );
-  const shelfChoice = shelfChoices.find(({ id }) => id === decor.shelf);
 
   return (
     <section aria-label='소품 목록' className='space-y-4 px-4 pt-4 pb-6'>
@@ -419,12 +424,24 @@ export const RoomDecorCatalog = ({
           ? `완독 ${books.length.toLocaleString('ko-KR')}권`
           : '같은 분야를 3권 완독하면 취향 소품을 얻어요.'}
       </p>
+      {kind === 'tastes' && onChange && earnedTastes.length > 0 && (
+        <div role='status' className='space-y-1 text-sm'>
+          <p className='font-semibold text-text-strong'>
+            배치 {selected.length - waiting.size}개 · 자리 대기 {waiting.size}개
+          </p>
+          {waiting.size > 0 && (
+            <p className='break-keep text-text-subtle'>
+              자리가 생기면 대기 중인 소품이 자동으로 놓여요.
+            </p>
+          )}
+        </div>
+      )}
       {kind === 'rewards' && nextReward && (
         <p className='text-sm text-text-body'>
           {nextReward.name} · {nextReward.count}권 완독 시
         </p>
       )}
-      {onChange && (
+      {kind === 'rewards' && onChange && (
         <fieldset className='min-w-0'>
           <legend className='mb-2 text-sm font-medium text-text-strong'>책상 구성</legend>
           <div className='grid grid-cols-3 gap-2'>
@@ -457,35 +474,6 @@ export const RoomDecorCatalog = ({
       {kind === 'tastes' && !earnedTastes.length && (
         <p className='text-sm text-text-subtle'>아직 획득한 취향 소품이 없어요.</p>
       )}
-      {kind === 'tastes' && onChange && shelfChoices.length > 0 && (
-        <label className='grid gap-2 rounded-lg border border-line bg-sunken/35 p-3'>
-          <span className='text-sm font-semibold text-text-strong'>
-            책장에 먼저 놓을 소품
-          </span>
-          <RoomSelect
-            className='min-h-11 text-sm'
-            aria-label='책장에 먼저 놓을 소품'
-            aria-describedby={shelfPreferenceHelp}
-            value={shelfChoice?.id ?? ''}
-            onChange={({ currentTarget: { value } }) => {
-              onChange({ ...decor, shelf: isShelfTaste(value) ? value : null });
-            }}
-          >
-            <option value=''>자동 배치</option>
-            {shelfChoices.map(({ id, label }) => {
-              const hidden = isRoomTasteHidden(decor, id);
-              return (
-                <option key={id} value={id} disabled={hidden}>
-                  {hidden ? `${label} (빼둠)` : label}
-                </option>
-              );
-            })}
-          </RoomSelect>
-          <span id={shelfPreferenceHelp} className='text-xs leading-relaxed text-text-subtle'>
-            선택한 소품 하나의 책장 자리를 먼저 확보해요.
-          </span>
-        </label>
-      )}
       <ul className='grid grid-cols-2 gap-2.5'>
         {kind === 'rewards'
           ? shownRewardGroups.map(([prop, variants]) => (
@@ -507,6 +495,7 @@ export const RoomDecorCatalog = ({
                 <DecorCard
                   key={id}
                   name={label}
+                  waiting={waiting.has(id)}
                   condition={`${genre} ${TASTE_THRESHOLD}권 완독으로 획득`}
                   location={TASTE_LOCATIONS[id]}
                   locked={false}

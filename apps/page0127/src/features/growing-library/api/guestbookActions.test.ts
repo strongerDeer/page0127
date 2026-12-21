@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { leaveGuestbookNoteAction, reportGuestbookNoteAction } from './guestbookActions';
+import {
+  leaveGuestbookNoteAction,
+  loadGuestbookAction,
+  reportGuestbookNoteAction,
+} from './guestbookActions';
 
 const mocks = vi.hoisted(() => ({
   user: vi.fn(),
-  allowed: vi.fn(),
   rpc: vi.fn(),
   admin: vi.fn(),
+  page: vi.fn(),
 }));
 
 vi.mock('@/shared/config/supabase/server', () => ({
@@ -17,13 +21,10 @@ vi.mock('@/shared/lib/demo/demoAccount', () => ({
   DEMO_READ_ONLY_MESSAGE: '체험 계정은 읽기 전용이에요.',
   isDemoUser: (user: { demo?: boolean }) => Boolean(user.demo),
 }));
-vi.mock('./roomAccess', () => ({
-  canAccessGrowingLibrary: mocks.allowed,
-  ROOM_ACCESS_MESSAGE: '아직 자라는 서재를 이용할 수 없어요.',
-}));
+vi.mock('server-only', () => ({}));
 vi.mock('./getGuestbookPage', () => ({
   getGuestbookEntry: vi.fn(),
-  getGuestbookPage: vi.fn(),
+  getGuestbookPage: mocks.page,
   getGuestbookUnreadCount: vi.fn(),
   getGuestbookWindow: vi.fn(),
 }));
@@ -35,16 +36,28 @@ const note = '00000000-0000-0000-0000-000000000003';
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.admin.mockReturnValue({ rpc: mocks.rpc });
-  mocks.user.mockResolvedValue({ data: { user: { id: viewer } } });
-  mocks.allowed.mockResolvedValue(true);
+  vi.stubEnv('ADMIN_EMAILS', 'admin@example.test');
+  mocks.user.mockResolvedValue({ data: { user: { id: viewer, email: 'admin@example.test' } } });
 });
 
 describe('방명록 서버 액션', () => {
-  it('미허용 계정과 체험 계정은 관리자 DB 호출 전에 거절한다', async () => {
-    mocks.allowed.mockResolvedValue(false);
+  it.each([
+    null,
+    { id: viewer, email: 'member@example.test' },
+    { id: viewer, email: 'test@example.test', is_test: true },
+  ])('관리자가 아니면 방명록을 조회하거나 변경할 수 없다 (%j)', async (user) => {
+    mocks.user.mockResolvedValue({ data: { user } });
+    expect((await loadGuestbookAction(room)).ok).toBe(false);
+    expect(mocks.page).not.toHaveBeenCalled();
     expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
     expect((await reportGuestbookNoteAction(note, 'spam', null)).ok).toBe(false);
-    mocks.allowed.mockResolvedValue(true);
+    expect(mocks.admin).not.toHaveBeenCalled();
+  });
+
+  it('익명 세션과 체험 계정은 관리자 DB 호출 전에 거절한다', async () => {
+    mocks.user.mockResolvedValue({ data: { user: { id: viewer, is_anonymous: true } } });
+    expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
+    expect((await reportGuestbookNoteAction(note, 'spam', null)).ok).toBe(false);
     mocks.user.mockResolvedValue({ data: { user: { id: viewer, demo: true } } });
     expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
     expect((await reportGuestbookNoteAction(note, 'spam', null)).ok).toBe(false);

@@ -24,7 +24,7 @@ const sampleBooks = () =>
     })
   );
 
-const prepare = (books = sampleBooks()) => {
+const prepare = (books = sampleBooks(), error: Error | null = null) => {
   const lookup = vi.fn().mockResolvedValue({
     data: [
       { isbn: '1', width_mm: 128, height_mm: 188, thickness_mm: 20 },
@@ -38,7 +38,7 @@ const prepare = (books = sampleBooks()) => {
     order: () => query,
     range: () => query,
     data: books,
-    error: null,
+    error,
     in: lookup,
   };
   vi.mocked(createClient).mockResolvedValue({
@@ -180,6 +180,15 @@ describe('서재 판형 조회', () => {
       33,
       null,
     ]);
+  });
+
+  it('자라는 서재에서 조회 실패를 빈 서재로 표시하지 않는다', async () => {
+    prepare([]);
+    expect(await getLibraryBooks('reader', false)).toEqual([]);
+    prepare([], new Error('query failed'));
+    expect(await getLibraryBooks('reader', false)).toBeNull();
+    vi.mocked(createClient).mockRejectedValueOnce(new Error('offline'));
+    expect(await getLibraryBooks('reader', true)).toBeNull();
   });
 
   it('자라는 서재에서는 이미 별도 조회하는 판형을 중복 요청하지 않는다', async () => {
