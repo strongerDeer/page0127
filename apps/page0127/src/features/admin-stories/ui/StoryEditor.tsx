@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 
 import {
+  customReviewSection,
   DEFAULT_COVER_POSITION,
   MAP_MARKER,
   mapCardAlt,
@@ -208,8 +209,13 @@ export const StoryEditor = ({
     book?.kind === 'linked' ? book.title : (book?.book.book_title ?? '');
   const slugError = slug ? validateSlug(slug) : null;
   const busy = isPending || uploading;
-  // 공개 페이지와 같은 규칙(isBookReview) — 책이 있는 책 후기만 "독후감" h2 아래(h3)
+  // 공개 페이지와 같은 규칙(isBookReview) — 책 후기의 소제목은 본문 h2 아래(h3)
   const showsReviewHeading = Boolean(book) && kind === 'review';
+
+  const previewSection =
+    tab === 'split' && showsReviewHeading
+      ? customReviewSection(slug.trim(), body)
+      : undefined;
 
   const getPreviewDraft = (): StoryPreviewDraft => ({
     slug: slug.trim(),
@@ -701,21 +707,26 @@ export const StoryEditor = ({
               className='hidden min-w-0 rounded-md border border-line p-4 lg:block lg:h-[min(65dvh,38rem)] lg:overflow-y-auto'
             >
               {body.trim() ? (
-                <StoryMarkdown
-                  body={body}
-                  preview
-                  headingLevel={showsReviewHeading ? 3 : 2}
-                  onHeadingNavigate={(offset) => {
-                    if (bodyRef.current)
-                      focusMarkdownOffset(bodyRef.current, offset);
-                  }}
-                  renderMyRecord={() => <MyRecordPreview />}
-                  renderCharacterMap={() => (
-                    <CharacterMapPreview
-                      image={mapImage ?? cardImages[0] ?? null}
-                    />
+                <>
+                  {previewSection && (
+                    <h2 className='heading-2 mb-5'>{previewSection.heading}</h2>
                   )}
-                />
+                  <StoryMarkdown
+                    body={previewSection?.body ?? body}
+                    preview
+                    headingLevel={showsReviewHeading ? 3 : 2}
+                    onHeadingNavigate={(offset) => {
+                      if (bodyRef.current)
+                        focusMarkdownOffset(bodyRef.current, offset);
+                    }}
+                    renderMyRecord={() => <MyRecordPreview />}
+                    renderCharacterMap={() => (
+                      <CharacterMapPreview
+                        image={mapImage ?? cardImages[0] ?? null}
+                      />
+                    )}
+                  />
+                </>
               ) : (
                 <p className={HINT}>미리보기가 여기에 보여요.</p>
               )}

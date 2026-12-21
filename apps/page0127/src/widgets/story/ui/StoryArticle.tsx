@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import {
+  customReviewSection,
   formatStoryDate,
   hasMapMarker,
   mapThumb,
@@ -23,6 +24,7 @@ import type { ComponentProps, ReactNode } from 'react';
 type StoryArticleProps = {
   story: Pick<
     Story,
+    | 'slug'
     | 'title'
     | 'bookTitle'
     | 'publishedAt'
@@ -61,12 +63,15 @@ export const StoryArticle = ({
         preview={preview}
       />
     );
+  const { body } = withStoryPoll(story, poll);
+  const section = isReview ? customReviewSection(story.slug, body) : undefined;
+  const reviewTitle = section?.heading ?? '독후감';
   const hasCharacters = story.characters.length > 0;
   // 전체 그림이 없어도 카드만 있으면 관계도가 있는 글이다(2026-12-01 혼모노)
   const hasMap = mapThumb(story) !== null;
   // 목차는 칸이 둘 이상일 때만 뜻이 있다 — 본문만 있는 독서 이야기는 그리지 않는다
   const toc = [
-    ['#review', isReview ? '독후감' : '본문'],
+    ['#review', isReview ? reviewTitle : '본문'],
     ...(hasMap ? [['#character-map', '인물관계도']] : []),
     ...(hasCharacters ? [['#characters', '등장인물']] : []),
   ];
@@ -76,7 +81,7 @@ export const StoryArticle = ({
   /**
    * 관계도 그림 + 등장인물 목록. 둘은 짝이라 같이 움직인다(HJ 2026-11-30: 목록도 그림 아래로).
    * 맨 끝에 둘 때는 페이지의 큰 갈래라 h2.
-   * 본문 안에 둘 때는 본문 소제목과 같은 단계 — 독후감 글이면 "독후감" h2 아래라 h3 이어야
+   * 본문 안에 둘 때는 본문 소제목과 같은 단계 — 책 후기라면 본문 h2 아래라 h3 이어야
    * 뒤따르는 본문 소제목들이 관계도 아래로 잘못 묶이지 않는다. 겉모양(heading-2)은 같다.
    */
   const renderMapSection = (Heading: 'h2' | 'h3') => (
@@ -179,11 +184,11 @@ export const StoryArticle = ({
       )}
 
       <section id='review' className='scroll-mt-20'>
-        {isReview && <h2 className='heading-2 mb-5'>독후감</h2>}
+        {isReview && <h2 className='heading-2 mb-5'>{reviewTitle}</h2>}
         <StoryMarkdown
-          body={withStoryPoll(story, poll).body}
+          body={section?.body ?? body}
           afterParagraph={afterParagraph}
-          // 독후감은 위 "독후감" h2 아래라 h3, 그 밖의 글은 본문 소제목이 곧 h2
+          // 책 후기는 본문 h2 아래라 h3, 그 밖의 글은 본문 소제목이 곧 h2
           headingLevel={isReview ? 3 : 2}
           preview={preview}
           renderMyRecord={renderMyRecord}
