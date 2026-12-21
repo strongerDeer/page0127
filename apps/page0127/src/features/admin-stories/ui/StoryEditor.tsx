@@ -20,6 +20,8 @@ import {
 
 import {
   DEFAULT_COVER_POSITION,
+  defaultFirstHeading,
+  FIRST_HEADING_MAX,
   MAP_MARKER,
   mapCardAlt,
   ownCardAlt,
@@ -29,6 +31,7 @@ import {
   STORY_KINDS,
   StoryMarkdown,
   storyPath,
+  storySection,
 } from '@/entities/story';
 import { withImageSize } from '@/entities/story/model/bodyImage';
 import {
@@ -208,11 +211,32 @@ export const StoryEditor = ({
     book?.kind === 'linked' ? book.title : (book?.book.book_title ?? '');
   const slugError = slug ? validateSlug(slug) : null;
   const busy = isPending || uploading;
-  // 공개 페이지와 같은 규칙(isBookReview) — 책이 있는 책 후기만 "독후감" h2 아래(h3)
-  const showsReviewHeading = Boolean(book) && kind === 'review';
+  const [headingMode, setHeadingMode] = useState<
+    'default' | 'custom' | 'hidden'
+  >(
+    story?.firstHeading == null
+      ? 'default'
+      : story.firstHeading === ''
+        ? 'hidden'
+        : 'custom'
+  );
+  const [headingText, setHeadingText] = useState(story?.firstHeading ?? '');
+  const defaultHeading = defaultFirstHeading(
+    slug.trim(),
+    Boolean(book) && kind === 'review'
+  );
+  const firstHeading =
+    headingMode === 'default'
+      ? null
+      : headingMode === 'hidden'
+        ? ''
+        : headingText.trim();
+  const headingMissing = headingMode === 'custom' && !firstHeading;
+  const previewSection = storySection(body, firstHeading ?? defaultHeading);
 
   const getPreviewDraft = (): StoryPreviewDraft => ({
     slug: slug.trim(),
+    firstHeading,
     poll: parseStoryPoll(poll),
     title: title.trim() || '제목 없는 글',
     bookTitle,
@@ -358,7 +382,9 @@ export const StoryEditor = ({
   };
 
   const onSave = () => {
+    if (headingMissing) return;
     const input: StoryInput = {
+      firstHeading,
       id: story?.id,
       poll,
       isbn: book?.kind === 'picked' ? book.book.isbn : undefined,
@@ -540,6 +566,56 @@ export const StoryEditor = ({
             className={INPUT}
           />
         </label>
+        <fieldset className='flex min-w-0 flex-col gap-2 sm:col-span-2'>
+          <legend className='mb-2 text-sm font-semibold'>본문 첫 제목</legend>
+          <div className='flex flex-wrap items-center gap-x-5 gap-y-2 text-sm'>
+            {(['default', 'custom', 'hidden'] as const).map((mode) => (
+              <label
+                key={mode}
+                className='inline-flex cursor-pointer items-center gap-2 py-1'
+              >
+                <input
+                  type='radio'
+                  name='first-heading'
+                  value={mode}
+                  checked={headingMode === mode}
+                  onChange={() => setHeadingMode(mode)}
+                />
+                {mode === 'default'
+                  ? '기본값 (' + (defaultHeading || '제목 없음') + ')'
+                  : mode === 'custom'
+                    ? '직접 입력'
+                    : '숨김'}
+              </label>
+            ))}
+          </div>
+          {headingMode === 'custom' && (
+            <label className={LABEL}>
+              첫 제목 문구 ({headingText.length}/{FIRST_HEADING_MAX})
+              <input
+                className={INPUT}
+                maxLength={FIRST_HEADING_MAX}
+                value={headingText}
+                onChange={(event) => setHeadingText(event.target.value)}
+                placeholder='예) 줄거리와 인물관계도'
+                required
+              />
+            </label>
+          )}
+          {headingMissing ? (
+            <p className='text-xs text-destructive' role='alert'>
+              첫 제목을 입력하거나 기본값 또는 숨김을 선택해 주세요.
+            </p>
+          ) : (
+            <p className={HINT}>
+              {previewSection.duplicate
+                ? '원고 첫 소제목과 같아 화면에는 한 번만 표시해요. 원문은 그대로 유지돼요.'
+                : previewSection.heading
+                  ? '본문 맨 앞에 표시해요. 목차가 있으면 같은 제목을 사용해요.'
+                  : '자동 제목 없이 원고에 쓴 소제목만 표시해요.'}
+            </p>
+          )}
+        </fieldset>
       </section>
 
       {/* 대표 이미지 */}
@@ -701,21 +777,28 @@ export const StoryEditor = ({
               className='hidden min-w-0 rounded-md border border-line p-4 lg:block lg:h-[min(65dvh,38rem)] lg:overflow-y-auto'
             >
               {body.trim() ? (
-                <StoryMarkdown
-                  body={body}
-                  preview
-                  headingLevel={showsReviewHeading ? 3 : 2}
-                  onHeadingNavigate={(offset) => {
-                    if (bodyRef.current)
-                      focusMarkdownOffset(bodyRef.current, offset);
-                  }}
-                  renderMyRecord={() => <MyRecordPreview />}
-                  renderCharacterMap={() => (
-                    <CharacterMapPreview
-                      image={mapImage ?? cardImages[0] ?? null}
-                    />
+                <>
+                  {previewSection.heading && (
+                    <h2 className='heading-2 mb-5 [overflow-wrap:anywhere]'>
+                      {previewSection.heading}
+                    </h2>
                   )}
-                />
+                  <StoryMarkdown
+                    body={previewSection.body}
+                    preview
+                    headingLevel={previewSection.heading ? 3 : 2}
+                    onHeadingNavigate={(offset) => {
+                      if (bodyRef.current)
+                        focusMarkdownOffset(bodyRef.current, offset);
+                    }}
+                    renderMyRecord={() => <MyRecordPreview />}
+                    renderCharacterMap={() => (
+                      <CharacterMapPreview
+                        image={mapImage ?? cardImages[0] ?? null}
+                      />
+                    )}
+                  />
+                </>
               ) : (
                 <p className={HINT}>미리보기가 여기에 보여요.</p>
               )}
@@ -940,7 +1023,7 @@ export const StoryEditor = ({
         <button
           type='button'
           onClick={onSave}
-          disabled={busy || Boolean(slugError)}
+          disabled={busy || Boolean(slugError) || headingMissing}
           className='rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50'
         >
           {isPending ? '저장 중…' : '저장'}

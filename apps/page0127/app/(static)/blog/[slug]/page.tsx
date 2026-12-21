@@ -47,12 +47,10 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 /**
  * 책 이야기 한 편 (/blog/[slug]) — "책 관련 이야기 블로그"(HJ 2026-11-24)
  *
- * 두 가지 글:
- * 글 종류(stories.kind, HJ 2026-12-07)에 따라:
- * - 책 후기: 책 카드 + "독후감" 제목 + 인물관계도 + 등장인물 (전과 같다)
- * - 독서 정보·만든 이야기, 책 없음(독서 통계 등): 책 카드·별점·"독후감" 제목 없이 본문(차트 블록 포함)만
- * - 독서 정보·만든 이야기, 책 있음(대온실·필사 제작기): 책 카드는 두고 "독후감" 제목만 뺀다
- *   (HJ 2026-11-27). 본문 소제목이 곧 h2 가 된다
+ * 글 종류와 본문 첫 제목 설정
+ * - 연결된 책이 있으면 책 카드를 표시한다.
+ * - 본문 첫 제목은 글별 설정을 따르고, 따로 지정하지 않으면 책 후기에만 기본 제목을 붙인다.
+ * - 자동 제목이 있으면 원고 소제목은 h3, 없으면 h2로 표시한다.
  * 본문 속 "내 기록" 블록만 브라우저에서 채운다(MyRecordBlock) — 페이지는 계속 정적이다.
  *
  * 글은 어드민(/admin/stories)에서 쓰고 stories 테이블에 저장한다(HJ 2026-11-23 C안).
@@ -128,7 +126,7 @@ export default async function StoryPage({ params }: PageProps) {
         title: book.title,
       })
     : null;
-  // "독후감" h2 를 달지 — 책 글이라도 독후감으로 고르지 않았으면 달지 않는다
+  // 책 후기 여부는 첫 제목의 기본값을 정할 때 사용한다.
   const isReview = isBookReview(story);
   // 대표 이미지가 글을 가장 잘 나타낸다 — 없으면 관계도(전체 그림, 없으면 첫 카드)
   const articleImage = coverImage ?? mapThumb(story);

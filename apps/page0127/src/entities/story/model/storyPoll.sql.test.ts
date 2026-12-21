@@ -27,6 +27,7 @@ beforeAll(async () => {
  insert into story_poll_votes(story_slug,voter_hash,choice) values('christmas-carol',repeat('a',64),'past'),('honmono',repeat('a',64),'smooth');`);
   await migrate('20261221073500_brahms_story_poll');
   await migrate('20261221080000_admin_story_polls');
+  await migrate('20261221104000_story_first_heading');
 }, 30000);
 afterAll(async () => {
   await db.close();
@@ -96,4 +97,30 @@ it('공개 후에만 등록된 선택지를 받으며 첫 표가 있으면 의�
   expect(
     (await db.query("select story_poll_totals('new-story') votes")).rows
   ).toEqual([{ votes: { one: 1 } }]);
+});
+
+it('기존 글은 기본값으로 남고 첫 제목을 바꿔도 투표 합계와 게시 상태를 유지한다', async () => {
+  const snapshot = async () =>
+    (
+      await db.query<{
+        is_published: boolean;
+        votes: unknown;
+        first_heading: string | null;
+      }>(
+        "select is_published,story_poll_totals(slug) as votes,first_heading from stories where slug='mosun'"
+      )
+    ).rows[0];
+  const before = await snapshot();
+  expect(before).toMatchObject({ is_published: true, first_heading: null });
+  for (const first_heading of ['첫 장', '', null]) {
+    await db.query("update stories set first_heading=$1 where slug='mosun'", [
+      first_heading,
+    ]);
+    expect(await snapshot()).toEqual({ ...before, first_heading });
+  }
+  await expect(
+    db.exec(
+      "update stories set first_heading=repeat('x',61) where slug='mosun'"
+    )
+  ).rejects.toThrow();
 });

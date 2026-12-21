@@ -12,6 +12,7 @@ import {
   parseStoryPoll,
   type StoryPollConfig,
 } from '@/entities/story/model/poll';
+import { FIRST_HEADING_MAX } from '@/entities/story/model/reviewSection';
 
 import { getStoryPoll } from '@/features/story-poll/model';
 
@@ -37,6 +38,7 @@ export {
 
 /** 글 편집기에서 저장 API로 보내는 값 */
 export type StoryInput = {
+  firstHeading?: string | null;
   /** 고칠 때만 */
   id?: string;
   /** 책을 새로 골랐을 때만 — 서버가 전체 도서(global_books)에 넣고 id 를 찾는다 */
@@ -76,6 +78,7 @@ export type ValidStory = {
   cover_image: (StoryImage & { share?: StoryImage }) | null;
   cover_position: string;
   kind: StoryKind;
+  first_heading?: string | null;
   /** 옛 칸 — kind 로 대체, 정리 전까지 kind = review 와 같게 둔다(배포 전 옛 코드용) */
   is_review: boolean;
   characters: StoryCharacterGroup[];
@@ -210,6 +213,21 @@ export const validateStoryInput = (
 ): Result<ValidStory> => {
   // 그림 대체 글: 책이 있으면 "책 제목 인물관계도", 없으면 글 제목
   const altBase = bookTitle ? `${bookTitle} 인물관계도` : input.title.trim();
+  const { firstHeading } = input;
+  if (
+    firstHeading != null &&
+    (typeof firstHeading !== 'string' ||
+      firstHeading.length > FIRST_HEADING_MAX ||
+      firstHeading !== firstHeading.trim() ||
+      /[\p{Cc}\u2028\u2029]/u.test(firstHeading))
+  )
+    return {
+      ok: false,
+      message:
+        '본문 첫 제목은 앞뒤 공백 없이 한 줄로 ' +
+        FIRST_HEADING_MAX +
+        '자 이내로 적어 주세요.',
+    };
   const slug = input.slug.trim();
   const slugError = validateSlug(slug);
   if (slugError) return { ok: false, message: slugError };
@@ -329,6 +347,7 @@ export const validateStoryInput = (
       is_review: kind === 'review',
       characters: parseCharactersText(input.charactersText),
       lead_stat: findLeadStat(body),
+      ...(firstHeading !== undefined ? { first_heading: firstHeading } : {}),
       ...(input.poll !== undefined ? { poll } : {}),
       is_published: Boolean(input.isPublished),
     },

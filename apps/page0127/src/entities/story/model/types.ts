@@ -91,6 +91,8 @@ export type Story = StorySummary & {
   poll?: import('./poll').StoryPollConfig | null;
   /** 독후감 본문(마크다운) */
   body: string;
+  /** null은 기본값, 빈 문자열은 자동 제목 숨김 */
+  firstHeading?: string | null;
   /** 그림과 같은 내용을 글자로 — 검색엔진·AI 가 읽는 부분 */
   characters: StoryCharacterGroup[];
 };
