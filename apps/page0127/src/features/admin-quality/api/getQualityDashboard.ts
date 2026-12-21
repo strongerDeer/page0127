@@ -4,6 +4,7 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 
 import { readMeasurementHistory } from '../lib/measurementHistory';
+import { readRumSamples, RUM_WINDOW_DAYS } from './readRumSamples';
 
 import type {
   RumDailyPoint,
@@ -19,13 +20,6 @@ export type FieldHistoryRow = {
   good: number | null;
 };
 
-// 자체 RUM 집계 창. CrUX의 28일 이동창과 맞춰야 두 열을 나란히 읽을 수 있다.
-const RUM_WINDOW_DAYS = 28;
-
-// PostgREST는 지정하지 않으면 1000행에서 조용히 끊는다. 그대로 두면 p75가 "최근 1000건"의
-// 값인데 화면엔 "최근 28일"이라고 적히는 거짓말이 된다. 상한을 명시하고, 걸렸는지도 알린다.
-const RUM_ROW_CAP = 10_000;
-
 // 일별 추세로 보여줄 지표. LCP가 로딩 체감을 가장 잘 대표하고 표본도 가장 많다
 // (CLS·INP는 브라우저 지원이 갈려 선이 자주 끊긴다).
 const RUM_TREND_METRIC: RumMetricName = 'lcp';
@@ -34,6 +28,7 @@ export type RumWindow = {
   windowDays: number;
   /** 상한에 걸려 창 전체를 못 읽었는가. true면 "최근 N건 기준"으로 읽어야 한다. */
   truncated: boolean;
+  partial?: Awaited<ReturnType<typeof readRumSamples>>['partial'];
   /** 표본이 있는 지표만 담긴다. 없는 지표는 아예 빠진다(0으로 채우지 않는다). */
   summaries: RumMetricSummary[];
   routes?: { route: string; summary: RumMetricSummary }[];
@@ -60,10 +55,6 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
   await assertAdmin();
   const supabase = createAdminClient();
 
-  const since = new Date(
-    Date.now() - RUM_WINDOW_DAYS * 24 * 60 * 60 * 1000
-  ).toISOString();
-
   const [measurements, historyRes, rumRes] = await Promise.all([
     readMeasurementHistory(async (from, to) => {
       const { data, error } = await supabase
@@ -82,31 +73,16 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
       .from('quality_field_history')
       .select('period_end, metric, p75, good')
       .order('period_end', { ascending: true }),
-    // production만 집계한다 — 프리뷰·로컬 측정이 운영 지표를 오염시키면 안 된다.
-    supabase
-      .from('quality_rum_samples')
-      .select('metric, value, received_at, route')
-      .eq('env', 'production')
-      .gte('received_at', since)
-      .order('received_at', { ascending: false })
-      .limit(RUM_ROW_CAP),
+    readRumSamples(supabase).catch((error: unknown) => {
+      // 한 페이지라도 실패하면 일부만으로 판정하지 않는다. 나머지 리포트는 유지한다.
+      console.error('[admin] rum_samples 조회 실패:', error);
+      return null;
+    }),
   ]);
 
   if (historyRes.error)
     console.error('[admin] field_history 조회 실패:', historyRes.error.message);
-  if (rumRes.error)
-    console.error('[admin] rum_samples 조회 실패:', rumRes.error.message);
-
-  // 실패(error)와 빈 결과(data: [])를 구분한다. `?? []`로 뭉개면 DB 장애가
-  // "아직 방문자가 없음"으로 보인다.
-  const rumRows = rumRes.error
-    ? null
-    : (rumRes.data as {
-        metric: RumMetricName;
-        value: number;
-        received_at: string;
-        route: string;
-      }[]);
+  const rumRows = rumRes?.rows;
 
   return {
     ...measurements,
@@ -114,7 +90,8 @@ export async function getQualityDashboard(): Promise<QualityDashboard> {
     rum: rumRows
       ? {
           windowDays: RUM_WINDOW_DAYS,
-          truncated: rumRows.length >= RUM_ROW_CAP,
+          truncated: Boolean(rumRes.partial),
+          partial: rumRes.partial,
           summaries: summarizeRum(rumRows),
           routes: routeLcp(rumRows),
           trendMetric: RUM_TREND_METRIC,

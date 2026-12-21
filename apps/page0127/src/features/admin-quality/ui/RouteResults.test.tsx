@@ -14,6 +14,14 @@ const render = (rows: [string, number, number][], truncated = false) => {
     trendMetric: 'lcp',
     trend: [],
     truncated,
+    partial: truncated
+      ? {
+          total: 12000,
+          included: 10000,
+          oldest: '2026-12-03T11:29:00Z',
+          newest: '2026-12-21T02:12:00Z',
+        }
+      : null,
     routes: rows.map(([route, count, p75]) => ({
       route,
       summary: {
@@ -50,6 +58,9 @@ it('표본을 확보한 화면만 판정하고 참고 수치는 느린 순서대
   expect(html).toContain('표본 부족 · 1개 화면');
   expect(html).not.toContain('9.98초');
   expect(html).toContain('최근 수집분만 집계');
+  expect(html).toContain('12,000건 중 최근 10,000건');
+  expect(html).toContain('2026-12-03 11:29 ~ 2026-12-21 02:12 UTC');
+  expect(html).not.toContain('최근 28일');
   expect(html).toContain('화면별 실사용 LCP 도움말');
   expect(html).not.toContain('<details');
 });

@@ -1,6 +1,7 @@
 import { rateRumValue, RUM_METRICS } from '@repo/quality/rum';
 
 import { QualityHelp } from './QualityHelp';
+import { RumPeriod } from './RumPeriod';
 
 import type { RumWindow } from '../api/getQualityDashboard';
 import type { Verdict } from '../lib/verdict';
@@ -188,7 +189,7 @@ export const FieldComparisonTable = ({
   rum: RumWindow | null;
 }) => (
   <section className='rounded-lg border border-line p-4'>
-    <div className='mb-1 flex items-baseline justify-between gap-2'>
+    <div className='mb-1 flex flex-wrap items-baseline justify-between gap-2'>
       <div className='flex items-center gap-1'>
         <h2 className='text-base font-bold'>출처별 핵심 지표</h2>
         <QualityHelp label='출처별 핵심 지표'>
@@ -202,9 +203,7 @@ export const FieldComparisonTable = ({
           </p>
         </QualityHelp>
       </div>
-      <span className='text-xs text-text-subtle'>
-        최근 {rum?.windowDays ?? 28}일
-      </span>
+      <RumPeriod rum={rum} />
     </div>
     <div className='overflow-x-auto'>
       <table className='w-full min-w-[520px] border-collapse text-left'>

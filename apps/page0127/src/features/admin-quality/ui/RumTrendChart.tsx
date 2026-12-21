@@ -16,6 +16,7 @@ import { adminInk } from '@/shared/lib/admin/adminChartColors';
 import { chartInk } from '@/shared/lib/chartStyles';
 
 import { QualityHelp } from './QualityHelp';
+import { RumPeriod } from './RumPeriod';
 
 import type { RumWindow } from '../api/getQualityDashboard';
 
@@ -40,7 +41,10 @@ export const RumTrendChart = ({ rum }: { rum: RumWindow | null }) => {
     return (
       <p className='text-sm text-text-subtle'>
         {rum ? (
-          '일별 추세를 표시할 실사용 표본이 아직 없습니다.'
+          <>
+            일별 추세를 표시할 실사용 표본이 아직 없습니다.{' '}
+            {rum.truncated && <RumPeriod rum={rum} />}
+          </>
         ) : (
           <strong className='text-red-700'>
             실사용 추세를 불러오지 못했습니다.
@@ -85,10 +89,7 @@ export const RumTrendChart = ({ rum }: { rum: RumWindow | null }) => {
             날은 선이 끊깁니다.
           </QualityHelp>
         </div>
-        <span className='text-xs text-text-subtle'>
-          최근 {rum.windowDays}일 · UTC
-          {rum.truncated && ' · 최근 수집분만 집계'}
-        </span>
+        <RumPeriod rum={rum} daily />
       </div>
       <p className='text-sm'>
         {latest.day.slice(5)}{' '}

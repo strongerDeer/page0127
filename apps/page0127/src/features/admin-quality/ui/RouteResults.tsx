@@ -5,6 +5,7 @@ import {
 } from '@repo/quality/rum';
 
 import { QualityHelp } from './QualityHelp';
+import { RumPeriod } from './RumPeriod';
 
 import type { RumWindow } from '../api/getQualityDashboard';
 
@@ -111,10 +112,7 @@ export const RouteResults = ({ rum }: { rum: RumWindow | null }) => {
             )}
           </QualityHelp>
         </div>
-        <span className='text-xs text-text-subtle'>
-          최근 {rum?.windowDays ?? 28}일
-          {rum?.truncated && ' · 최근 수집분만 집계'}
-        </span>
+        <RumPeriod rum={rum} />
       </div>
       {!routes.length ? (
         <p className='text-sm'>
