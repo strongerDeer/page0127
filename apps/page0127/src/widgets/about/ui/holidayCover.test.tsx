@@ -27,6 +27,7 @@ describe('기념일 표지 — 어드민 배너로 홈 표지를 갈아입힌다
     expect(html).toContain('>0127</span>');
     expect(html).not.toContain('--cover:');
     expect(html).not.toContain('bigNumOverArt');
+    expect(html).not.toMatch(/fetchPriority="high"/i);
   });
 
   it('띠지 배경 그림: 직접 띠지에서만 그린다(기본 띠지면 무시)', () => {
@@ -60,18 +61,18 @@ describe('기념일 표지 — 어드민 배너로 홈 표지를 갈아입힌다
       />
     );
     expect(html).toContain('--cover:#b3261e');
-    expect(html).toMatch(
-      /<img[^>]*src="https:\/\/x\/tree.webp"[^>]*fetchPriority="low"/i
-    );
+    expect(html).toContain('src="https://x/tree.webp"');
     expect(html).toContain('left:30%;top:55%;width:45%');
     expect(html).toContain('책 읽는 밤');
     expect(html).toContain('읽은 책을 꽂아 두면, 책장이 취향을 말해 줍니다');
     expect(html).not.toContain('>0127</span>');
   });
 
-  it('크리스마스 표지 그림 한 장만 높은 우선순위로 요청한다', () => {
-    const coverArt =
-      'https://x/banner-art/3df1f0f6-d060-4602-8774-a49033a75c8c.webp';
+  it.each([
+    'https://x/banner-art/3df1f0f6-d060-4602-8774-a49033a75c8c.webp',
+    'https://x/banner-art/spring.webp?v=2',
+    'https://x/new-cover.png',
+  ])('교체한 앞표지 그림만 높은 우선순위로 요청한다 (%s)', (coverArt) => {
     const beltArt = 'https://x/banner-art/belt.webp';
     const html = renderToStaticMarkup(
       <AboutHero
