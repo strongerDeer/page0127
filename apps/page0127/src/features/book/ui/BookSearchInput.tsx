@@ -17,6 +17,7 @@ import {
 
 type BookSearchInputProps = {
   onSearch: (query: string) => void;
+  onQueryChange?: (query: string) => void;
   isLoading?: boolean;
   /** 있으면 검색창 옆에 바코드 버튼을 보여 준다 */
   onScanClick?: () => void;
@@ -38,6 +39,7 @@ const MAX_RECENT = 5;
  */
 export const BookSearchInput = ({
   onSearch,
+  onQueryChange,
   isLoading = false,
   onScanClick,
   initialQuery = '',
@@ -93,6 +95,7 @@ export const BookSearchInput = ({
 
   const handleRecentClick = (q: string) => {
     setQuery(q);
+    onQueryChange?.(q);
     lastRequestedQuery.current = q.trim();
     onSearch(q.trim());
     setRecentOpen(false);
@@ -140,7 +143,10 @@ export const BookSearchInput = ({
           aria-label='도서 제목 또는 ISBN'
           placeholder={placeholder}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            onQueryChange?.(e.target.value);
+          }}
           onFocus={() => {
             setIsFocused(true);
             setRecentOpen(true);

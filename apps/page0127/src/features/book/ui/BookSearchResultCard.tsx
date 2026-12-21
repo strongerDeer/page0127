@@ -82,17 +82,18 @@ export const BookSearchResultCard = ({
           )}
         >
           {selection ? (
-            <label
-              htmlFor={checkboxId}
-              className={cn(
-                'block truncate',
-                selection.disabled
-                  ? 'cursor-default'
-                  : 'cursor-pointer hover:underline'
-              )}
-            >
-              {book.title}
-            </label>
+            <>
+              <label
+                htmlFor={checkboxId}
+                className={cn(
+                  'block truncate md:hidden',
+                  !selection.disabled && 'cursor-pointer'
+                )}
+              >
+                {book.title}
+              </label>
+              <span className='hidden md:inline'>{book.title}</span>
+            </>
           ) : addOnTitle ? (
             <button
               type='button'

@@ -719,12 +719,19 @@ test('검색·등록·수정한 기록은 새로고침 후 유지되고 보관�
     name: book.title + ' 선택',
     exact: true,
   });
+  const desktopViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
   await title.click();
   await expect(loading).toBeHidden();
   await expect(checkbox).toBeChecked();
   await expect(page.getByText('1권 선택', { exact: true })).toBeVisible();
   await title.click();
   await expect(checkbox).not.toBeChecked();
+  if (desktopViewport) {
+    await page.setViewportSize(desktopViewport);
+    await title.click();
+    await expect(checkbox).not.toBeChecked();
+  }
   await page.getByRole('button', { name: '추가', exact: true }).click();
   await page.getByRole('button', { name: '4점', exact: true }).click();
   await page
