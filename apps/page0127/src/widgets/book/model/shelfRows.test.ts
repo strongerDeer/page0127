@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BOOKEND_PX,
   countShelfItemsAfterBatches,
   countVisibleShelfItems,
   estimateShelfItemWidth,
   packShelfRows,
   SHELF_PAGE_ROWS,
   shelfHeightPx,
+  shelfItemDimensions,
   shelfPageRows,
 } from './shelfRows';
 
@@ -57,17 +59,23 @@ describe('estimateShelfItemWidth', () => {
       book({ thickness_mm: 12 }),
     ];
     expect(
-      editions.map((item) => estimateShelfItemWidth(item, 'compact', true))
+      editions.map(
+        (item) => shelfItemDimensions(item, 'compact', true).volumeWidth
+      )
     ).toEqual([19.286, 28.929, 14.464, 11.571]);
     expect(
-      estimateShelfItemWidth(
+      editions.map((item) => estimateShelfItemWidth(item, 'compact', true))
+    ).toEqual([24, 29, 24, 24]);
+    expect(
+      shelfItemDimensions(
         book({ spine_image: spine, thickness_mm: null }),
         'compact',
         true
-      )
+      ).volumeWidth
     ).toBe(19.286);
     expect(
-      estimateShelfItemWidth(book({ thickness_mm: null }), 'compact', true)
+      shelfItemDimensions(book({ thickness_mm: null }), 'compact', true)
+        .volumeWidth
     ).toBe(19.286);
     expect(
       estimateShelfItemWidth(
@@ -109,6 +117,17 @@ describe('estimateShelfItemWidth', () => {
 });
 
 describe('packShelfRows', () => {
+  it('북엔드와 같은 칸인 얇은 책등도 링크 폭으로 단을 나눈다', () => {
+    const width = estimateShelfItemWidth(
+      book({ thickness_mm: 12 }),
+      'compact',
+      true
+    );
+    expect(
+      packShelfRows([BOOKEND_PX + width, width, width], 125, 'compact', 1)
+    ).toEqual([[0], [1, 2]]);
+  });
+
   it('넘치기 직전까지 한 단에 채우고 다음 단으로 넘긴다', () => {
     // 쓸 수 있는 폭 100 (safety 1) → 40+40 / 40+40 / 40
     expect(packShelfRows([40, 40, 40, 40, 40], 100, 'normal', 1)).toEqual([
@@ -199,7 +218,7 @@ describe('선반 안에서 같은 축척을 사용한다', () => {
       });
       const height = shelfHeightPx(spine, 'compact');
       expect(
-        estimateShelfItemWidth(spine, 'compact', true) / height
+        shelfItemDimensions(spine, 'compact', true).volumeWidth / height
       ).toBeCloseTo(16 / mm, 2);
       expect(
         estimateShelfItemWidth({ ...spine, rating: 5 }, 'compact', true) /
@@ -224,14 +243,14 @@ it('이미지가 로딩되기 전에 사진 비율 또는 배경을 포함한 �
     shelf_height_mm: 188,
     shelf_spine: { aspect: 0.07 },
   });
-  expect(estimateShelfItemWidth(photo, 'compact', true)).toBeCloseTo(
+  expect(shelfItemDimensions(photo, 'compact', true).volumeWidth).toBeCloseTo(
     181 * 0.07
   );
   expect(
-    estimateShelfItemWidth(
+    shelfItemDimensions(
       { ...photo, shelf_spine: { aspect: 0.07, sides: { color: '#333' } } },
       'compact',
       true
-    )
+    ).volumeWidth
   ).toBeCloseTo((20 * 216) / 224);
 });

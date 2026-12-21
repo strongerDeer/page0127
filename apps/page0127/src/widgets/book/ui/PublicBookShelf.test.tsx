@@ -76,7 +76,7 @@ describe('PublicBookShelf 책등', () => {
     }
   });
 
-  it('일반 서재는 실물 두께를 예약하고 이미지 가장자리를 복제하지 않는다', () => {
+  it('일반 서재는 실물 두께를 유지하면서 얇은 책등 링크를 넓힌다', () => {
     const books = [
       makeBook({ id: 'scan', thickness_mm: 20 }),
       makeBook({ id: 'text', thickness_mm: 12, spine_image: null }),
@@ -95,8 +95,12 @@ describe('PublicBookShelf 책등', () => {
 
     expect(deferred).toContain('data-shelf-placeholder="spine"');
     for (const html of [deferred, eager]) {
-      expect(html).toContain('--volume-height:203px;--volume-width:19.286px');
-      expect(html).toContain('--volume-height:203px;--volume-width:11.571px');
+      expect(html).toContain(
+        '--volume-height:203px;--volume-width:19.286px;--item-width:24px'
+      );
+      expect(html).toContain(
+        '--volume-height:203px;--volume-width:11.571px;--item-width:24px'
+      );
       expect(html).not.toContain('data-spine-edges');
       expect(html).not.toContain('data-spine-fill');
     }
