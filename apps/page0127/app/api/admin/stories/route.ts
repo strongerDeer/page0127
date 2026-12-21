@@ -52,6 +52,7 @@ function isStoryInput(value: unknown): value is StoryInput {
     [input.id, input.isbn, input.bookId].every(
       (v) => v === undefined || (typeof v === 'string' && v.length > 0)
     ) &&
+    (input.firstHeading == null || typeof input.firstHeading === 'string') &&
     typeof input.rating === 'number' &&
     typeof input.isPublished === 'boolean' &&
     (input.mapImage === null || isImage(input.mapImage)) &&

@@ -21,6 +21,7 @@ export type StoryPreviewDraft = Pick<
   | 'kind'
   | 'publishedAt'
   | 'body'
+  | 'firstHeading'
   | 'mapImage'
   | 'mapCards'
   | 'characters'

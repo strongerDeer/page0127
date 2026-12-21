@@ -57,8 +57,7 @@ const loadPublishedStories = async (): Promise<StorySummary[]> => {
  * "mapCards is not iterable" 로 500 이 났다 → v2.
  * 2026-12-07: isReview → kind(글 종류 3가지). 옛 캐시엔 kind 가 없어 꼬리표가 빈다 → v3.
  */
-// v5는 상세 페이지에 저장된 투표 설정을 포함한다.
-const STORY_CACHE_SHAPE = 'v5-story-poll';
+const STORY_CACHE_SHAPE = 'v6-first-heading';
 
 const cachedPublishedStories = unstable_cache(
   loadPublishedStories,

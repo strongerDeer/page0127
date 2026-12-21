@@ -18,7 +18,11 @@ export {
   storyPath,
   storyShareImagePath,
 } from './model/paths';
-export { customReviewSection } from './model/reviewSection';
+export {
+  defaultFirstHeading,
+  FIRST_HEADING_MAX,
+  storySection,
+} from './model/reviewSection';
 export { SPOILER_CLOSE, SPOILER_OPEN } from './model/spoilerBlock';
 export {
   DEFAULT_COVER_POSITION,

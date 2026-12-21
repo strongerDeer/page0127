@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { expect, it } from 'vitest';
 
-import { customReviewSection } from '@/entities/story';
+import { storySection } from '@/entities/story';
 
 import { BRAHMS_POLL, getStoryPoll } from '@/features/story-poll/model';
 
@@ -84,7 +84,7 @@ it('다른 책 후기와 책 후기가 아닌 글의 목차·제목 단계를 �
 
 it('첫 소제목 외에는 덮어쓰지 않고 편집기에서 다음 제목의 원문 위치를 보존한다', () => {
   const source = story.body.replaceAll('\n', '\r\n');
-  const section = customReviewSection('brahms', source);
+  const section = storySection(source, title);
   expect(section?.body.indexOf('## 결말')).toBe(source.indexOf('## 결말'));
   expect(section?.body).not.toContain(title);
   for (const first of [
@@ -95,6 +95,25 @@ it('첫 소제목 외에는 덮어쓰지 않고 편집기에서 다음 제목의
     '    ## ' + title,
   ]) {
     const body = first + '\n\n## ' + title;
-    expect(customReviewSection('brahms', body)?.body).toBe(body);
+    expect(storySection(body, title)?.body).toBe(body);
   }
 });
+
+it.each([true, false])(
+  '첫 제목을 글 종류와 무관하게 지정하고 숨김 시 원문 소제목을 복원한다 (review=%s)',
+  (isReview) => {
+    const render = (firstHeading: string) =>
+      renderToStaticMarkup(
+        <StoryArticle story={{ ...story, firstHeading }} isReview={isReview} />
+      );
+    const html = render('첫 장');
+    expect(html).toMatch(/href="#review"[^>]*>첫 장<\/a>/);
+    expect(html).toMatch(/id="review"[^>]*><h2[^>]*>첫 장<\/h2>/);
+    expect(html).toMatch(/<h3[^>]*>줄거리와 인물관계도<\/h3>/);
+    const hidden = render('');
+    expect(hidden).toMatch(/href="#review"[^>]*>본문<\/a>/);
+    expect(hidden).toMatch(/<h2[^>]*>줄거리와 인물관계도<\/h2>/);
+    expect(hidden).not.toContain('<h3');
+    expect(render('<첫 장>')).toContain('&lt;첫 장&gt;');
+  }
+);

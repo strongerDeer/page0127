@@ -3,11 +3,12 @@ import { ChevronDown } from 'lucide-react';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import {
-  customReviewSection,
+  defaultFirstHeading,
   formatStoryDate,
   hasMapMarker,
   mapThumb,
   StoryMarkdown,
+  storySection,
 } from '@/entities/story';
 
 import { StoryPoll } from '@/features/story-poll/ui/StoryPoll';
@@ -29,6 +30,7 @@ type StoryArticleProps = {
     | 'bookTitle'
     | 'publishedAt'
     | 'body'
+    | 'firstHeading'
     | 'mapImage'
     | 'mapCards'
     | 'characters'
@@ -64,14 +66,16 @@ export const StoryArticle = ({
       />
     );
   const { body } = withStoryPoll(story, poll);
-  const section = isReview ? customReviewSection(story.slug, body) : undefined;
-  const reviewTitle = section?.heading ?? '독후감';
+  const section = storySection(
+    body,
+    story.firstHeading ?? defaultFirstHeading(story.slug, isReview)
+  );
   const hasCharacters = story.characters.length > 0;
   // 전체 그림이 없어도 카드만 있으면 관계도가 있는 글이다(2026-12-01 혼모노)
   const hasMap = mapThumb(story) !== null;
   // 목차는 칸이 둘 이상일 때만 뜻이 있다 — 본문만 있는 독서 이야기는 그리지 않는다
   const toc = [
-    ['#review', isReview ? reviewTitle : '본문'],
+    ['#review', section.heading || '본문'],
     ...(hasMap ? [['#character-map', '인물관계도']] : []),
     ...(hasCharacters ? [['#characters', '등장인물']] : []),
   ];
@@ -175,7 +179,7 @@ export const StoryArticle = ({
             <a
               key={href}
               href={href}
-              className='rounded-full border border-line px-3 py-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
+              className='[overflow-wrap:anywhere] rounded-full border border-line px-3 py-1 text-sm text-text-subtle transition-colors hover:text-text-strong'
             >
               {label}
             </a>
@@ -184,19 +188,22 @@ export const StoryArticle = ({
       )}
 
       <section id='review' className='scroll-mt-20'>
-        {isReview && <h2 className='heading-2 mb-5'>{reviewTitle}</h2>}
+        {section.heading && (
+          <h2 className='heading-2 mb-5 [overflow-wrap:anywhere]'>
+            {section.heading}
+          </h2>
+        )}
         <StoryMarkdown
-          body={section?.body ?? body}
+          body={section.body}
           afterParagraph={afterParagraph}
-          // 책 후기는 본문 h2 아래라 h3, 그 밖의 글은 본문 소제목이 곧 h2
-          headingLevel={isReview ? 3 : 2}
+          headingLevel={section.heading ? 3 : 2}
           preview={preview}
           renderMyRecord={renderMyRecord}
           linkCards={linkCards}
           // 관계도 그림이 없으면 표시 줄은 비우고(맨 끝 규칙만 따른다) 두 번 그리지 않는다
           renderCharacterMap={
             mapInBody
-              ? () => renderMapSection(isReview ? 'h3' : 'h2')
+              ? () => renderMapSection(section.heading ? 'h3' : 'h2')
               : undefined
           }
           // 빈 줄 없이 연달아 넣은 그림 → 카드 슬라이드(HJ 2026-12-07 A안). 제목은 위의 본문 소제목이 맡는다

@@ -367,3 +367,24 @@ describe('독자 투표 저장', () => {
     }
   });
 });
+
+it('본문 첫 제목의 미전송·초기화·숨김·직접 입력을 구분한다', () => {
+  const save = (firstHeading?: string | null) =>
+    validateStoryInput(input({ firstHeading }), SUPABASE, '책');
+  const omitted = save();
+  expect(omitted.ok && omitted.value).not.toHaveProperty('first_heading');
+  for (const firstHeading of [null, '', '직접 쓴 제목', '가'.repeat(60)]) {
+    expect(save(firstHeading)).toMatchObject({
+      ok: true,
+      value: { first_heading: firstHeading, body: '첫 문단' },
+    });
+  }
+  for (const invalid of [
+    ' ',
+    'a\nb',
+    'a\u2028b',
+    '가'.repeat(61),
+    123 as unknown as string,
+  ])
+    expect(save(invalid).ok).toBe(false);
+});

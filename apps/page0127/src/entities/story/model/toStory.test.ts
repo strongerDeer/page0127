@@ -17,6 +17,14 @@ const row = {
 };
 
 describe('toStory', () => {
+  it('본문 첫 제목의 기본값과 숨김을 구별한다', () => {
+    expect(toStory(row).firstHeading).toBeNull();
+    for (const first_heading of [null, '', '줄거리'])
+      expect(toStory({ ...row, first_heading }).firstHeading).toBe(
+        first_heading
+      );
+  });
+
   it('JSONB 칸 모양이 틀린 항목은 버리고 페이지를 살린다', () => {
     const story = toStory({
       ...row,
