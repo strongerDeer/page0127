@@ -60,11 +60,46 @@ describe('기념일 표지 — 어드민 배너로 홈 표지를 갈아입힌다
       />
     );
     expect(html).toContain('--cover:#b3261e');
-    expect(html).toContain('src="https://x/tree.webp"');
+    expect(html).toMatch(
+      /<img[^>]*src="https:\/\/x\/tree.webp"[^>]*fetchPriority="low"/i
+    );
     expect(html).toContain('left:30%;top:55%;width:45%');
     expect(html).toContain('책 읽는 밤');
     expect(html).toContain('읽은 책을 꽂아 두면, 책장이 취향을 말해 줍니다');
     expect(html).not.toContain('>0127</span>');
+  });
+
+  it('크리스마스 표지 그림 한 장만 높은 우선순위로 요청한다', () => {
+    const coverArt =
+      'https://x/banner-art/3df1f0f6-d060-4602-8774-a49033a75c8c.webp';
+    const beltArt = 'https://x/banner-art/belt.webp';
+    const html = renderToStaticMarkup(
+      <AboutHero
+        cover={{
+          style: 'custom',
+          bg: '#b3261e',
+          fg: '#fff8ec',
+          title: null,
+          showNumber: false,
+          number: null,
+          art: { url: coverArt, x: 90, y: 61.5, w: 92 },
+        }}
+        belts={[{ ...base, beltArt }]}
+      />
+    );
+    const preloads = html.match(/<link[^>]+>/g) ?? [];
+    expect(
+      preloads.filter((link) => /fetchPriority="high"/i.test(link))
+    ).toEqual([expect.stringContaining(`href="${coverArt}"`)]);
+    const images = html.match(/<img[^>]+>/g) ?? [];
+    expect(
+      images.filter((image) => /fetchPriority="high"/i.test(image))
+    ).toEqual([expect.stringContaining(`src="${coverArt}"`)]);
+    const beltImage = images.find((image) =>
+      image.includes(`src="${beltArt}"`)
+    );
+    expect(beltImage).toBeDefined();
+    expect(beltImage).not.toMatch(/fetchPriority/i);
   });
 
   it('띠지 여러 개: 모두 그리되 처음 장만 보이고 나머지는 inert, 책 아래에 넘기기 버튼 자리', () => {
