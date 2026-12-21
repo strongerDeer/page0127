@@ -1,6 +1,8 @@
 'use client';
 
-import { BookCover, Button } from '@repo/ui';
+import { useId } from 'react';
+
+import { BookCover, Button, cn } from '@repo/ui';
 import { Check } from 'lucide-react';
 
 import type { ProviderBook } from '@/entities/book';
@@ -10,6 +12,8 @@ type BookSearchResultCardProps = {
   onSelect: (book: ProviderBook) => void;
   /** 이미 내 서재에 있는 책 — 표시만 한다(재독일 수 있어 담기는 그대로) */
   isOwned?: boolean;
+  /** 일괄 선택을 지원하지 않는 책 추가 화면의 직접 등록 도서 */
+  addOnTitle?: boolean;
   /** 여러 권 한 번에 담기 — 주면 앞에 체크박스가 생긴다(서점 결과에만) */
   selection?: {
     checked: boolean;
@@ -34,12 +38,23 @@ export const BookSearchResultCard = ({
   book,
   onSelect,
   isOwned = false,
+  addOnTitle = false,
   selection,
 }: BookSearchResultCardProps) => {
+  const checkboxId = useId();
+  const cover = (
+    <BookCover src={book.coverImage} title={book.title} decorative size='sm' />
+  );
   return (
-    <article className='flex items-center gap-4 py-3.5'>
+    <article
+      className={cn(
+        'flex items-center gap-4 py-3.5',
+        selection?.checked && 'bg-primary/5'
+      )}
+    >
       {selection && (
         <input
+          id={checkboxId}
           type='checkbox'
           className='size-5 shrink-0 accent-primary'
           aria-label={`${book.title} 선택`}
@@ -48,16 +63,47 @@ export const BookSearchResultCard = ({
           onChange={selection.onToggle}
         />
       )}
-      <BookCover
-        src={book.coverImage}
-        title={book.title}
-        decorative
-        size='sm'
-      />
+      {selection ? (
+        <label
+          htmlFor={checkboxId}
+          className={cn('shrink-0', !selection.disabled && 'cursor-pointer')}
+        >
+          {cover}
+        </label>
+      ) : (
+        cover
+      )}
 
       <div className='min-w-0 flex-1'>
-        <h3 className='truncate text-base font-medium text-text-strong'>
-          {book.title}
+        <h3
+          className={cn(
+            'truncate text-base font-medium text-text-strong',
+            selection?.checked && 'text-primary'
+          )}
+        >
+          {selection ? (
+            <label
+              htmlFor={checkboxId}
+              className={cn(
+                'block truncate',
+                selection.disabled
+                  ? 'cursor-default'
+                  : 'cursor-pointer hover:underline'
+              )}
+            >
+              {book.title}
+            </label>
+          ) : addOnTitle ? (
+            <button
+              type='button'
+              className='block w-full truncate text-left hover:underline focus-visible:outline-offset-[-2px]'
+              onClick={() => onSelect(book)}
+            >
+              {book.title}
+            </button>
+          ) : (
+            book.title
+          )}
         </h3>
         {/* 여러 권을 이어서 담을 때 어디까지 담았는지 목록에서 바로 보이게(2026-12-11) */}
         {isOwned && (

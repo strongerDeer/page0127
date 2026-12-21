@@ -25,6 +25,8 @@ const runClarityInit = (opts: {
   userAgent?: string;
   storage?: unknown;
   webdriver?: boolean;
+  path?: string;
+  initialPath?: string;
 }) => {
   const inserted: { src?: string; async?: number }[] = [];
   const firstScript = {
@@ -34,7 +36,17 @@ const runClarityInit = (opts: {
       },
     },
   };
+  const initialPath = opts.initialPath;
   const window: Record<string, unknown> = {
+    URL,
+    location: new URL(opts.path ?? '/', 'https://page0127.com'),
+    performance: initialPath
+      ? {
+          getEntriesByType: () => [
+            { name: new URL(initialPath, 'https://page0127.com').href },
+          ],
+        }
+      : undefined,
     navigator: {
       userAgent: opts.userAgent ?? DESKTOP_CHROME,
       webdriver: opts.webdriver,
@@ -81,8 +93,50 @@ describe('clarity-init 실행', () => {
       `https://www.clarity.ms/tag/${CLARITY_ID}?ref=bwt`
     );
     expect(inserted[0].async).toBe(1);
-    expect(queue).toHaveLength(0);
+    expect(queue).toEqual([['set', 'entry_route', 'public']]);
   });
+
+  it.each([
+    '/login?redirect=/admin',
+    '/login?next=%2Fadmin%2Fstories',
+    '/login?redirect=%2Fadmin%2Fstories%2Fexample%3Fx%3D1',
+    '/login/?redirect=/admin?tab=posts',
+  ])('관리자 복귀 주소는 고정 태그만 남긴다 %s', (path) => {
+    const { inserted, queue } = runClarityInit({ path });
+    expect(inserted).toHaveLength(1);
+    expect(queue).toEqual([['set', 'entry_route', 'admin_login']]);
+  });
+
+  it.each([
+    '/login',
+    '/login?redirect=/books/a',
+    '/login?redirect=/books/a&next=/admin',
+    '/login?redirect=/administrator',
+    '/login?redirect=//outside.test/admin',
+    '/login?redirect=/admin/../books',
+    '/blog?redirect=/admin',
+    '/administer',
+  ])('일반 경로는 관리자 유입으로 세지 않는다 %s', (path) => {
+    expect(runClarityInit({ path }).queue).toEqual([
+      ['set', 'entry_route', 'public'],
+    ]);
+  });
+
+  it('로더가 늦게 실행되어도 앱 내 이동 전에 들어온 경로를 사용한다', () => {
+    expect(
+      runClarityInit({ path: '/', initialPath: '/login?redirect=/admin' }).queue
+    ).toEqual([['set', 'entry_route', 'admin_login']]);
+    expect(
+      runClarityInit({ path: '/login?redirect=/admin', initialPath: '/' }).queue
+    ).toEqual([['set', 'entry_route', 'public']]);
+  });
+
+  it.each(['/admin', '/admin/stories'])(
+    '관리자 기기 판정 전에도 관리 화면을 녹화하지 않는다 %s',
+    (path) => {
+      expect(runClarityInit({ path })).toEqual({ inserted: [], queue: [] });
+    }
+  );
 
   it('관리자 기기에는 스크립트를 붙이지 않는다(운영 콘솔 화면이 녹화되지 않게)', () => {
     const { inserted } = runClarityInit({
@@ -98,7 +152,10 @@ describe('clarity-init 실행', () => {
       userAgent: `${DESKTOP_CHROME} Chrome-Lighthouse`,
     });
     expect(inserted).toHaveLength(1);
-    expect(queue).toEqual([['set', 'measurement', 'true']]);
+    expect(queue).toEqual([
+      ['set', 'entry_route', 'public'],
+      ['set', 'measurement', 'true'],
+    ]);
   });
 
   it('헤드리스 점검 브라우저(HeadlessChrome)에는 스크립트를 붙이지 않는다', () => {
@@ -114,12 +171,18 @@ describe('clarity-init 실행', () => {
       userAgent: `${DESKTOP_CHROME.replace('Chrome/', 'HeadlessChrome/')} Chrome-Lighthouse`,
     });
     expect(inserted).toHaveLength(1);
-    expect(queue).toEqual([['set', 'measurement', 'true']]);
+    expect(queue).toEqual([
+      ['set', 'entry_route', 'public'],
+      ['set', 'measurement', 'true'],
+    ]);
   });
 
   it('자동화 브라우저(navigator.webdriver)도 measurement 태그를 단다', () => {
     const { queue } = runClarityInit({ webdriver: true });
-    expect(queue).toEqual([['set', 'measurement', 'true']]);
+    expect(queue).toEqual([
+      ['set', 'entry_route', 'public'],
+      ['set', 'measurement', 'true'],
+    ]);
   });
 
   it('저장소 접근이 막혀도(시크릿 창 등) 스크립트가 죽지 않는다', () => {
