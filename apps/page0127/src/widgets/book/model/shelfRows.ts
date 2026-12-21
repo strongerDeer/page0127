@@ -99,35 +99,36 @@ export const shelfSpinePresentation = (
     thicknessMm(book, book.shelf_series_thickness_mm)
   );
 
-/** 책 한 권이 선반에서 차지할 폭을 그리기 전에 어림한다 */
-export const estimateShelfItemWidth = (
-  book: Pick<
+type ShelfWidthBook = ShelfSize &
+  Pick<
     Book,
     | 'rating'
     | 'is_life_book'
     | 'shelf_spine'
     | 'spine_image'
     | 'thickness_mm'
-    | 'is_public'
-    | 'shelf_height_mm'
     | 'shelf_series_thickness_mm'
-    | 'shelf_cover_aspect'
-    | 'is_masked'
   > &
-    Partial<Pick<Book, 'page_count'>>,
-  size: Size = 'normal',
-  physicalSpines = false
-): number => {
+  Partial<Pick<Book, 'page_count'>>;
+
+/** 한 권의 그림 폭과 링크가 선반에서 차지하는 폭을 구한다. */
+export const shelfItemDimensions = (
+  book: ShelfWidthBook,
+  size: Size,
+  physicalSpines: boolean
+) => {
   const isCover = isTopRated(book.rating, book.is_life_book);
   if (isCover) {
     const height = shelfHeightPx(book, size);
     const aspect = coverRatio(book);
-    if (aspect) {
-      // 한 값으로 이미지 자리와 단을 계산한다. 부분 픽셀도 남겨 표지에 빈 띠가 생기지 않게 한다.
-      const width = Math.round(height * aspect * 1000) / 1000;
-      return Math.min(MAX_COVER_WIDTH_PX, Math.max(MIN_ITEM_PX, width));
-    }
-    return Math.ceil((height * 170) / 240);
+    // 부분 픽셀도 남겨 표지에 빈 띠가 생기지 않게 한다.
+    const volumeWidth = aspect
+      ? Math.min(
+          MAX_COVER_WIDTH_PX,
+          Math.max(MIN_ITEM_PX, Math.round(height * aspect * 1000) / 1000)
+        )
+      : Math.ceil((height * 170) / 240);
+    return { volumeWidth, itemWidth: Math.max(MIN_ITEM_PX, volumeWidth) };
   }
 
   if (physicalSpines && book.is_public !== false && !book.is_masked) {
@@ -136,14 +137,25 @@ export const estimateShelfItemWidth = (
       book.spine_image && book.shelf_spine && !binding
         ? shelfHeightPx(book, size) * book.shelf_spine.aspect
         : width * shelfScale(book, size);
-    return Math.round(px * 1000) / 1000;
+    const volumeWidth = Math.round(px * 1000) / 1000;
+    // 그림의 소수 픽셀은 보존하고 링크 경계의 누적 반올림을 피한다.
+    const itemWidth = Math.max(MIN_ITEM_PX, Math.ceil(volumeWidth));
+    return { volumeWidth, itemWidth };
   }
 
   // 두께를 모르는 책은 이미지·글자 책등의 기존 기본 폭을 쓴다.
   const hasSpineImage = Boolean(book.spine_image) && book.is_public !== false;
-  if (hasSpineImage) return IMAGE_SPINE_PX[size];
-  return Math.max(MIN_ITEM_PX, shelfSpineWidthPx(book.thickness_mm));
+  const volumeWidth = hasSpineImage
+    ? IMAGE_SPINE_PX[size]
+    : Math.max(MIN_ITEM_PX, shelfSpineWidthPx(book.thickness_mm));
+  return { volumeWidth, itemWidth: volumeWidth };
 };
+
+export const estimateShelfItemWidth = (
+  book: ShelfWidthBook,
+  size: Size = 'normal',
+  physicalSpines = false
+) => shelfItemDimensions(book, size, physicalSpines).itemWidth;
 
 /**
  * 어림 폭으로 책들을 단에 나눈다 (앞에서부터 채우다 넘치면 다음 단).

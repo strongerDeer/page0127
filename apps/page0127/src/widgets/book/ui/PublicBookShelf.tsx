@@ -45,6 +45,7 @@ import {
   SHELF_ROW_GAP,
   SHELF_ROW_HEIGHT,
   shelfHeightPx,
+  shelfItemDimensions,
   shelfSpinePresentation,
   TRAILING_SLOT_PX,
 } from '../model/shelfRows';
@@ -399,9 +400,17 @@ export const PublicBookShelf = <T extends ShelfBook>({
       height: 240,
     };
 
+    const { volumeWidth, itemWidth } = shelfItemDimensions(
+      book,
+      size,
+      physicalSpines
+    );
+    const widenSpine =
+      physicalSpines && !isCoverView && itemWidth > volumeWidth;
     const itemClassName = [
       styles.item,
       !isCoverView && styles.spineItem,
+      widenSpine && styles.spineHitTarget,
       isCoverView && book.is_public !== false && styles.coverItem,
     ]
       .filter(Boolean)
@@ -414,10 +423,10 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ? shelfSpinePresentation(book).binding
         : undefined;
     const volumeHeight = shelfHeightPx(book, size);
-    const volumeWidth = estimateShelfItemWidth(book, size, physicalSpines);
     const bookStyle = {
       '--volume-height': volumeHeight + 'px',
       '--volume-width': volumeWidth + 'px',
+      '--item-width': widenSpine ? itemWidth + 'px' : undefined,
       '--spine-background': binding ? bindingBackground(binding) : undefined,
       '--spine-depth': SPINE_DEPTH,
     } as CSSProperties;

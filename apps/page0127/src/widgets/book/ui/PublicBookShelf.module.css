@@ -68,7 +68,8 @@
 .books li .item {
   --volume-height: var(--shelf-book-h);
   --volume-width: auto;
-  width: var(--volume-width);
+  --item-width: var(--volume-width);
+  width: var(--item-width);
   display: block;
   /* 책마다 그림자와 배지를 한 층에 묶고, 꺼낼 때 층 순서는 즉시 바꾼다. */
   z-index: 0;
@@ -258,16 +259,25 @@
 .books li .item.spineItem {
   --spine-background: #f6f4ef;
   --spine-depth: 0.8;
+  --spine-shadow: 1px 1px 3px rgb(25 17 10 / 16%);
   display: grid;
   justify-items: center;
   padding: 0;
-  box-shadow: 1px 1px 3px rgb(25 17 10 / 16%);
+  box-shadow: var(--spine-shadow);
 }
 
-/* 사진 비율로 정한 폭이나 배경을 포함한 두께를 선반 배치와 일치시킨다. */
 .physicalSpines .books li .item.spineItem {
-  min-width: 0;
   background-color: var(--book-border);
+}
+
+/* 얇은 책등은 그림과 그 음영을 넓어진 링크의 가운데에 둔다. */
+.physicalSpines .books li .item.spineHitTarget {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.books li .item.spineHitTarget > :is(img, .noImage, .imagePlaceholder) {
+  width: var(--volume-width);
 }
 
 .physicalSpines .readCountSpine {
@@ -377,6 +387,22 @@
       #35241d28 84%,
       #170d08ae
     );
+}
+
+.spineHitTarget::before,
+.spineHitTarget::after {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: var(--volume-width);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.spineHitTarget::before {
+  content: "";
+  z-index: -1;
+  background-color: var(--book-border);
+  box-shadow: var(--spine-shadow);
 }
 
 .readCountSpine,
