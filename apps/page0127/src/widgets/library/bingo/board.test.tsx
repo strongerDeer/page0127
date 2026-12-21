@@ -6,7 +6,6 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 
 import { WishlistShelf } from '../WishlistShelf';
 import {
-  arrangeSelection,
   available,
   candidates,
   draw,
@@ -15,12 +14,8 @@ import {
   markBook,
   parseGame,
   placement,
-  planFill,
-  randomSelection,
-  readingChoices,
   restore,
   score,
-  selectionFor,
   shareTiles,
   sizes,
   storageKey,
@@ -120,100 +115,7 @@ describe('2027 독서 빙고', () => {
     expect(available([manualTile('  책  2 ')], board)).toHaveLength(0);
     expect(available(pool.slice(0, 5), board)).toEqual([pool[4]]);
   });
-  it('남은 칸과 선택할 책을 구분하고 읽은 책·고정·직접 입력과 같은 후보는 뺀다', () => {
-    const read = { ...pool[0], read: true };
-    const fixed = { ...pool[1], pinned: true };
-    const board = [read, fixed, manualTile('책 2'), ...Array(6).fill(null)];
-    expect(selectionFor(board, pool.slice(0, 3))).toEqual({
-      capacity: 6,
-      options: [],
-      selected: [],
-    });
-    expect(selectionFor(board, pool).options).toEqual(pool.slice(3));
-    expect(
-      selectionFor(
-        board.map((t) => t ?? fixed),
-        pool
-      ).capacity
-    ).toBe(0);
-    expect(selectionFor(board, []).options).toEqual([]);
-    expect(selectionFor(pool.slice(0, 9), pool).selected).toEqual(
-      pool.slice(0, 9)
-    );
-  });
-  it.each(sizes)(
-    '%i열에서 여러 권을 골라 배치하고 재접속 후 다시 섞어도 고른 책·빈칸·읽음·고정은 유지한다',
-    (n) => {
-      const original = draw(n, []);
-      original[0] = { ...pool[0], read: true };
-      original[n] = { ...pool[1], pinned: true };
-      original[2] = pool[5];
-      const saved = arrangeSelection(original, [pool[2], pool[3], pool[4]]);
-      const loaded = restore(
-        JSON.stringify({ size: n, boards: { [n]: saved } }),
-        pool
-      ).boards[n];
-      const { selected, options } = selectionFor(loaded, pool.slice(6));
-      expect(options.slice(0, 3)).toEqual(selected);
-      const mixed = arrangeSelection(loaded, selected);
-      for (const result of [saved, loaded, mixed]) {
-        expect(result[0]).toEqual(original[0]);
-        expect(result[n]).toEqual(original[n]);
-        expect(result.filter(Boolean)).toHaveLength(5);
-        expect(
-          result
-            .filter(Boolean)
-            .map((t) => t?.id)
-            .sort()
-        ).toEqual(
-          pool
-            .slice(0, 5)
-            .map((t) => t.id)
-            .sort()
-        );
-      }
-      expect(mixed).not.toEqual(loaded);
-      expect(original[2]).toEqual(pool[5]);
-    }
-  );
-  it('3×3에서 직접 고른 5권에 4권만 중복 없이 더하고 선택 목록은 바꾸지 않는다', () => {
-    const chosen = pool.slice(0, 5);
-    const board = draw(3, []);
-    const plan = planFill(board, pool, chosen);
-    expect(plan.count).toBe(4);
-    const result = plan.draw();
-    expect(result.slice(0, 5)).toEqual(chosen);
-    expect(new Set(result.map((t) => t.id)).size).toBe(9);
-    expect(arrangeSelection(board, chosen).filter(Boolean)).toHaveLength(5);
-    expect(arrangeSelection(board, result).filter(Boolean)).toHaveLength(9);
-  });
-  it('읽음·고정·같은 판본·직접 입력 제목을 제외하고 후보가 모자라면 빈칸을 둔다', () => {
-    const board = draw(3, []);
-    board[0] = { ...pool[0], read: true };
-    board[1] = manualTile(pool[1].title);
-    board[2] = pool[10];
-    const plan = planFill(
-      board,
-      [...pool.slice(0, 4), { ...pool[2], id: 'other' }],
-      [pool[2]]
-    );
-    expect(plan.count).toBe(1);
-    expect(plan.draw()).toEqual([pool[2], pool[3]]);
-    const next = arrangeSelection(board, plan.draw());
-    expect(next.slice(0, 2)).toEqual(board.slice(0, 2));
-    expect(next.filter((t) => !t)).toHaveLength(5);
-    expect(planFill(board, [], [pool[2]]).count).toBe(0);
-    expect(planFill(board, pool, pool.slice(2, 9)).count).toBe(0);
-  });
-  it('첫 책은 가운데에 두고 랜덤 선택은 남은 칸 수까지만 한다', () => {
-    const board = arrangeSelection(draw(3, []), [pool[0]]);
-    expect(board[4]).toEqual(pool[0]);
-    expect(board.filter(Boolean)).toHaveLength(1);
-    expect(randomSelection(pool.slice(0, 2), 9)).toHaveLength(2);
-    expect(new Set(randomSelection(pool, 9)).size).toBe(9);
-    expect(arrangeSelection(board, pool)).toBe(board);
-  });
-  it('교체할 후보는 표지와 제목을 유지하고 현재 판의 같은 ID·ISBN과 직접 입력한 제목을 제외한다', () => {
+  it('빈칸에 넣을 후보는 표지와 제목을 유지하고 현재 판의 같은 ID·ISBN과 직접 입력한 제목을 제외한다', () => {
     const options = available(
       [
         pool[0],
@@ -312,7 +214,7 @@ describe('빙고 완성 강조', () => {
 
 describe('판 크기별 목표 달성과 확장', () => {
   it.each(sizes)(
-    '%i× 판은 한 줄 부족하면 확장하지 않고 목표에 도달하면 새 테두리만 채운다',
+    '%i× 판은 한 줄 부족하면 확장하지 않고 목표에 도달하면 핀만 고정하고 다시 배치한다',
     (n) => {
       const board = draw(n, pool);
       // Fill n-1 rows. The next cell in column 2 completes just one column.
@@ -334,11 +236,11 @@ describe('판 크기별 목표 달성과 확장', () => {
         return;
       }
       expect(next).toHaveLength((n + 1) ** 2);
-      before.forEach((t, i) => expect(next[i + Math.floor(i / n)]).toEqual(t));
-      expect(next.filter(Boolean)).toHaveLength(next.length - 1);
+      expect(next[lastRow + Math.floor(lastRow / n)]).toEqual(before[lastRow]);
+      expect(next.filter(Boolean)).toHaveLength(next.length);
       expect(new Set(next.map((t) => t?.id)).size).toBe(next.length);
       expect(score(next).read).toBe(score(board).read);
-      expect(score(next).wins).toHaveLength(0);
+      expect(score(next).wins.length).toBeLessThan(n + 1);
     }
   );
   it('3줄을 한 번에 넘겨도 판을 키우며 목록에 없는 미완독 책과 빈칸도 보존한다', () => {
@@ -348,14 +250,14 @@ describe('판 크기별 목표 달성과 확장', () => {
     });
     expect(score(board).wins.length).toBeGreaterThan(3);
     const next = expandStage(board, []);
-    expect(next[9]).toEqual(board[7]);
-    expect(next[10]).toEqual(board[8]);
+    expect(next).toContainEqual(board[7]);
+    expect(next).toContainEqual(board[8]);
     expect(next.filter((t) => !t)).toHaveLength(7);
   });
 });
 
 describe('도전 모드', () => {
-  it('3×3부터 8×8까지 매 단계의 위치를 유지하고 새 칸만 뽑는다', () => {
+  it('3×3부터 8×8까지 읽은 책을 전부 가져와 미완료 상태로 재배치한다', () => {
     let board = draw(3, pool);
     for (const n of sizes) {
       expect(board.length).toBe(n * n);
@@ -369,9 +271,8 @@ describe('도전 모드', () => {
         break;
       }
       expect(score(next).read).toBe(n * n);
-      done.forEach((tile, i) =>
-        expect(next[i + Math.floor(i / n)]).toEqual(tile)
-      );
+      expect(next).toEqual(expect.arrayContaining(done));
+      expect(score(next).wins.length).toBeLessThan(n + 1);
       board = next;
     }
   });
@@ -414,24 +315,5 @@ describe('도전 모드', () => {
     expect(markBook(fixed, pool[60])).toBe(fixed);
     next[8] = null;
     expect(placement(next, pool[60])).toBe(8);
-  });
-  it('위시리스트 없이도 내 완독·독서 중인 책을 골라 표시하고 다른 사람 책과 중복 회독을 제외한다', () => {
-    const board = draw(3, []);
-    const choices = readingChoices(
-      board,
-      [
-        { ...books[0], status: 'reading' },
-        { ...books[1], status: 'completed' },
-        { ...books[1], id: 'again' },
-        { ...books[2], user_id: 'other' },
-        { ...books[3], is_masked: true },
-      ],
-      owner
-    );
-    expect(choices).toEqual([pool[1], pool[0]]);
-    const next = markBook(board, choices[0]);
-    expect(score(next).read).toBe(1);
-    expect(readingChoices(next, [], owner)[0]).toEqual(next[4]);
-    expect(books[1].status).toBe('want_to_read');
   });
 });

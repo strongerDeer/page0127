@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
-import { startChallenge, syncCompletions, toggleAuto } from './autoFill';
+import { startMission, syncCompletions } from './autoFill';
 import {
   draw,
   expandStage,
@@ -25,7 +25,7 @@ const books = Array.from({ length: 12 }, (_, i) =>
   })
 );
 const empty = () => restore(null, []);
-const active = () => toggleAuto(empty(), [], owner);
+const active = () => startMission(empty(), [], owner);
 const reload = (game: Game) => restore(JSON.stringify(game), []);
 
 describe('서재 완독 자동 채우기', () => {
@@ -33,7 +33,7 @@ describe('서재 완독 자동 채우기', () => {
     const [old, book] = books;
     const game = empty();
     game.boards[3][7] = { ...tilesFor([book], owner)[0], pinned: true };
-    const started = toggleAuto(
+    const started = startMission(
       game,
       [old, { ...book, status: 'want_to_read' }],
       owner
@@ -72,7 +72,7 @@ describe('서재 완독 자동 채우기', () => {
     expect(next.boards[3][2]).toEqual(manualTile('고정'));
   });
   it('도전 단계를 확장하면 대기 중이던 완독까지 반영한다', () => {
-    const start = toggleAuto(
+    const start = startMission(
       { ...empty(), mode: 'challenge', challenge: draw(3, []) },
       [],
       owner
@@ -90,20 +90,14 @@ describe('서재 완독 자동 채우기', () => {
     expect(next.auto?.queues.challenge).toEqual([]);
     expect(score(next.boards[3]).read).toBe(0);
   });
-  it('선택한 판에만 적용하고 설정을 끈 뒤 등록한 책은 제외한다', () => {
+  it('크기별로 시작한 시점부터 완독이 쌓인다', () => {
     const game = active();
     game.boards[4] = draw(4, []);
     game.size = 4;
-    const initial = syncCompletions(game, books.slice(0, 1), owner);
-    const both = toggleAuto(initial, books.slice(0, 1), owner);
-    const next = syncCompletions(both, books.slice(0, 2), owner);
-    const off = toggleAuto(next, books.slice(0, 2), owner);
-    const updated = syncCompletions(reload(off), books.slice(0, 3), owner);
+    const both = startMission(game, books.slice(0, 1), owner);
+    const updated = syncCompletions(reload(both), books.slice(0, 3), owner);
     expect(score(updated.boards[3]).read).toBe(3);
-    expect(score(updated.boards[4]).read).toBe(1);
-    expect(
-      toggleAuto({ ...updated, size: 3 }, books, owner).auto
-    ).toBeUndefined();
+    expect(score(updated.boards[4]).read).toBe(2);
   });
   it('가려진 책과 다른 회원의 책을 제외하고 비공개 책은 이미지에서 숨긴다', () => {
     const library = [
@@ -141,7 +135,7 @@ it('연도별 완독일과 완독 연도만 반영하고 연도 미상과 다른
     { ...books[2], completed_year: 2028 },
     { ...books[3], completed_year: null },
   ];
-  const start = toggleAuto(empty(), [], owner, 2028);
+  const start = startMission(empty(), [], owner, 2028);
   const game = syncCompletions(start, library, owner, 2028);
   expect(score(game.boards[3]).read).toBe(2);
   expect(new Set(game.auto?.seen)).toEqual(new Set(['1', '2']));
@@ -164,25 +158,23 @@ describe('도전 준비와 시작', () => {
     expect(score(pending.boards[3]).read).toBe(1);
     expect(pending.challenge).toEqual(prepared.challenge);
     const started = reload(
-      startChallenge(pending, books.slice(0, 2), owner, 2027)
+      startMission(pending, books.slice(0, 2), owner, 2027)
     );
     expect(started.challengeDraft).toBeUndefined();
     expect(started.challenge).toEqual(prepared.challenge);
     expect(score(started.boards[3]).read).toBe(2);
-    expect(startChallenge(started, [], owner, 2027)).toBe(started);
+    expect(startMission(started, [], owner, 2027)).toBe(started);
     const next = syncCompletions(started, books.slice(0, 3), owner);
     expect(score(next.challenge!).read).toBe(1);
     expect(next.challenge!.find((t) => t?.read)?.id).toBe(books[2].id);
     expect(next.challenge![0]).toEqual(prepared.challenge![0]);
   });
-  it('준비 중 자동 채우기를 끄면 다시 열고 시작해도 꺼져 있다', () => {
-    const manual = reload(toggleAuto(draft(), [], owner));
-    expect(manual.challengeDraft).toBe('manual');
-    const started = reload(startChallenge(manual, [], owner, 2027));
-    expect(started.auto?.queues).toEqual({ '3': [] });
-    expect(started.challengeDraft).toBeUndefined();
-    expect(syncCompletions(started, books, owner).challenge).toEqual(
-      manual.challenge
+  it('기존 수동 준비판도 시작하면 완독 기록을 사용한다', () => {
+    const manual = reload({ ...draft(), challengeDraft: 'manual' });
+    const started = reload(startMission(manual, [], owner, 2027));
+    expect(started.auto?.queues).toEqual({ '3': [], challenge: [] });
+    expect(score(syncCompletions(started, books, owner).challenge!).read).toBe(
+      9
     );
   });
   it('기존 도전판과 확장한 판은 준비 단계로 돌아가지 않는다', () => {

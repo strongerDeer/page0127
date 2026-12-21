@@ -128,7 +128,8 @@ function drawStamp(ctx: CanvasRenderingContext2D) {
 export async function makePoster(
   tiles: ShareTile[],
   challenge: boolean,
-  edition: number
+  edition: number,
+  result = ''
 ) {
   const images = await Promise.all(
     tiles.map((tile) => (tile?.book ? loadCover(tile.book) : null))
@@ -183,7 +184,8 @@ export async function makePoster(
   ctx.fillStyle = muted;
   ctx.textAlign = 'right';
   ctx.fillText(
-    (challenge ? '도전 모드   ·   ' + progress.level : '자유 모드') +
+    (result ? result + '   ·   ' : '') +
+      (challenge ? '도전 모드   ·   ' + progress.level : '자유 모드') +
       '   ·   ' +
       n +
       '×' +
@@ -236,7 +238,12 @@ export async function makePoster(
     else drawTitle(ctx, tile.book?.title ?? '비공개', w, h);
     ctx.restore();
   });
-  return canvas.toDataURL('image/png');
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('PNG unavailable'))),
+      'image/png'
+    )
+  );
 }
 
 export function makeReaderPoster(

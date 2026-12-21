@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
 import { accountSession, type AccountState } from './account';
-import { toggleAuto } from './autoFill';
+import { startMission } from './autoFill';
 import { manualTile, restore, storageKey } from './board';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -106,7 +106,7 @@ it('새해에 기존 브라우저 판은 다시 가져오지 않고 지난 판�
   expect(JSON.parse(request.mock.calls[1][1].body)).toEqual({
     edition: 2028,
     revision: 0,
-    game: { ...empty(), auto: { seen: [], queues: { '3': [] } } },
+    game: empty(),
   });
   await session.open([], [], false, 2027);
   expect(last()).toMatchObject({ edition: 2027, status: 'archive', game: old });
@@ -180,7 +180,13 @@ it('연말에 열어 둔 판의 저장은 새해 판으로 재시도하지 않�
 
 it('12월 미리 만든 판은 새해 재접속 때 그해 완독만 한 번 채우고 저장 실패 후에도 보존한다', async () => {
   const { request, session, last } = setup();
-  const game = toggleAuto(empty(), [], 'reader', 2028);
+  const game = startMission(
+    empty(),
+    [],
+    'reader',
+    2028,
+    new Date('2027-12-05')
+  );
   game.boards[3][0] = manualTile('계속 읽을 책');
   const books = [2027, 2028].map((year) =>
     createTestBook({
@@ -224,7 +230,7 @@ it('12월 미리 만든 판은 새해 재접속 때 그해 완독만 한 번 채
   expect(request).toHaveBeenCalledTimes(5);
 });
 
-it('새 자유판은 자동 채우기를 켜고 이전 완독은 가져오지 않는다', async () => {
+it('새 자유판은 시작 전까지 완독을 가져오지 않는다', async () => {
   const { request, session, last } = setup();
   const book = createTestBook({ user_id: 'reader', completed_year: 2027 });
   request
@@ -234,8 +240,26 @@ it('새 자유판은 자동 채우기를 켜고 이전 완독은 가져오지 �
     .mockResolvedValueOnce(Response.json({ revision: 1 }));
   await session.open([], [book]);
   await vi.waitFor(() => expect(last()?.status).toBe('saved'));
-  expect(last()?.game).toEqual({
-    ...empty(),
-    auto: { seen: [book.id], queues: { '3': [] } },
-  });
+  expect(last()?.game).toEqual(empty());
+});
+
+it('옛 자유판 미리보기의 자동 시작은 해제하고 저장한 책과 핀은 유지한다', async () => {
+  const { request, session, last } = setup();
+  const old = empty();
+  old.boards[3][2] = manualTile('고정');
+  request
+    .mockResolvedValueOnce(
+      Response.json({
+        edition: 2028,
+        currentYear: 2027,
+        nextYear: 2028,
+        years: [],
+        revision: 3,
+        game: { ...old, auto: { seen: [], queues: { 3: [] } } },
+      })
+    )
+    .mockResolvedValueOnce(Response.json({ revision: 4 }));
+  await session.open([], [], false, 2028);
+  await vi.waitFor(() => expect(last()?.status).toBe('saved'));
+  expect(last()?.game).toEqual(old);
 });

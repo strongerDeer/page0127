@@ -15,7 +15,13 @@ export type Tile = Cover & {
 };
 export type Board = (Tile | null)[];
 // Keep v1's size and boards for free play. Challenge has one expanding board.
+export type Mission = {
+  startedOn?: string;
+  finishedOn?: string;
+  waiting?: string[];
+};
 export type Game = {
+  missions?: Record<string, Mission>;
   size: number;
   boards: Record<number, Board>;
   mode?: 'free' | 'challenge';
@@ -87,17 +93,6 @@ export function available(pool: Tile[], board: Board) {
 // The upper-left of the four central cells is the anchor on even boards.
 const center = (size: number) => Math.floor((size - 1) / 2) * (size + 1);
 
-// Keep the saved tiles even if their wishlist entries have since disappeared.
-export function selectionFor(board: Board, pool: Tile[]) {
-  const selected = board.filter((t): t is Tile => !!t && !t.read && !t.pinned);
-  const capacity = board.filter((t) => !t?.read && !t?.pinned).length;
-  return {
-    selected,
-    capacity,
-    options: [...selected, ...available(pool, board)],
-  };
-}
-
 function shuffled<T>(items: T[]) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
@@ -105,51 +100,6 @@ function shuffled<T>(items: T[]) {
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
-}
-
-export function randomSelection(options: Tile[], capacity: number) {
-  return shuffled(options).slice(0, capacity);
-}
-
-// Only the current wishlist can supply extras, never an old snapshot or the library fallback.
-export function planFill(board: Board, wishlist: Tile[], chosen: Tile[]) {
-  const fixed = board.filter((t) => t?.read || t?.pinned);
-  const remaining = available(wishlist, [...fixed, ...chosen]);
-  const spaces = Math.max(0, board.length - fixed.length - chosen.length);
-  const count = Math.min(spaces, remaining.length);
-  return {
-    count,
-    draw: () => [...chosen, ...randomSelection(remaining, count)],
-  };
-}
-
-// Shuffle only the chosen set. No other wishlist book can fill a spare cell.
-export function arrangeSelection(board: Board, selected: Tile[]): Board {
-  const fixed = board.map((t) => (t?.read || t?.pinned ? t : null));
-  const free = fixed.flatMap((t, i) => (t ? [] : [i]));
-  const chosen = available(selected, fixed);
-  if (chosen.length > free.length) return board;
-  const slots = shuffled(free);
-  if (!fixed.some(Boolean) && chosen.length) {
-    const anchor = center(Math.sqrt(board.length));
-    slots.splice(slots.indexOf(anchor), 1);
-    slots.unshift(anchor);
-  }
-  const books = shuffled(chosen);
-  // A shuffle should visibly change the board even for just two books.
-  if (
-    books.length > 1 &&
-    books.every((book, i) => {
-      const previous = board[slots[i]];
-      return previous && sameBook(previous, book);
-    })
-  ) {
-    [books[0], books[1]] = [books[1], books[0]];
-  }
-  books.forEach((book, i) => {
-    fixed[slots[i]] = book;
-  });
-  return fixed;
 }
 
 export function draw(size: number, pool: Tile[], previous: Board = []): Board {
@@ -166,36 +116,53 @@ export function draw(size: number, pool: Tile[], previous: Board = []): Board {
   });
 }
 
-// A stage expands along the right and bottom edges without reflowing the old rows.
+// Carry the books, not their old lines. Only pinned coordinates survive a resize.
 export function expandStage(board: Board, pool: Tile[]): Board {
   const n = Math.sqrt(board.length);
-  if (!sizes.includes(n + 1) || score(board).wins.length < n) return board;
-  // Preserve unread choices and deliberate gaps as well as pinned and read books.
-  const extras = shuffled(available(pool, board));
-  return Array.from({ length: (n + 1) ** 2 }, (_, i) => {
-    const row = Math.floor(i / (n + 1));
-    const column = i % (n + 1);
-    if (row < n && column < n) return board[row * n + column];
-    return extras.pop() ?? null;
+  const size = n + 1;
+  if (!sizes.includes(size) || score(board).wins.length < n) return board;
+  const fixed: Board = Array(size ** 2).fill(null);
+  const loose: Tile[] = [];
+  const previous: number[] = [];
+  board.forEach((tile, i) => {
+    if (!tile) return;
+    const next = i + Math.floor(i / n);
+    if (tile.pinned) fixed[next] = tile;
+    else {
+      loose.push(tile);
+      previous.push(next);
+    }
   });
-}
-
-export function readingChoices(board: Board, library: Book[], owner: string) {
-  // Keep original tiles even after a book leaves the wishlist. Prefer recent completions.
-  const existing = board.filter((t): t is Tile => t !== null);
-  const completed = library
-    .filter((b) => b.status === 'completed')
-    .sort((a, b) =>
-      (b.completed_date ?? b.created_at).localeCompare(
-        a.completed_date ?? a.created_at
-      )
-    );
-  const extras = available(tilesFor([...completed, ...library], owner), board);
-  return [
-    ...existing.filter((t) => !t.read),
-    ...extras,
-    ...existing.filter((t) => t.read),
-  ];
+  const slots = fixed.flatMap((tile, i) => (tile ? [] : [i]));
+  const extras = shuffled(available(pool, board)).slice(
+    0,
+    slots.length - loose.length
+  );
+  const place = (indices: number[]) => {
+    const result = [...fixed];
+    loose.forEach((tile, i) => {
+      result[indices[i]] = tile;
+    });
+    return result;
+  };
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const indices = shuffled(slots);
+    if (
+      loose.length &&
+      loose.every((tile, i) => !tile.read || indices[i] === previous[i]) &&
+      loose.some((t) => t.read)
+    )
+      continue;
+    const next = place(indices);
+    if (score(next).wins.length >= size) continue;
+    extras.forEach((t, i) => {
+      next[indices[loose.length + i]] = t;
+    });
+    return next;
+  }
+  // Even with an unlucky draw, keep a blank/unread outer edge so no line is complete.
+  const next = place(shuffled(previous));
+  return next.map((tile) => tile ?? extras.pop() ?? null);
 }
 
 export function sameBook(t: Tile, book: Tile) {
@@ -250,7 +217,7 @@ export function score(board: Board) {
 export function parseGame(value: unknown): Game | null {
   if (!value || typeof value !== 'object') return null;
   try {
-    const { size, boards, mode, challenge, challengeDraft, auto } =
+    const { size, boards, mode, challenge, challengeDraft, auto, missions } =
       value as Game;
     if (!boards || Array.isArray(boards)) return null;
     const nullable = (s: unknown) => s === null || typeof s === 'string';
@@ -335,6 +302,30 @@ export function parseGame(value: unknown): Game | null {
             seen: auto.seen,
             queues: Object.fromEntries(entries),
           };
+      }
+      if (missions && typeof missions === 'object') {
+        const date = (d?: string): d is string =>
+          typeof d === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+          Number.isFinite(Date.parse(d)) &&
+          new Date(d).toISOString().startsWith(d);
+        const clean: Record<string, Mission> = {};
+        for (const [key, m] of Object.entries(missions)) {
+          if (
+            !m ||
+            !(key === 'challenge'
+              ? restored.challenge
+              : Object.hasOwn(boards, key))
+          )
+            continue;
+          if (restored.auto?.queues[key] && date(m.startedOn)) {
+            clean[key] = { startedOn: m.startedOn };
+            if (date(m.finishedOn) && m.finishedOn >= m.startedOn)
+              clean[key].finishedOn = m.finishedOn;
+          } else if (ids(m.waiting) && m.waiting.length)
+            clean[key] = { waiting: m.waiting };
+        }
+        if (Object.keys(clean).length) restored.missions = clean;
       }
       return restored;
     }
