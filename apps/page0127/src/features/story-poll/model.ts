@@ -69,6 +69,20 @@ export const STORY_POLLS: readonly StoryPollDefinition[] = [
       { id: 'metal', label: '메탈' },
     ],
   },
+  {
+    slug: 'brahms',
+    title: '투표 · 시몽 vs 로제',
+    question: '내가 폴이라면, 누구에게 더 마음이 갈까요?',
+    layout: 'book',
+    choices: [
+      {
+        id: 'simon',
+        label: '시몽',
+        description: '마음을 솔직하게 표현하는 사람',
+      },
+      { id: 'roger', label: '로제', description: '오래 함께한 익숙한 사람' },
+    ],
+  },
 ];
 
 export function getStoryPoll(slug: string): StoryPollDefinition | undefined {

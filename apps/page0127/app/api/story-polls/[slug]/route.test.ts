@@ -4,13 +4,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
+  publication: vi.fn(),
+  filter: vi.fn(),
   upsert: vi.fn(),
   maybeSingle: vi.fn(),
 }));
 vi.mock('@/shared/config/supabase/admin', () => ({
   createAdminClient: () => ({
     rpc: mocks.rpc,
-    from: () => ({ upsert: mocks.upsert }),
+    from: (table: string) =>
+      table === 'stories'
+        ? {
+            select: () => ({
+              eq: mocks.filter,
+              maybeSingle: mocks.publication,
+            }),
+          }
+        : { upsert: mocks.upsert },
   }),
 }));
 
@@ -36,6 +46,11 @@ function vote(body: object, withCookie = true) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.filter.mockReturnThis();
+  mocks.publication.mockResolvedValue({
+    data: { id: 'published' },
+    error: null,
+  });
   mocks.upsert.mockReturnValue({
     select: () => ({ maybeSingle: mocks.maybeSingle }),
   });
@@ -217,6 +232,63 @@ describe('새 책 이야기 투표', () => {
         pregnancy: 0,
         metal: 33,
       },
+    });
+  });
+
+  it.each([
+    [null, 404],
+    [{ message: 'query failed' }, 503],
+  ] as const)(
+    '브람스 비공개 또는 조회 실패 시 쿠키 발급과 저장을 막는다 (%s)',
+    async (error, status) => {
+      mocks.publication.mockResolvedValue({ data: null, error });
+      const result = await GET(
+        new NextRequest(endpoint('brahms')),
+        context('brahms')
+      );
+      expect(result.status).toBe(status);
+      expect(result.headers.get('Set-Cookie')).toBeNull();
+      expect((await voteFor('brahms', 'simon')).status).toBe(status);
+      expect(mocks.filter).toHaveBeenCalledWith('slug', 'brahms');
+      expect(mocks.filter).toHaveBeenCalledWith('is_published', true);
+      expect(mocks.upsert).not.toHaveBeenCalled();
+      expect(mocks.rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it('공개된 브람스 글은 투표 전 결과를 숨기고 동일 쿠키 재투표에서 원래 선택을 돌려준다', async () => {
+    const result = await GET(
+      new NextRequest(endpoint('brahms')),
+      context('brahms')
+    );
+    expect(await result.json()).toEqual({ choice: null });
+    expect(result.headers.get('Set-Cookie')).toContain(
+      'Path=/api/story-polls/brahms'
+    );
+    expect((await voteFor('brahms', 'past')).status).toBe(400);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValueOnce({
+      data: { choice: 'simon', counts: { simon: 1 } },
+      error: null,
+    });
+    expect(await (await voteFor('brahms', 'simon')).json()).toEqual({
+      choice: 'simon',
+      shares: { simon: 100, roger: 0 },
+      recorded: true,
+    });
+    mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    mocks.rpc.mockResolvedValueOnce({
+      data: { choice: 'simon', counts: { simon: 1, roger: 1 } },
+      error: null,
+    });
+    expect(await (await voteFor('brahms', 'roger')).json()).toEqual({
+      choice: 'simon',
+      shares: { simon: 50, roger: 50 },
+      recorded: false,
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith('read_story_poll', {
+      p_story_slug: 'brahms',
+      p_voter_hash: expect.any(String),
     });
   });
 });

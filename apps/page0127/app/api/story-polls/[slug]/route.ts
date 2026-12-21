@@ -109,10 +109,29 @@ async function readBallot(
   };
 }
 
+// 배포와 발행 사이에 초안의 API를 직접 호출해도 투표를 열지 않는다.
+async function checkPublication(slug: string) {
+  if (slug !== 'brahms') return null;
+  try {
+    const { data, error } = await createAdminClient()
+      .from('stories')
+      .select('id')
+      .eq('slug', slug)
+      .eq('is_published', true)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? null : reply({ error: '이 글에는 투표가 없어요.' }, 404);
+  } catch {
+    return reply({ error: '투표 상태를 불러오지 못했어요.' }, 503);
+  }
+}
+
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { slug } = await params;
   const poll = getStoryPoll(slug);
   if (!poll) return reply({ error: '이 글에는 투표가 없어요.' }, 404);
+  const unavailable = await checkPublication(slug);
+  if (unavailable) return unavailable;
 
   const hash = voterHash(request, slug);
   if (!hash) {
@@ -139,6 +158,8 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const { slug } = await params;
   const poll = getStoryPoll(slug);
   if (!poll) return reply({ error: '이 글에는 투표가 없어요.' }, 404);
+  const unavailable = await checkPublication(slug);
+  if (unavailable) return unavailable;
 
   if (
     request.headers.get('content-type')?.split(';')[0]?.trim() !==

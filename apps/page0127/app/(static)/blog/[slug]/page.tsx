@@ -36,6 +36,7 @@ import {
 } from '@/widgets/story';
 
 import { ReadingStatsRecordLink } from './ReadingStatsRecordLink';
+import { withStoryPoll } from './withStoryPoll';
 
 import type { Metadata } from 'next';
 
@@ -158,7 +159,7 @@ export default async function StoryPage({ params }: PageProps) {
       <JsonLd data={jsonLd} />
       <StoryView id={story.id} slug={story.slug} />
       <StoryArticle
-        story={story}
+        story={withStoryPoll(story, poll)}
         isReview={isReview}
         linkCards={linkCards}
         renderMyRecord={() => <MyRecordBlock />}
