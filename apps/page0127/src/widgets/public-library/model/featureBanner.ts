@@ -1,3 +1,40 @@
+import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
+import {
+  getPersonalityImage,
+  PERSONALITY_TEASER_IMAGE,
+} from '@/entities/taste-analysis/model/personalityImages';
+
+/** 서버 preload와 배너가 같은 그림을 고른다. */
+export function resolveLibraryFeatureBanner({
+  isOwnProfile,
+  isSignedIn,
+  compatibilityBookCount,
+  showVisitorTasteTest,
+  identityName,
+}: {
+  isOwnProfile: boolean;
+  isSignedIn: boolean;
+  compatibilityBookCount: number;
+  showVisitorTasteTest: boolean;
+  identityName?: string;
+}): { kind: 'taste' | 'me' | 'chemistry'; image: string } | null {
+  const canShowChemistry = compatibilityBookCount >= COMPATIBILITY_MIN_BOOKS;
+  if (
+    !isOwnProfile &&
+    showVisitorTasteTest &&
+    (!isSignedIn || !canShowChemistry)
+  ) {
+    return { kind: 'me', image: PERSONALITY_TEASER_IMAGE };
+  }
+  if (!isOwnProfile && !canShowChemistry) return null;
+  return {
+    kind: isOwnProfile ? 'taste' : 'chemistry',
+    image:
+      (identityName && getPersonalityImage(identityName)) ||
+      PERSONALITY_TEASER_IMAGE,
+  };
+}
+
 /**
  * 서재 상단 배너(LibraryFeatureBanner) 주인용 설명 한 줄.
  *

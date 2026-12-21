@@ -23,6 +23,7 @@ import {
 import { getMaskedPrivateBooks } from '@/entities/book/api/getMaskedPrivateBooks';
 import { getPublicShelfCounts } from '@/entities/book/api/getPublicShelfSummary';
 import { calculateOverallStats } from '@/entities/book/server';
+import { countPublicCompatibilityBooks } from '@/entities/compatibility/model/analysisGate';
 import {
   getBookInfoId,
   getDailySentences,
@@ -50,7 +51,10 @@ import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
 import { loadRecommendationShelf } from '@/widgets/public-library/api/getRecommendedCatalog';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
-import { countNewBooksSinceAnalysis } from '@/widgets/public-library/model/featureBanner';
+import {
+  countNewBooksSinceAnalysis,
+  resolveLibraryFeatureBanner,
+} from '@/widgets/public-library/model/featureBanner';
 import {
   libraryReaderCard,
   toReaderCard,
@@ -207,6 +211,79 @@ const renderMetadata = async ({
   };
 };
 
+const loadLibraryHeaderData = async (
+  ownerId: string,
+  viewerId: string | undefined,
+  currentYear: number
+) => {
+  const isOwnProfile = viewerId === ownerId;
+  const visitorTasteTest =
+    viewerId && !isOwnProfile
+      ? createClient().then((supabase) =>
+          supabase
+            .from('taste_test_results')
+            .select('id')
+            .eq('user_id', viewerId)
+            .limit(1)
+            .maybeSingle()
+        )
+      : null;
+  const [shelfBooks, tasteHistory, visitorResult] = await Promise.all([
+    getLibraryBooksOrNull(ownerId, !isOwnProfile),
+    getLibraryTasteHistory(ownerId),
+    visitorTasteTest,
+  ]);
+  const readerCard = shelfBooks
+    ? libraryReaderCard(
+        shelfBooks,
+        currentYear,
+        tasteHistory[0]?.personality_type
+      )
+    : null;
+  return {
+    shelfBooks,
+    tasteHistory,
+    readerCard,
+    showVisitorTasteTest:
+      !viewerId ||
+      Boolean(visitorResult && !visitorResult.error && !visitorResult.data),
+  };
+};
+
+type LibraryHeaderData = ReturnType<typeof loadLibraryHeaderData>;
+
+function LibraryBannerPreload({ image }: { image: string }) {
+  return (
+    <link
+      rel='preload'
+      as='image'
+      href={getLibraryFeatureArtworkSrc(image)}
+      fetchPriority='high'
+    />
+  );
+}
+
+async function SignedInLibraryBannerPreload({
+  headerData,
+  isOwnProfile,
+}: {
+  headerData: LibraryHeaderData;
+  isOwnProfile: boolean;
+}) {
+  const { shelfBooks, readerCard, showVisitorTasteTest } = await headerData;
+  if (!shelfBooks) return null;
+  const banner = resolveLibraryFeatureBanner({
+    isOwnProfile,
+    isSignedIn: true,
+    compatibilityBookCount: isOwnProfile
+      ? 0
+      : countPublicCompatibilityBooks(shelfBooks),
+    showVisitorTasteTest,
+    identityName: readerCard?.identity?.name,
+  });
+  return banner && <LibraryBannerPreload image={banner.image} />;
+}
+
 /**
  * 서재 페이지 (Server Component)
  *
@@ -264,17 +341,24 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
     url: `${siteUrl}/${encodeURIComponent(username)}`,
     image: profile.photo_url,
   });
+  const currentYear = getCurrentLibraryYear();
+  const headerData = loadLibraryHeaderData(
+    profile.id,
+    currentUser?.id,
+    currentYear
+  );
 
   return (
     <>
-      {/* 비로그인 배너 그림은 책 목록을 조회하기 전에도 정해져 있다. 첫 응답에서 요청한다. */}
-      {!currentUser && (
-        <link
-          rel='preload'
-          as='image'
-          href={getLibraryFeatureArtworkSrc(PERSONALITY_TEASER_IMAGE)}
-          fetchPriority='high'
-        />
+      {currentUser ? (
+        <Suspense fallback={null}>
+          <SignedInLibraryBannerPreload
+            headerData={headerData}
+            isOwnProfile={currentUser.id === profile.id}
+          />
+        </Suspense>
+      ) : (
+        <LibraryBannerPreload image={PERSONALITY_TEASER_IMAGE} />
       )}
       <JsonLd data={profileJsonLd} />
       <Suspense fallback={<PublicLibrarySkeleton />}>
@@ -283,6 +367,8 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
           currentUser={currentUser}
           username={username}
           searchParams={searchParams}
+          currentYear={currentYear}
+          headerData={headerData}
         />
       </Suspense>
     </>
@@ -294,6 +380,8 @@ type LibraryContentProps = {
   currentUser: AuthUser | null;
   username: string;
   searchParams: PageProps['searchParams'];
+  currentYear: number;
+  headerData: LibraryHeaderData;
 };
 
 /**
@@ -305,9 +393,10 @@ const renderLibraryContent = async ({
   currentUser,
   username,
   searchParams,
+  currentYear,
+  headerData,
 }: LibraryContentProps) => {
   const supabase = await createClient();
-  const currentYear = getCurrentLibraryYear();
   // 속도 계산의 "오늘" — 서버에서 한 번 정해 내려야 SSR/CSR 결과가 같다
   const today = getSeoulToday();
 
@@ -356,22 +445,19 @@ const renderLibraryContent = async ({
   // 방문자에게는 비공개 완독 책도 "북커버 씌운 책"으로 꽂는다 — 무슨 책인지는 가리고
   // 권수만 맞춘다(HJ, 2026-11-04). 주인은 책 목록에 비공개 책도 함께 받는다.
   const [
-    shelfBooks,
+    { shelfBooks, tasteHistory, readerCard, showVisitorTasteTest },
     maskedBooks,
-    tasteHistory,
     followSnapshot,
     sentenceDraws,
     hasSentencePool,
     readingGoals,
     publicTasteTest,
-    visitorTasteTest,
     ownerTasteData,
     showGrowingLibrary,
     recommendations,
   ] = await Promise.all([
-    getLibraryBooksOrNull(profile.id, !isOwnProfile),
+    headerData,
     isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
-    getLibraryTasteHistory(profile.id),
     getFollowSnapshot(supabase, profile.id, currentUser?.id ?? null),
     // 오늘의 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 조회하지 않는다
     isOwnProfile
@@ -382,22 +468,13 @@ const renderLibraryContent = async ({
     isOwnProfile ? getReadingGoals(profile.id) : Promise.resolve([]),
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
     getPublicTasteTestResult(profile.id),
-    // 완료 여부는 로그인한 방문자 자신의 결과 한 건으로 본다. 비공개 결과도 포함된다.
-    currentUser && !isOwnProfile
-      ? supabase
-          .from('taste_test_results')
-          .select('id')
-          .eq('user_id', currentUser.id)
-          .limit(1)
-          .maybeSingle()
-      : null,
     ownerTaste,
     canAccessGrowingLibrary(currentUser),
     isOfficialLibrary ? loadRecommendationShelf() : null,
     currentUser ? badgeActivity : undefined,
   ]);
 
-  if (shelfBooks === null) {
+  if (!shelfBooks || !readerCard) {
     return <PublicLibraryLoadError message='책 목록을 불러오지 못했어요.' />;
   }
 
@@ -482,20 +559,11 @@ const renderLibraryContent = async ({
       today={today}
       analyzableBookCount={analyzableBookCount}
       newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
-      readerCard={libraryReaderCard(
-        shelfBooks,
-        currentYear,
-        tasteHistory[0]?.personality_type
-      )}
+      readerCard={readerCard}
       analysisHistory={tasteHistory.slice(0, 1)}
       firstTasteAnalysisAt={tasteHistory.at(-1)?.created_at ?? null}
       publicTasteTest={publicTasteTest}
-      showVisitorTasteTest={
-        !currentUser ||
-        Boolean(
-          visitorTasteTest && !visitorTasteTest.error && !visitorTasteTest.data
-        )
-      }
+      showVisitorTasteTest={showVisitorTasteTest}
       tasteAnalysisRemaining={tasteAnalysisRemaining}
       badgeActivity={badgeActivity}
       followSnapshot={followSnapshot}

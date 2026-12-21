@@ -27,17 +27,12 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
-import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import {
   TASTE_ANALYSIS_BOOK_LABEL,
   TASTE_ANALYSIS_MIN_BOOKS,
   TASTE_REANALYZE_MIN_NEW_BOOKS,
 } from '@/entities/taste-analysis/model/analysisGate';
-import {
-  getPersonalityImage,
-  PERSONALITY_TEASER_IMAGE,
-} from '@/entities/taste-analysis/model/personalityImages';
 
 import { FollowButton } from '@/features/follow/ui/FollowButton';
 import { FollowStats } from '@/features/follow/ui/FollowStats';
@@ -48,6 +43,7 @@ import { ShareSheetButton } from '@/features/share';
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
 import {
   isReanalyzeLocked,
+  resolveLibraryFeatureBanner,
   toTasteBannerDescription,
 } from './model/featureBanner';
 import { type ReaderCard, toIdentityLabel } from './model/readerCard';
@@ -256,60 +252,63 @@ export const PublicLibraryHeader = ({
         : isOfficialUsername(username)
           ? `/${username}/taste`
           : null;
-  // 배너 그림 — 이 서재 주인의 성향 그림(첫인상이면 계열 대표), 없으면 물음표 그림
-  const identityImage =
-    (identity && getPersonalityImage(identity.name)) ??
-    PERSONALITY_TEASER_IMAGE;
+  const banner = resolveLibraryFeatureBanner({
+    isOwnProfile,
+    isSignedIn: Boolean(currentUserId),
+    compatibilityBookCount,
+    showVisitorTasteTest,
+    identityName: identity?.name,
+  });
 
   // 상단 배너 — 주인은 AI 취향 분석, 비로그인 방문자는 "나는?", 로그인한 방문자는 독서 케미(양쪽 책이 모자라면 배너 없음).
   // 아래에 따로 있던 비로그인용 "독서 케미는?" 카드와 버튼 줄의 '독서 케미' 버튼을 이 한 장으로 모았다.
-  const featureBanner = isOwnProfile ? (
-    <LibraryFeatureBanner
-      kind='taste'
-      image={identityImage}
-      title={
-        <>
-          내 책장이 말해 주는
-          <br />
-          나의 독서 성향
-        </>
-      }
-      description={toTasteBannerDescription({
-        unlocked: isTasteAnalysisUnlocked,
-        booksToUnlock: TASTE_ANALYSIS_MIN_BOOKS - analyzableBookCount,
-        lastAnalyzedAt: analysisHistory[0]?.created_at ?? null,
-        remaining: tasteAnalysisRemaining,
-        bookLabel: TASTE_ANALYSIS_BOOK_LABEL,
-      })}
-      actions={
-        <>
-          {latestAnalysisId && (
-            // 다시 분석이 아직이면 지금 할 수 있는 일은 결과 보기 — 이쪽이 주 버튼이 된다
-            <Button
-              asChild
-              variant={reanalyzeLocked ? 'default' : 'outline'}
-              className={reanalyzeLocked ? undefined : 'shadow-none'}
-            >
-              <IntentPrefetchLink
-                href={`/dashboard/taste-analysis/${latestAnalysisId}`}
+  const featureBanner =
+    banner?.kind === 'taste' ? (
+      <LibraryFeatureBanner
+        kind='taste'
+        image={banner.image}
+        title={
+          <>
+            내 책장이 말해 주는
+            <br />
+            나의 독서 성향
+          </>
+        }
+        description={toTasteBannerDescription({
+          unlocked: isTasteAnalysisUnlocked,
+          booksToUnlock: TASTE_ANALYSIS_MIN_BOOKS - analyzableBookCount,
+          lastAnalyzedAt: analysisHistory[0]?.created_at ?? null,
+          remaining: tasteAnalysisRemaining,
+          bookLabel: TASTE_ANALYSIS_BOOK_LABEL,
+        })}
+        actions={
+          <>
+            {latestAnalysisId && (
+              // 다시 분석이 아직이면 지금 할 수 있는 일은 결과 보기 — 이쪽이 주 버튼이 된다
+              <Button
+                asChild
+                variant={reanalyzeLocked ? 'default' : 'outline'}
+                className={reanalyzeLocked ? undefined : 'shadow-none'}
               >
-                결과 보기
-                {reanalyzeLocked && (
-                  <ArrowRight aria-hidden className='h-4 w-4' />
-                )}
-              </IntentPrefetchLink>
-            </Button>
-          )}
-          {analyzeButton}
-        </>
-      }
-    />
-  ) : showVisitorTasteTest &&
-    (!currentUserId || compatibilityBookCount < COMPATIBILITY_MIN_BOOKS) ? (
-    /*
+                <IntentPrefetchLink
+                  href={`/dashboard/taste-analysis/${latestAnalysisId}`}
+                >
+                  결과 보기
+                  {reanalyzeLocked && (
+                    <ArrowRight aria-hidden className='h-4 w-4' />
+                  )}
+                </IntentPrefetchLink>
+              </Button>
+            )}
+            {analyzeButton}
+          </>
+        }
+      />
+    ) : banner?.kind === 'me' ? (
+      /*
       케미를 할 수 없는 로그인 방문자에게는 본인 테스트를 완료하기 전까지만 '나는?' 배너를 보인다.
     */
-    /*
+      /*
       비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
       주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 독서 성향 테스트(/taste-test, 12문항)로 보낸다.
       처음엔 홈 맛보기(책 3권 → 첫인상)였는데, 책을 몰라도 1분에 같은 16타입 이름을 받는 테스트가
@@ -317,77 +316,77 @@ export const PublicLibraryHeader = ({
       예전엔 이름 아래 작은 버튼 + 오른쪽 케미 배너로 할 일이 둘이라 위쪽이 어수선했다 → 한 장으로.
       케미는 어차피 로그인부터 해야 해서 첫 방문자에겐 문턱이 높다.
     */
-    <LibraryFeatureBanner
-      kind='me'
-      // 손님은 아직 자기 성향이 없다 — 물음표 그림 한 장
-      image={PERSONALITY_TEASER_IMAGE}
-      // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
-      title='나는 어떤 사람일까?'
-      description='12문항, 1분이면 내 독서 성향이 나와요'
-      actions={
-        <Button asChild>
-          <IntentPrefetchLink
-            href={LIBRARY_TASTE_TEST_PATH}
-            onClick={() =>
-              trackEvent('cta_click', {
-                location: 'library_taste',
-                label: '나는 어떤 사람일까',
-              })
-            }
-          >
-            테스트 하기
-            <ArrowRight aria-hidden className='h-4 w-4' />
-          </IntentPrefetchLink>
-        </Button>
-      }
-    />
-  ) : compatibilityBookCount >= COMPATIBILITY_MIN_BOOKS ? (
-    <LibraryFeatureBanner
-      kind='chemistry'
-      image={identityImage}
-      title={
-        <>
-          나와 이 서재,
-          <br />
-          얼마나 닮았을까?
-        </>
-      }
-      description='겹치는 책과 취향을 AI가 찾아 줘요'
-      actions={
-        <>
+      <LibraryFeatureBanner
+        kind='me'
+        // 손님은 아직 자기 성향이 없다 — 물음표 그림 한 장
+        image={banner.image}
+        // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
+        title='나는 어떤 사람일까?'
+        description='12문항, 1분이면 내 독서 성향이 나와요'
+        actions={
           <Button asChild>
-            <IntentPrefetchLink
-              href={`/${username}/compatibility`}
-              onClick={() =>
-                trackEvent('cta_click', {
-                  location: 'library_chemi',
-                  label: '독서 케미',
-                })
-              }
-            >
-              둘의 궁합 보기
-              <ArrowRight aria-hidden className='h-4 w-4' />
-            </IntentPrefetchLink>
-          </Button>
-          {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조.
-              '둘의'·'내'를 붙여 누구 얘기인지 구분(HJ 12/5). cta label 은 지표 이어지게 그대로 */}
-          <Button asChild variant='outline' className='shadow-none'>
             <IntentPrefetchLink
               href={LIBRARY_TASTE_TEST_PATH}
               onClick={() =>
                 trackEvent('cta_click', {
                   location: 'library_taste',
-                  label: '성향 테스트',
+                  label: '나는 어떤 사람일까',
                 })
               }
             >
-              내 성향 테스트
+              테스트 하기
+              <ArrowRight aria-hidden className='h-4 w-4' />
             </IntentPrefetchLink>
           </Button>
-        </>
-      }
-    />
-  ) : null;
+        }
+      />
+    ) : banner?.kind === 'chemistry' ? (
+      <LibraryFeatureBanner
+        kind='chemistry'
+        image={banner.image}
+        title={
+          <>
+            나와 이 서재,
+            <br />
+            얼마나 닮았을까?
+          </>
+        }
+        description='겹치는 책과 취향을 AI가 찾아 줘요'
+        actions={
+          <>
+            <Button asChild>
+              <IntentPrefetchLink
+                href={`/${username}/compatibility`}
+                onClick={() =>
+                  trackEvent('cta_click', {
+                    location: 'library_chemi',
+                    label: '독서 케미',
+                  })
+                }
+              >
+                둘의 궁합 보기
+                <ArrowRight aria-hidden className='h-4 w-4' />
+              </IntentPrefetchLink>
+            </Button>
+            {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조.
+              '둘의'·'내'를 붙여 누구 얘기인지 구분(HJ 12/5). cta label 은 지표 이어지게 그대로 */}
+            <Button asChild variant='outline' className='shadow-none'>
+              <IntentPrefetchLink
+                href={LIBRARY_TASTE_TEST_PATH}
+                onClick={() =>
+                  trackEvent('cta_click', {
+                    location: 'library_taste',
+                    label: '성향 테스트',
+                  })
+                }
+              >
+                내 성향 테스트
+              </IntentPrefetchLink>
+            </Button>
+          </>
+        }
+      />
+    ) : null;
 
   return (
     <>
