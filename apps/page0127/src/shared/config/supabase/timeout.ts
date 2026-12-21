@@ -1,3 +1,8 @@
+import type {
+  prepareTransportAttempt,
+  TransportMarks,
+} from './transportDiagnostics';
+
 /**
  * 사용자 대면 Supabase 조회에 상한을 거는 fetch 래퍼
  *
@@ -24,13 +29,14 @@
  * 상한에 걸려 끊었다는 표식. 에러 메시지에 실려 Sentry·/admin/errors 까지 간다.
  *
  * 왜: 그냥 abort() 하면 메시지가 "This operation was aborted" 라, 사용자가 창을 닫아
- * 끊긴 요청과 **DB 가 5초 넘게 안 돌아온 것**이 구분되지 않는다. /admin/errors 는
+ * 끊긴 요청과 **앱이 제한 시간 안에 응답을 받지 못한 것**이 구분되지 않는다. /admin/errors 는
  * AbortError 를 노이즈로 묻으므로(triage.ts) DB 가 느려져도 화면에 안 보였다.
  * 영어로 쓰는 이유: triage 는 한글 메시지를 "우리가 남긴 로그"로 낮춘다.
  */
 export const DB_TIMEOUT_MARKER = '[db-timeout]';
 
 export type SupabaseFetchAttempt = {
+  transport?: TransportMarks;
   startedAt: number;
   elapsedMs: number;
   timeoutMs: number;
@@ -40,10 +46,15 @@ export type SupabaseFetchAttempt = {
 );
 
 // Node 호출부만 관측기를 주입한다. 미들웨어는 동일한 타임아웃 래퍼를 사용한다.
+type FetchDiagnostics = {
+  prepareAttempt?: typeof prepareTransportAttempt;
+  report: (attempts: SupabaseFetchAttempt[]) => void;
+};
+
 export type ObserveSupabaseFetch = (
   input: RequestInfo | URL,
   init?: RequestInit
-) => ((attempts: SupabaseFetchAttempt[]) => void) | undefined;
+) => FetchDiagnostics | undefined;
 
 /** 사용자 대면 조회 상한. 정상 응답은 서울 리전 기준 0.1~0.4초다. */
 export const DB_TIMEOUT_MS = 5_000;
@@ -103,7 +114,8 @@ const fetchWithTimeout = async (
   input: RequestInfo | URL,
   init: RequestInit | undefined,
   timeoutMs: number,
-  attempts?: SupabaseFetchAttempt[]
+  attempts?: SupabaseFetchAttempt[],
+  prepareAttempt?: FetchDiagnostics['prepareAttempt']
 ): Promise<Response> => {
   const startedAt = attempts ? Date.now() : 0;
   const start = attempts ? performance.now() : 0;
@@ -133,9 +145,19 @@ const fetchWithTimeout = async (
       ? AbortSignal.any([init.signal, controller.signal])
       : controller.signal;
 
+  let trace: ReturnType<typeof prepareTransportAttempt> | undefined;
   try {
-    const response = await fetch(input, { ...init, signal });
+    trace = prepareAttempt?.(start, input, init);
+  } catch {
+    // 준비 실패 시 원래 헤더로 한 번만 호출한다.
+  }
+  let failure: unknown;
+  try {
+    const options = { ...init, signal };
+    if (trace) options.headers = trace.headers;
+    const response = await fetch(input, options);
     attempts?.push({
+      transport: trace?.marks,
       startedAt,
       elapsedMs: Math.round(performance.now() - start),
       timeoutMs,
@@ -144,6 +166,7 @@ const fetchWithTimeout = async (
     });
     return response;
   } catch (error) {
+    failure = error;
     if (attempts) {
       const outcome = isDbTimeout(error)
         ? 'timeout'
@@ -152,6 +175,7 @@ const fetchWithTimeout = async (
           ? 'cancelled'
           : 'fetch_error';
       attempts.push({
+        transport: trace?.marks,
         startedAt,
         elapsedMs: Math.round(performance.now() - start),
         timeoutMs,
@@ -161,6 +185,11 @@ const fetchWithTimeout = async (
     throw error;
   } finally {
     clearTimeout(timer);
+    try {
+      trace?.finish(failure);
+    } catch {
+      // 진단 정보 추출 실패도 원래 응답이나 오류를 바꾸지 않는다.
+    }
   }
 };
 
@@ -179,18 +208,24 @@ export const createTimeoutFetch = ({
     // 인증은 남의 IdP 까지 왕복하고 상한도 넉넉해서(15초) 다시 보내지 않는다
     if (isAuthRequest(input)) return fetchWithTimeout(input, init, authMs);
 
-    let report: ReturnType<ObserveSupabaseFetch>;
+    let diagnostics: ReturnType<ObserveSupabaseFetch>;
     try {
-      report = observe?.(input, init);
+      diagnostics = observe?.(input, init);
     } catch {
       // 관측기를 사용할 수 없어도 기존 조회와 재시도는 그대로 진행한다.
     }
-    const attempts: SupabaseFetchAttempt[] | undefined = report
+    const attempts: SupabaseFetchAttempt[] | undefined = diagnostics
       ? []
       : undefined;
 
     try {
-      return await fetchWithTimeout(input, init, dbMs, attempts);
+      return await fetchWithTimeout(
+        input,
+        init,
+        dbMs,
+        attempts,
+        diagnostics?.prepareAttempt
+      );
     } catch (error) {
       // 우리가 건 상한에 걸린 읽기만, 호출자가 취소하지 않았을 때만 한 번 더 보낸다
       if (!isDbTimeout(error) || init?.signal?.aborted) throw error;
@@ -198,12 +233,18 @@ export const createTimeoutFetch = ({
       if (method !== 'GET' && method !== 'HEAD') throw error;
 
       // 관측하는 페이지에서는 두 시도를 결과 한 줄로 남긴다.
-      if (!report) console.warn('[db-timeout] 새 연결로 한 번 더 보냄');
-      return await fetchWithTimeout(input, init, retryMs, attempts);
+      if (!diagnostics) console.warn('[db-timeout] 새 연결로 한 번 더 보냄');
+      return await fetchWithTimeout(
+        input,
+        init,
+        retryMs,
+        attempts,
+        diagnostics?.prepareAttempt
+      );
     } finally {
-      if (report && attempts) {
+      if (diagnostics && attempts) {
         try {
-          report(attempts);
+          diagnostics.report(attempts);
         } catch {
           // 진단 로그를 남기지 못해도 원래 fetch 결과를 호출부에 전달한다.
         }

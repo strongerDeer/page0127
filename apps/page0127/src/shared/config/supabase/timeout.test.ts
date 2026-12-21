@@ -111,6 +111,24 @@ describe('createTimeoutFetch', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it('시도별 추적 준비가 실패해도 원래 헤더와 호출 횟수를 유지한다', async () => {
+    const response = new Response('[]');
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal('fetch', fetchMock);
+    const headers = new Headers({ apikey: 'mock-key' });
+    const timeoutFetch = createTimeoutFetch({
+      observe: () => ({
+        prepareAttempt() {
+          throw new Error('trace unavailable');
+        },
+        report: vi.fn(),
+      }),
+    });
+    await expect(timeoutFetch(REST_URL, { headers })).resolves.toBe(response);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0][1].headers).toBe(headers);
+  });
+
   it('진단 기록 실패가 재시도의 최종 응답이나 오류를 가로채지 않는다', async () => {
     const response = new Response('[]');
     const fetchError = new Error('fetch failed');
@@ -126,7 +144,7 @@ describe('createTimeoutFetch', () => {
     const timeoutFetch = createTimeoutFetch({
       dbMs: 5,
       retryMs: 50,
-      observe: () => report,
+      observe: () => ({ report }),
     });
 
     await expect(timeoutFetch(REST_URL)).resolves.toBe(response);
