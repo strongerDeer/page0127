@@ -177,10 +177,7 @@ export function accountSession(
           if (key !== 'challenge' && !verified.missions?.[key]?.startedOn)
             delete queues[key];
         }
-        if (
-          Object.keys(queues).length !==
-          Object.keys(verified.auto.queues).length
-        ) {
+        if (Object.keys(queues).length !== Object.keys(auto.queues).length) {
           verified = { ...verified };
           if (Object.keys(queues).length) verified.auto = { ...auto, queues };
           else delete verified.auto;
