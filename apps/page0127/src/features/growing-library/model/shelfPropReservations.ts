@@ -1,5 +1,6 @@
 import {
   BOOK_TOPIC_ASSETS,
+  PLASTER_CASTS,
   ROOM_SIGNATURE_PROPS,
   sceneAssets,
   SHELF_TASTE_ART,
@@ -21,7 +22,8 @@ export const SHELF_SIGNATURES: Partial<
 const vase = sceneAssets.props.find(({ id }) => id === 'vase')!;
 
 export const shelfTasteHeight = (id: ShelfTasteId) =>
-  id === 'candle' || id === 'flowers' || id === 'plaster-bust' ? 29 : id === 'brushes' ? 27 : 23;
+  id === 'plaster-bust' ? PLASTER_CASTS.height :
+  id === 'candle' || id === 'flowers' ? 29 : id === 'brushes' ? 27 : 23;
 
 export const shelfPropReservations = (
   tastes: TasteId[],

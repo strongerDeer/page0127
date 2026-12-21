@@ -11,10 +11,13 @@
 
 import { isSpineShaped } from '@/entities/book/model/spineShape';
 
+import { WINDOW_PANES } from '../config/backgrounds';
+import { RECAP_REVEAL } from '../model/timelapse';
 import { spineImageSize } from './spineImageSize';
 
 /** 그림 주소 → data URL. 영상처럼 여러 장을 그릴 때는 같은 캐시를 넘겨 한 번만 받는다 */
 export type ImageCache = Map<string, Promise<string | null>>;
+export type CloudImageCache = Map<string, Promise<HTMLImageElement | null>>;
 
 const toDataUrl = async (href: string): Promise<string | null> => {
   const absolute = new URL(href, window.location.href);
@@ -37,12 +40,147 @@ const toDataUrl = async (href: string): Promise<string | null> => {
   }
 };
 
+const loadCloudImage = async (href: string, cache: ImageCache) => {
+  if (!cache.has(href)) cache.set(href, toDataUrl(href));
+  const data = await cache.get(href);
+  if (!data) return null;
+  const image = new Image();
+  image.src = data;
+  try {
+    await image.decode();
+    return image;
+  } catch {
+    return null;
+  }
+};
+
+const getCloudPainter = async (
+  sky: SVGGElement,
+  images: CloudImageCache,
+  cache: ImageCache,
+  { x, y, scale }: { x: number; y: number; scale: number }
+) => {
+  const clouds = await Promise.all(
+    [...sky.querySelectorAll<SVGGElement>('[data-layer="window-cloud"]')].map(async (cloud) => {
+      const art = cloud.querySelector('image');
+      const href = art?.getAttribute('href');
+      if (!art || !href) return null;
+      if (!images.has(href)) images.set(href, loadCloudImage(href, cache));
+      const image = await images.get(href);
+      if (!image) return null;
+      const width = art.width.baseVal.value;
+      const height = art.height.baseVal.value;
+      const fit = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+      const drawWidth = image.naturalWidth * fit;
+      const drawHeight = image.naturalHeight * fit;
+      return {
+        image,
+        left: art.x.baseVal.value + (width - drawWidth) / 2,
+        top: art.y.baseVal.value + (height - drawHeight) / 2,
+        width: drawWidth,
+        height: drawHeight,
+        opacity: Number(cloud.getAttribute('opacity') ?? 1),
+        distance: parseFloat(cloud.style.getPropertyValue('--gl-cloud-distance')),
+        duration: parseFloat(cloud.style.getPropertyValue('--gl-cloud-duration')),
+        start: parseFloat(cloud.style.getPropertyValue('--gl-cloud-rest')),
+      };
+    })
+  );
+  const filter = sky.style.filter;
+
+  return (context: CanvasRenderingContext2D, timeMs: number) => {
+    context.save();
+    context.scale(scale, scale);
+    context.translate(-x, -y);
+    context.beginPath();
+    for (const pane of WINDOW_PANES) {
+      context.rect(pane.x, pane.y, pane.w, pane.h);
+    }
+    context.clip();
+    if (filter) context.filter = filter;
+    const alpha = context.globalAlpha;
+    for (const cloud of clouds) {
+      if (!cloud) continue;
+      // The video compresses a longer drift into a few seconds. The wrap is outside the panes.
+      const passes = (timeMs / 1000) * 6 / cloud.duration;
+      const offset = (cloud.start + passes * cloud.distance) % cloud.distance;
+      context.globalAlpha = alpha * cloud.opacity;
+      context.drawImage(cloud.image, cloud.left + offset, cloud.top, cloud.width, cloud.height);
+    }
+    context.restore();
+  };
+};
+
+const decodeSvg = async (svg: SVGSVGElement) => {
+  const xml = new XMLSerializer().serializeToString(svg);
+  const svgUrl = URL.createObjectURL(
+    new Blob([xml], { type: 'image/svg+xml;charset=utf-8' })
+  );
+  try {
+    const image = new Image();
+    image.src = svgUrl;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
+};
+
+// 녹화는 정지 SVG를 쓰므로 결산의 지연 요소만 분리해 프레임 시간에 맞춰 그린다.
+const prepareRecap = (svg: SVGSVGElement, view: DOMRect, scale: number) => {
+  const parts = Array.from(svg.querySelectorAll<SVGGraphicsElement>('[data-recap-delay]'));
+  if (!parts.length) return;
+  const font = svg.querySelector('[data-layer="year-recap"]')?.getAttribute('font-family');
+  const layers = parts.map(async (part) => {
+    const delay = Number(part.dataset.recapDelay);
+    part.remove();
+    if (part instanceof SVGRectElement) {
+      const x = part.x.baseVal.value;
+      const h = part.height.baseVal.value;
+      const bottom = part.y.baseVal.value + h;
+      const w = part.width.baseVal.value;
+      const radius = part.rx.baseVal.value;
+      const fill = part.getAttribute('fill')!;
+      return { delay, draw(ctx: CanvasRenderingContext2D, progress: number) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(x, bottom - h * progress, w, h * progress, radius);
+        ctx.fill();
+      } };
+    }
+    const layer = svg.cloneNode(false) as SVGSVGElement;
+    if (font) layer.setAttribute('font-family', font);
+    layer.append(part);
+    const image = await decodeSvg(layer);
+    return { delay, draw(ctx: CanvasRenderingContext2D, progress: number) {
+      ctx.save();
+      ctx.globalAlpha *= progress;
+      ctx.drawImage(image, view.x, view.y, view.width, view.height);
+      ctx.restore();
+    } };
+  });
+  return Promise.all(layers).then((ready) =>
+    (ctx: CanvasRenderingContext2D, elapsed: number) => {
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-view.x, -view.y);
+      for (const { delay, draw } of ready) {
+        if (elapsed <= delay) continue;
+        const t = Math.min(1, (elapsed - delay) / RECAP_REVEAL.duration);
+        draw(ctx, 1 - (1 - t) ** 3);
+      }
+      ctx.restore();
+    }
+  );
+};
+
 /** 장면 SVG → 그려 넣을 수 있는 <img>(그림은 모두 data URL 로 들어 있다) */
 export const sceneToImage = async (
   svg: SVGSVGElement,
   width: number,
-  cache: ImageCache = new Map()
-): Promise<{ image: HTMLImageElement; height: number }> => {
+  cache: ImageCache = new Map(),
+  video?: { cloudImages: CloudImageCache }
+) => {
   const viewBox = svg.viewBox.baseVal;
   const height = Math.round((width * viewBox.height) / viewBox.width);
   const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -53,10 +191,20 @@ export const sceneToImage = async (
   const animatedClasses = ['gl-season-in', 'gl-book-fresh', 'gl-appear', 'gl-window-in'];
   clone.querySelectorAll(animatedClasses.map((name) => `.${name}`).join(', '))
     .forEach((part) => part.classList.remove(...animatedClasses));
-  // 이미지 안에서 애니메이션이 처음부터 시작되지 않도록 캡처 순간의 구름 위치를 고정한다.
+  const movingSky = video
+    ? clone.querySelector<SVGGElement>('[data-layer="moving-sky"]')
+    : null;
+  const cloudPainter = movingSky && video
+    ? getCloudPainter(movingSky, video.cloudImages, cache, {
+        x: viewBox.x,
+        y: viewBox.y,
+        scale: width / viewBox.width,
+      })
+    : undefined;
   const savedClouds = clone.querySelectorAll<SVGGElement>(
     '[data-layer="window-cloud"]'
   );
+  // 공유 이미지는 그 순간의 구름 위치를 고정한다.
   svg
     .querySelectorAll('[data-layer="window-cloud"]')
     .forEach((cloud, index) => {
@@ -64,9 +212,15 @@ export const sceneToImage = async (
       savedCloud.style.animation = 'none';
       savedCloud.style.transform = getComputedStyle(cloud).transform;
     });
+  movingSky?.remove();
   clone
     .querySelectorAll('[data-export-exclude]')
     .forEach((part) => part.remove());
+
+  // Keep the greeting separate so only the letters fade over the visible room.
+  const greeting = video ? clone.querySelector('[data-replay-greeting]') : null;
+  const greetingSvg = greeting ? (clone.cloneNode(false) as SVGSVGElement) : null;
+  if (greetingSvg && greeting) greetingSvg.append(greeting);
 
   await Promise.all(
     [...clone.querySelectorAll('image')].map(async (image) => {
@@ -91,18 +245,15 @@ export const sceneToImage = async (
     })
   );
 
-  const xml = new XMLSerializer().serializeToString(clone);
-  const svgUrl = URL.createObjectURL(
-    new Blob([xml], { type: 'image/svg+xml;charset=utf-8' })
-  );
-  try {
-    const image = new Image();
-    image.src = svgUrl;
-    await image.decode();
-    return { image, height };
-  } finally {
-    URL.revokeObjectURL(svgUrl);
-  }
+  clone.querySelector('[data-recap-animation]')?.remove();
+  const recap = video ? prepareRecap(clone, viewBox, width / viewBox.width) : undefined;
+  const [image, paintClouds, greetingImage, paintRecap] = await Promise.all([
+    decodeSvg(clone),
+    cloudPainter,
+    greetingSvg ? decodeSvg(greetingSvg) : undefined,
+    recap,
+  ]);
+  return { image, height, paintClouds, greetingImage, paintRecap };
 };
 
 export const downloadBlob = (blob: Blob, filename: string) => {

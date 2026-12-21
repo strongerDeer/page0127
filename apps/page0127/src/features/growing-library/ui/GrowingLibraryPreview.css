@@ -58,3 +58,10 @@
     top: calc(var(--gl-room-top-height) + 0.5rem);
   }
 }
+
+@media (max-height: 640px) {
+  .gl-room-first-book {
+    gap: 0.25rem;
+    padding-block: 0.375rem;
+  }
+}

@@ -20,11 +20,13 @@ import {
   eligibleRoomDecor,
   readRoomDecor,
 } from '@/features/growing-library/model/roomDecor';
-import { isRoomAvatar } from '@/features/growing-library/model/roomStyle';
+import { isRoomAvatar, isRoomStyle } from '@/features/growing-library/model/roomStyle';
 
 import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
 
-export const saveRoomDecorAction = async (input: unknown) => {
+import type { RoomSettingsChanges } from '@/features/growing-library/model/roomAppearance';
+
+export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -35,53 +37,55 @@ export const saveRoomDecorAction = async (input: unknown) => {
   if (isDemoUser(user))
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 
-  const decor = readRoomDecor(input);
-  const completed = dedupeReadings(
-    (await getLibraryBooks(user.id, false)).filter(
-      ({ status }) => status === 'completed'
-    )
-  );
-  const allowed = eligibleRoomDecor(decor, completed);
-  if (
-    Object.keys(allowed.choices).length !== Object.keys(decor.choices).length ||
-    allowed.shelf !== decor.shelf
-  ) {
-    return {
-      ok: false,
-      message: '아직 사용할 수 없는 소품이 있어요. 목록을 새로고침해 주세요.',
-    } as const;
+  if (!input || typeof input !== 'object' ||
+      (input.style === undefined && !input.avatar && !input.decor)) {
+    return { ok: false, message: '변경할 항목을 선택해 주세요.' } as const;
   }
-
-  if (!(await writeRoomAppearance(user.id, { decor }))) {
-    return {
-      ok: false,
-      message: '소품 배치를 저장하지 못했어요. 다시 시도해 주세요.',
-    } as const;
-  }
-
-  revalidatePath('/library/room');
-  return { ok: true } as const;
-};
-
-export const saveRoomAvatarAction = async (avatar: unknown, look: unknown) => {
-  if (!isRoomAvatar(avatar))
+  const { style, avatar } = input;
+  if (style !== undefined && !isRoomStyle(style))
+    return { ok: false, message: '서재 스타일을 다시 골라 주세요.' } as const;
+  if (avatar !== undefined && !isRoomAvatar(avatar?.gender))
     return { ok: false, message: '아바타를 다시 골라 주세요.' } as const;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: '다시 로그인해 주세요.' } as const;
-  if (!(await canAccessGrowingLibrary(user)))
-    return { ok: false, message: ROOM_ACCESS_MESSAGE } as const;
-  if (isDemoUser(user))
-    return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
+  const decor = input.decor && readRoomDecor(input.decor);
+  if (decor) {
+    const books = await getLibraryBooks(user.id, false);
+    if (books === null) {
+      return {
+        ok: false,
+        message: '책 목록을 불러오지 못했어요. 다시 적용해 주세요.',
+      } as const;
+    }
+    const completed = dedupeReadings(
+      books.filter(({ status }) => status === 'completed')
+    );
+    const allowed = eligibleRoomDecor(decor, completed);
+    if (
+      Object.keys(allowed.choices).length !== Object.keys(decor.choices).length ||
+      allowed.shelf !== decor.shelf
+    ) {
+      return {
+        ok: false,
+        message: '아직 사용할 수 없는 소품이 있어요. 목록을 새로고침해 주세요.',
+      } as const;
+    }
+  }
 
-  if (!(await writeRoomAppearance(user.id, { avatar, avatar_look: readRoomAvatarLook(look) })))
+  // 변경된 탭만 한 번에 저장한다. 검증이 실패하면 어느 탭도 반영하지 않는다.
+  const saved = await writeRoomAppearance(user.id, {
+    ...(style && { style }),
+    ...(avatar && {
+      avatar: avatar.gender,
+      avatar_look: readRoomAvatarLook(avatar.look),
+    }),
+    ...(decor && { decor }),
+  });
+  if (!saved) {
     return {
       ok: false,
-      message: '아바타를 저장하지 못했어요. 다시 시도해 주세요.',
+      message: '서재를 저장하지 못했어요. 다시 적용해 주세요.',
     } as const;
+  }
 
   revalidatePath('/library/room');
   return { ok: true } as const;

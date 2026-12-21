@@ -37,6 +37,7 @@ import {
   recentShelfBooks,
 } from '@/features/growing-library/model/roomGrowthLayout';
 import { roomReadingData } from '@/features/growing-library/model/roomReadingData';
+import { RoomBooksError } from '@/features/growing-library/ui/RoomBooksError';
 
 import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
@@ -127,6 +128,8 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
     sample ? undefined : getBadgeActivity(profile.id),
   ]);
 
+  if (books === null) return <RoomBooksError />;
+
   const ownerName = sample?.name ?? toDisplayName(profile);
   const year = seoulYear(now);
   const {
@@ -195,6 +198,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         exampleBooks={Boolean(sample)}
         personalityPreview={personalityPreview}
         openDecorOnLoad={decor === '1'}
+        canPreviewGrowth={Boolean(admin)}
         ownerName={ownerName}
         visitorView={!isOwnLibrary}
         calendarSentence={sentence ?? undefined}

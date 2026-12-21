@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { CoverImage } from '@repo/ui';
+import { Heart } from 'lucide-react';
 
 import {
   isTaste,
@@ -43,6 +44,7 @@ export const TasteEvidenceShelf = ({
   books,
   onClose,
   onAdoptCat,
+  catPopup,
   headingText,
   onHide,
   hiding,
@@ -52,6 +54,7 @@ export const TasteEvidenceShelf = ({
   books: ShelfBook[];
   onClose: () => void;
   onAdoptCat?: () => void;
+  catPopup?: { heartOnly: boolean; toggle: () => void };
   headingText?: string;
   onHide?: () => void;
   hiding?: boolean;
@@ -111,6 +114,24 @@ export const TasteEvidenceShelf = ({
             {hiding ? '빼는 중…' : '이 소품 빼기'}
           </button>
           {hideError && <p role='alert' className='text-xs text-text-body'>{hideError}</p>}
+        </div>
+      )}
+      {catPopup && (
+        <div className='mb-3 grid justify-items-start gap-2 rounded-lg bg-sunken p-3'>
+          <p id={`${panelId}-heart-only-description`} className='text-sm leading-snug break-keep text-text-body'>
+            {catPopup.heartOnly
+              ? '지금은 고양이를 누르면 하트만 떠요.'
+              : '하트만 보기로 바꿔도 서재 보기 옵션에서 이 기록을 다시 열 수 있어요.'}
+          </p>
+          <button
+            type='button'
+            aria-describedby={`${panelId}-heart-only-description`}
+            onClick={catPopup.toggle}
+            className='inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+          >
+            <Heart size={16} fill='currentColor' aria-hidden='true' />
+            {catPopup.heartOnly ? '고양이 팝업 다시 켜기' : '다음부터 하트만 보기'}
+          </button>
         </div>
       )}
       {onAdoptCat && (

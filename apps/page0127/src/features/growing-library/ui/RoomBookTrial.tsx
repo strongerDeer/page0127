@@ -34,11 +34,12 @@ import { SEA_CLOUDS_BACKGROUND } from '../config/backgrounds';
 import { animateShelfInsertion } from '../lib/animateShelfInsertion';
 import { lockedProps } from '../model/milestones';
 import { DEFAULT_PROPS } from '../model/props';
+import { planUnexpandedRoom } from '../model/roomGrowthLayout';
 import { roomTrialPath } from '../model/roomTrialPath';
-import { roomPlan, type ShelfBook } from '../model/shelfLayout';
-import { COVER_WIDTH_MM, DEFAULT_HEIGHT_MM } from '../model/toShelfBook';
+import { DEFAULT_HEIGHT_MM, DEFAULT_THICKNESS_MM } from '../model/toShelfBook';
 import { LibraryScene } from './LibraryScene';
 
+import type { ShelfBook } from '../model/shelfLayout';
 import type { ShelfPick } from '@/features/shelf-preview/model/types';
 
 const DRAFT_KEY = 'page0127-growing-room-book';
@@ -74,12 +75,11 @@ const writeDraft = (draft: Draft) => {
 const shelfBookOf = (pick: ShelfPick, year: number): ShelfBook => ({
   id: pick.book.isbn,
   title: pick.book.title,
-  kind: 'cover',
-  w: COVER_WIDTH_MM,
+  kind: 'spine',
+  w: DEFAULT_THICKNESS_MM,
   h: DEFAULT_HEIGHT_MM,
   color: '#d7c7ac',
-  art: pick.coverSrc,
-  fallbackArt: pick.coverFallback,
+  art: pick.spineSrc,
   category: pick.book.category,
   completedOn: String(year),
   detail: {
@@ -234,7 +234,7 @@ export const RoomBookTrial = ({
   };
 
   const book = draft ? shelfBookOf(draft.pick, draft.year) : null;
-  const plan = roomPlan(1, book ? [book] : [], { pack: true });
+  const plan = planUnexpandedRoom(book ? [book] : [], {});
   return (
     <main className='mx-auto flex min-h-svh w-full max-w-[540px] flex-col gap-4 px-4 py-5'>
       <Link href='/' className='self-start text-lg font-bold text-primary'>

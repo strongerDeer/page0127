@@ -362,7 +362,7 @@ export const SeasonTint = ({
 const MARKER_FONT =
   "'Bradley Hand', 'Segoe Print', 'Chalkboard SE', 'Comic Sans MS', cursive";
 
-export const NewYearWriting = ({ year }: { year: number }) => {
+export const NewYearWriting = ({ year, replay = false }: { year: number; replay?: boolean }) => {
   // 창은 가운데 창살로 두 장이 나뉜다 — 글씨가 창살에 잘리지 않게 유리마다 따로 쓴다
   const mid = WINDOW_VIEW.x + WINDOW_VIEW.w / 2;
   const left = mid - 33;
@@ -373,7 +373,7 @@ export const NewYearWriting = ({ year }: { year: number }) => {
   return (
     <g
       data-layer='new-year-writing'
-      className='gl-season-in'
+      className={replay ? undefined : 'gl-season-in'}
       fill='#fff'
       stroke='#fff'
       strokeLinejoin='round'
@@ -387,8 +387,8 @@ export const NewYearWriting = ({ year }: { year: number }) => {
         <text x={left} y={top + 42} fontSize={14} strokeWidth={0.45}>
           Happy
         </text>
-        <text x={left - 1} y={top + 70} fontSize={18} strokeWidth={0.6}>
-          {year}
+        <text x={left - 1} y={top + 70} fontSize={replay ? 16 : 18} strokeWidth={0.6}>
+          {year}{replay && '!'}
         </text>
       </g>
       <g transform={`rotate(-4 ${right} ${top + 50})`}>

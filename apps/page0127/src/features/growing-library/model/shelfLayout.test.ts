@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { blueBookcase } from '../config/walnutBookcase';
+import { PLASTER_CASTS, SHELF_TASTE_ART } from '../config/sceneAssets';
+import { blueBookcase, walnutBookcase } from '../config/walnutBookcase';
 import {
   expandedGrowthPlan,
   placeWingBooks,
+  planRoomWithShelfTastes,
+  planUnexpandedRoom,
   planWideRoom,
   recentShelfBooks,
 } from './roomGrowthLayout';
@@ -28,7 +31,9 @@ import {
   WING_CAPACITY,
 } from './shelfLayout';
 import { shelfPropReservations } from './shelfPropReservations';
-import { wingShelfDecor } from './wingShelfDecor';
+import { interleaveShelfTastes, placeOnCabinetTops, placeShelfTastes } from './shelfTasteLayout';
+import { SHELF_TASTES } from './tasteProps';
+import { wingShelfDecor, wingTasteShelves } from './wingShelfDecor';
 
 const book = (i: number, extra: Partial<ShelfBook> = {}): ShelfBook => ({
   id: `b${i}`,
@@ -44,6 +49,93 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
   Array.from({ length: n }, (_, i) => book(i, extra));
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
+
+it('카테고리 표지와 책 자리를 피해 한 선반에 소품 여러 개를 배치한다', () => {
+  const row = {
+    l: 0, r: 125, t: 0, b: 55, label: '검수 선반',
+    slots: [{
+      book: book(1), x: 57, y: 15, w: 14, h: 40,
+      categoryDivider: { label: '에세이', count: 1 },
+    }],
+  };
+  const tastes = ['brushes', 'flowers', 'hourglass'] as const;
+  const placements = placeShelfTastes([row], tastes);
+  expect(placements.map(({ id }) => id)).toEqual(tastes);
+
+  const bounds = placements.map(({ id, cx, size, bottom }) => {
+    const half = size * SHELF_TASTE_ART[id].aspect / 2;
+    expect(bottom).toBe(row.b);
+    return { l: cx - half, r: cx + half };
+  }).sort((a, b) => a.l - b.l);
+  const dividerLeft = 57 - SHELF_CATEGORY_DIVIDER_SIZE - SHELF_CATEGORY_DIVIDER_GAP;
+  expect(bounds[0].l).toBeGreaterThan(row.l);
+  expect(bounds[0].r).toBeLessThan(dividerLeft);
+  expect(bounds[1].l).toBeGreaterThan(71);
+  expect(bounds[2].l).toBeGreaterThan(bounds[1].r);
+  expect(bounds[2].r).toBeLessThan(row.r);
+  expect(placeShelfTastes([row], tastes, [0])).toEqual([]);
+});
+
+describe('책 사이에 놓는 소품', () => {
+  const row = {
+    label: '왼쪽 2단', l: 0, r: 110, t: 0, b: 50,
+    slots: many(12).map((book, i) => ({ book, x: 2 + i * 5, y: 10, w: 5, h: 40 })),
+  };
+  const flask = { id: 'flask' as const, cx: 80, bottom: 50, rowIndex: 0, size: 23 };
+
+  it('책 순서와 두께, 양 끝 범위를 보존하고 소품 양쪽에 틈을 둔다', () => {
+    const { rows: [mixed], tastes: [item] } = interleaveShelfTastes([row], [], [flask], 1);
+    expect(mixed.slots.map(({ book, w }) => [book.id, w]))
+      .toEqual(row.slots.map(({ book, w }) => [book.id, w]));
+    const half = item.size * SHELF_TASTE_ART.flask.aspect / 2;
+    const left = mixed.slots.filter(({ x }) => x < item.cx);
+    const right = mixed.slots.filter(({ x }) => x > item.cx);
+    expect(Math.min(left.length, right.length)).toBeGreaterThanOrEqual(3);
+    expect(left.at(-1)!.x + left.at(-1)!.w).toBeLessThan(item.cx - half);
+    expect(right[0].x).toBeGreaterThan(item.cx + half);
+    expect(right.at(-1)!.x + right.at(-1)!.w).toBeLessThanOrEqual(flask.cx + half);
+    expect(mixed.bookGap).toEqual({ l: item.cx - half, r: item.cx + half });
+    expect(row.slots.at(-1)!.x).toBe(57);
+  });
+
+  it('확장 선반 왼쪽에서 책을 옮기되 고정 장식을 가로지르지 않는다', () => {
+    const wing = { ...row, l: -100, r: 0, slots: [], bookGap: { l: -96, r: -70 } };
+    const item = { ...flask, rowIndex: 1, cx: -30 };
+    const result = interleaveShelfTastes([row], [wing], [item], 1);
+    expect(result.tastes[0].rowIndex).toBe(0);
+    expect(result.rows[0].slots[0].x).toBeGreaterThan(wing.bookGap.r);
+    expect(result.rows[0].slots[0].x).toBeLessThan(0);
+    const blocked = { ...wing, bookGap: { l: -16, r: -4 } };
+    expect(interleaveShelfTastes([row], [blocked], [item], 1).tastes).toEqual([item]);
+  });
+
+  it('세트, 짧은 묶음, 분류판, 전용 칸의 기존 배치를 유지한다', () => {
+    const set = { ...flask, id: 'plaster-bust' as const };
+    expect(interleaveShelfTastes([row], [], [set], 1).tastes).toEqual([set]);
+    const short = { ...row, slots: row.slots.slice(0, 6) };
+    const divided = { ...row, slots: row.slots.map((slot) => ({
+      ...slot, categoryDivider: { label: '에세이', count: 12 },
+    })) };
+    for (const shelf of [short, divided]) {
+      expect(interleaveShelfTastes([shelf], [], [flask], 1).tastes).toEqual([flask]);
+    }
+    expect(interleaveShelfTastes([row], [], [flask], 1, [0]).tastes).toEqual([flask]);
+  });
+});
+
+it('책장 크기와 꽂힌 책을 유지할 수 있을 때 여러 취향 소품의 자리를 확보한다', () => {
+  const books = many(110);
+  const base = planUnexpandedRoom(books, {});
+  const tastes = shelfPropReservations(['brushes', 'candle'], undefined, false);
+  const plan = planRoomWithShelfTastes(books, {}, tastes);
+  const shelves = [...plan.wall, ...plan.upper];
+  expect(plan.stage).toBe(base.stage);
+  expect(plan.remainder).toEqual([]);
+  expect(shelves.flatMap(({ slots }) => slots.map(({ book }) => book.id)))
+    .toEqual(books.map(({ id }) => id));
+  expect(shelves.flatMap(({ props }) => props?.map(({ id }) => id) ?? []).sort())
+    .toEqual(['brushes', 'candle']);
+});
 
 it('책등과 앞표지를 판형 높이로 배치하고 선반 바닥선을 맞춘다', () => {
   const spine = book(1, { h: 224, w: 30 });
@@ -114,12 +206,82 @@ describe('확장 책장의 실제 폭', () => {
 });
 
 describe('양쪽 확장 책장 소품', () => {
+  it('확장 책장의 기본 장식 옆에 망원경까지 모두 놓고 장식을 가리지 않는다', () => {
+    const shelves = (['left', 'right'] as const).flatMap((side) => {
+      const { rows } = placeWingBooks(side, [], blueBookcase);
+      const offset = side === 'left' ? -100 : 100;
+      return wingTasteShelves(rows, wingShelfDecor(side, rows, undefined, true), offset);
+    });
+    const placed = placeShelfTastes(shelves, SHELF_TASTES);
+    expect(new Set(placed.map(({ id }) => id))).toEqual(new Set(SHELF_TASTES));
+    for (const { rowIndex, cx, id, size, bottom } of placed) {
+      const row = shelves[rowIndex];
+      const half = size * SHELF_TASTE_ART[id].aspect / 2;
+      expect(bottom).toBe(row.b);
+      expect(cx - half).toBeGreaterThanOrEqual(row.l);
+      expect(cx + half).toBeLessThanOrEqual(row.r);
+      if (id === 'plaster-bust') {
+        expect(row.bookGap).toBeUndefined();
+        expect(row.label).toBe('오른쪽 1단');
+        expect(size).toBeGreaterThan(PLASTER_CASTS.height * 0.9);
+        expect(cx).toBeCloseTo((row.l + row.r) / 2);
+      } else if (row.bookGap) {
+        expect(cx + half < row.bookGap.l || cx - half > row.bookGap.r).toBe(true);
+      }
+    }
+  });
+
+  it('책장이 꽉 차도 양쪽 윗판에 모든 취향 소품을 중복과 겹침 없이 놓는다', () => {
+    const tops = [65, 345].map((l) => ({ l, r: l + 128, t: 160, b: 204, label: '윗판', slots: [] }));
+    const placed = placeOnCabinetTops(tops, SHELF_TASTES, 11);
+    expect(placed).toHaveLength(SHELF_TASTES.length);
+    expect(new Set(placed.map(({ id }) => id))).toEqual(new Set(SHELF_TASTES));
+    tops.forEach(({ l, r, b }, index) => {
+      const items = placed.filter(({ rowIndex }) => rowIndex === 11 + index);
+      expect(items.length).toBeGreaterThan(0);
+      let right = l;
+      for (const { id, size, cx, bottom } of items) {
+        const half = size * SHELF_TASTE_ART[id].aspect / 2;
+        expect(cx - half).toBeGreaterThan(right);
+        expect(bottom).toBe(b);
+        right = cx + half;
+      }
+      expect(right).toBeLessThan(r);
+    });
+  });
+
+  it('다비드가 있을 때만 기본 석고상 자리를 비우고 네 점을 같은 크기로 함께 놓는다', () => {
+    const rows = expandedGrowthPlan([], blueBookcase).expanded.wings.right;
+    const original = wingShelfDecor('right', rows);
+    const group = original.find(({ id }) => id === 'casts')!;
+    expect(group.objects.map(({ id }) => id)).toEqual(PLASTER_CASTS.companions);
+    for (const { part } of group.objects) expect(part.h).toBeCloseTo(PLASTER_CASTS.height);
+    const decor = wingShelfDecor('right', rows, undefined, true);
+    expect(decor).toEqual(original.filter(({ id }) => id !== 'casts'));
+    const shelves = wingTasteShelves(rows, decor, 128);
+    const placed = placeShelfTastes(shelves, ['candle', 'plaster-bust', 'brushes']);
+    expect(placed.filter(({ rowIndex }) => rowIndex === 0)).toMatchObject([
+      { id: 'plaster-bust', size: PLASTER_CASTS.height },
+    ]);
+  });
+
+  it('같은 여백에 들어간 소품들을 장식과 책 사이에 함께 정렬한다', () => {
+    const row = {
+      label: '소품 칸', l: 0, r: 152, t: 0, b: 54,
+      bookGap: { l: 0, r: 35 },
+      slots: [{ book: book(1), x: 121, y: 14, w: 30, h: 40 }],
+    };
+    const [first, last] = placeShelfTastes([row], ['frame', 'hourglass']);
+    const left = first.cx - first.size * SHELF_TASTE_ART.frame.aspect / 2;
+    const right = last.cx + last.size * SHELF_TASTE_ART.hourglass.aspect / 2;
+    expect(left - row.bookGap.r).toBeCloseTo(row.slots[0].x - right);
+  });
+
   it('향수 네 병과 사선 석고상 세 개를 각각 한 칸에 놓는다', () => {
     const { rows } = placeWingBooks('right', [], blueBookcase);
     const decorations = wingShelfDecor('right', rows);
     expect(decorations.map(({ id, objects }) => [id, objects.length])).toEqual([
       ['casts', 3],
-      ['tissue-case', 1],
       ['tulips', 1],
       ['perfume', 4],
       ['armillary', 1],
@@ -127,7 +289,7 @@ describe('양쪽 확장 책장 소품', () => {
     const perfumes = decorations.find(({ id }) => id === 'perfume')!.objects;
     expect(Math.max(...perfumes.map(({ part }) => part.h))).toBeLessThan(35);
     expect(new Set(perfumes.map(({ bottom }) => bottom)).size).toBe(4);
-    decorations.forEach(({ objects }, index) => {
+    decorations.forEach(({ objects, rowIndex: index }) => {
       for (const { bottom } of objects) {
         expect(rows[index].b - bottom).toBeGreaterThanOrEqual(0.3);
         expect(rows[index].b - bottom).toBeLessThanOrEqual(0.7);
@@ -138,7 +300,6 @@ describe('양쪽 확장 책장 소품', () => {
   it('책이 한 권이라도 놓이는 칸의 소품만 사라진다', () => {
     const { rows } = placeWingBooks('right', [book(0)], blueBookcase);
     expect(wingShelfDecor('right', rows).map(({ id }) => id)).toEqual([
-      'tissue-case',
       'tulips',
       'perfume',
       'armillary',
@@ -147,21 +308,21 @@ describe('양쪽 확장 책장 소품', () => {
     expect(wingShelfDecor('right', full.rows)).toEqual([]);
   });
 
-  it('양쪽의 빈 칸에 서로 다른 소품을 두고 서재 취향 소품과 겹치지 않는다', () => {
-    const left = placeWingBooks('left', [], blueBookcase).rows;
-    const right = placeWingBooks('right', [], blueBookcase).rows;
-    const leftDecor = wingShelfDecor('left', left, 'photo-album');
-    const rightDecor = wingShelfDecor('right', right);
-    expect(leftDecor).toHaveLength(left.length);
-    expect(rightDecor).toHaveLength(right.length);
-    const ids = [...leftDecor, ...rightDecor].flatMap(({ objects }) =>
-      objects.map(({ id }) => id)
-    );
+  it.each([blueBookcase, walnutBookcase])('기본 장식 다섯 묶음을 빼도 나머지 장식의 단을 유지한다', (art) => {
+    const { wings } = expandedGrowthPlan([], art).expanded;
+    const left = wingShelfDecor('left', wings.left);
+    const right = wingShelfDecor('right', wings.right);
+    expect(left.map(({ id, rowIndex }) => [id, rowIndex])).toEqual([
+      ['stationery', 1], ['letters', 4],
+    ]);
+    expect(right.map(({ id, rowIndex }) => [id, rowIndex])).toEqual([
+      ['casts', 0], ['tulips', 2], ['gears', 3], ['perfume', 4], ['armillary', 5],
+    ]);
+    const ids = [...left, ...right].flatMap(({ objects }) => objects.map(({ id }) => id));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).not.toContain('photo-album');
-    expect(ids).toContain('knitting');
-    expect(ids).toContain('document-tray');
     expect(ids).not.toContain('david-plaster-bust-v2');
+    const active = wingShelfDecor('left', wings.left, 'letters');
+    expect(active.find(({ id }) => id === 'letters')?.objects[0].id).toBe('knitting');
   });
 });
 

@@ -1,15 +1,15 @@
+import { REPLAY_GREETING_FADE_MS, type TimelapseFrame } from '../model/timelapse';
 import {
+  type CloudImageCache,
   type ImageCache,
   sceneToImage,
 } from './exportSceneImage';
 
-import type { TimelapseFrame } from '../model/timelapse';
-
 /**
  * 1년 돌려보기 영상 — 달마다 장면을 한 장씩 그려 canvas 에 올리고, canvas 를 그대로 녹화한다.
  *
- * MediaRecorder 는 "canvas 에 지금 보이는 것"을 초당 30장 찍는다. 그래서 한 달 그림을 그린 뒤
- * 지정된 시간 동안 같은 장면을 그린다. 결산 전환에서는 12월 장면 위에 밤을 서서히 그린다.
+ * 녹화를 시작하기 전에 장면을 준비해 그림을 받는 동안 영상이 멈추지 않게 한다.
+ * 녹화 중에는 달이 넘어갈 때 장면을 겹쳐 그리고 창가 구름을 같은 방향으로 움직인다.
  * MP4를 저장할 때는 코덱을 지정한다. 일부 Chromium은 MP4 기본값으로 VP9을 쓰며
  * 그 조합은 Safari나 QuickTime에서 열리지 않을 수 있다.
  */
@@ -56,27 +56,47 @@ export const recordTimelapse = async ({
 }): Promise<File> => {
   const mimeType = pickMimeType();
   const cache: ImageCache = new Map();
+  const cloudImages: CloudImageCache = new Map();
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d')!;
   const chunks: Blob[] = [];
   let recorder: MediaRecorder | null = null;
-  let previous: HTMLImageElement | undefined;
   let stream: MediaStream | undefined;
 
   try {
-    for (const [step, frame] of frames.entries()) {
+    const scenes = [];
+    for (const step of frames.keys()) {
       showStep(step);
       await nextPaint();
       const svg = getSvg();
       if (!svg) throw new Error('장면을 찾지 못했어요');
-      const { image, height } = await sceneToImage(svg, width, cache);
-      const from = previous;
+      scenes.push(await sceneToImage(svg, width, cache, { cloudImages }));
+    }
+
+    let timelineMs = 0;
+    for (const [step, frame] of frames.entries()) {
+      const scene = scenes[step];
+      const previous = scenes[step - 1];
+      const { height } = scene;
+      showStep(step);
+      const paintScene = (layer: typeof scene, time: number, age = Infinity) => {
+        context.drawImage(layer.image, 0, 0, width, height);
+        layer.paintClouds?.(context, time);
+        if (layer.greetingImage) {
+          context.save();
+          context.globalAlpha *= Math.min(1, age / REPLAY_GREETING_FADE_MS);
+          context.drawImage(layer.greetingImage, 0, 0, width, height);
+          context.restore();
+        }
+        layer.paintRecap?.(context, age);
+      };
       const paint = (elapsed: number) => {
-        if (from && frame.transition && elapsed < frame.transition) {
-          context.drawImage(from, 0, 0, width, height);
+        const time = timelineMs + elapsed;
+        if (previous && frame.transition && elapsed < frame.transition) {
+          paintScene(previous, time);
           context.globalAlpha = elapsed / frame.transition;
         }
-        context.drawImage(image, 0, 0, width, height);
+        paintScene(scene, time, elapsed);
         context.globalAlpha = 1;
       };
       if (!recorder) {
@@ -93,7 +113,7 @@ export const recordTimelapse = async ({
         paint(0);
       }
       await holdFrame(paint, frame.duration);
-      previous = image;
+      timelineMs += frame.duration;
     }
 
     if (!recorder) throw new Error('영상 장면을 찾지 못했어요');

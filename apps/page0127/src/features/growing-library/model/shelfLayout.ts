@@ -76,6 +76,7 @@ const BOOK_EDGE_CLEARANCE = 0.6;
 export type ShelfSlot = {
   book: ShelfBook;
   categoryDivider?: ShelfCategoryDivider;
+  categoryLabel?: ShelfCategoryDivider;
   x: number;
   y: number;
   w: number;

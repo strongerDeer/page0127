@@ -8,6 +8,17 @@ import {
   ROOM_STYLE_METADATA_KEY,
 } from './roomStyle';
 
+import type { AvatarGender } from '../config/sceneAssets';
+import type { RoomAvatarLook } from './roomAvatarLook';
+import type { RoomDecor } from './roomDecor';
+import type { RoomStyle } from './roomStyle';
+
+export type RoomSettingsChanges = {
+  style?: RoomStyle;
+  avatar?: { gender: AvatarGender; look: RoomAvatarLook };
+  decor?: RoomDecor;
+};
+
 export const parseRoomAppearance = (
   row?: {
     style?: unknown;

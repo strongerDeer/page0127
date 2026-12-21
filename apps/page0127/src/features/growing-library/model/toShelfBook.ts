@@ -63,19 +63,8 @@ const completedOnOf = (book: Book): string | null =>
   book.completed_date ??
   (book.completed_year ? String(book.completed_year) : null);
 
-export const toShelfBook = (
+export function toShelfBook(
   book: Book,
-  dimensions?: CatalogBookDimensions
-): ShelfBook => shelfBookFromRecord(book, false, dimensions);
-
-export const toFirstShelfBook = (
-  book: Book,
-  dimensions?: CatalogBookDimensions
-): ShelfBook => shelfBookFromRecord(book, true, dimensions);
-
-function shelfBookFromRecord(
-  book: Book,
-  showCover: boolean,
   dimensions?: CatalogBookDimensions
 ): ShelfBook {
   const isPrivate =
@@ -145,7 +134,7 @@ function shelfBookFromRecord(
     ...(binding ? { binding } : {}),
   };
 
-  if (cover && (showCover || isTopRated(book.rating, book.is_life_book))) {
+  if (cover && isTopRated(book.rating, book.is_life_book)) {
     return {
       id: book.id,
       title: book.title,

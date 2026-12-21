@@ -15,11 +15,15 @@ export const ShelfBookFocus = ({
   frame,
   art,
   onMissing,
+  onFinish,
+  overview,
 }: {
   book: ShelfBook;
   frame: RefObject<HTMLDivElement | null>;
   art: RefObject<HTMLDivElement | null>;
   onMissing: (id: string) => void;
+  onFinish: () => void;
+  overview: boolean;
 }) => {
   const [highlight, setHighlight] = useState<Highlight>();
 
@@ -27,10 +31,10 @@ export const ShelfBookFocus = ({
     const viewport = frame.current;
     const room = art.current;
     if (!viewport || !room) return;
-    const slot = room.querySelector<SVGGElement>(
-      `[data-shelf] [data-book-id="${CSS.escape(book.id)}"]`
+    const face = room.querySelector<SVGGraphicsElement>(
+      `[data-shelf] [data-book-id="${CSS.escape(book.id)}"] [data-shelf-book-face]`
     );
-    if (!slot) {
+    if (!face) {
       onMissing(book.id);
       return;
     }
@@ -43,10 +47,10 @@ export const ShelfBookFocus = ({
     const stop = () => {
       cancelAnimationFrame(animation);
       window.clearTimeout(timeout);
-      setHighlight(undefined);
+      onFinish();
     };
     const highlightSlot = () => {
-      const rect = slot.getBoundingClientRect();
+      const rect = face.getBoundingClientRect();
       const artRect = room.getBoundingClientRect();
       setHighlight({
         book,
@@ -57,15 +61,19 @@ export const ShelfBookFocus = ({
           height: rect.height + 4,
         },
       });
-      timeout = window.setTimeout(() => setHighlight(undefined), HIGHLIGHT_MS);
+      timeout = window.setTimeout(onFinish, HIGHLIGHT_MS);
     };
 
-    // Measure after the dialog closes and the room switches from fit to its panning view.
+    // Measure after the room has switched to its overview or panning view.
     animation = requestAnimationFrame(() => {
+      if (overview) {
+        highlightSlot();
+        return;
+      }
       const startLeft = viewport.scrollLeft;
       const startTop = viewport.scrollTop;
       const bounds = viewport.getBoundingClientRect();
-      const rect = slot.getBoundingClientRect();
+      const rect = face.getBoundingClientRect();
       const left = Math.min(
         viewport.scrollWidth - viewport.clientWidth,
         Math.max(
@@ -121,7 +129,7 @@ export const ShelfBookFocus = ({
       viewport.removeEventListener('keydown', stop);
       window.removeEventListener('resize', stop);
     };
-  }, [art, book, frame, onMissing]);
+  }, [art, book, frame, onFinish, onMissing, overview]);
 
   const found = highlight?.book === book ? highlight : undefined;
   return (
@@ -133,7 +141,10 @@ export const ShelfBookFocus = ({
         <span
           aria-hidden='true'
           data-shelf-book-highlight={book.id}
-          className='pointer-events-none absolute rounded-sm border-2 border-[#ffe6a6] shadow-[0_0_0_1px_#614626,0_0_10px_#ffd173] motion-safe:animate-[shelf-book-spot_2.2s_ease-in-out_forwards]'
+          data-shelf-book-overview={overview || undefined}
+          className={`pointer-events-none absolute rounded-sm border-[#ffe6a6] motion-safe:animate-[shelf-book-spot_2.2s_ease-in-out_forwards] ${overview
+            ? 'border shadow-[0_0_0_150vmax_#10233a88]'
+            : 'border-2 shadow-[0_0_0_1px_#614626,0_0_10px_#ffd173]'}`}
           style={found.style}
         />
       )}

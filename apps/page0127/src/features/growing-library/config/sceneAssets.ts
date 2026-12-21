@@ -40,8 +40,9 @@ export type SceneAnchor = Omit<ScenePart, 'src'>;
 export type PropPart = ScenePart & { id: string; label: string };
 
 export const TASTE_GLOBE = {
-  src: '/images/library-preview/props/science-globe-v1.webp',
+  src: '/images/library-preview/props/science-globe-v2.webp',
   heightMm: 250,
+  expandedShelfScale: 0.9,
   aspect: 240 / 360,
 } as const;
 
@@ -55,6 +56,7 @@ export const TASTE_LAPTOP = {
 export const TASTE_WORLD_MAP = {
   src: '/images/library-preview/props/travel-world-map-v1.webp',
   aspect: 344 / 160,
+  shelfScale: 0.85,
   besideWindow: { cx: 409, top: 323, width: 86 },
   outerWall: { cx: 507, top: 335, width: 54 },
 } as const;
@@ -66,12 +68,6 @@ export const BOOK_TOPIC_ASSETS = {
     size: 21,
     fallback: { cx: 245, bottom: 548, place: 'window' },
   },
-  'astronomy-telescope': {
-    src: '/images/library-preview/props/topic-telescope-v1.webp',
-    aspect: 312 / 320,
-    size: 32,
-    fallback: { cx: 316, bottom: 548, place: 'window' },
-  },
   'plants-pot': {
     src: '/images/library-preview/props/topic-plant-v1.webp',
     aspect: 290 / 320,
@@ -81,7 +77,19 @@ export const BOOK_TOPIC_ASSETS = {
 } as const;
 
 const SHELF_TASTE_PATH = '/images/library-preview/props/taste';
+// 네 석고상은 같은 정사각형 캔버스를 쓰며 실제 그림 양옆에는 투명 여백이 있다.
+export const PLASTER_CASTS = {
+  height: 29,
+  step: 0.86,
+  david: 'david-plaster-bust-v2',
+  companions: ['agrippa-plaster-bust-v3', 'venus-plaster-head-v3', 'julien-plaster-head-v3'],
+} as const;
+
 export const SHELF_TASTE_ART = {
+  'astronomy-telescope': {
+    src: '/images/library-preview/props/topic-telescope-v1.webp',
+    aspect: 312 / 320,
+  },
   candle: { src: `${SHELF_TASTE_PATH}/candle-v1.webp`, aspect: 58 / 320 },
   flowers: { src: `${SHELF_TASTE_PATH}/flowers-v1.webp`, aspect: 227 / 320 },
   frame: { src: `${SHELF_TASTE_PATH}/frame-v2.webp`, aspect: 281 / 320, foot: 318 / 320 },
@@ -89,8 +97,8 @@ export const SHELF_TASTE_ART = {
   flask: { src: `${SHELF_TASTE_PATH}/flask-v1.webp`, aspect: 220 / 320 },
   brushes: { src: `${SHELF_TASTE_PATH}/brushes-v1.webp`, aspect: 152 / 320 },
   'plaster-bust': {
-    src: '/images/library-preview/props/wing-shelf/david-plaster-bust-v2.webp',
-    aspect: 1,
+    src: `/images/library-preview/props/wing-shelf/${PLASTER_CASTS.david}.webp`,
+    aspect: 1 + PLASTER_CASTS.step * PLASTER_CASTS.companions.length,
     foot: 232 / 256,
   },
   trophy: { src: `${SHELF_TASTE_PATH}/trophy-v1.webp`, aspect: 320 / 249, foot: 248 / 249 },
@@ -121,10 +129,10 @@ export const ROOM_SIGNATURE_PROPS = {
   magnifier: personalityProp('magnifier', 25, 22),
   bookend: personalityProp('bookend', 10, 27),
   timer: personalityProp('timer', 20, 23),
-  ink: personalityProp('ink', 30, 22),
+  ink: personalityProp('ink', 27, 27 * 321 / 512, 2, 320 / 321),
   documentTray: personalityProp('document-tray', 32, 32 * 286 / 512, 2, 284 / 286),
   knitting: personalityProp('knitting', 49, 35),
-  letters: personalityProp('letters', 31, 31 * 248 / 512, 2, 246 / 248),
+  letters: personalityProp('letters', 31, 31 * 237 / 512, 3, 236 / 237),
 } as const;
 
 export const PERSONALITY_ASSETS = {
