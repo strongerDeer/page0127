@@ -233,6 +233,7 @@ export type LibrarySceneProps = {
   placedRewards?: ReturnType<typeof roomDecorFor> | null;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
+  replayMonth?: number;
   hasChristmasBooks?: boolean;
   /** 방 빛(밤 색 막)보다 위에 얹는 것 — 1년 돌려보기 달 표시처럼 시간대와 상관없이 또렷해야 하는 것 */
   overlay?: React.ReactNode;
@@ -315,6 +316,34 @@ const ImagePart = ({
     }
   />
 );
+
+// 453×868 원화에서 화분 입구 바로 위 줄기를 기준으로 나무만 키운다.
+const ReplayKumquat = ({
+  part, month,
+}: {
+  part: ScenePart & { artFilter?: string };
+  month: number;
+}) => {
+  const id = useId();
+  const { x, y, w, h } = part;
+  const pivotX = x + w * 224.5 / 453;
+  const pivotY = y + h * 534 / 868;
+  const scale = 0.84 + 0.16 * Math.min(12, Math.max(0, month)) / 12;
+  return (
+    <>
+      <clipPath id={`${id}-pot`}>
+        <rect x={x} y={pivotY} width={w} height={y + h - pivotY} />
+      </clipPath>
+      <clipPath id={`${id}-branches`}>
+        <rect x={x} y={y} width={w} height={pivotY - y + 0.5} />
+      </clipPath>
+      <ImagePart part={part} clipPath={`url(#${id}-pot)`} />
+      <g transform={`translate(${pivotX} ${pivotY}) scale(${scale}) translate(${-pivotX} ${-pivotY})`}>
+        <ImagePart part={part} clipPath={`url(#${id}-branches)`} />
+      </g>
+    </>
+  );
+};
 
 const AuthorPlate = ({
   shelf,
@@ -2547,6 +2576,7 @@ export const LibraryScene = ({
   placedRewards,
   hideSeasonalPlant,
   season,
+  replayMonth,
   hasChristmasBooks = false,
   weather = 'clear',
   newYear,
@@ -4103,14 +4133,20 @@ export const LibraryScene = ({
         </g>
       )}
       {seasonProp && (
-        <g key={season} data-season-prop={season} className='gl-season-in'>
+        <g
+          key={season}
+          data-season-prop={season}
+          className={replayMonth === undefined ? 'gl-season-in' : undefined}
+        >
           <ContactShadow
             part={seasonProp}
             surface='floor'
             sunlight={sunlight}
           />
           <g filter={showsKumquat ? `url(#${kumquatFilter})` : undefined}>
-            <ImagePart part={seasonProp} />
+            {showsKumquat && replayMonth !== undefined
+              ? <ReplayKumquat part={seasonProp} month={replayMonth} />
+              : <ImagePart part={seasonProp} />}
           </g>
         </g>
       )}
