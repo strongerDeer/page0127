@@ -115,7 +115,8 @@ type ShelfWidthBook = ShelfSize &
 export const shelfItemDimensions = (
   book: ShelfWidthBook,
   size: Size,
-  physicalSpines: boolean
+  physicalSpines: boolean,
+  naturalSpines = false
 ) => {
   const isCover = isTopRated(book.rating, book.is_life_book);
   if (isCover) {
@@ -139,7 +140,9 @@ export const shelfItemDimensions = (
         : width * shelfScale(book, size);
     const volumeWidth = Math.round(px * 1000) / 1000;
     // 그림의 소수 픽셀은 보존하고 링크 경계의 누적 반올림을 피한다.
-    const itemWidth = Math.max(MIN_ITEM_PX, Math.ceil(volumeWidth));
+    const itemWidth = naturalSpines
+      ? volumeWidth
+      : Math.max(MIN_ITEM_PX, Math.ceil(volumeWidth));
     return { volumeWidth, itemWidth };
   }
 
@@ -154,8 +157,9 @@ export const shelfItemDimensions = (
 export const estimateShelfItemWidth = (
   book: ShelfWidthBook,
   size: Size = 'normal',
-  physicalSpines = false
-) => shelfItemDimensions(book, size, physicalSpines).itemWidth;
+  physicalSpines = false,
+  naturalSpines = false
+) => shelfItemDimensions(book, size, physicalSpines, naturalSpines).itemWidth;
 
 /**
  * 어림 폭으로 책들을 단에 나눈다 (앞에서부터 채우다 넘치면 다음 단).

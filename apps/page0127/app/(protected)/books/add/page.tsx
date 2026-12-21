@@ -907,7 +907,7 @@ const AddBookPage = () => {
         {/* 검색창을 유지해 취소하거나 연속 등록할 때 입력값과 결과를 그대로 보여 준다. */}
         <div hidden={!showSearch} className='space-y-6'>
           {/* 검색 입력 */}
-          <div className='relative'>
+          <div className='space-y-1.5'>
             <BookSearchInput
               // 미리 채울 값이 바뀔 때마다(스캔·책 정보) 그 값을 채운 새 검색창으로 다시 마운트한다
               key={searchPrefill ?? 'search'}
@@ -918,24 +918,30 @@ const AddBookPage = () => {
               isLoading={isSearching}
               onScanClick={() => setIsScanOpen(true)}
             />
-            {searchPending && (
-              <BookLoading label='책을 검색하고 있어요…' className='mt-2' />
-            )}
-          </div>
-
-          {/* 연속 등록 — 시리즈처럼 여러 권을 한 권씩 담을 때 결과 카드를 건너뛴다(2026-12-11) */}
-          <div className='flex items-center justify-between gap-4 rounded-2xl bg-sunken px-4 py-3'>
-            <div className='space-y-0.5'>
-              <Label htmlFor='continuous-add'>연속 등록</Label>
-              <p className='text-xs text-text-subtle'>
-                켜 두면 등록 후 결과 카드 없이 바로 이 검색 결과로 돌아와요.
-              </p>
+            {/* 안내 자리를 고정해 검색이 시작되거나 끝나도 아래 버튼이 움직이지 않는다. */}
+            <div className='h-8'>
+              {searchPending && (
+                <BookLoading
+                  label='서점에서 책을 찾는 중…'
+                  className='h-full rounded-lg bg-primary/10 px-2 text-xs font-medium text-primary sm:text-sm'
+                />
+              )}
             </div>
-            <Switch
-              id='continuous-add'
-              checked={continuousMode}
-              onCheckedChange={setContinuousMode}
-            />
+
+            {/* 연속 등록 — 시리즈처럼 여러 권을 한 권씩 담을 때 결과 카드를 건너뛴다(2026-12-11) */}
+            <div className='flex items-center justify-between gap-4 rounded-2xl bg-sunken px-4 py-3'>
+              <div className='space-y-0.5'>
+                <Label htmlFor='continuous-add'>연속 등록</Label>
+                <p className='text-xs text-text-subtle'>
+                  켜 두면 등록 후 결과 카드 없이 바로 이 검색 결과로 돌아와요.
+                </p>
+              </div>
+              <Switch
+                id='continuous-add'
+                checked={continuousMode}
+                onCheckedChange={setContinuousMode}
+              />
+            </div>
           </div>
 
           {showResults && catalogBooks.length > 0 && (
@@ -949,6 +955,7 @@ const AddBookPage = () => {
                     key={book.isbn}
                     book={book}
                     onSelect={handleSelectBook}
+                    addOnTitle
                     isOwned={isOwnedBook(book, ownedKeys)}
                   />
                 ))}
@@ -994,9 +1001,14 @@ const AddBookPage = () => {
                 }
                 toggleAllDisabled={isSubmitting}
                 hint={
-                  picked.size > 0
-                    ? '다른 쪽으로 넘겨도 고른 책은 그대로 남아요.'
-                    : undefined
+                  picked.size > 0 ? (
+                    '다른 쪽으로 넘겨도 선택이 유지돼요.'
+                  ) : (
+                    <>
+                      <span className='md:hidden'>제목이나 </span>
+                      표지를 눌러도 선택할 수 있어요.
+                    </>
+                  )
                 }
               >
                 {picked.size > 0 && (

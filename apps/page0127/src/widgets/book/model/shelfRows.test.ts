@@ -67,6 +67,11 @@ describe('estimateShelfItemWidth', () => {
       editions.map((item) => estimateShelfItemWidth(item, 'compact', true))
     ).toEqual([24, 29, 24, 24]);
     expect(
+      editions.map((item) =>
+        estimateShelfItemWidth(item, 'compact', true, true)
+      )
+    ).toEqual([19.286, 28.929, 14.464, 11.571]);
+    expect(
       shelfItemDimensions(
         book({ spine_image: spine, thickness_mm: null }),
         'compact',

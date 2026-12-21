@@ -683,16 +683,55 @@ test('검색·등록·수정한 기록은 새로고침 후 유지되고 보관�
     providerItemId: book.provider_item_id,
     providerLink: '',
   };
-  await page.route('**/api/books/search?*', (route) =>
-    route.fulfill({
+  // 응답을 직접 풀어야 느린 검색과 즉시 끝나는 검색에서 같은 검사를 할 수 있다.
+  let finishSearch!: () => void;
+  const responseReady = new Promise<void>((resolve) => {
+    finishSearch = resolve;
+  });
+  await page.route('**/api/books/search?*', async (route) => {
+    await responseReady;
+    await route.fulfill({
       json: { items: [providerBook], totalResults: 1, page: 1 },
-    })
-  );
+    });
+  });
   await page.route('**/api/books/detail?*', (route) =>
     route.fulfill({ json: providerBook })
   );
   await page.goto('/books/add');
-  await page.locator('main').getByRole('textbox').fill(book.title);
+  const input = page.getByRole('textbox', { name: '도서 제목 또는 ISBN' });
+  await input.fill(book.title);
+  const loading = page.getByText('서점에서 책을 찾는 중…', { exact: true });
+  try {
+    await expect(loading).toBeVisible();
+    await expect(input).toBeEditable();
+    await expect(
+      page.getByRole('button', { name: '검색 중', exact: true })
+    ).toBeDisabled();
+  } finally {
+    finishSearch();
+  }
+  const title = page.getByRole('heading', {
+    level: 3,
+    name: book.title,
+    exact: true,
+  });
+  const checkbox = page.getByRole('checkbox', {
+    name: book.title + ' 선택',
+    exact: true,
+  });
+  const desktopViewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await title.click();
+  await expect(loading).toBeHidden();
+  await expect(checkbox).toBeChecked();
+  await expect(page.getByText('1권 선택', { exact: true })).toBeVisible();
+  await title.click();
+  await expect(checkbox).not.toBeChecked();
+  if (desktopViewport) {
+    await page.setViewportSize(desktopViewport);
+    await title.click();
+    await expect(checkbox).not.toBeChecked();
+  }
   await page.getByRole('button', { name: '추가', exact: true }).click();
   await page.getByRole('button', { name: '4점', exact: true }).click();
   await page

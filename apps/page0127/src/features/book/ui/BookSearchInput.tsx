@@ -125,13 +125,17 @@ export const BookSearchInput = ({
         setRecentOpen(false);
       }}
     >
-      <form onSubmit={handleSubmit} className='flex gap-2'>
+      <form
+        aria-busy={isLoading}
+        onSubmit={handleSubmit}
+        className='flex gap-2'
+      >
         {/*
           입력창에는 disabled 를 걸지 않는다.
           400ms 디바운스 자동 검색이 타이핑 도중에 걸리는데, 그때 input 이 disabled 가 되면
           브라우저가 포커스를 강제로 떼어낸다(그리고 다시 돌려주지 않는다).
           → 사용자 체감: "치다가 멈추고 포커스가 사라진다".
-          로딩 표시는 버튼에서만 한다.
+          대기 중에도 검색어는 계속 수정할 수 있다.
         */}
         <Input
           ref={ref}
@@ -154,7 +158,7 @@ export const BookSearchInput = ({
             event.preventDefault();
             setRecentOpen(true);
           }}
-          className='flex-1'
+          className='min-w-0 flex-1'
         />
         {showRecent && (
           <ul
@@ -187,8 +191,12 @@ export const BookSearchInput = ({
             <ScanBarcode aria-hidden />
           </Button>
         )}
-        <Button type='submit' disabled={isLoading || !query.trim()}>
-          {isLoading ? '검색 중...' : '검색'}
+        <Button
+          type='submit'
+          disabled={isLoading || !query.trim()}
+          className='w-20 px-2'
+        >
+          {isLoading ? '검색 중' : '검색'}
         </Button>
       </form>
     </div>
