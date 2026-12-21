@@ -3,8 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
 import { accountSession, type AccountState } from './account';
-import { startMission } from './autoFill';
+import { completionLabel, startMission, syncCompletions } from './autoFill';
 import { manualTile, restore, storageKey } from './board';
+import { bingoCalendar } from './edition';
 
 afterEach(() => vi.unstubAllGlobals());
 const season = { edition: 2027, currentYear: 2027, years: [] };
@@ -262,4 +263,65 @@ it('옛 자유판 미리보기의 자동 시작은 해제하고 저장한 책과
   await session.open([], [], false, 2028);
   await vi.waitFor(() => expect(last()?.status).toBe('saved'));
   expect(last()?.game).toEqual(old);
+});
+
+it('이전 버전에서 시작한 내년 도전판도 1월부터 소요일을 계산한다', async () => {
+  const { request, session, last } = setup();
+  const calendar = bingoCalendar(new Date('2026-12-21T15:00:00Z'));
+  const legacy = {
+    ...empty(),
+    mode: 'challenge',
+    challenge: Array.from({ length: 9 }, (_, i) => manualTile('책 ' + i)),
+    auto: { seen: [], queues: { challenge: [] } },
+  };
+  request
+    .mockResolvedValueOnce(
+      Response.json({
+        ...calendar,
+        edition: 2027,
+        years: [],
+        revision: 8,
+        game: legacy,
+      })
+    )
+    .mockResolvedValueOnce(Response.json({ revision: 9 }));
+  await session.open([], [], false, 2027);
+  await vi.waitFor(() => expect(last()?.status).toBe('saved'));
+
+  const started = last()?.game;
+  expect(started?.challenge).toEqual(legacy.challenge);
+  expect(started?.auto).toEqual(legacy.auto);
+  expect(started?.missions?.challenge).toEqual({ startedOn: '2027-01-01' });
+  expect(request).toHaveBeenCalledTimes(2);
+  const completed = [0, 1, 2, 4, 5, 8].map((i) =>
+    createTestBook({ user_id: 'reader', title: '책 ' + i, completed_year: 2027 })
+  );
+  const finished = syncCompletions(
+    started!,
+    completed,
+    'reader',
+    2027,
+    'registration',
+    new Date('2027-01-03T05:00:00Z')
+  );
+  expect(completionLabel(finished.missions?.challenge)).toBe(
+    '3일 만에 빙고 완료!'
+  );
+});
+
+it('이미 해당 연도가 시작됐다면 시작일 없는 옛 도전판의 날짜를 추정하지 않는다', async () => {
+  const { request, session, last } = setup();
+  const legacy = {
+    ...empty(),
+    mode: 'challenge',
+    challenge: Array(9).fill(null),
+    auto: { seen: [], queues: { challenge: [] } },
+  };
+  request.mockResolvedValueOnce(
+    Response.json({ ...season, revision: 8, game: legacy })
+  );
+  await session.open([], []);
+  expect(last()).toMatchObject({ status: 'saved', game: legacy });
+  expect(last()?.game?.missions).toBeUndefined();
+  expect(request).toHaveBeenCalledTimes(1);
 });
