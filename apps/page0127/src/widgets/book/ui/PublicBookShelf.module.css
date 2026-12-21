@@ -68,7 +68,8 @@
 .books li .item {
   --volume-height: var(--shelf-book-h);
   --volume-width: auto;
-  width: var(--item-width, var(--volume-width));
+  --item-width: var(--volume-width);
+  width: var(--item-width);
   display: block;
   /* 책마다 그림자와 배지를 한 층에 묶고, 꺼낼 때 층 순서는 즉시 바꾼다. */
   z-index: 0;
