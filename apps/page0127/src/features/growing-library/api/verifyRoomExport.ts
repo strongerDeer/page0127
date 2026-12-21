@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/shared/config/supabase/server';
+import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
 import { canAccessGrowingLibrary } from './roomAccess';
 
@@ -9,7 +10,7 @@ import { canAccessGrowingLibrary } from './roomAccess';
 export async function verifyRoomExport(ownerId: string, ids: string[]) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.id !== ownerId || !(await canAccessGrowingLibrary(user))) return false;
+  if (!user || user.id !== ownerId || isDemoUser(user) || !(await canAccessGrowingLibrary(user))) return false;
   if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) return false;
 
   const remaining = new Set(ids);

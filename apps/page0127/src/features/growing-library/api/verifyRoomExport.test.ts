@@ -21,6 +21,14 @@ beforeEach(() => {
   db.getUser.mockResolvedValue({ data: { user: { id: 'owner', email: 'admin@example.test' } } });
 });
 
+it('체험 계정은 내보내기용 기록을 조회하지 않는다', async () => {
+  db.getUser.mockResolvedValueOnce({
+    data: { user: { id: 'owner', email: 'admin@example.test', app_metadata: { demo: true } } },
+  });
+  expect(await verifyRoomExport('owner', ['book'])).toBe(false);
+  expect(db.from).not.toHaveBeenCalled();
+});
+
 it('본인의 최신 공개 기록만 대조한다', async () => {
   db.range.mockResolvedValueOnce({ data: [{ id: 'old' }] });
   expect(await verifyRoomExport('owner', ['old'])).toBe(true);
