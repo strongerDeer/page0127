@@ -160,6 +160,8 @@ type PublicBookShelfProps<T extends ShelfBook> = {
   compact?: boolean;
   /** 일반 서재에서 확인된 실물 두께로 칸을 잡고 책등 그림의 원본 비율을 지킨다. */
   physicalSpines?: boolean;
+  /** 일반 책등 보기에서 링크 칸까지 실물 책등 폭으로 배치한다. */
+  naturalSpines?: boolean;
   /** 선반 끝에 책갈피를 달고 꽂을 읽는 중인 책 */
   readingBooks?: T[];
   /** 마지막 단 오른쪽 아래 연도 명판 (장식) */
@@ -232,6 +234,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
   username,
   compact = false,
   physicalSpines = false,
+  naturalSpines = false,
   readingBooks = [],
   plateLabel,
   trailingSlot,
@@ -403,7 +406,8 @@ export const PublicBookShelf = <T extends ShelfBook>({
     const { volumeWidth, itemWidth } = shelfItemDimensions(
       book,
       size,
-      physicalSpines
+      physicalSpines,
+      naturalSpines
     );
     const widenSpine =
       physicalSpines && !isCoverView && itemWidth > volumeWidth;
@@ -615,7 +619,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
   // ── 더 보기 ── 가상화하는 큰 책장(300권+)은 이미 보이는 단만 그리므로 나누지 않는다
   const itemWidths = shelfItems.map(
     ({ book, bookend }) =>
-      estimateShelfItemWidth(book, size, physicalSpines) +
+      estimateShelfItemWidth(book, size, physicalSpines, naturalSpines) +
       (bookend ? BOOKEND_PX : 0)
   );
   const canPaginate = paginate && !shouldVirtualize;
@@ -658,7 +662,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
     <>
       <div
         ref={shelfRef}
-        className={`${styles.shelf} ${compact ? styles.compact : ''} ${physicalSpines ? styles.physicalSpines : ''}`}
+        className={`${styles.shelf} ${compact ? styles.compact : ''} ${physicalSpines ? styles.physicalSpines : ''} ${naturalSpines ? styles.naturalSpines : ''}`}
       >
         {shouldVirtualize ? (
           <Suspense
