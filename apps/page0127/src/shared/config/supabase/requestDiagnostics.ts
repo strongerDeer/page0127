@@ -7,7 +7,7 @@ export type SupabaseRenderContext = {
   requestId: string;
   renderStartedAt: string;
   route: '/[username]' | '/[username]/[bookId]' | '/blog/[slug]';
-  phase: 'metadata' | 'page' | 'content';
+  phase: 'metadata' | 'page' | 'content' | 'build';
 };
 
 // Storybook은 일부 서버 모듈의 의존성을 브라우저에서도 평가한다.

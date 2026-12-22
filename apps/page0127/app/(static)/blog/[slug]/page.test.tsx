@@ -1,17 +1,26 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import StoryError from './error';
-import StoryPage, { generateMetadata } from './page';
+import StoryPage, { generateMetadata, generateStaticParams } from './page';
 
-const db = vi.hoisted(() => ({ eq: vi.fn(), read: vi.fn() }));
+const db = vi.hoisted(() => ({ eq: vi.fn(), read: vi.fn(), list: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ unstable_cache: (read: unknown) => read }));
 vi.mock('@/shared/config/supabase/anon', () => ({
   createAnonClient: () => ({
     from: () => ({
-      select: () => ({ eq: db.eq, maybeSingle: db.read }),
+      select: () => ({
+        eq: db.eq,
+        maybeSingle: db.read,
+        order() {
+          return this;
+        },
+        limit: db.list,
+      }),
     }),
   }),
 }));
@@ -52,6 +61,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   vi.resetAllMocks();
 });
 
@@ -93,5 +103,82 @@ describe('공개 글 상세', () => {
   it('메타데이터에서 다른 오류를 삼키지 않는다', async () => {
     db.read.mockRejectedValue(new Error('unexpected'));
     await expect(generateMetadata(props)).rejects.toThrow('unexpected');
+  });
+});
+
+describe('빌드할 공개 글 선택', () => {
+  const list = (...slugs: string[]) =>
+    db.list.mockResolvedValue({
+      data: slugs.map((slug) => ({ ...published.data, slug })),
+      error: null,
+    });
+
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PHASE', PHASE_PRODUCTION_BUILD);
+  });
+
+  it('시간 초과와 발행 취소는 건너뛰고 정상 글 순서를 지킨다', async () => {
+    list('first', 'late', 'withdrawn', 'last');
+    db.read
+      .mockResolvedValueOnce(published)
+      .mockResolvedValueOnce(timeout)
+      .mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce(published);
+    expect(await generateStaticParams()).toEqual([
+      { slug: 'first' },
+      { slug: 'last' },
+    ]);
+    expect(db.read).toHaveBeenCalledTimes(4);
+  });
+
+  it('전부 시간 초과여도 빈 목록으로 첫 방문 생성을 허용한다', async () => {
+    list('late');
+    db.read.mockResolvedValue(timeout);
+    expect(await generateStaticParams()).toEqual([]);
+  });
+
+  it('시간 초과 외의 오류는 빌드에 전달한다', async () => {
+    list('broken');
+    db.read.mockResolvedValue({
+      data: null,
+      error: { message: 'schema mismatch' },
+    });
+    await expect(generateStaticParams()).rejects.toThrow('schema mismatch');
+  });
+
+  it('개발 서버에서는 모든 본문을 미리 조회하지 않는다', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-development-server');
+    list('one');
+    expect(await generateStaticParams()).toEqual([{ slug: 'one' }]);
+    expect(db.read).not.toHaveBeenCalled();
+  });
+
+  it('장애가 길어지면 진행 중인 조회만 마치고 나머지는 첫 방문으로 넘긴다', async () => {
+    list('a', 'b', 'c', 'd', 'e', 'f');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    db.read.mockImplementation(async () => {
+      await Promise.resolve();
+      now = 31_000;
+      return published;
+    });
+    expect(await generateStaticParams()).toHaveLength(4);
+    expect(db.read).toHaveBeenCalledTimes(4);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('미조회 2편'));
+  });
+
+  it('병렬 읽기 수를 제한하고 끝난 자리에서 다음 글을 준비한다', async () => {
+    list('a', 'b', 'c', 'd', 'e', 'f');
+    let active = 0;
+    let peak = 0;
+    db.read.mockImplementation(async () => {
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+      return published;
+    });
+    expect(await generateStaticParams()).toHaveLength(6);
+    expect(peak).toBe(4);
   });
 });

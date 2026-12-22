@@ -89,7 +89,7 @@ Resolve 하면 이슈가 목록에서 사라지므로, 원인과 해결은 `src/
 
 ## 8. 공개 서재와 책 상세의 Supabase 조회 지연
 
-배포 후 Vercel Runtime Logs에서 `supabase_fetch`를 찾는다. 공개 서재와 책 상세의 Node 렌더에서 Supabase REST 호출이 2초 이상 걸리거나 시간 초과·전송 오류·429·5xx를 만나면, 재시도를 포함한 호출 결과를 경고 한 줄로 남긴다.
+배포 후 Vercel Runtime Logs에서 `supabase_fetch`를 찾는다. 공개 서재·책 상세의 Node 렌더와 블로그 상세 글 조회에서 Supabase REST 호출이 2초 이상 걸리거나 시간 초과·전송 오류·429·5xx를 만나면, 재시도를 포함한 호출 결과를 경고 한 줄로 남긴다.
 
 ```text
 [db-timeout] supabase_fetch {"requestId":"8ca1bf6e-b9b8-4c2b-9748-3864e22c4691","route":"/[username]","phase":"content","renderStartedAt":"2026-12-16T14:02:22.100Z","release":"0000111122223333444455556666777788889999","query":"library_books","method":"GET","retried":true,"outcome":"http_success","attempts":[{"number":1,"startedAt":"2026-12-16T14:02:22.300Z","elapsedMs":5001,"timeoutMs":5000,"traceId":"aa111111222233334444555566667777","createdMs":2,"sendHeadersMs":9,"sentMs":10,"outcome":"timeout"},{"number":2,"startedAt":"2026-12-16T14:02:27.302Z","elapsedMs":183,"timeoutMs":3000,"traceId":"bb111111222233334444555566667777","createdMs":1,"sendHeadersMs":4,"sentMs":4,"headersMs":182,"outcome":"http_success","status":200,"sbRequestId":"019b2b51-0f22-7ec9-8511-2878caa5549c"}]}
@@ -141,4 +141,12 @@ order by timestamp
 [게이트웨이 필드](https://supabase.com/docs/guides/observability/log-field-reference)의 ID 일치부터
 확인한다.
 
-`outcome`은 타임아웃 래퍼의 마지막 fetch 결과다. 응답 본문 다운로드·SDK의 별도 재시도·Postgres 실행 시간·화면 렌더 결과는 각자 추가 근거가 필요하다. 진단 범위는 두 화면의 타임아웃 적용 REST 호출이다. Auth, 관리자 클라이언트, 다른 경로와 이미 캐시된 조회는 이 로그 범위 밖이다.
+`outcome`은 타임아웃 래퍼의 마지막 fetch 결과다. 응답 본문 다운로드·SDK의 별도 재시도·Postgres 실행 시간·화면 렌더 결과는 각자 추가 근거가 필요하다. 진단 범위는 위 경로의 타임아웃 적용 REST 호출이다. Auth, 관리자 클라이언트, 다른 경로와 이미 캐시된 조회는 이 로그 범위 밖이다.
+
+### 블로그 상세 빌드
+
+운영 빌드 로그에서 `/blog/[slug]`, `phase: "build"`, `query: "published_story"`를 함께 확인한다.
+앱이 공개 본문을 미리 읽어 기존 태그 캐시에 넣고, 성공한 글만 정적 페이지로 만든다.
+시간 초과된 글은 첫 방문 때 다시 조회한다. 동시에 최대 4편을 읽으며 30초가 지나면 새 조회를 시작하지 않는다.
+진행 중인 요청은 기존 제한대로 끝낸다. 이때 남은 미조회 수만 별도 경고로 남긴다.
+빌드 후 확인할 때는 첫 요청의 본문·제목·대표 주소와 다음 요청의 캐시 적중을 구분한다.
