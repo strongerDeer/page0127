@@ -1,7 +1,11 @@
+import { cache } from 'react';
+
 import { notFound } from 'next/navigation';
 
 import { PageContainer } from '@repo/ui';
 
+import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
+import { DB_TIMEOUT_MARKER } from '@/shared/config/supabase/timeout';
 import { OG_SIZE } from '@/shared/lib/og/theme';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildStoryArticleJsonLd } from '@/shared/lib/seo/structuredData';
@@ -67,11 +71,25 @@ export async function generateStaticParams() {
   return stories.map((story) => ({ slug: story.slug }));
 }
 
+// 같은 렌더의 본문과 메타데이터가 공개 여부와 조회 결과를 공유한다.
+// 요청이 끝나면 실패도 버린다. 장기 캐시는 기존 공개 글 조회가 담당한다.
+const readStory = cache(getPublishedStory);
+const loadStory = (slug: string, phase: 'metadata' | 'page') =>
+  withSupabaseRenderDiagnostics('/blog/[slug]', phase, () => readStory(slug));
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const story = await getPublishedStory(slug);
+  let story;
+  try {
+    story = await loadStory(slug, 'metadata');
+  } catch (error) {
+    if (error instanceof Error && error.message.includes(DB_TIMEOUT_MARKER)) {
+      return { title: '책 이야기 | page0127.' };
+    }
+    throw error;
+  }
   if (!story) notFound();
 
   const path = storyPath(story.slug);
@@ -108,7 +126,8 @@ export async function generateMetadata({
 
 export default async function StoryPage({ params }: PageProps) {
   const { slug } = await params;
-  const story = await getPublishedStory(slug);
+  // 실패는 error.tsx로 전달한다. 안내 화면이나 404를 하루 동안 캐시하지 않는다.
+  const story = await loadStory(slug, 'page');
   if (!story) notFound();
 
   const { bookId, coverImage } = story;
