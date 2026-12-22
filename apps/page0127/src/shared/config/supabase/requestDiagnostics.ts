@@ -6,7 +6,7 @@ import type { ObserveSupabaseFetch, SupabaseFetchAttempt } from './timeout';
 export type SupabaseRenderContext = {
   requestId: string;
   renderStartedAt: string;
-  route: '/[username]' | '/[username]/[bookId]';
+  route: '/[username]' | '/[username]/[bookId]' | '/blog/[slug]';
   phase: 'metadata' | 'page' | 'content';
 };
 
@@ -53,6 +53,7 @@ const METHODS = ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'];
 
 const QUERY_KINDS = new Map([
   ['profiles', 'profile'],
+  ['stories', 'published_story'],
   ['books', 'book_records'],
   ['global_books', 'book_catalog'],
   ['book_quotes', 'saved_quotes'],
