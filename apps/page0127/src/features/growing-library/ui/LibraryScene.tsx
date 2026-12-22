@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, Fragment, memo, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, memo, useEffect, useId, useLayoutEffect, useState } from 'react';
 
 import {
   type BackgroundSeason,
@@ -24,7 +24,6 @@ import {
   BOOK_TOPIC_ASSETS,
   CHAIR_BLANKET,
   CHAIR_FOREGROUND,
-  CHRISTMAS_TREE_PROP,
   EREADER_ART,
   IMAC_SCREEN,
   imacWallpaper,
@@ -47,6 +46,7 @@ import {
   walnutPropImages,
 } from '../config/walnutBookcase';
 import { isPropVisible, type PropVisibility, resolveDeskProps } from '../model/props';
+import { ARRIVAL_MS, shelfArrivalDelays } from '../model/replayArrivals';
 import { type AvatarHairColor, type AvatarOutfit, type AvatarOutfitColor, avatarWardrobe } from '../model/roomAvatarLook';
 import {
   type BookcaseExpansion,
@@ -98,6 +98,7 @@ import {
   deskStackOf,
   stackHeight,
 } from './DeskBooks';
+import { KumquatOrnaments } from './KumquatOrnaments';
 import {
   DeskLightFixture,
   deskLightGeometry,
@@ -233,8 +234,11 @@ export type LibrarySceneProps = {
   placedRewards?: ReturnType<typeof roomDecorFor> | null;
   /** 계절 — 창밖에 날리는 것(벚꽃잎·비·낙엽·눈)과 겨울 전구 */
   season?: BackgroundSeason;
+  christmasOrnaments?: boolean;
   replayMonth?: number;
-  hasChristmasBooks?: boolean;
+  visibleBookIds?: ReadonlySet<string>;
+  layoutTastes?: TasteId[];
+  reserveVase?: boolean;
   /** 방 빛(밤 색 막)보다 위에 얹는 것 — 1년 돌려보기 달 표시처럼 시간대와 상관없이 또렷해야 하는 것 */
   overlay?: React.ReactNode;
   /** 벽걸이 달력 — 그달 다 읽은 날에 도장 */
@@ -282,6 +286,7 @@ export const PANORAMA_WIDTH =
   PANORAMA_MARGIN.left + 540 + PANORAMA_MARGIN.right;
 export const SCENE_WIDTH = 540;
 export const SCENE_HEIGHT = 960;
+export const REPLAY_PANORAMA = `scale(${SCENE_WIDTH / PANORAMA_WIDTH}) translate(${PANORAMA_MARGIN.left} 0)`;
 
 // 금귤 원화에서 줄기 아래쪽부터 색 보정을 빼고 화분 입구에 닿기 전에 원래 색으로 복귀한다.
 const kumquatCanopyMask = `data:image/svg+xml,${encodeURIComponent(
@@ -318,6 +323,15 @@ const ImagePart = ({
 );
 
 // 453×868 원화에서 화분 입구 바로 위 줄기를 기준으로 나무만 키운다.
+const kumquatTransform = ({ x, y, w, h }: ScenePart, month: number) => {
+  const pivotX = x + w * 224.5 / 453;
+  const pivotY = y + h * 534 / 868;
+  // 겨울과 봄의 경계에서는 크기를 유지하고 나머지 달에만 자란다.
+  const step = Math.min(12, Math.max(0, month)) - (month >= 3 ? 1 : 0);
+  const scale = 0.84 + 0.16 * step / 11;
+  return `translate(${pivotX} ${pivotY}) scale(${scale}) translate(${-pivotX} ${-pivotY})`;
+};
+
 const ReplayKumquat = ({
   part, month,
 }: {
@@ -326,9 +340,7 @@ const ReplayKumquat = ({
 }) => {
   const id = useId();
   const { x, y, w, h } = part;
-  const pivotX = x + w * 224.5 / 453;
   const pivotY = y + h * 534 / 868;
-  const scale = 0.84 + 0.16 * Math.min(12, Math.max(0, month)) / 12;
   return (
     <>
       <clipPath id={`${id}-pot`}>
@@ -338,7 +350,7 @@ const ReplayKumquat = ({
         <rect x={x} y={y} width={w} height={pivotY - y + 0.5} />
       </clipPath>
       <ImagePart part={part} clipPath={`url(#${id}-pot)`} />
-      <g transform={`translate(${pivotX} ${pivotY}) scale(${scale}) translate(${-pivotX} ${-pivotY})`}>
+      <g transform={kumquatTransform(part, month)}>
         <ImagePart part={part} clipPath={`url(#${id}-branches)`} />
       </g>
     </>
@@ -1040,12 +1052,12 @@ const SceneCat = ({
 
 const Volume = memo(function Volume({
   slot,
-  fresh,
+  delay,
   inserting,
   onShelf = false,
 }: {
   slot: ShelfSlot;
-  fresh?: boolean;
+  delay?: number;
   inserting?: boolean;
   onShelf?: boolean;
   walnut: boolean;
@@ -1054,15 +1066,17 @@ const Volume = memo(function Volume({
   const sources = shelfBookArt(book);
   return (
     <g
-      className={fresh ? 'gl-book-fresh' : undefined}
+      className={delay !== undefined ? 'gl-book-fresh' : undefined}
+      data-arrival-delay={delay}
+      data-arrival-box={delay !== undefined ? [slot.x, slot.y, slot.w, slot.h].join(' ') : undefined}
       data-book={slot.book.demo ? 'demo' : 'real'}
       data-book-id={slot.book.detail ? slot.book.id : undefined}
       data-book-inserting={inserting || undefined}
-      style={
-        slot.book.detail
-          ? { cursor: 'pointer', pointerEvents: 'visiblePainted' }
-          : undefined
-      }
+      style={{
+        cursor: slot.book.detail ? 'pointer' : undefined,
+        pointerEvents: slot.book.detail ? 'visiblePainted' : undefined,
+        animationDelay: delay !== undefined ? `${delay}ms` : undefined,
+      }}
     >
       <title>
         {slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
@@ -1096,7 +1110,7 @@ const Volume = memo(function Volume({
   );
 }, (previous, next) =>
   previous.walnut === next.walnut &&
-  previous.fresh === next.fresh &&
+  previous.delay === next.delay &&
   previous.inserting === next.inserting &&
   previous.onShelf === next.onShelf &&
   previous.slot.book === next.slot.book &&
@@ -1210,16 +1224,22 @@ const ShelfCategoryLabels = ({ row }: { row: ShelfRow }) => {
 };
 
 const Volumes = ({
-  row,
-  freshBookIds,
+  row: allocated,
+  visibleBookIds,
+  arrivals,
   insertingBookId,
   walnut,
 }: {
   row: ShelfRow;
-  freshBookIds?: ReadonlySet<string>;
+  visibleBookIds?: ReadonlySet<string>;
+  arrivals?: ReadonlyMap<string, number>;
   insertingBookId?: string;
   walnut: boolean;
 }) => {
+  // 여백·책갈피·소품을 포함한 좌표 계산이 끝난 뒤 마지막에만 거른다.
+  const row = visibleBookIds
+    ? { ...allocated, slots: allocated.slots.filter(({ book }) => visibleBookIds.has(book.id)) }
+    : allocated;
   if (!row.slots.length) return null;
   const landingSlot = row.slots.find(({ book }) => book.id === insertingBookId);
   const glowRadius = landingSlot
@@ -1258,15 +1278,15 @@ const Volumes = ({
         fill={walnut ? '#a97940' : '#3c6180'}
         opacity={0.2}
       />
-      {row.slots.map((slot, i) => (
-        <Fragment key={`${slot.book.id}-${i}`}>
+      {row.slots.map((slot) => (
+        <Fragment key={slot.book.id}>
           {slot.categoryDivider && (
             <ShelfCategoryBookend slot={slot} bottom={row.b} />
           )}
           <Volume
             slot={slot}
             walnut={walnut}
-            fresh={freshBookIds?.has(slot.book.id)}
+            delay={arrivals?.get(slot.book.id)}
             inserting={slot.book.id === insertingBookId}
             onShelf
           />
@@ -1475,209 +1495,6 @@ const CompartmentShade = ({ row }: { row: ShelfFrame }) => {
   );
 };
 
-/** 두 테마에서 사용하는 공통 트리 원화의 전구 좌표. */
-const TREE_BULBS = [
-  [148, 81],
-  [174, 100],
-  [156, 132],
-  [96, 147],
-  [139, 161],
-  [166, 186],
-  [75, 202],
-  [212, 201],
-  [131, 227],
-  [234, 227],
-  [106, 247],
-  [150, 258],
-  [196, 285],
-  [74, 301],
-] as const;
-
-const CHRISTMAS_BULB_LEVELS = [
-  0.82, 0.23, 0.51, 0.37, 0.68, 0.29, 0.56,
-] as const;
-
-const ChristmasTreeLights = ({
-  tree,
-  walnut,
-}: {
-  tree: ScenePart;
-  walnut: boolean;
-}) => {
-  const lightsRef = useRef<SVGGElement>(null);
-  const rimId = useId();
-
-  useEffect(() => {
-    const bulbs = lightsRef.current?.querySelectorAll<SVGGElement>(
-      '[data-christmas-bulb]'
-    );
-    if (!bulbs?.length) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let stopPulses: (() => void)[] = [];
-    const updatePulses = () => {
-      stopPulses.forEach((stop) => stop());
-      stopPulses = [];
-      if (reducedMotion.matches || document.hidden) return;
-
-      stopPulses = Array.from(bulbs, (bulb) => {
-        let timer: number;
-        let pulse: Animation | undefined;
-        const rest = Number(bulb.getAttribute('opacity'));
-
-        const flash = () => {
-          pulse = bulb.animate(
-            [
-              { opacity: rest },
-              {
-                opacity: rest + (1 - rest) * (0.27 + Math.random() * 0.38),
-                offset: 0.38,
-              },
-              { opacity: rest },
-            ],
-            { duration: 690 + Math.random() * 650, easing: 'ease-in-out' }
-          );
-          pulse.onfinish = () => {
-            timer = window.setTimeout(flash, 650 + Math.random() * 3600);
-          };
-        };
-
-        timer = window.setTimeout(flash, 100 + Math.random() * 2500);
-        return () => {
-          window.clearTimeout(timer);
-          pulse?.cancel();
-        };
-      });
-    };
-
-    updatePulses();
-    reducedMotion.addEventListener('change', updatePulses);
-    document.addEventListener('visibilitychange', updatePulses);
-    return () => {
-      reducedMotion.removeEventListener('change', updatePulses);
-      document.removeEventListener('visibilitychange', updatePulses);
-      stopPulses.forEach((stop) => stop());
-    };
-  }, []);
-
-  return (
-    <g
-      ref={lightsRef}
-      data-layer='christmas-tree-lights'
-      pointerEvents='none'
-      aria-hidden='true'
-    >
-      <defs>
-        <filter
-          id={`${rimId}-light`}
-          x='-5%'
-          y='-5%'
-          width='110%'
-          height='110%'
-        >
-          <feMorphology
-            in='SourceAlpha'
-            operator='dilate'
-            radius='0.55'
-            result='outer'
-          />
-          <feMorphology
-            in='SourceAlpha'
-            operator='erode'
-            radius='0.42'
-            result='inner'
-          />
-          <feComposite in='outer' in2='inner' operator='out' result='edge' />
-          <feGaussianBlur in='edge' stdDeviation='0.55' result='soft' />
-          <feFlood floodColor='#ffd88d' />
-          <feComposite in2='soft' operator='in' />
-        </filter>
-        <linearGradient id={`${rimId}-fade`} x1='0' y1='0' x2='0' y2='1'>
-          <stop stopColor='white' stopOpacity={0.65} />
-          <stop offset='.63' stopColor='white' stopOpacity={0.38} />
-          <stop offset='.82' stopColor='white' stopOpacity={0} />
-        </linearGradient>
-        <mask
-          id={`${rimId}-mask`}
-          maskUnits='userSpaceOnUse'
-          x={tree.x - 4}
-          y={tree.y - 4}
-          width={tree.w + 8}
-          height={tree.h + 8}
-        >
-          <rect
-            x={tree.x - 4}
-            y={tree.y - 4}
-            width={tree.w + 8}
-            height={tree.h + 8}
-            fill={`url(#${rimId}-fade)`}
-          />
-        </mask>
-        <radialGradient id='gl-tree-bulb'>
-          <stop stopColor='#fff3b8' stopOpacity='.94' />
-          <stop offset='.27' stopColor='#ffce7a' stopOpacity='.57' />
-          <stop offset='.62' stopColor='#ffb956' stopOpacity='.16' />
-          <stop offset='1' stopColor='#ffad57' stopOpacity='0' />
-        </radialGradient>
-        <radialGradient id='gl-tree-baked-glow-mask'>
-          <stop stopColor='#423823' stopOpacity={0.68} />
-          <stop offset='.5' stopColor='#423823' stopOpacity={0.52} />
-          <stop offset='1' stopColor='#423823' stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id='gl-tree-halo'>
-          <stop stopColor='#ffcd79' stopOpacity='.13' />
-          <stop offset='.48' stopColor='#ffc062' stopOpacity='.075' />
-          <stop offset='1' stopColor='#ffb35a' stopOpacity='0' />
-        </radialGradient>
-      </defs>
-      <g
-        data-tree-rim=''
-        mask={`url(#${rimId}-mask)`}
-        opacity={walnut ? 0.34 : 0.29}
-        style={{ mixBlendMode: 'screen' }}
-      >
-        <ImagePart part={{ ...tree, artFilter: `url(#${rimId}-light)` }} />
-      </g>
-      <g data-tree-ambient='' style={{ mixBlendMode: 'screen' }}>
-        <ellipse
-          cx={tree.x + tree.w * 0.5}
-          cy={tree.y + tree.h * 0.46}
-          rx={tree.w * 0.83}
-          ry={tree.h * 0.57}
-          fill='url(#gl-tree-halo)'
-        />
-        <ellipse
-          cx={tree.x + tree.w * 0.49}
-          cy={tree.y + tree.h * 0.97}
-          rx={tree.w * 0.72}
-          ry={tree.h * 0.135}
-          fill='url(#gl-tree-halo)'
-          opacity={0.67}
-        />
-      </g>
-      {TREE_BULBS.map(([x, y], index) => {
-        const level =
-          CHRISTMAS_BULB_LEVELS[index % CHRISTMAS_BULB_LEVELS.length];
-        const transform = `translate(${tree.x + (x / 300) * tree.w} ${tree.y + (y / 435) * tree.h})`;
-        return (
-          <g key={x} transform={transform}>
-            <circle
-              r={5.7}
-              fill='url(#gl-tree-baked-glow-mask)'
-              opacity={1 - level}
-              style={{ mixBlendMode: 'multiply' }}
-            />
-            <g data-christmas-bulb='' opacity={level}>
-              <circle r={4.7 + level * 3.8} fill='url(#gl-tree-bulb)' />
-              <circle r={1.15 + level * 0.52} fill='#fff2c5' />
-            </g>
-          </g>
-        );
-      })}
-    </g>
-  );
-};
-
-/** 창가 벽 선반 판(나무 판 그림 + 아래 그늘) */
 const Ledge = ({ row, right = row.r }: { row: ShelfRow; right?: number }) => {
   const l = row.l - 3;
   const r = right + 3;
@@ -1840,6 +1657,8 @@ const Wing = ({
   walnut,
   decorations,
   insertingBookId,
+  visibleBookIds,
+  arrivals,
   drawStorage,
 }: {
   side: Side;
@@ -1847,6 +1666,8 @@ const Wing = ({
   walnut: boolean;
   decorations: ReturnType<typeof wingShelfDecor>;
   insertingBookId?: string;
+  visibleBookIds?: ReadonlySet<string>;
+  arrivals?: ReadonlyMap<string, number>;
   drawStorage: boolean;
 }) => {
   const { cabinet, rows } = layout;
@@ -1857,6 +1678,8 @@ const Wing = ({
         {rows.map((row, i) => (
           <Volumes
             key={i}
+            visibleBookIds={visibleBookIds}
+            arrivals={arrivals}
             row={row}
             walnut={walnut}
             insertingBookId={insertingBookId}
@@ -2576,8 +2399,11 @@ export const LibraryScene = ({
   placedRewards,
   hideSeasonalPlant,
   season,
+  christmasOrnaments,
   replayMonth,
-  hasChristmasBooks = false,
+  visibleBookIds,
+  layoutTastes = tastes,
+  reserveVase,
   weather = 'clear',
   newYear,
   profilePhoto,
@@ -2698,7 +2524,7 @@ export const LibraryScene = ({
   const hasScienceGlobe = tastes.includes('science-globe');
   const hasLaptop = tastes.includes('development-laptop');
   const firstLedge = stage.ledges ? decorRows[0] : undefined;
-  const globeOnShelf = hasScienceGlobe
+  const globeOnShelf = layoutTastes.includes('science-globe')
     ? (reservedProps.get('science-globe') ?? propShelfSpot(
         decorRows,
         Boolean(stage.ledges),
@@ -2729,7 +2555,7 @@ export const LibraryScene = ({
     : null;
   if (signatureShelfSpot) topicRows.push(signatureShelfSpot.rowIndex);
   const flexibleTopics = BOOK_TOPIC_IDS.filter((id) => !isShelfTaste(id));
-  const topicProps = flexibleTopics.filter((id) => tastes.includes(id)).map(
+  const topicProps = flexibleTopics.filter((id) => layoutTastes.includes(id)).map(
     (id) => {
       const { aspect, size, fallback } = BOOK_TOPIC_ASSETS[id];
       const shelf = reservedProps.get(id) ?? propShelfSpot(
@@ -2741,7 +2567,7 @@ export const LibraryScene = ({
         : fallback;
       return {
         place: position.place,
-        node: (
+        node: tastes.includes(id) && (
           <g key={id} data-topic-placement={position.place}>
             <TasteProp
               id={id}
@@ -2763,7 +2589,7 @@ export const LibraryScene = ({
     ? expandedBookcaseArtwork[roomStyle]
     : undefined;
   const vase = sceneAssets.props.find(
-    (part) => part.id === 'vase' && isPropVisible(part, props)
+    (part) => part.id === 'vase' && (reserveVase || isPropVisible(part, props))
   );
   const vaseSpot = vase
     ? (reservedProps.get(vase.id) ?? propShelfSpot(
@@ -2783,7 +2609,7 @@ export const LibraryScene = ({
       ) * TASTE_WORLD_MAP.shelfScale
     : wallMap.width / TASTE_WORLD_MAP.aspect;
   const parts = sceneAssets;
-  const hasShelvedBooks =
+  const hasShelvedBooks = visibleBookIds ? visibleBookIds.size > 0 :
     [...plan.wall, ...plan.upper].some((row) => row.slots.length > 0) ||
     Boolean(wings?.left.length || wings?.right.length);
   const sides: Side[] = ['left', 'right'];
@@ -2865,7 +2691,7 @@ export const LibraryScene = ({
   }
   const positionedRow = (row: ShelfRow) => joinedRows.get(row) ?? row;
   const alignedRows = [...plan.wall, ...plan.upper].map(positionedRow);
-  const shelfTastes = tastes.filter(isShelfTaste);
+  const shelfTastes = layoutTastes.filter(isShelfTaste);
   const activeSignature = signatureOnShelf ?? (personality ? deskSignature[personality] : undefined);
   const positionedWings = wingLayouts.map(({ side, layout }) => {
     const rows = layout.rows.map(positionedRow);
@@ -2928,6 +2754,17 @@ export const LibraryScene = ({
   );
   const liftWallCalendar = stage.left === 2 && remainingTastes.length > 0;
   const occupiedShelfRows = [...topicRows, ...placedShelfTastes.map(({ rowIndex }) => rowIndex)];
+  // 그릴 때와 같은 좌표를 쓴다. 양옆 책장 좌표는 가운데 장면 기준으로 합친다.
+  const renderedRows = cabinetBookRows.map((row, index) => {
+    if (wide) return row;
+    if (deskCalendar && index === calendarRow) return fillShelfRow(row, deskCalendar.bookRight);
+    return occupiedShelfRows.includes(index) ? row : fillShelfRow(row);
+  });
+  const arrivals = freshBookIds?.size ? shelfArrivalDelays(freshBookIds, [
+    { rows: renderedRows, offset: 0 },
+    { rows: topTasteRows, offset: 0 },
+    ...positionedWings.map(({ side, layout }) => ({ rows: layout.rows, offset: WING_OFFSETS[side] })),
+  ]) : undefined;
   const wideShadeRows: ShelfFrame[] = [];
   for (const { side, layout } of wingLayouts) {
     const columns = plan.wall.filter((_, index) => index % 2 === (side === 'left' ? 0 : 1));
@@ -3019,7 +2856,7 @@ export const LibraryScene = ({
       ? { y: Math.max(plant.y, bookcase.cabinets.right.base.y + 4) }
       : undefined);
   const seasonalArt = season && hasShelvedBooks && !hideSeasonalPlant
-    ? (season === 'winter' && hasChristmasBooks ? CHRISTMAS_TREE_PROP : seasonalKumquat(season))
+    ? seasonalKumquat(season)
     : undefined;
   let seasonProp: (ScenePart & { artFilter?: string }) | undefined;
   if (seasonalArt) {
@@ -3048,7 +2885,7 @@ export const LibraryScene = ({
       },
     };
   }
-  const showsKumquat = seasonProp !== undefined && seasonProp.id !== CHRISTMAS_TREE_PROP.id;
+
   const visibleProps = parts.props
     .filter(
       (part) =>
@@ -3338,6 +3175,7 @@ export const LibraryScene = ({
       : []),
   ];
 
+  const wideReplay = wide && replayMonth !== undefined;
   const viewX = wide ? -PANORAMA_MARGIN.left : 0;
   const viewW = wide ? PANORAMA_WIDTH : SCENE_WIDTH;
   const hasBoard = Boolean(
@@ -3347,7 +3185,8 @@ export const LibraryScene = ({
   return (
     <svg
       xmlns='http://www.w3.org/2000/svg'
-      viewBox={`${viewX} ${verticalFrame?.top ?? 0} ${viewW} ${verticalFrame?.height ?? SCENE_HEIGHT}`}
+      viewBox={wideReplay ? `0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}` :
+        `${viewX} ${verticalFrame?.top ?? 0} ${viewW} ${verticalFrame?.height ?? SCENE_HEIGHT}`}
       data-room-style={roomStyle}
       role={
         onTasteClick ||
@@ -3474,7 +3313,7 @@ export const LibraryScene = ({
             />
           </clipPath>
         )}
-        {showsKumquat && (
+        {seasonProp && (
           <filter
             id={kumquatFilter}
             x={0}
@@ -3506,6 +3345,8 @@ export const LibraryScene = ({
         )}
         {splitChair && <ChairLayerClips id={chairClipId} woman={avatar === 'woman'} />}
       </defs>
+      {wideReplay && <rect y={760} width={SCENE_WIDTH} height={200} fill='#192439' />}
+      <g data-replay-panorama={wideReplay || undefined} transform={wideReplay ? REPLAY_PANORAMA : undefined}>
       {wide && <SideWalls surface={surface} />}
       <g data-layer='room'>
         <g>
@@ -3705,6 +3546,8 @@ export const LibraryScene = ({
           walnut={walnut}
           decorations={decorations}
           insertingBookId={insertingBookId}
+          visibleBookIds={visibleBookIds}
+          arrivals={arrivals}
           drawStorage={!paintedBookcase}
         />
       ))}
@@ -3737,6 +3580,8 @@ export const LibraryScene = ({
           {topExtension.map(({ row }) => (
             <g key={row.label} data-top-shelf='true'>
               <Volumes
+                visibleBookIds={visibleBookIds}
+                arrivals={arrivals}
                 row={positionedRow(row)}
                 walnut={walnut}
                 insertingBookId={insertingBookId}
@@ -3777,8 +3622,8 @@ export const LibraryScene = ({
         {/* 새로 꽂힌 책은 앞에서 살짝 크게 빛나며 나타났다가 칸 안으로 쏙 들어간다(1년 돌려보기, HJ 12/8 자연스럽게).
             움직임 줄이기 설정이면 그냥 나타난다 */}
         <style>{`
-          @keyframes gl-book-in { 0% { transform: translateY(-2px) scale(1.14); opacity: 0; filter: brightness(1.3) } 45% { opacity: 1 } 100% { transform: none; opacity: 1; filter: none } }
-          .gl-book-fresh { transform-box: fill-box; transform-origin: 50% 100%; animation: gl-book-in 0.9s cubic-bezier(.2,.8,.2,1) both; }
+          @keyframes gl-book-in { from { transform: translateY(-3px); opacity: 0 } to { transform: none; opacity: 1 } }
+          .gl-book-fresh { transform-box: fill-box; transform-origin: 50% 100%; animation: gl-book-in ${ARRIVAL_MS}ms ease-out both; }
           .gl-appear { animation: gl-season-fade 0.9s ease-out both; }
           .gl-fade { transition: opacity 1.2s ease, fill 1.2s ease; }
           @keyframes gl-cat-in { from { opacity: 0 } to { opacity: 1 } }
@@ -3787,25 +3632,22 @@ export const LibraryScene = ({
           .gl-cat-leave { animation: gl-cat-out 0.22s ease-in both; }
           @keyframes gl-cat-heart { 0% { opacity: 0; } 18%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
           @media (prefers-reduced-motion: no-preference) { .gl-cat-heart { animation: gl-cat-heart 0.95s ease-out both; } }
+          @keyframes gl-kumquat-glow { from { opacity: .66 } to { opacity: 1 } }
+          @media (prefers-reduced-motion: no-preference) {
+            .gl-kumquat-bulb { animation: gl-kumquat-glow 2.4s ease-in-out infinite alternate; }
+          }
           @keyframes gl-season-fade { from { opacity: 0 } to { opacity: 1 } }
           .gl-season-in, .gl-window-in { animation: gl-season-fade 1s ease-out both; }
           @keyframes gl-cloud-drift { from { transform: translateX(0); } to { transform: translateX(var(--gl-cloud-distance)); } }
           .gl-window-cloud { transform: translateX(63px); animation: gl-cloud-drift 86s linear -28s infinite; }
           @media (prefers-reduced-motion: reduce) { .gl-book-fresh, .gl-cat-enter, .gl-season-in, .gl-appear, .gl-window-cloud { animation: none; } .gl-cat-leave, .gl-window-in { animation-duration: 1ms; } .gl-fade { transition: none; } }
         `}</style>
-        {cabinetBookRows.map((row, index) => (
+        {renderedRows.map((row) => (
           <Volumes
             key={row.label}
-            row={
-              wide
-                ? row
-                : deskCalendar && index === calendarRow
-                  ? fillShelfRow(row, deskCalendar.bookRight)
-                  : occupiedShelfRows.includes(index)
-                    ? row
-                    : fillShelfRow(row)
-            }
-            freshBookIds={freshBookIds}
+            visibleBookIds={visibleBookIds}
+            row={row}
+            arrivals={arrivals}
             insertingBookId={insertingBookId}
             walnut={walnut}
           />
@@ -3843,7 +3685,7 @@ export const LibraryScene = ({
       {(!stage.ledges || placedShelfTastes.length > 0) && (
         <EmptyShelfDecor
           rows={decorRows}
-          placements={placedShelfTastes}
+          placements={placedShelfTastes.filter(({ id }) => tastes.includes(id))}
           fillEmptyShelves={!stage.ledges && !wide}
           reservedRows={topicRows}
           onTasteClick={onTasteClick}
@@ -4043,7 +3885,7 @@ export const LibraryScene = ({
           </g>
         )}
       </g>
-      {vase && vasePlacement && (
+      {vase && isPropVisible(vase, props) && vasePlacement && (
         <g data-prop='vase' data-placement={vaseShelf ? 'shelf' : 'desk'}>
           <ellipse
             cx={vasePlacement.cx}
@@ -4134,7 +3976,6 @@ export const LibraryScene = ({
       )}
       {seasonProp && (
         <g
-          key={season}
           data-season-prop={season}
           className={replayMonth === undefined ? 'gl-season-in' : undefined}
         >
@@ -4143,11 +3984,16 @@ export const LibraryScene = ({
             surface='floor'
             sunlight={sunlight}
           />
-          <g filter={showsKumquat ? `url(#${kumquatFilter})` : undefined}>
-            {showsKumquat && replayMonth !== undefined
+          <g filter={`url(#${kumquatFilter})`}>
+            {replayMonth !== undefined
               ? <ReplayKumquat part={seasonProp} month={replayMonth} />
               : <ImagePart part={seasonProp} />}
           </g>
+          {season === 'winter' && christmasOrnaments && (
+            <g transform={kumquatTransform(seasonProp, replayMonth ?? 12)}>
+              <KumquatOrnaments tree={seasonProp} />
+            </g>
+          )}
         </g>
       )}
       {!globeOnShelf && globe}
@@ -4245,9 +4091,6 @@ export const LibraryScene = ({
         viewW={viewW}
         roomStyle={roomStyle}
       />
-      {seasonProp?.id === CHRISTMAS_TREE_PROP.id &&
-        period === 'night' &&
-        lampLevel > 0 && <ChristmasTreeLights tree={seasonProp} walnut={walnut} />}
       {laptop && (
         <LaptopScreenEmission
           {...laptop}
@@ -4301,6 +4144,7 @@ export const LibraryScene = ({
             <ClockDigits minutes={minutes} />
           </g>
         )}
+      </g>
       </g>
       {overlay}
       {card && !wide && <ShareCard card={card} />}

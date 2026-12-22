@@ -38,7 +38,7 @@ import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfB
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 import { verifyRoomExport } from '@/features/growing-library/api/verifyRoomExport';
 import { cityWindowPlace } from '@/features/growing-library/config/backgrounds';
-import { recentRoomBadges } from '@/features/growing-library/model/roomBadge';
+import { exportRoomBadges, recentRoomBadges } from '@/features/growing-library/model/roomBadge';
 import { eligibleRoomDecor } from '@/features/growing-library/model/roomDecor';
 import {
   DESK_STACK_MAX,
@@ -142,12 +142,11 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     .filter(({ status }) => isOwner && status === 'want_to_read')
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const ownerName = toDisplayName(profile);
-  const deskBadges = recentRoomBadges({
-    books,
+  const badgeInput = {
     readingGoal: profile.reading_goal,
     firstTasteAnalysisAt: tasteHistory.at(-1)?.created_at ?? null,
     activity: badgeActivity,
-  });
+  };
   const date = seoulMonthDay(now);
   const year = seoulYear(now);
   const { completed, card, publicCompleted, publicShelf, statistics } = roomReadingData({
@@ -198,7 +197,8 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     roomAvatar: appearance.avatar,
     roomAvatarLook: appearance.avatarLook,
     roomDecor: eligibleRoomDecor(appearance.decor, completed),
-    deskBadges,
+    deskBadges: recentRoomBadges({ ...badgeInput, books }),
+    exportBadges: isOwner ? exportRoomBadges({ ...badgeInput, books: publicCompleted }) : undefined,
     presentation: {
       username: profile.username,
       bio: profile.bio,

@@ -144,9 +144,9 @@ const RecapActions = ({
   const privacyId = useId();
   const busy = saving === 'saving';
   const privacy = publicCount
-    ? `올해 완독한 책 중 공개한 ${publicCount.toLocaleString('ko-KR')}권만 담겨요.`
+    ? `돌려보기와 저장 파일에는 공개한 책만 담겨요. 올해 완독한 공개 책은 ${publicCount.toLocaleString('ko-KR')}권이에요.`
     : count
-      ? '올해 완독한 공개 도서가 없어 영상은 저장할 수 없어요.'
+      ? '올해 완독한 공개 책이 없어 돌려보기와 영상 저장을 할 수 없어요.'
       : '이미지에는 공개한 책만 담겨요.';
 
   return (
@@ -154,8 +154,9 @@ const RecapActions = ({
       <Button
         type='button'
         className='h-12 w-full rounded-xl text-base font-semibold'
+        aria-describedby={privacyId}
         onClick={onPlay}
-        disabled={!count || busy}
+        disabled={!publicCount || busy}
       >
         <Play fill='currentColor' aria-hidden='true' />
         한 해 돌려보기

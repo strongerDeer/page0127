@@ -31,7 +31,7 @@ import { getGuestbookPage } from '@/features/growing-library/api/getGuestbookPag
 import { getRoomPersonalityResult } from '@/features/growing-library/api/getRoomPersonalityResult';
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
 import { verifyRoomExport } from '@/features/growing-library/api/verifyRoomExport';
-import { recentRoomBadges } from '@/features/growing-library/model/roomBadge';
+import { exportRoomBadges, recentRoomBadges } from '@/features/growing-library/model/roomBadge';
 import {
   DESK_STACK_MAX,
   FLOOR_STACK_MAX,
@@ -176,14 +176,11 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
     sample?.books.map((book) => ({ ...book, demo: true })) ??
     completed.map(toRoomBook);
   const analysis = tasteHistory[0];
-  const deskBadges = sample
-    ? []
-    : recentRoomBadges({
-        books,
-        readingGoal: profile.reading_goal,
-        firstTasteAnalysisAt: tasteHistory.at(-1)?.created_at ?? null,
-        activity: badgeActivity,
-      });
+  const badgeInput = {
+    readingGoal: profile.reading_goal,
+    firstTasteAnalysisAt: tasteHistory.at(-1)?.created_at ?? null,
+    activity: badgeActivity,
+  };
   const { identity } = toReaderCard({
     latestType: analysis?.personality_type,
     categories: publicShelf.categories,
@@ -204,7 +201,10 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
         ownerName={ownerName}
         visitorView={!isOwnLibrary}
         calendarSentence={sentence ?? undefined}
-        deskBadges={deskBadges}
+        deskBadges={sample ? [] : recentRoomBadges({ ...badgeInput, books })}
+        exportBadges={isOwnLibrary && !sample
+          ? exportRoomBadges({ ...badgeInput, books: publicCompleted })
+          : undefined}
         guestbook={
           sample
             ? undefined

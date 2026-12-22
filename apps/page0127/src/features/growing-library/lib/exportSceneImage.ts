@@ -13,6 +13,7 @@ import { isSpineShaped } from '@/entities/book/model/spineShape';
 
 import { WINDOW_PANES } from '../config/backgrounds';
 import { RECAP_REVEAL } from '../model/timelapse';
+import { prepareBookArrivals } from './paintBookArrivals';
 import { spineImageSize } from './spineImageSize';
 
 /** 그림 주소 → data URL. 영상처럼 여러 장을 그릴 때는 같은 캐시를 넘겨 한 번만 받는다 */
@@ -60,6 +61,8 @@ const getCloudPainter = async (
   cache: ImageCache,
   { x, y, scale }: { x: number; y: number; scale: number }
 ) => {
+  // 확장 책장은 세로 영상 안에 축소된다. 따로 그리는 구름에도 같은 변환을 쓴다.
+  const panorama = sky.closest<SVGGElement>('[data-replay-panorama]')?.transform.baseVal.consolidate()?.matrix;
   const clouds = await Promise.all(
     [...sky.querySelectorAll<SVGGElement>('[data-layer="window-cloud"]')].map(async (cloud) => {
       const art = cloud.querySelector('image');
@@ -92,6 +95,7 @@ const getCloudPainter = async (
     context.save();
     context.scale(scale, scale);
     context.translate(-x, -y);
+    if (panorama) context.transform(panorama.a, panorama.b, panorama.c, panorama.d, panorama.e, panorama.f);
     context.beginPath();
     for (const pane of WINDOW_PANES) {
       context.rect(pane.x, pane.y, pane.w, pane.h);
@@ -253,7 +257,10 @@ export const sceneToImage = async (
     greetingSvg ? decodeSvg(greetingSvg) : undefined,
     recap,
   ]);
-  return { image, height, paintClouds, greetingImage, paintRecap };
+  const paintArrivals = video
+    ? await prepareBookArrivals(clone, viewBox, width / viewBox.width, decodeSvg)
+    : undefined;
+  return { image, height, paintClouds, greetingImage, paintRecap, paintArrivals };
 };
 
 export const downloadBlob = (blob: Blob, filename: string) => {

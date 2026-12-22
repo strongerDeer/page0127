@@ -6,7 +6,7 @@ import {
 } from './exportSceneImage';
 
 /**
- * 1년 돌려보기 영상 — 달마다 장면을 한 장씩 그려 canvas 에 올리고, canvas 를 그대로 녹화한다.
+ * 1년 돌려보기 영상 — 월별 장면과 새 책의 움직임을 canvas 에 올리고, canvas 를 그대로 녹화한다.
  *
  * 녹화를 시작하기 전에 장면을 준비해 그림을 받는 동안 영상이 멈추지 않게 한다.
  * 녹화 중에는 달이 넘어갈 때 장면을 겹쳐 그리고 창가 구름을 같은 방향으로 움직인다.
@@ -85,6 +85,11 @@ export const recordTimelapse = async ({
       scenes.push({ ...scene, image });
     }
 
+    // 월 전환의 투명도가 책과 빈 자리 조각에 중복 적용되지 않게 먼저 합성한다.
+    const staging = document.createElement('canvas');
+    staging.width = width;
+    staging.height = scenes[0].height;
+    const layerContext = staging.getContext('2d')!;
     let timelineMs = 0;
     for (const [step, frame] of frames.entries()) {
       const scene = scenes[step];
@@ -93,7 +98,13 @@ export const recordTimelapse = async ({
       // 녹화 중에는 준비된 그림만 사용한다. 여기서 서재 전체를 다시 그리면
       // 다음 장면의 첫 수백 ms가 React 렌더링에 가려진다.
       const paintScene = (layer: typeof scene, time: number, age = Infinity) => {
-        context.drawImage(layer.image, 0, 0, width, height);
+        if (layer.paintArrivals && age !== Infinity) {
+          layerContext.drawImage(layer.image, 0, 0, width, height);
+          layer.paintArrivals(layerContext, layer.image, age);
+          context.drawImage(staging, 0, 0);
+        } else {
+          context.drawImage(layer.image, 0, 0, width, height);
+        }
         layer.paintClouds?.(context, time);
         if (layer.greetingImage) {
           context.save();

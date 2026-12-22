@@ -13,23 +13,20 @@ export const seoulMonth = (date: Date): number =>
     }).format(date)
   );
 
-/** 제목에 크리스마스가 들어가지 않는 대표 작품도 포함한다. */
-export const isChristmasBookTitle = (title: string): boolean => {
-  const normalized = title
-    .normalize('NFKC')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, '');
-  return /크리스마스|christmas|성탄|산타클로스|santaclaus|이처럼사소한것들|smallthingslikethese/.test(
-    normalized
-  );
-};
-
 export const seasonOfMonth = (month: number): BackgroundSeason => {
   if (month >= 3 && month <= 5) return 'spring';
   if (month >= 6 && month <= 8) return 'summer';
   if (month >= 9 && month <= 11) return 'autumn';
   return 'winter';
 };
+
+// 서재와 이미지에는 서울 날짜, 한 해 돌려보기와 영상에는 장면의 달을 적용한다.
+export const showChristmasOrnaments = (
+  { month, day }: { month: number; day: number },
+  replayMonth: number | null
+) => replayMonth === null
+  ? month === 12 && day >= 20 && day <= 25
+  : replayMonth === 12;
 
 /** 계절마다 창밖에 날리는 것 */
 export const SEASON_WEATHER: Record<

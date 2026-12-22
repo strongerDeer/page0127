@@ -200,7 +200,7 @@ const ReplayBase = ({ extra = 0 }: { extra?: number }) => {
   );
 };
 
-export const ReplayIntro = ({ year }: { year: number }) => (
+export const ReplayIntro = ({ year, sceneTransform }: { year: number; sceneTransform?: string }) => (
   <g data-layer='replay-intro' fontFamily={CARD_FONT} textAnchor='middle'>
     <ReplayHeader />
     <ReplayBase />
@@ -221,7 +221,7 @@ export const ReplayIntro = ({ year }: { year: number }) => (
         .gl-replay-greeting { animation: gl-replay-greeting-in ${REPLAY_GREETING_FADE_MS}ms linear both; }
       }
     `}</style>
-    <g data-replay-greeting='' className='gl-replay-greeting'
+    <g transform={sceneTransform} data-replay-greeting='' className='gl-replay-greeting'
       style={{ filter: 'drop-shadow(0 0.6px 0.9px rgba(10, 40, 80, 0.65))' }}>
       <NewYearWriting year={year} replay />
     </g>
