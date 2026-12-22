@@ -25,19 +25,23 @@ const nextPaint = () =>
 
 const FPS = 30;
 
-const holdFrame = (paint: (elapsed: number) => void, ms: number) =>
+// 녹화가 밀려도 한 번에 여러 권의 등장 시점을 건너뛰지 않는다.
+export const holdFrame = (paint: (elapsed: number) => void, ms: number) =>
   new Promise<void>((resolve) => {
-    const start = performance.now();
-    // captureStream only emits when the canvas is painted. Keep the last scene
-    // in the video for its whole hold time so the recap does not disappear.
-    const interval = setInterval(
-      () => paint(performance.now() - start),
-      1000 / FPS
-    );
-    setTimeout(() => {
-      clearInterval(interval);
-      resolve();
-    }, ms);
+    const frameMs = 1000 / FPS;
+    let last = performance.now();
+    let elapsed = 0;
+    const tick = (now: number) => {
+      const delta = now - last;
+      if (delta >= frameMs - 1 || elapsed + delta >= ms) {
+        last = now;
+        elapsed = Math.min(ms, elapsed + Math.min(delta, frameMs * 1.5));
+        paint(elapsed);
+      }
+      if (elapsed >= ms) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   });
 
 export const recordTimelapse = async ({
@@ -45,6 +49,7 @@ export const recordTimelapse = async ({
   frames,
   showStep,
   width = 720,
+  canvas = document.createElement('canvas'),
   filename,
 }: {
   getSvg: () => SVGSVGElement | null | undefined;
@@ -52,12 +57,12 @@ export const recordTimelapse = async ({
   /** 화면을 i 번째 장면으로 바꾼다(React 상태) */
   showStep: (step: number) => void;
   width?: number;
+  canvas?: HTMLCanvasElement;
   filename: string;
 }): Promise<File> => {
   const mimeType = pickMimeType();
   const cache: ImageCache = new Map();
   const cloudImages: CloudImageCache = new Map();
-  const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d')!;
   const chunks: Blob[] = [];
   const bitmaps: ImageBitmap[] = [];

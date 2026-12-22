@@ -127,6 +127,7 @@ describe('toShelfBook', () => {
     );
     const shelf = toShelfBook(masked);
     expect(shelf.art).toBeNull();
+    expect(shelf.is_masked).toBe(true);
     expect(shelf.color).toBe(PRIVATE_BOOK_COLOR);
     expect(shelf.h).toBe(DEFAULT_HEIGHT_MM);
     expect(shelf.id).not.toContain('9788936439651');
