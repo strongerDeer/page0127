@@ -80,6 +80,7 @@ export function toShelfBook(
       : {}),
     category: isPrivate ? null : book.category,
     is_public: book.is_public,
+    ...(book.is_masked && { is_masked: true }),
     completedOn: completedOnOf(book),
     detail: !cover
       ? null

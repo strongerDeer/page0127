@@ -591,6 +591,7 @@ export const GrowingLibraryPreview = ({
   };
   const [exportKind, setExportKind] = useState<RoomExport | null>(null);
   const exportInProgress = useRef(false);
+  const videoPreview = useRef<HTMLCanvasElement>(null);
   const exportSvg = (kind: RoomExport) => {
     const figure = figureRef.current;
     if (figure?.dataset.exportKind !== kind) return null;
@@ -781,7 +782,7 @@ export const GrowingLibraryPreview = ({
     [samples, card.year]
   );
   const exportBooks = useMemo(
-    () => (publicBooks ?? books).filter(({ is_public }) => is_public === true),
+    () => (publicBooks ?? books).filter(({ is_public, is_masked }) => is_public === true && !is_masked),
     [books, publicBooks]
   );
   const videoBookCount = useMemo(
@@ -1549,6 +1550,7 @@ export const GrowingLibraryPreview = ({
       const { recordTimelapse } = await import('../lib/recordTimelapse');
       const file = await recordTimelapse({
         getSvg: () => exportSvg('video'),
+        canvas: videoPreview.current ?? undefined,
         frames: TIMELAPSE_FRAMES,
         showStep: (step) => flushSync(() => setTimelapseFrame(step)),
         filename: `page0127-${card.ownerName}-${card.year}`,
@@ -1957,7 +1959,7 @@ export const GrowingLibraryPreview = ({
         className={
           presentation
             ? `gl-room-figure relative m-0 min-w-0 [container-type:size] ${mobileSettings ? 'h-[calc(100svh-var(--room-settings-height))]' : 'h-full'}`
-            : `m-0 grid justify-items-center gap-2 rounded-lg border border-line bg-card p-2 ${ownerRoom ? '' : 'md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:overflow-y-auto'}`
+            : `relative m-0 grid justify-items-center gap-2 rounded-lg border border-line bg-card p-2 ${ownerRoom ? '' : 'md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:overflow-y-auto'}`
         }
       >
         {presentation && <h1 className='sr-only'>{ownerName}님의 서재</h1>}
@@ -2082,9 +2084,6 @@ export const GrowingLibraryPreview = ({
                           {recording === 'failed' ? '재시도' : '영상 저장'}
                         </button>
                       </>
-                    )}
-                    {recording === 'recording' && (
-                      <span role='status' className={roomOverlayAction}>영상 저장 중…</span>
                     )}
                   </>
                 ) : (
@@ -2266,7 +2265,11 @@ export const GrowingLibraryPreview = ({
               timelapseActive &&
               view === 'room' &&
               (frame?.phase === 'intro' ? (
-                <ReplayIntro year={card.year} sceneTransform={scene.expanded && presentation ? REPLAY_PANORAMA : undefined} />
+                <ReplayIntro
+                  year={card.year}
+                  existingCount={shelfBooks.filter(({ id }) => visibleBookIds?.has(id)).length}
+                  sceneTransform={scene.expanded && presentation ? REPLAY_PANORAMA : undefined}
+                />
               ) : frame?.phase === 'reflection' ? (
                 <ReplayReflection {...replayReflection(
                   timelineBooks,
@@ -2296,6 +2299,16 @@ export const GrowingLibraryPreview = ({
             }
           />
         </Panorama>
+        {recording === 'recording' && (
+          <div className='absolute inset-0 z-30 grid place-items-center overflow-hidden bg-[#192439] text-white'>
+            <span role='status' className='absolute top-[calc(env(safe-area-inset-top)+1rem)] z-10 rounded-full bg-[#192439]/90 px-4 py-2 text-sm'>
+              영상 저장 중…
+            </span>
+            {/* 장면을 미리 만드는 동안의 빠른 월 전환 대신 실제 녹화 화면을 보여 준다. */}
+            <canvas ref={videoPreview} aria-hidden='true' className='peer absolute inset-0 size-full object-contain' />
+            <span className='text-sm peer-[&[width]]:hidden'>서재를 준비하고 있어요</span>
+          </div>
+        )}
         {arrivals.length > 0 && !mobileSettings && (
           <p role='status' className='pointer-events-none absolute top-[calc(env(safe-area-inset-top)+4.5rem)] left-1/2 z-10 w-max max-w-[92%] -translate-x-1/2 rounded-2xl bg-[#233343] px-4 py-2 text-center text-sm font-semibold break-keep text-white shadow-md'>
             {realCount === 1 ? '첫 책을 꽂았어요! ' : ''}{withSubject(arrivals.join(' · '))} 열렸어요

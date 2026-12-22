@@ -1,6 +1,8 @@
 import { type ReactNode, useId } from 'react';
 
 import {
+  INTRO_TITLE_FADE_MS,
+  INTRO_TITLE_FADE_START,
   RECAP_REVEAL,
   REPLAY_GREETING_FADE_MS,
   type ReplayBook,
@@ -184,40 +186,56 @@ const ReplayHeader = ({ children }: { children?: ReactNode }) => (
   </g>
 );
 
-const ReplayBase = ({ extra = 0 }: { extra?: number }) => {
+const ReplayBase = () => {
   const band = useId();
   return (
     <>
       <defs>
         <linearGradient id={band} x2='0' y2='1'>
           <stop stopColor='#192439' stopOpacity={0} />
-          <stop offset={0.35} stopColor='#192439' stopOpacity={0.89} />
+          <stop offset={0.3} stopColor='#192439' stopOpacity={0.89} />
           <stop offset={1} stopColor='#192439' stopOpacity={0.99} />
         </linearGradient>
       </defs>
-      <rect y={700} width={540} height={260 + extra} fill={`url(#${band})`} />
+      <rect data-replay-floor-fade='' y={660} width={540} height={300} fill={`url(#${band})`} />
     </>
   );
 };
 
-export const ReplayIntro = ({ year, sceneTransform }: { year: number; sceneTransform?: string }) => (
+export const ReplayIntro = ({ year, sceneTransform, existingCount }: {
+  year: number;
+  sceneTransform?: string;
+  existingCount: number;
+}) => (
   <g data-layer='replay-intro' fontFamily={CARD_FONT} textAnchor='middle'>
     <ReplayHeader />
     <ReplayBase />
-    <text x={270} y={803} fill='#ffdb93' fontSize={20} fontWeight={700}
-      letterSpacing={3}>
-      {year}
-    </text>
-    <text x={270} y={850} fill='#fff' fontSize={34} fontWeight={800}>
-      나의 독서 기록
-    </text>
-    <path d='M253 873 H287' stroke='#ffdb93' strokeOpacity={0.75} />
+    <g data-replay-intro-title='' fontFamily={CARD_FONT} textAnchor='middle'>
+      <text x={270} y={803} fill='#ffdb93' fontSize={20} fontWeight={700}
+        letterSpacing={3}>
+        {year}
+      </text>
+      <text x={270} y={850} fill='#fff' fontSize={34} fontWeight={800}>
+        나의 독서 기록
+      </text>
+      <path d='M253 873 H287' stroke='#ffdb93' strokeOpacity={0.75} />
+      {existingCount > 0 && (
+        <text data-replay-scene-caption='' x={270} y={903} fill='#e1e9f4' fontSize={16}>
+          지난해까지 서재에 꽂힌 책 {existingCount.toLocaleString('ko-KR')}권
+        </text>
+      )}
+    </g>
     <style>{`
+      @keyframes gl-intro-title-out { to { opacity: 0; } }
+      .gl-replay-transition [data-replay-intro-title] { visibility: hidden; }
       @keyframes gl-replay-greeting-in {
         from { opacity: 0; }
         to { opacity: 1; }
       }
       @media (prefers-reduced-motion: no-preference) {
+        [data-replay-intro-title] {
+          animation: gl-intro-title-out ${INTRO_TITLE_FADE_MS}ms linear ${INTRO_TITLE_FADE_START}ms forwards;
+        }
         .gl-replay-greeting { animation: gl-replay-greeting-in ${REPLAY_GREETING_FADE_MS}ms linear both; }
       }
     `}</style>
@@ -277,8 +295,8 @@ const ReplaySummary = ({
   const unitX = SUMMARY_LEFT + columns * step + 5;
   return (
     <g data-layer='replay-summary'>
+      <ReplayBase />
       <g transform={annual ? 'translate(0 -38)' : undefined}>
-        <ReplayBase extra={annual ? 38 : 0} />
         <RecapProfile {...profile} />
         <text data-replay-caption='' x={SUMMARY_RIGHT} y={PROFILE_CENTER}
           dominantBaseline='central' fontSize={16} fontWeight={700} textAnchor='end' fill='#fff'>
@@ -511,6 +529,15 @@ export const YearRecap = ({
   return (
     <g data-layer={showSummary ? 'year-recap' : 'replay-outro'} fontFamily={CARD_FONT}>
       <ReplayHeader />
+      {!showSummary && (
+        <>
+          <ReplayBase />
+          <text data-replay-scene-caption='' x={270} y={804} fill='#fff'
+            fontSize={20} fontWeight={700} textAnchor='middle'>
+            현재 공개 서재
+          </text>
+        </>
+      )}
       {showSummary && (
         <ReplaySummary annual caption='한 해 결산' count={yearCount} profile={profile}>
           <style data-recap-animation=''>{`

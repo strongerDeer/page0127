@@ -11,11 +11,12 @@ import { LibraryScene } from './LibraryScene';
 
 import type { ShelfBook } from '../model/shelfLayout';
 
-const sceneFor = (count: number, brown = false) => {
+const sceneFor = (count: number, brown = false, first?: Partial<ShelfBook>) => {
   const books = Array.from({ length: count }, (_, i): ShelfBook => ({
     id: String(i), title: 'book-' + i, kind: 'spine', w: count >= 288 ? 32 : 19, h: 210, color: '#659', art: null,
     detail: { author: null, cover: null, lifeBook: false, rating: 3, review: null, completedOn: null },
   }));
+  if (first) Object.assign(books[0], first);
   const layout = (growing: boolean) => {
     const options = growing ? { centerOrder: 'replay' as const, featuredLifeBookIds: [] } : {};
     const center = planRoomWithShelfTastes(books, options, []);
@@ -57,6 +58,30 @@ const positions = (html: string) => new Map(
 );
 
 describe('결산 책장', () => {
+  it('가린 책만 잠금 표시를 붙이고 제목·그림·상세 링크를 그리지 않는다', () => {
+    const masked = sceneFor(3, false, { is_masked: true, art: '/private.webp' })();
+    expect(masked).toContain('role="group" aria-label="서재"');
+    expect(masked.match(/data-masked-book=/g)).toHaveLength(1);
+    expect(masked).toContain('role="img" aria-label="비공개 도서"');
+    expect(masked).not.toMatch(/book-0|private\.webp|data-book-id="0"/);
+    for (const art of [null, '/missing.webp']) {
+      const visible = sceneFor(3, false, { art })();
+      expect(visible).not.toContain('data-masked-book');
+      expect(visible).toContain('data-book-id="0"');
+    }
+  });
+
+  it('확장 재생에서만 바닥을 끝까지 이어 그리고 단색 띠를 두지 않는다', () => {
+    const scene = sceneFor(500);
+    expect(scene()).toMatch(/data-layer="panoramic-floor"[^>]+height="266"/);
+    for (const step of [0, 12, 13, 14, 15]) {
+      const html = scene(step);
+      expect(html).toMatch(/data-layer="panoramic-floor"[^>]+height="506"/);
+      expect(html).not.toContain('<rect y="760" width="540" height="200"');
+    }
+    expect(sceneFor(5)(12)).not.toContain('data-layer="panoramic-floor"');
+  });
+
   it('날짜 미상부터 연도만 있는 책까지 완독순으로 놓고 원본은 유지한다', () => {
     const books = ['2026', '2026-01-02', null, '2026-01-01', '2026-01-02']
       .map((completedOn, i) => ({ id: String(i), completedOn }) as ShelfBook);

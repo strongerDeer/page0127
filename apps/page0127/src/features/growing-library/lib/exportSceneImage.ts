@@ -221,7 +221,11 @@ export const sceneToImage = async (
     .querySelectorAll('[data-export-exclude]')
     .forEach((part) => part.remove());
 
-  // Keep the greeting separate so only the letters fade over the visible room.
+  // 창문 글씨와 오프닝 제목은 배경과 독립적으로 나타나고 사라진다.
+  const title = video ? clone.querySelector('[data-replay-intro-title]') : null;
+  const titleSvg = title ? (clone.cloneNode(false) as SVGSVGElement) : null;
+  if (titleSvg && title) titleSvg.append(title);
+
   const greeting = video ? clone.querySelector('[data-replay-greeting]') : null;
   const greetingSvg = greeting ? (clone.cloneNode(false) as SVGSVGElement) : null;
   if (greetingSvg && greeting) greetingSvg.append(greeting);
@@ -251,16 +255,17 @@ export const sceneToImage = async (
 
   clone.querySelector('[data-recap-animation]')?.remove();
   const recap = video ? prepareRecap(clone, viewBox, width / viewBox.width) : undefined;
-  const [image, paintClouds, greetingImage, paintRecap] = await Promise.all([
+  const [image, paintClouds, greetingImage, introTitleImage, paintRecap] = await Promise.all([
     decodeSvg(clone),
     cloudPainter,
     greetingSvg ? decodeSvg(greetingSvg) : undefined,
+    titleSvg ? decodeSvg(titleSvg) : undefined,
     recap,
   ]);
   const paintArrivals = video
     ? await prepareBookArrivals(clone, viewBox, width / viewBox.width, decodeSvg)
     : undefined;
-  return { image, height, paintClouds, greetingImage, paintRecap, paintArrivals };
+  return { image, height, paintClouds, greetingImage, introTitleImage, paintRecap, paintArrivals };
 };
 
 export const downloadBlob = (blob: Blob, filename: string) => {

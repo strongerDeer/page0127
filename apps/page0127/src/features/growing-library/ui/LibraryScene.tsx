@@ -2,6 +2,8 @@
 
 import { type CSSProperties, Fragment, memo, useEffect, useId, useLayoutEffect, useState } from 'react';
 
+import { PRIVATE_BOOK_TITLE } from '@/entities/book/model/maskPrivateBook';
+
 import {
   type BackgroundSeason,
   COAST_LIGHTHOUSE,
@@ -1064,22 +1066,28 @@ const Volume = memo(function Volume({
 }) {
   const { book } = slot;
   const sources = shelfBookArt(book);
+  const masked = book.is_masked === true;
+  const interactive = !masked && book.detail;
+  const iconSize = Math.min(slot.w * 0.9, slot.h * 0.2);
   return (
     <g
       className={delay !== undefined ? 'gl-book-fresh' : undefined}
       data-arrival-delay={delay}
       data-arrival-box={delay !== undefined ? [slot.x, slot.y, slot.w, slot.h].join(' ') : undefined}
       data-book={slot.book.demo ? 'demo' : 'real'}
-      data-book-id={slot.book.detail ? slot.book.id : undefined}
+      data-book-id={interactive ? book.id : undefined}
+      data-masked-book={masked || undefined}
+      role={masked ? 'img' : undefined}
+      aria-label={masked ? PRIVATE_BOOK_TITLE : undefined}
       data-book-inserting={inserting || undefined}
       style={{
-        cursor: slot.book.detail ? 'pointer' : undefined,
-        pointerEvents: slot.book.detail ? 'visiblePainted' : undefined,
+        cursor: interactive ? 'pointer' : undefined,
+        pointerEvents: interactive ? 'visiblePainted' : undefined,
         animationDelay: delay !== undefined ? `${delay}ms` : undefined,
       }}
     >
       <title>
-        {slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
+        {masked ? PRIVATE_BOOK_TITLE : slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
       </title>
       {slot.book.kind === 'spine' && (
         <rect data-shelf-book-face='' x={slot.x} y={slot.y} width={slot.w} height={slot.h} fill={slot.book.color} />
@@ -1097,14 +1105,29 @@ const Volume = memo(function Volume({
           pointerEvents='none'
         />
       )}
-      <BookArt
-        key={JSON.stringify(sources)}
-        slot={slot}
-        sources={sources}
-        onShelf={onShelf}
-      />
+      {!masked && (
+        <BookArt
+          key={JSON.stringify(sources)}
+          slot={slot}
+          sources={sources}
+          onShelf={onShelf}
+        />
+      )}
       {slot.book.kind === 'spine' && (
         <SpineLighting x={slot.x} y={slot.y} w={slot.w} h={slot.h} />
+      )}
+      {masked && (
+        <svg
+          aria-hidden='true'
+          x={slot.x + (slot.w - iconSize) / 2}
+          y={slot.y + (slot.h - iconSize) / 2}
+          width={iconSize} height={iconSize} viewBox='0 0 16 16'
+          fill='#50463f'
+        >
+          <path d='M4.5 8V5a3.5 3.5 0 0 1 7 0v3' fill='none' stroke='#50463f' strokeWidth='2' />
+          <rect x='2' y='6.5' width='12' height='9' rx='2' />
+          <circle cx='8' cy='10.5' r='1.3' fill='#f8ebd7' />
+        </svg>
       )}
     </g>
   );
@@ -2026,6 +2049,7 @@ const DeskClock = ({ minutes, glow }: { minutes: number; glow: number }) => {
  * screen 은 반대로 밝게만 더해서 막 위에서도 등불이 켜진 것처럼 보인다.
  */
 const RoomLightLayer = ({
+  height,
   minutes,
   viewX,
   viewW,
@@ -2035,6 +2059,7 @@ const RoomLightLayer = ({
   viewX: number;
   viewW: number;
   roomStyle: RoomStyle;
+  height: number;
 }) => {
   const period = timeOfDayAt(minutes);
   const { shade } = ROOM_LIGHT[period];
@@ -2045,7 +2070,7 @@ const RoomLightLayer = ({
         x={viewX}
         y={0}
         width={viewW}
-        height={SCENE_HEIGHT}
+        height={height}
         className='gl-fade'
         fill={brownNight ? '#413c50' : (shade?.color ?? '#ffffff')}
         opacity={brownNight ? 0.47 : (shade?.opacity ?? 0)}
@@ -3109,13 +3134,13 @@ export const LibraryScene = ({
     deskBooks?.reading.length ? { x: deskStackCx - 18, w: 36 } : null,
   ];
   const clockOnDesk = showClock && deskVisible;
-  const yearDisplayOnShelf =
-    yearDisplay &&
-    [
-      ...cabinetBookRows,
-      ...wingLayouts.flatMap(({ layout }) => layout.rows),
-      ...topExtension.map(({ row }) => row),
-    ].some((row) => row.slots.some(({ book }) => book.id === yearDisplay.id));
+  const bookRows = [
+    ...cabinetBookRows,
+    ...wingLayouts.flatMap(({ layout }) => layout.rows),
+    ...topExtension.map(({ row }) => row),
+  ];
+  const yearDisplayOnShelf = yearDisplay &&
+    bookRows.some((row) => row.slots.some(({ book }) => book.id === yearDisplay.id));
   const yearX =
     yearDisplay && !yearDisplayOnShelf && deskPart
       ? [deskPart.x + deskPart.w - 31, deskPart.x + 13].find((x) =>
@@ -3176,6 +3201,8 @@ export const LibraryScene = ({
   ];
 
   const wideReplay = wide && replayMonth !== undefined;
+  // 확장 재생에서만 축소된 방 아래까지 바닥 원화와 조명을 함께 이어 그린다.
+  const surfaceHeight = wideReplay ? SCENE_HEIGHT * PANORAMA_WIDTH / SCENE_WIDTH : SCENE_HEIGHT;
   const viewX = wide ? -PANORAMA_MARGIN.left : 0;
   const viewW = wide ? PANORAMA_WIDTH : SCENE_WIDTH;
   const hasBoard = Boolean(
@@ -3190,6 +3217,7 @@ export const LibraryScene = ({
       data-room-style={roomStyle}
       role={
         onTasteClick ||
+        bookRows.some((row) => row.slots.some(({ book }) => book.is_masked)) ||
         (catInteractive && shownCat) ||
         (calendar && onCalendarClick) ||
         (readingGoal && onReadingGoalClick) ||
@@ -3345,7 +3373,6 @@ export const LibraryScene = ({
         )}
         {splitChair && <ChairLayerClips id={chairClipId} woman={avatar === 'woman'} />}
       </defs>
-      {wideReplay && <rect y={760} width={SCENE_WIDTH} height={200} fill='#192439' />}
       <g data-replay-panorama={wideReplay || undefined} transform={wideReplay ? REPLAY_PANORAMA : undefined}>
       {wide && <SideWalls surface={surface} />}
       <g data-layer='room'>
@@ -3357,7 +3384,7 @@ export const LibraryScene = ({
               x={viewX}
               y={ROOM_FLOOR_TOP}
               width={viewW}
-              height={SCENE_HEIGHT - ROOM_FLOOR_TOP}
+              height={surfaceHeight - ROOM_FLOOR_TOP}
               viewBox={`0 ${ROOM_FLOOR_TOP} ${SCENE_WIDTH} ${SCENE_HEIGHT - ROOM_FLOOR_TOP}`}
               preserveAspectRatio='none'
               overflow='hidden'
@@ -4068,14 +4095,14 @@ export const LibraryScene = ({
           strength={overcast ? 1 : 0.46}
           viewX={viewX}
           viewW={viewW}
-          height={SCENE_HEIGHT}
+          height={surfaceHeight}
         />
       )}
       <RoomColorGrade
         style={roomStyle}
         x={viewX}
         width={viewW}
-        height={SCENE_HEIGHT}
+        height={surfaceHeight}
       />
       {lampLevel === 0 && (
         <g data-layer='ceiling-lights-off' fill={walnut ? '#8b6d53' : '#a39780'}>
@@ -4086,6 +4113,7 @@ export const LibraryScene = ({
         </g>
       )}
       <RoomLightLayer
+        height={surfaceHeight}
         minutes={minutes}
         viewX={viewX}
         viewW={viewW}

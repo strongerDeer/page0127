@@ -82,6 +82,12 @@ export const growthBookOrder = (books: readonly ShelfBook[]) => {
 
 export const TIMELAPSE_FINALE_TRANSITION_MS = 1200;
 export const REPLAY_GREETING_FADE_MS = 900;
+// 1월 장면을 겹쳐 그리기 전에 제목만 먼저 지운다. 창문 글씨와 배경은 유지한다.
+const INTRO_MS = 1800;
+export const INTRO_TITLE_FADE_MS = 240;
+export const INTRO_TITLE_FADE_START = INTRO_MS - INTRO_TITLE_FADE_MS - 60;
+export const introTitleOpacity = (elapsed: number) =>
+  Math.max(0, Math.min(1, 1 - (elapsed - INTRO_TITLE_FADE_START) / INTRO_TITLE_FADE_MS));
 // 화면과 녹화가 같은 순서로 완독 수 → 월별 기록 → 분야를 보여 준다.
 export const RECAP_REVEAL = {
   chart: 520,
@@ -99,7 +105,7 @@ export const TIMELAPSE_FRAMES: TimelapseFrame[] = [
     minutes: 12 * 60,
     lamp: 1,
     phase: 'intro',
-    duration: 1800,
+    duration: INTRO_MS,
   },
   ...Array.from({ length: TIMELAPSE_STEPS - 1 }, (_, i) => ({
     step: i + 1,

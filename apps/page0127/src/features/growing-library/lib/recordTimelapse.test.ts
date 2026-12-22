@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { recordTimelapse } from './recordTimelapse';
+import { holdFrame, recordTimelapse } from './recordTimelapse';
 
 vi.mock('./exportSceneImage', () => ({
   sceneToImage: async () => ({ height: 1280, image: {} }),
@@ -26,7 +26,7 @@ it('녹화가 시작된 뒤에는 월별 서재를 다시 렌더링하지 않는
     captureStream: () => ({ getTracks: () => [{ stop }] }),
   };
   vi.stubGlobal('document', { createElement: () => canvas });
-  vi.stubGlobal('requestAnimationFrame', (paint: FrameRequestCallback) => paint(0));
+  vi.stubGlobal('requestAnimationFrame', (paint: FrameRequestCallback) => setTimeout(() => paint(performance.now()), 16));
   vi.stubGlobal('MediaRecorder', class {
     static isTypeSupported() { return true; }
     mimeType = 'video/mp4';
@@ -51,4 +51,16 @@ it('녹화가 시작된 뒤에는 월별 서재를 다시 렌더링하지 않는
   expect(createBitmap).toHaveBeenCalledTimes(2);
   expect(close).toHaveBeenCalledOnce();
   expect(stop).toHaveBeenCalledOnce();
+});
+
+it('1초씩 녹화가 밀려도 월별 새 책의 등장 구간을 건너뛰지 않는다', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('requestAnimationFrame', (paint: FrameRequestCallback) =>
+    setTimeout(() => paint(performance.now()), 1000)
+  );
+  const frames: number[] = [];
+  const recording = holdFrame((ms) => frames.push(ms), 210);
+  await vi.runAllTimersAsync();
+  await recording;
+  expect(frames).toEqual([50, 100, 150, 200, 210]);
 });
