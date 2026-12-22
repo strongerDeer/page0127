@@ -68,6 +68,13 @@ export const ShelfControls = ({
       )}
       <option value='title-asc'>제목순 (ㄱ-ㅎ)</option>
       <option value='title-desc'>제목순 (ㅎ-ㄱ)</option>
+      {!wishlist && (
+        <>
+          <option value='series-asc'>시리즈순</option>
+          <option value='publisher-asc'>출판사순</option>
+          <option value='author-asc'>작가순</option>
+        </>
+      )}
       {/* 같은 분야끼리 붙여 꽂고 경계에 칸막이 — 책장에서만 칸막이가 보인다 */}
       <option value={CATEGORY_SORT}>분야순</option>
     </select>
