@@ -1,3 +1,4 @@
+import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
 import {
   findBodyImageSrcs,
   isAllowedImageSrc,
@@ -212,7 +213,9 @@ export const validateStoryInput = (
   bookTitle: string
 ): Result<ValidStory> => {
   // 그림 대체 글: 책이 있으면 "책 제목 인물관계도", 없으면 글 제목
-  const altBase = bookTitle ? `${bookTitle} 인물관계도` : input.title.trim();
+  const altBase = bookTitle
+    ? `${stripSubtitle(bookTitle)} 인물관계도`
+    : input.title.trim();
   const { firstHeading } = input;
   if (
     firstHeading != null &&

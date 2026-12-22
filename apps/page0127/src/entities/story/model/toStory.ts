@@ -1,3 +1,5 @@
+import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
+
 import { STORY_KINDS } from './paths';
 import { parseStoryPoll } from './poll';
 
@@ -138,7 +140,8 @@ export const toStorySummary = (row: StoryRow): StorySummary => ({
       )
     ),
   ],
-  bookTitle: row.book_id ? (row.book_title ?? '') : '',
+  // 서점 제목의 '- 개정판'·부제는 보여 줄 때만 뗀다(DB 원본은 그대로)
+  bookTitle: row.book_id ? stripSubtitle(row.book_title ?? '') : '',
   author: row.book_author ?? '',
   title: row.title,
   description: row.description ?? '',
