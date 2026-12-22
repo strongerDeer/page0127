@@ -143,11 +143,10 @@ const RecapActions = ({
 }: Props) => {
   const privacyId = useId();
   const busy = saving === 'saving';
-  const playbackId = useId();
   const privacy = publicCount
-    ? `저장 파일엔 공개한 책만 담겨요. 올해 완독한 공개 책은 ${publicCount.toLocaleString('ko-KR')}권이에요.`
+    ? `돌려보기와 저장 파일에는 공개한 책만 담겨요. 올해 완독한 공개 책은 ${publicCount.toLocaleString('ko-KR')}권이에요.`
     : count
-      ? '올해 완독한 공개 도서가 없어 영상은 저장할 수 없어요.'
+      ? '올해 완독한 공개 책이 없어 돌려보기와 영상 저장을 할 수 없어요.'
       : '이미지에는 공개한 책만 담겨요.';
 
   return (
@@ -155,18 +154,13 @@ const RecapActions = ({
       <Button
         type='button'
         className='h-12 w-full rounded-xl text-base font-semibold'
-        aria-describedby={count ? playbackId : undefined}
+        aria-describedby={privacyId}
         onClick={onPlay}
-        disabled={!count || busy}
+        disabled={!publicCount || busy}
       >
         <Play fill='currentColor' aria-hidden='true' />
         한 해 돌려보기
       </Button>
-      {count > 0 && (
-        <p id={playbackId} className='text-center text-xs leading-5 text-text-subtle'>
-          나만 보는 돌려보기에는 비공개 책도 보여요.
-        </p>
-      )}
       <div className='grid grid-cols-2 gap-2.5'>
         <Button
           type='button'

@@ -160,6 +160,8 @@ import {
 } from '../model/tasteProps';
 import {
   demoYear,
+  growthBookOrder,
+  isGrowthFrame,
   isOnShelfBy,
   replayHighlights,
   replayMonthBooks,
@@ -786,7 +788,10 @@ export const GrowingLibraryPreview = ({
     () => yearSummary(exportBooks, card.year).yearCount,
     [exportBooks, card.year]
   );
-  const roomBooks = exportKind ? exportBooks : books;
+  const replaying = timelapseStep !== null;
+  const publicScene = Boolean(exportKind) || replaying;
+  const growing = isGrowthFrame(frame);
+  const roomBooks = publicScene ? exportBooks : books;
   const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
   // 돌려보기 중이면 그달 말까지 다 읽은 책으로 소품·통계와 표시 대상을 정한다
   const timelapseBooks = useMemo(
@@ -798,9 +803,7 @@ export const GrowingLibraryPreview = ({
           ),
     [timelineBooks, timelapseStep, card.year]
   );
-  // 공개 파일은 exportBooks, 본인 재생은 본인 책만으로 최종 자리를 먼저 잡는다.
-  // 중간 달에는 책장 크기·배치를 다시 계산하지 않고 해당 월의 책만 그린다.
-  const replaying = timelapseStep !== null;
+  // 월별로 다시 정렬하지 않고 연말까지의 공개 도서로 성장용 책장을 한 번 계획한다.
   const layoutBooks = useMemo(
     () => replaying
       ? timelineBooks.filter((book) => isOnShelfBy(book.completedOn, card.year, 12))
@@ -812,16 +815,17 @@ export const GrowingLibraryPreview = ({
     [replaying, timelapseBooks]
   );
   const orderByCategory =
-    shelfOrder === 'category' && source === 'mine';
+    !growing && shelfOrder === 'category' && source === 'mine';
   const { books: shelfBooks, dividers: categoryDividers } = useMemo(() => {
     if (source === 'demo' && !replaying) {
       return { books: samples, dividers: undefined };
     }
     const recent = recentShelfBooks(layoutBooks);
+    if (growing) return { books: growthBookOrder(recent), dividers: undefined };
     return orderByCategory
       ? groupShelfBooksByCategory(recent)
       : { books: recent, dividers: undefined };
-  }, [source, replaying, layoutBooks, samples, orderByCategory]);
+  }, [source, replaying, growing, layoutBooks, samples, orderByCategory]);
   const deskBookOnShelf =
     completedDeskBookId &&
     shelfBooks.some(({ id }) => id === completedDeskBookId)
@@ -964,11 +968,11 @@ export const GrowingLibraryPreview = ({
     () => ({
       reserveTravelMap: layoutTastes.some(({ id }) => id === 'travel-map'),
       reserveDeskCalendar: showCalendar,
-      authorCollection: orderByCategory ? undefined : authorCollection,
-      showBookends,
-      centerOrder: orderByCategory ? 'start' : 'recent',
+      authorCollection: growing || orderByCategory ? undefined : authorCollection,
+      showBookends: !growing && showBookends,
+      centerOrder: growing ? 'replay' : orderByCategory ? 'start' : 'recent',
       categoryDividers,
-      featuredLifeBookIds,
+      featuredLifeBookIds: growing ? [] : featuredLifeBookIds,
       reserveProps: shelfPropReservations(
         layoutTastes
           .filter(({ id }) => !isShelfTaste(id))
@@ -978,7 +982,7 @@ export const GrowingLibraryPreview = ({
       ),
     }),
     [
-      showCalendar, authorCollection, showBookends, layoutTastes,
+      showCalendar, authorCollection, showBookends, layoutTastes, growing,
       activeRoomPersonality, reserveVase, orderByCategory, categoryDividers,
       featuredLifeBookIds,
     ]
@@ -1145,7 +1149,7 @@ export const GrowingLibraryPreview = ({
       : realCount === 0
         ? `${ownerName}님은 아직 다 읽은 책이 없어요 · 첫 책이 벽 선반 1단에 꽂혀요`
         : `${ownerName}님의 책 ${realCount}권 · ${scene.expanded ? scene.plan.stage.name : view === 'wide' ? '창가 11칸과 양옆 확장' : scene.plan.stage.name}${realCount > ROOM_SHELF_LIMIT ? ` · 최근 완독 ${ROOM_SHELF_LIMIT}권 표시` : ''}`;
-  const sceneLabel = exportKind
+  const sceneLabel = publicScene
     ? `창가 서재 일러스트 — ${ownerName}님의 서재`
     : `창가 서재 일러스트 — ${caption}`;
   const deskSetup = currentDeskSetup(props);
@@ -1193,7 +1197,7 @@ export const GrowingLibraryPreview = ({
           completed: exportKind ? yearSummary(roomBooks, card.year).yearCount : card.yearCount,
         }
       : undefined;
-  const boardBadges = exportKind ? exportBadges : deskBadges;
+  const boardBadges = publicScene ? exportBadges : deskBadges;
   const shownBadges =
     source !== 'mine' ? undefined
       : timelapseStep === null || timelapseStep === 12 ? boardBadges
@@ -1346,7 +1350,7 @@ export const GrowingLibraryPreview = ({
     setRoomZoom((zoom) => desktopRecords ? Math.max(zoom, 1.5) : 1);
     setBookToFind({ book, mode: bookFinder });
   };
-  const yearBooks = (exportKind ? exportBooks : recentBooks).filter(
+  const yearBooks = (publicScene ? exportBooks : recentBooks).filter(
     (book) => book.completedOn?.slice(0, 4) === String(card.year)
   );
   const lifeBooks = yearBooks.filter((book) => book.detail?.lifeBook);
@@ -1363,7 +1367,7 @@ export const GrowingLibraryPreview = ({
   const shownCard: ShareCardInfo = presentation || exportKind
     ? {
         ...card,
-        totalCount: exportKind ? roomBooks.length : card.totalCount,
+        totalCount: publicScene ? roomBooks.length : card.totalCount,
         yearCount: yearSummary(roomBooks, card.year).yearCount,
         yearBook: yearBook
           ? {

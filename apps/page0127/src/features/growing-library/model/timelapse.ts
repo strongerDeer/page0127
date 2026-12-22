@@ -69,6 +69,17 @@ export type TimelapseFrame = {
   phase?: 'intro' | 'lights-out' | 'recap' | 'reflection';
 };
 
+// 마지막 낮 장면도 step 12다. 밤으로 넘어갈 때만 현재 서재 배치를 복원한다.
+export const isGrowthFrame = (frame: TimelapseFrame | null) =>
+  frame !== null && (!frame.phase || frame.phase === 'intro');
+
+export const growthBookOrder = (books: readonly ShelfBook[]) => {
+  // 날짜 미상은 시작 장면, 연도만 있는 기록은 12월 말. 동률은 기존 순서를 유지한다.
+  const date = ({ completedOn }: ShelfBook) =>
+    completedOn?.length === 4 ? completedOn + '-12-31' : completedOn ?? '';
+  return [...books].sort((a, b) => date(a).localeCompare(date(b)));
+};
+
 export const TIMELAPSE_FINALE_TRANSITION_MS = 1200;
 export const REPLAY_GREETING_FADE_MS = 900;
 // 화면과 녹화가 같은 순서로 완독 수 → 월별 기록 → 분야를 보여 준다.
