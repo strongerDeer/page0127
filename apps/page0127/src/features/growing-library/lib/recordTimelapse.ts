@@ -60,6 +60,7 @@ export const recordTimelapse = async ({
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d')!;
   const chunks: Blob[] = [];
+  const bitmaps: ImageBitmap[] = [];
   let recorder: MediaRecorder | null = null;
   let stream: MediaStream | undefined;
 
@@ -70,7 +71,18 @@ export const recordTimelapse = async ({
       await nextPaint();
       const svg = getSvg();
       if (!svg) throw new Error('장면을 찾지 못했어요');
-      scenes.push(await sceneToImage(svg, width, cache, { cloudImages }));
+      const scene = await sceneToImage(svg, width, cache, { cloudImages });
+      // SVG를 처음 그리는 비용도 녹화 전에 지불한다. SVG 비트맵 변환이
+      // 지원되지 않는 브라우저에서는 디코딩한 원본을 그대로 그린다.
+      let image: CanvasImageSource = scene.image;
+      if (typeof createImageBitmap === 'function') {
+        const bitmap = await createImageBitmap(scene.image).catch(() => null);
+        if (bitmap) {
+          bitmaps.push(bitmap);
+          image = bitmap;
+        }
+      }
+      scenes.push({ ...scene, image });
     }
 
     let timelineMs = 0;
@@ -78,7 +90,8 @@ export const recordTimelapse = async ({
       const scene = scenes[step];
       const previous = scenes[step - 1];
       const { height } = scene;
-      showStep(step);
+      // 녹화 중에는 준비된 그림만 사용한다. 여기서 서재 전체를 다시 그리면
+      // 다음 장면의 첫 수백 ms가 React 렌더링에 가려진다.
       const paintScene = (layer: typeof scene, time: number, age = Infinity) => {
         context.drawImage(layer.image, 0, 0, width, height);
         layer.paintClouds?.(context, time);
@@ -94,7 +107,8 @@ export const recordTimelapse = async ({
         const time = timelineMs + elapsed;
         if (previous && frame.transition && elapsed < frame.transition) {
           paintScene(previous, time);
-          context.globalAlpha = elapsed / frame.transition;
+          const t = elapsed / frame.transition;
+          context.globalAlpha = t * t * (3 - 2 * t);
         }
         paintScene(scene, time, elapsed);
         context.globalAlpha = 1;
@@ -127,6 +141,7 @@ export const recordTimelapse = async ({
     return new File(chunks, `${filename}.${extension}`, { type });
   } finally {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
+    bitmaps.forEach((bitmap) => bitmap.close());
     stream?.getTracks().forEach((track) => track.stop());
   }
 };

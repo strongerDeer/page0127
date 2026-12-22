@@ -80,7 +80,7 @@ export const RECAP_REVEAL = {
   duration: 380,
 } as const;
 
-const MONTH_TRANSITION_MS = 320;
+const MONTH_TRANSITION_MS = 480;
 
 export const TIMELAPSE_FRAMES: TimelapseFrame[] = [
   {

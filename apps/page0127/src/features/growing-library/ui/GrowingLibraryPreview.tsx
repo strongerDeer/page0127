@@ -1939,8 +1939,8 @@ export const GrowingLibraryPreview = ({
         {timelapseActive && (
           <style>{`
             .gl-replay-transition::view-transition-group(root) {
-              animation-duration: var(--gl-replay-duration, 320ms);
-              animation-timing-function: linear;
+              animation-duration: var(--gl-replay-duration);
+              animation-timing-function: ease-in-out;
             }
           `}</style>
         )}
@@ -2195,6 +2195,7 @@ export const GrowingLibraryPreview = ({
             }
             placedRewards={placedRewards}
             hideSeasonalPlant={hiddenRewards.plant === false}
+            replayMonth={timelapseStep ?? undefined}
             season={shownSeason}
             hasChristmasBooks={tasteBooks.some(({ title }) =>
               isChristmasBookTitle(title)
