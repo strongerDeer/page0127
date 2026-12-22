@@ -46,6 +46,7 @@ import {
   walnutPropImages,
 } from '../config/walnutBookcase';
 import { isPropVisible, type PropVisibility, resolveDeskProps } from '../model/props';
+import { ARRIVAL_MS, shelfArrivalDelays } from '../model/replayArrivals';
 import { type AvatarHairColor, type AvatarOutfit, type AvatarOutfitColor, avatarWardrobe } from '../model/roomAvatarLook';
 import {
   type BookcaseExpansion,
@@ -1051,12 +1052,12 @@ const SceneCat = ({
 
 const Volume = memo(function Volume({
   slot,
-  fresh,
+  delay,
   inserting,
   onShelf = false,
 }: {
   slot: ShelfSlot;
-  fresh?: boolean;
+  delay?: number;
   inserting?: boolean;
   onShelf?: boolean;
   walnut: boolean;
@@ -1065,15 +1066,17 @@ const Volume = memo(function Volume({
   const sources = shelfBookArt(book);
   return (
     <g
-      className={fresh ? 'gl-book-fresh' : undefined}
+      className={delay !== undefined ? 'gl-book-fresh' : undefined}
+      data-arrival-delay={delay}
+      data-arrival-box={delay !== undefined ? [slot.x, slot.y, slot.w, slot.h].join(' ') : undefined}
       data-book={slot.book.demo ? 'demo' : 'real'}
       data-book-id={slot.book.detail ? slot.book.id : undefined}
       data-book-inserting={inserting || undefined}
-      style={
-        slot.book.detail
-          ? { cursor: 'pointer', pointerEvents: 'visiblePainted' }
-          : undefined
-      }
+      style={{
+        cursor: slot.book.detail ? 'pointer' : undefined,
+        pointerEvents: slot.book.detail ? 'visiblePainted' : undefined,
+        animationDelay: delay !== undefined ? `${delay}ms` : undefined,
+      }}
     >
       <title>
         {slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
@@ -1107,7 +1110,7 @@ const Volume = memo(function Volume({
   );
 }, (previous, next) =>
   previous.walnut === next.walnut &&
-  previous.fresh === next.fresh &&
+  previous.delay === next.delay &&
   previous.inserting === next.inserting &&
   previous.onShelf === next.onShelf &&
   previous.slot.book === next.slot.book &&
@@ -1223,13 +1226,13 @@ const ShelfCategoryLabels = ({ row }: { row: ShelfRow }) => {
 const Volumes = ({
   row: allocated,
   visibleBookIds,
-  freshBookIds,
+  arrivals,
   insertingBookId,
   walnut,
 }: {
   row: ShelfRow;
   visibleBookIds?: ReadonlySet<string>;
-  freshBookIds?: ReadonlySet<string>;
+  arrivals?: ReadonlyMap<string, number>;
   insertingBookId?: string;
   walnut: boolean;
 }) => {
@@ -1283,7 +1286,7 @@ const Volumes = ({
           <Volume
             slot={slot}
             walnut={walnut}
-            fresh={freshBookIds?.has(slot.book.id)}
+            delay={arrivals?.get(slot.book.id)}
             inserting={slot.book.id === insertingBookId}
             onShelf
           />
@@ -1655,7 +1658,7 @@ const Wing = ({
   decorations,
   insertingBookId,
   visibleBookIds,
-  freshBookIds,
+  arrivals,
   drawStorage,
 }: {
   side: Side;
@@ -1664,7 +1667,7 @@ const Wing = ({
   decorations: ReturnType<typeof wingShelfDecor>;
   insertingBookId?: string;
   visibleBookIds?: ReadonlySet<string>;
-  freshBookIds?: ReadonlySet<string>;
+  arrivals?: ReadonlyMap<string, number>;
   drawStorage: boolean;
 }) => {
   const { cabinet, rows } = layout;
@@ -1676,7 +1679,7 @@ const Wing = ({
           <Volumes
             key={i}
             visibleBookIds={visibleBookIds}
-            freshBookIds={freshBookIds}
+            arrivals={arrivals}
             row={row}
             walnut={walnut}
             insertingBookId={insertingBookId}
@@ -2751,6 +2754,17 @@ export const LibraryScene = ({
   );
   const liftWallCalendar = stage.left === 2 && remainingTastes.length > 0;
   const occupiedShelfRows = [...topicRows, ...placedShelfTastes.map(({ rowIndex }) => rowIndex)];
+  // 그릴 때와 같은 좌표를 쓴다. 양옆 책장 좌표는 가운데 장면 기준으로 합친다.
+  const renderedRows = cabinetBookRows.map((row, index) => {
+    if (wide) return row;
+    if (deskCalendar && index === calendarRow) return fillShelfRow(row, deskCalendar.bookRight);
+    return occupiedShelfRows.includes(index) ? row : fillShelfRow(row);
+  });
+  const arrivals = freshBookIds?.size ? shelfArrivalDelays(freshBookIds, [
+    { rows: renderedRows, offset: 0 },
+    { rows: topTasteRows, offset: 0 },
+    ...positionedWings.map(({ side, layout }) => ({ rows: layout.rows, offset: WING_OFFSETS[side] })),
+  ]) : undefined;
   const wideShadeRows: ShelfFrame[] = [];
   for (const { side, layout } of wingLayouts) {
     const columns = plan.wall.filter((_, index) => index % 2 === (side === 'left' ? 0 : 1));
@@ -3533,7 +3547,7 @@ export const LibraryScene = ({
           decorations={decorations}
           insertingBookId={insertingBookId}
           visibleBookIds={visibleBookIds}
-          freshBookIds={freshBookIds}
+          arrivals={arrivals}
           drawStorage={!paintedBookcase}
         />
       ))}
@@ -3567,7 +3581,7 @@ export const LibraryScene = ({
             <g key={row.label} data-top-shelf='true'>
               <Volumes
                 visibleBookIds={visibleBookIds}
-                freshBookIds={freshBookIds}
+                arrivals={arrivals}
                 row={positionedRow(row)}
                 walnut={walnut}
                 insertingBookId={insertingBookId}
@@ -3608,8 +3622,8 @@ export const LibraryScene = ({
         {/* 새로 꽂힌 책은 앞에서 살짝 크게 빛나며 나타났다가 칸 안으로 쏙 들어간다(1년 돌려보기, HJ 12/8 자연스럽게).
             움직임 줄이기 설정이면 그냥 나타난다 */}
         <style>{`
-          @keyframes gl-book-in { 0% { transform: translateY(-2px) scale(1.14); opacity: 0; filter: brightness(1.3) } 45% { opacity: 1 } 100% { transform: none; opacity: 1; filter: none } }
-          .gl-book-fresh { transform-box: fill-box; transform-origin: 50% 100%; animation: gl-book-in 0.9s cubic-bezier(.2,.8,.2,1) both; }
+          @keyframes gl-book-in { from { transform: translateY(-3px); opacity: 0 } to { transform: none; opacity: 1 } }
+          .gl-book-fresh { transform-box: fill-box; transform-origin: 50% 100%; animation: gl-book-in ${ARRIVAL_MS}ms ease-out both; }
           .gl-appear { animation: gl-season-fade 0.9s ease-out both; }
           .gl-fade { transition: opacity 1.2s ease, fill 1.2s ease; }
           @keyframes gl-cat-in { from { opacity: 0 } to { opacity: 1 } }
@@ -3628,20 +3642,12 @@ export const LibraryScene = ({
           .gl-window-cloud { transform: translateX(63px); animation: gl-cloud-drift 86s linear -28s infinite; }
           @media (prefers-reduced-motion: reduce) { .gl-book-fresh, .gl-cat-enter, .gl-season-in, .gl-appear, .gl-window-cloud { animation: none; } .gl-cat-leave, .gl-window-in { animation-duration: 1ms; } .gl-fade { transition: none; } }
         `}</style>
-        {cabinetBookRows.map((row, index) => (
+        {renderedRows.map((row) => (
           <Volumes
             key={row.label}
             visibleBookIds={visibleBookIds}
-            row={
-              wide
-                ? row
-                : deskCalendar && index === calendarRow
-                  ? fillShelfRow(row, deskCalendar.bookRight)
-                  : occupiedShelfRows.includes(index)
-                    ? row
-                    : fillShelfRow(row)
-            }
-            freshBookIds={freshBookIds}
+            row={row}
+            arrivals={arrivals}
             insertingBookId={insertingBookId}
             walnut={walnut}
           />

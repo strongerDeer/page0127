@@ -13,6 +13,7 @@ import { isSpineShaped } from '@/entities/book/model/spineShape';
 
 import { WINDOW_PANES } from '../config/backgrounds';
 import { RECAP_REVEAL } from '../model/timelapse';
+import { prepareBookArrivals } from './paintBookArrivals';
 import { spineImageSize } from './spineImageSize';
 
 /** 그림 주소 → data URL. 영상처럼 여러 장을 그릴 때는 같은 캐시를 넘겨 한 번만 받는다 */
@@ -256,7 +257,10 @@ export const sceneToImage = async (
     greetingSvg ? decodeSvg(greetingSvg) : undefined,
     recap,
   ]);
-  return { image, height, paintClouds, greetingImage, paintRecap };
+  const paintArrivals = video
+    ? await prepareBookArrivals(clone, viewBox, width / viewBox.width, decodeSvg)
+    : undefined;
+  return { image, height, paintClouds, greetingImage, paintRecap, paintArrivals };
 };
 
 export const downloadBlob = (blob: Blob, filename: string) => {

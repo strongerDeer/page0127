@@ -27,6 +27,9 @@ const sceneFor = (count: number, brown = false) => {
       visibleBookIds={month === undefined ? undefined : new Set(
         books.slice(0, Math.ceil(count * month / 12)).map(({ id }) => id)
       )}
+      freshBookIds={month === undefined ? undefined : new Set(
+        books.slice(Math.ceil(count * (month - 1) / 12), Math.ceil(count * month / 12)).map(({ id }) => id)
+      )}
       replayMonth={month}
       christmasOrnaments={showChristmasOrnaments({ month: 12, day: 22 }, month ?? null)}
       season={seasonOfMonth(month ?? 12)}
@@ -53,6 +56,9 @@ describe('결산 책장', () => {
       const frame = scene(month);
       const visible = positions(frame);
       expect(visible.size).toBe(Math.ceil(count * month / 12));
+      const starting = frame.match(/data-arrival-delay=/g) ?? [];
+      const previous = Math.ceil(count * Math.max(0, month - 1) / 12);
+      expect(starting).toHaveLength(visible.size - previous);
       for (const [id, slot] of visible) {
         expect(Number(id)).toBeLessThan(visible.size);
         expect(slot).toBe(final.get(id));

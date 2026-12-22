@@ -2230,7 +2230,7 @@ export const GrowingLibraryPreview = ({
               calendarShortcut ? () => setRoomPanel('calendar') : undefined
             }
             profilePhotoStyle={photoStyle}
-            freshBookIds={timelapseActive ? freshBookIds : undefined}
+            freshBookIds={timelapseActive && !frame?.phase ? freshBookIds : undefined}
             insertingBookId={insertingBookId}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
