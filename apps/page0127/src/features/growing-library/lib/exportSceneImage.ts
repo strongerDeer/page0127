@@ -60,6 +60,8 @@ const getCloudPainter = async (
   cache: ImageCache,
   { x, y, scale }: { x: number; y: number; scale: number }
 ) => {
+  // 확장 책장은 세로 영상 안에 축소된다. 따로 그리는 구름에도 같은 변환을 쓴다.
+  const panorama = sky.closest<SVGGElement>('[data-replay-panorama]')?.transform.baseVal.consolidate()?.matrix;
   const clouds = await Promise.all(
     [...sky.querySelectorAll<SVGGElement>('[data-layer="window-cloud"]')].map(async (cloud) => {
       const art = cloud.querySelector('image');
@@ -92,6 +94,7 @@ const getCloudPainter = async (
     context.save();
     context.scale(scale, scale);
     context.translate(-x, -y);
+    if (panorama) context.transform(panorama.a, panorama.b, panorama.c, panorama.d, panorama.e, panorama.f);
     context.beginPath();
     for (const pane of WINDOW_PANES) {
       context.rect(pane.x, pane.y, pane.w, pane.h);

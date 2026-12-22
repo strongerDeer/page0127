@@ -128,10 +128,10 @@ import {
 } from '../model/roomPersonality';
 import { DEFAULT_ROOM_STYLE, type RoomStyle } from '../model/roomStyle';
 import {
-  isChristmasBookTitle,
   newYearOf,
   seasonOfMonth,
   seoulMonthDay,
+  showChristmasOrnaments,
   WEATHER_LABEL,
   weatherForTime,
   weatherKind,
@@ -195,6 +195,7 @@ import {
   type AvatarChoice,
   LibraryScene,
   PANORAMA_WIDTH,
+  REPLAY_PANORAMA,
   SCENE_HEIGHT,
   SCENE_WIDTH,
 } from './LibraryScene';
@@ -281,6 +282,7 @@ export type GrowingLibraryPreviewProps = {
   canSetReadingGoal?: boolean;
   canCompleteDeskBook?: boolean;
   deskBadges?: Badge[];
+  exportBadges?: Badge[];
   presentation?: {
     username: string | null;
     bio: string | null;
@@ -411,6 +413,7 @@ export const GrowingLibraryPreview = ({
   canSetReadingGoal = false,
   canCompleteDeskBook = false,
   deskBadges,
+  exportBadges,
   presentation,
   initialMinutes,
   initialSeason,
@@ -785,7 +788,7 @@ export const GrowingLibraryPreview = ({
   );
   const roomBooks = exportKind ? exportBooks : books;
   const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
-  // 돌려보기 중이면 그달 말까지 다 읽은 책만 — 단계(방 크기)도 그 권수에 맞춰 자란다
+  // 돌려보기 중이면 그달 말까지 다 읽은 책으로 소품·통계와 표시 대상을 정한다
   const timelapseBooks = useMemo(
     () =>
       timelapseStep === null
@@ -795,17 +798,30 @@ export const GrowingLibraryPreview = ({
           ),
     [timelineBooks, timelapseStep, card.year]
   );
+  // 공개 파일은 exportBooks, 본인 재생은 본인 책만으로 최종 자리를 먼저 잡는다.
+  // 중간 달에는 책장 크기·배치를 다시 계산하지 않고 해당 월의 책만 그린다.
+  const replaying = timelapseStep !== null;
+  const layoutBooks = useMemo(
+    () => replaying
+      ? timelineBooks.filter((book) => isOnShelfBy(book.completedOn, card.year, 12))
+      : timelineBooks,
+    [replaying, timelineBooks, card.year]
+  );
+  const visibleBookIds = useMemo(
+    () => replaying ? new Set(timelapseBooks.map(({ id }) => id)) : undefined,
+    [replaying, timelapseBooks]
+  );
   const orderByCategory =
-    shelfOrder === 'category' && source === 'mine' && timelapseStep === null;
+    shelfOrder === 'category' && source === 'mine';
   const { books: shelfBooks, dividers: categoryDividers } = useMemo(() => {
-    if (source === 'demo' && timelapseStep === null) {
+    if (source === 'demo' && !replaying) {
       return { books: samples, dividers: undefined };
     }
-    const recent = recentShelfBooks(timelapseBooks);
+    const recent = recentShelfBooks(layoutBooks);
     return orderByCategory
       ? groupShelfBooksByCategory(recent)
       : { books: recent, dividers: undefined };
-  }, [source, timelapseStep, timelapseBooks, samples, orderByCategory]);
+  }, [source, replaying, layoutBooks, samples, orderByCategory]);
   const deskBookOnShelf =
     completedDeskBookId &&
     shelfBooks.some(({ id }) => id === completedDeskBookId)
@@ -861,6 +877,13 @@ export const GrowingLibraryPreview = ({
     () => unlockedTastes(tasteBooks).filter(({ id }) => !isRoomTasteHidden(roomDecor, id)),
     [tasteBooks, roomDecor]
   );
+  const layoutTastes = useMemo(
+    () => source === 'mine'
+      ? unlockedTastes(layoutBooks.filter((book) => book.detail))
+          .filter(({ id }) => !isRoomTasteHidden(roomDecor, id))
+      : [],
+    [source, layoutBooks, roomDecor]
+  );
   const hiddenRewards = source === 'mine' ? hiddenRoomRewardProps(roomDecor) : {};
   const placedRewards =
     roomDecor && source === 'mine'
@@ -871,11 +894,12 @@ export const GrowingLibraryPreview = ({
         )
       : null;
   const reserveVase = Boolean(
-    placedRewards?.vase ||
+    (roomDecor && source === 'mine' &&
+      roomDecorFor(roomDecor, layoutBooks.length, firstRelease ? FIRST_RELEASE_ROOM_REWARDS : undefined).vase) ||
       (!firstRelease &&
         hiddenRewards.vase !== false &&
         props.vase &&
-        (!unlockByRecord || isUnlocked('vase', timelapseBooks.length)))
+        (!unlockByRecord || isUnlocked('vase', layoutBooks.length)))
   );
   const travelBooks = useMemo(
     () => tasteEvidenceBooks(tasteBooks, 'travel-map'),
@@ -890,8 +914,7 @@ export const GrowingLibraryPreview = ({
           ? roomPersonality
           : undefined
       : undefined;
-  const activeRoomPersonality =
-    timelapseStep === null ? selectedRoomPersonality : undefined;
+  const activeRoomPersonality = selectedRoomPersonality;
   const roomLook = selectedRoomPersonality
     ? ROOM_LOOKS[selectedRoomPersonality]
     : undefined;
@@ -907,7 +930,7 @@ export const GrowingLibraryPreview = ({
         : undefined,
     [activeRoomPersonality, shelfBooks]
   );
-  // 지난달까지 꽂혀 있던 책 — 이번 달에 새로 꽂힌 책(내려오는 움직임)과 책장이 는 순간을 찾는다
+  // 지난달까지 꽂혀 있던 책 — 이번 달에 새로 꽂힌 책만 내려오게 한다
   const previousBooks = useMemo(
     () =>
       timelapseStep === null || timelapseStep === 0
@@ -920,26 +943,26 @@ export const GrowingLibraryPreview = ({
   const freshBookIds = useMemo(() => {
     if (!previousBooks) return undefined;
     const before = new Set(
-      recentShelfBooks(previousBooks).map((book) => book.id)
+      previousBooks.map((book) => book.id)
     );
     return new Set(
-      shelfBooks.filter((book) => !before.has(book.id)).map((b) => b.id)
+      timelapseBooks.filter((book) => !before.has(book.id)).map((b) => b.id)
     );
-  }, [previousBooks, shelfBooks]);
+  }, [previousBooks, timelapseBooks]);
   const featuredLifeBookIds = useMemo(
     () =>
-      presentation && source === 'mine' && timelapseStep === null
-        ? recentShelfBooks(timelapseBooks)
+      presentation && source === 'mine'
+        ? recentShelfBooks(layoutBooks)
             .filter(({ detail }) => detail?.lifeBook)
             .slice(-5)
             .map(({ id }) => id)
         : undefined,
-    [presentation, source, timelapseStep, timelapseBooks]
+    [presentation, source, layoutBooks]
   );
   const reserveProfileFrame = Boolean(showPhoto && profilePhoto);
   const shelfOptions = useMemo<RoomPlanOptions>(
     () => ({
-      reserveTravelMap: hasTravelShelf,
+      reserveTravelMap: layoutTastes.some(({ id }) => id === 'travel-map'),
       reserveDeskCalendar: showCalendar,
       authorCollection: orderByCategory ? undefined : authorCollection,
       showBookends,
@@ -947,7 +970,7 @@ export const GrowingLibraryPreview = ({
       categoryDividers,
       featuredLifeBookIds,
       reserveProps: shelfPropReservations(
-        tastes
+        layoutTastes
           .filter(({ id }) => !isShelfTaste(id))
           .map(({ id }) => id),
         activeRoomPersonality,
@@ -955,7 +978,7 @@ export const GrowingLibraryPreview = ({
       ),
     }),
     [
-      hasTravelShelf, showCalendar, authorCollection, showBookends, tastes,
+      showCalendar, authorCollection, showBookends, layoutTastes,
       activeRoomPersonality, reserveVase, orderByCategory, categoryDividers,
       featuredLifeBookIds,
     ]
@@ -963,8 +986,8 @@ export const GrowingLibraryPreview = ({
   const centerPlan = useMemo(() => planRoomWithShelfTastes(
     shelfBooks,
     shelfOptions,
-    shelfPropReservations(tastes.filter(({ id }) => isShelfTaste(id)).map(({ id }) => id), undefined, false)
-  ), [shelfBooks, shelfOptions, tastes]);
+    shelfPropReservations(layoutTastes.filter(({ id }) => isShelfTaste(id)).map(({ id }) => id), undefined, false)
+  ), [shelfBooks, shelfOptions, layoutTastes]);
   const starterView = Boolean(presentation) && source === 'mine' && !exportKind &&
     timelapseStep === null && shelfBooks.length > 0 && shelfBooks.length <= STARTER_REWARD_LIMIT;
   const hasExpansion = centerPlan.remainder.length > 0;
@@ -972,7 +995,7 @@ export const GrowingLibraryPreview = ({
     source === 'mine' && Boolean(insertingBookId) && hasExpansion;
   const settingsPreview = Boolean(presentation?.settingsIntro);
   const view = presentation && !settingsPreview
-    ? timelapseStep === null && hasExpansion
+    ? !replaying && hasExpansion
       ? 'wide'
       : 'room'
     : openWideForPlacement
@@ -1139,7 +1162,7 @@ export const GrowingLibraryPreview = ({
     if (id === 'author-shelf') return authorCollection?.books ?? [];
     return tasteEvidenceBooks(tasteBooks, id);
   };
-  const timelapseActive = timelapseStep !== null;
+  const timelapseActive = replaying;
   const boardBio = presentation?.bio?.trim();
   const boardEditHref = visitorView ? undefined : presentation?.profileEditHref;
   const boardCanWriteNote = visitorView && Boolean(guestbook?.writer);
@@ -1153,7 +1176,7 @@ export const GrowingLibraryPreview = ({
     travelBooks.length === TASTE_THRESHOLD &&
     travelBooks.some(({ id }) => id === finishedPlacementId);
   const sceneAvatar =
-    shelfBooks.length > 0 ||
+    timelapseBooks.length > 0 ||
     (roomAvatar && source === 'mine' && !timelapseActive)
       ? avatar
       : 'none';
@@ -1170,15 +1193,13 @@ export const GrowingLibraryPreview = ({
           completed: exportKind ? yearSummary(roomBooks, card.year).yearCount : card.yearCount,
         }
       : undefined;
+  const boardBadges = exportKind ? exportBadges : deskBadges;
   const shownBadges =
-    !exportKind && source === 'mine'
-      ? timelapseStep === null
-        ? deskBadges
-        : deskBadges?.filter(
-            ({ earnedAt }) =>
-              earnedAt && isOnShelfBy(earnedAt, card.year, timelapseStep)
-          )
-      : undefined;
+    source !== 'mine' ? undefined
+      : timelapseStep === null || timelapseStep === 12 ? boardBadges
+      : boardBadges?.filter(
+          ({ earnedAt }) => earnedAt && isOnShelfBy(earnedAt, card.year, timelapseStep)
+        );
   const hasCatBooks = evidenceFor('cat-visit').length > 0;
   const adoptedHere = !exportKind && source === 'mine' && !timelapseActive && catAdopted;
   const residentCat = adoptedHere || isUnlocked('cat', recordCount);
@@ -2094,7 +2115,10 @@ export const GrowingLibraryPreview = ({
             balanceWingBooks={source === 'demo'}
             categoryDividers={categoryDividers}
             expandedBookcase={scene.expanded}
-            showExpansion={view === 'wide'}
+            showExpansion={view === 'wide' || (timelapseActive && Boolean(presentation))}
+            visibleBookIds={visibleBookIds}
+            layoutTastes={layoutTastes.map(({ id }) => id)}
+            reserveVase={reserveVase}
             avatar={sceneAvatar}
             hairstyle={
               sceneAvatar === 'none' ? undefined : avatarLook.hair[sceneAvatar]
@@ -2135,7 +2159,7 @@ export const GrowingLibraryPreview = ({
             minutes={sceneMinutes}
             lampLevel={lampLevel}
             propPositions={{ cat: catPlacement(catSpot, shownCatAppearance) }}
-            animateCatChanges={!timelapseActive}
+            animateCatChanges={!timelapseActive && !exportKind}
             visitingCat={visitingCat}
             catHasEvidence={canOpenCatShelf}
             catInteractive={Boolean(presentation) && !timelapseActive && !exportKind}
@@ -2154,7 +2178,7 @@ export const GrowingLibraryPreview = ({
                 : undefined
             }
             deskBadges={shownBadges}
-            onDeskBadgeClick={timelapseActive ? undefined : setOpenDeskBadgeId}
+            onDeskBadgeClick={timelapseActive || exportKind ? undefined : setOpenDeskBadgeId}
             boardNotes={notesForBoard(
               guestbook && source === 'mine' ? pinnedNotes : notes,
               timelapseStep ?? undefined,
@@ -2197,9 +2221,7 @@ export const GrowingLibraryPreview = ({
             hideSeasonalPlant={hiddenRewards.plant === false}
             replayMonth={timelapseStep ?? undefined}
             season={shownSeason}
-            hasChristmasBooks={tasteBooks.some(({ title }) =>
-              isChristmasBookTitle(title)
-            )}
+            christmasOrnaments={showChristmasOrnaments(calendarDate, timelapseStep)}
             weather={shownWeather}
             newYear={shownNewYear}
             profilePhoto={showPhoto ? profilePhoto : null}
@@ -2240,7 +2262,7 @@ export const GrowingLibraryPreview = ({
               timelapseActive &&
               view === 'room' &&
               (frame?.phase === 'intro' ? (
-                <ReplayIntro year={card.year} />
+                <ReplayIntro year={card.year} sceneTransform={scene.expanded && presentation ? REPLAY_PANORAMA : undefined} />
               ) : frame?.phase === 'reflection' ? (
                 <ReplayReflection {...replayReflection(
                   timelineBooks,

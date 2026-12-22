@@ -254,22 +254,14 @@ export const CHAIR_FOREGROUND = {
   seatContact: 'M69 197C93 208 128 211 164 212C200 211 235 208 255 198C243 211 209 221 164 222C119 221 85 211 69 197Z',
 } as const;
 
-/** 네 원화는 같은 도자기를 쓴다. 좌표는 투명 여백을 제외한 실제 접점이다. */
+/** 봄까지 같은 나무를 유지한다. 장식은 날짜에 맞춰 별도로 그린다. 좌표는 투명 여백을 제외한 실제 접점이다. */
 export const seasonalKumquat = (season: BackgroundSeason) => ({
   id: `season-${season}`,
-  src: `/images/library-preview/props/kumquat-${season}-v1.webp`,
+  src: `/images/library-preview/props/kumquat-${season === 'spring' ? 'winter' : season}-v1.webp`,
   w: 155 * 453 / 868,
   h: 155,
   contact: { x: 224.5 / 453, y: 865 / 868, radius: 0.15 },
 });
-
-export const CHRISTMAS_TREE_PROP = {
-  id: 'christmas-tree',
-  src: '/images/library-preview/props/winter-christmas-tree-v3.webp',
-  w: 137.7,
-  h: 200,
-  contact: { x: 0.504, y: 484 / 488, radius: 0.186 },
-} as const;
 
 export const CHAIR_BLANKET = {
   src: '/images/library-preview/props/winter-chair-blanket-v3.webp',

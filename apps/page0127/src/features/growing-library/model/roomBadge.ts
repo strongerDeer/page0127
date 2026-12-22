@@ -23,6 +23,21 @@ export const recentRoomBadges = (input: BadgeInput): Badge[] =>
       progress: null,
     }));
 
+// 저장 시 공개 여부를 다시 대조하는 책만 근거로 쓴다. 누적 회독 수와
+// 빙고 달성 이력에는 비공개 기록이 섞일 수 있으므로 사용하지 않는다.
+export const exportRoomBadges = (input: BadgeInput): Badge[] =>
+  recentRoomBadges({
+    ...input,
+    books: input.books
+      .filter((book) => book.is_public === true && book.status === 'completed')
+      .map((book) => ({ ...book, read_count: 1 })),
+    activity: input.activity && {
+      ...input.activity,
+      firstBingoOn: null,
+      bingoMilestones: [],
+    },
+  }).map((badge) => ({ ...badge, book: null }));
+
 export const roomBadgeReason = (badge: Badge) => {
   const { levelValue } = badgePresentation(badge);
   const targets = badgeLevels(badge.id).join('·');

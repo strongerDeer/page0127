@@ -7,11 +7,12 @@ import {
   timedBackgroundUrl,
 } from '../config/backgrounds';
 import {
-  isChristmasBookTitle,
   isRainySeason,
   newYearOf,
   seasonOfMonth,
   seoulMonth,
+  seoulMonthDay,
+  showChristmasOrnaments,
   weatherForTime,
   weatherKind,
 } from './season';
@@ -35,20 +36,23 @@ describe('계절 따라가기', () => {
   });
 
   it.each([
-    '이처럼 사소한 것들 (리커버)',
-    'Small Things Like These',
-    '크리스마스 캐럴',
-    '크리스마스 캐롤',
-    'A Christmas Carol',
-    '성탄절 이야기',
-  ])('%s는 크리스마스 책으로 본다', (title) => {
-    expect(isChristmasBookTitle(title)).toBe(true);
+    ['2026-12-19T14:59:59Z', false],
+    ['2026-12-19T15:00:00Z', true],
+    ['2026-12-25T14:59:59Z', true],
+    ['2026-12-25T15:00:00Z', false],
+    ['2027-01-20T03:00:00Z', false],
+  ] as const)('서재와 이미지의 장식 기간은 서울 12월 20~25일 (%s)', (time, visible) => {
+    expect(showChristmasOrnaments(seoulMonthDay(new Date(time)), null)).toBe(visible);
   });
 
-  it('계절 이름만 든 책에는 크리스마스 트리를 적용하지 않는다', () => {
-    expect(isChristmasBookTitle('겨울의 언어')).toBe(false);
-    expect(isChristmasBookTitle('당신의 말이 곧 당신의 수준이다')).toBe(false);
+  it('재생과 영상은 저장 날짜에 상관없이 12월에만 장식한다', () => {
+    for (const day of [1, 22, 31]) {
+      for (let step = 0; step <= 12; step++) {
+        expect(showChristmasOrnaments({ month: 12, day }, step)).toBe(step === 12);
+      }
+    }
   });
+
   it('달로 계절을 정한다', () => {
     expect([1, 3, 6, 9, 12].map(seasonOfMonth)).toEqual([
       'winter',
