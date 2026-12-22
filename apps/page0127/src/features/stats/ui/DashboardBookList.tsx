@@ -20,6 +20,7 @@ import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 import { compareCompleted } from '@/entities/book';
 import { matchesLibraryBook } from '@/entities/book/model/bookSearch';
 
+import { sortLibraryByCatalog } from '../model/catalogSort';
 import { CATEGORY_SORT, orderByCategory } from '../model/orderByCategory';
 import { BookListFilterInput } from './BookListFilterInput';
 import { CategoryFilter } from './CategoryFilter';
@@ -123,7 +124,7 @@ export const DashboardBookList = ({
   // isPending: 전환 중임을 탭 버튼에 표시할 수 있음
   const [, startTabTransition] = useTransition();
 
-  // 정렬 (최신순/오래된순/별점높은순/별점낮은순/제목순)
+  // 내 서재와 공개 서재에서 선택한 정렬을 공통으로 유지한다.
   const [sortOption, setSortOption] = useLocalStorage<string>(
     'dashboard-sort-option',
     'created_at-desc'
@@ -145,53 +146,55 @@ export const DashboardBookList = ({
   const isCategorySort = sortOption === CATEGORY_SORT;
   const [field, order] = sortOption.split('-');
   const query = deferredSearchQuery.trim().toLowerCase();
-  const sortedBooks = books
-    .filter((book) => {
-      // 1. 카테고리 필터 확인
-      if (selectedCategories.length > 0) {
-        const mainCategory = mapToMainCategory(book.category);
-        if (!selectedCategories.includes(mainCategory)) return false;
-      }
+  const booksInFilters = books.filter((book) => {
+    // 1. 카테고리 필터 확인
+    if (selectedCategories.length > 0) {
+      const mainCategory = mapToMainCategory(book.category);
+      if (!selectedCategories.includes(mainCategory)) return false;
+    }
 
-      // 2. 평점 필터 확인
-      if (selectedRating !== null) {
-        // 인생책 필터는 rating 이 아니라 플래그로 판정한다 — 인생책도 rating 이 5 라
-        // 숫자 비교만 하면 평범한 5점 책까지 함께 걸린다
-        if (selectedRating === 'life') {
-          if (!book.is_life_book) return false;
-        } else if (book.rating !== selectedRating || book.is_life_book) {
-          return false;
-        }
+    // 2. 평점 필터 확인
+    if (selectedRating !== null) {
+      // 인생책 필터는 rating 이 아니라 플래그로 판정한다 — 인생책도 rating 이 5 라
+      // 숫자 비교만 하면 평범한 5점 책까지 함께 걸린다
+      if (selectedRating === 'life') {
+        if (!book.is_life_book) return false;
+      } else if (book.rating !== selectedRating || book.is_life_book) {
+        return false;
       }
+    }
 
-      return true;
-    })
-    .sort((a, b) => {
-      // 분야순 — 분야 안에서는 최신순. 분야끼리 묶는 건 아래 orderByCategory 가 한다
-      // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
-      // 날짜·연도 모두 없는 책은 최신순에선 맨 뒤, 오래된순에선 맨 앞(compareCompleted — 정확히 뒤집기)
-      if (field === 'created_at') {
-        return compareCompleted(a, b, order === 'asc' ? 'asc' : 'desc');
-      }
-      if (field === 'category') return compareCompleted(a, b, 'desc');
+    return true;
+  });
+  const sortedBooks =
+    field === 'series' || field === 'publisher' || field === 'author'
+      ? sortLibraryByCatalog(booksInFilters, field)
+      : booksInFilters.sort((a, b) => {
+          // 분야순 — 분야 안에서는 최신순. 분야끼리 묶는 건 아래 orderByCategory 가 한다
+          // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
+          // 날짜·연도 모두 없는 책은 최신순에선 맨 뒤, 오래된순에선 맨 앞(compareCompleted — 정확히 뒤집기)
+          if (field === 'created_at') {
+            return compareCompleted(a, b, order === 'asc' ? 'asc' : 'desc');
+          }
+          if (field === 'category') return compareCompleted(a, b, 'desc');
 
-      if (field === 'rating') {
-        const ratingA = a.rating ?? 0;
-        const ratingB = b.rating ?? 0;
-        const byRating =
-          order === 'desc' ? ratingB - ratingA : ratingA - ratingB;
-        // 별점이 같으면 최신순 — DB 순서(날짜 없는 책 먼저)에 기대지 않는다
-        return byRating !== 0 ? byRating : compareCompleted(a, b, 'desc');
-      }
+          if (field === 'rating') {
+            const ratingA = a.rating ?? 0;
+            const ratingB = b.rating ?? 0;
+            const byRating =
+              order === 'desc' ? ratingB - ratingA : ratingA - ratingB;
+            // 별점이 같으면 최신순 — DB 순서(날짜 없는 책 먼저)에 기대지 않는다
+            return byRating !== 0 ? byRating : compareCompleted(a, b, 'desc');
+          }
 
-      if (field === 'title') {
-        return order === 'asc'
-          ? a.title.localeCompare(b.title)
-          : b.title.localeCompare(a.title);
-      }
+          if (field === 'title') {
+            return order === 'asc'
+              ? a.title.localeCompare(b.title)
+              : b.title.localeCompare(a.title);
+          }
 
-      return 0;
-    });
+          return 0;
+        });
 
   // 검색어만 바뀌면 이미 정렬된 목록을 거른다.
   const matchingBooks = query
