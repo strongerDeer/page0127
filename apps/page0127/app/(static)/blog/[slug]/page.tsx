@@ -1,5 +1,6 @@
 import { cache } from 'react';
 
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { notFound } from 'next/navigation';
 
 import { PageContainer } from '@repo/ui';
@@ -59,16 +60,61 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
  *
  * 글은 어드민(/admin/stories)에서 쓰고 stories 테이블에 저장한다(HJ 2026-11-23 C안).
  * 정적 페이지(ISR)로 캐시해 두고, 저장할 때만 다시 만든다(on-demand revalidation).
- * - generateStaticParams: 빌드 때 이미 공개된 글은 미리 만든다
- * - dynamicParams(기본 true): 배포 뒤에 새로 공개한 글도 첫 방문 때 만들어 캐시한다
+ * - generateStaticParams: 빌드에서 공개 본문을 확인한 글만 미리 만든다
+ * - dynamicParams(기본 true): 빌드 중 지연된 글과 새로 공개된 글은 첫 방문 때 만들어 캐시한다
  * - revalidate 하루: 위 책 카드의 표지·출판사(DB)를 가끔 새로 읽는다
  * 없는 주소는 notFound() — 공개 전 초안 주소도 404 다(RLS 가 공개 글만 준다).
  */
 export const revalidate = 86400;
 
+// 목록은 최대 500편이다. 장애가 이어져도 모든 글의 5초+3초를 순서대로
+// 기다리지 않는다. 이미 시작한 조회의 제한과 재시도는 그대로 둔다.
+const BUILD_CONCURRENCY = 4;
+const BUILD_START_WINDOW_MS = 30_000;
+
 export async function generateStaticParams() {
   const stories = await getPublishedStories();
-  return stories.map((story) => ({ slug: story.slug }));
+  const params = stories.map(({ slug }) => ({ slug }));
+  // 개발 서버에서는 방문할 때마다 전체 본문을 조회하지 않는다.
+  if (process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) return params;
+
+  // 페이지를 내보내기 전에 기존 태그 캐시에 본문을 준비한다. 시간 초과는
+  // 캐시 밖에서 처리해 실패한 글만 첫 방문 시 다시 읽게 한다.
+  const deadline = performance.now() + BUILD_START_WINDOW_MS;
+  const pending = params.values();
+  let deferred = 0;
+  const ready = new Set<string>();
+  const prepare = async () => {
+    for (const { slug } of pending) {
+      if (performance.now() >= deadline) {
+        deferred++;
+        continue;
+      }
+      try {
+        const story = await withSupabaseRenderDiagnostics(
+          '/blog/[slug]',
+          'build',
+          () => getPublishedStory(slug)
+        );
+        if (story) ready.add(slug);
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message.includes(DB_TIMEOUT_MARKER)
+        ) {
+          continue;
+        }
+        throw error;
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(BUILD_CONCURRENCY, params.length) }, prepare)
+  );
+  if (deferred) {
+    console.warn(`[blog] 빌드 중 미조회 ${deferred}편은 첫 방문에 생성합니다.`);
+  }
+  return params.filter(({ slug }) => ready.has(slug));
 }
 
 // 같은 렌더의 본문과 메타데이터가 공개 여부와 조회 결과를 공유한다.
