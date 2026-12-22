@@ -295,6 +295,7 @@ export type GrowingLibraryPreviewProps = {
   card: ShareCardInfo;
   /** Public completed readings, scoped before rereads were merged. */
   publicBooks?: ShelfBook[];
+  verifyExport?: (ids: string[]) => Promise<boolean>;
   /** 읽는 중(먼저 시작한 책부터)·읽고 싶어요 책 — 책상 위·옆 더미 */
   deskBooks: { reading: ShelfBook[]; wanted: ShelfBook[] };
 };
@@ -419,6 +420,7 @@ export const GrowingLibraryPreview = ({
   card,
   deskBooks,
   publicBooks,
+  verifyExport,
 }: GrowingLibraryPreviewProps) => {
   const router = useRouter();
   const figureRef = useRef<HTMLElement>(null);
@@ -570,15 +572,6 @@ export const GrowingLibraryPreview = ({
   const [saving, setSaving] = useState<'idle' | 'saving' | 'failed'>('idle');
   const [fileToSave, setFileToSave] = useState<File | null>(null);
   const [sharingFailed, setSharingFailed] = useState(false);
-  const offerFile = (file: File) => {
-    if (window.matchMedia('(any-pointer: coarse)').matches &&
-        navigator.canShare?.({ files: [file] })) {
-      setSharingFailed(false);
-      setFileToSave(file);
-      return;
-    }
-    downloadBlob(file, file.name);
-  };
   const saveToPhotos = async () => {
     if (!canUseRecap || !fileToSave) return;
     setSharingFailed(false);
@@ -1497,6 +1490,26 @@ export const GrowingLibraryPreview = ({
     setTimelapseFrame(0);
     setTimelapsePlaying(true);
   };
+  const offerFile = async (file: File, kind: RoomExport) => {
+    if (verifyExport) {
+      const included = kind === 'image'
+        ? [...exportBooks, ...deskBooks.reading, ...deskBooks.wanted]
+        : exportBooks;
+      const ids = included.filter((book) => book.is_public === true).map((book) => book.id);
+      if (!(await verifyExport(ids))) {
+        toast.error('공개 범위를 다시 확인해 주세요. 서재를 새로고침한 뒤 저장해 주세요.');
+        router.refresh();
+        return;
+      }
+    }
+    if (window.matchMedia('(any-pointer: coarse)').matches &&
+        navigator.canShare?.({ files: [file] })) {
+      setSharingFailed(false);
+      setFileToSave(file);
+      return;
+    }
+    downloadBlob(file, file.name);
+  };
   const saveTimelapse = async () => {
     if (!canUseRecap || !videoBookCount || exportInProgress.current) return;
     exportInProgress.current = true;
@@ -1515,7 +1528,7 @@ export const GrowingLibraryPreview = ({
         showStep: (step) => flushSync(() => setTimelapseFrame(step)),
         filename: `page0127-${card.ownerName}-${card.year}`,
       });
-      offerFile(file);
+      await offerFile(file, 'video');
       setRecording('idle');
     } catch {
       setRecording('failed');
@@ -1684,7 +1697,7 @@ export const GrowingLibraryPreview = ({
       const file = await exportSceneImage(svg, {
         filename: `page0127-${card.ownerName}-서재.png`,
       });
-      offerFile(file);
+      await offerFile(file, 'image');
       setSaving('idle');
     } catch {
       setSaving('failed');
