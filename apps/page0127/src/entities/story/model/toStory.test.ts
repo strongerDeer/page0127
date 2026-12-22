@@ -17,6 +17,16 @@ const row = {
 };
 
 describe('toStory', () => {
+  // 서점 책 제목에는 부제·판 표기가 붙어 온다. 블로그에서는 책 이름만 보여 준다
+  it('책 제목의 판 표기를 떼고 보여 준다', () => {
+    expect(toStory({ ...row, book_title: '모순 - 개정판' }).bookTitle).toBe(
+      '모순'
+    );
+    expect(toStory({ ...row, book_title: '어린 왕자 (개정판)' }).bookTitle).toBe(
+      '어린 왕자'
+    );
+  });
+
   it('본문 첫 제목의 기본값과 숨김을 구별한다', () => {
     expect(toStory(row).firstHeading).toBeNull();
     for (const first_heading of [null, '', '줄거리'])

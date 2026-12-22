@@ -56,8 +56,9 @@ const loadPublishedStories = async (): Promise<StorySummary[]> => {
  * 2026-12-01: #638 이 mapCards 를 더했는데 옛 캐시엔 없어서 sitemap.xml 이
  * "mapCards is not iterable" 로 500 이 났다 → v2.
  * 2026-12-07: isReview → kind(글 종류 3가지). 옛 캐시엔 kind 가 없어 꼬리표가 빈다 → v3.
+ * 필드가 그대로여도 값 만드는 규칙이 바뀌면 올린다(2026-12-22 책 제목의 판 표기 빼기 → v7).
  */
-const STORY_CACHE_SHAPE = 'v6-first-heading';
+const STORY_CACHE_SHAPE = 'v7-short-book-title';
 
 const cachedPublishedStories = unstable_cache(
   loadPublishedStories,

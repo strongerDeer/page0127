@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 
+import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
 import {
   DEFAULT_COVER_POSITION,
   defaultFirstHeading,
@@ -207,8 +208,10 @@ export const StoryEditor = ({
   // 새 글은 책 후기부터 — 책을 안 고르면 저장할 때 독서 정보·만든 이야기를 골라야 한다
   const [kind, setKind] = useState<StoryKind>(story?.kind ?? 'review');
 
-  const bookTitle =
-    book?.kind === 'linked' ? book.title : (book?.book.book_title ?? '');
+  // 공개 페이지(toStory)와 같은 이름 — 미리보기·그림 설명이 다르게 보이지 않게
+  const bookTitle = stripSubtitle(
+    book?.kind === 'linked' ? book.title : (book?.book.book_title ?? '')
+  );
   const slugError = slug ? validateSlug(slug) : null;
   const busy = isPending || uploading;
   const [headingMode, setHeadingMode] = useState<
