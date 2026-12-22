@@ -1,4 +1,5 @@
 import { DB_TIMEOUT_MARKER, getFetchMethod } from './timeout';
+import { prepareTransportAttempt } from './transportDiagnostics';
 
 import type { ObserveSupabaseFetch, SupabaseFetchAttempt } from './timeout';
 
@@ -76,8 +77,14 @@ function reportable(attempt: SupabaseFetchAttempt): boolean {
   );
 }
 
+function latency(response: Response, name: string) {
+  const value = response.headers.get(name);
+  return value && /^\d{1,7}$/.test(value) ? Number(value) : undefined;
+}
+
 function serializeAttempt(attempt: SupabaseFetchAttempt, index: number) {
   const timing = {
+    ...attempt.transport,
     number: index + 1,
     startedAt: new Date(attempt.startedAt).toISOString(),
     elapsedMs: attempt.elapsedMs,
@@ -92,6 +99,8 @@ function serializeAttempt(attempt: SupabaseFetchAttempt, index: number) {
     ...timing,
     outcome: attempt.response.ok ? 'http_success' : 'http_error',
     status: attempt.response.status,
+    gatewayProxyMs: latency(attempt.response, 'x-kong-proxy-latency'),
+    gatewayUpstreamMs: latency(attempt.response, 'x-kong-upstream-latency'),
     sbRequestId: requestId && UUID.test(requestId) ? requestId : undefined,
   };
 }
@@ -109,35 +118,38 @@ export const observeSupabaseFetch: ObserveSupabaseFetch = (input, init) => {
   const path = URL.parse(url)?.pathname;
   if (!path?.startsWith(REST_PREFIX)) return;
 
-  return (attempts) => {
-    if (!attempts.some(reportable)) return;
+  return {
+    prepareAttempt: prepareTransportAttempt,
+    report(attempts) {
+      if (!attempts.some(reportable)) return;
 
-    const endpoint = path.slice(REST_PREFIX.length);
-    const query =
-      active.shelfBookList && endpoint === 'books'
-        ? 'library_books'
-        : (QUERY_KINDS.get(endpoint) ?? 'other_rest');
-    const rawMethod = getFetchMethod(input, init);
-    const method = METHODS.includes(rawMethod) ? rawMethod : 'OTHER';
-    const details = attempts.map(serializeAttempt);
-    const last = details.at(-1)!;
-    const marker = attempts.some((attempt) => attempt.outcome === 'timeout')
-      ? DB_TIMEOUT_MARKER
-      : '[supabase]';
-    // 경고 한 줄만 남긴다. 기존 호출부의 console.error가 Sentry 이슈를 만든다.
-    console.warn(
-      `${marker} supabase_fetch ${JSON.stringify({
-        requestId: active.requestId,
-        route: active.route,
-        phase: active.phase,
-        renderStartedAt: active.renderStartedAt,
-        ...supabaseDeployment,
-        query,
-        method,
-        retried: details.length > 1,
-        outcome: last.outcome,
-        attempts: details,
-      })}`
-    );
+      const endpoint = path.slice(REST_PREFIX.length);
+      const query =
+        active.shelfBookList && endpoint === 'books'
+          ? 'library_books'
+          : (QUERY_KINDS.get(endpoint) ?? 'other_rest');
+      const rawMethod = getFetchMethod(input, init);
+      const method = METHODS.includes(rawMethod) ? rawMethod : 'OTHER';
+      const details = attempts.map(serializeAttempt);
+      const last = details.at(-1)!;
+      const marker = attempts.some((attempt) => attempt.outcome === 'timeout')
+        ? DB_TIMEOUT_MARKER
+        : '[supabase]';
+      // 경고 한 줄만 남긴다. 기존 호출부의 console.error가 Sentry 이슈를 만든다.
+      console.warn(
+        `${marker} supabase_fetch ${JSON.stringify({
+          requestId: active.requestId,
+          route: active.route,
+          phase: active.phase,
+          renderStartedAt: active.renderStartedAt,
+          ...supabaseDeployment,
+          query,
+          method,
+          retried: details.length > 1,
+          outcome: last.outcome,
+          attempts: details,
+        })}`
+      );
+    },
   };
 };

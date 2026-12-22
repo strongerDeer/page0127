@@ -73,6 +73,15 @@ describe('Supabase render diagnostics', () => {
 
     expect(await result).toBe(response);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    const traces = fetchMock.mock.calls.map(([, init]) => {
+      expect(init.headers.get('authorization')).toBe('Bearer private-token');
+      return init.headers.get('traceparent');
+    });
+    expect(new Set(traces).size).toBe(2);
+    traces.forEach((trace, i) => {
+      expect(trace).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-00$/);
+      expect(logs()[0].attempts[i].traceId).toBe(trace.split('-')[1]);
+    });
     expect(logs()).toEqual([
       expect.objectContaining({
         requestId: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -140,6 +149,11 @@ describe('Supabase render diagnostics', () => {
         line.attempts.map((attempt: { elapsedMs: number }) => attempt.elapsedMs)
       ).toEqual([50, 30]);
     }
+    const ids = grouped.flatMap((line) =>
+      line.attempts.map((attempt: { traceId: string }) => attempt.traceId)
+    );
+    expect(ids).not.toContain(undefined);
+    expect(new Set(ids).size).toBe(6);
     expect(JSON.stringify(grouped)).not.toContain('sbRequestId');
   });
 
@@ -154,7 +168,11 @@ describe('Supabase render diagnostics', () => {
                 resolve(
                   new Response('[]', {
                     status,
-                    headers: { 'sb-request-id': 'private-header-text' },
+                    headers: {
+                      'sb-request-id': 'private-header-text',
+                      'x-kong-proxy-latency': 'private-timing',
+                      'x-kong-upstream-latency': '1234',
+                    },
                   })
                 ),
               2_100
@@ -177,12 +195,76 @@ describe('Supabase render diagnostics', () => {
           query: 'other_rest',
           retried: false,
           outcome: status === 200 ? 'http_success' : 'http_error',
-          attempts: [expect.objectContaining({ elapsedMs: 2_100, status })],
+          attempts: [
+            expect.objectContaining({
+              elapsedMs: 2_100,
+              status,
+              gatewayUpstreamMs: 1234,
+            }),
+          ],
         }),
       ]);
       expect(JSON.stringify(logs())).not.toMatch(/private-|sbRequestId/);
     }
   );
+
+  it.each([
+    'ENOTFOUND',
+    'UND_ERR_CONNECT_TIMEOUT',
+    'ECONNRESET',
+    'private-code',
+  ])('limits error evidence to known network codes (%s)', async (code) => {
+    const failure = new TypeError('private-message', {
+      cause: { code, address: 'private-host' },
+    });
+    const fetchMock = vi.fn().mockRejectedValue(failure);
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(
+      withSupabaseRenderDiagnostics('/[username]', 'page', () =>
+        diagnosticsFetch(BOOKS)
+      )
+    ).rejects.toBe(failure);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(logs()[0].attempts[0].networkCode).toBe(
+      code === 'private-code' ? undefined : code
+    );
+    expect(JSON.stringify(logs())).not.toContain('private-');
+  });
+
+  it('preserves existing trace context without recording it or mutating the Request', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const input = new Request(BOOKS, {
+      headers: { traceparent: 'private-trace', apikey: 'private-key' },
+    });
+    await withSupabaseRenderDiagnostics('/[username]', 'page', () =>
+      diagnosticsFetch(input)
+    );
+    expect(fetchMock.mock.calls[0][1].headers.get('traceparent')).toBe(
+      'private-trace'
+    );
+    expect(fetchMock.mock.calls[0][1].headers.get('apikey')).toBe(
+      'private-key'
+    );
+    expect(JSON.stringify(logs())).not.toMatch(/traceId|private-/);
+  });
+
+  it('keeps auth, other endpoints and unobserved renders untouched', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await diagnosticsFetch(BOOKS);
+    await withSupabaseRenderDiagnostics('/[username]', 'page', async () => {
+      await diagnosticsFetch('https://mock.supabase.co/auth/v1/user');
+      await diagnosticsFetch('https://mock.supabase.co/storage/v1/object');
+    });
+    for (const [, init] of fetchMock.mock.calls)
+      expect(init.headers).toBeUndefined();
+    expect(console.warn).not.toHaveBeenCalled();
+  });
 
   it('leaves healthy traffic and caller cancellation quiet', async () => {
     const fetchMock = vi
