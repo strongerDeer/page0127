@@ -4,7 +4,7 @@ import { roomReadingData } from './roomReadingData';
 
 import type { Book } from '@/entities/book';
 
-const reading = (input: Partial<Book> & Pick<Book, 'id'>): Book =>
+const reading = (input: Partial<Omit<Book, 'is_public'>> & Pick<Book, 'id'> & { is_public?: boolean | null }): Book =>
   ({
     user_id: 'owner',
     isbn: null,
@@ -24,6 +24,26 @@ const reading = (input: Partial<Book> & Pick<Book, 'id'>): Book =>
 const info = { ownerId: 'owner', ownerName: '독자', goals: [], year: 2026 };
 
 describe('서재 통계 공개 범위', () => {
+  it('책상 옆 읽고 싶어요는 등록순으로 방문자에게 명시적으로 공개한 책만 보여 준다', () => {
+    const books = [
+      reading({ id: 'new', status: 'want_to_read' }),
+      reading({ id: 'private', status: 'want_to_read', is_public: false }),
+      reading({ id: 'unset', status: 'want_to_read', is_public: null }),
+      reading({ id: 'old', status: 'want_to_read', created_at: '2025-01-01' }),
+      reading({ id: 'reading', status: 'reading' }),
+      reading({ id: 'finished' }),
+    ];
+    const input = { ...info, books, privateRows: [] };
+    const owner = roomReadingData({ ...input, audience: 'owner' });
+    const visitor = roomReadingData({ ...input, audience: 'visitor' });
+    expect(owner.wanted.map(({ id }) => id)).toEqual(['old', 'new', 'private', 'unset']);
+    expect(visitor.wanted.map(({ id }) => id)).toEqual(['old', 'new']);
+    for (const room of [owner, visitor]) {
+      expect(room.publicCompleted.map(({ id }) => id)).toEqual(['finished']);
+      expect(room.card.totalCount).toBe(1);
+    }
+  });
+
   it('한 책의 공개·비공개 재독과 ISBN 없는 책을 합쳐 양쪽의 권수를 일치시킨다', () => {
     const books = [reading({ id: 'one', isbn: 'same' })];
     const hidden = [

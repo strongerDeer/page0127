@@ -138,9 +138,6 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
     .sort((a, b) =>
       (b.start_date ?? b.created_at).localeCompare(a.start_date ?? a.created_at)
     );
-  const wanted = books
-    .filter(({ status }) => isOwner && status === 'want_to_read')
-    .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const ownerName = toDisplayName(profile);
   const badgeInput = {
     readingGoal: profile.reading_goal,
@@ -149,7 +146,7 @@ const GrowingLibraryRoomPage = async ({ searchParams }: Props) => {
   };
   const date = seoulMonthDay(now);
   const year = seoulYear(now);
-  const { completed, card, publicCompleted, publicShelf, statistics } = roomReadingData({
+  const { completed, card, publicCompleted, publicShelf, statistics, wanted } = roomReadingData({
     books,
     privateRows,
     ownerId: profile.id,
