@@ -9,7 +9,6 @@ import {
   planUnexpandedRoom,
   planWideRoom,
   recentShelfBooks,
-  WING_OFFSETS,
 } from './roomGrowthLayout';
 import { authorCollectionFor } from './roomPersonality';
 import {
@@ -51,26 +50,22 @@ const many = (n: number, extra?: Partial<ShelfBook>) =>
 const placed = (rows: { slots: unknown[] }[]) =>
   rows.reduce((n, row) => n + row.slots.length, 0);
 
-it.each([blueBookcase, walnutBookcase])('성장 장면은 양 날개와 가운데를 한 줄씩 채우고 달력과 지도를 피한다', (art) => {
+it.each([blueBookcase, walnutBookcase])('확장 책장은 달력과 지도를 피해 500권을 한 번씩 배치한다', (art) => {
   const books = many(500, { w: 32 });
   const { plan, expanded, overflow } = planWideRoom(books, art, {
-    centerOrder: 'replay', reserveDeskCalendar: true, reserveTravelMap: true, reserveProfileFrame: true,
+    reserveDeskCalendar: true, reserveTravelMap: true, reserveProfileFrame: true,
   });
   expect(overflow).toBe(0);
   expect(expanded.top.length).toBeGreaterThan(0);
   expect(plan.upper.find((row) => row.label === plan.travelMapShelf?.label)?.slots).toEqual([]);
   const first = plan.wall[0].slots.at(-1)!;
   expect(first.x + first.w).toBeLessThanOrEqual(plan.shelfProfile!.bookRight);
-  const positions = [
-    { rows: [...plan.wall, ...plan.upper, ...expanded.top.map(({ row }) => row)], offset: 0 },
-    { rows: expanded.wings.left, offset: WING_OFFSETS.left },
-    { rows: expanded.wings.right, offset: WING_OFFSETS.right },
-  ].flatMap(({ rows, offset }) => rows.flatMap(({ b, slots }) =>
-    slots.map(({ x, book }) => ({ b, x: x + offset, id: book.id }))
-  ));
-  positions.sort((a, b) => b.b - a.b || a.x - b.x);
-  expect(positions[0].x).toBeLessThan(0);
-  expect(positions.map(({ id }) => id)).toEqual(books.map(({ id }) => id));
+  const rows = [
+    ...plan.wall, ...plan.upper, ...expanded.top.map(({ row }) => row),
+    ...expanded.wings.left, ...expanded.wings.right,
+  ];
+  const ids = rows.flatMap(({ slots }) => slots.map(({ book }) => book.id));
+  expect(ids.sort()).toEqual(books.map(({ id }) => id).sort());
 });
 
 it('카테고리 표지와 책 자리를 피해 한 선반에 소품 여러 개를 배치한다', () => {

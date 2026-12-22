@@ -6,6 +6,24 @@ import { TIMELAPSE_FRAMES } from './timelapse';
 import type { ShelfRow } from './shelfLayout';
 
 describe('한 달에 새로 꽂히는 책', () => {
+  it('먼저 완독한 책은 위 선반에서도 먼저 보이고 연도만 있는 책은 연말에 나온다', () => {
+    const delays = arrivalDelays([
+      { id: 'year', x: 0, bottom: 350, completedOn: '2026' },
+      { id: 'second', x: 2, bottom: 300, completedOn: '2026-12-20' },
+      { id: 'first', x: 300, bottom: 200, completedOn: '2026-12-01' },
+    ]);
+    expect([...delays.keys()]).toEqual(['first', 'second', 'year']);
+    expect(new Set(delays.values()).size).toBe(3);
+  });
+
+  it('완독일이 많은 달에도 완독순으로 묶어서 등장한다', () => {
+    const delays = arrivalDelays(Array.from({ length: 25 }, (_, i) => ({
+      id: String(i), x: 25 - i, bottom: 300, completedOn: '2026-12-' + String(i + 1).padStart(2, '0'),
+    })));
+    expect([...delays.keys()]).toEqual(Array.from({ length: 25 }, (_, i) => String(i)));
+    expect(new Set(delays.values()).size).toBe(7);
+  });
+
   it('선반 바닥이 같은 두 열은 왼쪽부터, 위에 놓인 책은 다음에 보여 준다', () => {
     const delays = arrivalDelays([
       { id: 'upper', x: 3, bottom: 290 },
