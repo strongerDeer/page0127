@@ -1,6 +1,8 @@
 import { type ReactNode, useId } from 'react';
 
 import {
+  INTRO_TITLE_FADE_MS,
+  INTRO_TITLE_FADE_START,
   RECAP_REVEAL,
   REPLAY_GREETING_FADE_MS,
   type ReplayBook,
@@ -208,25 +210,32 @@ export const ReplayIntro = ({ year, sceneTransform, existingCount }: {
   <g data-layer='replay-intro' fontFamily={CARD_FONT} textAnchor='middle'>
     <ReplayHeader />
     <ReplayBase />
-    <text x={270} y={803} fill='#ffdb93' fontSize={20} fontWeight={700}
-      letterSpacing={3}>
-      {year}
-    </text>
-    <text x={270} y={850} fill='#fff' fontSize={34} fontWeight={800}>
-      나의 독서 기록
-    </text>
-    <path d='M253 873 H287' stroke='#ffdb93' strokeOpacity={0.75} />
-    {existingCount > 0 && (
-      <text data-replay-scene-caption='' x={270} y={903} fill='#e1e9f4' fontSize={16}>
-        지난해까지 서재에 꽂힌 책 {existingCount.toLocaleString('ko-KR')}권
+    <g data-replay-intro-title='' fontFamily={CARD_FONT} textAnchor='middle'>
+      <text x={270} y={803} fill='#ffdb93' fontSize={20} fontWeight={700}
+        letterSpacing={3}>
+        {year}
       </text>
-    )}
+      <text x={270} y={850} fill='#fff' fontSize={34} fontWeight={800}>
+        나의 독서 기록
+      </text>
+      <path d='M253 873 H287' stroke='#ffdb93' strokeOpacity={0.75} />
+      {existingCount > 0 && (
+        <text data-replay-scene-caption='' x={270} y={903} fill='#e1e9f4' fontSize={16}>
+          지난해까지 서재에 꽂힌 책 {existingCount.toLocaleString('ko-KR')}권
+        </text>
+      )}
+    </g>
     <style>{`
+      @keyframes gl-intro-title-out { to { opacity: 0; } }
+      .gl-replay-transition [data-replay-intro-title] { visibility: hidden; }
       @keyframes gl-replay-greeting-in {
         from { opacity: 0; }
         to { opacity: 1; }
       }
       @media (prefers-reduced-motion: no-preference) {
+        [data-replay-intro-title] {
+          animation: gl-intro-title-out ${INTRO_TITLE_FADE_MS}ms linear ${INTRO_TITLE_FADE_START}ms forwards;
+        }
         .gl-replay-greeting { animation: gl-replay-greeting-in ${REPLAY_GREETING_FADE_MS}ms linear both; }
       }
     `}</style>

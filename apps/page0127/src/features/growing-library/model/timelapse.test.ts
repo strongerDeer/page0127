@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   demoCountAt,
   demoYear,
+  introTitleOpacity,
   isOnShelfBy,
   RECAP_REVEAL,
   REPLAY_GREETING_FADE_MS,
@@ -23,6 +24,15 @@ const reading = (month: number, category: string | null, id = String(month)) => 
 });
 
 describe('공개 완독 기록과 취향 분석으로 한 해 돌아보기', () => {
+  it('1월 카드가 나타나기 전에 오프닝 제목을 지우고 이전 장면에서도 다시 그리지 않는다', () => {
+    const intro = TIMELAPSE_FRAMES[0];
+    expect(intro.duration).toBe(1800);
+    expect(introTitleOpacity(0)).toBe(1);
+    expect(introTitleOpacity(1620)).toBeCloseTo(0.5);
+    expect(introTitleOpacity(intro.duration - 60)).toBe(0);
+    expect(introTitleOpacity(Infinity)).toBe(0);
+  });
+
   it('한 권으로 시작한 해와 매달 읽은 해를 구분한다', () => {
     const months = Array.from({ length: 12 }, (_, i) => reading(i + 1, '에세이'));
     expect(replayReflection(months.slice(0, 1), 2026).line).toContain('한 권으로');

@@ -1,4 +1,4 @@
-import { REPLAY_GREETING_FADE_MS, type TimelapseFrame } from '../model/timelapse';
+import { introTitleOpacity, REPLAY_GREETING_FADE_MS, type TimelapseFrame } from '../model/timelapse';
 import {
   type CloudImageCache,
   type ImageCache,
@@ -115,6 +115,12 @@ export const recordTimelapse = async ({
           context.save();
           context.globalAlpha *= Math.min(1, age / REPLAY_GREETING_FADE_MS);
           context.drawImage(layer.greetingImage, 0, 0, width, height);
+          context.restore();
+        }
+        if (layer.introTitleImage && introTitleOpacity(age) > 0) {
+          context.save();
+          context.globalAlpha *= introTitleOpacity(age);
+          context.drawImage(layer.introTitleImage, 0, 0, width, height);
           context.restore();
         }
         layer.paintRecap?.(context, age);
