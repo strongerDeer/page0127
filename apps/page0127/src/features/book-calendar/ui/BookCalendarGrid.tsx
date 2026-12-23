@@ -8,6 +8,8 @@ import {
   type BookEventRow,
   dayEntries,
   exhibitionOpenCount,
+  holidayName,
+  isRedDay,
   monthEntries,
   type MonthEntry,
   monthGrid,
@@ -190,13 +192,15 @@ export const BookCalendarGrid = ({
                     const openCount = exhibitionOpenCount(events, day);
                     const isSelected = day === selected;
                     const isToday = day === today;
+                    // 공휴일은 코드 날짜표에서 자동으로(12/23 HJ A안) — 일정 목록엔 섞지 않는다
+                    const holiday = holidayName(day);
                     return (
                       <button
                         key={day}
                         type='button'
                         onClick={() => setPicked(isSelected ? null : day)}
                         aria-pressed={isSelected}
-                        aria-label={`${shortDate(day)}${count ? `, 일정 ${count}개` : ''}`}
+                        aria-label={`${shortDate(day)}${holiday ? ` ${holiday}` : ''}${count ? `, 일정 ${count}개` : ''}`}
                         className={cn(
                           'flex min-h-[72px] flex-col items-start justify-between border-b border-r border-line p-1 text-left md:min-h-[128px]',
                           isSelected
@@ -204,22 +208,31 @@ export const BookCalendarGrid = ({
                             : 'hover:bg-muted'
                         )}
                       >
-                        <span
-                          className={cn(
-                            'inline-flex size-6 items-center justify-center rounded-full text-xs',
-                            // 선택한 날=남색 채운 원, 오늘=테두리만 원 — 둘이 겹치지 않게 구분
-                            isSelected
-                              ? 'bg-text-strong font-bold text-card'
-                              : isToday
-                                ? 'border border-text-strong font-bold text-text-strong'
-                                : 'text-text-strong',
-                            col === 0 &&
-                              !isToday &&
-                              !isSelected &&
-                              'text-[#d9534f]'
+                        <span className='flex max-w-full min-w-0 items-center gap-1'>
+                          <span
+                            className={cn(
+                              'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs',
+                              // 선택한 날=남색 채운 원, 오늘=테두리만 원 — 둘이 겹치지 않게 구분
+                              isSelected
+                                ? 'bg-text-strong font-bold text-card'
+                                : isToday
+                                  ? 'border border-text-strong font-bold text-text-strong'
+                                  : 'text-text-strong',
+                              // 일요일·공휴일 = 빨간 숫자
+                              isRedDay(day) &&
+                                !isToday &&
+                                !isSelected &&
+                                'text-[#d9534f]'
+                            )}
+                          >
+                            {Number(day.slice(8, 10))}
+                          </span>
+                          {/* 공휴일 이름은 PC만 — 폰 칸(72px)은 좁아서 빨간 숫자만(12/23 HJ) */}
+                          {holiday && (
+                            <span className='hidden truncate text-[11px] text-[#d9534f] md:inline'>
+                              {holiday}
+                            </span>
                           )}
-                        >
-                          {Number(day.slice(8, 10))}
                         </span>
                         <span className='flex w-full flex-col gap-0.5'>
                           {hidden[col] > 0 && (
@@ -289,7 +302,9 @@ export const BookCalendarGrid = ({
                   {shortDate(selected)}{' '}
                   <span className='text-xs font-normal opacity-80'>
                     {WEEKDAYS[new Date(`${selected}T00:00:00Z`).getUTCDay()]}
-                    요일 · 선택한 날
+                    요일 ·{' '}
+                    {holidayName(selected) ? `${holidayName(selected)} · ` : ''}
+                    선택한 날
                   </span>
                 </h2>
                 <button
