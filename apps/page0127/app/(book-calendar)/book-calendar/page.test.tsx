@@ -9,6 +9,7 @@ const { getPublishedStories } = vi.hoisted(() => ({
 }));
 vi.mock('@/entities/story/server', () => ({ getPublishedStories }));
 vi.mock('@/entities/book-calendar/server', () => ({
+  getHolidays: async () => ({}),
   getPublishedBookEvents: async () => [
     {
       id: 'exhibition-one',

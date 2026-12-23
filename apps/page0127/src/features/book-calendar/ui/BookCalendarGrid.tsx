@@ -9,6 +9,7 @@ import {
   dayEntries,
   exhibitionOpenCount,
   holidayName,
+  type HolidayTable,
   isRedDay,
   monthEntries,
   type MonthEntry,
@@ -74,6 +75,8 @@ type BookCalendarGridProps = {
   today: string;
   /** 날짜를 고르기 전·되돌아올 때 쓰는 이름 — "12월 전체 일정" */
   allMonthLabel: string;
+  /** 그 해 공휴일 표 — 서버가 API(실패 시 코드 날짜표)로 받아 넘긴다 */
+  holidays: HolidayTable;
 };
 
 /**
@@ -88,6 +91,7 @@ export const BookCalendarGrid = ({
   events,
   reviews,
   month,
+  holidays,
   today,
   allMonthLabel,
 }: BookCalendarGridProps) => {
@@ -193,7 +197,7 @@ export const BookCalendarGrid = ({
                     const isSelected = day === selected;
                     const isToday = day === today;
                     // 공휴일은 코드 날짜표에서 자동으로(12/23 HJ A안) — 일정 목록엔 섞지 않는다
-                    const holiday = holidayName(day);
+                    const holiday = holidayName(day, holidays);
                     return (
                       <button
                         key={day}
@@ -219,7 +223,7 @@ export const BookCalendarGrid = ({
                                   ? 'border border-text-strong font-bold text-text-strong'
                                   : 'text-text-strong',
                               // 일요일·공휴일 = 빨간 숫자
-                              isRedDay(day) &&
+                              isRedDay(day, holidays) &&
                                 !isToday &&
                                 !isSelected &&
                                 'text-[#d9534f]'
@@ -303,7 +307,9 @@ export const BookCalendarGrid = ({
                   <span className='text-xs font-normal opacity-80'>
                     {WEEKDAYS[new Date(`${selected}T00:00:00Z`).getUTCDay()]}
                     요일 ·{' '}
-                    {holidayName(selected) ? `${holidayName(selected)} · ` : ''}
+                    {holidayName(selected, holidays)
+                      ? `${holidayName(selected, holidays)} · `
+                      : ''}
                     선택한 날
                   </span>
                 </h2>

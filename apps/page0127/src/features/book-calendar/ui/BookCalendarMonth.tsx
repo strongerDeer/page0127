@@ -7,6 +7,7 @@ import {
   BOOK_EVENT_KIND_LABEL,
   type BookEventKind,
   type BookEventRow,
+  type HolidayTable,
   shiftMonth,
   upcomingGroups,
 } from '@/entities/book-calendar';
@@ -43,6 +44,8 @@ type BookCalendarMonthProps = {
   view: BookCalendarView;
   /** 빠진 일정 제보 창구(문의와 같은 카카오톡 오픈채팅) — 없으면 줄을 안 그린다 */
   reportUrl?: string;
+  /** 보고 있는 달의 그 해 공휴일 표(월 달력에서만 씀) */
+  holidays: HolidayTable;
 };
 
 export type BookCalendarView = 'list' | 'calendar';
@@ -77,6 +80,7 @@ export const BookCalendarMonth = ({
   filter,
   view,
   reportUrl,
+  holidays,
 }: BookCalendarMonthProps) => {
   const pick = (rows: BookEventRow[]) =>
     filter === 'all' ? rows : rows.filter((r) => r.kind === filter);
@@ -205,6 +209,7 @@ export const BookCalendarMonth = ({
           month={month}
           today={today}
           allMonthLabel={`${monthLabel(month)} 전체 일정`}
+          holidays={holidays}
         />
       ) : upcoming &&
         upcoming.ongoing.length === 0 &&
