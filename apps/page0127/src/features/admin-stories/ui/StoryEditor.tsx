@@ -761,6 +761,20 @@ export const StoryEditor = ({
                 </dd>
               </div>
               <div>
+                <dt className='font-semibold text-text-strong'>본문 박스</dt>
+                <dd>
+                  첫 줄에 <code>&gt; [!BOX]</code>를 쓰고 다음 줄에{' '}
+                  <code>&gt;</code>만 쓰면, 이어지는 인용문을 한 박스로 묶어요.
+                </dd>
+                <dd>
+                  <pre className='mt-1 whitespace-pre-wrap rounded border border-line px-2 py-1 text-xs'>
+                    {
+                      '> [!BOX]\n>\n> 여기에 내용을 적어요.\n>\n> *출처를 적어도 돼요.*'
+                    }
+                  </pre>
+                </dd>
+              </div>
+              <div>
                 <dt className='font-semibold text-text-strong'>
                   그림과 관계도
                 </dt>

@@ -11,6 +11,32 @@ const render = (
   props: Partial<Parameters<typeof StoryMarkdown>[0]> = {}
 ) => renderToStaticMarkup(<StoryMarkdown body={body} {...props} />);
 
+it('BOX 표시를 숨기고 문단을 하나의 박스로 그린다', () => {
+  const html = render('> [!BOX]\n>\n> 첫 문단\n>\n> **두 번째 문단**');
+  expect(html.match(/<blockquote\b/g)).toHaveLength(1);
+  expect(html).toContain('rounded-xl border border-line bg-muted');
+  expect(html).toContain('첫 문단');
+  expect(html).toMatch(/<strong[^>]*>두 번째 문단<\/strong>/);
+  expect(html).not.toContain('[!BOX]');
+});
+
+it('출처 문구와 본문 속 BOX 글자는 일반 인용으로 유지한다', () => {
+  for (const markdown of [
+    '> 일반 인용\n>\n> *브로슈어 발췌*',
+    '> 일반 인용\n>\n> [!BOX]',
+    '> **[!BOX]**',
+  ]) {
+    expect(render(markdown)).toContain('border-l-2');
+  }
+});
+
+it('상위 항목 아래에 들여쓴 하위 목록을 렌더링한다', () => {
+  const html = render('- **주차**\n  - 기본 요금\n  - 할인 안내');
+  expect(html.match(/<ul\b/g)).toHaveLength(2);
+  expect(html.match(/<li\b/g)).toHaveLength(3);
+  expect(html).toContain('기본 요금');
+});
+
 describe('StoryMarkdown 차트 블록', () => {
   it('```chart 는 그림으로, 다른 코드 블록은 코드로 그린다', () => {
     const html = render(

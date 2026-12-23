@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Children, Fragment, isValidElement } from 'react';
 import ReactMarkdown, {
   type Components,
   type ExtraProps,
@@ -73,13 +73,36 @@ const Paragraph = ({ children }: { children?: ReactNode }) => (
 const components: Components = {
   // 본문 안 제목 단계(#, ##, ###)는 StoryMarkdown 이 headingLevel 에 맞춰 덮어쓴다(아래 headingComponents)
   p: ({ children }) => <Paragraph>{children}</Paragraph>,
-  blockquote: ({ children }) => (
-    <blockquote className='mt-6 border-l-2 border-line pl-4 text-text-subtle [&>p]:mt-2 [&>p]:text-base'>
-      {children}
-    </blockquote>
-  ),
+  blockquote: ({ node, children }) => {
+    const firstElement = node?.children.find(
+      (child) => child.type === 'element'
+    );
+    const marker =
+      firstElement?.type === 'element' &&
+      firstElement.tagName === 'p' &&
+      firstElement.children.length === 1 &&
+      firstElement.children[0]?.type === 'text' &&
+      firstElement.children[0].value.trim() === '[!BOX]';
+
+    const content = Children.toArray(children);
+    const markerIndex = marker ? content.findIndex(isValidElement) : -1;
+
+    return (
+      <blockquote
+        className={
+          marker
+            ? 'mt-6 rounded-xl border border-line bg-muted px-4 py-5 text-text-subtle sm:px-6 [&>p]:mt-3 [&>p]:text-base [&>p:first-child]:mt-0'
+            : 'mt-6 border-l-2 border-line pl-4 text-text-subtle [&>p]:mt-2 [&>p]:text-base'
+        }
+      >
+        {markerIndex < 0
+          ? children
+          : content.filter((_, index) => index !== markerIndex)}
+      </blockquote>
+    );
+  },
   ul: ({ children }) => (
-    <ul className='mt-5 list-disc space-y-1 pl-5 text-[17px] leading-[1.75] text-text-body'>
+    <ul className='mt-4 list-disc space-y-1 pl-5 text-base leading-relaxed text-text-body [&>li>p]:mt-0 [&>li>p]:text-inherit [&>li>p]:leading-[inherit] [&>li>ul]:mt-1 [&>li>ul]:list-[circle] [&>li>ul]:space-y-0.5 [&>li>ul]:pl-4 [&>li>ul]:text-[15px] [&>li>ul]:leading-relaxed'>
       {children}
     </ul>
   ),
