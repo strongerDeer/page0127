@@ -174,7 +174,7 @@ import {
   TIME_OF_DAY_LABEL,
   timeOfDayAt,
 } from '../model/timeOfDay';
-import { type DemoBookJson, toDemoShelfBook } from '../model/toShelfBook';
+import { type DemoBookJson, toDemoShelfBook, toReplayShelfBooks } from '../model/toShelfBook';
 import { BookDetailCard } from './BookDetailCard';
 import { DeskBookCompletionForm } from './DeskBookCompletionForm';
 import {
@@ -783,13 +783,19 @@ export const GrowingLibraryPreview = ({
     () => (publicBooks ?? books).filter(({ is_public, is_masked }) => is_public === true && !is_masked),
     [books, publicBooks]
   );
+  const videoBooks = useMemo(
+    () => toReplayShelfBooks(books, exportBooks),
+    [books, exportBooks]
+  );
   const videoBookCount = useMemo(
-    () => yearSummary(exportBooks, card.year).yearCount,
-    [exportBooks, card.year]
+    () => yearSummary(videoBooks, card.year).yearCount,
+    [videoBooks, card.year]
   );
   const replaying = timelapseStep !== null;
   const publicScene = Boolean(exportKind) || replaying;
-  const roomBooks = publicScene ? exportBooks : books;
+  const roomBooks = exportKind === 'image'
+    ? exportBooks
+    : publicScene ? videoBooks : books;
   const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
   // 돌려보기 중이면 그달 말까지 다 읽은 책으로 소품·통계와 표시 대상을 정한다
   const timelapseBooks = useMemo(
@@ -1346,8 +1352,8 @@ export const GrowingLibraryPreview = ({
     setRoomZoom((zoom) => desktopRecords ? Math.max(zoom, 1.5) : 1);
     setBookToFind({ book, mode: bookFinder });
   };
-  const yearBooks = (publicScene ? exportBooks : recentBooks).filter(
-    (book) => book.completedOn?.slice(0, 4) === String(card.year)
+  const yearBooks = (publicScene ? roomBooks : recentBooks).filter(
+    (book) => !book.is_masked && book.completedOn?.slice(0, 4) === String(card.year)
   );
   const lifeBooks = yearBooks.filter((book) => book.detail?.lifeBook);
   const bestRating = Math.max(
@@ -1360,7 +1366,7 @@ export const GrowingLibraryPreview = ({
   const yearBook =
     yearBooks.find((book) => book.id === yearBookId) ??
     (yearCandidates.length === 1 ? yearCandidates[0] : null);
-  const shownCard: ShareCardInfo = presentation || exportKind
+  const shownCard: ShareCardInfo = presentation || publicScene
     ? {
         ...card,
         totalCount: publicScene ? roomBooks.length : card.totalCount,
@@ -1515,7 +1521,7 @@ export const GrowingLibraryPreview = ({
     if (verifyExport) {
       const included = kind === 'image'
         ? [...exportBooks, ...deskBooks.reading, ...deskBooks.wanted]
-        : exportBooks;
+        : videoBooks;
       const ids = included.filter((book) => book.is_public === true).map((book) => book.id);
       if (!(await verifyExport(ids))) {
         toast.error('공개 범위를 다시 확인해 주세요. 서재를 새로고침한 뒤 저장해 주세요.');
@@ -1842,7 +1848,7 @@ export const GrowingLibraryPreview = ({
   const recapProps = {
     year: card.year,
     count: card.yearCount,
-    publicCount: videoBookCount,
+    videoCount: videoBookCount,
     onPlay: playRoomYear,
     onSaveCard: saveRoomCard,
     onSaveVideo: () => {

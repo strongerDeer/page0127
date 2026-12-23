@@ -4,6 +4,7 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 import { maskPrivateBooks } from '@/entities/book/model/maskPrivateBook';
 
 import { withSeriesDimensions } from './shelfSeriesDimensions';
+import { replayMonthBooks, replayMonthlyCounts, replayReflection } from './timelapse';
 import {
   type CatalogBookDimensions,
   compareShelfOrder,
@@ -13,8 +14,40 @@ import {
   PRIVATE_BOOK_COLOR,
   thicknessMm,
   toDemoShelfBook,
+  toReplayShelfBooks,
   toShelfBook,
 } from './toShelfBook';
+
+describe('결산 영상의 비공개 책', () => {
+  it('마지막 회독이 비공개면 예전 공개 표지로 대체하지 않고 그 달 권수만 남긴다', () => {
+    const latest = toShelfBook(createTestBook({
+      id: 'secret-id', is_public: false, completed_date: '2026-07-13',
+      title: 'secret-title', author: 'secret-author', category: 'secret-category',
+      cover_image: 'https://example.com/secret.jpg', rating: 5, is_life_book: true,
+    }));
+    const old = { ...latest, id: 'old', is_public: true, completedOn: '2025-12-01' };
+    const visible = { ...old, id: 'visible', completedOn: '2026-01-01' };
+    const video = toReplayShelfBooks([visible, latest], [visible, old]);
+    expect(video[0]).toBe(visible);
+    expect(video[1]).toMatchObject({
+      kind: 'spine', w: DEFAULT_THICKNESS_MM, h: DEFAULT_HEIGHT_MM,
+      is_masked: true, detail: null, art: null, completedOn: '2026-07',
+    });
+    expect(JSON.stringify(video[1])).not.toMatch(/secret|old|2026-07-13/);
+    const month = replayMonthBooks(video, 2026, 7);
+    expect(month).toEqual([{ id: video[1].id, title: '비공개 도서', color: PRIVATE_BOOK_COLOR, cover: null, masked: true }]);
+    expect(replayMonthlyCounts(video, 2026)[6]).toBe(1);
+    expect(replayReflection([video[1]], 2026).covers).toEqual([]);
+    expect(latest.kind).toBe('cover');
+  });
+  it('양쪽에서 공개가 확인되지 않으면 제목과 원본을 내보내지 않는다', () => {
+    const book = toShelfBook(createTestBook({ is_public: true }));
+    for (const candidate of [{ ...book, is_masked: true }, { ...book, is_public: undefined }, { ...book, is_public: false }]) {
+      expect(toReplayShelfBooks([candidate], [book])[0].is_masked).toBe(true);
+      expect(toReplayShelfBooks([book], [candidate])[0].is_masked).toBe(true);
+    }
+  });
+});
 
 describe('두께', () => {
   it('실측 두께가 먼저', () => {

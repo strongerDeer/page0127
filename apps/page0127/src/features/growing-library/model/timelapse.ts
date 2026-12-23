@@ -32,15 +32,22 @@ export type ReplayBook = {
   title: string;
   color: string;
   cover: string | null;
+  masked?: boolean;
 };
 
-type ReplaySource = Pick<ShelfBook, 'id' | 'title' | 'color' | 'completedOn' | 'detail' | 'kind' | 'art' | 'fallbackArt'>;
+type ReplaySource = Pick<ShelfBook, 'id' | 'title' | 'color' | 'completedOn' | 'detail' | 'kind' | 'art' | 'fallbackArt' | 'is_masked'>;
 
-const toReplayBook = ({ id, title, color, detail, kind, art, fallbackArt }: ReplaySource): ReplayBook => ({
-  id, title, color,
-  cover: detail?.cover ?? detail?.coverFallback ??
-    (kind === 'cover' ? art ?? fallbackArt ?? null : null),
-});
+const toReplayBook = (book: ReplaySource): ReplayBook => {
+  const { id, title, color, detail, kind, art, fallbackArt } = book;
+  if (book.is_masked) {
+    return { id, title: PRIVATE_BOOK_TITLE, color, cover: null, masked: true };
+  }
+  return {
+    id, title, color,
+    cover: detail?.cover ?? detail?.coverFallback ??
+      (kind === 'cover' ? art ?? fallbackArt ?? null : null),
+  };
+};
 
 export const replayMonthBooks = (
   books: readonly ReplaySource[],
@@ -51,7 +58,7 @@ export const replayMonthBooks = (
   return books
     .filter(
       (book) =>
-        book.title !== PRIVATE_BOOK_TITLE &&
+        (book.is_masked || book.title !== PRIVATE_BOOK_TITLE) &&
         isOnShelfBy(book.completedOn, year, month) &&
         !isOnShelfBy(book.completedOn, year, month - 1)
     )
@@ -265,7 +272,7 @@ export const replayReflection = (
   taste: ReplayTaste | null = null
 ) => {
   const read = books.filter((book): book is ShelfBook & { completedOn: string } =>
-    book.title !== PRIVATE_BOOK_TITLE && book.completedOn?.slice(0, 4) === String(year)
+    (book.is_masked || book.title !== PRIVATE_BOOK_TITLE) && book.completedOn?.slice(0, 4) === String(year)
   ).sort((a, b) => a.completedOn.localeCompare(b.completedOn));
   const stats = replayHighlights(read, year);
   const { months, category, fields, favorite, shift, lateTotal } = stats;

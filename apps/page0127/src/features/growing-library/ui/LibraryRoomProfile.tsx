@@ -452,8 +452,8 @@ type Props = {
 
 export const videoSaveHint = (count: number) =>
   count > 0
-    ? `올해 완독한 공개 책 ${count}권만 포함`
-    : '올해 완독한 공개 책이 없어요.';
+    ? `올해 완독한 ${count}권 · 비공개 책은 북커버로 가려요`
+    : '올해 완독한 책이 없어요.';
 
 const profileAction =
   'relative flex min-h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-sm font-medium break-keep transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-primary';

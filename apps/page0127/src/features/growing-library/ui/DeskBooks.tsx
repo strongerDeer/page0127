@@ -6,6 +6,7 @@ import { shelfBookArt } from '../model/shelfBookArt';
 import { type ShelfBook } from '../model/shelfLayout';
 import { DEFAULT_HEIGHT_MM, DEFAULT_THICKNESS_MM } from '../model/toShelfBook';
 import { BookArt } from './BookArt';
+import { PrivateBookLock } from './PrivateBookLock';
 import { SpineLighting } from './SpineLighting';
 
 /**
@@ -89,9 +90,12 @@ const LyingBook = ({
       />
       <rect x={x} y={y} width={length} height={t} fill={book.color} />
       <g transform={`translate(${x} ${y + t}) rotate(-90)`}>
-        <BookArt key={JSON.stringify(sources)} sources={sources} slot={{ book: spine, x: 0, y: 0, w: t, h: length }}/>
+        {!book.is_masked && <BookArt key={JSON.stringify(sources)} sources={sources} slot={{ book: spine, x: 0, y: 0, w: t, h: length }}/>}
         <SpineLighting x={0} y={0} w={t} h={length} />
       </g>
+      {(book.is_masked || book.is_public === false) && (
+        <PrivateBookLock x={x + length * 0.06} y={y} size={t} masked={book.is_masked} />
+      )}
     </g>
   );
 };

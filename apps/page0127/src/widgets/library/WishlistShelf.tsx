@@ -26,6 +26,7 @@ import type { Book } from '@/entities/book';
 type WishlistShelfProps = {
   /** 읽고 싶은(want_to_read) 책 — 연도와 무관한 전체 위시리스트 */
   books: Book[];
+  isOwner?: boolean;
   bingoOwnerId?: string;
   currentYear?: number;
   library?: Book[];
@@ -35,6 +36,7 @@ type WishlistShelfProps = {
 
 export const WishlistShelf = ({
   books,
+  isOwner,
   bookHref,
   bingoOwnerId,
   currentYear,
@@ -134,6 +136,7 @@ export const WishlistShelf = ({
         </p>
       ) : viewMode === 'shelf' ? (
         <PublicBookShelf
+          isOwner={isOwner}
           books={sortedBooks}
           bookHref={bookHref}
           groupBy={sortOption === CATEGORY_SORT ? bookendCategory : undefined}

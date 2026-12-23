@@ -10,6 +10,7 @@ import { earnedShelfProps, shelfPropReservations } from '../model/shelfPropReser
 import { isShelfTaste, TASTE_RULES, unlockedTastes } from '../model/tasteProps';
 import { TIMELAPSE_FRAMES } from '../model/timelapse';
 import { LibraryScene } from './LibraryScene';
+import { TimelapseBadge } from './SceneOverlays';
 
 import type { ShelfBook } from '../model/shelfLayout';
 import type { ShelfTasteId } from '../model/tasteProps';
@@ -66,17 +67,39 @@ const positions = (html: string) => new Map(
 );
 
 describe('결산 책장', () => {
-  it('가린 책만 잠금 표시를 붙이고 제목·그림·상세 링크를 그리지 않는다', () => {
+  it('주인의 비공개 원본에는 잠금 표시를 더하고 방문자에게는 제목·그림·상세 링크를 가린다', () => {
+    const owner = sceneFor(3, false, { is_public: false, art: '/private.webp' })();
+    expect(owner).toContain('data-private-lock="owner"');
+    expect(owner).toContain('data-book-id="0"');
+    expect(owner).toContain('private.webp');
+    expect(owner).toContain('book-0 · 나만 보기');
     const masked = sceneFor(3, false, { is_masked: true, art: '/private.webp' })();
     expect(masked).toContain('role="group" aria-label="서재"');
+    expect(masked).toContain('data-private-lock="masked"');
     expect(masked.match(/data-masked-book=/g)).toHaveLength(1);
     expect(masked).toContain('role="img" aria-label="비공개 도서"');
     expect(masked).not.toMatch(/book-0|private\.webp|data-book-id="0"/);
     for (const art of [null, '/missing.webp']) {
       const visible = sceneFor(3, false, { art })();
       expect(visible).not.toContain('data-masked-book');
+      expect(visible).not.toContain('data-private-lock');
       expect(visible).toContain('data-book-id="0"');
     }
+  });
+
+  it('비공개 책만 있는 달의 카드에는 제목이나 대체 이미지 없이 잠긴 커버와 권수를 그린다', () => {
+    const html = renderToStaticMarkup(
+      <TimelapseBadge
+        month={1}
+        yearCount={1}
+        cumulative={1}
+        profile={{ name: '예시', photo: null }}
+        books={[{ id: 'masked-replay-0', title: '비공개 도서', masked: true, cover: '/private.webp', color: '#cbbfae' }]}
+      />
+    );
+    expect(html).toContain('1월 · 1권');
+    expect(html).toContain('data-private-lock="masked"');
+    expect(html).not.toMatch(/private\.webp|data-replay-title-cover/);
   });
 
   it('확장 재생에서만 바닥을 끝까지 이어 그리고 단색 띠를 두지 않는다', () => {

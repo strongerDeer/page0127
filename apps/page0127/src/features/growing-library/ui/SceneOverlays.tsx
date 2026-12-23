@@ -9,6 +9,7 @@ import {
   type replayHighlights,
   type replayReflection,
 } from '../model/timelapse';
+import { PrivateBookLock } from './PrivateBookLock';
 import { NewYearWriting } from './SeasonEffects';
 
 /** 돌려보기 화면과 저장 영상에 공통으로 쓰는 SVG 텍스트. */
@@ -21,7 +22,7 @@ const YEAR_COVER = { width: 56 * 0.8, height: 84 * 0.8 };
 const PROFILE_CENTER = 785;
 
 type SummaryBook = Pick<ReplayBook, 'title' | 'cover'> &
-  Partial<Pick<ReplayBook, 'color'>>;
+  Partial<Pick<ReplayBook, 'color' | 'masked'>>;
 
 type ReplayProfile = { name: string; photo: string | null; message?: string | null };
 
@@ -334,7 +335,13 @@ const ReplayCover = ({
   return (
     <g data-replay-book='' aria-label={book.title}
       style={{ filter: 'drop-shadow(-1px 0 0.8px rgba(0, 5, 16, 0.48)) drop-shadow(-3px 2px 3px rgba(0, 6, 20, 0.44))' }}>
-      {book.cover ? (
+      {book.masked ? (
+        <g data-replay-masked-cover=''>
+          <rect {...box} rx={1.5} fill={book.color} />
+          <rect {...box} rx={1.5} width={4} fill='#403a37' opacity={0.15} />
+          <PrivateBookLock x={center - 7} y={y + height / 2 - 7} size={14} masked />
+        </g>
+      ) : book.cover ? (
         <image href={book.cover} x={right - artWidth} y={y} width={artWidth}
           height={height} preserveAspectRatio='xMaxYMid meet' />
       ) : (
@@ -534,7 +541,7 @@ export const YearRecap = ({
           <ReplayBase />
           <text data-replay-scene-caption='' x={270} y={804} fill='#fff'
             fontSize={20} fontWeight={700} textAnchor='middle'>
-            현재 공개 서재
+            현재 서재
           </text>
         </>
       )}

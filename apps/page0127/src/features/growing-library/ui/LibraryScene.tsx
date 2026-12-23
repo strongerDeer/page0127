@@ -103,6 +103,7 @@ import {
   stackHeight,
 } from './DeskBooks';
 import { KumquatOrnaments } from './KumquatOrnaments';
+import { PrivateBookLock } from './PrivateBookLock';
 import {
   DeskLightFixture,
   deskLightGeometry,
@@ -1070,8 +1071,9 @@ const Volume = memo(function Volume({
   const { book } = slot;
   const sources = shelfBookArt(book);
   const masked = book.is_masked === true;
+  const locked = masked || book.is_public === false;
   const interactive = !masked && book.detail;
-  const iconSize = Math.min(slot.w * 0.9, slot.h * 0.2);
+  const iconSize = Math.min(slot.w * (masked ? 0.9 : 1), slot.h * 0.2);
   return (
     <g
       className={delay !== undefined ? 'gl-book-fresh' : undefined}
@@ -1090,9 +1092,9 @@ const Volume = memo(function Volume({
       }}
     >
       <title>
-        {masked ? PRIVATE_BOOK_TITLE : slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
+        {masked ? PRIVATE_BOOK_TITLE : locked ? `${book.title} · 나만 보기` : slot.book.demo ? `예시 책 · ${slot.book.title}` : slot.book.title}
       </title>
-      {slot.book.kind === 'spine' && (
+      {(masked || slot.book.kind === 'spine') && (
         <rect data-shelf-book-face='' x={slot.x} y={slot.y} width={slot.w} height={slot.h} fill={slot.book.color} />
       )}
       {onShelf && (
@@ -1119,18 +1121,13 @@ const Volume = memo(function Volume({
       {slot.book.kind === 'spine' && (
         <SpineLighting x={slot.x} y={slot.y} w={slot.w} h={slot.h} />
       )}
-      {masked && (
-        <svg
-          aria-hidden='true'
-          x={slot.x + (slot.w - iconSize) / 2}
-          y={slot.y + (slot.h - iconSize) / 2}
-          width={iconSize} height={iconSize} viewBox='0 0 16 16'
-          fill='#50463f'
-        >
-          <path d='M4.5 8V5a3.5 3.5 0 0 1 7 0v3' fill='none' stroke='#50463f' strokeWidth='2' />
-          <rect x='2' y='6.5' width='12' height='9' rx='2' />
-          <circle cx='8' cy='10.5' r='1.3' fill='#f8ebd7' />
-        </svg>
+      {locked && (
+        <PrivateBookLock
+          masked={masked}
+          x={slot.x + (masked || book.kind === 'spine' ? (slot.w - iconSize) / 2 : slot.w - iconSize * 1.2)}
+          y={slot.y + (masked ? (slot.h - iconSize) / 2 : slot.h * 0.05)}
+          size={iconSize}
+        />
       )}
     </g>
   );
