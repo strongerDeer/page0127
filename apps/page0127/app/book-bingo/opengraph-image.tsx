@@ -2,81 +2,159 @@ import { renderOg } from '@/shared/lib/og/render';
 import {
   OBJECT_TOP,
   STAGE_CENTER,
+  STAGE_HEIGHT,
   StageCard,
   StageCrop,
   StageSlogan,
 } from '@/shared/lib/og/StageCard';
 import { OG_COLORS, OG_SIZE } from '@/shared/lib/og/theme';
 
-// 독서인 빙고(/book-bingo)의 공유 그림 (2026-12-23)
-//
-// 이 페이지는 metadata.openGraph(제목·설명)를 직접 적는다. 그 순간 루트의 opengraph-image 가
-// 함께 지워져 링크 미리보기에 그림이 없었다(Next 는 openGraph 객체를 통째로 갈아 끼운다 —
-// 필사·badges·books/all 에서도 같은 일을 겪었다). 같은 폴더에 파일 규칙으로 두면
-// Next 가 og:image·twitter:image 를 알아서 붙인다.
-//
-// 구성은 /updates 카드와 같다: 슬로건 아래 가운데에 빙고판을 세우고 아래는 흰 띠에서 잘린다.
-// 칸 안은 글자 없이 비운다 — 문항은 판(edition)마다 바뀌고, 작게 줄이면 읽히지도 않는다.
-// 뜨끔한 칸(파랑 점)만 몇 개 찍어 "눌러서 채우는 판"이라는 것만 보여 준다.
-// 주소에 변수가 없고 DB 도 읽지 않아 빌드 때 한 번 그려진다.
-//
-// runtime 을 지정하지 않는다(= Node.js) — 이유는 app/opengraph-image.tsx 참조.
+import { moments } from '@/entities/reader-bingo/moments';
 
 export const alt = '독서인 양심고백 빙고 | page0127.';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 
-const COLUMNS = 4;
-const CELL = 96;
-const GAP = 10;
-const BOARD_WIDTH = COLUMNS * CELL + (COLUMNS - 1) * GAP;
+const CELL = 91;
+const GAP = 8;
+const PADDING = 13;
+const BOARD_SIZE = 4 * CELL + 3 * GAP + 2 * PADDING;
+const STAMP_CENTER_Y = (OBJECT_TOP + STAGE_HEIGHT) / 2;
+// Labels can change by edition. Use the same icons and quiet lines for the copy.
+const lines = [34, 40, 38, 30, 42, 35, 37, 31, 33, 30, 38, 34, 35, 30, 41, 31];
 
-/** 뜨끔해서 눌러 둔 칸(0부터, 왼쪽 위에서 오른쪽으로) — 한 줄이 거의 찬 모양 */
-const MARKED = new Set([0, 2, 5, 6, 7, 10, 13]);
-const CELL_COUNT = 16;
-
-const Cell = ({ marked }: { marked: boolean }) => (
-  <div
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: CELL,
-      height: CELL,
-      borderRadius: 16,
-      background: marked ? '#dbe7fb' : OG_COLORS.paper,
-      border: `3px solid ${marked ? OG_COLORS.brand : '#c9d6ea'}`,
-    }}
-  >
-    {marked && (
+const Tile = ({ row, col }: { row: number; col: number }) => {
+  const index = row * 4 + col;
+  const won = row === col;
+  const color = won ? OG_COLORS.paper : OG_COLORS.brand;
+  const bar = won ? '#bfd9f9' : '#bacbe0';
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        width: CELL,
+        height: CELL,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        borderRadius: 11,
+        flexShrink: 0,
+        background: won ? OG_COLORS.brand : '#f3f6fb',
+      }}
+    >
+      <svg
+        viewBox='0 0 24 24'
+        width='24'
+        height='24'
+        fill='none'
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      >
+        <path d={moments[index].icon} />
+      </svg>
       <div
         style={{
           display: 'flex',
-          width: 30,
-          height: 30,
-          borderRadius: 15,
-          background: OG_COLORS.brand,
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 5,
         }}
-      />
-    )}
-  </div>
-);
+      >
+        <div
+          style={{
+            display: 'flex',
+            width: lines[index],
+            height: 3,
+            borderRadius: 2,
+            background: bar,
+          }}
+        />
+        <div
+          style={{
+            display: 'flex',
+            width: lines[index] - 8,
+            height: 3,
+            borderRadius: 2,
+            background: bar,
+          }}
+        />
+      </div>
+    </div>
+  );
+};
 
 const Board = () => (
   <div
     style={{
-      display: 'flex',
-      flexWrap: 'wrap',
       position: 'absolute',
-      left: STAGE_CENTER - BOARD_WIDTH / 2,
+      left: STAGE_CENTER - BOARD_SIZE / 2,
       top: OBJECT_TOP,
-      width: BOARD_WIDTH,
+      width: BOARD_SIZE,
+      height: BOARD_SIZE,
+      boxSizing: 'border-box',
+      display: 'flex',
+      flexDirection: 'column',
       gap: GAP,
+      padding: PADDING,
+      borderRadius: 18,
+      background: OG_COLORS.paper,
     }}
   >
-    {Array.from({ length: CELL_COUNT }, (_, i) => (
-      <Cell key={i} marked={MARKED.has(i)} />
+    {Array.from({ length: 4 }, (_, row) => (
+      <div key={row} style={{ display: 'flex', gap: GAP }}>
+        {Array.from({ length: 4 }, (_, col) => (
+          <Tile key={col} row={row} col={col} />
+        ))}
+      </div>
     ))}
+  </div>
+);
+
+// Layer the lettering to keep the outline legible at link-preview size.
+const STROKE = 4.5;
+const strokeOffsets = Array.from({ length: 16 }, (_, index) => {
+  const angle = (Math.PI * 2 * index) / 16;
+  return [Math.cos(angle) * STROKE, Math.sin(angle) * STROKE];
+});
+const wordStyle = {
+  position: 'absolute',
+  width: 288,
+  height: 90,
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  fontSize: 70,
+  fontWeight: 800,
+  letterSpacing: -2.2,
+  lineHeight: 1,
+} as const;
+
+const Stamp = () => (
+  <div
+    style={{
+      position: 'absolute',
+      left: STAGE_CENTER - 144,
+      top: STAMP_CENTER_Y - 45,
+      width: 288,
+      height: 90,
+      display: 'flex',
+      transform: 'rotate(-8deg)',
+    }}
+  >
+    {strokeOffsets.map(([x, y], i) => (
+      <div
+        key={i}
+        style={{ ...wordStyle, left: x, top: y + 2, color: OG_COLORS.ink }}
+      >
+        BINGO!
+      </div>
+    ))}
+    <div style={{ ...wordStyle, left: 0, top: 0, color: OG_COLORS.mint }}>
+      BINGO!
+    </div>
   </div>
 );
 
@@ -86,6 +164,7 @@ const Image = () =>
       <StageSlogan lines={['16칸 중 몇 개가', '내 얘기일까요?']} />
       <StageCrop>
         <Board />
+        <Stamp />
       </StageCrop>
     </StageCard>
   );
