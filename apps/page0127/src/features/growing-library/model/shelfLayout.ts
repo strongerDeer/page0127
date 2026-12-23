@@ -239,10 +239,9 @@ export const allocate = (
     const slots: ShelfSlot[] = [];
     const rowsLeft = frames.length - rowIndex;
     const rowCap = Math.ceil((books.length - cursor) / rowsLeft);
-    const targetWidth =
-      books
-        .slice(cursor)
-        .reduce((total, book) => total + book.w * SHELF_UNIT, 0) / rowsLeft;
+    const targetWidth = mode === 'width'
+      ? books.slice(cursor).reduce((total, book) => total + book.w * SHELF_UNIT, 0) / rowsLeft
+      : 0;
 
     while (cursor < books.length) {
       const book = books[cursor];
@@ -340,7 +339,6 @@ export type RoomPlan = {
 
 export type RoomPlanOptions = {
   pack?: boolean;
-  centerOrder?: 'recent' | 'start';
   categoryDividers?: ShelfCategoryDividers;
   reserveTravelMap?: boolean;
   reserveDeskCalendar?: boolean;
@@ -457,7 +455,14 @@ export const roomPlan = (
   stage: number,
   books: ShelfBook[],
   options: RoomPlanOptions = {}
-): RoomPlan => {
+): RoomPlan => planRoomSections(stage, books, options).plan;
+
+export const planRoomSections = (
+  stage: number,
+  books: ShelfBook[],
+  options: RoomPlanOptions,
+  wings?: Record<Side, ShelfFrame[]>
+): { plan: RoomPlan; wings: Record<Side, ShelfRow[]> } => {
   const size = ROOM_STAGES[stage - 1];
   const left =
     options.cabinetShelves?.left ??
@@ -514,20 +519,22 @@ export const roomPlan = (
     ...reserved.get(frame.label),
     ...(shelfProfile && frame === profileShelf ? { bookRight: shelfProfile.bookRight } : {}),
   });
+  // 한 단은 왼쪽 바깥 → 창 왼쪽 → 창 오른쪽 → 오른쪽 바깥으로 이어진다.
+  // 전용 진열 칸만 건너뛰고, 책을 다 꽂은 뒤 그림의 좌표계별로 다시 나눈다.
+  const orderedFrames = wings
+    ? left.flatMap((frame, i) => [wings.left[i], frame, right[i], wings.right[i]])
+    : frames;
   const onWall = allocate(
-    frames.filter((frame) => frame !== authorRow?.frame).map(withReservations),
+    orderedFrames.filter((frame) => frame !== authorRow?.frame).map(withReservations),
     shown.filter(({ id }) => !authorIds.has(id)),
     options.pack ? 'pack' : shown.length <= 48 ? 'count' : 'width',
     deskCalendar,
     options.categoryDividers
   );
-  const wall = authorRow
-    ? frames.map((frame) =>
-        frame === authorRow.frame
-          ? authorRow.row
-          : onWall.rows.find(({ label }) => label === frame.label)!
-      )
-    : onWall.rows;
+  const byLabel = new Map(onWall.rows.map((row) => [row.label, row]));
+  if (authorRow) byLabel.set(authorRow.frame.label, authorRow.row);
+  const rowFor = (frame: ShelfFrame) => byLabel.get(frame.label)!;
+  const wall = frames.map(rowFor);
   const authorShelf = authorRow && {
     name: authorRow.name,
     frame: authorRow.frame,
@@ -537,36 +544,31 @@ export const roomPlan = (
     : { rows: wall };
   const rest = [...onWall.remainder, ...books.slice(shown.length)];
 
-  if (!size.upper) {
-    return {
-      stage: size,
-      wall: arranged.rows,
-      upper: [],
-      deskCalendar,
-      shelfProfile,
-      authorShelf,
-      bookendShelf: arranged.bookendShelf,
-      remainder: rest,
-    };
-  }
+  const upperFrames = wings
+    ? [wings.left.at(-1)!, ...topFrames, wings.right.at(-1)!]
+    : topFrames;
   const onTop = allocateUpperShelves(
     rest,
     options.pack ? 'pack' : 'width',
     travelMapShelf,
-    topFrames.map(withReservations),
+    upperFrames.map(withReservations),
     options.categoryDividers
   );
+  for (const row of onTop.rows) byLabel.set(row.label, row);
   return {
-    stage: size,
-    wall: arranged.rows,
-    upper: onTop.rows,
-    travelMapShelf,
-    lifeBookShelf,
-    deskCalendar,
-    shelfProfile,
-    authorShelf,
-    bookendShelf: arranged.bookendShelf,
-    remainder: onTop.remainder,
+    plan: {
+      stage: size,
+      wall: arranged.rows,
+      upper: size.upper ? UPPER_SHELVES.filter((frame) => frame !== lifeBookShelf).map(rowFor) : [],
+      travelMapShelf,
+      lifeBookShelf,
+      deskCalendar,
+      shelfProfile,
+      authorShelf,
+      bookendShelf: arranged.bookendShelf,
+      remainder: onTop.remainder,
+    },
+    wings: { left: wings?.left.map(rowFor) ?? [], right: wings?.right.map(rowFor) ?? [] },
   };
 };
 

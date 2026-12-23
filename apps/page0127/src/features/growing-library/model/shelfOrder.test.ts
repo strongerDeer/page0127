@@ -90,24 +90,21 @@ describe('카테고리순 책장', () => {
     ]);
   });
 
-  it('가운데 책장이 가득 차면 선택한 정렬에서 이어지는 책을 확장 칸에 꽂는다', () => {
+  it('카테고리순도 한 줄의 확장부와 창가를 왼쪽부터 함께 채운다', () => {
     const books = Array.from({ length: 340 }, (_, index): ShelfBook => ({
-      ...book(String(index), index < 180 ? '소설' : '에세이'),
+      ...book(String(index), index % 2 ? '소설' : '에세이'),
       w: 28,
     }));
-    const shelfIds = ({ plan }: ReturnType<typeof planWideRoom>) =>
-      [...plan.wall, ...plan.upper].flatMap(({ slots }) =>
-        slots.map(({ book }) => book.id)
-      );
-
-    const completed = planWideRoom(books, blueBookcase);
-    const byCategory = planWideRoom(books, blueBookcase, { centerOrder: 'start' });
-
-    expect(completed.overflow).toBe(0);
-    expect(byCategory.overflow).toBe(0);
-    expect(shelfIds(completed)[0]).not.toBe(books[0].id);
-    expect(shelfIds(byCategory)[0]).toBe(books[0].id);
-    expect(byCategory.expanded.wings.left[0].slots[0].book.id).toBe(books[shelfIds(byCategory).length].id);
+    const grouped = groupShelfBooksByCategory(books);
+    const { plan, expanded, overflow } = planWideRoom(grouped.books, blueBookcase, {
+      categoryDividers: grouped.dividers,
+    });
+    const first = [expanded.wings.left[0], plan.wall[0], plan.wall[1], expanded.wings.right[0]];
+    const sequence = first.flatMap(({ slots }) => slots.map(({ book }) => book.id));
+    expect(overflow).toBe(0);
+    expect(first.every(({ slots }) => slots.length > 0)).toBe(true);
+    expect(sequence).toEqual(grouped.books.slice(0, sequence.length).map(({ id }) => id));
+    expect(expanded.wings.left[1].slots[0].book.id).toBe(grouped.books[sequence.length].id);
   });
 
   it('분야 첫 책 옆에만 전체 권수 박스를 두고 다른 줄에는 반복하지 않는다', () => {
@@ -185,7 +182,7 @@ describe('카테고리순 책장', () => {
       book(String(index), categories[index % categories.length])
     );
     const grouped = groupShelfBooksByCategory(books);
-    const options = { centerOrder: 'start' as const, categoryDividers: grouped.dividers };
+    const options = { categoryDividers: grouped.dividers };
 
     expect(roomPlan(LAST_STAGE, grouped.books, { ...options, pack: true }).remainder.length)
       .toBeGreaterThan(0);
@@ -212,7 +209,6 @@ describe('카테고리순 책장', () => {
     }
     const grouped = groupShelfBooksByCategory(books);
     const plan = planWideRoom(grouped.books, blueBookcase, {
-      centerOrder: 'start',
       categoryDividers: grouped.dividers,
       featuredLifeBookIds: featured.map(({ id }) => id),
     });

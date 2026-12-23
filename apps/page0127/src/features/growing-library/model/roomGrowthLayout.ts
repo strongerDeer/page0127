@@ -9,6 +9,7 @@ import {
   type AllocateMode,
   CABINET_SHELVES,
   LAST_STAGE,
+  planRoomSections,
   type RoomPlan,
   roomPlan,
   type RoomPlanOptions,
@@ -159,26 +160,6 @@ const upperExtension = (
   };
 };
 
-/** 완독순에서는 최근 완독을 가운데에 두고, 카테고리순은 앞에서부터 채운다. */
-const planCenter = (
-  books: ShelfBook[],
-  options: RoomPlanOptions
-): RoomPlan => {
-  const arrange = (start: number) =>
-    roomPlan(LAST_STAGE, books.slice(start), { ...options, pack: true });
-  const allBooks = arrange(0);
-  if (!allBooks.remainder.length || options.centerOrder === 'start') return allBooks;
-
-  let start = 1;
-  let end = books.length;
-  while (start < end) {
-    const middle = Math.floor((start + end) / 2);
-    if (arrange(middle).remainder.length) start = middle + 1;
-    else end = middle;
-  }
-  return { ...arrange(start), remainder: books.slice(0, start) };
-};
-
 const planLifeBooks = (
   books: ShelfBook[],
   lifeBookIds?: readonly string[]
@@ -308,7 +289,7 @@ export const planRoomWithShelfTastes = (
   return plan;
 };
 
-/** 같은 창과 책장 외곽을 두고 오래된 책을 양옆과 맨 위에 이어서 꽂는다. */
+/** 창 양쪽과 확장부를 한 단씩 채우고, 여섯 단이 다 찬 뒤 맨 위를 연다. */
 export const expandedGrowthPlan = (
   books: ShelfBook[],
   original: BookcaseArt,
@@ -332,12 +313,6 @@ export const expandedGrowthPlan = (
   const categoryDividers = lifeRow.slots.length && options.categoryDividers
     ? groupShelfBooksByCategory(regularBooks).dividers
     : options.categoryDividers;
-  const center = planCenter(regularBooks, {
-    ...options,
-    cabinetShelves: { left: left.frames, right: right.frames },
-    reserveLifeBookShelf: lifeRow.slots.length > 0,
-    categoryDividers,
-  });
   const outerFrames = (side: Side, lower: ShelfFrame[]) => {
     const { x, w } = original.cabinets[side].rows[3];
     const top = wingFrames(side, { x, w }).at(-1)!;
@@ -350,16 +325,23 @@ export const expandedGrowthPlan = (
     // The painted boards continue through the join. Use the gap in the packing pass.
     const joined = lower.map((frame) => extendTo(frame, frame));
     joined.push(extendTo(top, innerTop));
-    return joined;
+    // 안쪽 칸과 높이가 같아도 달력·액자·소품 예약은 공유하지 않는다.
+    return joined.map((frame, index) => ({ ...frame, label: `${side === 'left' ? '왼쪽' : '오른쪽'} 확장 ${index + 1}단` }));
   };
-  const leftFrames = outerFrames('left', left.frames);
-  const rightFrames = outerFrames('right', right.frames);
-  const leftWing = allocate(leftFrames, center.remainder, 'pack', undefined, categoryDividers);
-  const rightWing = allocate(rightFrames, leftWing.remainder, 'pack', undefined, categoryDividers);
-  const extension = rightWing.remainder.length
-    ? upperExtension(art, rightWing.remainder, categoryDividers)
+  const { plan: center, wings } = planRoomSections(LAST_STAGE, regularBooks, {
+    ...options,
+    pack: true,
+    cabinetShelves: { left: left.frames, right: right.frames },
+    reserveLifeBookShelf: lifeRow.slots.length > 0,
+    categoryDividers,
+  }, {
+    left: outerFrames('left', left.frames),
+    right: outerFrames('right', right.frames),
+  });
+  const extension = center.remainder.length
+    ? upperExtension(art, center.remainder, categoryDividers)
     : undefined;
-  const remainder = extension?.remainder ?? rightWing.remainder;
+  const remainder = extension?.remainder ?? center.remainder;
 
   const plan: RoomPlan = {
     ...addLifeShelf(center, lifeRow),
@@ -373,7 +355,7 @@ export const expandedGrowthPlan = (
   };
   const expanded: BookcaseExpansion = {
     art,
-    wings: { left: leftWing.rows, right: rightWing.rows },
+    wings,
     top: extension?.shelves ?? [],
   };
   return { plan, expanded, overflow: remainder.length };
@@ -404,7 +386,7 @@ export const planWideRoom = (
   art: BookcaseArt,
   options: RoomPlanOptions = {}
 ) => {
-  // 양옆을 처음 열 때는 6단, 오른쪽도 다 차면 맨 위를 한 단 더 연다.
+  // 양옆을 처음 열 때는 6단, 여섯 단이 다 차면 맨 위를 한 단 더 연다.
   const arrange = (volumes: ShelfBook[]) => expandedGrowthPlan(volumes, art, options);
   const expanded = arrange(books);
   if (!expanded.overflow) return expanded;

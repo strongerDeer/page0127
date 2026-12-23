@@ -37,8 +37,7 @@ export const ShelfBookFinderList = ({
     <>
       {mode === 'recent' && (
         <p className='px-5 pt-3 text-xs text-text-subtle'>
-          이 목록은 완독일 최신순이에요. 책장이 확장되면 최근 책은 가운데,
-          오래된 책은 양옆과 위에 꽂혀요.
+          이 목록은 완독일 최신순이에요. 책장은 아래 칸부터 왼쪽에서 오른쪽으로 채워져요.
         </p>
       )}
       <ul className='divide-y divide-line px-4 pb-2'>
