@@ -3,6 +3,7 @@ import { toKstDateKey } from '@/shared/lib/date';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import { getPublishedBookEvents } from '@/entities/book-calendar/server';
+import { getPublishedStories } from '@/entities/story/server';
 
 import {
   BOOK_CALENDAR_FILTERS,
@@ -36,6 +37,8 @@ export const metadata: Metadata = {
   }),
 };
 
+const WAYS_OF_READING_STORY_ID = 'd1cc50fe-1d5c-4f8f-abce-ee82357bc67b';
+
 type PageProps = {
   searchParams: Promise<{
     m?: string | string[];
@@ -61,6 +64,29 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
     getPublishedBookEvents(),
   ]);
   const today = toKstDateKey(new Date());
+  const exhibition = events.find(
+    (event) =>
+      event.kind === 'exhibition' &&
+      event.link_url?.includes('exhId=202601160002037')
+  );
+  // 공개 목록으로 확인하므로 후기 초안을 노출하지 않는다.
+  const story = exhibition
+    ? await getPublishedStories()
+        .then((stories) =>
+          stories.find((item) => item.id === WAYS_OF_READING_STORY_ID)
+        )
+        .catch(() => undefined)
+    : undefined;
+  const reviews =
+    exhibition && story
+      ? {
+          [exhibition.id]: {
+            href: `/blog/${story.slug}`,
+            title: '〈읽기의 기술〉 관람 후기',
+            image: story.coverImage?.src ?? exhibition.poster_url,
+          },
+        }
+      : {};
 
   return (
     <StandaloneShell title='책 달력' loginHref='/login?next=/book-calendar'>
@@ -76,6 +102,7 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
         <BookCalendarMonth
           reportUrl={SITE_INFO.contact.kakaoOpenChatUrl}
           events={events}
+          reviews={reviews}
           today={today}
           month={parseMonth(first(params.m), today)}
           filter={parseFilter(first(params.k))}

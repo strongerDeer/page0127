@@ -1,6 +1,13 @@
 import Image from 'next/image';
+import Link from 'next/link';
 
-import { CalendarHeart, Landmark, Ticket, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarHeart,
+  Landmark,
+  Ticket,
+  Users,
+} from 'lucide-react';
 
 import { CtaAnchor } from '@/shared/lib/analytics/CtaAnchor';
 import { cn } from '@/shared/lib/utils';
@@ -110,9 +117,13 @@ const TicketLine = ({ row, today }: { row: BookEventRow; today: string }) => {
   );
 };
 
+type EventReview = { href: string; title: string; image: string | null };
+export type EventReviews = Partial<Record<string, EventReview>>;
+
 type EntryRowProps = {
   entry: MonthEntry;
   today: string;
+  review?: EventReview;
   /**
    * list — 다가오는 일정 한 줄: [날짜][제목][포스터]. 포스터는 오른쪽, 없으면 칸 없이(12/5 HJ: 왼쪽에 빈칸이 생겨 어색해서 오른쪽으로).
    * panel — 캘린더 오른쪽 패널: [제목·날짜 글자][포스터]. 좁아서 날짜 칸을 따로 두지 않는다.
@@ -120,7 +131,12 @@ type EntryRowProps = {
   variant?: 'list' | 'panel';
 };
 
-export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
+export const EntryRow = ({
+  entry,
+  today,
+  review,
+  variant = 'list',
+}: EntryRowProps) => {
   const { row } = entry;
   const isPanel = variant === 'panel';
   const hasPoster = entry.type === 'period' && !!entry.row.poster_url;
@@ -196,6 +212,32 @@ export const EntryRow = ({ entry, today, variant = 'list' }: EntryRowProps) => {
           </p>
         )}
         <TicketLine row={row} today={today} />
+        {review && (
+          <Link
+            href={review.href}
+            className='mt-2 flex items-center gap-2 rounded-xl border border-line p-2 text-text-strong hover:border-primary focus-visible:outline-2 focus-visible:outline-primary'
+          >
+            {review.image && (
+              <Image
+                src={review.image}
+                alt=''
+                width={44}
+                height={44}
+                unoptimized
+                className='size-11 shrink-0 rounded-md object-cover'
+              />
+            )}
+            <span className='min-w-0 flex-1'>
+              <span className='block text-sm font-semibold break-keep'>
+                {review.title}
+              </span>
+              <span className='block text-xs text-text-subtle'>
+                전시장 동선과 사진·영상
+              </span>
+            </span>
+            <ArrowRight aria-hidden className='size-4 shrink-0 text-primary' />
+          </Link>
+        )}
       </div>
       {row.poster_url && (
         <Poster row={row} posterUrl={row.poster_url} compact={isPanel} />

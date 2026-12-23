@@ -16,7 +16,12 @@ import {
   weekBars,
 } from '@/entities/book-calendar';
 
-import { EntryRow, KIND_ICON, WEEKDAYS } from './BookEventRows';
+import {
+  EntryRow,
+  type EventReviews,
+  KIND_ICON,
+  WEEKDAYS,
+} from './BookEventRows';
 
 /**
  * 막대 색 — 행사·예매는 주황, 전시는 파랑, 기념일은 남색(목록 꼬리표와 같은 계열).
@@ -62,6 +67,7 @@ const ExhibitBadge = ({ count }: { count: number }) => {
 type BookCalendarGridProps = {
   /** 칩으로 이미 거른 공개 항목 */
   events: BookEventRow[];
+  reviews: EventReviews;
   month: string;
   today: string;
   /** 날짜를 고르기 전·되돌아올 때 쓰는 이름 — "12월 전체 일정" */
@@ -78,6 +84,7 @@ type BookCalendarGridProps = {
  */
 export const BookCalendarGrid = ({
   events,
+  reviews,
   month,
   today,
   allMonthLabel,
@@ -314,6 +321,7 @@ export const BookCalendarGrid = ({
                 <EntryRow
                   key={`${e.type}-${e.row.id}-${e.date}`}
                   entry={e}
+                  review={reviews[e.row.id]}
                   today={today}
                   variant='panel'
                 />
