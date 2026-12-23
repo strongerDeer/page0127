@@ -1,5 +1,7 @@
 import { type ReactNode, useId } from 'react';
 
+import { PrivateBookLock } from '@/entities/book/ui/PrivateBookLock';
+
 import {
   INTRO_TITLE_FADE_MS,
   INTRO_TITLE_FADE_START,
@@ -9,7 +11,6 @@ import {
   type replayHighlights,
   type replayReflection,
 } from '../model/timelapse';
-import { PrivateBookLock } from './PrivateBookLock';
 import { NewYearWriting } from './SeasonEffects';
 
 /** 돌려보기 화면과 저장 영상에 공통으로 쓰는 SVG 텍스트. */
@@ -339,7 +340,7 @@ const ReplayCover = ({
         <g data-replay-masked-cover=''>
           <rect {...box} rx={1.5} fill={book.color} />
           <rect {...box} rx={1.5} width={4} fill='#403a37' opacity={0.15} />
-          <PrivateBookLock x={center - 7} y={y + height / 2 - 7} size={14} masked />
+          <PrivateBookLock {...box} minSize={14} masked />
         </g>
       ) : book.cover ? (
         <image href={book.cover} x={right - artWidth} y={y} width={artWidth}

@@ -1,12 +1,13 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { PrivateBookLock } from '@/entities/book/ui/PrivateBookLock';
+
 import { DESK_STACK_MAX, FLOOR_STACK_MAX } from '../model/roomGrowthLayout';
 import { shelfBookArt } from '../model/shelfBookArt';
 import { type ShelfBook } from '../model/shelfLayout';
 import { DEFAULT_HEIGHT_MM, DEFAULT_THICKNESS_MM } from '../model/toShelfBook';
 import { BookArt } from './BookArt';
-import { PrivateBookLock } from './PrivateBookLock';
 import { SpineLighting } from './SpineLighting';
 
 /**
@@ -94,7 +95,7 @@ const LyingBook = ({
         <SpineLighting x={0} y={0} w={t} h={length} />
       </g>
       {(book.is_masked || book.is_public === false) && (
-        <PrivateBookLock x={x + length * 0.06} y={y} size={t} masked={book.is_masked} />
+        <PrivateBookLock x={x} y={y} width={length} height={t} masked={book.is_masked} />
       )}
     </g>
   );

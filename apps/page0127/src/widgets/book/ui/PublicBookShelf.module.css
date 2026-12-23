@@ -489,35 +489,11 @@
   inset: 3px;
 }
 
-.quiltBadge {
-  width: min(16px, 90%);
-  height: 16px;
-  color: #fff;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
-}
-
-.ownerLock {
+.privateLock {
   position: absolute;
   z-index: 2;
-  right: 6px;
-  bottom: 6px;
-  width: 20px;
-  height: 20px;
-  padding: 3px;
-  border-radius: 5px;
-  background: #fff6e8;
-  color: #403a37;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 22%);
-  pointer-events: none;
-}
-
-.spineItem .ownerLock {
-  right: 50%;
-  transform: translateX(50%);
-  width: min(17px, 100%);
-  height: auto;
-  padding: 1px;
-  border-radius: 3px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 /* 끝칸 — 책처럼 바닥에 붙여 세운다. 모양(점선 빈칸 등)은 넣는 쪽이 그리고, 높이만 선반이 맞춘다.

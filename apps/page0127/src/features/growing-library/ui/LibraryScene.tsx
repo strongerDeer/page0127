@@ -3,6 +3,7 @@
 import { type CSSProperties, Fragment, memo, useEffect, useId, useLayoutEffect, useState } from 'react';
 
 import { PRIVATE_BOOK_TITLE } from '@/entities/book/model/maskPrivateBook';
+import { PrivateBookLock } from '@/entities/book/ui/PrivateBookLock';
 
 import {
   type BackgroundSeason,
@@ -103,7 +104,6 @@ import {
   stackHeight,
 } from './DeskBooks';
 import { KumquatOrnaments } from './KumquatOrnaments';
-import { PrivateBookLock } from './PrivateBookLock';
 import {
   DeskLightFixture,
   deskLightGeometry,
@@ -1073,7 +1073,6 @@ const Volume = memo(function Volume({
   const masked = book.is_masked === true;
   const locked = masked || book.is_public === false;
   const interactive = !masked && book.detail;
-  const iconSize = Math.min(slot.w * (masked ? 0.9 : 1), slot.h * 0.2);
   return (
     <g
       className={delay !== undefined ? 'gl-book-fresh' : undefined}
@@ -1124,9 +1123,7 @@ const Volume = memo(function Volume({
       {locked && (
         <PrivateBookLock
           masked={masked}
-          x={slot.x + (masked || book.kind === 'spine' ? (slot.w - iconSize) / 2 : slot.w - iconSize * 1.2)}
-          y={slot.y + (masked ? (slot.h - iconSize) / 2 : slot.h * 0.05)}
-          size={iconSize}
+          x={slot.x} y={slot.y} width={slot.w} height={slot.h}
         />
       )}
     </g>

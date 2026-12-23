@@ -17,7 +17,7 @@ import Link from 'next/link';
 
 import { StatePanel } from '@repo/ui';
 import { CoverImage, isPreOptimizedImageSrc, ReadCountBadge } from '@repo/ui';
-import { ChevronDown, LockKeyhole } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 import {
   isRated,
@@ -34,6 +34,7 @@ import {
 } from '@/entities/book/model/spinePresentation';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
+import { PrivateBookLock } from '@/entities/book/ui/PrivateBookLock';
 import { TitleSpine } from '@/entities/book/ui/TitleSpine';
 import { useShelfImage } from '@/entities/book/ui/useShelfImage';
 
@@ -380,7 +381,6 @@ export const PublicBookShelf = <T extends ShelfBook>({
         : '나만 보기';
     const quilt = (
       <div data-quilt className={`${styles.quilt} ${styles.spine}`}>
-        <LockKeyhole aria-hidden='true' data-private-lock='masked' className={styles.quiltBadge} />
         <span className='sr-only'>{PRIVATE_BOOK_TITLE}</span>
       </div>
     );
@@ -487,8 +487,13 @@ export const PublicBookShelf = <T extends ShelfBook>({
           />
         )}
 
-        {privateOwnerBook && (
-          <LockKeyhole aria-hidden='true' data-private-lock='owner' className={styles.ownerLock} />
+        {(isMasked || privateOwnerBook) && (
+          <PrivateBookLock
+            width={volumeWidth}
+            height={volumeHeight}
+            masked={isMasked}
+            className={styles.privateLock}
+          />
         )}
 
         {/* 인생책 왕관 — 표지 가운데 위에 얹는다(HJ, 2026-11-24). 전체 보기의 인생책 칸을 없애고
