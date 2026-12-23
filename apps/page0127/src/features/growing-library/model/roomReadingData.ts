@@ -107,6 +107,11 @@ export const roomReadingData = ({
   goals: ReadingGoal[];
   year: number;
 }) => {
+  const wanted = books
+    .filter((book) =>
+      book.status === 'want_to_read' && (audience === 'owner' || book.is_public === true)
+    )
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const allFetched = books.filter((book) => book.status === 'completed');
   const publicReadings = allFetched.filter((book) => book.is_public === true);
   const detailedReadings = audience === 'owner' ? allFetched : publicReadings;
@@ -132,6 +137,7 @@ export const roomReadingData = ({
     yearCount: counts.yearBooks,
   };
   return {
+    wanted,
     completed,
     card,
     // A private reread must not replace a public reading in a shared export.
