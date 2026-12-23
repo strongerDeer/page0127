@@ -30,12 +30,13 @@ const sceneFor = (
     .map((item, i) => ({ ...item, earnedBookId: String(triggerIndices[i]) }));
   const center = planRoomWithShelfTastes(books, {}, items);
   const wide = center.remainder.length ? planWideRoom(books, brown ? walnutBookcase : blueBookcase, {}, items) : null;
-  return (step?: number, tastes = layoutTastes) => {
+  return (step?: number, tastes = layoutTastes, share = false) => {
     const frame = step === undefined ? null : TIMELAPSE_FRAMES[step];
     const month = frame?.step;
     return renderToStaticMarkup(
       <LibraryScene
         label='서재'
+        card={share ? { ownerName: '예시', year: 2026, yearCount: 42, totalCount: count, yearBook: null } : undefined}
         layoutTastes={layoutTastes}
         earnedProps={items}
         tastes={tastes}
@@ -126,7 +127,20 @@ describe('결산 책장', () => {
     expect(html).not.toMatch(/private\.webp|data-replay-title-cover/);
   });
 
-  it('확장 재생에서만 바닥을 끝까지 이어 그리고 단색 띠를 두지 않는다', () => {
+  it.each([false, true])('확장 PNG에는 전체 책장과 하단 카드를 세로 구도에 함께 담는다 (브라운 %s)', (brown) => {
+    const scene = sceneFor(500, brown);
+    const live = scene();
+    const image = scene(undefined, [], true);
+    expect(image).toContain('viewBox="0 0 540 960"');
+    expect(image).toMatch(/data-layer="panoramic-floor"[^>]+height="506"/);
+    expect(image.match(/data-layer="share-card"/g)).toHaveLength(1);
+    expect(image).toContain('예시의 서재');
+    expect(image).toContain('2026년 42권 · 지금까지 500권 다 읽음');
+    expect(positions(image)).toEqual(positions(live));
+    expect(live).not.toContain('data-layer="share-card"');
+  });
+
+  it('확장 재생에서 바닥을 끝까지 이어 그리고 단색 띠를 두지 않는다', () => {
     const scene = sceneFor(500);
     expect(scene()).toMatch(/data-layer="panoramic-floor"[^>]+height="266"/);
     for (const step of [0, 12, 13, 14, 15]) {
