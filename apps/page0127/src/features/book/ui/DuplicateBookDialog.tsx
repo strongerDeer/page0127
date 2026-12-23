@@ -1,7 +1,14 @@
 'use client';
 
 import { Button } from '@repo/ui';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@repo/ui';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui';
 
 import { isRated } from '@/entities/book';
 
@@ -40,7 +47,7 @@ export const DuplicateBookDialog = ({
         <DialogHeader>
           <DialogTitle>이미 등록된 책이에요</DialogTitle>
           <DialogDescription>
-            <span className='font-medium text-foreground'>
+            <span className='font-medium wrap-anywhere text-foreground'>
               &quot;{bookTitle}&quot;
             </span>
             <br />

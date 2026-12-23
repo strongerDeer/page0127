@@ -152,3 +152,32 @@ export const Completed: Story = {
     ).toBeVisible();
   },
 };
+
+export const NarrowLongTitle: Story = {
+  name: '모바일 등록에서 공백 없는 책 제목 줄바꿈',
+  args: {
+    book: {
+      ...meta.args.book,
+      title: 'Supercalifragilisticexpialidocious'.repeat(4),
+      subTitle: 'LongSubtitle'.repeat(12),
+      publisher: 'Publisher'.repeat(12),
+    },
+    onReselectBook: fn(),
+  },
+  decorators: [
+    (Story) => (
+      <div className='w-[272px]'>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByRole('heading', { name: args.book.title });
+    const wrapper = canvasElement.firstElementChild!;
+    await expect(wrapper.scrollWidth).toBeLessThanOrEqual(wrapper.clientWidth);
+    await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+    await userEvent.click(canvas.getByRole('button', { name: '책 변경' }));
+    await expect(args.onReselectBook).toHaveBeenCalledOnce();
+  },
+};

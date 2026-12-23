@@ -130,7 +130,7 @@ export default async function AdminBooksPage({
                 size='md'
                 decorative
               />
-              <div>
+              <div className='min-w-0 wrap-anywhere'>
                 <h2 className='font-medium'>{book.title}</h2>
                 <p className='text-sm text-text-subtle'>
                   {book.author || '저자 미입력'} ·{' '}

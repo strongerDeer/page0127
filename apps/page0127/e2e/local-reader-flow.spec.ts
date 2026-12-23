@@ -1052,3 +1052,72 @@ test('일괄 서재 관리: 회독별 선택·비공개 복구·선택 삭제와
     )
   ).toBe(true);
 });
+
+test('320px 책 추가에서 다시 추가와 긴 제목이 문서 폭을 늘리지 않는다', async ({
+  page,
+  reader,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const title = 'Supercalifragilisticexpialidocious'.repeat(4);
+  const owned = {
+    isbn: '9788937460449',
+    title,
+    author: '검수 저자',
+    publisher: '검수 출판사',
+    source: 'yes24',
+    coverImage: '',
+  };
+  const fresh = {
+    ...owned,
+    isbn: '9788937460029',
+    title: '서재에 없는 책',
+  };
+  const inserted = await reader.admin.from('books').insert({
+    user_id: reader.id,
+    isbn: owned.isbn,
+    title,
+    status: 'completed',
+    read_count: 1,
+  });
+  if (inserted.error) throw inserted.error;
+  await page.route('**/api/books/search?*', (route) =>
+    route.fulfill({ json: { items: [owned, fresh], totalResults: 2 } })
+  );
+  await page.route('**/api/books/detail?*', (route) =>
+    route.fulfill({ json: owned })
+  );
+
+  await page.goto('/books/add?q=모바일검수');
+  const badge = page.getByText('서재에 있음', { exact: true });
+  const ownedResult = page.locator('article').filter({ has: badge });
+  const again = ownedResult.getByRole('button', { name: '다시 추가' });
+  await expect(again).toHaveAccessibleDescription('서재에 있음', {
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole('button', { name: '추가', exact: true })
+  ).toHaveCount(1);
+
+  const badgeBox = (await badge.boundingBox())!;
+  const buttonBox = (await again.boundingBox())!;
+  expect(badgeBox.y + badgeBox.height).toBeLessThanOrEqual(buttonBox.y);
+
+  await again.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: '이미 등록된 책이에요' });
+  await expect(dialog).toBeVisible();
+  await expect
+    .poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  await dialog.getByRole('button', { name: '2회독 등록' }).click();
+  await expect(page.getByRole('switch', { name: '공개 설정' })).toBeVisible();
+
+  const rootOverflow = await page.evaluate(() => {
+    window.scrollTo(10000, window.scrollY);
+    return {
+      width: document.documentElement.scrollWidth,
+      x: window.scrollX,
+    };
+  });
+  expect(rootOverflow).toEqual({ width: 320, x: 0 });
+});
