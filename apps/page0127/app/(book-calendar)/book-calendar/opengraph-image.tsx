@@ -122,7 +122,7 @@ const Calendar = () => (
   </div>
 );
 
-const WeekendTab = () => (
+const BookTab = () => (
   <div
     style={{
       display: 'flex',
@@ -137,12 +137,32 @@ const WeekendTab = () => (
       background: OG_COLORS.mint,
       color: OG_COLORS.ink,
       boxShadow: '0 10px 18px rgba(20, 41, 78, 0.2)',
-      fontSize: 52,
-      fontWeight: 800,
       transform: 'rotate(8deg)',
     }}
   >
-    토
+    {[0, 1].map((page) => (
+      <div
+        key={page}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 7,
+          width: 32,
+          height: 41,
+          padding: '8px 5px 0',
+          border: `3px solid ${OG_COLORS.ink}`,
+          borderRadius: page === 0 ? '5px 8px 2px 5px' : '8px 5px 5px 2px',
+          marginLeft: page === 0 ? 0 : -3,
+        }}
+      >
+        <div
+          style={{ height: 3, borderRadius: 2, background: OG_COLORS.ink }}
+        />
+        <div
+          style={{ height: 3, borderRadius: 2, background: OG_COLORS.ink }}
+        />
+      </div>
+    ))}
   </div>
 );
 
@@ -150,14 +170,14 @@ const Image = () =>
   renderOg(
     <StageCard cta='책 달력 보기'>
       <StageSlogan
-        lines={['이번 주말,', '책 전시 어때요?']}
+        lines={['책 전시부터', '도서전까지']}
         fontSize={61}
         top={52}
       />
       <StageCrop>
         <Calendar />
       </StageCrop>
-      <WeekendTab />
+      <BookTab />
     </StageCard>
   );
 
