@@ -283,3 +283,15 @@ describe('StoryMarkdown 링크 카드', () => {
     );
   });
 });
+
+it('본문의 영상 표시는 자동재생 없는 재생기로 렌더링한다', () => {
+  const storyId = 'dd88f854-a74b-47d8-84de-09d79624bcb1';
+  const videoId = '2aa18c50-c173-4ecb-a652-23823be445a5';
+  const marker = `[[영상 ${storyId}/${videoId}]]`;
+  const html = render(marker);
+  expect(html).toContain('<video');
+  expect(html).toContain(`/api/story-videos/${storyId}/${videoId}`);
+  expect(html).toContain('controls=""');
+  expect(html).not.toContain('autoplay');
+  expect(render(`\`\`\`\n${marker}\n\`\`\``)).not.toContain('<video');
+});

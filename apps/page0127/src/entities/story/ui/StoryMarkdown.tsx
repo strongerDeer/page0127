@@ -11,6 +11,7 @@ import {
   readImageSize,
   shouldResizeStoryImage,
 } from '../model/bodyImage';
+import { parseStoryVideo, storyVideoUrl } from '../model/bodyVideo';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
 import { readImageGroup } from '../model/imageGroup';
@@ -295,6 +296,20 @@ export const StoryMarkdown = ({
     // `[[인물관계도]]` 만 있는 문단 → 그 자리에 관계도. <p> 를 통째로 바꿔 끼우므로
     // 관계도의 <section>·<div> 가 <p> 안에 들어가지 않는다(하이드레이션 경고 X).
     p: ({ node, children }) => {
+      const video =
+        typeof children === 'string' ? parseStoryVideo(children) : null;
+      if (video) {
+        return (
+          <video
+            aria-label='본문 영상'
+            className='mx-auto my-6 block max-h-[75vh] w-full rounded-xl bg-black'
+            controls
+            playsInline
+            preload='none'
+            src={storyVideoUrl(video.storyId, video.videoId)}
+          />
+        );
+      }
       if (typeof children === 'string' && isMapMarkerText(children))
         return renderCharacterMap ? (
           <div className='mt-10 first:mt-0'>{renderCharacterMap()}</div>

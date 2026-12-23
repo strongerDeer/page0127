@@ -15,6 +15,7 @@ import {
   ExternalLink,
   ImagePlus,
   Trash2,
+  Video,
   X,
 } from 'lucide-react';
 
@@ -56,6 +57,7 @@ import { CoverImageField } from './CoverImageField';
 import { StoryPollEditor } from './StoryPollEditor';
 import { StoryPreviewButton } from './StoryPreviewButton';
 import { uploadStoryImageFile } from './uploadStoryImageFile';
+import { uploadStoryVideoFile } from './uploadStoryVideoFile';
 
 import type { AdminStory } from '../api/getAdminStories';
 import type { StoryInput } from '../model/storyForm';
@@ -384,6 +386,33 @@ export const StoryEditor = ({
     }
   };
 
+  const onInsertBodyVideo = async (file: File) => {
+    if (!story?.id || busy) return;
+    const at = bodyRef.current?.selectionStart ?? body.length;
+    setUploading(true);
+    setMessage(null);
+    try {
+      const marker = await uploadStoryVideoFile(story.id, file);
+      setBody((current) => {
+        const before = current.slice(0, at).trimEnd();
+        const after = current.slice(at).trimStart();
+        return [before, marker, after].filter(Boolean).join('\n\n');
+      });
+      setMessage({
+        ok: true,
+        text: '영상을 넣었어요. 저장하면 글에 반영돼요.',
+      });
+    } catch (error) {
+      setMessage({
+        ok: false,
+        text:
+          error instanceof Error ? error.message : '영상을 올리지 못했어요.',
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const onSave = () => {
     if (headingMissing) return;
     const input: StoryInput = {
@@ -690,6 +719,27 @@ export const StoryEditor = ({
               }}
             />
           </label>
+          {story?.id ? (
+            <label className={BODY_TOOL}>
+              <Video className='size-4' aria-hidden />
+              영상 넣기
+              <input
+                type='file'
+                accept='video/mp4,.mp4'
+                className='sr-only'
+                disabled={busy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void onInsertBodyVideo(file);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+          ) : (
+            <span className='self-center text-xs text-text-subtle'>
+              글을 저장하면 MP4 영상을 넣을 수 있어요.
+            </span>
+          )}
           <details className='group min-w-0 flex-1 basis-36'>
             <summary
               className={`${BODY_TOOL} list-none [&::-webkit-details-marker]:hidden`}
