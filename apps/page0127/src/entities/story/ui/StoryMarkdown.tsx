@@ -11,7 +11,11 @@ import {
   readImageSize,
   shouldResizeStoryImage,
 } from '../model/bodyImage';
-import { parseStoryVideo, storyVideoUrl } from '../model/bodyVideo';
+import {
+  collectStoryVideoPosters,
+  parseStoryVideo,
+  storyVideoUrl,
+} from '../model/bodyVideo';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
 import { readImageGroup } from '../model/imageGroup';
@@ -317,6 +321,7 @@ export const StoryMarkdown = ({
   linkCards,
   onHeadingNavigate,
 }: StoryMarkdownProps) => {
+  const videoPosters = collectStoryVideoPosters(body);
   const withCharts: Components = {
     ...components,
     // `[[인물관계도]]` 만 있는 문단 → 그 자리에 관계도. <p> 를 통째로 바꿔 끼우므로
@@ -325,13 +330,26 @@ export const StoryMarkdown = ({
       const video =
         typeof children === 'string' ? parseStoryVideo(children) : null;
       if (video) {
+        const poster = videoPosters.get(video.videoId);
+        const ratio = poster ? poster.width / poster.height : undefined;
         return (
           <video
             aria-label='본문 영상'
-            className='mx-auto my-6 block max-h-[75vh] w-full rounded-xl bg-black'
+            className='mx-auto my-6 block h-auto max-h-[75svh] w-auto max-w-full rounded-xl bg-black object-contain'
             controls
             playsInline
-            preload='none'
+            poster={poster?.src}
+            width={poster?.width}
+            height={poster?.height}
+            style={
+              ratio && poster
+                ? {
+                    aspectRatio: ratio,
+                    width: `min(100%, ${ratio * 75}svh, ${poster.width}px)`,
+                  }
+                : undefined
+            }
+            preload={poster ? 'none' : 'metadata'}
             src={storyVideoUrl(video.storyId, video.videoId)}
           />
         );
