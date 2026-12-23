@@ -15,7 +15,8 @@ export const contentType = 'image/png';
 const WIDTH = 414;
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const WEEKS = [0, 1, 2, 3];
-const EVENT_DAYS = [3, 9, 13, 15, 20];
+const EVENT_DAYS = [3, 9, 15];
+const FEATURED_DAY = 20;
 
 const Calendar = () => (
   <div
@@ -39,7 +40,7 @@ const Calendar = () => (
         alignItems: 'center',
         width: '100%',
         height: 57,
-        padding: '0 28px',
+        padding: '0 26px',
         background: '#e6ecf5',
       }}
     >
@@ -71,7 +72,9 @@ const Calendar = () => (
       {WEEKS.map((week) => (
         <div key={week} style={{ display: 'flex', gap: 8 }}>
           {WEEKDAYS.map((day) => {
-            const hasEvent = EVENT_DAYS.includes(week * WEEKDAYS.length + day);
+            const date = week * WEEKDAYS.length + day;
+            const featured = date === FEATURED_DAY;
+            const hasEvent = EVENT_DAYS.includes(date);
             return (
               <div
                 key={day}
@@ -82,18 +85,33 @@ const Calendar = () => (
                   width: 44,
                   height: 35,
                   borderRadius: 7,
-                  background: hasEvent ? '#d6e6fd' : '#f0f4fa',
+                  background: featured
+                    ? OG_COLORS.accentDeep
+                    : hasEvent
+                      ? '#d6e6fd'
+                      : '#f0f4fa',
                 }}
               >
-                {hasEvent && (
+                {featured ? (
                   <div
                     style={{
-                      width: 18,
-                      height: 6,
-                      borderRadius: 3,
-                      background: OG_COLORS.brand,
+                      width: 11,
+                      height: 11,
+                      borderRadius: 6,
+                      background: OG_COLORS.mint,
                     }}
                   />
+                ) : (
+                  hasEvent && (
+                    <div
+                      style={{
+                        width: 18,
+                        height: 6,
+                        borderRadius: 3,
+                        background: OG_COLORS.brand,
+                      }}
+                    />
+                  )
                 )}
               </div>
             );
@@ -104,13 +122,42 @@ const Calendar = () => (
   </div>
 );
 
+const WeekendTab = () => (
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      position: 'absolute',
+      left: STAGE_CENTER + 118,
+      top: OBJECT_TOP - 22,
+      width: 126,
+      height: 110,
+      borderRadius: 20,
+      background: OG_COLORS.mint,
+      color: OG_COLORS.ink,
+      boxShadow: '0 10px 18px rgba(20, 41, 78, 0.2)',
+      fontSize: 52,
+      fontWeight: 800,
+      transform: 'rotate(8deg)',
+    }}
+  >
+    토
+  </div>
+);
+
 const Image = () =>
   renderOg(
     <StageCard cta='책 달력 보기'>
-      <StageSlogan lines={['다음에 가볼', '책 전시와 도서전']} />
+      <StageSlogan
+        lines={['이번 주말,', '책 전시 어때요?']}
+        fontSize={61}
+        top={52}
+      />
       <StageCrop>
         <Calendar />
       </StageCrop>
+      <WeekendTab />
     </StageCard>
   );
 
