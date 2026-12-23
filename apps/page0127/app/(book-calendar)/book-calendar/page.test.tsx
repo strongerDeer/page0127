@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import Page, { metadata } from './page';
+import Page from './page';
 
 const { getPublishedStories } = vi.hoisted(() => ({
   getPublishedStories: vi.fn(),
@@ -44,7 +44,7 @@ it('does not display a draft review link or one on a failed lookup', async () =>
   }
 });
 
-it('displays the published review in both calendar views and sets OG dimensions', async () => {
+it('displays the published review in both calendar views', async () => {
   getPublishedStories.mockResolvedValue([
     {
       id: 'd1cc50fe-1d5c-4f8f-abce-ee82357bc67b',
@@ -60,12 +60,4 @@ it('displays the published review in both calendar views and sets OG dimensions'
     );
     expect(html).toContain('/blog/ways-of-reading');
   }
-  expect(metadata.openGraph?.images).toEqual([
-    {
-      url: '/images/book-calendar-og.png',
-      width: 1200,
-      height: 630,
-      alt: '책 달력',
-    },
-  ]);
 });

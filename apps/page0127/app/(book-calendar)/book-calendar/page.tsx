@@ -25,26 +25,16 @@ import type { Metadata } from 'next';
 const DESCRIPTION =
   '서울국제도서전 같은 도서전, 책 전시, 세계 책의 날·독서의 달 같은 책 기념일을 한 달씩 모았어요. 얼리버드·예매 시작일도 함께 알려 드려요.';
 const TITLE = '책 달력 · 도서전·책 전시·책 기념일 일정 | page0127.';
-const IMAGE = '/images/book-calendar-og.png';
-const shareMetadata = buildShareMetadata({
-  path: '/book-calendar',
-  title: TITLE,
-  description: DESCRIPTION,
-});
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/book-calendar' },
-  openGraph: {
-    ...shareMetadata.openGraph,
-    images: [{ url: IMAGE, width: 1200, height: 630, alt: '책 달력' }],
-  },
-  twitter: {
-    ...shareMetadata.twitter,
-    card: 'summary_large_image',
-    images: [IMAGE],
-  },
+  ...buildShareMetadata({
+    path: '/book-calendar',
+    title: TITLE,
+    description: DESCRIPTION,
+  }),
 };
 
 const WAYS_OF_READING_STORY_ID = 'd1cc50fe-1d5c-4f8f-abce-ee82357bc67b';
