@@ -301,6 +301,8 @@ const nextConfig: NextConfig = {
       `img-src 'self' data: blob: https://image.yes24.com ${supabaseOrigin} https://*.googleusercontent.com https://*.kakaocdn.net https://www.googletagmanager.com https://www.google-analytics.com https://*.clarity.ms https://c.bing.com https://wcs.naver.com`,
       // Pretendard woff 폰트(jsdelivr)
       "font-src 'self' https://cdn.jsdelivr.net",
+      // 비공개 영상 API는 권한을 확인한 뒤 Supabase 서명 URL로 리다이렉트한다.
+      `media-src 'self' ${supabaseOrigin}`,
       // API(self) + Supabase REST/realtime(wss) + GA 비콘
       // + Sentry 전송 주소(sentryIngestOrigin): 2026-11-29 터널(/monitoring)을 끄고 브라우저가
       //   Sentry 로 바로 보낸다. 이 출처가 빠지면 브라우저 오류가 조용히 하나도 안 온다.
