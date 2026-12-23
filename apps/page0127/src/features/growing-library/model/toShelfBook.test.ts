@@ -14,11 +14,11 @@ import {
   PRIVATE_BOOK_COLOR,
   thicknessMm,
   toDemoShelfBook,
-  toReplayShelfBooks,
+  toSharedShelfBooks,
   toShelfBook,
 } from './toShelfBook';
 
-describe('결산 영상의 비공개 책', () => {
+describe('공유 이미지와 결산 영상의 비공개 책', () => {
   it('마지막 회독이 비공개면 예전 공개 표지로 대체하지 않고 그 달 권수만 남긴다', () => {
     const latest = toShelfBook(createTestBook({
       id: 'secret-id', is_public: false, completed_date: '2026-07-13',
@@ -27,7 +27,7 @@ describe('결산 영상의 비공개 책', () => {
     }));
     const old = { ...latest, id: 'old', is_public: true, completedOn: '2025-12-01' };
     const visible = { ...old, id: 'visible', completedOn: '2026-01-01' };
-    const video = toReplayShelfBooks([visible, latest], [visible, old]);
+    const video = toSharedShelfBooks([visible, latest], [visible, old]);
     expect(video[0]).toBe(visible);
     expect(video[1]).toMatchObject({
       kind: 'spine', w: DEFAULT_THICKNESS_MM, h: DEFAULT_HEIGHT_MM,
@@ -43,8 +43,8 @@ describe('결산 영상의 비공개 책', () => {
   it('양쪽에서 공개가 확인되지 않으면 제목과 원본을 내보내지 않는다', () => {
     const book = toShelfBook(createTestBook({ is_public: true }));
     for (const candidate of [{ ...book, is_masked: true }, { ...book, is_public: undefined }, { ...book, is_public: false }]) {
-      expect(toReplayShelfBooks([candidate], [book])[0].is_masked).toBe(true);
-      expect(toReplayShelfBooks([book], [candidate])[0].is_masked).toBe(true);
+      expect(toSharedShelfBooks([candidate], [book])[0].is_masked).toBe(true);
+      expect(toSharedShelfBooks([book], [candidate])[0].is_masked).toBe(true);
     }
   });
 });

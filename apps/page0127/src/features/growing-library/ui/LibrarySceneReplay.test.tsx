@@ -9,6 +9,7 @@ import { seasonOfMonth, showChristmasOrnaments } from '../model/season';
 import { earnedShelfProps, shelfPropReservations } from '../model/shelfPropReservations';
 import { isShelfTaste, TASTE_RULES, unlockedTastes } from '../model/tasteProps';
 import { TIMELAPSE_FRAMES } from '../model/timelapse';
+import { toSharedShelfBooks } from '../model/toShelfBook';
 import { LibraryScene } from './LibraryScene';
 import { TimelapseBadge } from './SceneOverlays';
 
@@ -85,6 +86,29 @@ describe('결산 책장', () => {
       expect(visible).not.toContain('data-private-lock');
       expect(visible).toContain('data-book-id="0"');
     }
+  });
+
+  it('공유 이미지에서는 비공개 완독 책도 권수에 포함하고 원본 대신 잠긴 커버를 그린다', () => {
+    const original: ShelfBook = {
+      id: 'secret-id', title: 'secret-title', kind: 'cover', w: 145, h: 210,
+      color: '#659', art: '/secret.webp', is_public: false, completedOn: '2026-01-01',
+    };
+    const shared = toSharedShelfBooks([original], []);
+    const html = renderToStaticMarkup(
+      <LibraryScene
+        label='서재'
+        plan={planRoomWithShelfTastes(shared, {}, [])}
+        avatar='none'
+        background='/sea.webp'
+        minutes={720}
+        showClock={false}
+        props={DEFAULT_PROPS}
+        card={{ ownerName: '예시', year: 2026, yearCount: shared.length, totalCount: shared.length, yearBook: null }}
+      />
+    );
+    expect(html).toContain('2026년 1권 · 지금까지 1권 다 읽음');
+    expect(html).toContain('data-private-lock="masked"');
+    expect(html).not.toContain('secret');
   });
 
   it('비공개 책만 있는 달의 카드에는 제목이나 대체 이미지 없이 잠긴 커버와 권수를 그린다', () => {

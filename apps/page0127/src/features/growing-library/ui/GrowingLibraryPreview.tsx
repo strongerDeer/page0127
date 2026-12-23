@@ -174,7 +174,7 @@ import {
   TIME_OF_DAY_LABEL,
   timeOfDayAt,
 } from '../model/timeOfDay';
-import { type DemoBookJson, toDemoShelfBook, toReplayShelfBooks } from '../model/toShelfBook';
+import { type DemoBookJson, toDemoShelfBook, toSharedShelfBooks } from '../model/toShelfBook';
 import { BookDetailCard } from './BookDetailCard';
 import { DeskBookCompletionForm } from './DeskBookCompletionForm';
 import {
@@ -780,22 +780,16 @@ export const GrowingLibraryPreview = ({
     [samples, card.year]
   );
   const exportBooks = useMemo(
-    () => (publicBooks ?? books).filter(({ is_public, is_masked }) => is_public === true && !is_masked),
+    () => toSharedShelfBooks(books, publicBooks ?? books),
     [books, publicBooks]
   );
-  const videoBooks = useMemo(
-    () => toReplayShelfBooks(books, exportBooks),
-    [books, exportBooks]
-  );
   const videoBookCount = useMemo(
-    () => yearSummary(videoBooks, card.year).yearCount,
-    [videoBooks, card.year]
+    () => yearSummary(exportBooks, card.year).yearCount,
+    [exportBooks, card.year]
   );
   const replaying = timelapseStep !== null;
   const publicScene = Boolean(exportKind) || replaying;
-  const roomBooks = exportKind === 'image'
-    ? exportBooks
-    : publicScene ? videoBooks : books;
+  const roomBooks = publicScene ? exportBooks : books;
   const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
   // 돌려보기 중이면 그달 말까지 다 읽은 책으로 소품·통계와 표시 대상을 정한다
   const timelapseBooks = useMemo(
@@ -1521,7 +1515,7 @@ export const GrowingLibraryPreview = ({
     if (verifyExport) {
       const included = kind === 'image'
         ? [...exportBooks, ...deskBooks.reading, ...deskBooks.wanted]
-        : videoBooks;
+        : exportBooks;
       const ids = included.filter((book) => book.is_public === true).map((book) => book.id);
       if (!(await verifyExport(ids))) {
         toast.error('공개 범위를 다시 확인해 주세요. 서재를 새로고침한 뒤 저장해 주세요.');
