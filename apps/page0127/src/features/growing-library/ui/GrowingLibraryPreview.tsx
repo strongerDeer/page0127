@@ -145,7 +145,7 @@ import {
   type ShelfBook,
   widePlan,
 } from '../model/shelfLayout';
-import { shelfPropReservations } from '../model/shelfPropReservations';
+import { earnedShelfProps, shelfPropReservations } from '../model/shelfPropReservations';
 import {
   isShelfTaste,
   isTaste,
@@ -174,7 +174,7 @@ import {
   TIME_OF_DAY_LABEL,
   timeOfDayAt,
 } from '../model/timeOfDay';
-import { type DemoBookJson, toDemoShelfBook } from '../model/toShelfBook';
+import { type DemoBookJson, toDemoShelfBook, toReplayShelfBooks } from '../model/toShelfBook';
 import { BookDetailCard } from './BookDetailCard';
 import { DeskBookCompletionForm } from './DeskBookCompletionForm';
 import {
@@ -783,13 +783,19 @@ export const GrowingLibraryPreview = ({
     () => (publicBooks ?? books).filter(({ is_public, is_masked }) => is_public === true && !is_masked),
     [books, publicBooks]
   );
+  const videoBooks = useMemo(
+    () => toReplayShelfBooks(books, exportBooks),
+    [books, exportBooks]
+  );
   const videoBookCount = useMemo(
-    () => yearSummary(exportBooks, card.year).yearCount,
-    [exportBooks, card.year]
+    () => yearSummary(videoBooks, card.year).yearCount,
+    [videoBooks, card.year]
   );
   const replaying = timelapseStep !== null;
   const publicScene = Boolean(exportKind) || replaying;
-  const roomBooks = publicScene ? exportBooks : books;
+  const roomBooks = exportKind === 'image'
+    ? exportBooks
+    : publicScene ? videoBooks : books;
   const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
   // 돌려보기 중이면 그달 말까지 다 읽은 책으로 소품·통계와 표시 대상을 정한다
   const timelapseBooks = useMemo(
@@ -982,11 +988,10 @@ export const GrowingLibraryPreview = ({
       featuredLifeBookIds,
     ]
   );
+  const shelfTastes = useMemo(() => earnedShelfProps(layoutTastes), [layoutTastes]);
   const centerPlan = useMemo(() => planRoomWithShelfTastes(
-    shelfBooks,
-    shelfOptions,
-    shelfPropReservations(layoutTastes.filter(({ id }) => isShelfTaste(id)).map(({ id }) => id), undefined, false)
-  ), [shelfBooks, shelfOptions, layoutTastes]);
+    shelfBooks, shelfOptions, shelfTastes
+  ), [shelfBooks, shelfOptions, shelfTastes]);
   const starterView = Boolean(presentation) && source === 'mine' && !exportKind &&
     timelapseStep === null && shelfBooks.length > 0 && shelfBooks.length <= STARTER_REWARD_LIMIT;
   const hasExpansion = centerPlan.remainder.length > 0;
@@ -1004,9 +1009,9 @@ export const GrowingLibraryPreview = ({
     if (!presentation || !openWideForPlacement || !insertingBookId) return;
 
     const before = shelfBooks.filter(({ id }) => id !== insertingBookId);
-    const previousTastes = unlockedTastes(tasteBooks.filter(({ id }) => id !== insertingBookId))
-      .map(({ id }) => id)
-      .filter((id) => !isRoomTasteHidden(roomDecor, id));
+    const earned = unlockedTastes(tasteBooks.filter(({ id }) => id !== insertingBookId))
+      .filter(({ id }) => !isRoomTasteHidden(roomDecor, id));
+    const previousTastes = earned.map(({ id }) => id);
     const options = {
       ...shelfOptions,
       reserveTravelMap: tasteEvidenceBooks(before, 'travel-map').length > 0,
@@ -1024,7 +1029,7 @@ export const GrowingLibraryPreview = ({
       ),
     };
     const plan = planRoomWithShelfTastes(
-      before, options, shelfPropReservations(previousTastes.filter(isShelfTaste), undefined, false)
+      before, options, earnedShelfProps(earned)
     );
     return plan.remainder.length ? undefined : plan;
   }, [
@@ -1100,7 +1105,8 @@ export const GrowingLibraryPreview = ({
         ...planWideRoom(
           shelfBooks,
           roomStyle === 'brown' ? walnutBookcase : blueBookcase,
-          { ...shelfOptions, reserveProfileFrame }
+          { ...shelfOptions, reserveProfileFrame },
+          shelfTastes
         ),
         wings: undefined,
       };
@@ -1129,6 +1135,7 @@ export const GrowingLibraryPreview = ({
     showCalendar,
     roomStyle,
     shelfOptions,
+    shelfTastes,
     reserveProfileFrame,
     centerPlan,
     settingsPreview,
@@ -1345,8 +1352,8 @@ export const GrowingLibraryPreview = ({
     setRoomZoom((zoom) => desktopRecords ? Math.max(zoom, 1.5) : 1);
     setBookToFind({ book, mode: bookFinder });
   };
-  const yearBooks = (publicScene ? exportBooks : recentBooks).filter(
-    (book) => book.completedOn?.slice(0, 4) === String(card.year)
+  const yearBooks = (publicScene ? roomBooks : recentBooks).filter(
+    (book) => !book.is_masked && book.completedOn?.slice(0, 4) === String(card.year)
   );
   const lifeBooks = yearBooks.filter((book) => book.detail?.lifeBook);
   const bestRating = Math.max(
@@ -1359,7 +1366,7 @@ export const GrowingLibraryPreview = ({
   const yearBook =
     yearBooks.find((book) => book.id === yearBookId) ??
     (yearCandidates.length === 1 ? yearCandidates[0] : null);
-  const shownCard: ShareCardInfo = presentation || exportKind
+  const shownCard: ShareCardInfo = presentation || publicScene
     ? {
         ...card,
         totalCount: publicScene ? roomBooks.length : card.totalCount,
@@ -1514,7 +1521,7 @@ export const GrowingLibraryPreview = ({
     if (verifyExport) {
       const included = kind === 'image'
         ? [...exportBooks, ...deskBooks.reading, ...deskBooks.wanted]
-        : exportBooks;
+        : videoBooks;
       const ids = included.filter((book) => book.is_public === true).map((book) => book.id);
       if (!(await verifyExport(ids))) {
         toast.error('공개 범위를 다시 확인해 주세요. 서재를 새로고침한 뒤 저장해 주세요.');
@@ -1841,7 +1848,7 @@ export const GrowingLibraryPreview = ({
   const recapProps = {
     year: card.year,
     count: card.yearCount,
-    publicCount: videoBookCount,
+    videoCount: videoBookCount,
     onPlay: playRoomYear,
     onSaveCard: saveRoomCard,
     onSaveVideo: () => {
@@ -2115,6 +2122,7 @@ export const GrowingLibraryPreview = ({
             showExpansion={view === 'wide' || (timelapseActive && Boolean(presentation))}
             visibleBookIds={visibleBookIds}
             layoutTastes={layoutTastes.map(({ id }) => id)}
+            earnedProps={layoutTastes}
             reserveVase={reserveVase}
             avatar={sceneAvatar}
             hairstyle={

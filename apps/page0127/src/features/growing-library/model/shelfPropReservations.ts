@@ -50,3 +50,8 @@ export const shelfPropReservations = (
   }
   return reservations;
 };
+
+export const earnedShelfProps = (tastes: readonly { id: TasteId; earnedBookId?: string }[]) =>
+  tastes.flatMap(({ id, earnedBookId }) =>
+    shelfPropReservations([id], undefined, false).map((item) => ({ ...item, earnedBookId }))
+  );

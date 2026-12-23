@@ -166,7 +166,7 @@ const categorySegments = (category: string | null | undefined) =>
     .filter(Boolean)
     .reverse();
 
-type TasteBook = { category?: string | null; is_public?: boolean };
+type TasteBook = { id?: string; category?: string | null; is_public?: boolean };
 
 const isPlasterBustBook = ({ category, is_public }: TasteBook) => {
   if (is_public !== true) return false;
@@ -252,16 +252,27 @@ export const tasteEvidenceBooks = <
 
 export type TasteCount = { id: TasteId; count: number };
 
-/** 장르별 권수 — 많은 순(같으면 규칙 순서) */
-export const tasteCounts = (books: TasteBook[]): TasteCount[] => {
+// 완독 순으로 넘어온 기록에서 각 취향의 세 번째 책을 기억한다.
+// 같은 책이 붓꽂이와 석고상을 함께 열어도 두 보상을 모두 보존한다.
+const collectTastes = (books: TasteBook[]) => {
   const counts = new Map<TasteId, number>();
+  const earned = new Map<TasteId, string | undefined>();
+  const add = (id: TasteId, book: TasteBook) => {
+    const count = (counts.get(id) ?? 0) + 1;
+    counts.set(id, count);
+    if (count === TASTE_THRESHOLD) earned.set(id, book.id);
+  };
   for (const book of books) {
     const id = tasteOf(book.category);
-    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
-    // 석고상은 공개 미술 완독 기록으로 별도 집계하여 기존 붓꽂이의 권수를 유지한다.
-    if (isPlasterBustBook(book))
-      counts.set('plaster-bust', (counts.get('plaster-bust') ?? 0) + 1);
+    if (id) add(id, book);
+    if (isPlasterBustBook(book)) add('plaster-bust', book);
   }
+  return { counts, earned };
+};
+
+/** 장르별 권수 — 많은 순(같으면 규칙 순서) */
+export const tasteCounts = (books: TasteBook[]): TasteCount[] => {
+  const { counts } = collectTastes(books);
   const order = TASTE_RULES.map((rule) => rule.id);
   return [...counts.entries()]
     .map(([id, count]) => ({ id, count }))
@@ -270,9 +281,10 @@ export const tasteCounts = (books: TasteBook[]): TasteCount[] => {
     );
 };
 
-/** 방에 놓일 취향 소품 — 기준 권수를 넘은 장르만, 많이 읽은 순 */
-export const unlockedTastes = (books: TasteBook[]): TasteCount[] =>
-  tasteCounts(books).filter((taste) => taste.count >= TASTE_THRESHOLD);
+export const unlockedTastes = (books: TasteBook[]) => {
+  const { counts, earned } = collectTastes(books);
+  return Array.from(earned, ([id, earnedBookId]) => ({ id, count: counts.get(id)!, earnedBookId }));
+};
 
 /** 곧 생길 취향 소품 — 아직 못 연 장르 중 기준에 가장 가까운 것 */
 export const nextTaste = (

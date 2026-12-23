@@ -421,6 +421,7 @@ export const LibraryView = ({
   const list = (
     <Suspense fallback={preview}>
       <ShelfList
+        isOwner={isOwner}
         title={shelfTitle}
         books={completedBooks}
         categories={stats.categoryReading}
@@ -511,6 +512,7 @@ export const LibraryView = ({
           /* ── 읽고 싶어요(위시리스트) 뷰 ── 서재와 분리된 별도 목록 */
           <>
             <WishlistShelf
+              isOwner={isOwner}
               books={wishlistBooks}
               bookHref={bookHref}
               bingoOwnerId={isOwner ? bingoOwnerId : undefined}

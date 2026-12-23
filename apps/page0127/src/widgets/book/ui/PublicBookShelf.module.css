@@ -433,13 +433,7 @@
   }
 }
 
-/*
-  나만 보기 북커버 — 방문자에게 안 보이는 책(비공개·검수 중)을 주인 책장에서 감싼다.
-  HJ 결정(2026-11-03): 캔버스 천 다이어리 커버처럼 심플하게 — 포인트 블루 천,
-  가장자리 박음질, 서비스 아이콘 패치 하나. 겉으로는 무슨 책인지 드러내지 않는다.
-  (무늬·단추 퀼팅 시안, 제목을 적은 천 라벨 시안은 반려)
-  천 색은 표지 이미지처럼 "물건"의 색이라 라이트·다크 모두 같다.
-*/
+/* 방문자에게 보여 주는 익명 책등. */
 .quilt {
   position: relative;
   margin: 0 1px;
@@ -495,21 +489,11 @@
   inset: 3px;
 }
 
-/* 아이콘 패치 — 천에 꿰매 붙인 고무 패치처럼 살짝 띄운다.
-   책장 이미지 공통 규칙(높이·테두리)보다 구체적으로 써서 덮는다 */
-.books li .item .quilt .quiltBadge {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  border: 0;
-  box-shadow: none;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35));
-}
-
-.books li .item .quilt.spine .quiltBadge {
-  width: 16px;
-  height: 16px;
+.privateLock {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 /* 끝칸 — 책처럼 바닥에 붙여 세운다. 모양(점선 빈칸 등)은 넣는 쪽이 그리고, 높이만 선반이 맞춘다.

@@ -2,14 +2,15 @@ import { DEFAULT_HEIGHT_MM } from '@/entities/book/model/shelfHeight';
 
 import { SHELF_TASTE_ART } from '../config/sceneAssets';
 import {
+  ACCENT_GAP,
   SHELF_CATEGORY_DIVIDER_GAP,
   SHELF_CATEGORY_DIVIDER_SIZE,
   SHELF_UNIT,
   type ShelfRow,
+  slotEnd,
 } from './shelfLayout';
 import { shelfTasteHeight } from './shelfPropReservations';
-
-import type { ShelfTasteId } from './tasteProps';
+import { isShelfTaste, type ShelfTasteId } from './tasteProps';
 
 const WALL_INSET = 6;
 const ITEM_GAP = 4;
@@ -32,9 +33,9 @@ export const placeShelfTastes = (
   if (!ids.length) return [];
   const spaces = rows.flatMap((row, rowIndex) => {
     if (reservedRows.includes(rowIndex)) return [];
-    const occupied = row.slots.map(({ x, w, categoryDivider }) => ({
-      l: x - (categoryDivider ? SHELF_CATEGORY_DIVIDER_SIZE + SHELF_CATEGORY_DIVIDER_GAP : 0),
-      r: x + w,
+    const occupied = row.slots.map((slot) => ({
+      l: slot.x - (slot.categoryDivider ? SHELF_CATEGORY_DIVIDER_SIZE + SHELF_CATEGORY_DIVIDER_GAP : 0),
+      r: slotEnd(slot),
     }));
     if (row.bookGap) occupied.push(row.bookGap);
     occupied.sort((a, b) => a.l - b.l);
@@ -102,6 +103,16 @@ const BOOK_ACCENTS: readonly ShelfTasteId[] = [
   'astronomy-telescope', 'candle', 'flask', 'brushes', 'hourglass', 'frame', 'flowers',
 ];
 
+const MAX_BOOK_ACCENTS = 3;
+
+export const earnedShelfPlacements = (rows: readonly ShelfRow[]): ShelfTastePlacement[] =>
+  rows.flatMap(({ slots, b }, rowIndex) => slots.flatMap(({ x, w, accent }) =>
+    accent && isShelfTaste(accent.id) ? [{
+      id: accent.id, size: accent.height, rowIndex, bottom: b,
+      cx: x + w + ACCENT_GAP + accent.width / 2,
+    }] : []
+  ));
+
 export const interleaveShelfTastes = (
   cabinets: readonly ShelfRow[],
   wings: readonly ShelfRow[],
@@ -113,7 +124,7 @@ export const interleaveShelfTastes = (
   const tastes = [...placements];
   const accents: number[] = [];
   for (const id of BOOK_ACCENTS) {
-    if (accents.length >= 3) break;
+    if (accents.length >= MAX_BOOK_ACCENTS) break;
     const index = tastes.findIndex((item) => item.id === id);
     if (index < 0) continue;
     const item = tastes[index];
@@ -127,7 +138,7 @@ export const interleaveShelfTastes = (
     if (target < 0 || target >= wallCount || protectedRows.includes(target)) continue;
     const row = cabinets[target];
     const { slots } = row;
-    if (row.bookGap || slots.length < 9 || slots.some((s) => s.categoryDivider || s.categoryLabel)) continue;
+    if (row.bookGap || slots.length < 9 || slots.some((s) => s.accent || s.categoryDivider || s.categoryLabel)) continue;
     // 좌우 한 쌍인 벽장에서는 같은 높이나 같은 쪽의 연속된 두 단에 반복하지 않는다.
     if (accents.some((i) => Math.floor(i / 2) === Math.floor(target / 2) || Math.abs(i - target) === 2)) continue;
 

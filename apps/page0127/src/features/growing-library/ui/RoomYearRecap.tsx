@@ -8,7 +8,7 @@ import { RoomCloseButton } from './RoomCloseButton';
 type Props = {
   year: number;
   count: number;
-  publicCount: number;
+  videoCount: number;
   saving: 'idle' | 'saving' | 'failed';
   videoFailed: boolean;
   onPlay: () => void;
@@ -133,8 +133,7 @@ export const RoomYearRecap = ({
 };
 
 const RecapActions = ({
-  count,
-  publicCount,
+  videoCount,
   saving,
   videoFailed,
   onPlay,
@@ -143,11 +142,9 @@ const RecapActions = ({
 }: Props) => {
   const privacyId = useId();
   const busy = saving === 'saving';
-  const privacy = publicCount
-    ? `돌려보기와 저장 파일에는 공개한 책만 담겨요. 올해 완독한 공개 책은 ${publicCount.toLocaleString('ko-KR')}권이에요.`
-    : count
-      ? '올해 완독한 공개 책이 없어 돌려보기와 영상 저장을 할 수 없어요.'
-      : '이미지에는 공개한 책만 담겨요.';
+  const privacy = videoCount
+    ? '돌려보기와 영상에서는 비공개 책을 북커버로 가리고 완독 권수에 포함해요. 이미지는 공개한 책만 담아요.'
+    : '올해 완독한 책이 없어 돌려보기와 영상 저장은 할 수 없어요. 이미지는 공개한 책만 담아요.';
 
   return (
     <div className='space-y-3 px-5 pt-5 pb-6 sm:px-6'>
@@ -156,7 +153,7 @@ const RecapActions = ({
         className='h-12 w-full rounded-xl text-base font-semibold'
         aria-describedby={privacyId}
         onClick={onPlay}
-        disabled={!publicCount || busy}
+        disabled={!videoCount || busy}
       >
         <Play fill='currentColor' aria-hidden='true' />
         한 해 돌려보기
@@ -178,7 +175,7 @@ const RecapActions = ({
           variant='outline'
           className='h-12 rounded-xl'
           onClick={onSaveVideo}
-          disabled={!publicCount || busy}
+          disabled={!videoCount || busy}
           aria-describedby={privacyId}
         >
           <Film aria-hidden='true' />

@@ -16,6 +16,7 @@ import type { Book, BookStats } from '@/entities/book';
 type Props = {
   title: string;
   books: Book[];
+  isOwner?: boolean;
   categories: BookStats['categoryReading'];
   filters: ReturnType<typeof useLibraryFilters>;
   bookHref: (book: Book) => string;
@@ -28,6 +29,7 @@ type Props = {
 export const ShelfList = ({
   title,
   books,
+  isOwner,
   categories,
   filters,
   bookHref,
@@ -54,6 +56,7 @@ export const ShelfList = ({
           year !== null && !hasActiveShelfFilter({ ...filters, searchQuery });
         return (
           <PublicBookShelf
+            isOwner={isOwner}
             books={filteredBooks}
             username={username}
             bookHref={bookHref}

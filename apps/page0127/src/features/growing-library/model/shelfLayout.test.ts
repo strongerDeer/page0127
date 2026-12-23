@@ -757,6 +757,27 @@ describe('양옆 확장', () => {
     }
   });
 
+  it.each([blueBookcase, walnutBookcase])('획득 도서와 같은 칸에 세 개를 넘어 순서대로 놓는다', (art) => {
+    const anchors = [2, 31, 72, 168, 254];
+    const tastes = shelfPropReservations(
+      ['candle', 'brushes', 'hourglass', 'flowers', 'trophy'], undefined, false
+    ).map((item, i) => ({ ...item, earnedBookId: 'b' + anchors[i] }));
+    const options = { reserveDeskCalendar: true, reserveProfileFrame: true };
+    const books = many(288, { w: 32 });
+    const rows = screenRows(planWideRoom(books, art, options, tastes));
+    const slots = rows.flatMap((row) => row.slots);
+    expect(slots.map(({ book }) => book.id)).toEqual(books.map(({ id }) => id));
+    expect(slots.flatMap(({ accent, book }) => accent ? [[book.id, accent.id]] : []))
+      .toEqual(tastes.map(({ earnedBookId, id }) => [earnedBookId, id]));
+    for (const row of rows) {
+      row.slots.forEach(({ accent, x, w }, i) => {
+        if (accent) expect(x + w + accent.width + 6).toBeLessThanOrEqual(row.slots[i + 1]?.x ?? row.r);
+      });
+    }
+    const full = many(500, { w: 60 });
+    expect(planWideRoom(full, art, options, tastes)).toEqual(planWideRoom(full, art, options));
+  });
+
   it.each([25, 45])(
     '책등이 %imm일 때 오른쪽 6단까지 책을 꽂은 뒤 7단을 연다',
     (width) => {

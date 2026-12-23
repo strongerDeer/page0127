@@ -16,6 +16,7 @@ import type { Book } from '@/entities/book';
 const makeBook = (overrides: Partial<Book>): Book =>
   ({
     id: 'b1',
+    is_public: true,
     title: '소년이 온다',
     cover_image: 'https://example.com/cover.jpg',
     spine_image: 'https://example.com/spine.jpg',
@@ -214,20 +215,25 @@ describe('PublicBookShelf — 책장 강화', () => {
 });
 
 describe('PublicBookShelf 나만 보기 커버', () => {
-  it('비공개 책은 북커버를 씌우고 제목·상태는 화면낭독기에만 남긴다', () => {
+  it('내 책장에서는 검수 중인 책도 원본과 자물쇠를 표시한다', () => {
     const html = renderToStaticMarkup(
       <PublicBookShelf
         books={[
           createTestBook({
             title: '나만의 책',
+            rating: 5,
+            cover_image: 'https://example.com/mine.jpg',
             is_public: false,
             catalog_review_status: 'pending',
           }),
         ]}
+        isOwner
         username='me'
       />
     );
-    expect(html).toContain('data-quilt');
+    expect(html).not.toContain('data-quilt');
+    expect(html).toContain('mine.jpg');
+    expect(html).toContain('data-private-lock="owner"');
     expect(html).toContain('나만의 책');
     expect(html).toContain('검수 중');
   });
@@ -249,8 +255,24 @@ describe('PublicBookShelf 나만 보기 커버', () => {
 
     expect(html).toContain('data-quilt');
     expect(html).not.toContain('href=');
+    expect(html).toContain('data-private-lock="masked"');
     expect(html).toContain('비공개 도서');
     expect(html).not.toContain('나만 보기');
+  });
+
+  it('비공개 책등은 본인에게만 원본과 상세 링크를 보여 준다', () => {
+    const book = createTestBook({
+      id: 'secret-id', title: '비밀 기록', rating: 3, is_public: false,
+      spine_image: 'https://example.com/secret-spine.jpg',
+    });
+    const owner = renderToStaticMarkup(<PublicBookShelf isOwner books={[book]} username='me' />);
+    expect(owner).toContain('secret-spine.jpg');
+    expect(owner).toContain('나만 보기');
+    expect(owner).toContain('data-private-lock="owner"');
+    expect(owner).toContain('href=');
+    const guest = renderToStaticMarkup(<PublicBookShelf books={[book]} username='me' />);
+    expect(guest).toContain('data-private-lock="masked"');
+    expect(guest).not.toMatch(/비밀 기록|secret-id|secret-spine|href=|3점/);
   });
 
   it('공개 책에는 씌우지 않는다', () => {

@@ -6,6 +6,7 @@ import {
   type ReactNode,
   Suspense,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -33,6 +34,7 @@ import {
 } from '@/entities/book/model/spinePresentation';
 import { isSpineShaped } from '@/entities/book/model/spineShape';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
+import { PrivateBookLock } from '@/entities/book/ui/PrivateBookLock';
 import { TitleSpine } from '@/entities/book/ui/TitleSpine';
 import { useShelfImage } from '@/entities/book/ui/useShelfImage';
 
@@ -150,6 +152,7 @@ type ShelfBook = Pick<
 
 type PublicBookShelfProps<T extends ShelfBook> = {
   books: T[];
+  isOwner?: boolean;
   /** 책 클릭 시 이동할 URL
    *  - 공개서재: `/${username}/${book.id}`
    *  - 대시보드: `/books/${book.id}` (기본값)
@@ -232,6 +235,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
   books,
   bookHref,
   username,
+  isOwner = false,
   compact = false,
   physicalSpines = false,
   naturalSpines = false,
@@ -245,6 +249,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
   const [failedSpines, setFailedSpines] = useState<Record<string, string[]>>(
     {}
   );
+  const shelfId = useId();
   const shelfRef = useRef<HTMLDivElement>(null);
   const [shelfWidth, setShelfWidth] = useState(DEFAULT_SHELF_WIDTH);
   // 실제 폭을 재기 전(서버 렌더·첫 그림)인지 — 그동안은 PC·폰 두 폭을 어림해 CSS 로 나눠 감춘다
@@ -307,10 +312,12 @@ export const PublicBookShelf = <T extends ShelfBook>({
   const shelfItems = [
     ...books.map((book, index) => ({
       book,
+      tipId: `${shelfId}-tip-${index}`,
       isReading: false,
       bookend: bookends.get(index) as Bookend | undefined,
     })),
-    ...readingBooks.map((book) => ({
+    ...readingBooks.map((book, index) => ({
+      tipId: `${shelfId}-reading-tip-${index}`,
       book,
       isReading: true,
       bookend: undefined,
@@ -341,12 +348,14 @@ export const PublicBookShelf = <T extends ShelfBook>({
 
   const size = compact ? 'compact' : 'normal';
   const renderItem = (
-    { book, isReading, bookend }: (typeof shelfItems)[number],
+    { book, isReading, bookend, tipId }: (typeof shelfItems)[number],
     // 첫 그림에서만 쓰는 폰용 숨김 — 실제 폭을 재면 visibleCount 가 정확해져 빠진다
     narrowHidden = false
   ) => {
     // 최고 평가(5점·인생책)만 표지를 크게 세우고 나머지는 책등으로 꽂는다
-    const isCoverView = isTopRated(book.rating, book.is_life_book);
+    const isMasked = book.is_masked === true || (!isOwner && book.is_public !== true);
+    const privateOwnerBook = !isMasked && book.is_public !== true;
+    const isCoverView = !isMasked && isTopRated(book.rating, book.is_life_book);
     // 표지는 CoverImage 가 YES24 → Storage 사본 → 이미지 없음 순으로 대체한다.
     // 책등도 작은 사본과 저장된 사본을 시도한 뒤 제목을 조판한다.
     const spineSource = toSpineSource(book);
@@ -354,14 +363,8 @@ export const PublicBookShelf = <T extends ShelfBook>({
       (src) => src && !failedSpines[book.id]?.includes(src)
     );
     // 회독은 배지로만 표시하고 판형은 그대로 둔다.
-    const isReread = book.read_count > 1;
+    const isReread = !isMasked && book.read_count > 1;
 
-    // 방문자에게 안 보이는 책(내가 비공개로 둔 책·검수 중인 직접 등록 책)은
-    // 천 북커버를 통째로 씌운다(HJ 결정 B안, 2026-11-03 — 무늬 없는 포인트 블루 단색에
-    // 로고 라벨, 참고 이미지는 캔버스 다이어리 커버). 주인은 눌러서 상세에서 진짜 표지를 본다.
-    // 방문자에게도 같은 북커버로 꽂히지만(is_masked, HJ 2026-11-04) 제목·id 를 가린
-    // 책이라 상세로 가지 않고 "비공개 도서"라고만 알린다.
-    const isMasked = book.is_masked === true;
     const titleCover =
       book.is_public &&
       !isMasked &&
@@ -377,23 +380,8 @@ export const PublicBookShelf = <T extends ShelfBook>({
         ? '검수 중'
         : '나만 보기';
     const quilt = (
-      <div
-        data-quilt
-        className={`${styles.quilt} ${isCoverView ? styles.cover : styles.spine}`}
-      >
-        {/* 겉으로는 무슨 책인지 드러내지 않는다 — 천에 서비스 아이콘 패치 하나만
-                  (HJ, 2026-11-03). 제목은 화면낭독기와 꺼냈을 때의 말풍선으로만 */}
-        <Image
-          src='/brand/app-icon.png'
-          width={isCoverView ? 40 : 16}
-          height={isCoverView ? 40 : 16}
-          alt=''
-          aria-hidden='true'
-          className={styles.quiltBadge}
-        />
-        <span className='sr-only'>
-          {isMasked ? privateLabel : `${book.title} (${privateLabel})`}
-        </span>
+      <div data-quilt className={`${styles.quilt} ${styles.spine}`}>
+        <span className='sr-only'>{PRIVATE_BOOK_TITLE}</span>
       </div>
     );
 
@@ -415,12 +403,13 @@ export const PublicBookShelf = <T extends ShelfBook>({
       styles.item,
       !isCoverView && styles.spineItem,
       widenSpine && styles.spineHitTarget,
-      isCoverView && book.is_public !== false && styles.coverItem,
+      isCoverView && styles.coverItem,
     ]
       .filter(Boolean)
       .join(' ');
     const binding =
       physicalSpines &&
+      !isMasked &&
       !isCoverView &&
       renderedSpine &&
       renderedSpine === spineSource.src
@@ -436,7 +425,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
     } as CSSProperties;
     const itemBody = (
       <>
-        {book.is_public === false ? (
+        {isMasked ? (
           quilt
         ) : isCoverView ? (
           deferImage(
@@ -498,6 +487,15 @@ export const PublicBookShelf = <T extends ShelfBook>({
           />
         )}
 
+        {(isMasked || privateOwnerBook) && (
+          <PrivateBookLock
+            width={volumeWidth}
+            height={volumeHeight}
+            masked={isMasked}
+            className={styles.privateLock}
+          />
+        )}
+
         {/* 인생책 왕관 — 표지 가운데 위에 얹는다(HJ, 2026-11-24). 전체 보기의 인생책 칸을 없애고
             책장에서 5점 표지와 구분하는 표시다. 이름은 말풍선의 sr-only "인생책"이 읽어 준다.
             가린 책(is_masked)엔 씌우지 않는다 — 무슨 책인지 가렸는데 인생책인지는 드러나면 안 된다 */}
@@ -537,7 +535,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
                   aria-hidden 이어도 aria-describedby 로는 읽힌다 — 링크 이름(표지 alt)과
                   말풍선 글자가 겹쳐 "제목 제목 · 3점"으로 두 번 읽히지 않게 한다 */}
         <span
-          id={`shelf-tip-${book.id}`}
+          id={tipId}
           role='tooltip'
           aria-hidden='true'
           className={styles.tip}
@@ -547,11 +545,11 @@ export const PublicBookShelf = <T extends ShelfBook>({
                     화면낭독기에만 읽힌다 — 이 말풍선이 링크의 설명(aria-describedby)이다 */}
           <span data-tip-text className={styles.tipText}>
             {isMasked ? privateLabel : book.title}
-            {isRated(book.rating) &&
+            {!isMasked && isRated(book.rating) &&
               !book.is_life_book &&
               ` · ${book.rating}점`}
           </span>
-          {book.is_life_book && <span className='sr-only'> · 인생책</span>}
+          {!isMasked && book.is_life_book && <span className='sr-only'> · 인생책</span>}
         </span>
         {isReading && (
           <span data-bookmark aria-hidden className={styles.bookmark} />
@@ -576,10 +574,11 @@ export const PublicBookShelf = <T extends ShelfBook>({
         {href === null ? (
           // 상세가 없는 책은 초점만 받는 칸에서 말풍선으로 제목을 알린다.
           <span
+            aria-label={privateOwnerBook ? `${book.title} (${privateLabel})` : undefined}
             tabIndex={0}
             className={itemClassName}
             style={bookStyle}
-            aria-describedby={`shelf-tip-${book.id}`}
+            aria-describedby={tipId}
           >
             {itemBody}
           </span>
@@ -590,15 +589,15 @@ export const PublicBookShelf = <T extends ShelfBook>({
             href={href}
             className={itemClassName}
             style={bookStyle}
-            // 지연 로딩 중에는 이미지 alt가 없다. 비공개 책은 기존 북커버의 안내를 읽는다.
+            // 지연 로딩 중에도 원본 제목과 공개 상태를 읽을 수 있게 한다.
             aria-label={
-              isReading
-                ? `${book.title} (읽는 중)`
-                : deferOffscreenImages && book.is_public !== false
-                  ? book.title
-                  : undefined
+              privateOwnerBook
+                ? `${book.title} (${isReading ? '읽는 중 · ' : ''}${privateLabel})`
+                : isReading
+                  ? `${book.title} (읽는 중)`
+                  : deferOffscreenImages ? book.title : undefined
             }
-            aria-describedby={`shelf-tip-${book.id}`}
+            aria-describedby={tipId}
           >
             {itemBody}
           </Link>

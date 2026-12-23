@@ -14,6 +14,7 @@ import {
   roomPlan,
   type RoomPlanOptions,
   SHELF_UNIT,
+  type ShelfAccent,
   type ShelfBook,
   type ShelfCategoryDivider,
   type ShelfCategoryDividers,
@@ -26,6 +27,7 @@ import {
   UPPER_SHELVES,
   wingFrames,
 } from './shelfLayout';
+import { isTaste } from './tasteProps';
 
 import type { blueBookcase } from '../config/walnutBookcase';
 
@@ -111,7 +113,8 @@ const compactCabinet = (side: Side, art: BookcaseArt) => {
 const upperExtension = (
   art: BookcaseArt,
   books: ShelfBook[],
-  categoryDividers?: ShelfCategoryDividers
+  categoryDividers?: ShelfCategoryDividers,
+  accents?: RoomPlanOptions['accents']
 ) => {
   const top = art.upper;
   const height = 66;
@@ -146,7 +149,7 @@ const upperExtension = (
       r: after ? (frame.r + after.l) / 2 : frame.r,
     };
   });
-  const { rows, remainder } = allocate(joined, books, 'pack', undefined, categoryDividers);
+  const { rows, remainder } = allocate(joined, books, 'pack', undefined, categoryDividers, accents);
   return {
     shelves: columns.map(({ x, w, crop }, i) => ({
       x,
@@ -258,14 +261,50 @@ export const planUnexpandedRoom = (books: ShelfBook[], options: RoomPlanOptions)
   return withLifeBooks.remainder.length ? ordinary : addLifeShelf(withLifeBooks, lifeRow);
 };
 
-/** Make room for active décor within the same bookcase when all books still fit. */
+// 획득한 책과 소품을 한 칸으로 묶어 줄바꿈도 같이 한다. 같은 책의 두 번째
+// 보상이나 별도 진열이 필요한 석고상 세트는 남은 칸과 윗판을 이용한다.
+const withEarnedAccents = <T>(
+  tastes: readonly ShelfPropReservation[],
+  base: T,
+  arrange: (accents: ReadonlyMap<string, ShelfAccent>) => T,
+  fits: (candidate: T) => boolean
+) => {
+  const accents = new Map<string, ShelfAccent>();
+  for (const { id, earnedBookId, height, width } of tastes) {
+    if (!earnedBookId || !isTaste(id) || id === 'plaster-bust' || accents.has(earnedBookId)) continue;
+    accents.set(earnedBookId, { id, height, width });
+  }
+  // 책을 줄이거나 단을 늘리는 대신 늦게 획득한 소품부터 다른 자리를 찾는다.
+  const keys = [...accents.keys()];
+  while (keys.length) {
+    const candidate = arrange(accents);
+    if (fits(candidate)) return candidate;
+    accents.delete(keys.pop()!);
+  }
+  return base;
+};
+
+// 이미 해당 책 옆에 자리를 확보한 소품은 별도 공간을 예약하지 않는다.
+const accentOptions = (options: RoomPlanOptions, accents: ReadonlyMap<string, ShelfAccent>) => {
+  const placed = new Set<string>(Array.from(accents.values(), (item) => item.id));
+  return { ...options, accents, reserveProps: options.reserveProps?.filter(({ id }) => !placed.has(id)) };
+};
+
 export const planRoomWithShelfTastes = (
   books: ShelfBook[],
   options: RoomPlanOptions,
   tastes: readonly ShelfPropReservation[]
 ): RoomPlan => {
   const base = planUnexpandedRoom(books, options);
-  if (base.remainder.length || base.stage.ledges || !tastes.length) return base;
+  if (base.remainder.length || !tastes.length) return base;
+  if (tastes.some(({ earnedBookId }) => earnedBookId)) {
+    return withEarnedAccents(tastes, base,
+      (accents) => planUnexpandedRoom(books, accentOptions(options, accents)),
+      (candidate) => !candidate.remainder.length && candidate.stage === base.stage &&
+        candidate.lifeBookShelf?.label === base.lifeBookShelf?.label
+    );
+  }
+  if (base.stage.ledges) return base;
 
   const dividerCount = (plan: RoomPlan) => [...plan.wall, ...plan.upper].reduce(
     (total, { slots }) => total + slots.filter(({ categoryDivider }) => categoryDivider).length, 0
@@ -273,7 +312,7 @@ export const planRoomWithShelfTastes = (
   const baseDividers = options.categoryDividers ? dividerCount(base) : 0;
   const reserveProps = [...(options.reserveProps ?? [])];
   let plan = base;
-  for (const taste of [...tastes].sort((a, b) => a.width - b.width)) {
+  for (const taste of tastes) {
     const candidate = planUnexpandedRoom(books, { ...options, reserveProps: [...reserveProps, taste] });
     const holdsTaste = [...candidate.wall, ...candidate.upper].some(
       ({ props }) => props?.some(({ id }) => id === taste.id)
@@ -339,7 +378,7 @@ export const expandedGrowthPlan = (
     right: outerFrames('right', right.frames),
   });
   const extension = center.remainder.length
-    ? upperExtension(art, center.remainder, categoryDividers)
+    ? upperExtension(art, center.remainder, categoryDividers, options.accents)
     : undefined;
   const remainder = extension?.remainder ?? center.remainder;
 
@@ -384,12 +423,18 @@ const leastAdjustment = <T extends { overflow: number }>(
 export const planWideRoom = (
   books: ShelfBook[],
   art: BookcaseArt,
-  options: RoomPlanOptions = {}
+  options: RoomPlanOptions = {},
+  tastes: readonly ShelfPropReservation[] = []
 ) => {
   // 양옆을 처음 열 때는 6단, 여섯 단이 다 차면 맨 위를 한 단 더 연다.
   const arrange = (volumes: ShelfBook[]) => expandedGrowthPlan(volumes, art, options);
   const expanded = arrange(books);
-  if (!expanded.overflow) return expanded;
+  if (!expanded.overflow) {
+    return withEarnedAccents(tastes, expanded,
+      (accents) => expandedGrowthPlan(books, art, accentOptions(options, accents)),
+      (candidate) => !candidate.overflow && candidate.expanded.top.length === expanded.expanded.top.length
+    );
+  }
 
   // 평점으로 세운 표지부터 책등으로 돌린다. 인생책 중에서는 최근 완독한 표지를 남긴다.
   const covers = books

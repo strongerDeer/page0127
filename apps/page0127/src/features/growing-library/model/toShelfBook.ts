@@ -8,6 +8,7 @@ import {
 } from '@/entities/book';
 import {
   type CatalogBookDimensions,
+  DEFAULT_THICKNESS_MM,
   editionDimensions,
   positive,
   thicknessMm,
@@ -23,6 +24,7 @@ export {
 } from '@/entities/book/model/shelfDimensions';
 import {
   COVER_RATIO,
+  DEFAULT_HEIGHT_MM,
   displayHeightMm,
   shelfHeightMm,
 } from '@/entities/book/model/shelfHeight';
@@ -79,8 +81,8 @@ export function toShelfBook(
       ? { pendingCoverColor: true }
       : {}),
     category: isPrivate ? null : book.category,
-    is_public: book.is_public,
-    ...(book.is_masked && { is_masked: true }),
+    is_public: book.is_public === true,
+    ...(isPrivate && { is_masked: true }),
     completedOn: completedOnOf(book),
     detail: !cover
       ? null
@@ -159,6 +161,35 @@ export function toShelfBook(
     color,
     ...record,
   };
+}
+
+// 영상은 현재 책장 순서를 유지한다. 실제 표지·본문은 공개 목록에서도
+// 같은 기록이 확인될 때만 사용한다. 가린 칸에는 원본 객체를 복사하지 않는다.
+export function toReplayShelfBooks(
+  books: readonly ShelfBook[],
+  publicBooks: readonly ShelfBook[]
+): ShelfBook[] {
+  const allowed = new Map(publicBooks
+    .filter((book) => book.is_public === true && !book.is_masked)
+    .map((book) => [book.id, book]));
+  return books.map((book, index) => {
+    const visible = allowed.get(book.id);
+    if (visible && book.is_public === true && !book.is_masked) return visible;
+    return {
+      id: `masked-replay-${index}`,
+      title: PRIVATE_BOOK_TITLE,
+      kind: 'spine',
+      w: DEFAULT_THICKNESS_MM,
+      h: DEFAULT_HEIGHT_MM,
+      color: PRIVATE_BOOK_COLOR,
+      art: null,
+      detail: null,
+      category: null,
+      is_public: false,
+      is_masked: true,
+      completedOn: book.completedOn?.slice(0, 7) ?? null,
+    };
+  });
 }
 
 /** 시안 catalog.js 에서 뽑은 데모 책(public/images/library-preview/demo-books.json) 한 권 */

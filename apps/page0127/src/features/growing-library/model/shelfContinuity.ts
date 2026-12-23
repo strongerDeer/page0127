@@ -2,6 +2,7 @@ import {
   SHELF_CATEGORY_DIVIDER_GAP,
   SHELF_CATEGORY_DIVIDER_SIZE,
   type ShelfRow,
+  slotEnd,
 } from './shelfLayout';
 
 type Section = {
@@ -48,7 +49,7 @@ export const joinShelfSections = (sections: readonly Section[], anchor: 'left' |
     }
 
     const left = first.x - dividerWidth(first) + offset;
-    const right = last.x + last.w + offset;
+    const right = slotEnd(last) + offset;
     let shift = 0;
     if (!fixed && !bookGap && previous && Math.abs(previous.floor - row.b) <= FLOOR_TOLERANCE) {
       shift = anchor === 'left'
