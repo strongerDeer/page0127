@@ -6,25 +6,32 @@ import { blueBookcase, walnutBookcase } from '../config/walnutBookcase';
 import { DEFAULT_PROPS } from '../model/props';
 import { planRoomWithShelfTastes, planWideRoom } from '../model/roomGrowthLayout';
 import { seasonOfMonth, showChristmasOrnaments } from '../model/season';
+import { shelfPropReservations } from '../model/shelfPropReservations';
 import { TIMELAPSE_FRAMES } from '../model/timelapse';
 import { LibraryScene } from './LibraryScene';
 
 import type { ShelfBook } from '../model/shelfLayout';
+import type { ShelfTasteId } from '../model/tasteProps';
 
-const sceneFor = (count: number, brown = false, first?: Partial<ShelfBook>) => {
+const sceneFor = (
+  count: number, brown = false, first?: Partial<ShelfBook>, layoutTastes: ShelfTasteId[] = []
+) => {
   const books = Array.from({ length: count }, (_, i): ShelfBook => ({
     id: String(i), title: 'book-' + i, kind: 'spine', w: count >= 288 ? 32 : 19, h: 210, color: '#659', art: null,
     detail: { author: null, cover: null, lifeBook: false, rating: 3, review: null, completedOn: null },
   }));
   if (first) Object.assign(books[0], first);
-  const center = planRoomWithShelfTastes(books, {}, []);
-  const wide = center.remainder.length ? planWideRoom(books, brown ? walnutBookcase : blueBookcase) : null;
-  return (step?: number) => {
+  const items = shelfPropReservations(layoutTastes, undefined, false);
+  const center = planRoomWithShelfTastes(books, {}, items);
+  const wide = center.remainder.length ? planWideRoom(books, brown ? walnutBookcase : blueBookcase, {}, items) : null;
+  return (step?: number, tastes = layoutTastes) => {
     const frame = step === undefined ? null : TIMELAPSE_FRAMES[step];
     const month = frame?.step;
     return renderToStaticMarkup(
       <LibraryScene
         label='서재'
+        layoutTastes={layoutTastes}
+        tastes={tastes}
         plan={wide?.plan ?? center}
         expandedBookcase={wide?.expanded}
         showExpansion={Boolean(wide)}
@@ -105,6 +112,29 @@ describe('결산 책장', () => {
       }
       if (count >= 288) expect(frame.includes('data-replay-panorama')).toBe(true);
     }
+  });
+
+  it.each([false, true])('책 사이 소품은 획득 후 그 자리까지 책이 오면 한 번만 보인다 (브라운 %s)', (brown) => {
+    const items: ShelfTasteId[] = ['candle', 'brushes', 'hourglass'];
+    const scene = sceneFor(288, brown, undefined, items);
+    const placed = (html: string) => [...html.matchAll(/data-taste="([^"]+)"[^>]*transform="([^"]+)"/g)]
+      .map(([, id, transform]) => [id, transform]);
+    const current = scene();
+    const final = placed(current);
+    expect(final.map(([id]) => id).sort()).toEqual([...items].sort());
+    expect(placed(scene(12, []))).toEqual([]);
+    expect(placed(scene(0))).toEqual([]);
+    const seen = new Set<number>();
+    const slots = positions(current);
+    for (const month of [1, 3, 5, 8, 12, 15]) {
+      const html = scene(month);
+      const visible = placed(html);
+      seen.add(visible.length);
+      for (const item of visible) expect(final).toContainEqual(item);
+      for (const [id, slot] of positions(html)) expect(slot).toBe(slots.get(id));
+      if (month >= 12) expect(visible).toEqual(final);
+    }
+    expect([...seen]).toEqual([0, 1, 2, 3]);
   });
 
   it.each([false, true])('장식은 12월에만 달고 겨울과 봄의 나무는 이어진다 (브라운 %s)', (brown) => {

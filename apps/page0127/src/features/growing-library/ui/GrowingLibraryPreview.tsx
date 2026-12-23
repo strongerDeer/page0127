@@ -982,11 +982,12 @@ export const GrowingLibraryPreview = ({
       featuredLifeBookIds,
     ]
   );
+  const shelfTastes = useMemo(() => shelfPropReservations(
+    layoutTastes.filter(({ id }) => isShelfTaste(id)).map(({ id }) => id), undefined, false
+  ), [layoutTastes]);
   const centerPlan = useMemo(() => planRoomWithShelfTastes(
-    shelfBooks,
-    shelfOptions,
-    shelfPropReservations(layoutTastes.filter(({ id }) => isShelfTaste(id)).map(({ id }) => id), undefined, false)
-  ), [shelfBooks, shelfOptions, layoutTastes]);
+    shelfBooks, shelfOptions, shelfTastes
+  ), [shelfBooks, shelfOptions, shelfTastes]);
   const starterView = Boolean(presentation) && source === 'mine' && !exportKind &&
     timelapseStep === null && shelfBooks.length > 0 && shelfBooks.length <= STARTER_REWARD_LIMIT;
   const hasExpansion = centerPlan.remainder.length > 0;
@@ -1100,7 +1101,8 @@ export const GrowingLibraryPreview = ({
         ...planWideRoom(
           shelfBooks,
           roomStyle === 'brown' ? walnutBookcase : blueBookcase,
-          { ...shelfOptions, reserveProfileFrame }
+          { ...shelfOptions, reserveProfileFrame },
+          shelfTastes
         ),
         wings: undefined,
       };
@@ -1129,6 +1131,7 @@ export const GrowingLibraryPreview = ({
     showCalendar,
     roomStyle,
     shelfOptions,
+    shelfTastes,
     reserveProfileFrame,
     centerPlan,
     settingsPreview,

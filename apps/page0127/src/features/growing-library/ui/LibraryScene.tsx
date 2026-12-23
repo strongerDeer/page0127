@@ -80,7 +80,7 @@ import {
   WALL_LEDGES,
 } from '../model/shelfLayout';
 import { SHELF_SIGNATURES } from '../model/shelfPropReservations';
-import { interleaveShelfTastes, placeOnCabinetTops, placeShelfTastes, type ShelfTastePlacement } from '../model/shelfTasteLayout';
+import { interleaveShelfTastes, placeOnCabinetTops, placeShelfTastes, reachedShelfTaste, type ShelfTastePlacement } from '../model/shelfTasteLayout';
 import {
   BOOK_TOPIC_IDS,
   isShelfTaste,
@@ -3716,7 +3716,9 @@ export const LibraryScene = ({
       {(!stage.ledges || placedShelfTastes.length > 0) && (
         <EmptyShelfDecor
           rows={decorRows}
-          placements={placedShelfTastes.filter(({ id }) => tastes.includes(id))}
+          placements={placedShelfTastes.filter((spot) =>
+            tastes.includes(spot.id) && reachedShelfTaste(spot, cabinetBookRows, visibleBookIds)
+          )}
           fillEmptyShelves={!stage.ledges && !wide}
           reservedRows={topicRows}
           onTasteClick={onTasteClick}

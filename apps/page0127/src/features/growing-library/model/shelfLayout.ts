@@ -84,7 +84,12 @@ export type ShelfSlot = {
   h: number;
 };
 
-export type ShelfPropReservation = { id: string; width: number; height: number };
+export type ShelfPropReservation = {
+  id: string;
+  width: number;
+  height: number;
+  shelfLabel?: string;
+};
 
 type ReservedShelfProp = ShelfPropReservation & { cx: number };
 
@@ -428,8 +433,9 @@ const reserveShelfProps = (
     const fits = ({ l, r, t, b, label }: ShelfFrame) =>
       b - t >= prop.height + 2 &&
       (reserved.get(label)?.bookRight ?? r) - prop.width - 6 >= l + (r - l) * 0.45;
-    const frame = frames.find((row) => !reserved.has(row.label) && fits(row)) ??
-      frames.find(fits);
+    const frame = prop.shelfLabel
+      ? frames.find((row) => row.label === prop.shelfLabel && !reserved.has(row.label) && fits(row))
+      : frames.find((row) => !reserved.has(row.label) && fits(row)) ?? frames.find(fits);
     if (!frame) continue;
 
     const previous = reserved.get(frame.label);

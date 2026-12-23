@@ -26,6 +26,7 @@ import {
   UPPER_SHELVES,
   wingFrames,
 } from './shelfLayout';
+import { wideShelfAccents } from './shelfTasteLayout';
 
 import type { blueBookcase } from '../config/walnutBookcase';
 
@@ -384,12 +385,27 @@ const leastAdjustment = <T extends { overflow: number }>(
 export const planWideRoom = (
   books: ShelfBook[],
   art: BookcaseArt,
-  options: RoomPlanOptions = {}
+  options: RoomPlanOptions = {},
+  tastes: readonly ShelfPropReservation[] = []
 ) => {
   // 양옆을 처음 열 때는 6단, 여섯 단이 다 차면 맨 위를 한 단 더 연다.
   const arrange = (volumes: ShelfBook[]) => expandedGrowthPlan(volumes, art, options);
   const expanded = arrange(books);
-  if (!expanded.overflow) return expanded;
+  if (!expanded.overflow) {
+    if (!tastes.length || options.categoryDividers) return expanded;
+    const accents = wideShelfAccents(expanded.plan, tastes);
+    // 소품 때문에 선반 수를 늘리거나 책을 줄이지 않는다.
+    for (let count = accents.length; count > 0; count--) {
+      const candidate = expandedGrowthPlan(books, art, {
+        ...options,
+        reserveProps: [...(options.reserveProps ?? []), ...accents.slice(0, count)],
+      });
+      if (!candidate.overflow && candidate.expanded.top.length === expanded.expanded.top.length) {
+        return candidate;
+      }
+    }
+    return expanded;
+  }
 
   // 평점으로 세운 표지부터 책등으로 돌린다. 인생책 중에서는 최근 완독한 표지를 남긴다.
   const covers = books

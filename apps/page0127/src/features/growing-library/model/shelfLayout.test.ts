@@ -757,6 +757,25 @@ describe('양옆 확장', () => {
     }
   });
 
+  it.each([blueBookcase, walnutBookcase])('작은 소품만 좌우로 나누고 책장 크기와 완독순을 지킨다', (art) => {
+    const tastes = shelfPropReservations(
+      ['plaster-bust', 'candle', 'brushes', 'hourglass', 'flowers'], undefined, false
+    );
+    const options = { reserveDeskCalendar: true, reserveProfileFrame: true };
+    const books = many(288, { w: 32 });
+    const result = planWideRoom(books, art, options, tastes);
+    const designated = result.plan.wall.flatMap((row) =>
+      row.props?.map(({ id }) => [row.label, id]) ?? []
+    );
+    expect(designated).toEqual([
+      ['오른쪽 1단', 'candle'], ['왼쪽 2단', 'brushes'], ['오른쪽 3단', 'hourglass'],
+    ]);
+    expect(screenRows(result).flatMap(({ slots }) => slots.map(({ book }) => book.id)))
+      .toEqual(books.map(({ id }) => id));
+    const full = many(500, { w: 60 });
+    expect(planWideRoom(full, art, options, tastes)).toEqual(planWideRoom(full, art, options));
+  });
+
   it.each([25, 45])(
     '책등이 %imm일 때 오른쪽 6단까지 책을 꽂은 뒤 7단을 연다',
     (width) => {
