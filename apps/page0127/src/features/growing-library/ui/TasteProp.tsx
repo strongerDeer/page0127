@@ -90,7 +90,7 @@ export const LaptopScreenEmission = ({
   )
 );
 
-export const TasteProp = ({
+const StaticTasteProp = ({
   id,
   cx,
   bottom,
@@ -219,6 +219,25 @@ export const TasteProp = ({
           <LaptopDisplayLight opacity={screenGlow} />
         </>
       )}
+    </g>
+  );
+};
+
+// SVG 미리보기와 MP4가 동일한 등장 시각과 그림 영역을 사용한다.
+export const TasteProp = ({
+  delay, ...props
+}: Parameters<typeof StaticTasteProp>[0] & { delay?: number }) => {
+  if (delay === undefined) return <StaticTasteProp {...props} />;
+  const { id, size, cx, bottom } = props;
+  const width = size * TASTE_ART[id].aspect;
+  return (
+    <g
+      className='gl-book-fresh'
+      style={{ animationDelay: `${delay}ms` }}
+      data-arrival-delay={delay}
+      data-arrival-box={[cx - width / 2 - 1, bottom - size - 1, width + 2, size + 2].join(' ')}
+    >
+      <StaticTasteProp {...props} />
     </g>
   );
 };

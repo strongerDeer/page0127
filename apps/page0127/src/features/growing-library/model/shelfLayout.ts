@@ -1,5 +1,6 @@
 import { DESK_CALENDAR } from './calendar';
 
+import type { TasteId } from './tasteProps';
 import type { Binding } from '@/entities/book/model/spinePresentation';
 
 /**
@@ -74,7 +75,10 @@ export const SHELF_CATEGORY_DIVIDER_SIZE = 22;
 export const SHELF_CATEGORY_DIVIDER_GAP = 1.8;
 const BOOK_EDGE_CLEARANCE = 0.6;
 
+export type ShelfAccent = { id: TasteId; width: number; height: number };
+export const ACCENT_GAP = 3;
 export type ShelfSlot = {
+  accent?: ShelfAccent;
   book: ShelfBook;
   categoryDivider?: ShelfCategoryDivider;
   categoryLabel?: ShelfCategoryDivider;
@@ -84,11 +88,14 @@ export type ShelfSlot = {
   h: number;
 };
 
+export const slotEnd = ({ x, w, accent }: ShelfSlot) =>
+  x + w + (accent ? accent.width + 2 * ACCENT_GAP : 0);
+
 export type ShelfPropReservation = {
   id: string;
   width: number;
   height: number;
-  shelfLabel?: string;
+  earnedBookId?: string;
 };
 
 type ReservedShelfProp = ShelfPropReservation & { cx: number };
@@ -229,7 +236,8 @@ export const allocate = (
   books: ShelfBook[],
   mode: AllocateMode = 'width',
   deskCalendar?: DeskCalendarPlacement,
-  categoryDividers?: ShelfCategoryDividers
+  categoryDividers?: ShelfCategoryDividers,
+  accents?: RoomPlanOptions['accents']
 ): { rows: ShelfRow[]; remainder: ShelfBook[] } => {
   let cursor = 0;
 
@@ -257,17 +265,20 @@ export const allocate = (
         ? SHELF_CATEGORY_DIVIDER_SIZE +
           SHELF_CATEGORY_DIVIDER_GAP * (slots.length ? 2 : 1)
         : 0;
+      const accent = accents?.get(book.id);
+      const extra = accent ? accent.width + 2 * ACCENT_GAP : 0;
       const occupied = x - l - 1.4 - skipped;
       const start = bookGap &&
         x < bookGap.r + BOOK_EDGE_CLEARANCE &&
-        x + dividerSpace + width + BOOK_EDGE_CLEARANCE > bookGap.l
+        x + dividerSpace + width + extra + BOOK_EDGE_CLEARANCE > bookGap.l
           ? bookGap.r + BOOK_EDGE_CLEARANCE
           : x;
       const bookX = start + dividerSpace;
       const requiredHeight = categoryDivider
         ? Math.max(height, SHELF_CATEGORY_DIVIDER_SIZE)
         : height;
-      if (bookX + width > bookRight - 1.1 || requiredHeight > b - t - 1) break;
+      if (bookX + width + extra > bookRight - 1.1 ||
+        Math.max(requiredHeight, accent?.height ?? 0) > b - t - 1) break;
       const balanced =
         mode === 'count'
           ? slots.length >= rowCap
@@ -282,10 +293,11 @@ export const allocate = (
         w: width,
         h: height,
         ...(categoryDivider && { categoryDivider }),
+        ...(accent && { accent }),
       });
       cursor += 1;
       skipped += start - x;
-      x = bookX + width;
+      x = bookX + width + extra;
     }
 
     return { ...frame, slots };
@@ -301,7 +313,7 @@ export const fillShelfRow = (
 ): ShelfRow => {
   const first = row.slots[0];
   const last = row.slots.at(-1);
-  if (!first || !last || row.slots.length < 3 || row.bookGap) return row;
+  if (!first || !last || row.slots.length < 3 || row.bookGap || row.slots.some((slot) => slot.accent)) return row;
 
   const width = last.x + last.w - first.x;
   const space = right - first.x;
@@ -343,6 +355,7 @@ export type RoomPlan = {
 };
 
 export type RoomPlanOptions = {
+  accents?: ReadonlyMap<string, ShelfAccent>;
   pack?: boolean;
   categoryDividers?: ShelfCategoryDividers;
   reserveTravelMap?: boolean;
@@ -358,7 +371,7 @@ export type RoomPlanOptions = {
 
 const positionBookends = (rows: ShelfRow[], excludedShelf?: string) => {
   const row = [...rows].reverse().find(({ label, l, r, slots, props }) => {
-    if (label === excludedShelf || props?.length) return false;
+    if (label === excludedShelf || props?.length || slots.some((slot) => slot.accent)) return false;
     const first = slots[0];
     const last = slots.at(-1);
     return (
@@ -413,9 +426,10 @@ const allocateUpperShelves = (
   mode: AllocateMode,
   travelMapShelf?: ShelfFrame,
   frames = UPPER_SHELVES.filter((frame) => frame !== travelMapShelf),
-  categoryDividers?: ShelfCategoryDividers
+  categoryDividers?: ShelfCategoryDividers,
+  accents?: RoomPlanOptions['accents']
 ) => {
-  const result = allocate(frames, books, mode, undefined, categoryDividers);
+  const result = allocate(frames, books, mode, undefined, categoryDividers, accents);
   return {
     rows: travelMapShelf
       ? [...result.rows, { ...travelMapShelf, slots: [] }]
@@ -433,9 +447,7 @@ const reserveShelfProps = (
     const fits = ({ l, r, t, b, label }: ShelfFrame) =>
       b - t >= prop.height + 2 &&
       (reserved.get(label)?.bookRight ?? r) - prop.width - 6 >= l + (r - l) * 0.45;
-    const frame = prop.shelfLabel
-      ? frames.find((row) => row.label === prop.shelfLabel && !reserved.has(row.label) && fits(row))
-      : frames.find((row) => !reserved.has(row.label) && fits(row)) ?? frames.find(fits);
+    const frame = frames.find((row) => !reserved.has(row.label) && fits(row)) ?? frames.find(fits);
     if (!frame) continue;
 
     const previous = reserved.get(frame.label);
@@ -535,7 +547,8 @@ export const planRoomSections = (
     shown.filter(({ id }) => !authorIds.has(id)),
     options.pack ? 'pack' : shown.length <= 48 ? 'count' : 'width',
     deskCalendar,
-    options.categoryDividers
+    options.categoryDividers,
+    options.accents
   );
   const byLabel = new Map(onWall.rows.map((row) => [row.label, row]));
   if (authorRow) byLabel.set(authorRow.frame.label, authorRow.row);
@@ -558,7 +571,8 @@ export const planRoomSections = (
     options.pack ? 'pack' : 'width',
     travelMapShelf,
     upperFrames.map(withReservations),
-    options.categoryDividers
+    options.categoryDividers,
+    options.accents
   );
   for (const row of onTop.rows) byLabel.set(row.label, row);
   return {

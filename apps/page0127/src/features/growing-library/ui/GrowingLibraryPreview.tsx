@@ -145,7 +145,7 @@ import {
   type ShelfBook,
   widePlan,
 } from '../model/shelfLayout';
-import { shelfPropReservations } from '../model/shelfPropReservations';
+import { earnedShelfProps, shelfPropReservations } from '../model/shelfPropReservations';
 import {
   isShelfTaste,
   isTaste,
@@ -982,9 +982,7 @@ export const GrowingLibraryPreview = ({
       featuredLifeBookIds,
     ]
   );
-  const shelfTastes = useMemo(() => shelfPropReservations(
-    layoutTastes.filter(({ id }) => isShelfTaste(id)).map(({ id }) => id), undefined, false
-  ), [layoutTastes]);
+  const shelfTastes = useMemo(() => earnedShelfProps(layoutTastes), [layoutTastes]);
   const centerPlan = useMemo(() => planRoomWithShelfTastes(
     shelfBooks, shelfOptions, shelfTastes
   ), [shelfBooks, shelfOptions, shelfTastes]);
@@ -1005,9 +1003,9 @@ export const GrowingLibraryPreview = ({
     if (!presentation || !openWideForPlacement || !insertingBookId) return;
 
     const before = shelfBooks.filter(({ id }) => id !== insertingBookId);
-    const previousTastes = unlockedTastes(tasteBooks.filter(({ id }) => id !== insertingBookId))
-      .map(({ id }) => id)
-      .filter((id) => !isRoomTasteHidden(roomDecor, id));
+    const earned = unlockedTastes(tasteBooks.filter(({ id }) => id !== insertingBookId))
+      .filter(({ id }) => !isRoomTasteHidden(roomDecor, id));
+    const previousTastes = earned.map(({ id }) => id);
     const options = {
       ...shelfOptions,
       reserveTravelMap: tasteEvidenceBooks(before, 'travel-map').length > 0,
@@ -1025,7 +1023,7 @@ export const GrowingLibraryPreview = ({
       ),
     };
     const plan = planRoomWithShelfTastes(
-      before, options, shelfPropReservations(previousTastes.filter(isShelfTaste), undefined, false)
+      before, options, earnedShelfProps(earned)
     );
     return plan.remainder.length ? undefined : plan;
   }, [
@@ -2118,6 +2116,7 @@ export const GrowingLibraryPreview = ({
             showExpansion={view === 'wide' || (timelapseActive && Boolean(presentation))}
             visibleBookIds={visibleBookIds}
             layoutTastes={layoutTastes.map(({ id }) => id)}
+            earnedProps={layoutTastes}
             reserveVase={reserveVase}
             avatar={sceneAvatar}
             hairstyle={

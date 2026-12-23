@@ -2,16 +2,15 @@ import { DEFAULT_HEIGHT_MM } from '@/entities/book/model/shelfHeight';
 
 import { SHELF_TASTE_ART } from '../config/sceneAssets';
 import {
-  type RoomPlan,
+  ACCENT_GAP,
   SHELF_CATEGORY_DIVIDER_GAP,
   SHELF_CATEGORY_DIVIDER_SIZE,
   SHELF_UNIT,
-  type ShelfPropReservation,
   type ShelfRow,
+  slotEnd,
 } from './shelfLayout';
 import { shelfTasteHeight } from './shelfPropReservations';
-
-import type { ShelfTasteId } from './tasteProps';
+import { isShelfTaste, type ShelfTasteId } from './tasteProps';
 
 const WALL_INSET = 6;
 const ITEM_GAP = 4;
@@ -34,9 +33,9 @@ export const placeShelfTastes = (
   if (!ids.length) return [];
   const spaces = rows.flatMap((row, rowIndex) => {
     if (reservedRows.includes(rowIndex)) return [];
-    const occupied = row.slots.map(({ x, w, categoryDivider }) => ({
-      l: x - (categoryDivider ? SHELF_CATEGORY_DIVIDER_SIZE + SHELF_CATEGORY_DIVIDER_GAP : 0),
-      r: x + w,
+    const occupied = row.slots.map((slot) => ({
+      l: slot.x - (slot.categoryDivider ? SHELF_CATEGORY_DIVIDER_SIZE + SHELF_CATEGORY_DIVIDER_GAP : 0),
+      r: slotEnd(slot),
     }));
     if (row.bookGap) occupied.push(row.bookGap);
     occupied.sort((a, b) => a.l - b.l);
@@ -106,25 +105,13 @@ const BOOK_ACCENTS: readonly ShelfTasteId[] = [
 
 const MAX_BOOK_ACCENTS = 3;
 
-// 확장 책장에서는 윗칸만 비기 쉽다. 책이 길게 이어지는 단에 좌우를 번갈아
-// 한 자리씩 확보하고, 실제 책 사이 위치는 일반 책장과 같은 방식으로 계산한다.
-export const wideShelfAccents = (plan: RoomPlan, tastes: readonly ShelfPropReservation[]) => {
-  const small = tastes.filter(({ id }) => BOOK_ACCENTS.some((accent) => accent === id));
-  const protectedLabels = new Set([
-    plan.deskCalendar?.shelfLabel, plan.shelfProfile?.shelfLabel,
-    plan.authorShelf?.frame.label, plan.bookendShelf?.label,
-  ]);
-  const result: ShelfPropReservation[] = [];
-  for (let i = 0; i < plan.wall.length && result.length < Math.min(MAX_BOOK_ACCENTS, small.length); i += 2) {
-    const preferred = result.length % 2 === 0 ? 1 : 0;
-    const row = [plan.wall[i + preferred], plan.wall[i + 1 - preferred]].find((item) =>
-      item && !item.props?.length && !item.bookGap && !protectedLabels.has(item.label) &&
-      item.slots.length >= 9
-    );
-    if (row) result.push({ ...small[result.length], shelfLabel: row.label });
-  }
-  return result;
-};
+export const earnedShelfPlacements = (rows: readonly ShelfRow[]): ShelfTastePlacement[] =>
+  rows.flatMap(({ slots, b }, rowIndex) => slots.flatMap(({ x, w, accent }) =>
+    accent && isShelfTaste(accent.id) ? [{
+      id: accent.id, size: accent.height, rowIndex, bottom: b,
+      cx: x + w + ACCENT_GAP + accent.width / 2,
+    }] : []
+  ));
 
 export const interleaveShelfTastes = (
   cabinets: readonly ShelfRow[],
@@ -151,7 +138,7 @@ export const interleaveShelfTastes = (
     if (target < 0 || target >= wallCount || protectedRows.includes(target)) continue;
     const row = cabinets[target];
     const { slots } = row;
-    if (row.bookGap || slots.length < 9 || slots.some((s) => s.categoryDivider || s.categoryLabel)) continue;
+    if (row.bookGap || slots.length < 9 || slots.some((s) => s.accent || s.categoryDivider || s.categoryLabel)) continue;
     // 좌우 한 쌍인 벽장에서는 같은 높이나 같은 쪽의 연속된 두 단에 반복하지 않는다.
     if (accents.some((i) => Math.floor(i / 2) === Math.floor(target / 2) || Math.abs(i - target) === 2)) continue;
 
@@ -183,20 +170,6 @@ export const interleaveShelfTastes = (
     accents.push(target);
   }
   return { rows, tastes };
-};
-
-/** 이미 잡은 자리는 움직이지 않고, 앞 책이 도착한 달부터 소품을 그린다. */
-export const reachedShelfTaste = (
-  { rowIndex, cx, id }: ShelfTastePlacement,
-  rows: readonly ShelfRow[],
-  visibleBookIds?: ReadonlySet<string>
-) => {
-  const row = rows[rowIndex];
-  if (!visibleBookIds || !row) return true;
-  const between = row.bookGap && cx >= row.bookGap.l && cx <= row.bookGap.r;
-  if (!between && !row.props?.some((prop) => prop.id === id && prop.shelfLabel)) return true;
-  const before = row.slots.findLast(({ x, w }) => x + w <= cx);
-  return !before || visibleBookIds.has(before.book.id);
 };
 
 /** 책 사이에 다 들어가지 않으면 양쪽 책장 윗판에 폭을 고르게 나눠 놓는다. */

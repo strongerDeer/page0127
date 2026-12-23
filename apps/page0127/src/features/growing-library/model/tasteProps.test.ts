@@ -26,21 +26,29 @@ describe('취향 소품', () => {
     expect(tasteOf('국내도서>어린이')).toBeNull();
   });
 
-  it('세 권부터 생기고, 많이 읽은 장르가 먼저 놓인다', () => {
+  it('세 번째 완독 순서를 유지하며 이후 권수가 역전되어도 바뀌지 않는다', () => {
     const books = [
       ...Array(3).fill({ category: '국내도서>여행>해외여행' }),
       ...Array(5).fill({ category: '국내도서>소설/시/희곡>한국소설' }),
       ...Array(2).fill({ category: '국내도서>과학>생물학' }),
     ];
     expect(unlockedTastes(books).map((taste) => taste.id)).toEqual([
-      'candle',
       'travel-map',
+      'candle',
     ]);
     expect(nextTaste(books)).toEqual({
       id: 'science-globe',
       count: 2,
       left: 1,
     });
+  });
+
+  it('같은 미술책에서 열린 두 보상은 같은 완독 기록에 연결된다', () => {
+    const books = [1, 2, 3, 4].map((i) => ({ id: String(i), category: '미술', is_public: true }));
+    expect(unlockedTastes(books)).toEqual([
+      { id: 'brushes', count: 4, earnedBookId: '3' },
+      { id: 'plaster-bust', count: 4, earnedBookId: '3' },
+    ]);
   });
 
   it('공개한 과학책만으로 세 권이 될 때 지구본과 관련 책을 함께 보여준다', () => {
