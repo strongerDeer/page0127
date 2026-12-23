@@ -74,6 +74,7 @@ export type ShelfCategoryDividers = ReadonlyMap<string, ShelfCategoryDivider>;
 export const SHELF_CATEGORY_DIVIDER_SIZE = 22;
 export const SHELF_CATEGORY_DIVIDER_GAP = 1.8;
 const BOOK_EDGE_CLEARANCE = 0.6;
+export const SHELF_JOIN_GAP = 1.2;
 
 export type ShelfAccent = { id: TasteId; width: number; height: number };
 export const ACCENT_GAP = 3;
@@ -232,7 +233,7 @@ export type AllocateMode = 'pack' | 'count' | 'width';
  * 칸 폭이나 높이를 넘는 책은 다음 칸으로, 다 못 꽂은 책은 remainder 로 돌려준다.
  */
 export const allocate = (
-  frames: (ShelfFrame & Pick<ShelfRow, 'props' | 'bookRight'>)[],
+  frames: (ShelfFrame & Pick<ShelfRow, 'props' | 'bookRight'> & { continueFromPrevious?: boolean })[],
   books: ShelfBook[],
   mode: AllocateMode = 'width',
   deskCalendar?: DeskCalendarPlacement,
@@ -240,14 +241,18 @@ export const allocate = (
   accents?: RoomPlanOptions['accents']
 ): { rows: ShelfRow[]; remainder: ShelfBook[] } => {
   let cursor = 0;
+  let previousFreeWidth = 0;
 
-  const rows = frames.map((frame, rowIndex) => {
+  const rows = frames.map(({ continueFromPrevious, ...frame }, rowIndex) => {
     const { l, t, r, b, bookGap } = frame;
     const calendarRight = frame.label === deskCalendar?.shelfLabel
       ? deskCalendar.bookRight
       : r;
     const bookRight = Math.min(frame.bookRight ?? r, calendarRight);
-    let x = l + 1.4;
+    // 확장부와 달력 칸 사이의 그림 경계에서 남은 폭도 책과 소품을 함께 넣을 때 쓴다.
+    let x = continueFromPrevious && previousFreeWidth > 0
+      ? l - previousFreeWidth + SHELF_JOIN_GAP
+      : l + 1.4;
     let skipped = 0;
     const slots: ShelfSlot[] = [];
     const rowsLeft = frames.length - rowIndex;
@@ -300,6 +305,7 @@ export const allocate = (
       x = bookX + width + extra;
     }
 
+    previousFreeWidth = slots.length && !bookGap && bookRight === r ? r - x : 0;
     return { ...frame, slots };
   });
 
@@ -535,6 +541,7 @@ export const planRoomSections = (
   const withReservations = (frame: ShelfFrame) => ({
     ...frame,
     ...reserved.get(frame.label),
+    continueFromPrevious: !!wings && !!options.pack && frame === calendarFrame,
     ...(shelfProfile && frame === profileShelf ? { bookRight: shelfProfile.bookRight } : {}),
   });
   // 한 단은 왼쪽 바깥 → 창 왼쪽 → 창 오른쪽 → 오른쪽 바깥으로 이어진다.

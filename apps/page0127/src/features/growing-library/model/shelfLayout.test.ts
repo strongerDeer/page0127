@@ -9,6 +9,7 @@ import {
   planUnexpandedRoom,
   planWideRoom,
   recentShelfBooks,
+  WING_OFFSETS,
 } from './roomGrowthLayout';
 import { authorCollectionFor } from './roomPersonality';
 import {
@@ -24,6 +25,7 @@ import {
   SHELF_PROFILE_FRAME,
   type ShelfBook,
   shelfCount,
+  slotEnd,
   stageForBooks,
   UPPER_SHELVES,
   WALL_LEDGES,
@@ -61,6 +63,25 @@ const screenRows = ({ plan, expanded }: Pick<ReturnType<typeof planWideRoom>, 'p
     ...expanded.top.map(({ row }) => row),
   ];
 };
+
+it.each([blueBookcase, walnutBookcase])('확장 선반의 남은 폭까지 써서 획득한 소품과 책을 달력 옆까지 채운다', (art) => {
+  const books = many(500);
+  const props = shelfPropReservations(['flowers', 'teapot', 'flask'], undefined, false)
+    .map((prop, i) => ({ ...prop, earnedBookId: books[[32, 35, 36][i]].id }));
+  const result = planWideRoom(books, art, { reserveDeskCalendar: true }, props);
+  const rows = screenRows(result);
+  const [wing, calendar, right] = rows;
+  const last = calendar.slots.at(-1)!;
+  expect(calendar.slots[0].x).toBeGreaterThan(slotEnd(wing.slots.at(-1)!) + WING_OFFSETS.left);
+  expect(last.book.id).toBe('b35');
+  expect(last.accent?.id).toBe('teapot');
+  expect(slotEnd(last)).toBeLessThanOrEqual(result.plan.deskCalendar!.bookRight);
+  expect(right.slots[0].book.id).toBe('b36');
+  const slots = rows.flatMap((row) => row.slots);
+  expect(slots.map(({ book }) => book.id)).toEqual(books.map(({ id }) => id));
+  expect(slots.flatMap(({ book, accent }) => accent ? [[book.id, accent.id]] : []))
+    .toEqual(props.map(({ earnedBookId, id }) => [earnedBookId, id]));
+});
 
 it.each([blueBookcase, walnutBookcase])('확장 책장은 달력과 지도를 피해 500권을 한 번씩 배치한다', (art) => {
   const books = many(500, { w: 32 });
@@ -787,9 +808,12 @@ describe('양옆 확장', () => {
       const center = allocate([...seed.plan.wall, ...seed.plan.upper], books, 'pack', seed.plan.deskCalendar);
       const left = allocate(seed.expanded.wings.left, center.remainder, 'pack');
       const right = allocate(seed.expanded.wings.right, left.remainder, 'pack');
-      const fullCount = books.length - right.remainder.length;
+      // 두 두께 모두 확장부와 달력 칸을 따로 계산할 때보다 한 권 더 들어간다.
+      const separateCount = books.length - right.remainder.length;
+      const fullCount = separateCount + 1;
 
       const full = planWideRoom(books.slice(0, fullCount), blueBookcase, options);
+      expect(full.plan.wall[0].slots).toHaveLength(center.rows[0].slots.length + 1);
       expect(full.expanded.top).toEqual([]);
       expect(full.plan.stage.name).toBe('6단 확장 책장');
       expect(screenRows(full).flatMap(({ slots }) => slots.map(({ book }) => book)))

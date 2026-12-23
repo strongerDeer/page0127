@@ -1,6 +1,7 @@
 import {
   SHELF_CATEGORY_DIVIDER_GAP,
   SHELF_CATEGORY_DIVIDER_SIZE,
+  SHELF_JOIN_GAP,
   type ShelfRow,
   slotEnd,
 } from './shelfLayout';
@@ -13,7 +14,6 @@ type Section = {
   clearance?: number;
 };
 
-const BOOK_GAP = 1.2;
 const FLOOR_TOLERANCE = 1;
 
 const dividerWidth = ({ categoryDivider }: ShelfRow['slots'][number]) =>
@@ -33,7 +33,7 @@ export const joinShelfSections = (sections: readonly Section[], anchor: 'left' |
   const adjusted = new Map<ShelfRow, ShelfRow>();
   let previous: { floor: number; edge: number; clearance: number } | undefined;
 
-  for (const { row, offset = 0, reserved, fixed, clearance = BOOK_GAP } of ordered) {
+  for (const { row, offset = 0, reserved, fixed, clearance = SHELF_JOIN_GAP } of ordered) {
     const first = row.slots[0];
     const last = row.slots.at(-1);
     const { bookGap } = row;
