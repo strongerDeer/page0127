@@ -274,6 +274,30 @@ describe('StoryMarkdown 문단 뒤 링크', () => {
 });
 
 describe('StoryMarkdown 링크 카드', () => {
+  it.each([false, true])(
+    '책 달력의 단독 이미지 링크를 공통 가로형 카드로 표시한다 (preview=%s)',
+    (preview) => {
+      const html = render(
+        '[![책 달력](/images/stories/book-calendar.png#1200x630)](/book-calendar?k=exhibition)',
+        { preview }
+      );
+      expect(html).toContain('href="/book-calendar?k=exhibition"');
+      expect(html).toContain('전시 목록 보기');
+      expect(html).toContain('책 달력에서 전시 보기');
+      expect(html).toContain('@min-[36rem]/story:flex');
+      expect(html).toContain('src="/images/stories/book-calendar.png"');
+    }
+  );
+
+  it('일반 링크, 다른 링크의 이미지 및 허용되지 않은 이미지는 카드로 바꾸지 않는다', () => {
+    for (const body of [
+      '[전시 목록](/book-calendar?k=exhibition)',
+      '[![소개](/images/stories/intro.png#1200x630)](/about)',
+      '[![전시](https://example.com/cover.png#1200x630)](/book-calendar?k=exhibition)',
+    ]) {
+      expect(render(body)).not.toContain('전시 목록 보기');
+    }
+  });
   const linkCards = {
     '/blog/small-things': {
       href: '/blog/small-things',

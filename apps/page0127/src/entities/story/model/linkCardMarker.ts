@@ -1,3 +1,7 @@
+import { isAllowedImageSrc, readImageSize } from './bodyImage';
+
+import type { ExtraProps } from 'react-markdown';
+
 /**
  * 본문 속 링크 카드 자리 표시 (HJ 2026-12-13 B안).
  *
@@ -28,6 +32,42 @@ export type LinkCardData = {
   label: string;
   /** 카드 아래 줄 — "책 이야기 읽기" / "필사하러 가기" */
   cta: string;
+};
+
+const BOOK_EXHIBITIONS_HREF = '/book-calendar?k=exhibition';
+
+/** 기존 본문에 저장된 책 달력 이미지 링크를 공통 가로형 카드로 표시한다. */
+export const readBookCalendarImageCard = (
+  node: ExtraProps['node'],
+  supabaseUrl: string | undefined
+): LinkCardData | null => {
+  const link = node?.children[0];
+  if (
+    node?.children.length !== 1 ||
+    link?.type !== 'element' ||
+    link.tagName !== 'a' ||
+    link.properties.href !== BOOK_EXHIBITIONS_HREF ||
+    link.children.length !== 1
+  ) {
+    return null;
+  }
+
+  const image = link.children[0];
+  if (image.type !== 'element' || image.tagName !== 'img') return null;
+  const src = image.properties.src;
+  if (typeof src !== 'string' || !isAllowedImageSrc(src, supabaseUrl))
+    return null;
+  const size = readImageSize(src);
+  if (!size) return null;
+
+  return {
+    href: BOOK_EXHIBITIONS_HREF,
+    label: '책 달력',
+    title: '책 달력에서 전시 보기',
+    description: '지금 열리는 책 전시와 다가오는 도서전 일정을 모아봤어요.',
+    cta: '전시 목록 보기',
+    image: { src: src.split('#')[0], ...size },
+  };
 };
 
 const MARKER = /^\[\[링크카드\s+(\/[a-z0-9][a-z0-9/-]*)\]\]$/;

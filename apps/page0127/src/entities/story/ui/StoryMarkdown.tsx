@@ -15,7 +15,10 @@ import { parseStoryVideo, storyVideoUrl } from '../model/bodyVideo';
 import { splitBracketTokens } from '../model/bracketTokens';
 import { parseChartBlock } from '../model/chartBlock';
 import { readImageGroup } from '../model/imageGroup';
-import { parseLinkCardMarker } from '../model/linkCardMarker';
+import {
+  parseLinkCardMarker,
+  readBookCalendarImageCard,
+} from '../model/linkCardMarker';
 import { isMapMarkerText } from '../model/mapMarker';
 import { splitSpoilers } from '../model/spoilerBlock';
 import { BodyLinkCard } from './BodyLinkCard';
@@ -350,6 +353,8 @@ export const StoryMarkdown = ({
           </p>
         ) : null;
       }
+      const calendarCard = readBookCalendarImageCard(node, SUPABASE_URL);
+      if (calendarCard) return <BodyLinkCard card={calendarCard} />;
       // 그림만 2장 이상 붙어 있는 문단 → 카드 슬라이드. 관계도처럼 <p> 를 통째로 바꿔 끼운다
       const group = readImageGroup(node, SUPABASE_URL);
       if (group) {
