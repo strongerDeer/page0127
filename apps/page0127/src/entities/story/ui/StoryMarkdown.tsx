@@ -101,7 +101,7 @@ const components: Components = {
     );
   },
   ul: ({ children }) => (
-    <ul className='mt-5 list-disc space-y-1 pl-5 text-[17px] leading-[1.75] text-text-body'>
+    <ul className='mt-4 list-disc space-y-1 pl-5 text-base leading-relaxed text-text-body [&>li>p]:mt-0 [&>li>p]:text-inherit [&>li>p]:leading-[inherit] [&>li>ul]:mt-1 [&>li>ul]:list-[circle] [&>li>ul]:space-y-0.5 [&>li>ul]:pl-4 [&>li>ul]:text-[15px] [&>li>ul]:leading-relaxed'>
       {children}
     </ul>
   ),

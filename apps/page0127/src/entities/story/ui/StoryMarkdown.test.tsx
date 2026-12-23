@@ -30,6 +30,13 @@ it('출처 문구와 본문 속 BOX 글자는 일반 인용으로 유지한다',
   }
 });
 
+it('상위 항목 아래에 들여쓴 하위 목록을 렌더링한다', () => {
+  const html = render('- **주차**\n  - 기본 요금\n  - 할인 안내');
+  expect(html.match(/<ul\b/g)).toHaveLength(2);
+  expect(html.match(/<li\b/g)).toHaveLength(3);
+  expect(html).toContain('기본 요금');
+});
+
 describe('StoryMarkdown 차트 블록', () => {
   it('```chart 는 그림으로, 다른 코드 블록은 코드로 그린다', () => {
     const html = render(
