@@ -2651,8 +2651,7 @@ export const LibraryScene = ({
         ),
       }))
     : [];
-  // The painted shelf spans several allocation frames. Slide only the books
-  // along its shared floor, using the window-side group as the lower-row anchor.
+  // 같은 선반 안에서 그림 경계의 틈만 닫고 실제 책의 왼쪽 시작점은 유지한다.
   const joinedRows = new Map<ShelfRow, ShelfRow>();
   if (wide) {
     const reserved = new Set(
@@ -2683,6 +2682,11 @@ export const LibraryScene = ({
           row.label === plan.authorShelf?.frame.label;
         const centerSection = { ...center, reserved: center.reserved || hasDedicatedDisplay };
         const [left, right] = side === 'left' ? [wing, centerSection] : [centerSection, wing];
+        if (expandedBookcase) {
+          join([left, right], 'left');
+          return;
+        }
+        // 예시 책을 양쪽에 채운 시안은 기존 창가 기준 정렬을 유지한다.
         join(side === 'left' && !hasDedicatedDisplay
           ? [left, { ...right, fixed: true }]
           : [left, right], side === 'left' ? 'right' : 'left');

@@ -78,8 +78,11 @@ describe('결산 책장', () => {
     expect(sceneFor(5)(12)).not.toContain('data-layer="panoramic-floor"');
   });
 
-  it.each([5, 48, 96, 288, 500])('%i권은 첫 등장부터 12월 낮·밤과 결산·후기까지 공개 서재의 자리를 유지한다', (count) => {
-    const scene = sceneFor(count);
+  it.each([
+    [5, false], [48, false], [96, false],
+    [288, false], [288, true], [500, false], [500, true],
+  ] as const)('%i권은 첫 등장부터 12월 낮·밤과 결산·후기까지 공개 서재의 자리를 유지한다 (브라운 %s)', (count, brown) => {
+    const scene = sceneFor(count, brown);
     const final = positions(scene(12));
     const current = positions(scene());
     expect(final).toEqual(current);

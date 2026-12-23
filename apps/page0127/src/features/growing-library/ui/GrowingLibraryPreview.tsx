@@ -966,7 +966,6 @@ export const GrowingLibraryPreview = ({
       reserveDeskCalendar: showCalendar,
       authorCollection: orderByCategory ? undefined : authorCollection,
       showBookends,
-      centerOrder: orderByCategory ? 'start' : 'recent',
       categoryDividers,
       featuredLifeBookIds,
       reserveProps: shelfPropReservations(
@@ -2441,7 +2440,7 @@ export const GrowingLibraryPreview = ({
           {source === 'mine' && scene.overflow > 0 && (
             <span className='block'>
               {view === 'room'
-                ? `가운데에서 이어지는 ${scene.overflow}권은 확장 책장에서 볼 수 있어요.`
+                ? `가운데에 보이지 않는 ${scene.overflow}권은 확장 책장에서 볼 수 있어요.`
                 : `${scene.overflow}권은 아직 자리가 없어요.`}
             </span>
           )}
