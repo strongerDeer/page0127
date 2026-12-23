@@ -163,9 +163,9 @@ export function toShelfBook(
   };
 }
 
-// 영상은 현재 책장 순서를 유지한다. 실제 표지·본문은 공개 목록에서도
+// 공유 이미지와 영상은 현재 책장 순서를 유지한다. 실제 표지·본문은 공개 목록에서도
 // 같은 기록이 확인될 때만 사용한다. 가린 칸에는 원본 객체를 복사하지 않는다.
-export function toReplayShelfBooks(
+export function toSharedShelfBooks(
   books: readonly ShelfBook[],
   publicBooks: readonly ShelfBook[]
 ): ShelfBook[] {

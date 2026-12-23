@@ -3233,9 +3233,9 @@ export const LibraryScene = ({
       : []),
   ];
 
-  const wideReplay = wide && replayMonth !== undefined;
-  // 확장 재생에서만 축소된 방 아래까지 바닥 원화와 조명을 함께 이어 그린다.
-  const surfaceHeight = wideReplay ? SCENE_HEIGHT * PANORAMA_WIDTH / SCENE_WIDTH : SCENE_HEIGHT;
+  const portraitPanorama = wide && (replayMonth !== undefined || Boolean(card));
+  // 확장 책장의 결산 재생과 공유 이미지에서 축소된 방 아래까지 바닥 원화와 조명을 함께 이어 그린다.
+  const surfaceHeight = portraitPanorama ? SCENE_HEIGHT * PANORAMA_WIDTH / SCENE_WIDTH : SCENE_HEIGHT;
   const viewX = wide ? -PANORAMA_MARGIN.left : 0;
   const viewW = wide ? PANORAMA_WIDTH : SCENE_WIDTH;
   const hasBoard = Boolean(
@@ -3245,7 +3245,7 @@ export const LibraryScene = ({
   return (
     <svg
       xmlns='http://www.w3.org/2000/svg'
-      viewBox={wideReplay ? `0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}` :
+      viewBox={portraitPanorama ? `0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}` :
         `${viewX} ${verticalFrame?.top ?? 0} ${viewW} ${verticalFrame?.height ?? SCENE_HEIGHT}`}
       data-room-style={roomStyle}
       role={
@@ -3406,7 +3406,7 @@ export const LibraryScene = ({
         )}
         {splitChair && <ChairLayerClips id={chairClipId} woman={avatar === 'woman'} />}
       </defs>
-      <g data-replay-panorama={wideReplay || undefined} transform={wideReplay ? REPLAY_PANORAMA : undefined}>
+      <g data-replay-panorama={portraitPanorama || undefined} transform={portraitPanorama ? REPLAY_PANORAMA : undefined}>
       {wide && <SideWalls surface={surface} />}
       <g data-layer='room'>
         <g>
@@ -4211,7 +4211,7 @@ export const LibraryScene = ({
       </g>
       </g>
       {overlay}
-      {card && !wide && <ShareCard card={card} />}
+      {card && <ShareCard card={card} />}
     </svg>
   );
 };

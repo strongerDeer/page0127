@@ -59,6 +59,16 @@
   }
 }
 
+/* 높이가 작은 화면에서는 제목과 손잡이를 한 줄에 둔다. */
+@media (width < 64rem) and (max-height: 640px) {
+  .gl-settings-drawer [role='slider'] {
+    position: relative;
+    z-index: 1;
+    height: 3rem;
+    margin-bottom: -3rem;
+  }
+}
+
 @media (max-height: 640px) {
   .gl-room-first-book {
     gap: 0.25rem;

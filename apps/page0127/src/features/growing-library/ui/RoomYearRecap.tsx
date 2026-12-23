@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 
 import { Button } from '@repo/ui';
-import { ChevronDown, ChevronRight, Film, ImageIcon, LockKeyhole, Play } from 'lucide-react';
+import { ChevronDown, ChevronRight, Film, ImageIcon, Play } from 'lucide-react';
 
 import { RoomCloseButton } from './RoomCloseButton';
 
@@ -140,18 +140,15 @@ const RecapActions = ({
   onSaveCard,
   onSaveVideo,
 }: Props) => {
-  const privacyId = useId();
+  const emptyId = useId();
   const busy = saving === 'saving';
-  const privacy = videoCount
-    ? '돌려보기와 영상에서는 비공개 책을 북커버로 가리고 완독 권수에 포함해요. 이미지는 공개한 책만 담아요.'
-    : '올해 완독한 책이 없어 돌려보기와 영상 저장은 할 수 없어요. 이미지는 공개한 책만 담아요.';
 
   return (
     <div className='space-y-3 px-5 pt-5 pb-6 sm:px-6'>
       <Button
         type='button'
         className='h-12 w-full rounded-xl text-base font-semibold'
-        aria-describedby={privacyId}
+        aria-describedby={!videoCount ? emptyId : undefined}
         onClick={onPlay}
         disabled={!videoCount || busy}
       >
@@ -165,7 +162,6 @@ const RecapActions = ({
           className='h-12 rounded-xl'
           onClick={onSaveCard}
           disabled={busy}
-          aria-describedby={privacyId}
         >
           <ImageIcon aria-hidden='true' />
           {busy ? '이미지 준비 중…' : '이미지 저장'}
@@ -176,16 +172,17 @@ const RecapActions = ({
           className='h-12 rounded-xl'
           onClick={onSaveVideo}
           disabled={!videoCount || busy}
-          aria-describedby={privacyId}
+          aria-describedby={!videoCount ? emptyId : undefined}
         >
           <Film aria-hidden='true' />
           영상 저장
         </Button>
       </div>
-      <p id={privacyId} className='flex items-start justify-center gap-1.5 pt-1 text-xs leading-5 break-keep text-text-subtle'>
-        <LockKeyhole aria-hidden='true' className='mt-0.5 size-3.5 shrink-0' />
-        {privacy}
-      </p>
+      {!videoCount && (
+        <p id={emptyId} className='pt-1 text-center text-xs leading-5 break-keep text-text-subtle'>
+          올해 완독한 책이 없어 돌려보기와 영상 저장은 할 수 없어요.
+        </p>
+      )}
       {(saving === 'failed' || videoFailed) && (
         <p role='alert' className='text-center text-sm'>
           {saving === 'failed' ? '이미지를' : '영상을'} 만들지 못했어요. 다시 시도해 주세요.

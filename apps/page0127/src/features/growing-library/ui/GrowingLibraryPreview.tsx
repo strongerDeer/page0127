@@ -174,7 +174,7 @@ import {
   TIME_OF_DAY_LABEL,
   timeOfDayAt,
 } from '../model/timeOfDay';
-import { type DemoBookJson, toDemoShelfBook, toReplayShelfBooks } from '../model/toShelfBook';
+import { type DemoBookJson, toDemoShelfBook, toSharedShelfBooks } from '../model/toShelfBook';
 import { BookDetailCard } from './BookDetailCard';
 import { DeskBookCompletionForm } from './DeskBookCompletionForm';
 import {
@@ -226,6 +226,12 @@ import type { CalendarSentenceState } from '@/features/daily-sentence/api/getCal
 import './GrowingLibraryPreview.css';
 
 const MAX_ROOM_ZOOM = 4;
+
+// 손을 뗀 뒤의 스크롤 범위와 같은 경계를 미리 적용한다.
+const pinchOffset = (point: number, fraction: number, size: number, limit: number) =>
+  size < limit
+    ? (limit - size) / 2
+    : Math.max(limit - size, Math.min(0, point - fraction * size));
 
 const ROOM_SETTINGS_SECTIONS = [
   { id: 'style', label: '스타일' },
@@ -780,22 +786,16 @@ export const GrowingLibraryPreview = ({
     [samples, card.year]
   );
   const exportBooks = useMemo(
-    () => (publicBooks ?? books).filter(({ is_public, is_masked }) => is_public === true && !is_masked),
+    () => toSharedShelfBooks(books, publicBooks ?? books),
     [books, publicBooks]
   );
-  const videoBooks = useMemo(
-    () => toReplayShelfBooks(books, exportBooks),
-    [books, exportBooks]
-  );
   const videoBookCount = useMemo(
-    () => yearSummary(videoBooks, card.year).yearCount,
-    [videoBooks, card.year]
+    () => yearSummary(exportBooks, card.year).yearCount,
+    [exportBooks, card.year]
   );
   const replaying = timelapseStep !== null;
   const publicScene = Boolean(exportKind) || replaying;
-  const roomBooks = exportKind === 'image'
-    ? exportBooks
-    : publicScene ? videoBooks : books;
+  const roomBooks = publicScene ? exportBooks : books;
   const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
   // 돌려보기 중이면 그달 말까지 다 읽은 책으로 소품·통계와 표시 대상을 정한다
   const timelapseBooks = useMemo(
@@ -1521,7 +1521,7 @@ export const GrowingLibraryPreview = ({
     if (verifyExport) {
       const included = kind === 'image'
         ? [...exportBooks, ...deskBooks.reading, ...deskBooks.wanted]
-        : videoBooks;
+        : exportBooks;
       const ids = included.filter((book) => book.is_public === true).map((book) => book.id);
       if (!(await verifyExport(ids))) {
         toast.error('공개 범위를 다시 확인해 주세요. 서재를 새로고침한 뒤 저장해 주세요.');
@@ -3508,7 +3508,7 @@ const RoomRecordDialog = ({
         bottomSheet
           ? 'inset-x-0 top-auto bottom-0 mx-auto mb-0 max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-card pb-[env(safe-area-inset-bottom)] text-text-strong shadow-xl backdrop:bg-black/45 motion-safe:open:animate-in motion-safe:open:slide-in-from-bottom-8 motion-safe:open:duration-200'
           : panel
-          ? `inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-lg overflow-hidden border-l border-line bg-card text-text-strong shadow-xl open:flex open:flex-col backdrop:bg-black/15 ${previewSheet ? 'max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:h-[var(--room-settings-height)] max-lg:max-w-none max-lg:rounded-t-2xl max-lg:border-l-0 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:backdrop:bg-transparent' : ''}`
+          ? `inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-lg overflow-hidden border-l border-line bg-card text-text-strong shadow-xl open:flex open:flex-col backdrop:bg-black/15 ${previewSheet ? 'gl-settings-drawer max-lg:inset-x-0 max-lg:top-auto max-lg:bottom-0 max-lg:h-[var(--room-settings-height)] max-lg:max-w-none max-lg:rounded-t-2xl max-lg:border-l-0 max-lg:pb-[env(safe-area-inset-bottom)] max-lg:backdrop:bg-transparent' : ''}`
           : `m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-[390px] rounded-lg bg-card text-text-strong shadow-xl backdrop:bg-black/45 ${showHeading ? 'overflow-hidden open:flex open:flex-col' : 'overflow-y-auto'} ${sheet ? 'max-sm:mt-auto max-sm:mb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:max-h-[60dvh]' : ''}`
       }
     >
@@ -3781,8 +3781,17 @@ const Panorama = ({
     let pending: ReturnType<typeof pointsOf>;
     let paint: number | undefined;
     let pinching = false;
+    let preview: DOMRect | undefined;
 
-    const apply = () => {
+    const clearPreview = () => {
+      if (!preview) return;
+      art.style.removeProperty('scale');
+      art.style.removeProperty('translate');
+      art.style.removeProperty('transform-origin');
+      art.style.removeProperty('will-change');
+      preview = undefined;
+    };
+    const apply = (finish = false) => {
       paint = undefined;
       if (!gesture || !pending) return;
       const { fit, onZoomChange: resize, zoom: current } = zoomState.current;
@@ -3797,6 +3806,21 @@ const Panorama = ({
       const next =
         Math.round(Math.min(MAX_ROOM_ZOOM, Math.max(1, gesture.zoom * ratio)) * 1000) / 1000;
       if (fit && ratio < 1.04) return;
+      // 전체 구도에서 나올 때만 기준 폭을 먼저 계산한다. 이후에는 손을 뗄 때까지
+      // SVG 크기와 스크롤을 유지해 수백 권의 책을 매 프레임 다시 배치하지 않는다.
+      if (!fit && !finish) {
+        if (!preview) {
+          preview = art.getBoundingClientRect();
+          art.style.transformOrigin = '0 0';
+          art.style.willChange = 'transform';
+        }
+        const scale = next / current;
+        const left = pinchOffset(anchor.viewportX, anchor.x, preview.width * scale, bounds.width);
+        const top = pinchOffset(anchor.viewportY, anchor.y, preview.height * scale, bounds.height);
+        art.style.translate = `${bounds.left + left - preview.left}px ${bounds.top + top - preview.top}px`;
+        art.style.scale = String(scale);
+        return;
+      }
       if (current === next && !fit) {
         const scene = art.getBoundingClientRect();
         frame.scrollBy({
@@ -3813,7 +3837,7 @@ const Panorama = ({
         suppressClick.current = false;
         pinching = false;
       }
-      if (event.touches.length !== 2) return;
+      if (event.touches.length !== 2 || gesture) return;
       const points = pointsOf(event);
       if (!points || points.distance < 1) return;
       if (event.cancelable) event.preventDefault();
@@ -3831,12 +3855,13 @@ const Panorama = ({
       if (!pinching) return;
       if (event.cancelable) event.preventDefault();
       pending = pointsOf(event);
-      if (pending && paint === undefined) paint = requestAnimationFrame(apply);
+      if (pending && paint === undefined) paint = requestAnimationFrame(() => apply());
     };
     const end = (event: TouchEvent) => {
       if (event.touches.length >= 2) return;
       if (paint !== undefined) cancelAnimationFrame(paint);
-      if (pending) apply();
+      clearPreview();
+      if (pending) flushSync(() => apply(true));
       pending = undefined;
       gesture = undefined;
       if (pinching && event.cancelable) event.preventDefault();
@@ -3848,6 +3873,7 @@ const Panorama = ({
     frame.addEventListener('touchend', end, { passive: false });
     frame.addEventListener('touchcancel', end);
     return () => {
+      clearPreview();
       frame.removeEventListener('touchstart', start);
       frame.removeEventListener('touchmove', move);
       frame.removeEventListener('touchend', end);
