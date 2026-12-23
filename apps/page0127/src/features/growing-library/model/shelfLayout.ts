@@ -340,7 +340,7 @@ export type RoomPlan = {
 
 export type RoomPlanOptions = {
   pack?: boolean;
-  centerOrder?: 'recent' | 'start' | 'replay';
+  centerOrder?: 'recent' | 'start';
   categoryDividers?: ShelfCategoryDividers;
   reserveTravelMap?: boolean;
   reserveDeskCalendar?: boolean;

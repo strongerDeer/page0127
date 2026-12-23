@@ -327,13 +327,12 @@ export const expandedGrowthPlan = (
       ? { ...book, h: maxHeight, w: book.w * (maxHeight / book.h) }
       : book
   );
-  const replay = options.centerOrder === 'replay';
-  const lifeRow = planLifeBooks(fitted, replay ? [] : options.featuredLifeBookIds);
+  const lifeRow = planLifeBooks(fitted, options.featuredLifeBookIds);
   const regularBooks = withoutLifeShelf(fitted, lifeRow);
   const categoryDividers = lifeRow.slots.length && options.categoryDividers
     ? groupShelfBooksByCategory(regularBooks).dividers
     : options.categoryDividers;
-  const center = planCenter(replay ? [] : regularBooks, {
+  const center = planCenter(regularBooks, {
     ...options,
     cabinetShelves: { left: left.frames, right: right.frames },
     reserveLifeBookShelf: lifeRow.slots.length > 0,
@@ -355,45 +354,15 @@ export const expandedGrowthPlan = (
   };
   const leftFrames = outerFrames('left', left.frames);
   const rightFrames = outerFrames('right', right.frames);
-  const packSections = () => {
-    if (!replay) {
-      const leftWing = allocate(leftFrames, center.remainder, 'pack', undefined, categoryDividers);
-      const rightWing = allocate(rightFrames, leftWing.remainder, 'pack', undefined, categoryDividers);
-      return { wall: center.wall, upper: center.upper, left: leftWing.rows, right: rightWing.rows, remainder: rightWing.remainder };
-    }
-    // 확장 서재의 한 줄은 왼쪽 날개, 창 양쪽, 오른쪽 날개 순이다.
-    // 중앙의 소품 예약을 유지하고, 같은 이름의 바깥 칸에는 달력 여백을 두지 않는다.
-    const frames = leftFrames.flatMap((outer, i) => [
-      outer,
-      ...(i < left.frames.length
-        ? center.wall.slice(i * 2, i * 2 + 2)
-        : center.upper.filter((row) => row.label !== center.travelMapShelf?.label)),
-      rightFrames[i],
-    ]);
-    const calendar = center.deskCalendar;
-    const { rows, remainder } = allocate(frames.map((frame) =>
-      calendar && center.wall[0] === frame
-        ? { ...frame, bookRight: Math.min(center.wall[0].bookRight ?? frame.r, calendar.bookRight) }
-        : frame
-    ), regularBooks, 'pack');
-    const byFrame = new Map(frames.map((frame, i) => [frame, rows[i]]));
-    const populated = (frame: ShelfFrame) => byFrame.get(frame)!;
-    return {
-      wall: center.wall.map(populated),
-      upper: center.upper.map((row) => byFrame.get(row) ?? row),
-      left: leftFrames.map(populated),
-      right: rightFrames.map(populated),
-      remainder,
-    };
-  };
-  const packed = packSections();
-  const extension = packed.remainder.length
-    ? upperExtension(art, packed.remainder, categoryDividers)
+  const leftWing = allocate(leftFrames, center.remainder, 'pack', undefined, categoryDividers);
+  const rightWing = allocate(rightFrames, leftWing.remainder, 'pack', undefined, categoryDividers);
+  const extension = rightWing.remainder.length
+    ? upperExtension(art, rightWing.remainder, categoryDividers)
     : undefined;
-  const remainder = extension?.remainder ?? packed.remainder;
+  const remainder = extension?.remainder ?? rightWing.remainder;
 
   const plan: RoomPlan = {
-    ...addLifeShelf({ ...center, wall: packed.wall, upper: packed.upper }, lifeRow),
+    ...addLifeShelf(center, lifeRow),
     stage: {
       ...center.stage,
       left: 5,
@@ -404,7 +373,7 @@ export const expandedGrowthPlan = (
   };
   const expanded: BookcaseExpansion = {
     art,
-    wings: { left: packed.left, right: packed.right },
+    wings: { left: leftWing.rows, right: rightWing.rows },
     top: extension?.shelves ?? [],
   };
   return { plan, expanded, overflow: remainder.length };

@@ -160,8 +160,6 @@ import {
 } from '../model/tasteProps';
 import {
   demoYear,
-  growthBookOrder,
-  isGrowthFrame,
   isOnShelfBy,
   replayHighlights,
   replayMonthBooks,
@@ -791,7 +789,6 @@ export const GrowingLibraryPreview = ({
   );
   const replaying = timelapseStep !== null;
   const publicScene = Boolean(exportKind) || replaying;
-  const growing = isGrowthFrame(frame);
   const roomBooks = publicScene ? exportBooks : books;
   const timelineBooks = source === 'mine' ? roomBooks : demoYearBooks;
   // 돌려보기 중이면 그달 말까지 다 읽은 책으로 소품·통계와 표시 대상을 정한다
@@ -804,7 +801,7 @@ export const GrowingLibraryPreview = ({
           ),
     [timelineBooks, timelapseStep, card.year]
   );
-  // 월별로 다시 정렬하지 않고 연말까지의 공개 도서로 성장용 책장을 한 번 계획한다.
+  // 공개 서재와 같은 위치를 끝까지 쓰고, 월별로 보이는 책만 바꾼다.
   const layoutBooks = useMemo(
     () => replaying
       ? timelineBooks.filter((book) => isOnShelfBy(book.completedOn, card.year, 12))
@@ -815,18 +812,16 @@ export const GrowingLibraryPreview = ({
     () => replaying ? new Set(timelapseBooks.map(({ id }) => id)) : undefined,
     [replaying, timelapseBooks]
   );
-  const orderByCategory =
-    !growing && shelfOrder === 'category' && source === 'mine';
+  const orderByCategory = shelfOrder === 'category' && source === 'mine';
   const { books: shelfBooks, dividers: categoryDividers } = useMemo(() => {
     if (source === 'demo' && !replaying) {
       return { books: samples, dividers: undefined };
     }
     const recent = recentShelfBooks(layoutBooks);
-    if (growing) return { books: growthBookOrder(recent), dividers: undefined };
     return orderByCategory
       ? groupShelfBooksByCategory(recent)
       : { books: recent, dividers: undefined };
-  }, [source, replaying, growing, layoutBooks, samples, orderByCategory]);
+  }, [source, replaying, layoutBooks, samples, orderByCategory]);
   const deskBookOnShelf =
     completedDeskBookId &&
     shelfBooks.some(({ id }) => id === completedDeskBookId)
@@ -969,11 +964,11 @@ export const GrowingLibraryPreview = ({
     () => ({
       reserveTravelMap: layoutTastes.some(({ id }) => id === 'travel-map'),
       reserveDeskCalendar: showCalendar,
-      authorCollection: growing || orderByCategory ? undefined : authorCollection,
-      showBookends: !growing && showBookends,
-      centerOrder: growing ? 'replay' : orderByCategory ? 'start' : 'recent',
+      authorCollection: orderByCategory ? undefined : authorCollection,
+      showBookends,
+      centerOrder: orderByCategory ? 'start' : 'recent',
       categoryDividers,
-      featuredLifeBookIds: growing ? [] : featuredLifeBookIds,
+      featuredLifeBookIds,
       reserveProps: shelfPropReservations(
         layoutTastes
           .filter(({ id }) => !isShelfTaste(id))
@@ -983,7 +978,7 @@ export const GrowingLibraryPreview = ({
       ),
     }),
     [
-      showCalendar, authorCollection, showBookends, layoutTastes, growing,
+      showCalendar, authorCollection, showBookends, layoutTastes,
       activeRoomPersonality, reserveVase, orderByCategory, categoryDividers,
       featuredLifeBookIds,
     ]
