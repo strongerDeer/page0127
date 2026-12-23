@@ -3,6 +3,7 @@ import { toKstDateKey } from '@/shared/lib/date';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import { getPublishedBookEvents } from '@/entities/book-calendar/server';
+import { getPublishedStories } from '@/entities/story/server';
 
 import {
   BOOK_CALENDAR_FILTERS,
@@ -24,17 +25,29 @@ import type { Metadata } from 'next';
 const DESCRIPTION =
   '서울국제도서전 같은 도서전, 책 전시, 세계 책의 날·독서의 달 같은 책 기념일을 한 달씩 모았어요. 얼리버드·예매 시작일도 함께 알려 드려요.';
 const TITLE = '책 달력 · 도서전·책 전시·책 기념일 일정 | page0127.';
+const IMAGE = '/images/book-calendar-og.png';
+const shareMetadata = buildShareMetadata({
+  path: '/book-calendar',
+  title: TITLE,
+  description: DESCRIPTION,
+});
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: '/book-calendar' },
-  ...buildShareMetadata({
-    path: '/book-calendar',
-    title: TITLE,
-    description: DESCRIPTION,
-  }),
+  openGraph: {
+    ...shareMetadata.openGraph,
+    images: [{ url: IMAGE, width: 1200, height: 630, alt: '책 달력' }],
+  },
+  twitter: {
+    ...shareMetadata.twitter,
+    card: 'summary_large_image',
+    images: [IMAGE],
+  },
 };
+
+const WAYS_OF_READING_STORY_ID = 'd1cc50fe-1d5c-4f8f-abce-ee82357bc67b';
 
 type PageProps = {
   searchParams: Promise<{
@@ -61,6 +74,29 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
     getPublishedBookEvents(),
   ]);
   const today = toKstDateKey(new Date());
+  const exhibition = events.find(
+    (event) =>
+      event.kind === 'exhibition' &&
+      event.link_url?.includes('exhId=202601160002037')
+  );
+  // 공개 목록으로 확인하므로 후기 초안을 노출하지 않는다.
+  const story = exhibition
+    ? await getPublishedStories()
+        .then((stories) =>
+          stories.find((item) => item.id === WAYS_OF_READING_STORY_ID)
+        )
+        .catch(() => undefined)
+    : undefined;
+  const reviews =
+    exhibition && story
+      ? {
+          [exhibition.id]: {
+            href: `/blog/${story.slug}`,
+            title: '〈읽기의 기술〉 관람 후기',
+            image: story.coverImage?.src ?? exhibition.poster_url,
+          },
+        }
+      : {};
 
   return (
     <StandaloneShell title='책 달력' loginHref='/login?next=/book-calendar'>
@@ -76,6 +112,7 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
         <BookCalendarMonth
           reportUrl={SITE_INFO.contact.kakaoOpenChatUrl}
           events={events}
+          reviews={reviews}
           today={today}
           month={parseMonth(first(params.m), today)}
           filter={parseFilter(first(params.k))}

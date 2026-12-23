@@ -12,7 +12,7 @@ import {
 } from '@/entities/book-calendar';
 
 import { BookCalendarGrid } from './BookCalendarGrid';
-import { EntryRow, KIND_ICON } from './BookEventRows';
+import { EntryRow, type EventReviews, KIND_ICON } from './BookEventRows';
 
 // 달 이동 칸 — '1월'·'12월'처럼 글자 수가 달라도 너비가 같게 최소 너비+가운데 정렬
 const NAV_ITEM =
@@ -33,6 +33,7 @@ const FILTER_LABEL: Record<BookCalendarFilter, string> = {
 
 type BookCalendarMonthProps = {
   events: BookEventRow[];
+  reviews: EventReviews;
   /** 보고 있는 달 'YYYY-MM' */
   month: string;
   /** 오늘(KST) 'YYYY-MM-DD' */
@@ -70,6 +71,7 @@ const GroupHeading = ({
  */
 export const BookCalendarMonth = ({
   events,
+  reviews,
   month,
   today,
   filter,
@@ -199,6 +201,7 @@ export const BookCalendarMonth = ({
       {isCalendar ? (
         <BookCalendarGrid
           events={pick(events)}
+          reviews={reviews}
           month={month}
           today={today}
           allMonthLabel={`${monthLabel(month)} 전체 일정`}
@@ -222,6 +225,7 @@ export const BookCalendarMonth = ({
                     <EntryRow
                       key={`${e.row.id}-${e.occurrence.start}`}
                       entry={e}
+                      review={reviews[e.row.id]}
                       today={today}
                     />
                   ))}
@@ -238,6 +242,7 @@ export const BookCalendarMonth = ({
                     <EntryRow
                       key={`${e.type}-${e.row.id}-${e.date}`}
                       entry={e}
+                      review={reviews[e.row.id]}
                       today={today}
                     />
                   ))}
@@ -254,6 +259,7 @@ export const BookCalendarMonth = ({
                     <EntryRow
                       key={`past-${e.row.id}-${e.occurrence.start}`}
                       entry={e}
+                      review={reviews[e.row.id]}
                       today={today}
                     />
                   ))}
