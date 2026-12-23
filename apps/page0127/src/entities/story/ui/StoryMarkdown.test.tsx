@@ -11,14 +11,23 @@ const render = (
   props: Partial<Parameters<typeof StoryMarkdown>[0]> = {}
 ) => renderToStaticMarkup(<StoryMarkdown body={body} {...props} />);
 
-it('브로슈어 발췌 표시까지 한 인용문을 하나의 박스로 그린다', () => {
-  const html = render('> 첫 문단\n>\n> 두 번째 문단\n>\n> *브로슈어 발췌*');
+it('BOX 표시를 숨기고 문단을 하나의 박스로 그린다', () => {
+  const html = render('> [!BOX]\n>\n> 첫 문단\n>\n> **두 번째 문단**');
   expect(html.match(/<blockquote\b/g)).toHaveLength(1);
   expect(html).toContain('rounded-xl border border-line bg-muted');
-  expect(html).toMatch(
-    /첫 문단[\s\S]*두 번째 문단[\s\S]*브로슈어 발췌[\s\S]*<\/blockquote>/
-  );
-  expect(render('> 일반 인용')).toContain('border-l-2');
+  expect(html).toContain('첫 문단');
+  expect(html).toMatch(/<strong[^>]*>두 번째 문단<\/strong>/);
+  expect(html).not.toContain('[!BOX]');
+});
+
+it('출처 문구와 본문 속 BOX 글자는 일반 인용으로 유지한다', () => {
+  for (const markdown of [
+    '> 일반 인용\n>\n> *브로슈어 발췌*',
+    '> 일반 인용\n>\n> [!BOX]',
+    '> **[!BOX]**',
+  ]) {
+    expect(render(markdown)).toContain('border-l-2');
+  }
 });
 
 describe('StoryMarkdown 차트 블록', () => {
