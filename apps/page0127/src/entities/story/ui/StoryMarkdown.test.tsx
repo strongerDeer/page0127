@@ -11,6 +11,15 @@ const render = (
   props: Partial<Parameters<typeof StoryMarkdown>[0]> = {}
 ) => renderToStaticMarkup(<StoryMarkdown body={body} {...props} />);
 
+it('브로슈어 발췌 표시까지 한 인용문을 하나의 박스로 그린다', () => {
+  const html = render('> 첫 문단\n>\n> 두 번째 문단\n>\n> *브로슈어 발췌*');
+  expect(html.match(/<blockquote\b/g)).toHaveLength(1);
+  expect(html).toContain('rounded-xl border border-line bg-muted');
+  expect(html).toMatch(/첫 문단.*두 번째 문단.*브로슈어 발췌.*<\/blockquote>/s);
+  expect(render('> 일반 인용')).toContain('border-l-2');
+});
+
+
 describe('StoryMarkdown 차트 블록', () => {
   it('```chart 는 그림으로, 다른 코드 블록은 코드로 그린다', () => {
     const html = render(

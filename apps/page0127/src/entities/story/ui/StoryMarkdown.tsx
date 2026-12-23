@@ -72,11 +72,36 @@ const Paragraph = ({ children }: { children?: ReactNode }) => (
 const components: Components = {
   // 본문 안 제목 단계(#, ##, ###)는 StoryMarkdown 이 headingLevel 에 맞춰 덮어쓴다(아래 headingComponents)
   p: ({ children }) => <Paragraph>{children}</Paragraph>,
-  blockquote: ({ children }) => (
-    <blockquote className='mt-6 border-l-2 border-line pl-4 text-text-subtle [&>p]:mt-2 [&>p]:text-base'>
-      {children}
-    </blockquote>
-  ),
+  blockquote: ({ node, children }) => {
+    const lastParagraph = node?.children
+      .filter((child) => child.type === 'element' && child.tagName === 'p')
+      .at(-1);
+    const source =
+      lastParagraph?.type === 'element'
+        ? lastParagraph.children
+            .map((child) => {
+              if (child.type === 'text') return child.value;
+              if (child.type !== 'element') return '';
+              return child.children
+                .map((part) => (part.type === 'text' ? part.value : ''))
+                .join('');
+            })
+            .join('')
+            .trim()
+        : '';
+    const isBrochure = /^[-—]?\s*브로슈어 발췌$/.test(source);
+    return (
+      <blockquote
+        className={
+          isBrochure
+            ? 'mt-6 rounded-xl border border-line bg-muted px-4 py-5 text-text-subtle sm:px-6 [&>p]:mt-3 [&>p]:text-base [&>p:first-child]:mt-0 [&>p:last-child]:mt-4 [&>p:last-child]:border-t [&>p:last-child]:border-line [&>p:last-child]:pt-3 [&>p:last-child]:text-sm'
+            : 'mt-6 border-l-2 border-line pl-4 text-text-subtle [&>p]:mt-2 [&>p]:text-base'
+        }
+      >
+        {children}
+      </blockquote>
+    );
+  },
   ul: ({ children }) => (
     <ul className='mt-5 list-disc space-y-1 pl-5 text-[17px] leading-[1.75] text-text-body'>
       {children}
