@@ -342,6 +342,28 @@ it('본문의 영상 표시는 자동재생 없는 재생기로 렌더링한다'
   expect(html).toContain('<video');
   expect(html).toContain(`/api/story-videos/${storyId}/${videoId}`);
   expect(html).toContain('controls=""');
+  expect(html).toContain('preload="metadata"');
   expect(html).not.toContain('autoplay');
   expect(render(`\`\`\`\n${marker}\n\`\`\``)).not.toContain('<video');
+});
+
+it.each([
+  [1080, 1920],
+  [1920, 1080],
+])('본문 영상의 재생 전 이미지를 %d×%d 원본 비율로 그린다', (width, height) => {
+  const storyId = 'dd88f854-a74b-47d8-84de-09d79624bcb1';
+  const videoId = '2aa18c50-c173-4ecb-a652-23823be445a5';
+  const poster = 'data:image/webp;base64,UklGRgAAAABXRUJQ';
+  const reference = `[video-${videoId}]: <${poster}> "${width}x${height}"`;
+  const marker = `[[영상 ${storyId}/${videoId}]]`;
+  const body = `${marker}\n\n${reference}`;
+  const html = render(body);
+  expect(html).toContain(`poster="${poster}"`);
+  expect(html).toContain(`width="${width}" height="${height}"`);
+  expect(html).toContain(`aspect-ratio:${width / height}`);
+  expect(html).toContain('preload="none"');
+  expect(html).not.toContain('[video-');
+  expect(render(body.replace('image/webp', 'text/html'))).not.toContain(
+    'poster='
+  );
 });
