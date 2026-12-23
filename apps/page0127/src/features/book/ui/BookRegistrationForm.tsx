@@ -522,8 +522,8 @@ export const BookRegistrationForm = ({
         >
           {/* 책 정보 미리보기 — 직접 등록이면 서지 입력칸이 이 자리에 온다 */}
           {bookSection ?? (
-            <div className='flex items-start justify-between gap-4 rounded-lg bg-muted/50 p-4'>
-              <div className='flex gap-4'>
+            <div className='flex flex-wrap items-start gap-4 rounded-lg bg-muted/50 p-4'>
+              <div className='flex min-w-0 flex-[1_1_12rem] gap-4'>
                 <div className='relative h-32 w-24 shrink-0'>
                   <BookCover
                     src={book.coverImage}
@@ -531,7 +531,7 @@ export const BookRegistrationForm = ({
                     size='fill'
                   />
                 </div>
-                <div>
+                <div className='min-w-0 wrap-anywhere'>
                   <h4 className='font-medium'>{book.title}</h4>
                   {book.subTitle && (
                     <p className='text-xs text-muted-foreground'>

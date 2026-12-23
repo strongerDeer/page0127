@@ -42,6 +42,7 @@ export const BookSearchResultCard = ({
   selection,
 }: BookSearchResultCardProps) => {
   const checkboxId = useId();
+  const ownedStatusId = `${checkboxId}-owned`;
   const cover = (
     <BookCover src={book.coverImage} title={book.title} decorative size='sm' />
   );
@@ -106,13 +107,6 @@ export const BookSearchResultCard = ({
             book.title
           )}
         </h3>
-        {/* 여러 권을 이어서 담을 때 어디까지 담았는지 목록에서 바로 보이게(2026-12-11) */}
-        {isOwned && (
-          <p className='mt-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-text-subtle'>
-            <Check aria-hidden className='size-3' />
-            서재에 있음
-          </p>
-        )}
         {book.subTitle && (
           <p className='mt-0.5 truncate text-xs text-text-subtle'>
             {book.subTitle}
@@ -127,14 +121,26 @@ export const BookSearchResultCard = ({
         </p>
       </div>
 
-      <Button
-        size='sm'
-        variant='outline'
-        onClick={() => onSelect(book)}
-        className='shrink-0'
-      >
-        추가
-      </Button>
+      <div className='flex shrink-0 flex-col items-end gap-1.5 md:flex-row md:items-center'>
+        {isOwned && (
+          <span
+            id={ownedStatusId}
+            className='inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-primary'
+          >
+            <Check aria-hidden className='size-3' />
+            서재에 있음
+          </span>
+        )}
+        <Button
+          type='button'
+          size='sm'
+          variant='outline'
+          aria-describedby={isOwned ? ownedStatusId : undefined}
+          onClick={() => onSelect(book)}
+        >
+          {isOwned ? '다시 추가' : '추가'}
+        </Button>
+      </div>
     </article>
   );
 };

@@ -146,7 +146,7 @@ export const AdminSentenceManager = ({
           {activeCount === 0 &&
             ' — 활성 문장이 없으면 사용자 서재에 카드가 나오지 않아요.'}
         </span>
-        <div className='ml-auto flex items-center gap-2'>
+        <div className='ml-auto flex flex-wrap items-center justify-end gap-2'>
           <FillCoversButton count={missingCovers} />
           <CatalogSyncButton />
           <SentenceImportDialog />
