@@ -50,6 +50,7 @@ export const BookSpineArt = ({
         width={w}
         height={h}
         fill={binding?.color ?? '#f6f4ef'}
+        data-spine-binding-pending={binding ? undefined : ''}
       />
       {binding?.lower && binding.split && (
         <rect

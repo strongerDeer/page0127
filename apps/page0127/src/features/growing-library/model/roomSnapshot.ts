@@ -43,8 +43,9 @@ const hash = (text: string) => {
   return (value >>> 0).toString(36);
 };
 
+// 사진에 쓰는 렌더링이 바뀌면 같은 방도 다시 저장한다.
 export const roomSnapshotKey = ({ books, style, avatar, look, decor }: KeyInput) =>
-  `v1-${hash(
+  `v2-${hash(
     JSON.stringify([
       books.map(({ id, is_masked }) => `${id}${is_masked ? '*' : ''}`),
       style,

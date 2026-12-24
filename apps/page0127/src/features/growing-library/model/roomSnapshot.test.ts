@@ -22,6 +22,7 @@ const base = {
 describe('방 사진 열쇠', () => {
   it('같은 방이면 같은 열쇠, 책·스타일·소품이 바뀌면 다른 열쇠', () => {
     const key = roomSnapshotKey(base);
+    expect(key).toMatch(/^v2-/);
     expect(roomSnapshotKey({ ...base })).toBe(key);
     expect(roomSnapshotKey({ ...base, style: 'brown' })).not.toBe(key);
     expect(roomSnapshotKey({ ...base, books: base.books.slice(0, 1) })).not.toBe(key);

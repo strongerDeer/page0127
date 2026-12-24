@@ -26,7 +26,9 @@ const encode = async (canvas: HTMLCanvasElement) => {
 export const startRoomSnapshot = (svg: SVGSVGElement) => {
   const viewBox = svg.viewBox.baseVal;
   const box = { x: viewBox.x, y: viewBox.y, width: viewBox.width, height: viewBox.height };
-  const rendering = sceneToImage(svg, Math.round(box.width * SCALE));
+  const rendering = sceneToImage(svg, Math.round(box.width * SCALE), undefined, {
+    snapshot: true,
+  });
 
   return rendering.then(async ({ image }) => {
     const cut = async (kind: RoomSnapshotKind) => {
