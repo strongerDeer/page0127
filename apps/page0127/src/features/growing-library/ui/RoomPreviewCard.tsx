@@ -3,8 +3,14 @@ import Link from 'next/link';
 
 import { ChevronRight } from 'lucide-react';
 
-import { roomPreviewCopy, roomPreviewImage } from '../model/roomPreviewCard';
+import {
+  isRoomPreviewStarter,
+  roomPreviewAction,
+  roomPreviewCopy,
+  roomPreviewImage,
+} from '../model/roomPreviewCard';
 
+import type { RoomSnapshotUrls } from '../model/roomSnapshot';
 import type { RoomStyle } from '../model/roomStyle';
 
 type Props = {
@@ -13,17 +19,29 @@ type Props = {
   ownerName: string;
   bookCount: number;
   style?: RoomStyle;
+  /** 저장해 둔 내 방 사진. 없거나 책장이 비면 대표 그림 + (주인에게) 시작하기 */
+  snapshot?: RoomSnapshotUrls | null;
 };
 
 /**
  * 서재 맨 위 자라는 서재 입구. 카드 전체가 링크(누를 곳을 찾지 않게).
  * - 폰: 왼쪽 작은 인물 그림 + 글자 카드
  * - PC(md~): 방 그림을 가로로 깐 넓은 배너, 글자는 왼쪽 위에 얹는다(HJ 12/24 B안)
- * 그림은 미리 줄인 로컬 WebP라 unoptimized. 장식이라 alt="" — 같은 내용을 제목 글자가 말한다.
+ * 그림은 주인 방 사진(Storage, 미리 줄여 올림) 또는 로컬 대표 WebP — 둘 다 이미 작아서 unoptimized.
+ * 장식이라 alt="" — 같은 내용을 제목 글자가 말한다.
  */
-export const RoomPreviewCard = ({ href, isOwner, ownerName, bookCount, style }: Props) => {
+export const RoomPreviewCard = ({
+  href,
+  isOwner,
+  ownerName,
+  bookCount,
+  style,
+  snapshot = null,
+}: Props) => {
   const { title, detail } = roomPreviewCopy({ isOwner, ownerName, bookCount });
-  const image = roomPreviewImage(style);
+  const image = roomPreviewImage(style, snapshot, bookCount);
+  const starter = isRoomPreviewStarter(snapshot, bookCount);
+  const action = roomPreviewAction({ isOwner, starter });
   return (
     <Link
       href={href}
@@ -41,7 +59,10 @@ export const RoomPreviewCard = ({ href, isOwner, ownerName, bookCount, style }: 
           alt=''
           fill
           unoptimized
-          className='object-cover object-[50%_42%] transition duration-500 group-hover:scale-[1.02]'
+          className={`object-cover transition duration-500 group-hover:scale-[1.02] ${
+            // 대표 그림은 머리가 42% 높이, 내 방 사진은 처음부터 머리를 가운데 두고 찍는다
+            starter ? 'object-[50%_42%]' : 'object-[50%_52%]'
+          }`}
         />
         {/* 글자 대비용 왼쪽 그늘 */}
         <span className='absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent' />
@@ -51,7 +72,7 @@ export const RoomPreviewCard = ({ href, isOwner, ownerName, bookCount, style }: 
         <span className='mt-0.5 block text-sm text-text-subtle md:mt-1 md:text-white/85'>{detail}</span>
       </span>
       <span className='relative flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary md:rounded-full md:bg-white md:px-4 md:py-2 md:text-primary'>
-        <span className='hidden md:inline'>들어가기</span>
+        <span className={action === '시작하기' ? undefined : 'hidden md:inline'}>{action}</span>
         <ChevronRight aria-hidden className='size-4' />
       </span>
     </Link>

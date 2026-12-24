@@ -126,6 +126,7 @@ import {
   ROOM_PERSONALITY_GROUPS,
   type RoomPersonality,
 } from '../model/roomPersonality';
+import { roomSnapshotKey } from '../model/roomSnapshot';
 import { DEFAULT_ROOM_STYLE, type RoomStyle } from '../model/roomStyle';
 import {
   newYearOf,
@@ -304,6 +305,14 @@ export type GrowingLibraryPreviewProps = {
   /** Public completed readings, scoped before rereads were merged. */
   publicBooks?: ShelfBook[];
   verifyExport?: (ids: string[]) => Promise<boolean>;
+  /**
+   * 내 방 사진(서재 카드용, HJ 12/24). 주인 방에서만 넘긴다.
+   * key: 마지막으로 올린 방의 열쇠 — 지금 방과 같으면 다시 찍지 않는다.
+   */
+  roomSnapshot?: {
+    key: string | null;
+    save: (form: FormData) => Promise<{ ok: boolean }>;
+  };
   /** 읽는 중(먼저 시작한 책부터)·읽고 싶어요 책 — 책상 위·옆 더미 */
   deskBooks: { reading: ShelfBook[]; wanted: ShelfBook[] };
 };
@@ -430,6 +439,7 @@ export const GrowingLibraryPreview = ({
   deskBooks,
   publicBooks,
   verifyExport,
+  roomSnapshot,
 }: GrowingLibraryPreviewProps) => {
   const router = useRouter();
   const figureRef = useRef<HTMLElement>(null);
@@ -1737,6 +1747,60 @@ export const GrowingLibraryPreview = ({
       exportInProgress.current = false;
     }
   };
+
+  // 내 방 사진: 방이 바뀌었으면(열쇠가 다르면) 방이 자리 잡은 뒤 조용히 한 번 찍어 올린다.
+  // 방문자용 장면(비공개 책 가림)으로 바꿔 SVG 를 복제하고 같은 작업 안에서 되돌려 화면은 깜빡이지 않는다.
+  const snapshotDone = useRef(false);
+  const snapshotKey = useMemo(
+    () =>
+      roomSnapshotKey({
+        books: exportBooks,
+        style: roomStyle,
+        avatar: roomAvatar,
+        look: roomAvatarLook,
+        decor: roomDecor,
+      }),
+    [exportBooks, roomStyle, roomAvatar, roomAvatarLook, roomDecor]
+  );
+  const snapshotIdle =
+    Boolean(roomSnapshot) &&
+    !visitorView &&
+    source === 'mine' &&
+    view === 'room' &&
+    roomPanel === null &&
+    !exportKind &&
+    !timelapseActive;
+  useEffect(() => {
+    if (!roomSnapshot || !snapshotIdle || snapshotDone.current) return;
+    if (snapshotKey === roomSnapshot.key) return;
+    const timer = window.setTimeout(async () => {
+      if (exportInProgress.current || snapshotDone.current) return;
+      snapshotDone.current = true;
+      try {
+        const { startRoomSnapshot } = await import('../lib/roomSnapshotImage');
+        exportInProgress.current = true;
+        let pending: ReturnType<typeof startRoomSnapshot> | null = null;
+        try {
+          flushSync(() => setExportKind('image'));
+          const svg = exportSvg('image');
+          if (svg) pending = startRoomSnapshot(svg);
+        } finally {
+          flushSync(() => setExportKind(null));
+          exportInProgress.current = false;
+        }
+        if (!pending) return;
+        const files = await pending;
+        const form = new FormData();
+        form.set('key', snapshotKey);
+        form.set('thumb', files.thumb);
+        form.set('wide', files.wide);
+        await roomSnapshot.save(form);
+      } catch {
+        // 사진은 카드 장식이라 실패해도 방 이용에는 영향이 없다. 다음 방문 때 다시 찍는다.
+      }
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [roomSnapshot, snapshotIdle, snapshotKey]);
 
   const mobileSettings = Boolean(
     presentation && !desktopRecords && roomSettings && roomPanel === 'settings'

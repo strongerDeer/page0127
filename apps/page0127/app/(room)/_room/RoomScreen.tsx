@@ -38,6 +38,7 @@ import {
 } from '@/features/growing-library/api/getGuestbookPage';
 import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPublishedRoomAppearance';
 import { getRoomPersonalityResult } from '@/features/growing-library/api/getRoomPersonalityResult';
+import { getRoomSnapshot } from '@/features/growing-library/api/getRoomSnapshot';
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
 import { verifyRoomExport } from '@/features/growing-library/api/verifyRoomExport';
 import { exportRoomBadges, recentRoomBadges } from '@/features/growing-library/model/roomBadge';
@@ -59,6 +60,7 @@ import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
 import { toReaderCard } from '@/widgets/public-library/model/readerCard';
 
 import { saveRoomSettingsAction } from '../library/room/actions';
+import { saveRoomSnapshotAction } from '../library/room/snapshotActions';
 
 import type { Profile } from '@/entities/profile/types';
 import type { cityWindowPlace } from '@/features/growing-library/config/backgrounds';
@@ -110,6 +112,7 @@ export const RoomScreen = async ({
     publicTest,
     badgeActivity,
     unreadGuestbookCount,
+    snapshot,
   ] = await Promise.all([
     getLibraryBooks(profile.id, !isOwner),
     isOwner ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
@@ -125,6 +128,7 @@ export const RoomScreen = async ({
     isOwner ? null : getPublicTasteTestResult(profile.id),
     getBadgeActivity(profile.id),
     isOwner && canWrite ? getGuestbookUnreadCount(supabase, profile.id) : null,
+    isOwner && canWrite ? getRoomSnapshot(profile.id) : null,
   ]);
   if (books === null) return <RoomBooksError />;
 
@@ -168,6 +172,8 @@ export const RoomScreen = async ({
   const sizeOf = (isbn: string | null) => dimensions.get(isbn ?? '');
   const room = {
     verifyExport: isOwner ? verifyRoomExport.bind(null, profile.id) : undefined,
+    // 서재 카드용 내 방 사진 — 주인이 들어왔을 때만 찍는다(HJ 12/24)
+    roomSnapshot: snapshot ? { key: snapshot.key, save: saveRoomSnapshotAction } : undefined,
     ownerName,
     books: completed.map((book) => toShelfBook(book, sizeOf(book.isbn))),
     publicBooks: publicCompleted.map((book) => toShelfBook(book, sizeOf(book.isbn))),

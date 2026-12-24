@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { roomPreviewCopy, roomPreviewImage } from './roomPreviewCard';
+import { roomPreviewAction, roomPreviewCopy, roomPreviewImage } from './roomPreviewCard';
 
 describe('서재 위 자라는 서재 미리보기 카드', () => {
   it('주인에게는 내 방, 꽂힌 권수를 보여 준다', () => {
@@ -34,5 +34,22 @@ describe('서재 위 자라는 서재 미리보기 카드', () => {
     expect(roomPreviewImage('brown').thumb).toBe('/images/library-preview/room-card-walnut-v2.webp');
     expect(roomPreviewImage('brown').wide).toBe('/images/library-preview/room-banner-walnut-v1.webp');
     expect(roomPreviewImage(undefined).thumb).toBe('/images/library-preview/room-card-blue-v2.webp');
+  });
+
+  it('저장된 내 방 사진이 있으면 대표 그림 대신 그 사진을 쓴다', () => {
+    const snapshot = { thumb: 'https://x/thumb.webp?v=1', wide: 'https://x/wide.webp?v=1' };
+    expect(roomPreviewImage('brown', snapshot, 3)).toEqual(snapshot);
+  });
+
+  it('방 사진이 없거나 책장이 비었으면 대표 그림 (HJ 12/24)', () => {
+    const snapshot = { thumb: 't', wide: 'w' };
+    expect(roomPreviewImage('blue', null, 5).thumb).toContain('room-card-blue');
+    expect(roomPreviewImage('blue', snapshot, 0).thumb).toContain('room-card-blue');
+  });
+
+  it('대표 그림을 보는 주인에게는 시작하기, 그 밖에는 들어가기', () => {
+    expect(roomPreviewAction({ isOwner: true, starter: true })).toBe('시작하기');
+    expect(roomPreviewAction({ isOwner: true, starter: false })).toBe('들어가기');
+    expect(roomPreviewAction({ isOwner: false, starter: true })).toBe('들어가기');
   });
 });

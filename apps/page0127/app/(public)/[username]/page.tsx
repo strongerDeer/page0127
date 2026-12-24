@@ -45,6 +45,7 @@ import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPublishedRoomAppearance';
+import { getRoomSnapshot } from '@/features/growing-library/api/getRoomSnapshot';
 import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 
 import { bingoOwnerId } from '@/widgets/library/bingo/visibility';
@@ -454,7 +455,7 @@ const renderLibraryContent = async ({
     readingGoals,
     publicTasteTest,
     ownerTasteData,
-    growingRoomStyle,
+    growingRoom,
     recommendations,
   ] = await Promise.all([
     headerData,
@@ -471,9 +472,16 @@ const renderLibraryContent = async ({
     getPublicTasteTestResult(profile.id),
     ownerTaste,
     // 자라는 서재 입구 카드 — 남의 방은 누구나 구경(2026-12-24), 내 방 입구는 로그인 회원에게만.
-    // 열 수 있으면 주인이 고른 스타일(블루·브라운)을 받아 카드 그림을 고른다.
+    // 열 수 있으면 주인이 고른 스타일(블루·브라운)과 저장해 둔 내 방 사진을 받아 카드 그림을 고른다.
     (isOwnProfile ? canAccessGrowingLibrary(currentUser) : Promise.resolve(true)).then(
-      async (open) => (open ? (await getPublishedRoomAppearance(profile.id)).style : null)
+      async (open) => {
+        if (!open) return null;
+        const [appearance, snapshot] = await Promise.all([
+          getPublishedRoomAppearance(profile.id),
+          getRoomSnapshot(profile.id),
+        ]);
+        return { style: appearance.style, snapshot: snapshot.urls };
+      }
     ),
     isOfficialLibrary ? loadRecommendationShelf() : null,
     currentUser ? badgeActivity : undefined,
@@ -554,7 +562,7 @@ const renderLibraryContent = async ({
         isOwnProfile ? recommendations?.revision : undefined
       }
       isOwnProfile={isOwnProfile}
-      growingRoomStyle={growingRoomStyle}
+      growingRoom={growingRoom}
       currentUserId={currentUser?.id}
       bingoOwnerId={bingoOwnerId(currentUser, profile.id)}
       books={books}

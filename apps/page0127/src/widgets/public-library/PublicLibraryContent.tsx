@@ -56,6 +56,7 @@ import type { SentenceMonthCounts } from '@/entities/quote';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
+import type { RoomSnapshotUrls } from '@/features/growing-library/model/roomSnapshot';
 import type { RoomStyle } from '@/features/growing-library/model/roomStyle';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 import type { ComponentProps, ReactNode } from 'react';
@@ -98,7 +99,8 @@ type PublicLibraryContentProps = {
   recommendationCount?: number;
   isOwnProfile: boolean;
   /** 자라는 서재 입구 카드 그림 스타일 — null 이면 카드를 숨긴다 */
-  growingRoomStyle: RoomStyle | null;
+  /** 자라는 서재 입구 카드 — null 이면 카드 없음 */
+  growingRoom: { style: RoomStyle; snapshot: RoomSnapshotUrls | null } | null;
   currentUserId?: string;
   bingoOwnerId?: string;
   books: Book[] | VisitorLibraryBooks;
@@ -153,7 +155,7 @@ export const PublicLibraryContent = ({
   isOwnProfile,
   currentUserId,
   bingoOwnerId,
-  growingRoomStyle,
+  growingRoom,
   books: bookData,
   readingMaps,
   overallStats,
@@ -350,13 +352,14 @@ export const PublicLibraryContent = ({
         )}
       />
       <PageContainer className='space-y-10'>
-        {growingRoomStyle && (
+        {growingRoom && (
           <RoomPreviewCard
             href={isOwnProfile ? MY_ROOM_PATH : publicRoomPath(username)}
             isOwner={isOwnProfile}
             ownerName={profile.nickname || username}
             bookCount={overallStats.journey.totalBooks}
-            style={growingRoomStyle}
+            style={growingRoom.style}
+            snapshot={growingRoom.snapshot}
           />
         )}
         {ratingNudge && (
