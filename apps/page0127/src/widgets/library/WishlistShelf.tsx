@@ -29,7 +29,6 @@ type WishlistShelfProps = {
   books: Book[];
   isOwner?: boolean;
   bingoOwnerId?: string;
-  currentYear?: number;
   library?: Book[];
   /** 도서관 대출 확인 버튼 — 지금은 운영자 본인 서재에서만 */
   canCheckLibrary?: boolean;
@@ -42,7 +41,6 @@ export const WishlistShelf = ({
   isOwner,
   bookHref,
   bingoOwnerId,
-  currentYear,
   library = [],
   canCheckLibrary,
 }: WishlistShelfProps) => {
@@ -59,7 +57,6 @@ export const WishlistShelf = ({
     <ReadingBingo
       key={bingoOwnerId}
       owner={bingoOwnerId}
-      year={currentYear}
       books={books}
       library={library}
     />

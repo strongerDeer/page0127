@@ -1,11 +1,10 @@
-import { getCompletedYear } from '@/entities/book/model/completedWhen';
-
 import {
+  completionDay,
   type CompletionRow,
   syncCompletions,
 } from '@/widgets/library/bingo/autoFill';
 import { parseGame } from '@/widgets/library/bingo/board';
-import { bingoCalendar, firstEdition } from '@/widgets/library/bingo/edition';
+import { bingoSlot } from '@/widgets/library/bingo/edition';
 
 import type { getSupabaseClient } from './auth';
 
@@ -17,15 +16,14 @@ export async function syncBingoRegistration(
   rows: CompletionRow[]
 ) {
   try {
-    const { currentYear: edition } = bingoCalendar(new Date());
-    if (edition < firstEdition) return;
+    const edition = bingoSlot;
     if (
       !rows.some(
         (b) =>
           b.user_id === owner &&
           b.status === 'completed' &&
           !b.is_masked &&
-          getCompletedYear(b) === edition
+          completionDay(b) !== null
       )
     )
       return;
@@ -41,7 +39,7 @@ export async function syncBingoRegistration(
       if (!data) return;
       const game = parseGame(data.game);
       if (!game?.auto) return;
-      const next = syncCompletions(game, rows, owner, edition, 'registration');
+      const next = syncCompletions(game, rows, owner, 'registration');
       if (next === game) return;
       const result = await db
         .from('reading_bingo_games')

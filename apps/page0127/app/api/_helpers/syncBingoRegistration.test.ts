@@ -37,6 +37,8 @@ const books = Array.from({ length: 65 }, (_, i) =>
     user_id: owner,
     isbn: 'isbn' + i,
     completed_year: 2027,
+    // 연도만 아는 완독은 그 해에 등록한 날로 센다(판 시작일 2027-12-31).
+    created_at: '2027-12-31T10:00:00Z',
     is_public: false,
     personal_memo: 'secret',
   })
@@ -94,27 +96,32 @@ it('판을 열지 않고 일괄 완독을 저장하고 이후 등록도 기존 �
   await sync([books[10]]);
   expect(db.update).toHaveBeenCalledTimes(2);
 });
-it('12월에 미리 만든 내년 판은 새해가 오기 전까지 자동으로 채우지 않는다', async () => {
-  const { db, sync } = setup();
-  await sync([{ ...books[0], completed_year: 2028 }]);
-  vi.setSystemTime(new Date('2026-12-10T01:00:00Z'));
-  await sync(books);
-  expect(db.from).not.toHaveBeenCalled();
+// 2026-12-24 HJ: 연도 대신 판 시작일부터 센다.
+it('판을 시작하기 전에 끝낸 책은 자동으로 채우지 않는다', async () => {
+  const { db, sync, result } = setup();
+  db.maybeSingle.mockResolvedValueOnce({
+    data: { game: start(), revision: 2 },
+  });
+  await sync([
+    { ...books[0], completed_date: '2027-12-30', completed_year: null },
+  ]);
+  // 본 책으로만 표시하고(나중에 다시 세지 않게) 칸에는 올리지 않는다.
+  expect(result().auto?.seen).toContain('b0');
+  expect(score(result().boards[3]).read).toBe(0);
 });
-it('새해 이전 기록, 타인, 미완독, 설정을 끈 판을 변경하지 않는다', async () => {
+it('날짜 없는 기록, 타인, 미완독, 설정을 끈 판을 변경하지 않는다', async () => {
   const { db, sync } = setup();
   await sync([
     { ...books[0], status: 'reading' },
     { ...books[1], user_id: 'other' },
     { ...books[2], completed_year: null },
+    { ...books[3], created_at: '2024-01-01T00:00:00Z' },
   ]);
-  vi.setSystemTime(new Date('2027-12-31T15:00:00Z'));
-  await sync(books);
   expect(db.from).not.toHaveBeenCalled();
   db.maybeSingle.mockResolvedValueOnce({
     data: { game: restore(null, []), revision: 2 },
   });
-  await sync([{ ...books[2], completed_year: 2028 }]);
+  await sync([books[2]]);
   expect(db.update).not.toHaveBeenCalled();
 });
 it('동시 수정하면 최신 판의 고정 칸을 보존해 다시 저장한다', async () => {

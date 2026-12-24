@@ -518,7 +518,6 @@ export const LibraryView = ({
               books={wishlistBooks}
               bookHref={bookHref}
               bingoOwnerId={isOwner ? bingoOwnerId : undefined}
-              currentYear={currentYear}
               library={allBooks}
               canCheckLibrary={isOwner && canCheckLibrary}
             />

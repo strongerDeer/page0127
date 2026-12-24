@@ -9,8 +9,8 @@ const { user, table } = vi.hoisted(() => ({
     update: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    lt: vi.fn().mockReturnThis(),
-    order: vi.fn(),
+    order: vi.fn().mockReturnThis(),
+    limit: vi.fn(),
     maybeSingle: vi.fn(),
   },
 }));
@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2027-12-31T14:59:59Z'));
   user.mockResolvedValue({ id: 'me' });
+  table.limit.mockResolvedValue({ data: [], error: null });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -56,7 +57,7 @@ it('빈 계정과 조회 오류를 구별하고 잘못된 게임을 거절한다
     .mockResolvedValueOnce({ error: { code: 'bad' } });
   expect(await (await GET(req())).json()).toMatchObject({
     edition: 2027,
-    years: [],
+    history: [],
     revision: 0,
     game: null,
   });
@@ -82,98 +83,51 @@ it('초기 저장 충돌과 동시 수정에 409로 응답하고 소유자와 �
     revision: 3,
   });
 });
-it('한국 시간 12월에만 내년 판을 따로 열고 두 판을 각각 저장한다', async () => {
-  const upcoming = new Request(req().url + '?year=2028', {
-    headers: req().headers,
-  });
-  const save = (edition: number) => PUT(req({ edition, revision: 0, game }));
-  vi.setSystemTime(new Date('2027-11-30T14:59:59Z'));
-  expect((await GET(upcoming)).status).toBe(400);
-  expect((await save(2028)).status).toBe(409);
-  expect(table.insert).not.toHaveBeenCalled();
-  vi.setSystemTime(new Date('2027-11-30T15:00:00Z'));
-  table.maybeSingle
-    .mockResolvedValueOnce({ data: null })
-    .mockResolvedValueOnce({ data: null })
-    .mockResolvedValueOnce({ data: { revision: 1 } })
-    .mockResolvedValueOnce({ data: { revision: 1 } });
-  expect(await (await GET(req())).json()).toMatchObject({
-    currentYear: 2027,
-    edition: 2027,
-    nextYear: 2028,
-  });
-  expect(await (await GET(upcoming)).json()).toMatchObject({
-    currentYear: 2027,
-    edition: 2028,
-    nextYear: 2028,
-    revision: 0,
-  });
-  for (const edition of [2027, 2028]) {
-    expect((await save(edition)).status).toBe(200);
-    expect(table.insert).toHaveBeenLastCalledWith(
-      expect.objectContaining({ edition })
-    );
+// 2026-12-24 HJ: 빙고는 연도가 아니라 판 단위. 언제 열어도 같은 판(2027 칸)이다.
+it('날짜와 상관없이 같은 판을 열고 완료한 빙고 기록을 함께 준다', async () => {
+  const done = [
+    {
+      id: 7,
+      board_key: '3',
+      size: 3,
+      started_on: '2026-12-24',
+      finished_on: '2027-03-02',
+      board: [],
+    },
+  ];
+  for (const now of [
+    '2026-12-24T03:00:00Z',
+    '2027-12-31T15:00:00Z',
+    '2031-06-01T00:00:00Z',
+  ]) {
+    vi.setSystemTime(new Date(now));
+    table.maybeSingle.mockResolvedValueOnce({ data: { revision: 3, game } });
+    table.limit.mockResolvedValueOnce({ data: done, error: null });
+    const url = new Request(req().url + '?year=2020', {
+      headers: req().headers,
+    });
+    expect(await (await GET(url)).json()).toEqual({
+      edition: 2027,
+      history: done,
+      revision: 3,
+      game,
+    });
   }
-  expect((await save(2029)).status).toBe(409);
+  expect(table.eq).toHaveBeenCalledWith('edition', 2027);
+  expect(table.limit).toHaveBeenCalledWith(30);
+  table.limit.mockResolvedValueOnce({ error: { code: 'bad' } });
+  table.maybeSingle.mockResolvedValueOnce({ data: null });
+  expect((await GET(req())).status).toBe(503);
 });
-it('첫해 12월에는 2027년 하나만 미리 열고 1월에도 저장한 판을 이어 쓴다', async () => {
-  vi.setSystemTime(new Date('2026-11-30T14:59:59Z'));
-  expect((await GET(req())).status).toBe(400);
-  vi.setSystemTime(new Date('2026-11-30T15:00:00Z'));
-  table.maybeSingle
-    .mockResolvedValueOnce({ data: { revision: 3, game } })
-    .mockResolvedValueOnce({ data: { revision: 3, game } });
-  expect(await (await GET(req())).json()).toEqual({
-    currentYear: 2026,
-    nextYear: 2027,
-    edition: 2027,
-    years: [],
-    revision: 3,
-    game,
-  });
-  expect((await PUT(req({ edition: 2026, revision: 0, game }))).status).toBe(
-    409
-  );
-  vi.setSystemTime(new Date('2026-12-31T15:00:00Z'));
-  expect(await (await GET(req())).json()).toEqual({
-    currentYear: 2027,
-    edition: 2027,
-    years: [],
-    revision: 3,
-    game,
-  });
-});
-it('한국 시간 새해 자정부터 새 판을 열고 지난 판은 읽기만 허용한다', async () => {
-  vi.setSystemTime(new Date('2027-12-31T15:00:00Z'));
-  table.order.mockResolvedValue({ data: [{ edition: 2027 }], error: null });
-  table.maybeSingle
-    .mockResolvedValueOnce({ data: null })
-    .mockResolvedValueOnce({ data: { revision: 4, game } })
-    .mockResolvedValueOnce({ data: null });
-  const year = (n: number) =>
-    new Request(req().url + '?year=' + n, { headers: req().headers });
-  expect(await (await GET(req())).json()).toEqual({
-    currentYear: 2028,
-    edition: 2028,
-    years: [2027],
-    revision: 0,
-    game: null,
-  });
-  expect(await (await GET(year(2027))).json()).toMatchObject({
-    currentYear: 2028,
-    edition: 2027,
-    game,
-    revision: 4,
-  });
-  expect((await GET(year(2027))).status).toBe(404);
-  expect((await GET(year(2029))).status).toBe(400);
-  expect((await GET(year(2026))).status).toBe(400);
-  expect((await PUT(req({ edition: 2027, game, revision: 4 }))).status).toBe(
-    409
-  );
-  expect(table.update).not.toHaveBeenCalled();
+it('예전 탭이 다른 연도 칸에 저장하려 하면 새로 고치도록 409를 준다', async () => {
+  for (const edition of [2026, 2028]) {
+    expect((await PUT(req({ edition, revision: 0, game }))).status).toBe(409);
+  }
   expect(table.insert).not.toHaveBeenCalled();
-  expect(table.lt).toHaveBeenCalledWith('edition', 2028);
+  vi.setSystemTime(new Date('2030-01-01T00:00:00Z'));
+  table.maybeSingle.mockResolvedValueOnce({ data: { revision: 5 } });
+  expect((await PUT(req({ revision: 4, game }))).status).toBe(200);
+  expect(table.eq).toHaveBeenCalledWith('edition', 2027);
 });
 it('열어둔 판에 같은 완독이 동시에 반영되면 서버에서 저장한 버전을 돌려준다', async () => {
   const same = { ...game, auto: { seen: [], queues: { 3: [] } } };

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
@@ -19,11 +19,18 @@ const books = Array.from({ length: 12 }, (_, i) =>
   createTestBook({
     user_id: owner,
     title: '책 ' + i,
-    completed_year: 2027,
+    completed_date: '2027-01-01',
+    completed_year: null,
     id: String(i),
     isbn: 'isbn' + i,
   })
 );
+// 2026-12-24 HJ: 판 단위. 판은 오늘(2027-01-01) 시작하고 그날부터의 완독만 센다.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
+});
+afterAll(() => vi.useRealTimers());
 const empty = () => restore(null, []);
 const active = () => startMission(empty(), [], owner);
 const reload = (game: Game) => restore(JSON.stringify(game), []);
@@ -128,20 +135,31 @@ describe('서재 완독 자동 채우기', () => {
     ).toEqual(game);
   });
 });
-it('연도별 완독일과 완독 연도만 반영하고 연도 미상과 다른 해의 책은 제외한다', () => {
+it('판 시작일 이후 완독일과 그 해 등록한 연도만 기록을 반영하고 나머지는 제외한다', () => {
   const library = [
-    books[0],
-    { ...books[1], completed_date: '2028-01-01', completed_year: null },
-    { ...books[2], completed_year: 2028 },
-    { ...books[3], completed_year: null },
+    { ...books[0], completed_date: '2026-12-31' },
+    { ...books[1], completed_date: '2028-01-01' },
+    {
+      ...books[2],
+      completed_date: null,
+      completed_year: 2027,
+      created_at: '2027-03-01T00:00:00Z',
+    },
+    {
+      ...books[3],
+      completed_date: null,
+      completed_year: 2027,
+      created_at: '2028-01-05T00:00:00Z',
+    },
+    { ...books[4], completed_date: null },
   ];
-  const start = startMission(empty(), [], owner, 2028);
-  const game = syncCompletions(start, library, owner, 2028);
+  const game = syncCompletions(active(), library, owner);
   expect(score(game.boards[3]).read).toBe(2);
-  expect(new Set(game.auto?.seen)).toEqual(new Set(['1', '2']));
-  expect(syncCompletions(active(), library, owner, 2027).auto?.seen).toEqual([
-    '0',
-  ]);
+  // 시작 전 완독(0)도 '본 책'으로만 남겨 나중에 다시 세지 않는다.
+  expect(new Set(game.auto?.seen)).toEqual(new Set(['0', '1', '2']));
+  expect(game.boards[3].filter((t) => t?.read).map((t) => t?.id)).toEqual(
+    expect.arrayContaining(['1', '2'])
+  );
 });
 
 describe('도전 준비와 시작', () => {
@@ -157,13 +175,11 @@ describe('도전 준비와 시작', () => {
     const pending = reload(syncCompletions(prepared, [books[0]], owner));
     expect(score(pending.boards[3]).read).toBe(1);
     expect(pending.challenge).toEqual(prepared.challenge);
-    const started = reload(
-      startMission(pending, books.slice(0, 2), owner, 2027)
-    );
+    const started = reload(startMission(pending, books.slice(0, 2), owner));
     expect(started.challengeDraft).toBeUndefined();
     expect(started.challenge).toEqual(prepared.challenge);
     expect(score(started.boards[3]).read).toBe(2);
-    expect(startMission(started, [], owner, 2027)).toBe(started);
+    expect(startMission(started, [], owner)).toBe(started);
     const next = syncCompletions(started, books.slice(0, 3), owner);
     expect(score(next.challenge!).read).toBe(1);
     expect(next.challenge!.find((t) => t?.read)?.id).toBe(books[2].id);
@@ -171,7 +187,7 @@ describe('도전 준비와 시작', () => {
   });
   it('기존 수동 준비판도 시작하면 완독 기록을 사용한다', () => {
     const manual = reload({ ...draft(), challengeDraft: 'manual' });
-    const started = reload(startMission(manual, [], owner, 2027));
+    const started = reload(startMission(manual, [], owner));
     expect(started.auto?.queues).toEqual({ '3': [], challenge: [] });
     expect(score(syncCompletions(started, books, owner).challenge!).read).toBe(
       9

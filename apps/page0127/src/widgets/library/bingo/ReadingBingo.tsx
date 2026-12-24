@@ -13,19 +13,26 @@ import {
   ChevronDown,
   Download,
   Grid3X3,
+  History,
   Pin,
   Plus,
+  RotateCcw,
+  Shuffle,
   Trophy,
+  Undo2,
   X,
 } from 'lucide-react';
 
+import { toKstDateKey } from '@/shared/lib/date';
+
 import { type Book, toCoverSource } from '@/entities/book';
 
-import { accountSession, type AccountState } from './account';
+import { accountSession, type AccountState, type BingoRecord } from './account';
 import {
   boardKey,
   completionLabel,
   nextMission,
+  restartBoard,
   startMission,
   syncCompletions,
 } from './autoFill';
@@ -44,42 +51,31 @@ import {
   type Tile,
 } from './board';
 import { ChallengeResult } from './ChallengeResult';
-import { firstEdition } from './edition';
 import { bingoColors } from './progress';
 
 import styles from './bingo.module.css';
 
-type Panel = 'share' | number | null;
+type Panel = 'share' | 'restart' | 'history' | number | null;
 
-type Props = { year?: number; owner: string; books: Book[]; library: Book[] };
+type Props = { owner: string; books: Book[]; library: Book[] };
 
-export const ReadingBingo = ({
-  owner,
-  books,
-  library,
-  year = firstEdition,
-}: Props) => {
-  const [{ game, status, edition, currentYear, nextYear, years }, show] =
-    useState<AccountState>({
-      game: null,
-      status: 'loading',
-      edition: Math.max(firstEdition, year),
-      currentYear: Math.max(firstEdition, year),
-      years: [],
-    });
+// 2026-12-24 HJ: one board at a time, no calendar year. A board counts the
+// completions from the day it starts. Finished boards go to "완료한 빙고".
+export const ReadingBingo = ({ owner, books, library }: Props) => {
+  const [{ game, status, history }, show] = useState<AccountState>({
+    game: null,
+    status: 'loading',
+    history: [],
+  });
   const [open, setOpen] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [session] = useState(() => {
     let saving = false;
-    return accountSession(
-      owner,
-      (state) => {
-        setJustSaved(saving && state.status === 'saved');
-        saving = state.status === 'saving';
-        show(state);
-      },
-      year
-    );
+    return accountSession(owner, (state) => {
+      setJustSaved(saving && state.status === 'saved');
+      saving = state.status === 'saving';
+      show(state);
+    });
   });
   useEffect(() => {
     if (!justSaved) return;
@@ -90,7 +86,6 @@ export const ReadingBingo = ({
   const [panel, setPanel] = useState<Panel>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const previousPanel = useRef<Panel>(null);
-  const requestedYear = useRef<number | undefined>(undefined);
   useEffect(() => {
     const box = dialog.current;
     const previous = previousPanel.current;
@@ -106,18 +101,9 @@ export const ReadingBingo = ({
     }
   }, [panel]);
   const pool = candidates(books, owner);
-  const preview = edition === nextYear;
-  const choices = [
-    ...(currentYear >= firstEdition ? [currentYear] : []),
-    ...(nextYear ? [nextYear] : []),
-    ...years,
-  ];
-  const canChooseYear =
-    choices.length > 1 && status !== 'demo' && panel === null;
-  function openYear(target?: number, reload = false) {
-    requestedYear.current = target;
+  function load(reload = false) {
     setPanel(null);
-    return session.open(pool, library, reload, target);
+    return session.open(pool, library, reload);
   }
   return (
     <Dialog.Root
@@ -127,7 +113,7 @@ export const ReadingBingo = ({
           previousPanel.current = null;
           setPanel(null);
         }
-        if (show) void openYear();
+        if (show) void load();
       }}
     >
       {!open && game && status === 'saved' && (
@@ -155,47 +141,15 @@ export const ReadingBingo = ({
               <div className={styles.brand}>
                 <strong>page0127.</strong>
                 <span className={styles.saved} role='status'>
-                  {status === 'archive'
-                    ? '지난 판 · 보기 전용'
-                    : status === 'saving'
-                      ? '저장 중…'
-                      : justSaved
-                        ? '저장됨'
-                        : preview
-                          ? '내년 판 미리 만들기'
-                          : null}
+                  {status === 'saving'
+                    ? '저장 중…'
+                    : justSaved
+                      ? '저장됨'
+                      : null}
                 </span>
               </div>
               <div className={styles.titleRow}>
-                {canChooseYear ? (
-                  <label className={styles.year}>
-                    <span aria-hidden='true'>
-                      {edition}
-                      <ChevronDown size={16} />
-                    </span>
-                    <select
-                      aria-label='빙고 연도'
-                      value={edition}
-                      disabled={status !== 'saved' && status !== 'archive'}
-                      onChange={(e) => openYear(Number(e.target.value))}
-                    >
-                      {choices.map((y) => (
-                        <option key={y} value={y}>
-                          {y}년
-                          {y === nextYear
-                            ? ' · 내년 판 미리 만들기'
-                            : y === currentYear
-                              ? ' · 올해'
-                              : ' · 지난 판'}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : null}
-                <Dialog.Title aria-label={edition + ' 독서 빙고'}>
-                  {canChooseYear ? '' : edition + ' '}
-                  독서 빙고
-                </Dialog.Title>
+                <Dialog.Title>독서 빙고</Dialog.Title>
               </div>
             </div>
             <Dialog.Close aria-label='빙고 닫기'>
@@ -213,11 +167,7 @@ export const ReadingBingo = ({
                   ? '저장하지 못했어요. 이 화면을 나가기 전에 다시 시도해 주세요.'
                   : '계정에서 빙고판을 불러오지 못했어요.'}
               </p>
-              <button
-                onClick={() =>
-                  game ? session.retry() : openYear(requestedYear.current)
-                }
-              >
+              <button onClick={() => (game ? session.retry() : load())}>
                 다시 시도
               </button>
             </div>
@@ -225,27 +175,17 @@ export const ReadingBingo = ({
           {status === 'conflict' && (
             <div role='alert'>
               <p>
-                {edition < currentYear
-                  ? edition + '년 빙고가 마감됐어요.'
-                  : '빙고판이나 완독 기록이 달라져 저장을 멈췄어요.'}{' '}
-                다시 불러오면 이 화면의 미저장 변경은 사라져요.
+                빙고판이나 완독 기록이 달라져 저장을 멈췄어요. 다시 불러오면 이
+                화면의 미저장 변경은 사라져요.
               </p>
-              <button
-                onClick={() =>
-                  openYear(edition < currentYear ? undefined : edition, true)
-                }
-              >
-                {edition < currentYear
-                  ? currentYear + '년 판 열기'
-                  : '계정에 저장된 판 불러오기'}
+              <button onClick={() => load(true)}>
+                계정에 저장된 판 불러오기
               </button>
             </div>
           )}
           {game && (
             <Play
-              key={edition}
-              edition={edition}
-              preview={preview}
+              history={history}
               panel={panel}
               changePanel={setPanel}
               game={game}
@@ -283,8 +223,7 @@ const RefreshShelfBadges = ({ game }: { game: Game }) => {
 };
 
 const Play = ({
-  edition,
-  preview,
+  history,
   panel,
   changePanel,
   game,
@@ -295,8 +234,7 @@ const Play = ({
   library,
 }: {
   game: Game;
-  edition: number;
-  preview: boolean;
+  history: BingoRecord[];
   panel: Panel;
   changePanel: (panel: Panel) => void;
   status: AccountState['status'];
@@ -315,20 +253,37 @@ const Play = ({
   const final = stage === sizes.length;
   const empty = !board.some(Boolean);
   const router = useRouter();
-  const archived = status === 'archive';
-  const tracking =
-    !preview && !archived && status !== 'conflict' && !!game.auto;
+  const tracking = status !== 'conflict' && !!game.auto;
   const queue = game.auto?.queues[boardKey(game)];
-  const preparing = !queue && !archived;
-  const eligible = preview ? [] : library;
+  const preparing = !queue;
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
   const reached = !preparing && wins.length >= size;
-  const canAdvance = reached && !final && !archived;
+  const canAdvance = reached && !final;
   const ready = status === 'saved' || status === 'demo';
   const mission = game.missions?.[boardKey(game)];
   const result = reached ? completionLabel(mission) : '';
   const startFocus = useRef<HTMLButtonElement>(null);
+  // One-step undo for 다시 섞기. Any other edit or a board switch drops it.
+  // A completion that lands after the shuffle also drops it, so undo never
+  // takes a read mark away.
+  const [undo, setUndo] = useState<{
+    key: string;
+    read: number;
+    board: Board;
+  } | null>(null);
+  const undoBoard =
+    undo && undo.key === boardKey(game) + ':' + size && undo.read === read
+      ? undo.board
+      : null;
+  const shufflable =
+    !reached &&
+    pool.length > 0 &&
+    board.some((t) => !t?.pinned && !t?.read) &&
+    available(
+      pool,
+      board.filter((t) => t?.pinned || t?.read)
+    ).length > 0;
   // Refresh server-provided books on return from a different tab, only while playing.
   useEffect(() => {
     if (!tracking) return;
@@ -341,7 +296,7 @@ const Play = ({
   }, [tracking, router]);
 
   const applyUpdates = useEffectEvent(() => {
-    const next = syncCompletions(game, library, owner, edition);
+    const next = syncCompletions(game, library, owner);
     if (next !== game) {
       save(next);
     }
@@ -362,7 +317,7 @@ const Play = ({
   }
   function selectSize(n: number) {
     if (boards[n]) save({ ...game, size: n });
-    else if (!archived)
+    else
       save(
         reached && n === size + 1
           ? nextMission(game, pool)
@@ -370,16 +325,23 @@ const Play = ({
       );
   }
   function update(next: Board) {
+    setUndo(null);
     const edited = challenge
       ? { ...game, challenge: next }
       : { ...game, boards: { ...boards, [size]: next } };
-    save(tracking ? syncCompletions(edited, library, owner, edition) : edited);
+    save(tracking ? syncCompletions(edited, library, owner) : edited);
+  }
+  // Pinned and read tiles stay where they are; only the rest is redrawn.
+  function reshuffle() {
+    const previous = board;
+    update(draw(size, pool, board));
+    setUndo({ key: boardKey(game) + ':' + size, read, board: previous });
   }
   if (panel === 'share')
     return (
       <Preview
         result={result}
-        edition={edition}
+        stamp={mission?.finishedOn}
         owner={owner}
         library={library}
         board={board}
@@ -387,7 +349,28 @@ const Play = ({
         close={() => changePanel(null)}
       />
     );
-  if (selected !== null && !board[selected] && !archived) {
+  if (panel === 'restart')
+    return (
+      <Restart
+        reached={reached}
+        close={() => changePanel(null)}
+        confirm={() => {
+          setUndo(null);
+          save(restartBoard(game, pool));
+          changePanel(null);
+        }}
+      />
+    );
+  if (panel === 'history')
+    return (
+      <Records
+        history={history}
+        owner={owner}
+        library={library}
+        close={() => changePanel(null)}
+      />
+    );
+  if (selected !== null && !board[selected]) {
     return (
       <AddBook
         pool={pool}
@@ -400,20 +383,16 @@ const Play = ({
       />
     );
   }
-  const hint = archived
-    ? result || '지난 빙고판이에요.'
-    : preparing
-      ? empty
-        ? '빈칸에 책을 더하거나 빈 판으로 시작할 수 있어요.'
-        : '표지를 누르면 그 자리에 고정돼요.'
-      : result ||
-        (reached
-          ? '빙고 완료!'
-          : preview
-            ? edition + '년 1월 1일부터 완독 기록이 반영돼요.'
-            : queue?.length
-              ? '기다리는 완독이 있어요. 핀을 풀면 채워져요.'
-              : '서재에 완독을 기록하면 자동으로 채워져요.');
+  const hint = preparing
+    ? empty
+      ? '빈칸에 책을 더하거나 빈 판으로 시작할 수 있어요.'
+      : '표지를 누르면 그 자리에 고정돼요.'
+    : result ||
+      (reached
+        ? '빙고 완료!'
+        : queue?.length
+          ? '기다리는 완독이 있어요. 핀을 풀면 채워져요.'
+          : '서재에 완독을 기록하면 자동으로 채워져요.');
   const selector = challenge ? (
     <Popover.Root>
       <Popover.Trigger
@@ -468,9 +447,8 @@ const Play = ({
         onChange={(e) => selectSize(Number(e.target.value))}
       >
         {sizes.map((n) => (
-          <option key={n} value={n} disabled={archived && !boards[n]}>
-            {n}×{n} · 목표 {n}빙고 · {n * n}권
-            {boards[n] ? '' : archived ? ' · 기록 없음' : ' · 새 판'}
+          <option key={n} value={n}>
+            {n}×{n} · 목표 {n}빙고 · {n * n}권{boards[n] ? '' : ' · 새 판'}
           </option>
         ))}
       </select>
@@ -484,7 +462,6 @@ const Play = ({
           자유 모드
         </button>
         <button
-          disabled={archived && !game.challenge}
           aria-pressed={challenge}
           onClick={() => switchMode('challenge')}
         >
@@ -527,7 +504,6 @@ const Play = ({
             <button
               key={i}
               ref={i === 0 ? startFocus : undefined}
-              disabled={archived}
               className={styles.cell}
               data-opens={i}
               data-win={winning.has(i)}
@@ -548,14 +524,10 @@ const Play = ({
                 1 +
                 '번 ' +
                 (tile
-                  ? tile.title +
-                    (tile.read ? ' 완독' : '') +
-                    (archived ? '' : ' 위치 고정')
-                  : archived
-                    ? '빈칸'
-                    : '책 추가')
+                  ? tile.title + (tile.read ? ' 완독' : '') + ' 위치 고정'
+                  : '책 추가')
               }
-              aria-pressed={tile && !archived ? tile.pinned : undefined}
+              aria-pressed={tile ? tile.pinned : undefined}
               onClick={() => {
                 if (!tile) changePanel(i);
                 else
@@ -575,7 +547,7 @@ const Play = ({
                     </span>
                   )}
                 </>
-              ) : archived ? null : (
+              ) : (
                 <Plus size={18} />
               )}
             </button>
@@ -585,23 +557,48 @@ const Play = ({
       <p role='status' className={styles.hint} data-completed={reached}>
         {hint}
       </p>
+      {(shufflable || undoBoard || !preparing) && (
+        <div className={styles.tools}>
+          {undoBoard ? (
+            <button
+              disabled={!ready}
+              onClick={() => {
+                update(undoBoard);
+              }}
+            >
+              <Undo2 size={15} aria-hidden /> 되돌리기
+            </button>
+          ) : null}
+          {shufflable && (
+            <button disabled={!ready} onClick={reshuffle}>
+              <Shuffle size={15} aria-hidden /> 다시 섞기
+            </button>
+          )}
+          {!preparing && (
+            <button
+              disabled={!ready}
+              data-opens='restart'
+              onClick={() => changePanel('restart')}
+            >
+              <RotateCcw size={15} aria-hidden /> 새로 시작하기
+            </button>
+          )}
+        </div>
+      )}
       {preparing ? (
         <>
           <button
             disabled={!ready}
             className={styles.primary}
             onClick={() => {
-              save(startMission(game, eligible, owner, edition));
+              setUndo(null);
+              save(startMission(game, library, owner));
               startFocus.current?.focus({ preventScroll: true });
             }}
           >
-            {preview ? '내년 빙고 시작하기' : '빙고 시작하기'}{' '}
-            <ArrowRight size={16} aria-hidden />
+            빙고 시작하기 <ArrowRight size={16} aria-hidden />
           </button>
-          <p>
-            {preview ? edition + '년 1월 1일부터' : '시작 후'} 서재에 등록한
-            완독만 반영돼요.
-          </p>
+          <p>시작한 날부터 완독한 책이 자동으로 채워져요.</p>
         </>
       ) : (
         <div className={styles.actions}>
@@ -630,6 +627,122 @@ const Play = ({
           )}
         </div>
       )}
+      {history.length > 0 && (
+        <button
+          className={styles.records}
+          data-opens='history'
+          onClick={() => changePanel('history')}
+        >
+          <History size={15} aria-hidden /> 완료한 빙고 {history.length}개
+        </button>
+      )}
+    </>
+  );
+};
+
+const Restart = ({
+  reached,
+  close,
+  confirm,
+}: {
+  reached: boolean;
+  close: () => void;
+  confirm: () => void;
+}) => (
+  <div className={styles.editor} role='alertdialog' aria-label='새로 시작하기'>
+    <b data-panel-start tabIndex={-1}>
+      지금 빙고를 정말 끝낼까요?
+    </b>
+    <p>
+      {reached
+        ? '완료한 판은 완료한 빙고에 그대로 남아요. 이 판은 비우고 새 판으로 시작해요.'
+        : '이 판은 완료한 빙고에 남지 않아요. 놓은 책과 읽음 표시가 사라지고 새 판으로 바뀌어요.'}
+    </p>
+    <div className={styles.actions}>
+      <button onClick={close}>계속하기</button>
+      <button className={styles.primary} onClick={confirm}>
+        끝내고 새로 시작
+      </button>
+    </div>
+  </div>
+);
+
+const dotted = (day: string) => day.replaceAll('-', '.');
+
+const Records = ({
+  history,
+  owner,
+  library,
+  close,
+}: {
+  history: BingoRecord[];
+  owner: string;
+  library: Book[];
+  close: () => void;
+}) => {
+  const [picked, setPicked] = useState<BingoRecord | null>(null);
+  if (picked)
+    return (
+      <Preview
+        result={completionLabel(picked)}
+        stamp={picked.finishedOn}
+        owner={owner}
+        library={library}
+        board={picked.board}
+        challenge={picked.boardKey === 'challenge'}
+        close={() => setPicked(null)}
+      />
+    );
+  return (
+    <>
+      <b data-panel-start tabIndex={-1}>
+        완료한 빙고
+      </b>
+      <ul className={styles.recordList}>
+        {history.map((record) => {
+          const { wins, read } = score(record.board);
+          const line = new Set(wins.flat());
+          return (
+            <li key={record.id}>
+              <span
+                className={styles.recordThumb}
+                aria-hidden
+                style={{
+                  gridTemplateColumns: 'repeat(' + record.size + ',1fr)',
+                }}
+              >
+                {record.board.map((t, i) => (
+                  <i key={i} data-read={!!t?.read} data-win={line.has(i)} />
+                ))}
+              </span>
+              <span>
+                <b>
+                  {record.boardKey === 'challenge'
+                    ? '도전 ' + (sizes.indexOf(record.size) + 1) + '단계'
+                    : '자유'}{' '}
+                  · {record.size}×{record.size} {wins.length}빙고
+                </b>
+                <small>
+                  {dotted(record.startedOn)} ~ {dotted(record.finishedOn)} ·{' '}
+                  {completionLabel(record).replace(' 빙고 완료!', '')} · {read}
+                  권
+                </small>
+              </span>
+              <button
+                aria-label={
+                  dotted(record.finishedOn) + ' 완료 빙고 이미지 저장'
+                }
+                onClick={() => setPicked(record)}
+              >
+                <Download size={16} aria-hidden />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className={styles.actions}>
+        <button onClick={close}>판으로 돌아가기</button>
+      </div>
     </>
   );
 };
@@ -808,7 +921,7 @@ const AddBook = ({
 
 const Preview = ({
   challenge,
-  edition,
+  stamp,
   result,
   owner,
   library,
@@ -820,7 +933,7 @@ const Preview = ({
   library: Book[];
   board: Board;
   challenge: boolean;
-  edition: number;
+  stamp?: string;
   close: () => void;
 }) => {
   const tiles = shareTiles(board, library, owner);
@@ -830,7 +943,7 @@ const Preview = ({
       key={JSON.stringify(tiles)}
       result={result}
       tiles={tiles}
-      edition={edition}
+      stamp={stamp}
       hidden={hidden}
       challenge={challenge}
       close={close}
@@ -841,7 +954,7 @@ const Preview = ({
 const Poster = ({
   result,
   challenge,
-  edition,
+  stamp,
   tiles,
   hidden,
   close,
@@ -850,7 +963,7 @@ const Poster = ({
   tiles: ReturnType<typeof shareTiles>;
   hidden: number;
   challenge: boolean;
-  edition: number;
+  stamp?: string;
   close: () => void;
 }) => {
   const [image, setImage] = useState<{
@@ -864,13 +977,13 @@ const Poster = ({
     let active = true;
     let url = '';
     import('./poster')
-      .then(({ makePoster }) => makePoster(tiles, challenge, edition, result))
+      .then(({ makePoster }) => makePoster(tiles, challenge, result))
       .then((blob) => {
         if (!active) return;
         const file = new File(
           [blob],
           'page0127-bingo-' +
-            edition +
+            (stamp ?? toKstDateKey(new Date())).replaceAll('-', '') +
             (challenge && tiles.length === 64 && tiles.every((t) => t?.read)
               ? '-64'
               : '') +
@@ -894,7 +1007,7 @@ const Poster = ({
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [challenge, edition, tiles, result, retry]);
+  }, [challenge, stamp, tiles, result, retry]);
   async function share() {
     if (!image) return;
     try {

@@ -45,14 +45,6 @@ it.each(['saving', 'failed', 'conflict', 'demo'] as const)(
   }
 );
 
-it('지난 연도에는 그 판에서 완주한 단계의 표지를 보여준다', () => {
-  const html = renderToStaticMarkup(
-    <ChallengeResult challenge read={16} size={4} wins={10} status='archive' />
-  );
-  expect(html).toContain('서재 배지 · 4×4 4빙고 달성');
-  expect(html).toContain('data-badge-book');
-});
-
 it.each([true, false])(
   '도전 모드 여부 %s · 6권으로 3줄이 되면 현재 권수와 배지를 함께 표시한다',
   (challenge) => {

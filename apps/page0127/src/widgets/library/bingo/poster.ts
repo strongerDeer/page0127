@@ -128,7 +128,6 @@ function drawStamp(ctx: CanvasRenderingContext2D) {
 export async function makePoster(
   tiles: ShareTile[],
   challenge: boolean,
-  edition: number,
   result = ''
 ) {
   const images = await Promise.all(
@@ -150,7 +149,7 @@ export async function makePoster(
   ctx.textBaseline = 'middle';
   ctx.fillStyle = ink;
   ctx.font = '750 58px ' + font;
-  ctx.fillText(edition + ' 독서 빙고', 44, 69);
+  ctx.fillText('독서 빙고', 44, 69);
   ctx.font = '720 43px ' + font;
   const label = wins.length + ' 빙고';
   ctx.fillText(label, 44, 136);
