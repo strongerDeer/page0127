@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isRoomSnapshotKey,
   ROOM_SNAPSHOT_CROPS,
+  ROOM_SNAPSHOT_VERSION,
   roomSnapshotKey,
   roomSnapshotPath,
   roomSnapshotUrls,
@@ -22,12 +23,14 @@ const base = {
 describe('방 사진 열쇠', () => {
   it('같은 방이면 같은 열쇠, 책·스타일·소품이 바뀌면 다른 열쇠', () => {
     const key = roomSnapshotKey(base);
-    expect(key).toMatch(/^v2-/);
     expect(roomSnapshotKey({ ...base })).toBe(key);
     expect(roomSnapshotKey({ ...base, style: 'brown' })).not.toBe(key);
     expect(roomSnapshotKey({ ...base, books: base.books.slice(0, 1) })).not.toBe(key);
     expect(roomSnapshotKey({ ...base, decor: { choices: { rug: 'rug' }, shelf: null } })).not.toBe(key);
     expect(isRoomSnapshotKey(key)).toBe(true);
+    // 앞선 방식으로 다시 찍은 사진도 새 책등 색 보정을 적용한다.
+    expect(key.startsWith(`v${ROOM_SNAPSHOT_VERSION}-`)).toBe(true);
+    expect(key).not.toMatch(/^v2-/);
   });
 
   it('서버는 짧은 열쇠 모양만 받는다', () => {
