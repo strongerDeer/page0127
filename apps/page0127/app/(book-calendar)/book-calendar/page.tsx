@@ -2,7 +2,10 @@ import { TrackView } from '@/shared/lib/analytics/TrackView';
 import { toKstDateKey } from '@/shared/lib/date';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
-import { getPublishedBookEvents } from '@/entities/book-calendar/server';
+import {
+  getHolidays,
+  getPublishedBookEvents,
+} from '@/entities/book-calendar/server';
 import { getPublishedStories } from '@/entities/story/server';
 
 import {
@@ -59,11 +62,14 @@ const parseFilter = (value: string | undefined): BookCalendarFilter =>
     : 'all';
 
 const BookCalendarPage = async ({ searchParams }: PageProps) => {
+  const today = toKstDateKey(new Date());
   const [params, events] = await Promise.all([
     searchParams,
     getPublishedBookEvents(),
   ]);
-  const today = toKstDateKey(new Date());
+  const month = parseMonth(first(params.m), today);
+  // 공휴일은 API(하루 캐시) → 실패하면 코드 날짜표. 어떤 경우에도 던지지 않는다.
+  const holidays = await getHolidays(month.slice(0, 4));
   const exhibition = events.find(
     (event) =>
       event.kind === 'exhibition' &&
@@ -104,7 +110,8 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
           events={events}
           reviews={reviews}
           today={today}
-          month={parseMonth(first(params.m), today)}
+          month={month}
+          holidays={holidays}
           filter={parseFilter(first(params.k))}
           view={first(params.v) === 'calendar' ? 'calendar' : 'list'}
         />
