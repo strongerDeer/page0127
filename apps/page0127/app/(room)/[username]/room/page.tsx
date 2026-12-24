@@ -1,14 +1,18 @@
 import { notFound, redirect } from 'next/navigation';
 
 import { createClient } from '@/shared/config/supabase/server';
+import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
+import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPublishedRoomAppearance';
+import { getRoomSnapshot } from '@/features/growing-library/api/getRoomSnapshot';
 import { canViewGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 import { cityWindowPlace } from '@/features/growing-library/config/backgrounds';
-import { MY_ROOM_PATH } from '@/features/growing-library/model/roomPath';
+import { MY_ROOM_PATH, publicRoomPath } from '@/features/growing-library/model/roomPath';
+import { roomShareImage } from '@/features/growing-library/model/roomPreviewCard';
 
 import { RoomScreen } from '../../_room/RoomScreen';
 
@@ -63,12 +67,37 @@ export default PublicRoomPage;
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
   const { username } = await params;
-  const profile = await getProfileByUsername(decodeURIComponent(username));
+  // 같은 책 목록은 /아이디 서재가 이미 색인된다 — 방은 공유 링크로만
+  const robots = { index: false, follow: true };
+  const supabase = await createClient();
+  const [
+    {
+      data: { user },
+    },
+    profile,
+  ] = await Promise.all([supabase.auth.getUser(), getProfileByUsername(decodeURIComponent(username))]);
+  // 잠겨 있으면(관리자만) 남에게 주인 이름도 알리지 않는다
+  const viewer = user && !user.is_anonymous ? user : null;
+  if (!profile?.username || !(await canViewGrowingLibrary(viewer))) {
+    return { title: '자라는 서재 | page0127.', robots };
+  }
+  const title = `${toDisplayName(profile)}님의 자라는 서재 | page0127.`;
+  const [appearance, snapshot] = await Promise.all([
+    getPublishedRoomAppearance(profile.id),
+    getRoomSnapshot(profile.id),
+  ]);
+  // 링크 미리보기: 내 방 사진(없으면 대표 배너) — HJ 12/24
+  const image = roomShareImage(appearance.style, snapshot.urls);
+  const share = buildShareMetadata({
+    path: publicRoomPath(profile.username),
+    title,
+    description: '책을 다 읽을 때마다 한 권씩 꽂히는 방이에요.',
+  });
   return {
-    title: profile
-      ? `${toDisplayName(profile)}님의 자라는 서재 | page0127.`
-      : '자라는 서재 | page0127.',
-    // 같은 책 목록은 /아이디 서재가 이미 색인된다 — 방은 공유 링크로만
-    robots: { index: false, follow: true },
+    title,
+    robots,
+    ...share,
+    openGraph: { ...share.openGraph, images: [image] },
+    twitter: { ...share.twitter, images: [image.url] },
   };
 };

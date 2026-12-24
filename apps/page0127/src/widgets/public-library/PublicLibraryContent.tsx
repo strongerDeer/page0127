@@ -361,6 +361,7 @@ export const PublicLibraryContent = ({
             style={growingRoom.style}
             snapshot={growingRoom.snapshot}
             started={growingRoom.started}
+            sharePath={isOwnProfile ? publicRoomPath(username) : undefined}
           />
         )}
         {ratingNudge && (

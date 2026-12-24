@@ -316,6 +316,7 @@ export const SHARE_LOCATIONS = [
   'typing_result', // 필사 결과 창
   'typing_page', // 필사 시작 화면(페이지 링크)
   'taste_test', // 독서 성향 테스트 결과
+  'growing_room', // 서재 위 자라는 서재 카드(공개 방 주소)
 ] as const;
 
 export type ShareLocation = (typeof SHARE_LOCATIONS)[number];

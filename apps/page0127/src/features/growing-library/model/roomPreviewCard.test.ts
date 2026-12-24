@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { roomPreviewAction, roomPreviewCopy, roomPreviewImage } from './roomPreviewCard';
+import {
+  roomPreviewAction,
+  roomPreviewCopy,
+  roomPreviewImage,
+  roomShareImage,
+} from './roomPreviewCard';
 
 describe('서재 위 자라는 서재 미리보기 카드', () => {
   it('주인에게는 내 방, 꽂힌 권수를 보여 준다', () => {
@@ -51,5 +56,14 @@ describe('서재 위 자라는 서재 미리보기 카드', () => {
     expect(roomPreviewAction({ isOwner: true, started: false })).toBe('시작하기');
     expect(roomPreviewAction({ isOwner: true, started: true })).toBe('들어가기');
     expect(roomPreviewAction({ isOwner: false, started: false })).toBe('들어가기');
+  });
+
+  it('공유 미리보기 그림: 내 방 PC 사진, 없으면 스타일 대표 배너 (HJ 12/24)', () => {
+    expect(roomShareImage('blue', { thumb: 't', wide: 'https://x/wide.webp?v=1' })).toEqual({
+      url: 'https://x/wide.webp?v=1',
+      width: 1600,
+      height: 680,
+    });
+    expect(roomShareImage('brown', null).url).toBe('/images/library-preview/room-banner-walnut-v1.webp');
   });
 });

@@ -47,3 +47,13 @@ export const roomPreviewImage = (
 /** 시작 = 아바타를 고른 적 있음(HJ 12/24). 사진이 아직 없어도 이미 시작한 주인에게는 들어가기 */
 export const roomPreviewAction = ({ isOwner, started }: { isOwner: boolean; started: boolean }) =>
   isOwner && !started ? '시작하기' : '들어가기';
+
+/**
+ * 공개 방(/아이디/room) 링크 미리보기(og:image) — HJ 12/24 "내 방 사진 그대로".
+ * 사진(PC 배너)이 있으면 그것, 없으면 스타일 대표 배너. 둘 다 1600×680.
+ */
+export const roomShareImage = (style: RoomStyle | undefined, snapshot: RoomSnapshotUrls | null) => ({
+  url: snapshot?.wide ?? PREVIEW_IMAGE[style ?? 'blue'].wide,
+  width: 1600,
+  height: 680,
+});
