@@ -43,8 +43,11 @@ const hash = (text: string) => {
   return (value >>> 0).toString(36);
 };
 
+/** 그리는 방식이 바뀌면 올린다 — 책이 그대로여도 모든 방 사진을 다시 찍는다(2: 12/24 책등 흰 띠 수정). */
+export const ROOM_SNAPSHOT_VERSION = 2;
+
 export const roomSnapshotKey = ({ books, style, avatar, look, decor }: KeyInput) =>
-  `v1-${hash(
+  `v${ROOM_SNAPSHOT_VERSION}-${hash(
     JSON.stringify([
       books.map(({ id, is_masked }) => `${id}${is_masked ? '*' : ''}`),
       style,
