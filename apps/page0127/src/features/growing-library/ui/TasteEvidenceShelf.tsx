@@ -157,7 +157,7 @@ export const TasteEvidenceShelf = ({
               width={68}
               height={98}
               small
-              className='max-h-[98px] w-auto max-w-full rounded-r-xs object-contain'
+              className='max-h-[98px] w-auto max-w-full rounded-sm object-contain shadow-sm outline-1 -outline-offset-1 outline-line'
               fallback={
                 <span
                   aria-hidden='true'

@@ -484,7 +484,11 @@ const renderLibraryContent = async ({
           getPublishedRoomAppearance(profile.id),
           getRoomSnapshot(profile.id),
         ]);
-        return { style: appearance.style, snapshot: snapshot.urls };
+        return {
+          style: appearance.style,
+          snapshot: snapshot.urls,
+          started: appearance.avatar !== null,
+        };
       }
     ),
     isOfficialLibrary ? loadRecommendationShelf() : null,
