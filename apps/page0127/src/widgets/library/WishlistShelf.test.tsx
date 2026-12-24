@@ -127,40 +127,33 @@ describe('읽고 싶어요', () => {
   });
 
   it.each([[], books].map((list) => [list] as const))(
-    '관리자 본인 서재에서만 빙고를 표시하고 일반 회원의 위시리스트는 유지한다',
+    '로그인한 회원 본인 서재에서만 빙고를 표시하고 위시리스트는 유지한다',
     (list) => {
-      vi.stubEnv('ADMIN_EMAILS', 'Admin@example.com');
-      try {
-        const admin = {
-          id: 'owner',
-          email: 'admin@example.com',
-          app_metadata: {},
-          user_metadata: {},
-        };
-        const render = (viewer: typeof admin | null, profileId = 'owner') =>
-          renderToStaticMarkup(
-            <WishlistShelf
-              books={list}
-              bingoOwnerId={bingoOwnerId(viewer, profileId)}
-              bookHref={(b) => '/me/' + b.id}
-            />
-          );
-        expect(render(admin)).toContain('독서 빙고');
-        const member = render({ ...admin, email: 'other@example.com' });
-        expect(member).not.toContain('빙고');
-        expect(member).toContain(
-          list.length ? '정렬 기준' : '아직 읽고 싶은 책이 없어요'
+      const member = {
+        id: 'owner',
+        email: 'reader@example.com',
+        app_metadata: {},
+        user_metadata: {},
+      };
+      const render = (viewer: typeof member | null, profileId = 'owner') =>
+        renderToStaticMarkup(
+          <WishlistShelf
+            books={list}
+            bingoOwnerId={bingoOwnerId(viewer, profileId)}
+            bookHref={(b) => '/me/' + b.id}
+          />
         );
-        expect(render(null)).not.toContain('빙고');
-        expect(render(admin, 'other')).not.toContain('빙고');
-        expect(
-          render({ ...admin, app_metadata: { demo: true } })
-        ).not.toContain('빙고');
-        vi.stubEnv('ADMIN_EMAILS', '');
-        expect(render(admin)).not.toContain('빙고');
-      } finally {
-        vi.unstubAllEnvs();
-      }
+      // 관리자가 아니어도 본인 서재면 빙고가 보인다(전체 회원 공개, 2026-12-24).
+      const own = render(member);
+      expect(own).toContain('독서 빙고');
+      // 빈 목록이면 빈 판으로 시작하라는 안내가 대신 나온다.
+      expect(own).toContain(list.length ? '정렬 기준' : '빈 판으로 시작해도');
+      // 비로그인·남의 서재·체험 계정에는 여전히 보이지 않는다.
+      expect(render(null)).not.toContain('빙고');
+      expect(render(member, 'other')).not.toContain('빙고');
+      expect(render({ ...member, app_metadata: { demo: true } })).not.toContain(
+        '빙고'
+      );
     }
   );
   it('빈 목록은 안내 문구를 보여 준다', () => {
