@@ -1,43 +1,100 @@
 import { syncCompletions, verifyMarks } from './autoFill';
-import { type Game, parseGame, restore, storageKey, type Tile } from './board';
-import { firstEdition } from './edition';
+import {
+  type Board,
+  type Game,
+  parseGame,
+  restore,
+  storageKey,
+  type Tile,
+} from './board';
+import { bingoSlot } from './edition';
 
 import type { Book } from '@/entities/book';
 
+// A board that reached its goal, copied by the database (reading_bingo_history).
+export type BingoRecord = {
+  id: number;
+  boardKey: string;
+  size: number;
+  startedOn: string;
+  finishedOn: string;
+  board: Board;
+};
+
 export type AccountState = {
   game: Game | null;
-  edition: number;
-  currentYear: number;
-  nextYear?: number;
-  years: number[];
-  status:
-    'loading' | 'saving' | 'saved' | 'conflict' | 'failed' | 'demo' | 'archive';
+  history: BingoRecord[];
+  status: 'loading' | 'saving' | 'saved' | 'conflict' | 'failed' | 'demo';
 };
 
 const url = '/api/reading-bingo';
+const day = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseHistory(value: unknown): BingoRecord[] {
+  if (!Array.isArray(value)) throw new Error('history');
+  return value.flatMap((row) => {
+    if (
+      !Number.isSafeInteger(row?.id) ||
+      typeof row.board_key !== 'string' ||
+      !Number.isInteger(row.size) ||
+      !day.test(row.started_on) ||
+      !day.test(row.finished_on)
+    )
+      return [];
+    // Reuse the game validator for the tiles: same shape as a free board.
+    const board = parseGame({
+      size: row.size,
+      boards: { [row.size]: row.board },
+    })?.boards[row.size];
+    if (!board) return [];
+    return [
+      {
+        id: row.id,
+        boardKey: row.board_key,
+        size: row.size,
+        startedOn: row.started_on,
+        finishedOn: row.finished_on,
+        board,
+      },
+    ];
+  });
+}
+
+// Boards that an old version enrolled automatically have no start day. Under
+// per-board play they would count every completion ever, so they return to an
+// unstarted draft. Tiles, pins and verified marks stay.
+function dropUndatedQueues(game: Game): Game {
+  if (!game.auto) return game;
+  const queues = { ...game.auto.queues };
+  for (const key of Object.keys(queues))
+    if (!game.missions?.[key]?.startedOn) delete queues[key];
+  if (Object.keys(queues).length === Object.keys(game.auto.queues).length)
+    return game;
+  const next = { ...game };
+  if (Object.keys(queues).length) next.auto = { ...game.auto, queues };
+  else delete next.auto;
+  return next;
+}
 
 // One writer per open shelf. While a write is in flight, retain only the newest
 // complete snapshot. A stale device can never silently overwrite another device.
 export function accountSession(
   owner: string,
-  show: (state: AccountState) => void,
-  initialYear = firstEdition
+  show: (state: AccountState) => void
 ) {
   const headers = {
     'x-bingo-owner': owner,
     'content-type': 'application/json',
   };
+  const edition = bingoSlot;
   let revision = 0;
-  let edition = Math.max(firstEdition, initialYear);
-  let currentYear = edition;
-  let nextYear: number | undefined;
-  let years: number[] = [];
+  let history: BingoRecord[] = [];
   let current: Game | null = null;
   let pending: Game | null = null;
   let status: AccountState['status'] = 'saved';
   function notify(next: AccountState['status']) {
     status = next;
-    show({ game: current, status, edition, currentYear, nextYear, years });
+    show({ game: current, status, history });
   }
   async function flush() {
     notify('saving');
@@ -50,11 +107,6 @@ export function accountSession(
           body: JSON.stringify({ edition, revision, game: snapshot }),
         });
         if (response.status === 409) {
-          const conflict = await response.json().catch(() => null);
-          if (Number.isInteger(conflict?.currentYear)) {
-            currentYear = conflict.currentYear;
-            nextYear = conflict.nextYear;
-          }
           notify('conflict');
           return;
         }
@@ -75,7 +127,7 @@ export function accountSession(
   }
   function save(game: Game) {
     current = game;
-    if (status === 'demo' || status === 'archive') {
+    if (status === 'demo') {
       notify(status);
       return;
     }
@@ -86,12 +138,7 @@ export function accountSession(
     }
     void flush();
   }
-  async function open(
-    pool: Tile[],
-    library: Book[],
-    reload = false,
-    year?: number
-  ) {
+  async function open(pool: Tile[], library: Book[], reload = false) {
     if (status === 'saving' || status === 'loading') return;
     if (pending && !reload) {
       notify(status);
@@ -101,26 +148,11 @@ export function accountSession(
     pending = null;
     notify('loading');
     try {
-      const response = await fetch(
-        year === undefined ? url : url + '?year=' + year,
-        { headers, cache: 'no-store' }
-      );
+      const response = await fetch(url, { headers, cache: 'no-store' });
       if (!response.ok) throw new Error('load');
       const result = await response.json();
-      if (
-        !Number.isInteger(result.edition) ||
-        !Number.isInteger(result.currentYear) ||
-        result.edition < firstEdition ||
-        (result.nextYear !== undefined &&
-          result.nextYear !== result.currentYear + 1) ||
-        result.edition > (result.nextYear ?? result.currentYear) ||
-        !Array.isArray(result.years)
-      )
-        throw new Error('edition');
-      edition = result.edition;
-      currentYear = result.currentYear;
-      nextYear = result.nextYear;
-      years = result.years;
+      if (result.edition !== edition) throw new Error('edition');
+      history = parseHistory(result.history);
       if (result.demo) {
         current = restore(null, pool);
         notify('demo');
@@ -129,19 +161,11 @@ export function accountSession(
       revision = result.revision;
       if (!Number.isSafeInteger(revision) || revision < 0)
         throw new Error('revision');
-      if (edition < currentYear) {
-        const snapshot = parseGame(result.game);
-        if (!snapshot || !revision) throw new Error('missing archive');
-        current = snapshot;
-        notify('archive');
-        return;
-      }
       let previous: Game;
       if (revision === 0) {
         let legacy = null;
         try {
-          if (edition === firstEdition)
-            legacy = localStorage.getItem(storageKey(owner));
+          legacy = localStorage.getItem(storageKey(owner));
         } catch {
           /* Storage may be disabled. */
         }
@@ -151,42 +175,8 @@ export function accountSession(
         if (!parsed) throw new Error('invalid game');
         previous = parsed;
       }
-      let verified = verifyMarks(
-        previous,
-        edition === currentYear ? library : [],
-        owner,
-        edition
-      );
-      // Older free boards enrolled automatically just by opening the preview.
-      // Require an explicit start for them, retaining the layout and any pins.
-      if (edition > currentYear && verified.auto) {
-        const auto = verified.auto;
-        const queues = { ...auto.queues };
-        // An enrolled challenge already started in the old UI. A preview
-        // cannot count any reading before January 1, even if it enrolled earlier.
-        if (queues.challenge && !verified.missions?.challenge?.startedOn) {
-          verified = {
-            ...verified,
-            missions: {
-              ...verified.missions,
-              challenge: { startedOn: edition + '-01-01' },
-            },
-          };
-        }
-        for (const key of Object.keys(queues)) {
-          if (key !== 'challenge' && !verified.missions?.[key]?.startedOn)
-            delete queues[key];
-        }
-        if (Object.keys(queues).length !== Object.keys(auto.queues).length) {
-          verified = { ...verified };
-          if (Object.keys(queues).length) verified.auto = { ...auto, queues };
-          else delete verified.auto;
-        }
-      }
-      current =
-        edition === currentYear
-          ? syncCompletions(verified, library, owner, edition)
-          : verified;
+      const verified = dropUndatedQueues(verifyMarks(previous, library, owner));
+      current = syncCompletions(verified, library, owner);
       if (!revision || current !== previous) save(current);
       else notify('saved');
     } catch {

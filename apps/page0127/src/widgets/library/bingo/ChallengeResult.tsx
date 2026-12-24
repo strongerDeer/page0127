@@ -17,7 +17,7 @@ type Props = {
   status: AccountState['status'];
 };
 
-// Show this board's milestone even if a different year already earned a higher one.
+// Show this board's milestone even if another board already earned a higher one.
 export const ChallengeResult = ({
   size,
   status,
@@ -26,7 +26,7 @@ export const ChallengeResult = ({
   read,
   challenge,
 }: Props) => {
-  const saved = status === 'saved' || status === 'archive';
+  const saved = status === 'saved';
   const level = badgeLevels('bingo').indexOf(size) + 1;
 
   return (

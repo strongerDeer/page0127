@@ -1,11 +1,5 @@
-import { toKstDateKey } from '@/shared/lib/date';
-
-export const firstEdition = 2027;
-
-// A December preview is the same edition the reader will open in January.
-export function bingoCalendar(at: Date) {
-  const date = toKstDateKey(at);
-  const currentYear = Number(date.slice(0, 4));
-  const nextYear = date.slice(5, 7) === '12' ? currentYear + 1 : undefined;
-  return { currentYear, nextYear };
-}
+// 2026-12-24 HJ: reading bingo runs per board, not per calendar year.
+// Each reader keeps the board in progress in one row at this fixed slot
+// (the policy in 20261224060000 only allows it). Completed boards live in
+// reading_bingo_history.
+export const bingoSlot = 2027;

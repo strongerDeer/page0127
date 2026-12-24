@@ -28,7 +28,9 @@ const books = Array.from({ length: 12 }, (_, i) =>
     title: '책 ' + i,
     isbn: 'isbn' + i,
     status: 'completed',
-    completed_year: 2027,
+    // 2026-12-24 HJ: 판 단위. 완독일이 판 시작일 이후여야 칸에 들어간다.
+    completed_date: '2027-05-04',
+    completed_year: null,
   })
 );
 const draft = () => restore(null, tilesFor(books.slice(0, 9), owner));
@@ -52,8 +54,7 @@ it.each(['free', 'challenge'] as const)(
       initial,
       [],
       owner,
-      2027,
-      new Date('2026-12-10T00:00:00Z')
+      new Date('2027-01-01T00:00:00Z')
     );
     expect(get(start)?.startedOn).toBe('2027-01-01');
     const loaded = parseGame(JSON.parse(JSON.stringify(start)))!;
@@ -61,7 +62,6 @@ it.each(['free', 'challenge'] as const)(
       loaded,
       rows.slice(0, 5),
       owner,
-      2027,
       'registration',
       new Date('2027-01-01T14:59:59Z')
     );
@@ -70,7 +70,6 @@ it.each(['free', 'challenge'] as const)(
       almost,
       rows.slice(5),
       owner,
-      2027,
       'registration',
       new Date('2027-01-01T15:00:00Z')
     );
@@ -80,7 +79,6 @@ it.each(['free', 'challenge'] as const)(
       achieved,
       [books[10]],
       owner,
-      2027,
       'registration',
       new Date('2027-02-10T00:00:00Z')
     );
@@ -94,17 +92,21 @@ it.each(['free', 'challenge'] as const)(
       next,
       rows,
       owner,
-      2027,
       new Date('2027-01-04T15:00:00Z')
     );
+    // 다음 단계는 앞 판 시작일부터 센다(가져온 읽음 칸 유지).
     expect(restarted.missions?.[boardKey(next)]).toEqual({
       startedOn: '2027-01-05',
+      countsFrom: '2027-01-01',
     });
     expect(score(active(restarted)).read).toBe(6);
   }
 );
-it('수동 표시·다른 사람·다른 연도·읽고 싶어요는 완독으로 인정하지 않고 직접 입력한 제목은 연결한다', () => {
-  const game = restore(null, []);
+it('수동 표시·다른 사람·판 시작 전·읽고 싶어요는 완독으로 인정하지 않고 직접 입력한 제목은 연결한다', () => {
+  const game = {
+    ...restore(null, []),
+    missions: { 3: { startedOn: '2027-05-01' } },
+  };
   for (let i = 0; i < 4; i++)
     game.boards[3][i] = { ...manualTile('책' + i), read: true };
   const checked = verifyMarks(
@@ -113,10 +115,9 @@ it('수동 표시·다른 사람·다른 연도·읽고 싶어요는 완독으�
       books[0],
       { ...books[1], status: 'want_to_read' },
       { ...books[2], user_id: 'other' },
-      { ...books[3], completed_year: 2026 },
+      { ...books[3], completed_date: '2027-04-30' },
     ],
-    owner,
-    2027
+    owner
   );
   expect(score(checked.boards[3]).read).toBe(1);
   expect(checked.boards[3][0]?.read).toBe(true);
@@ -128,15 +129,14 @@ it('당일 달성, 시작 전 기록 제외, 완독 대기열을 다음 판에 �
     { ...restore(null, []), mode: 'challenge', challenge: draw(3, []) },
     [books[0]],
     owner,
-    2027,
     time
   );
-  const completed = syncCompletions(g, books, owner, 2027, 'library', time);
+  const completed = syncCompletions(g, books, owner, 'library', time);
   expect(completionLabel(completed.missions?.challenge)).toBe(
     '하루 만에 빙고 완료!'
   );
   expect(completed.challenge!.some((t) => t?.id === '0')).toBe(false);
   const next = parseGame(nextMission(completed, []))!;
-  const active = startMission(next, books, owner, 2027, time);
+  const active = startMission(next, books, owner, time);
   expect(score(active.challenge!).read).toBe(11);
 });

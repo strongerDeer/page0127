@@ -28,7 +28,6 @@ type WishlistShelfProps = {
   books: Book[];
   isOwner?: boolean;
   bingoOwnerId?: string;
-  currentYear?: number;
   library?: Book[];
   /** 책 클릭 시 이동할 URL 생성 함수 */
   bookHref: (book: Book) => string;
@@ -39,7 +38,6 @@ export const WishlistShelf = ({
   isOwner,
   bookHref,
   bingoOwnerId,
-  currentYear,
   library = [],
 }: WishlistShelfProps) => {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -55,7 +53,6 @@ export const WishlistShelf = ({
     <ReadingBingo
       key={bingoOwnerId}
       owner={bingoOwnerId}
-      year={currentYear}
       books={books}
       library={library}
     />

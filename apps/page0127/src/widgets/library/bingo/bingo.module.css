@@ -714,8 +714,7 @@
   color: #385476;
 }
 .brand,
-.titleRow,
-.year span {
+.titleRow {
   display: flex;
   align-items: center;
 }
@@ -739,18 +738,7 @@
   margin: 0;
   font-size: 22px;
 }
-.year {
-  position: relative;
-  color: var(--blue-700);
-  font-weight: 750;
-  font-size: 21px;
-  letter-spacing: -0.045em;
-}
-.year span {
-  gap: 2px;
-}
-.level select,
-.year select {
+.level select {
   opacity: 0;
   cursor: pointer;
   position: absolute;
@@ -759,8 +747,7 @@
   height: 100%;
   font-size: 16px;
 }
-.level:focus-within,
-.year:focus-within {
+.level:focus-within {
   outline: 2px solid var(--blue-500);
   border-radius: 4px;
 }
@@ -803,8 +790,7 @@
     font-size: 11px;
     margin-left: 6px;
   }
-  .titleRow h2,
-  .year {
+  .titleRow h2 {
     font-size: 20px;
   }
   .paper .boardHeader {
@@ -900,4 +886,73 @@
     margin-block: 5px;
     line-height: 1.4;
   }
+}
+
+/* 2026-12-24 HJ: 다시 섞기·되돌리기·새로 시작하기 — 판 아래 작은 도구 줄 */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+.paper .tools button {
+  width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #385476;
+  background: white;
+}
+.paper .records {
+  margin-top: 10px;
+  min-height: 40px;
+  font-size: 13px;
+  color: var(--blue-700);
+  background: #f5f9ff;
+}
+.recordList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recordList li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid #e2eaf5;
+  border-radius: 12px;
+}
+.recordList li > span:nth-child(2) {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.recordList b {
+  font-size: 14px;
+}
+.recordList small {
+  font-size: 12px;
+  color: #536982;
+}
+.recordThumb {
+  display: grid;
+  gap: 2px;
+  width: 52px;
+  aspect-ratio: 1;
+}
+.recordThumb i {
+  border-radius: 2px;
+  background: #e8eef7;
+}
+.recordThumb i[data-read="true"] {
+  background: #9cc0f0;
+}
+.recordThumb i[data-win="true"] {
+  background: var(--blue-600);
 }

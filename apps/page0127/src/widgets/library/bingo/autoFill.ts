@@ -1,12 +1,10 @@
 import { toKstDateKey } from '@/shared/lib/date';
 
-import {
-  compareCompleted,
-  getCompletedYear,
-} from '@/entities/book/model/completedWhen';
+import { compareCompleted } from '@/entities/book/model/completedWhen';
 
 import {
   type Board,
+  draw,
   expandStage,
   type Game,
   markBook,
@@ -17,7 +15,6 @@ import {
   type Tile,
   tilesFor,
 } from './board';
-import { firstEdition } from './edition';
 
 import type { Book } from '@/entities/book';
 
@@ -26,43 +23,62 @@ export type CompletionRow = ShelfBook &
 export const boardKey = (game: Game) =>
   game.mode === 'challenge' ? 'challenge' : String(game.size);
 
-function completions(library: CompletionRow[], owner: string, edition: number) {
-  return library.filter(
-    (b) =>
-      b.user_id === owner &&
-      !b.is_masked &&
-      b.status === 'completed' &&
-      getCompletedYear(b) === edition
-  );
+// Boards have no year. A completion counts from the day its board started
+// (2026-12-24 HJ). Year-only records count only when registered in that year,
+// i.e. "I finished it this year but not sure of the day".
+export function completionDay(
+  b: Pick<Book, 'completed_date' | 'completed_year' | 'created_at'>
+): string | null {
+  if (b.completed_date) return b.completed_date.slice(0, 10);
+  if (!b.completed_year || !b.created_at) return null;
+  const registered = toKstDateKey(new Date(b.created_at));
+  return registered.startsWith(b.completed_year + '-') ? registered : null;
 }
+
+function completions(library: CompletionRow[], owner: string, since?: string) {
+  return library.filter((b) => {
+    if (b.user_id !== owner || b.is_masked || b.status !== 'completed')
+      return false;
+    const day = completionDay(b);
+    return !!day && (!since || day >= since);
+  });
+}
+
+// The first day whose completions this board accepts.
+export const countsFrom = (game: Game, key: string) =>
+  game.missions?.[key]?.countsFrom ?? game.missions?.[key]?.startedOn;
 
 // A draft has no active queue. Dates belong to the individual board, not the account.
 export function startMission(
   game: Game,
   library: CompletionRow[],
   owner: string,
-  edition = firstEdition,
   now = new Date()
 ): Game {
   const key = boardKey(game);
   if (game.auto?.queues[key]) return game;
-  const next = syncCompletions(game, library, owner, edition, 'library', now);
+  const from = game.missions?.[key]?.countsFrom;
+  const next = syncCompletions(game, library, owner, 'library', now);
   const started = { ...next };
   if (key === 'challenge') delete started.challengeDraft;
   const seen =
-    started.auto?.seen ?? completions(library, owner, edition).map((b) => b.id);
+    started.auto?.seen ?? completions(library, owner).map((b) => b.id);
   const queues = {
     ...started.auto?.queues,
     [key]: [...(next.missions?.[key]?.waiting ?? [])],
   };
-  const today = toKstDateKey(now);
-  const startedOn = today < edition + '-01-01' ? edition + '-01-01' : today;
   const active = {
     ...started,
     auto: { seen, queues },
-    missions: { ...next.missions, [key]: { startedOn } },
+    missions: {
+      ...next.missions,
+      [key]: {
+        startedOn: toKstDateKey(now),
+        ...(from ? { countsFrom: from } : {}),
+      },
+    },
   };
-  return syncCompletions(active, library, owner, edition, 'library', now);
+  return syncCompletions(active, library, owner, 'library', now);
 }
 
 export function nextMission(game: Game, pool: Tile[]): Game {
@@ -83,8 +99,12 @@ export function nextMission(game: Game, pool: Tile[]): Game {
     : { ...game, size, boards: { ...game.boards, [size]: next } };
   const missions = { ...game.missions };
   const waiting = game.auto.queues[key];
+  const from = countsFrom(game, key);
   delete missions[boardKey(draft)];
-  if (waiting.length) missions[boardKey(draft)] = { waiting };
+  missions[boardKey(draft)] = {
+    ...(waiting.length ? { waiting } : {}),
+    ...(from ? { countsFrom: from } : {}),
+  };
   draft.missions = missions;
   if (challenge) {
     const queues = { ...game.auto.queues };
@@ -108,14 +128,14 @@ export function completionLabel(mission?: Mission) {
 export function verifyMarks(
   game: Game,
   library: CompletionRow[],
-  owner: string,
-  edition: number
+  owner: string
 ) {
-  const records = tilesFor(completions(library, owner, edition), owner);
   let result = game;
   const boards: Record<string, Board> = { ...game.boards };
   if (game.challenge) boards.challenge = game.challenge;
   for (const [key, board] of Object.entries(boards)) {
+    const since = countsFrom(game, key);
+    const records = tilesFor(completions(library, owner, since), owner);
     const used = new Set<Tile>();
     let changed = false;
     const verified = board.map((t) => {
@@ -135,7 +155,7 @@ export function verifyMarks(
   }
   // Drop an invalidated completion from the seen set so a corrected record can count again.
   if (result !== game && result.auto) {
-    const ids = new Set(completions(library, owner, edition).map((b) => b.id));
+    const ids = new Set(completions(library, owner).map((b) => b.id));
     result.auto = {
       ...result.auto,
       seen: result.auto.seen.filter((id) => ids.has(id)),
@@ -167,13 +187,12 @@ export function syncCompletions(
   game: Game,
   library: CompletionRow[],
   owner: string,
-  edition = firstEdition,
   source: 'library' | 'registration' = 'library',
   now = new Date()
 ): Game {
   if (!game.auto) return game;
   const { seen, queues } = game.auto;
-  const rows = completions(library, owner, edition);
+  const rows = completions(library, owner);
   const known = new Set(seen);
   const added = rows
     .filter((b) => !known.has(b.id))
@@ -188,9 +207,12 @@ export function syncCompletions(
     const board =
       key === 'challenge' ? game.challenge : game.boards[Number(key)];
     if (!board) continue;
+    // Each board only takes completions from its own start day.
+    const since = countsFrom(game, key);
+    const inPeriod = (b: CompletionRow) => !since || completionDay(b)! >= since;
     const waiting =
       source === 'registration' ? [] : ids.flatMap((id) => byId.get(id) ?? []);
-    const result = fill(board, [...waiting, ...added], owner);
+    const result = fill(board, [...waiting, ...added].filter(inPeriod), owner);
     if (key === 'challenge') next.challenge = result.board;
     else next.boards[Number(key)] = result.board;
     const mission = next.missions?.[key];
@@ -221,4 +243,28 @@ export function syncCompletions(
         auto: { seen: [...seen, ...added.map((b) => b.id)], queues: pending },
       }
     : game;
+}
+
+// "새로 시작하기": throw away the current mode's board (it is not archived)
+// and reopen it as an unstarted draft. The other mode keeps its progress.
+export function restartBoard(game: Game, pool: Tile[]): Game {
+  const key = boardKey(game);
+  const next: Game = { ...game, boards: { ...game.boards } };
+  if (key === 'challenge') {
+    next.challenge = draw(3, pool);
+    delete next.challengeDraft;
+  } else next.boards[game.size] = draw(game.size, pool);
+  if (next.missions) {
+    const missions = { ...next.missions };
+    delete missions[key];
+    if (Object.keys(missions).length) next.missions = missions;
+    else delete next.missions;
+  }
+  if (next.auto) {
+    const queues = { ...next.auto.queues };
+    delete queues[key];
+    if (Object.keys(queues).length) next.auto = { ...next.auto, queues };
+    else delete next.auto;
+  }
+  return next;
 }

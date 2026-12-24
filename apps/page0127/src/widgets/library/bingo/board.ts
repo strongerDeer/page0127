@@ -17,6 +17,9 @@ export type Board = (Tile | null)[];
 // Keep v1's size and boards for free play. Challenge has one expanding board.
 export type Mission = {
   startedOn?: string;
+  // Completions count from this day (defaults to startedOn). A stage opened from
+  // a finished board keeps the first board's day so carried marks stay valid.
+  countsFrom?: string;
   finishedOn?: string;
   waiting?: string[];
 };
@@ -318,12 +321,20 @@ export function parseGame(value: unknown): Game | null {
               : Object.hasOwn(boards, key))
           )
             continue;
+          const from = date(m.countsFrom) ? m.countsFrom : undefined;
           if (restored.auto?.queues[key] && date(m.startedOn)) {
             clean[key] = { startedOn: m.startedOn };
+            if (from && from <= m.startedOn) clean[key].countsFrom = from;
             if (date(m.finishedOn) && m.finishedOn >= m.startedOn)
               clean[key].finishedOn = m.finishedOn;
-          } else if (ids(m.waiting) && m.waiting.length)
-            clean[key] = { waiting: m.waiting };
+          } else {
+            const waiting = ids(m.waiting) && m.waiting.length;
+            if (waiting || from)
+              clean[key] = {
+                ...(waiting ? { waiting: m.waiting } : {}),
+                ...(from ? { countsFrom: from } : {}),
+              };
+          }
         }
         if (Object.keys(clean).length) restored.missions = clean;
       }
