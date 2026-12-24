@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
 
+import { LibraryLoanCheck } from '@/features/library-loan/ui/LibraryLoanCheck';
 import {
   bookendCategory,
   CATEGORY_SORT,
@@ -30,6 +31,8 @@ type WishlistShelfProps = {
   bingoOwnerId?: string;
   currentYear?: number;
   library?: Book[];
+  /** 도서관 대출 확인 버튼 — 지금은 운영자 본인 서재에서만 */
+  canCheckLibrary?: boolean;
   /** 책 클릭 시 이동할 URL 생성 함수 */
   bookHref: (book: Book) => string;
 };
@@ -41,6 +44,7 @@ export const WishlistShelf = ({
   bingoOwnerId,
   currentYear,
   library = [],
+  canCheckLibrary,
 }: WishlistShelfProps) => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -121,6 +125,9 @@ export const WishlistShelf = ({
           />
         </div>
       </div>
+      {canCheckLibrary && (
+        <LibraryLoanCheck books={books} bookHref={bookHref} />
+      )}
       {searchOpen && (
         <div className='mb-4 max-w-sm'>
           <BookListFilterInput

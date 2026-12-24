@@ -193,6 +193,7 @@ type LibraryViewProps = {
   /** '읽고 싶어요' 탭 노출 여부 (내 서재에서만 true) */
   showWishlist?: boolean;
   bingoOwnerId?: string;
+  canCheckLibrary?: boolean;
 
   /** 지금 위시리스트 뷰를 보고 있는지 (탭 상태는 상위가 URL로 소유) */
   isWishlistView?: boolean;
@@ -259,6 +260,7 @@ export const LibraryView = ({
   badgeSlot,
   showWishlist = false,
   bingoOwnerId,
+  canCheckLibrary,
   isWishlistView = false,
   wishlistBooks = [],
   additionalView,
@@ -518,6 +520,7 @@ export const LibraryView = ({
               bingoOwnerId={isOwner ? bingoOwnerId : undefined}
               currentYear={currentYear}
               library={allBooks}
+              canCheckLibrary={isOwner && canCheckLibrary}
             />
             {badgeSlot}
           </>
