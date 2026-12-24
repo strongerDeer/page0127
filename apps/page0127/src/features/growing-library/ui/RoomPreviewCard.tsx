@@ -32,7 +32,7 @@ export const RoomPreviewCard = ({ href, isOwner, ownerName, bookCount, style }: 
           src={roomPreviewImage(style)}
           alt=''
           fill
-          sizes='(min-width: 640px) 144px, 112px'
+          unoptimized
           className='object-cover object-top transition duration-300 group-hover:scale-105'
         />
       </span>
