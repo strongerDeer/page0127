@@ -28,9 +28,9 @@ describe('방 사진 열쇠', () => {
     expect(roomSnapshotKey({ ...base, books: base.books.slice(0, 1) })).not.toBe(key);
     expect(roomSnapshotKey({ ...base, decor: { choices: { rug: 'rug' }, shelf: null } })).not.toBe(key);
     expect(isRoomSnapshotKey(key)).toBe(true);
-    // 그리는 방식이 바뀌면(12/24 책등 흰 띠 수정) 판을 올려 모든 방 사진을 다시 찍는다.
+    // 앞선 방식으로 다시 찍은 사진도 새 책등 색 보정을 적용한다.
     expect(key.startsWith(`v${ROOM_SNAPSHOT_VERSION}-`)).toBe(true);
-    expect(ROOM_SNAPSHOT_VERSION).toBe(2);
+    expect(key).not.toMatch(/^v2-/);
   });
 
   it('서버는 짧은 열쇠 모양만 받는다', () => {

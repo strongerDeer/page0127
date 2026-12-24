@@ -13,8 +13,11 @@ import { isSpineShaped } from '@/entities/book/model/spineShape';
 
 import { WINDOW_PANES } from '../config/backgrounds';
 import { RECAP_REVEAL } from '../model/timelapse';
+import { fillSnapshotSpine } from './fillSnapshotSpine';
 import { prepareBookArrivals } from './paintBookArrivals';
 import { spineImageSize } from './spineImageSize';
+
+import type { SpineProfile } from '@/entities/book/model/spinePresentation';
 
 /** 그림 주소 → data URL. 영상처럼 여러 장을 그릴 때는 같은 캐시를 넘겨 한 번만 받는다 */
 export type ImageCache = Map<string, Promise<string | null>>;
@@ -183,8 +186,12 @@ export const sceneToImage = async (
   svg: SVGSVGElement,
   width: number,
   cache: ImageCache = new Map(),
-  video?: { cloudImages: CloudImageCache }
+  options?: { cloudImages?: CloudImageCache; snapshot?: boolean }
 ) => {
+  const cloudImages = options?.cloudImages;
+  const snapshotSpines = options?.snapshot
+    ? new Map<string, Promise<SpineProfile | null>>()
+    : null;
   const viewBox = svg.viewBox.baseVal;
   const height = Math.round((width * viewBox.height) / viewBox.width);
   const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -195,11 +202,11 @@ export const sceneToImage = async (
   const animatedClasses = ['gl-season-in', 'gl-book-fresh', 'gl-appear', 'gl-window-in'];
   clone.querySelectorAll(animatedClasses.map((name) => `.${name}`).join(', '))
     .forEach((part) => part.classList.remove(...animatedClasses));
-  const movingSky = video
+  const movingSky = cloudImages
     ? clone.querySelector<SVGGElement>('[data-layer="moving-sky"]')
     : null;
-  const cloudPainter = movingSky && video
-    ? getCloudPainter(movingSky, video.cloudImages, cache, {
+  const cloudPainter = movingSky && cloudImages
+    ? getCloudPainter(movingSky, cloudImages, cache, {
         x: viewBox.x,
         y: viewBox.y,
         scale: width / viewBox.width,
@@ -222,16 +229,16 @@ export const sceneToImage = async (
     .forEach((part) => part.remove());
 
   // 창문 글씨와 오프닝 제목은 배경과 독립적으로 나타나고 사라진다.
-  const title = video ? clone.querySelector('[data-replay-intro-title]') : null;
+  const title = cloudImages ? clone.querySelector('[data-replay-intro-title]') : null;
   const titleSvg = title ? (clone.cloneNode(false) as SVGSVGElement) : null;
   if (titleSvg && title) titleSvg.append(title);
 
-  const greeting = video ? clone.querySelector('[data-replay-greeting]') : null;
+  const greeting = cloudImages ? clone.querySelector('[data-replay-greeting]') : null;
   const greetingSvg = greeting ? (clone.cloneNode(false) as SVGSVGElement) : null;
   if (greetingSvg && greeting) greetingSvg.append(greeting);
 
   await Promise.all(
-    [...clone.querySelectorAll('image')].map(async (image) => {
+    [...clone.querySelectorAll<SVGImageElement>('image')].map(async (image) => {
       const href = image.getAttribute('href');
       if (!href) return;
       if (!href.startsWith('data:')) {
@@ -248,13 +255,15 @@ export const sceneToImage = async (
         const size = await spineImageSize(href, image.getAttribute('href')!);
         if (size && !isSpineShaped({ naturalWidth: size.width, naturalHeight: size.height })) {
           image.remove();
+        } else if (snapshotSpines) {
+          await fillSnapshotSpine(image, image.getAttribute('href')!, snapshotSpines);
         }
       }
     })
   );
 
   clone.querySelector('[data-recap-animation]')?.remove();
-  const recap = video ? prepareRecap(clone, viewBox, width / viewBox.width) : undefined;
+  const recap = cloudImages ? prepareRecap(clone, viewBox, width / viewBox.width) : undefined;
   const [image, paintClouds, greetingImage, introTitleImage, paintRecap] = await Promise.all([
     decodeSvg(clone),
     cloudPainter,
@@ -262,7 +271,7 @@ export const sceneToImage = async (
     titleSvg ? decodeSvg(titleSvg) : undefined,
     recap,
   ]);
-  const paintArrivals = video
+  const paintArrivals = cloudImages
     ? await prepareBookArrivals(clone, viewBox, width / viewBox.width, decodeSvg)
     : undefined;
   return { image, height, paintClouds, greetingImage, introTitleImage, paintRecap, paintArrivals };
