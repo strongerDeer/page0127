@@ -6,7 +6,6 @@ import { ChevronRight } from 'lucide-react';
 import { ShareButton } from '@/features/share/ui/ShareButton';
 
 import {
-  isRoomPreviewStarter,
   roomPreviewAction,
   roomPreviewCopy,
   roomPreviewImage,
@@ -48,7 +47,6 @@ export const RoomPreviewCard = ({
 }: Props) => {
   const { title, detail } = roomPreviewCopy({ isOwner, ownerName, bookCount });
   const image = roomPreviewImage(style, snapshot, bookCount);
-  const starter = isRoomPreviewStarter(snapshot, bookCount);
   const action = roomPreviewAction({ isOwner, started });
   return (
     // 공유 버튼은 링크 안에 둘 수 없어서(a 안 button 금지) 카드 위에 따로 얹는다
@@ -75,10 +73,8 @@ export const RoomPreviewCard = ({
             alt=''
             fill
             unoptimized
-            className={`object-cover transition duration-500 group-hover:scale-[1.02] ${
-              // 대표 그림은 머리가 42% 높이, 내 방 사진은 처음부터 머리를 가운데 두고 찍는다
-              starter ? 'object-[50%_42%]' : 'object-[50%_52%]'
-            }`}
+            // 대표 그림도 내 방 사진과 같은 구도로 찍었다(12/24) — 머리를 가운데 둔다
+            className='object-cover object-[50%_52%] transition duration-500 group-hover:scale-[1.02]'
           />
           {/* 글자 대비용 왼쪽 그늘 */}
           <span className='absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent' />

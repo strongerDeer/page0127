@@ -392,6 +392,20 @@ describe('데모 책', () => {
       color: 'rgb(170,118,89)',
     });
   });
+
+  it('미리 뽑아 둔 책등 색을 실제 책처럼 그대로 넘긴다', () => {
+    const demo = toDemoShelfBook({
+      id: 'x',
+      title: '혼모노',
+      kind: 'spine',
+      w: 25,
+      h: 188,
+      color: [170, 118, 89],
+      art: 'data:image/jpeg;base64,AAA',
+      binding: { color: '#ffffff' },
+    });
+    expect(demo.binding).toEqual({ color: '#ffffff' });
+  });
 });
 
 it('책장과 눕힌 책에 같은 사진 비율과 제본 배경을 전달한다', () => {
