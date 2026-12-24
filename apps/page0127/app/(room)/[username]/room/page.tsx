@@ -6,6 +6,7 @@ import { getProfile } from '@/entities/profile/api/getProfile';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
+import { canViewGrowingLibrary } from '@/features/growing-library/api/roomAccess';
 import { cityWindowPlace } from '@/features/growing-library/config/backgrounds';
 import { MY_ROOM_PATH } from '@/features/growing-library/model/roomPath';
 
@@ -41,6 +42,8 @@ const PublicRoomPage = async ({ params, searchParams }: Props) => {
   if (!profile?.username || !profile.onboarded_at) notFound();
 
   const viewer = user && !user.is_anonymous ? user : null;
+  // 첫 공개 전(12/24 HJ "일단 관리자만")에는 관리자 말고는 방이 없는 것처럼 보인다.
+  if (!(await canViewGrowingLibrary(viewer))) notFound();
   if (viewer?.id === profile.id) {
     redirect(windowCity ? `${MY_ROOM_PATH}?window=${windowCity}` : MY_ROOM_PATH);
   }

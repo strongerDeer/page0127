@@ -29,7 +29,8 @@ const form = (overrides: Record<string, FormDataEntryValue> = {}) => {
 describe('내 방 사진 저장', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mocks.getUser.mockResolvedValue({ data: { user: { id: 'owner', email: 'm@example.test' } } });
+    vi.stubEnv('ADMIN_EMAILS', 'admin@example.test');
+    mocks.getUser.mockResolvedValue({ data: { user: { id: 'owner', email: 'admin@example.test' } } });
     mocks.store.mockResolvedValue(true);
   });
 
@@ -54,6 +55,12 @@ describe('내 방 사진 저장', () => {
     mocks.getUser.mockResolvedValueOnce({ data: { user: { id: 'anon', is_anonymous: true } } });
     expect((await saveRoomSnapshotAction(form())).ok).toBe(false);
     mocks.getUser.mockResolvedValueOnce({ data: { user: { id: 'demo', app_metadata: { demo: true } } } });
+    expect((await saveRoomSnapshotAction(form())).ok).toBe(false);
+    expect(mocks.store).not.toHaveBeenCalled();
+  });
+
+  it('첫 공개 전(관리자만)에는 일반 회원 사진을 받지 않는다', async () => {
+    mocks.getUser.mockResolvedValueOnce({ data: { user: { id: 'member', email: 'member@example.test' } } });
     expect((await saveRoomSnapshotAction(form())).ok).toBe(false);
     expect(mocks.store).not.toHaveBeenCalled();
   });

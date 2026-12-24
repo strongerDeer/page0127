@@ -1,23 +1,43 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { canAccessGrowingLibrary } from './roomAccess';
+import {
+  canAccessGrowingLibrary,
+  canViewGrowingLibrary,
+  GROWING_LIBRARY_OPEN,
+  growingLibraryAccess,
+} from './roomAccess';
 
 vi.mock('server-only', () => ({}));
 afterEach(() => { vi.unstubAllEnvs(); });
 
-it('로그인한 회원은 누구나 자기 자라는 서재를 쓴다', async () => {
-  vi.stubEnv('ADMIN_EMAILS', 'admin@example.test');
-  expect(await canAccessGrowingLibrary({ id: 'admin', email: 'admin@example.test' })).toBe(true);
-  expect(await canAccessGrowingLibrary({ id: 'member', email: 'member@example.test' })).toBe(true);
-  // 이메일이 없는 소셜 계정(카카오 등)도 회원이다
-  expect(await canAccessGrowingLibrary({ id: 'kakao', email: null })).toBe(true);
-  // 관리자 명단이 비어도 회원 접근은 막히지 않는다
-  vi.stubEnv('ADMIN_EMAILS', '');
-  expect(await canAccessGrowingLibrary({ id: 'member', email: 'member@example.test' })).toBe(true);
+const admin = { id: 'admin', email: 'Admin@example.test' };
+const member = { id: 'member', email: 'member@example.test' };
+
+it('12/24 HJ: 첫 공개는 관리자만 — 스위치가 꺼져 있다', () => {
+  expect(GROWING_LIBRARY_OPEN).toBe(false);
 });
 
-it('비로그인과 익명 세션은 회원 기능(꾸미기·방명록 쓰기)을 쓸 수 없다', async () => {
+it('잠겨 있을 때: 관리자만 쓰고 구경한다', async () => {
+  vi.stubEnv('ADMIN_EMAILS', 'other@example.test, admin@example.test');
+  expect(await canAccessGrowingLibrary(admin)).toBe(true);
+  expect(await canAccessGrowingLibrary(member)).toBe(false);
   expect(await canAccessGrowingLibrary(null)).toBe(false);
-  expect(await canAccessGrowingLibrary({ id: 'anon', is_anonymous: true })).toBe(false);
-  expect(await canAccessGrowingLibrary({ id: '' })).toBe(false);
+  expect(await canAccessGrowingLibrary({ ...admin, is_anonymous: true })).toBe(false);
+  expect(await canViewGrowingLibrary(admin)).toBe(true);
+  expect(await canViewGrowingLibrary(member)).toBe(false);
+  expect(await canViewGrowingLibrary(null)).toBe(false);
+  vi.stubEnv('ADMIN_EMAILS', '');
+  expect(await canAccessGrowingLibrary(admin)).toBe(false);
+});
+
+it('열면: 로그인 회원 누구나 쓰고, 비로그인도 남의 방을 구경한다', () => {
+  vi.stubEnv('ADMIN_EMAILS', 'admin@example.test');
+  const open = (viewer: Parameters<typeof growingLibraryAccess>[0]) =>
+    growingLibraryAccess(viewer, true);
+  expect(open(member)).toEqual({ use: true, view: true });
+  // 이메일이 없는 소셜 계정(카카오 등)도 회원이다
+  expect(open({ id: 'kakao', email: null })).toEqual({ use: true, view: true });
+  expect(open(null)).toEqual({ use: false, view: true });
+  expect(open({ id: 'anon', is_anonymous: true })).toEqual({ use: false, view: true });
+  expect(open({ id: '' })).toEqual({ use: false, view: true });
 });
