@@ -30,8 +30,8 @@ const DIR = '/images/library-preview';
  * thumb: 폰 카드 왼쪽 작은 그림, wide: PC 넓은 방 배너(가로 1600px).
  */
 const PREVIEW_IMAGE: Record<RoomStyle, { thumb: string; wide: string }> = {
-  blue: { thumb: `${DIR}/room-card-blue-v2.webp`, wide: `${DIR}/room-banner-blue-v1.webp` },
-  brown: { thumb: `${DIR}/room-card-walnut-v2.webp`, wide: `${DIR}/room-banner-walnut-v1.webp` },
+  blue: { thumb: `${DIR}/room-card-blue-v3.webp`, wide: `${DIR}/room-banner-blue-v2.webp` },
+  brown: { thumb: `${DIR}/room-card-walnut-v3.webp`, wide: `${DIR}/room-banner-walnut-v2.webp` },
 };
 
 /** 대표 그림을 쓰는 경우: 방 사진이 아직 없거나(방에 들어간 적 없음) 책장이 비었을 때(HJ 12/24) */

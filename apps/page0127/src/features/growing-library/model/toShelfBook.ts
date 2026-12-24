@@ -31,6 +31,7 @@ import {
 
 import type { ShelfBook } from './shelfLayout';
 import type { Book } from '@/entities/book';
+import type { Binding } from '@/entities/book/model/spinePresentation';
 
 export {
   COVER_WIDTH_MM,
@@ -201,6 +202,8 @@ export type DemoBookJson = {
   h: number;
   color: [number, number, number];
   art: string;
+  /** 실제 책처럼 미리 뽑아 둔 책등 색(scripts/demo/demo-spine-bindings.ts) */
+  binding?: Binding;
 };
 
 export const toDemoShelfBook = (book: DemoBookJson): ShelfBook => ({
@@ -211,6 +214,7 @@ export const toDemoShelfBook = (book: DemoBookJson): ShelfBook => ({
   h: book.h,
   color: `rgb(${book.color.join(',')})`,
   art: book.art,
+  ...(book.binding ? { binding: book.binding } : {}),
   demo: true,
 });
 
