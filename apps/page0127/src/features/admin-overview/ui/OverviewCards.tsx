@@ -19,8 +19,8 @@ import type { ReactNode } from 'react';
 
 type OverviewCardsProps = {
   overview: AdminOverview;
-  /** DAU 카드 맨 밑에 붙는 줄 — 어드민 홈은 GA 손님 줄(Suspense)을 넣는다. 데모는 비운다 */
-  dauExtra?: ReactNode;
+  /** DAU·WAU·MAU 카드 맨 밑에 붙는 줄 — 어드민 홈은 GA 손님 줄(Suspense)을 넣는다. 데모는 비운다 */
+  extras?: { dau?: ReactNode; wau?: ReactNode; mau?: ReactNode };
 };
 
 type MetricProps = {
@@ -102,7 +102,7 @@ const pct = (ratio: number | null): string | null =>
  *
  * 활성 회원과 누적 현황을 중심으로 보여 주고, 어제 집계는 참고 숫자로 더한다.
  */
-export const OverviewCards = ({ overview, dauExtra }: OverviewCardsProps) => {
+export const OverviewCards = ({ overview, extras }: OverviewCardsProps) => {
   const { activity, memberStatus, members, books, completions } = overview;
   const idleRate =
     memberStatus && memberStatus.idleEligible > 0
@@ -131,13 +131,14 @@ export const OverviewCards = ({ overview, dauExtra }: OverviewCardsProps) => {
                 ? { diff: activity.dau - activity.prevDau, against: '그제' }
                 : undefined
             }
-            extra={dauExtra}
+            extra={extras?.dau}
           />
           <Metric
             label='WAU (최근 7일)'
             icon={CalendarRange}
             value={activity?.wau ?? null}
             hint='7일 안에 하루라도 온 사람'
+            extra={extras?.wau}
             delta={
               activity
                 ? {
@@ -152,6 +153,7 @@ export const OverviewCards = ({ overview, dauExtra }: OverviewCardsProps) => {
             icon={CalendarClock}
             value={activity?.mau ?? null}
             hint='30일 안에 하루라도 온 사람'
+            extra={extras?.mau}
           />
           <Metric
             label='고착도'

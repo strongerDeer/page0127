@@ -7,22 +7,25 @@ import {
 import { cacheGaResult } from '../lib/gaCache';
 import { fetchWithGaRetry } from '../lib/gaRetry';
 import {
-  firstMetric,
-  parseVisitorTypeRows,
+  type GaReport,
+  parseTotalsByRange,
+  parseVisitorTypeByRange,
   toVisitorSplitRequests,
+  VISITOR_PERIODS,
+  type VisitorPeriod,
   type VisitorSplitInput,
 } from '../lib/visitorSplit';
 
-import type { GaRow } from '../lib/ga4Reports';
-
 const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
 
+type Range = { from: string; to: string };
+
 export type GaVisitorSplit =
-  | ({ status: 'ok' } & VisitorSplitInput)
+  | { status: 'ok'; periods: Record<VisitorPeriod, VisitorSplitInput> }
   | { status: 'unconfigured'; missing: string[] }
   | { status: 'error'; message: string };
 
-type BatchJson = { reports?: { rows?: GaRow[] }[] };
+type BatchJson = { reports?: GaReport[] };
 
 const runBatch = async (
   propertyId: string,
@@ -49,10 +52,12 @@ const runBatch = async (
 };
 
 /**
- * 하루(KST) 방문자를 GA 에서 회원·손님으로 — lib/visitorSplit.ts 설명 참고.
+ * 어제·최근 7일·최근 30일(KST) 방문자를 GA 에서 회원·손님으로 — lib/visitorSplit.ts 설명 참고.
  * 나누기(split)는 GA 에 visitor_type 측정기준이 등록돼야 되므로, 실패해도 전체·블로그 숫자는 살린다.
  */
-async function loadGaVisitorSplit(date: string): Promise<GaVisitorSplit> {
+async function loadGaVisitorSplit(
+  ranges: Record<VisitorPeriod, Range>
+): Promise<GaVisitorSplit> {
   const propertyId = process.env.GA4_PROPERTY_ID;
   const missing = missingGoogleConfig(propertyId ? [] : ['GA4_PROPERTY_ID']);
   if (!propertyId || missing.length > 0)
@@ -60,15 +65,18 @@ async function loadGaVisitorSplit(date: string): Promise<GaVisitorSplit> {
 
   try {
     const token = await getCachedGoogleAccessToken([GA_SCOPE]);
-    const { base, split } = toVisitorSplitRequests(date);
+    const { base, split: splitRequests } = toVisitorSplitRequests(ranges);
     // GA 동시 요청 한도 때문에 줄 세워 보낸다(gaCache.ts 설명)
     const baseJson = await runBatch(propertyId, token, base);
-    let splitInput: VisitorSplitInput['split'] = null;
+    let split: {
+      total: ReturnType<typeof parseVisitorTypeByRange>;
+      blog: ReturnType<typeof parseVisitorTypeByRange>;
+    } | null = null;
     try {
-      const splitJson = await runBatch(propertyId, token, split);
-      splitInput = {
-        total: parseVisitorTypeRows(splitJson.reports?.[0]?.rows),
-        blog: parseVisitorTypeRows(splitJson.reports?.[1]?.rows),
+      const splitJson = await runBatch(propertyId, token, splitRequests);
+      split = {
+        total: parseVisitorTypeByRange(splitJson.reports?.[0]),
+        blog: parseVisitorTypeByRange(splitJson.reports?.[1]),
       };
     } catch (e) {
       console.warn(
@@ -76,12 +84,19 @@ async function loadGaVisitorSplit(date: string): Promise<GaVisitorSplit> {
         e instanceof Error ? e.message : String(e)
       );
     }
-    return {
-      status: 'ok',
-      total: firstMetric(baseJson.reports?.[0]?.rows),
-      blog: firstMetric(baseJson.reports?.[1]?.rows),
-      split: splitInput,
-    };
+    const totals = parseTotalsByRange(baseJson.reports?.[0]);
+    const blogs = parseTotalsByRange(baseJson.reports?.[1]);
+    const periods = Object.fromEntries(
+      VISITOR_PERIODS.map((p) => [
+        p,
+        {
+          total: totals[p],
+          blog: blogs[p],
+          split: split ? { total: split.total[p], blog: split.blog[p] } : null,
+        },
+      ])
+    ) as Record<VisitorPeriod, VisitorSplitInput>;
+    return { status: 'ok', periods };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error('[admin] GA 회원·손님 방문자 조회 실패:', message);
@@ -89,12 +104,14 @@ async function loadGaVisitorSplit(date: string): Promise<GaVisitorSplit> {
   }
 }
 
-// 같은 날짜는 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
-const cached = cacheGaResult(loadGaVisitorSplit, 'ga-visitor-split');
+// 같은 구간은 10분 동안 GA 를 다시 부르지 않는다('ok' 만 저장) — lib/gaCache.ts
+const cached = cacheGaResult(loadGaVisitorSplit, 'ga-visitor-split-v2');
 
-/** 어드민 홈 '어제 방문자 — 회원·손님' — 관리자만 */
-export async function getGaVisitorSplit(date: string): Promise<GaVisitorSplit> {
+/** 어드민 홈 DAU·WAU·MAU 밑줄 — 관리자만. 결과 모양을 바꾸면 캐시 키(-v2)도 올린다 */
+export async function getGaVisitorSplit(
+  ranges: Record<VisitorPeriod, Range>
+): Promise<GaVisitorSplit> {
   // 관리자 확인은 캐시 밖에서 — 캐시 안에서는 쿠키를 못 읽는다
   await assertAdmin();
-  return cached(date);
+  return cached(ranges);
 }

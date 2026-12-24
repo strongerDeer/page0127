@@ -17,7 +17,11 @@ import {
 
 import { getGaEventTotals } from '@/features/admin-analytics/api/getGaEventTotals';
 import { getGaVisitorSplit } from '@/features/admin-analytics/api/getGaVisitorSplit';
-import { summarizeVisitorSplit } from '@/features/admin-analytics/lib/visitorSplit';
+import {
+  summarizeVisitorSplit,
+  type VisitorPeriod,
+  type VisitorSplit,
+} from '@/features/admin-analytics/lib/visitorSplit';
 import { VisitorSplitLine } from '@/features/admin-analytics/ui/VisitorSplitLine';
 import { getAiCosts } from '@/features/admin-costs/api/getAiCosts';
 import { getCostSummary } from '@/features/admin-costs/api/getCostSummary';
@@ -39,6 +43,7 @@ import {
   FEATURE_EVENT_NAMES,
   FEATURE_SHARE_LOCATIONS,
 } from '@/features/admin-overview/lib/featureUsage';
+import { resolveMetricPeriod } from '@/features/admin-overview/lib/period';
 import { peakHour } from '@/features/admin-overview/lib/visitHours';
 import { AttentionList } from '@/features/admin-overview/ui/AttentionList';
 import { FeatureUsageCards } from '@/features/admin-overview/ui/FeatureUsageCards';
@@ -106,37 +111,75 @@ const AttentionSection = async ({ overview, aiBudgetPercent }: SharedProps) => {
   );
 };
 
-const OverviewSection = async ({ overview }: Pick<SharedProps, 'overview'>) => (
+const OverviewSection = async ({
+  overview,
+  visitorSplits,
+}: Pick<SharedProps, 'overview'> & {
+  visitorSplits: Promise<VisitorSplits>;
+}) => (
   <OverviewCards
     overview={await overview}
-    dauExtra={
-      <ErrorBoundary fallback={null}>
-        <Suspense
-          fallback={
-            <p className='mt-1 h-4 w-40 animate-pulse rounded bg-sunken' />
-          }
-        >
-          <VisitorSplitSection overview={overview} />
-        </Suspense>
-      </ErrorBoundary>
-    }
+    extras={{
+      dau: visitorLineSlot(visitorSplits, 'day'),
+      wau: visitorLineSlot(visitorSplits, 'week'),
+      mau: visitorLineSlot(visitorSplits, 'month'),
+    }}
   />
 );
 
+type VisitorSplits = Record<VisitorPeriod, VisitorSplit> | null;
+
 /**
- * DAU 카드 밑줄 — 어제 손님·블로그·전체(GA). 회원(DAU)은 카드 본문 숫자다(2026-12-24 HJ B안).
- * GA 가 느려도 DAU 카드는 먼저 보이게 이 줄만 Suspense 로 따로 기다린다.
- * 기준일은 overview.yesterday(KST) — DAU 와 같은 날을 GA 에 묻는다.
+ * DAU·WAU·MAU 카드 밑줄에 쓸 손님·블로그·전체(GA) — 세 구간을 GA 에 한 번에 묻는다(2026-12-24 HJ).
+ * 구간은 활성 회원 숫자와 같은 resolveMetricPeriod 로 — DB 회원 수와 GA 를 같은 날짜로 맞춘다.
+ * 근사는 같은 구간의 회원 수(DAU·WAU·MAU)를 GA 전체에서 뺀다.
  */
-const VisitorSplitSection = async ({
-  overview,
-}: Pick<SharedProps, 'overview'>) => {
-  const o = await overview;
-  const ga = await getGaVisitorSplit(o.yesterday);
-  const split =
-    ga.status === 'ok' ? summarizeVisitorSplit(ga, o.activity?.dau ?? 0) : null;
-  return <VisitorSplitLine split={split} />;
+const loadVisitorSplits = async (
+  overview: Promise<AdminOverview>,
+  now: Date
+): Promise<VisitorSplits> => {
+  const p = resolveMetricPeriod(now);
+  const [o, ga] = await Promise.all([
+    overview,
+    getGaVisitorSplit({
+      day: { from: p.yesterday, to: p.yesterday },
+      week: { from: p.weekStart, to: p.yesterday },
+      month: { from: p.monthStart, to: p.yesterday },
+    }),
+  ]);
+  if (ga.status !== 'ok') return null;
+  const a = o.activity;
+  return {
+    day: summarizeVisitorSplit(ga.periods.day, a?.dau ?? 0),
+    week: summarizeVisitorSplit(ga.periods.week, a?.wau ?? 0),
+    month: summarizeVisitorSplit(ga.periods.month, a?.mau ?? 0),
+  };
 };
+
+/** 카드 하나의 밑줄 — 세 칸이 같은 Promise 를 기다린다(GA 는 한 번만 부른다) */
+const VisitorLine = async ({
+  splits,
+  period,
+}: {
+  splits: Promise<VisitorSplits>;
+  period: VisitorPeriod;
+}) => {
+  const s = await splits;
+  return <VisitorSplitLine split={s?.[period] ?? null} />;
+};
+
+const visitorLineSlot = (
+  splits: Promise<VisitorSplits>,
+  period: VisitorPeriod
+) => (
+  <ErrorBoundary fallback={null}>
+    <Suspense
+      fallback={<p className='mt-1 h-4 w-40 animate-pulse rounded bg-sunken' />}
+    >
+      <VisitorLine splits={splits} period={period} />
+    </Suspense>
+  </ErrorBoundary>
+);
 
 type RangeProps = { range: DateRange };
 
@@ -249,9 +292,11 @@ export default async function AdminHomePage({
   // 같은 조회를 두 칸이 쓰면 Promise 를 한 번 만들어 나눠 준다(요청 안 중복 호출 방지)
   const overview = getOverview();
   const aiBudgetPercent = loadAiBudgetPercent();
+  const visitorSplits = loadVisitorSplits(overview, now);
   // 처리 안 된 거부가 로그를 어지럽히지 않게 — 실제 처리는 각 칸의 ErrorBoundary 가 한다
   overview.catch(() => {});
   aiBudgetPercent.catch(() => {});
+  visitorSplits.catch(() => {});
 
   // 구역마다 따로 실패한다 — 추이 조회가 죽어도 "오늘 볼 것"은 보여야 한다.
   // 위쪽(오늘 볼 것 → 이번 주 한눈에 → 어제·누적)은 매일 아침 보는 고정 숫자라 기간 선택과 무관하고,
@@ -284,7 +329,7 @@ export default async function AdminHomePage({
 
       <ErrorBoundary fallback={<FailNotice />}>
         <Suspense fallback={<Skeleton height='h-48' />}>
-          <OverviewSection overview={overview} />
+          <OverviewSection overview={overview} visitorSplits={visitorSplits} />
         </Suspense>
       </ErrorBoundary>
 
