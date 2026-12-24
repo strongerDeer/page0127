@@ -8,6 +8,7 @@ import { ChevronRight } from 'lucide-react';
 
 import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
+import { getAdminEmails, isAdminEmail } from '@/shared/lib/admin/config';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { OG_SIZE } from '@/shared/lib/og/theme';
@@ -568,6 +569,13 @@ const renderLibraryContent = async ({
       growingRoom={growingRoom}
       currentUserId={currentUser?.id}
       bingoOwnerId={bingoOwnerId(currentUser, profile.id)}
+      // 화면 표시용 판정일 뿐이다 — 실제 권한은 /api/library/loan-status 가 다시 확인한다.
+      // 키가 없으면 버튼을 아예 그리지 않는다
+      canCheckLibrary={
+        isOwnProfile &&
+        Boolean(process.env.DATA4LIBRARY_AUTH_KEY) &&
+        isAdminEmail(currentUser?.email, getAdminEmails())
+      }
       books={books}
       readingMaps={readingMaps}
       overallStats={overallStats}

@@ -8,6 +8,7 @@
       "env": [
         "ANTHROPIC_API_KEY",
         "DATA_GO_KR_SERVICE_KEY",
+        "DATA4LIBRARY_AUTH_KEY",
         "YES24_API_KEY",
         "NEXT_PUBLIC_SUPABASE_URL",
         "NEXT_PUBLIC_SUPABASE_ANON_KEY",

@@ -103,6 +103,7 @@ type PublicLibraryContentProps = {
   growingRoom: { style: RoomStyle; snapshot: RoomSnapshotUrls | null } | null;
   currentUserId?: string;
   bingoOwnerId?: string;
+  canCheckLibrary?: boolean;
   books: Book[] | VisitorLibraryBooks;
   readingMaps?: ReadingMapLinks;
   overallStats: OverallStats;
@@ -155,6 +156,7 @@ export const PublicLibraryContent = ({
   isOwnProfile,
   currentUserId,
   bingoOwnerId,
+  canCheckLibrary,
   growingRoom,
   books: bookData,
   readingMaps,
@@ -442,6 +444,7 @@ export const PublicLibraryContent = ({
           }
           showWishlist={showWishlist}
           bingoOwnerId={showWishlist ? bingoOwnerId : undefined}
+          canCheckLibrary={canCheckLibrary}
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}
           wishlistBooks={wishlistBooks}
