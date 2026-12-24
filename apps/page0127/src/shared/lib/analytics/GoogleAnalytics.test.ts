@@ -24,6 +24,8 @@ const runGaInit = (opts: {
   webdriver?: boolean;
   href?: string;
   standalone?: boolean;
+  /** document.cookie — 로그인 쿠키(sb-…-auth-token)가 있으면 회원 */
+  cookie?: string;
   session?: {
     getItem: (k: string) => string | null;
     setItem: (k: string, v: string) => void;
@@ -46,6 +48,7 @@ const runGaInit = (opts: {
     matchMedia: () => ({ matches: opts.standalone === true }),
     sessionStorage: opts.session ?? { getItem: () => null, setItem: () => {} },
     addEventListener: () => {},
+    document: { cookie: opts.cookie ?? '' },
     history: {
       state: { __NA: true },
       replaceState: (state: unknown, _title: string, url: string) => {
@@ -288,5 +291,48 @@ describe('isNonProductionEnv', () => {
       )
     ).toBe(false);
     expect(isNonProductionEnv(env({ NODE_ENV: 'production' }))).toBe(false);
+  });
+});
+
+describe('회원·손님 표시(GA 사용자 속성 visitor_type)', () => {
+  const calls = (opts: Parameters<typeof runGaInit>[0]) =>
+    Array.from(runGaInit(opts).dataLayer as ArrayLike<unknown>[]).map((a) =>
+      Array.from(a as ArrayLike<unknown>)
+    );
+  const visitorType = (opts: Parameters<typeof runGaInit>[0]) =>
+    (
+      calls(opts).find(
+        (a) => a[0] === 'set' && a[1] === 'user_properties'
+      )?.[2] as { visitor_type?: string } | undefined
+    )?.visitor_type;
+
+  it('로그인 쿠키가 있으면 member', () => {
+    expect(
+      visitorType({
+        userAgent: DESKTOP_CHROME,
+        storage: storageWith(null),
+        cookie: 'theme=dark; sb-abc-auth-token.0=xyz',
+      })
+    ).toBe('member');
+  });
+
+  it('쿠키가 없으면 guest', () => {
+    expect(
+      visitorType({
+        userAgent: DESKTOP_CHROME,
+        storage: storageWith(null),
+        cookie: 'theme=dark',
+      })
+    ).toBe('guest');
+  });
+
+  it('첫 page_view 에 붙도록 config 보다 먼저 보낸다', () => {
+    const all = calls({ userAgent: DESKTOP_CHROME, storage: storageWith(null) });
+    const setAt = all.findIndex(
+      (a) => a[0] === 'set' && a[1] === 'user_properties'
+    );
+    const configAt = all.findIndex((a) => a[0] === 'config');
+    expect(setAt).toBeGreaterThanOrEqual(0);
+    expect(setAt).toBeLessThan(configAt);
   });
 });
