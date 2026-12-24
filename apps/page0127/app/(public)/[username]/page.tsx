@@ -44,7 +44,12 @@ import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
-import { canAccessGrowingLibrary } from '@/features/growing-library/api/roomAccess';
+import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPublishedRoomAppearance';
+import { getRoomSnapshot } from '@/features/growing-library/api/getRoomSnapshot';
+import {
+  canAccessGrowingLibrary,
+  canViewGrowingLibrary,
+} from '@/features/growing-library/api/roomAccess';
 
 import { bingoOwnerId } from '@/widgets/library/bingo/visibility';
 import { readingMapLinks } from '@/widgets/library/readingMaps';
@@ -453,7 +458,7 @@ const renderLibraryContent = async ({
     readingGoals,
     publicTasteTest,
     ownerTasteData,
-    showGrowingLibrary,
+    growingRoom,
     recommendations,
   ] = await Promise.all([
     headerData,
@@ -469,7 +474,18 @@ const renderLibraryContent = async ({
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
     getPublicTasteTestResult(profile.id),
     ownerTaste,
-    canAccessGrowingLibrary(currentUser),
+    // 자라는 서재 입구 카드 — 공개 스위치(roomAccess.ts)에 따라: 지금은 관리자만(12/24 HJ).
+    // 열 수 있으면 주인이 고른 스타일(블루·브라운)과 저장해 둔 내 방 사진을 받아 카드 그림을 고른다.
+    (isOwnProfile ? canAccessGrowingLibrary(currentUser) : canViewGrowingLibrary(currentUser)).then(
+      async (open) => {
+        if (!open) return null;
+        const [appearance, snapshot] = await Promise.all([
+          getPublishedRoomAppearance(profile.id),
+          getRoomSnapshot(profile.id),
+        ]);
+        return { style: appearance.style, snapshot: snapshot.urls };
+      }
+    ),
     isOfficialLibrary ? loadRecommendationShelf() : null,
     currentUser ? badgeActivity : undefined,
   ]);
@@ -549,7 +565,7 @@ const renderLibraryContent = async ({
         isOwnProfile ? recommendations?.revision : undefined
       }
       isOwnProfile={isOwnProfile}
-      showGrowingLibrary={showGrowingLibrary}
+      growingRoom={growingRoom}
       currentUserId={currentUser?.id}
       bingoOwnerId={bingoOwnerId(currentUser, profile.id)}
       books={books}

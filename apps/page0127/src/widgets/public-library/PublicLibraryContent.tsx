@@ -3,10 +3,9 @@
 import { Suspense, use, useCallback, useMemo, useState } from 'react';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { Button, PageContainer } from '@repo/ui';
+import { PageContainer } from '@repo/ui';
 
 import {
   calculateBookStats,
@@ -21,6 +20,8 @@ import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 
 import { useRepairMissingSpines } from '@/features/book/model/useRepairMissingSpines';
+import { MY_ROOM_PATH, publicRoomPath } from '@/features/growing-library/model/roomPath';
+import { RoomPreviewCard } from '@/features/growing-library/ui/RoomPreviewCard';
 import {
   pickUnratedCompleted,
   toRatingNudge,
@@ -55,6 +56,8 @@ import type { SentenceMonthCounts } from '@/entities/quote';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { BadgeActivity } from '@/features/badge/model/badges';
+import type { RoomSnapshotUrls } from '@/features/growing-library/model/roomSnapshot';
+import type { RoomStyle } from '@/features/growing-library/model/roomStyle';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -95,7 +98,9 @@ type PublicLibraryContentProps = {
   recommendationRevision?: number;
   recommendationCount?: number;
   isOwnProfile: boolean;
-  showGrowingLibrary: boolean;
+  /** 자라는 서재 입구 카드 그림 스타일 — null 이면 카드를 숨긴다 */
+  /** 자라는 서재 입구 카드 — null 이면 카드 없음 */
+  growingRoom: { style: RoomStyle; snapshot: RoomSnapshotUrls | null } | null;
   currentUserId?: string;
   bingoOwnerId?: string;
   books: Book[] | VisitorLibraryBooks;
@@ -150,7 +155,7 @@ export const PublicLibraryContent = ({
   isOwnProfile,
   currentUserId,
   bingoOwnerId,
-  showGrowingLibrary,
+  growingRoom,
   books: bookData,
   readingMaps,
   overallStats,
@@ -347,19 +352,15 @@ export const PublicLibraryContent = ({
         )}
       />
       <PageContainer className='space-y-10'>
-        {showGrowingLibrary && (
-          <Button asChild variant='outline' size='sm'>
-            <Link
-              href={
-                isOwnProfile
-                  ? '/library/room'
-                  : `/library/room?u=${encodeURIComponent(username)}`
-              }
-              prefetch={false}
-            >
-              자라는 서재 보기
-            </Link>
-          </Button>
+        {growingRoom && (
+          <RoomPreviewCard
+            href={isOwnProfile ? MY_ROOM_PATH : publicRoomPath(username)}
+            isOwner={isOwnProfile}
+            ownerName={profile.nickname || username}
+            bookCount={overallStats.journey.totalBooks}
+            style={growingRoom.style}
+            snapshot={growingRoom.snapshot}
+          />
         )}
         {ratingNudge && (
           <RatingNudgeCard

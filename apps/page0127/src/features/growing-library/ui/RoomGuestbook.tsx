@@ -209,6 +209,14 @@ export const RoomGuestbook = ({
 
   return (
     <div className='grid gap-4 px-5 pt-4 pb-5 text-sm'>
+      {!room.writer && room.loginHref && (
+        <a
+          href={room.loginHref}
+          className='inline-flex min-h-11 w-fit items-center rounded-full border border-line px-4 font-medium text-primary'
+        >
+          로그인하고 쪽지 남기기
+        </a>
+      )}
       {room.writer && (
         <form
           className='grid gap-2'

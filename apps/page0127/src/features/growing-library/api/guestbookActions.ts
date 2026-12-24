@@ -24,7 +24,11 @@ import {
   getGuestbookUnreadCount,
   getGuestbookWindow,
 } from './getGuestbookPage';
-import { canAccessGrowingLibrary, ROOM_ACCESS_MESSAGE } from './roomAccess';
+import {
+  canAccessGrowingLibrary,
+  canViewGrowingLibrary,
+  ROOM_ACCESS_MESSAGE,
+} from './roomAccess';
 
 import type {
   GuestbookCursor,
@@ -79,9 +83,14 @@ export const loadGuestbookAction = async (
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) return failed('로그인하면 방명록을 볼 수 있어요.');
-  if (!(await canAccessGrowingLibrary(user)))
-    return failed(ROOM_ACCESS_MESSAGE);
+  // 공개하면 비로그인도 남의 방 공개 쪽지는 읽는다(/아이디/room). 잠겨 있으면 관리자만.
+  if (!user || !(await canAccessGrowingLibrary(user))) {
+    if (!(await canViewGrowingLibrary(user))) return failed(ROOM_ACCESS_MESSAGE);
+    const page = await getGuestbookPage(roomId, null, before);
+    return page
+      ? { ok: true as const, page, unreadCount: null }
+      : failed(readFailed);
+  }
 
   const isOpeningOwnGuestbook =
     roomId === user.id && !isDemoUser(user) && before === undefined;

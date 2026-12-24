@@ -30,7 +30,7 @@ type NoteRow = {
 const columns =
   'id,body,author_id,created_at,is_public,window_slot,author:profiles!library_guestbook_entries_author_id_fkey(username,nickname)';
 
-const toEntry = (row: NoteRow, viewerId: string): GuestbookEntry => {
+const toEntry = (row: NoteRow, viewerId: string | null): GuestbookEntry => {
   const date = new Date(row.created_at);
   return {
     id: row.id,
@@ -42,17 +42,19 @@ const toEntry = (row: NoteRow, viewerId: string): GuestbookEntry => {
     year: seoulYear(date),
     windowSlot: row.window_slot,
     attached: row.window_slot !== null,
-    ownedByViewer: row.author_id === viewerId,
+    ownedByViewer: viewerId !== null && row.author_id === viewerId,
   };
 };
 
 // Only callers that verified access to the room may read notes through this client.
-const visibleTo = (viewerId: string) => {
+/** 비로그인(viewerId=null)은 공개 쪽지만, 회원은 공개 + 자기가 쓴 것 + 자기 방에 온 것. */
+const visibleTo = (viewerId: string | null) => {
+  if (viewerId === null) return 'is_public.eq.true';
   const id = quotePostgrestValue(viewerId);
   return `is_public.eq.true,author_id.eq.${id},room_owner_id.eq.${id}`;
 };
 
-export const getGuestbookWindow = async (roomId: string, viewerId: string) => {
+export const getGuestbookWindow = async (roomId: string, viewerId: string | null) => {
   const { data, error } = await createAdminClient()
     .from('library_guestbook_entries')
     .select(columns)
@@ -68,7 +70,7 @@ export const getGuestbookWindow = async (roomId: string, viewerId: string) => {
 
 export const getGuestbookPage = async (
   roomId: string,
-  viewerId: string,
+  viewerId: string | null,
   before?: GuestbookCursor
 ): Promise<GuestbookPage | null> => {
   const query = createAdminClient()

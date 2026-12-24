@@ -1,0 +1,48 @@
+import type { RoomSnapshotUrls } from './roomSnapshot';
+import type { RoomStyle } from './roomStyle';
+
+/**
+ * 서재(/아이디) 맨 위 "자라는 서재" 미리보기 카드 문구 — 2026-12-24 HJ B안(방 미리보기 카드).
+ * 그림은 저장해 둔 내 방 사진(roomSnapshot), 없거나 책장이 비면 블루·브라운 대표 그림.
+ */
+export const roomPreviewCopy = ({
+  isOwner,
+  ownerName,
+  bookCount,
+}: {
+  isOwner: boolean;
+  ownerName: string;
+  bookCount: number;
+}) => ({
+  title: isOwner ? '내 자라는 서재' : `${ownerName}님의 자라는 서재`,
+  detail:
+    bookCount > 0
+      ? `책장에 ${bookCount}권이 꽂혀 있어요`
+      : isOwner
+        ? '첫 책을 꽂으면 방이 자라기 시작해요'
+        : '아직 책을 기다리는 방이에요',
+});
+
+const DIR = '/images/library-preview';
+
+/**
+ * 인물(책상에 앉은 아바타) 중심 그림 — HJ 12/24 "창문 말고 인물 중심".
+ * thumb: 폰 카드 왼쪽 작은 그림, wide: PC 넓은 방 배너(가로 1600px).
+ */
+const PREVIEW_IMAGE: Record<RoomStyle, { thumb: string; wide: string }> = {
+  blue: { thumb: `${DIR}/room-card-blue-v2.webp`, wide: `${DIR}/room-banner-blue-v1.webp` },
+  brown: { thumb: `${DIR}/room-card-walnut-v2.webp`, wide: `${DIR}/room-banner-walnut-v1.webp` },
+};
+
+/** 대표 그림을 쓰는 경우: 방 사진이 아직 없거나(방에 들어간 적 없음) 책장이 비었을 때(HJ 12/24) */
+export const isRoomPreviewStarter = (snapshot: RoomSnapshotUrls | null, bookCount: number) =>
+  !snapshot || bookCount === 0;
+
+export const roomPreviewImage = (
+  style: RoomStyle | undefined,
+  snapshot: RoomSnapshotUrls | null = null,
+  bookCount = 0
+) => (snapshot && bookCount > 0 ? snapshot : PREVIEW_IMAGE[style ?? 'blue']);
+
+export const roomPreviewAction = ({ isOwner, starter }: { isOwner: boolean; starter: boolean }) =>
+  isOwner && starter ? '시작하기' : '들어가기';

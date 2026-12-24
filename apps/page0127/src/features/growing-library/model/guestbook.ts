@@ -56,6 +56,8 @@ export type GuestbookRoom = {
   writer: string | null;
   canManage: boolean;
   canReport?: boolean;
+  /** 비로그인 방문자에게 "로그인하고 쪽지 남기기" 링크 — 로그인 뒤 이 방으로 돌아온다 */
+  loginHref?: string;
   initial: GuestbookPage | null;
   unreadCount?: number | null;
 };

@@ -41,17 +41,20 @@ beforeEach(() => {
 });
 
 describe('방명록 서버 액션', () => {
-  it.each([
-    null,
-    { id: viewer, email: 'member@example.test' },
-    { id: viewer, email: 'test@example.test', is_test: true },
-  ])('관리자가 아니면 방명록을 조회하거나 변경할 수 없다 (%j)', async (user) => {
-    mocks.user.mockResolvedValue({ data: { user } });
+  // 12/24 HJ "일단 관리자만": 공개 스위치(GROWING_LIBRARY_OPEN)가 꺼져 있는 동안의 동작.
+  it('잠겨 있는 동안 비로그인은 읽지도, 쓰거나 신고하지도 못한다', async () => {
+    mocks.user.mockResolvedValue({ data: { user: null } });
     expect((await loadGuestbookAction(room)).ok).toBe(false);
     expect(mocks.page).not.toHaveBeenCalled();
     expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
     expect((await reportGuestbookNoteAction(note, 'spam', null)).ok).toBe(false);
     expect(mocks.admin).not.toHaveBeenCalled();
+  });
+
+  it('잠겨 있는 동안 관리자가 아닌 회원은 쪽지를 남기지 못한다', async () => {
+    mocks.user.mockResolvedValue({ data: { user: { id: viewer, email: 'member@example.test' } } });
+    expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it('익명 세션과 체험 계정은 관리자 DB 호출 전에 거절한다', async () => {
