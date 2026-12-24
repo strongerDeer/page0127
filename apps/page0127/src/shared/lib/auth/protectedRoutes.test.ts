@@ -25,6 +25,10 @@ describe('isProtectedPath', () => {
     expect(isProtectedPath('/library/preview')).toBe(false);
   });
 
+  it('남의 자라는 서재 공개 주소(/아이디/room)는 비로그인도 연다', () => {
+    expect(isProtectedPath('/stronger_khj/room')).toBe(false);
+  });
+
   it('공개 페이지는 false', () => {
     expect(isProtectedPath('/')).toBe(false);
     expect(isProtectedPath('/login')).toBe(false);

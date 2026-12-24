@@ -21,6 +21,7 @@ import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 
 import { useRepairMissingSpines } from '@/features/book/model/useRepairMissingSpines';
+import { MY_ROOM_PATH, publicRoomPath } from '@/features/growing-library/model/roomPath';
 import {
   pickUnratedCompleted,
   toRatingNudge,
@@ -350,11 +351,7 @@ export const PublicLibraryContent = ({
         {showGrowingLibrary && (
           <Button asChild variant='outline' size='sm'>
             <Link
-              href={
-                isOwnProfile
-                  ? '/library/room'
-                  : `/library/room?u=${encodeURIComponent(username)}`
-              }
+              href={isOwnProfile ? MY_ROOM_PATH : publicRoomPath(username)}
               prefetch={false}
             >
               자라는 서재 보기

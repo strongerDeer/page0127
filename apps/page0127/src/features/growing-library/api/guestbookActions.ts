@@ -79,9 +79,13 @@ export const loadGuestbookAction = async (
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) return failed('로그인하면 방명록을 볼 수 있어요.');
-  if (!(await canAccessGrowingLibrary(user)))
-    return failed(ROOM_ACCESS_MESSAGE);
+  // 비로그인도 남의 방 공개 쪽지는 읽는다(2026-12-24 HJ, /아이디/room 공개).
+  if (!user || !(await canAccessGrowingLibrary(user))) {
+    const page = await getGuestbookPage(roomId, null, before);
+    return page
+      ? { ok: true as const, page, unreadCount: null }
+      : failed(readFailed);
+  }
 
   const isOpeningOwnGuestbook =
     roomId === user.id && !isDemoUser(user) && before === undefined;

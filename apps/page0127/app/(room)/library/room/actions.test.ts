@@ -80,10 +80,7 @@ describe('서재 꾸미기 일괄 적용', () => {
   });
 
   it('비로그인, 익명 세션과 체험 계정은 저장할 수 없다', async () => {
-    mocks.getUser.mockResolvedValueOnce({
-      data: { user: { id: 'member', email: 'member@example.test', is_test: true } },
-    });
-    expect((await save()).ok).toBe(false);
+    // 관리자가 아닌 일반 회원도 내 방을 꾸민다(2026-12-24 전체 오픈) — 막는 건 아래 셋뿐
     mocks.getUser.mockResolvedValueOnce({ data: { user: null } });
     expect((await save()).ok).toBe(false);
     mocks.getUser.mockResolvedValueOnce({

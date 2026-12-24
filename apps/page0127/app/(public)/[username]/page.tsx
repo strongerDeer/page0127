@@ -469,7 +469,8 @@ const renderLibraryContent = async ({
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
     getPublicTasteTestResult(profile.id),
     ownerTaste,
-    canAccessGrowingLibrary(currentUser),
+    // 남의 방은 누구나 구경(2026-12-24), 내 방 입구는 로그인 회원에게만
+    isOwnProfile ? canAccessGrowingLibrary(currentUser) : Promise.resolve(true),
     isOfficialLibrary ? loadRecommendationShelf() : null,
     currentUser ? badgeActivity : undefined,
   ]);

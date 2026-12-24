@@ -41,17 +41,24 @@ beforeEach(() => {
 });
 
 describe('방명록 서버 액션', () => {
-  it.each([
-    null,
-    { id: viewer, email: 'member@example.test' },
-    { id: viewer, email: 'test@example.test', is_test: true },
-  ])('관리자가 아니면 방명록을 조회하거나 변경할 수 없다 (%j)', async (user) => {
-    mocks.user.mockResolvedValue({ data: { user } });
-    expect((await loadGuestbookAction(room)).ok).toBe(false);
-    expect(mocks.page).not.toHaveBeenCalled();
+  it('비로그인 방문자는 방명록을 읽을 수만 있고 쓰거나 신고할 수 없다', async () => {
+    mocks.user.mockResolvedValue({ data: { user: null } });
+    mocks.page.mockResolvedValue({ entries: [], board: [], nextCursor: null });
+    expect((await loadGuestbookAction(room)).ok).toBe(true);
+    expect(mocks.page).toHaveBeenCalledWith(room, null, undefined);
     expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
     expect((await reportGuestbookNoteAction(note, 'spam', null)).ok).toBe(false);
     expect(mocks.admin).not.toHaveBeenCalled();
+  });
+
+  it('관리자가 아닌 일반 회원도 방명록을 남긴다', async () => {
+    mocks.user.mockResolvedValue({ data: { user: { id: viewer, email: 'member@example.test' } } });
+    mocks.rpc.mockResolvedValue({ error: null });
+    await leaveGuestbookNoteAction(room, note, '쪽지', true);
+    expect(mocks.rpc).toHaveBeenCalledWith('submit_library_guestbook_note', expect.objectContaining({
+      p_author_id: viewer,
+      p_room_owner_id: room,
+    }));
   });
 
   it('익명 세션과 체험 계정은 관리자 DB 호출 전에 거절한다', async () => {

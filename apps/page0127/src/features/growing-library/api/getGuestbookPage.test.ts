@@ -68,3 +68,22 @@ it('작성자 여부만 UI에 넘기고 계정 ID는 직렬화하지 않는다',
   expect(page?.entries[0]?.ownedByViewer).toBe(true);
   expect(JSON.stringify(page)).not.toContain(viewer);
 });
+
+it('비로그인 방문자는 공개 쪽지만 받고 내 쪽지 표시는 없다', async () => {
+  mock.fetch.mockImplementation(async (input) => {
+    const url = new URL(String(input));
+    return new Response(JSON.stringify(url.searchParams.has('window_slot') ? [] : [{
+      id: note,
+      body: '공개 쪽지',
+      author_id: viewer,
+      created_at: '2026-12-14T10:00:00Z',
+      is_public: true,
+      window_slot: null,
+      author: null,
+    }]), { headers: { 'Content-Type': 'application/json' } });
+  });
+  const page = await getGuestbookPage(room, null);
+  const [query] = urls();
+  expect(query.get('or')).toBe('(is_public.eq.true)');
+  expect(page?.entries[0]?.ownedByViewer).toBe(false);
+});
