@@ -74,3 +74,30 @@ export const roomSnapshotUrls = (
     `${supabaseUrl}/storage/v1/object/public/${ROOM_SNAPSHOT_BUCKET}/${roomSnapshotPath(userId, kind)}?v=${version}`;
   return { thumb: url('thumb'), wide: url('wide') };
 };
+
+/**
+ * 방이 자리 잡은 상태인지 — 주인이 내 책으로 방을 보고 있고, 다른 창·내보내기·타임랩스가 없을 때.
+ * 보기는 room·wide 둘 다 찍는다. 책이 많아 양옆 확장 선반이 생긴 방은 항상 wide 로 열려서,
+ * room 만 허용하면 그런 방은 사진이 영영 찍히지 않는다(12/24). 자르는 위치는 장면 좌표라 보기와 무관하다.
+ */
+export const canTakeRoomSnapshot = ({
+  visitorView,
+  source,
+  view,
+  panelOpen,
+  exporting,
+  timelapse,
+}: {
+  visitorView: boolean | undefined;
+  source: 'mine' | 'demo';
+  view: 'room' | 'wide';
+  panelOpen: boolean;
+  exporting: boolean;
+  timelapse: boolean;
+}) =>
+  !visitorView &&
+  source === 'mine' &&
+  (view === 'room' || view === 'wide') &&
+  !panelOpen &&
+  !exporting &&
+  !timelapse;

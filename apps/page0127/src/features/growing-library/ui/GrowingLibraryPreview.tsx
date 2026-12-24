@@ -126,7 +126,7 @@ import {
   ROOM_PERSONALITY_GROUPS,
   type RoomPersonality,
 } from '../model/roomPersonality';
-import { roomSnapshotKey } from '../model/roomSnapshot';
+import { canTakeRoomSnapshot, roomSnapshotKey } from '../model/roomSnapshot';
 import { DEFAULT_ROOM_STYLE, type RoomStyle } from '../model/roomStyle';
 import {
   newYearOf,
@@ -1764,12 +1764,14 @@ export const GrowingLibraryPreview = ({
   );
   const snapshotIdle =
     Boolean(roomSnapshot) &&
-    !visitorView &&
-    source === 'mine' &&
-    view === 'room' &&
-    roomPanel === null &&
-    !exportKind &&
-    !timelapseActive;
+    canTakeRoomSnapshot({
+      visitorView,
+      source,
+      view,
+      panelOpen: roomPanel !== null,
+      exporting: Boolean(exportKind),
+      timelapse: timelapseActive,
+    });
   useEffect(() => {
     if (!roomSnapshot || !snapshotIdle || snapshotDone.current) return;
     if (snapshotKey === roomSnapshot.key) return;
@@ -1795,8 +1797,10 @@ export const GrowingLibraryPreview = ({
         form.set('thumb', files.thumb);
         form.set('wide', files.wide);
         await roomSnapshot.save(form);
-      } catch {
+      } catch (error) {
         // 사진은 카드 장식이라 실패해도 방 이용에는 영향이 없다. 다음 방문 때 다시 찍는다.
+        // 조용히 넘기면 안 찍히는 걸 아무도 모른다(12/24) — 콘솔에는 남긴다.
+        console.warn('[room-snapshot] 방 사진 저장 실패', error);
       }
     }, 4000);
     return () => window.clearTimeout(timer);
