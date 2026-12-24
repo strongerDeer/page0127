@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  canTakeRoomSnapshot,
   isRoomSnapshotKey,
   ROOM_SNAPSHOT_CROPS,
   ROOM_SNAPSHOT_VERSION,
@@ -65,5 +66,30 @@ describe('방 사진 주소', () => {
 
   it('저장한 적 없으면 주소도 없다', () => {
     expect(roomSnapshotUrls('https://x.supabase.co', 'u1', null)).toBeNull();
+  });
+});
+
+describe('방 사진을 찍을 때', () => {
+  const idle = {
+    visitorView: false,
+    source: 'mine' as const,
+    view: 'room' as const,
+    panelOpen: false,
+    exporting: false,
+    timelapse: false,
+  };
+  it('기본 방 보기에서 찍는다', () => {
+    expect(canTakeRoomSnapshot(idle)).toBe(true);
+  });
+  // 책이 많아 양옆 확장 선반이 생긴 방은 항상 넓은 보기로 열린다(HJ 290권, 12/24 사진이 한 번도 안 찍힘).
+  it('넓은 보기(양옆 확장)에서도 찍는다', () => {
+    expect(canTakeRoomSnapshot({ ...idle, view: 'wide' })).toBe(true);
+  });
+  it('방문자·데모·패널·내보내기·타임랩스 중에는 찍지 않는다', () => {
+    expect(canTakeRoomSnapshot({ ...idle, visitorView: true })).toBe(false);
+    expect(canTakeRoomSnapshot({ ...idle, source: 'demo' })).toBe(false);
+    expect(canTakeRoomSnapshot({ ...idle, panelOpen: true })).toBe(false);
+    expect(canTakeRoomSnapshot({ ...idle, exporting: true })).toBe(false);
+    expect(canTakeRoomSnapshot({ ...idle, timelapse: true })).toBe(false);
   });
 });
