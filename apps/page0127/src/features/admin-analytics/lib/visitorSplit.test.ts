@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  parseVisitorTypeByRange,
   parseTotalsByRange,
+  parseVisitorTypeByRange,
   summarizeVisitorSplit,
   toVisitorSplitRequests,
   VISITOR_PERIODS,
