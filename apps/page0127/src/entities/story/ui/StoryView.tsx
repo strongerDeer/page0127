@@ -1,6 +1,8 @@
 'use client';
 import { useEffect } from 'react';
 
+import { isAdminDevice } from '@/shared/lib/analytics/MarkAdminDevice';
+
 import { storyPath } from '../model/paths';
 
 const WINDOW_MS = 30 * 60 * 1000;
@@ -80,7 +82,9 @@ async function send(story: string) {
   }
 }
 
-// 공개 본문에서만 마운트한다. 서버 렌더·링크 프리페치·숨은 탭에서는 세지 않는다.
+// 공개 본문에서만 마운트한다. 서버 렌더·링크 프리페치·숨은 탭·운영자 기기에서는 세지 않는다.
+// 운영자 판별은 GA·네이버·Clarity 와 같은 localStorage 표시를 쓴다. 조회 요청은 익명(쿠키 없음)이라
+// 서버는 누가 보냈는지 모르고, 글 페이지는 정적(ISR)이라 렌더에서 세션을 읽을 수도 없다.
 export const StoryView = ({ id, slug }: { id: string; slug: string }) => {
   useEffect(() => {
     let frame = 0;
@@ -96,6 +100,7 @@ export const StoryView = ({ id, slug }: { id: string; slug: string }) => {
           )
             return;
           document.removeEventListener('visibilitychange', visible);
+          if (isAdminDevice()) return;
           void send(id).catch(() => {});
         });
       });
