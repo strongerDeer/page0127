@@ -18,7 +18,7 @@ import {
 import { getGaEventTotals } from '@/features/admin-analytics/api/getGaEventTotals';
 import { getGaVisitorSplit } from '@/features/admin-analytics/api/getGaVisitorSplit';
 import { summarizeVisitorSplit } from '@/features/admin-analytics/lib/visitorSplit';
-import { VisitorSplitCards } from '@/features/admin-analytics/ui/VisitorSplitCards';
+import { VisitorSplitLine } from '@/features/admin-analytics/ui/VisitorSplitLine';
 import { getAiCosts } from '@/features/admin-costs/api/getAiCosts';
 import { getCostSummary } from '@/features/admin-costs/api/getCostSummary';
 import {
@@ -107,24 +107,35 @@ const AttentionSection = async ({ overview, aiBudgetPercent }: SharedProps) => {
 };
 
 const OverviewSection = async ({ overview }: Pick<SharedProps, 'overview'>) => (
-  <OverviewCards overview={await overview} />
+  <OverviewCards
+    overview={await overview}
+    dauExtra={
+      <ErrorBoundary fallback={null}>
+        <Suspense
+          fallback={
+            <p className='mt-1 h-4 w-40 animate-pulse rounded bg-sunken' />
+          }
+        >
+          <VisitorSplitSection overview={overview} />
+        </Suspense>
+      </ErrorBoundary>
+    }
+  />
 );
 
 /**
- * 어제 방문자 회원·손님 — 회원은 DB DAU(overview), 손님은 GA. GA 가 느려도 위 숫자는 먼저 보이게 칸을 따로 둔다.
+ * DAU 카드 밑줄 — 어제 손님·블로그·전체(GA). 회원(DAU)은 카드 본문 숫자다(2026-12-24 HJ B안).
+ * GA 가 느려도 DAU 카드는 먼저 보이게 이 줄만 Suspense 로 따로 기다린다.
  * 기준일은 overview.yesterday(KST) — DAU 와 같은 날을 GA 에 묻는다.
  */
 const VisitorSplitSection = async ({
   overview,
 }: Pick<SharedProps, 'overview'>) => {
   const o = await overview;
-  const memberDau = o.activity?.dau ?? null;
   const ga = await getGaVisitorSplit(o.yesterday);
   const split =
-    ga.status === 'ok' ? summarizeVisitorSplit(ga, memberDau ?? 0) : null;
-  return (
-    <VisitorSplitCards date={o.yesterday} memberDau={memberDau} split={split} />
-  );
+    ga.status === 'ok' ? summarizeVisitorSplit(ga, o.activity?.dau ?? 0) : null;
+  return <VisitorSplitLine split={split} />;
 };
 
 type RangeProps = { range: DateRange };
@@ -274,12 +285,6 @@ export default async function AdminHomePage({
       <ErrorBoundary fallback={<FailNotice />}>
         <Suspense fallback={<Skeleton height='h-48' />}>
           <OverviewSection overview={overview} />
-        </Suspense>
-      </ErrorBoundary>
-
-      <ErrorBoundary fallback={<FailNotice />}>
-        <Suspense fallback={<Skeleton height='h-32' />}>
-          <VisitorSplitSection overview={overview} />
         </Suspense>
       </ErrorBoundary>
 

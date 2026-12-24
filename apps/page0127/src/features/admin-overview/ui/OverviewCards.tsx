@@ -15,9 +15,12 @@ import {
 import { shortDate } from '@/shared/lib/admin/dateRange';
 
 import type { AdminOverview } from '@/features/admin-overview/api/getOverview';
+import type { ReactNode } from 'react';
 
 type OverviewCardsProps = {
   overview: AdminOverview;
+  /** DAU 카드 맨 밑에 붙는 줄 — 어드민 홈은 GA 손님 줄(Suspense)을 넣는다. 데모는 비운다 */
+  dauExtra?: ReactNode;
 };
 
 type MetricProps = {
@@ -29,6 +32,8 @@ type MetricProps = {
   hint?: string;
   /** 숫자 옆 ▲▼ — 지금 값 − 앞 값. 이름은 접근성 문구에 쓴다 (예: '그제') */
   delta?: { diff: number; against: string };
+  /** hint 아래 덧붙일 줄 */
+  extra?: ReactNode;
 };
 
 /** 변화 방향을 색과 기호로 보여 준다. */
@@ -53,7 +58,14 @@ const Delta = ({ diff, against }: { diff: number; against: string }) => {
   );
 };
 
-const Metric = ({ label, icon: Icon, value, hint, delta }: MetricProps) => (
+const Metric = ({
+  label,
+  icon: Icon,
+  value,
+  hint,
+  delta,
+  extra,
+}: MetricProps) => (
   <div className='rounded-lg border border-line p-4'>
     <p className='flex items-center gap-1.5 text-xs font-medium text-text-body'>
       <Icon
@@ -72,6 +84,7 @@ const Metric = ({ label, icon: Icon, value, hint, delta }: MetricProps) => (
       {value !== null && delta && <Delta {...delta} />}
     </p>
     {hint && <p className='mt-0.5 text-xs text-text-subtle'>{hint}</p>}
+    {extra}
   </div>
 );
 
@@ -89,7 +102,7 @@ const pct = (ratio: number | null): string | null =>
  *
  * 활성 회원과 누적 현황을 중심으로 보여 주고, 어제 집계는 참고 숫자로 더한다.
  */
-export const OverviewCards = ({ overview }: OverviewCardsProps) => {
+export const OverviewCards = ({ overview, dauExtra }: OverviewCardsProps) => {
   const { activity, memberStatus, members, books, completions } = overview;
   const idleRate =
     memberStatus && memberStatus.idleEligible > 0
@@ -118,6 +131,7 @@ export const OverviewCards = ({ overview }: OverviewCardsProps) => {
                 ? { diff: activity.dau - activity.prevDau, against: '그제' }
                 : undefined
             }
+            extra={dauExtra}
           />
           <Metric
             label='WAU (최근 7일)'
