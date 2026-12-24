@@ -34,14 +34,14 @@ export const RoomPreviewCard = ({ href, isOwner, ownerName, bookCount, style }: 
       <span className='relative h-24 w-28 shrink-0 overflow-hidden md:hidden'>
         <Image src={image.thumb} alt='' fill unoptimized className='object-cover object-center' />
       </span>
-      {/* PC: 넓은 방 배너 — 인물이 가운데 아래쪽에 오도록 */}
+      {/* PC: 넓은 방 배너 — 머리가 가운데 오도록(HJ 12/24) */}
       <span className='absolute inset-0 hidden md:block'>
         <Image
           src={image.wide}
           alt=''
           fill
           unoptimized
-          className='object-cover object-[50%_70%] transition duration-500 group-hover:scale-[1.02]'
+          className='object-cover object-[50%_42%] transition duration-500 group-hover:scale-[1.02]'
         />
         {/* 글자 대비용 왼쪽 그늘 */}
         <span className='absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent' />
