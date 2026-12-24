@@ -6,6 +6,7 @@ import { countBannerClick } from '@/entities/banner/api/countBannerClick';
 
 type BeltLinkProps = {
   slideId: string;
+  countInAdmin?: boolean;
   href: string;
   cta: string;
   className: string;
@@ -25,6 +26,7 @@ type BeltLinkProps = {
  */
 export const BeltLink = ({
   slideId,
+  countInAdmin = true,
   href,
   cta,
   className,
@@ -43,7 +45,7 @@ export const BeltLink = ({
         label: cta,
         slide_id: slideId,
       });
-      countBannerClick(slideId);
+      if (countInAdmin) countBannerClick(slideId);
     }}
   >
     {children}

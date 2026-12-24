@@ -47,6 +47,7 @@ const BeltSlide = ({
 }) => (
   <BeltLink
     slideId={belt.id}
+    countInAdmin={belt.countInAdmin}
     href={bingoBannerHref(belt.href)}
     cta={belt.cta}
     className={className}

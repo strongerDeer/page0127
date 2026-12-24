@@ -26,6 +26,10 @@ import {
 import { getProfile } from '@/entities/profile/api/getProfile';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
+import {
+  GROWING_LIBRARY_OPEN,
+  growingLibraryAccess,
+} from '@/features/growing-library/api/roomAccess';
 import { getLeaderLifeBooks } from '@/features/shelf-preview/api/getLeaderLifeBooks';
 import { getShelfPicks } from '@/features/shelf-preview/api/getShelfPicks';
 import { LifeBookHero } from '@/features/shelf-preview/ui/LifeBookHero';
@@ -56,6 +60,7 @@ import {
   CoverPage,
   HomeBook,
 } from '@/widgets/home-book';
+import { growingLibraryBelt } from '@/widgets/home-book/model/growingLibraryBelt';
 
 import type { ShelfPreviewData } from '@/features/shelf-preview/ui/ShelfPreviewData';
 import type { HeroVariant } from '@/shared/lib/experiment/heroVariant';
@@ -165,6 +170,10 @@ const Home = async ({ searchParams }: HomeProps) => {
 
   // 띠지는 여러 개를 롤링, 표지는 표지 테이블에서 하나 — 따로 고른다(2026-12-01 HJ). 첫 띠지는 방문마다 무작위
   const belts = pickHomeBelts(slides);
+  const roomBelt = growingLibraryBelt(
+    growingLibraryAccess(user, GROWING_LIBRARY_OPEN)
+  );
+  if (roomBelt) belts.push(roomBelt);
   const beltStart = pickBeltStart(belts.length);
 
   const chapters = buildChapters({ preview: preview?.variant ?? null });

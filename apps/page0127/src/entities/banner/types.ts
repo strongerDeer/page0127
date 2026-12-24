@@ -6,6 +6,8 @@
  */
 export type HeroSlide = {
   id: string;
+  /** 코드에서 추가한 띠지는 어드민 배너 행이 없다. */
+  countInAdmin?: false;
   eyebrow: string;
   /** 2줄 메인 카피 */
   lines: [string, string];
