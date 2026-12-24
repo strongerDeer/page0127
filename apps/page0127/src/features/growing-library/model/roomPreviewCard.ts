@@ -22,9 +22,15 @@ export const roomPreviewCopy = ({
         : '아직 책을 기다리는 방이에요',
 });
 
-const PREVIEW_IMAGE: Record<RoomStyle, string> = {
-  blue: '/images/library-preview/room-card-blue-v1.webp',
-  brown: '/images/library-preview/room-card-walnut-v1.webp',
+const DIR = '/images/library-preview';
+
+/**
+ * 인물(책상에 앉은 아바타) 중심 그림 — HJ 12/24 "창문 말고 인물 중심".
+ * thumb: 폰 카드 왼쪽 작은 그림, wide: PC 넓은 방 배너(가로 1600px).
+ */
+const PREVIEW_IMAGE: Record<RoomStyle, { thumb: string; wide: string }> = {
+  blue: { thumb: `${DIR}/room-card-blue-v2.webp`, wide: `${DIR}/room-banner-blue-v1.webp` },
+  brown: { thumb: `${DIR}/room-card-walnut-v2.webp`, wide: `${DIR}/room-banner-walnut-v1.webp` },
 };
 
 export const roomPreviewImage = (style: RoomStyle | undefined) =>

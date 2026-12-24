@@ -26,9 +26,13 @@ describe('서재 위 자라는 서재 미리보기 카드', () => {
     );
   });
 
-  it('주인이 고른 스타일의 대표 그림을 쓰고, 모르면 블루', () => {
-    expect(roomPreviewImage('blue')).toBe('/images/library-preview/room-card-blue-v1.webp');
-    expect(roomPreviewImage('brown')).toBe('/images/library-preview/room-card-walnut-v1.webp');
-    expect(roomPreviewImage(undefined)).toBe('/images/library-preview/room-card-blue-v1.webp');
+  it('주인이 고른 스타일의 인물 중심 그림을 쓰고, 모르면 블루', () => {
+    expect(roomPreviewImage('blue')).toEqual({
+      thumb: '/images/library-preview/room-card-blue-v2.webp',
+      wide: '/images/library-preview/room-banner-blue-v1.webp',
+    });
+    expect(roomPreviewImage('brown').thumb).toBe('/images/library-preview/room-card-walnut-v2.webp');
+    expect(roomPreviewImage('brown').wide).toBe('/images/library-preview/room-banner-walnut-v1.webp');
+    expect(roomPreviewImage(undefined).thumb).toBe('/images/library-preview/room-card-blue-v2.webp');
   });
 });
