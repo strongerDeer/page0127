@@ -44,5 +44,6 @@ export const roomPreviewImage = (
   bookCount = 0
 ) => (snapshot && bookCount > 0 ? snapshot : PREVIEW_IMAGE[style ?? 'blue']);
 
-export const roomPreviewAction = ({ isOwner, starter }: { isOwner: boolean; starter: boolean }) =>
-  isOwner && starter ? '시작하기' : '들어가기';
+/** 시작 = 아바타를 고른 적 있음(HJ 12/24). 사진이 아직 없어도 이미 시작한 주인에게는 들어가기 */
+export const roomPreviewAction = ({ isOwner, started }: { isOwner: boolean; started: boolean }) =>
+  isOwner && !started ? '시작하기' : '들어가기';

@@ -100,7 +100,7 @@ type PublicLibraryContentProps = {
   isOwnProfile: boolean;
   /** 자라는 서재 입구 카드 그림 스타일 — null 이면 카드를 숨긴다 */
   /** 자라는 서재 입구 카드 — null 이면 카드 없음 */
-  growingRoom: { style: RoomStyle; snapshot: RoomSnapshotUrls | null } | null;
+  growingRoom: { style: RoomStyle; snapshot: RoomSnapshotUrls | null; started: boolean } | null;
   currentUserId?: string;
   bingoOwnerId?: string;
   books: Book[] | VisitorLibraryBooks;
@@ -360,6 +360,7 @@ export const PublicLibraryContent = ({
             bookCount={overallStats.journey.totalBooks}
             style={growingRoom.style}
             snapshot={growingRoom.snapshot}
+            started={growingRoom.started}
           />
         )}
         {ratingNudge && (

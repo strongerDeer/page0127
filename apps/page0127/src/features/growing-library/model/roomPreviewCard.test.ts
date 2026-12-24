@@ -47,9 +47,9 @@ describe('서재 위 자라는 서재 미리보기 카드', () => {
     expect(roomPreviewImage('blue', snapshot, 0).thumb).toContain('room-card-blue');
   });
 
-  it('대표 그림을 보는 주인에게는 시작하기, 그 밖에는 들어가기', () => {
-    expect(roomPreviewAction({ isOwner: true, starter: true })).toBe('시작하기');
-    expect(roomPreviewAction({ isOwner: true, starter: false })).toBe('들어가기');
-    expect(roomPreviewAction({ isOwner: false, starter: true })).toBe('들어가기');
+  it('아바타를 고르기 전(시작 전)인 주인에게만 시작하기 (HJ 12/24)', () => {
+    expect(roomPreviewAction({ isOwner: true, started: false })).toBe('시작하기');
+    expect(roomPreviewAction({ isOwner: true, started: true })).toBe('들어가기');
+    expect(roomPreviewAction({ isOwner: false, started: false })).toBe('들어가기');
   });
 });

@@ -21,6 +21,8 @@ type Props = {
   style?: RoomStyle;
   /** 저장해 둔 내 방 사진. 없거나 책장이 비면 대표 그림 + (주인에게) 시작하기 */
   snapshot?: RoomSnapshotUrls | null;
+  /** 아바타를 고른 적 있는가 — 없으면 주인에게 시작하기 */
+  started?: boolean;
 };
 
 /**
@@ -37,11 +39,12 @@ export const RoomPreviewCard = ({
   bookCount,
   style,
   snapshot = null,
+  started = true,
 }: Props) => {
   const { title, detail } = roomPreviewCopy({ isOwner, ownerName, bookCount });
   const image = roomPreviewImage(style, snapshot, bookCount);
   const starter = isRoomPreviewStarter(snapshot, bookCount);
-  const action = roomPreviewAction({ isOwner, starter });
+  const action = roomPreviewAction({ isOwner, started });
   return (
     <Link
       href={href}
