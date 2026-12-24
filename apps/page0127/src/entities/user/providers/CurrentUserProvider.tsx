@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect } from 'react';
 
+import { setGaVisitorType } from '@/shared/lib/analytics/visitorType';
+
 import { useCurrentUser } from '../hooks/useCurrentUser';
 
 // useCurrentUser 훅의 반환 타입에서 data 부분만 추출
@@ -34,10 +36,13 @@ export const CurrentUserProvider = ({ children }: CurrentUserProviderProps) => {
 
   // 쿠키는 있었지만 세션이 만료된 경우 — 첫 페인트 전 표시(data-auth)를 지워 손님 블록을 되살린다.
   // 로그인 확인 결과와 표시를 맞추는 외부(DOM) 동기화라 effect 에서 한다. AUTH_HINT_SCRIPT 참고
+  // GA 의 회원·손님 표시(visitor_type)도 확인 결과로 고쳐 단다 — ga-init 은 쿠키만 보고 정했다.
   useEffect(() => {
+    if (currentUser === undefined) return;
     if (currentUser === null) {
       document.documentElement.removeAttribute('data-auth');
     }
+    setGaVisitorType(currentUser !== null);
   }, [currentUser]);
 
   return (

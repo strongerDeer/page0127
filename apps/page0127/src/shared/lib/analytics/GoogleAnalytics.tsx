@@ -1,5 +1,6 @@
 import Script from 'next/script';
 
+import { AUTH_COOKIE_NAME_PATTERN } from '@/shared/lib/auth/hasAuthCookie';
 import { APP_PATTERNS } from '@/shared/lib/auth/inAppBrowser';
 
 import {
@@ -9,6 +10,7 @@ import {
   SHARE_PARAM_VALUE,
   SHARE_SOURCE,
 } from './shareTag';
+import { VISITOR_TYPE_PROPERTY } from './visitorType';
 
 /**
  * 측정 도구의 브라우저 표식 — Lighthouse(PageSpeed Insights 포함)는 UA 에 'Chrome-Lighthouse',
@@ -62,6 +64,7 @@ export const GoogleAnalytics = () => {
   // 측정 도구(매주 품질 측정·PageSpeed)·자동화 브라우저와 관리자 기기의 방문은 GA 로 보내지 않는다 — 유입분석에 섞인다.
   // navigator.webdriver: Playwright·Puppeteer·Selenium 이 조종하는 브라우저는 true 다.
   // UA 를 일반 크롬·아이폰으로 바꿔 끼운 자동화(Playwright devices 프리셋 등)는 UA 만으론 못 잡아서 함께 본다.
+  // 회원·손님(visitor_type)은 config 보다 먼저 사용자 속성으로 단다 — 그래야 첫 page_view 부터 붙는다(visitorType.ts).
   // 스크립트 자체를 막지 않고 GA 공식 스위치(ga-disable-<ID>)로 **전송만** 끈다:
   // 스크립트를 빼면 측정 때만 외부 JS 비용이 사라져 성능 점수가 실제 사용자보다 좋게 나오고,
   // 지난 측정과 비교할 수 없게 된다.
@@ -87,6 +90,17 @@ export const GoogleAnalytics = () => {
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
+          var visitorType = 'guest';
+          try {
+            var cookies = document.cookie.split(';');
+            for (var c = 0; c < cookies.length; c++) {
+              if (${AUTH_COOKIE_NAME_PATTERN.toString()}.test(cookies[c].trim().split('=')[0])) {
+                visitorType = 'member';
+                break;
+              }
+            }
+          } catch (e) {}
+          gtag('set', 'user_properties', { ${VISITOR_TYPE_PROPERTY}: visitorType });
           var pageLocation = null;
           try {
             var url = new URL(location.href);

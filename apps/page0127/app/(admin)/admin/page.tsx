@@ -16,6 +16,9 @@ import {
 } from '@/shared/lib/admin/dateRange';
 
 import { getGaEventTotals } from '@/features/admin-analytics/api/getGaEventTotals';
+import { getGaVisitorSplit } from '@/features/admin-analytics/api/getGaVisitorSplit';
+import { summarizeVisitorSplit } from '@/features/admin-analytics/lib/visitorSplit';
+import { VisitorSplitCards } from '@/features/admin-analytics/ui/VisitorSplitCards';
 import { getAiCosts } from '@/features/admin-costs/api/getAiCosts';
 import { getCostSummary } from '@/features/admin-costs/api/getCostSummary';
 import {
@@ -106,6 +109,23 @@ const AttentionSection = async ({ overview, aiBudgetPercent }: SharedProps) => {
 const OverviewSection = async ({ overview }: Pick<SharedProps, 'overview'>) => (
   <OverviewCards overview={await overview} />
 );
+
+/**
+ * 어제 방문자 회원·손님 — 회원은 DB DAU(overview), 손님은 GA. GA 가 느려도 위 숫자는 먼저 보이게 칸을 따로 둔다.
+ * 기준일은 overview.yesterday(KST) — DAU 와 같은 날을 GA 에 묻는다.
+ */
+const VisitorSplitSection = async ({
+  overview,
+}: Pick<SharedProps, 'overview'>) => {
+  const o = await overview;
+  const memberDau = o.activity?.dau ?? null;
+  const ga = await getGaVisitorSplit(o.yesterday);
+  const split =
+    ga.status === 'ok' ? summarizeVisitorSplit(ga, memberDau ?? 0) : null;
+  return (
+    <VisitorSplitCards date={o.yesterday} memberDau={memberDau} split={split} />
+  );
+};
 
 type RangeProps = { range: DateRange };
 
@@ -254,6 +274,12 @@ export default async function AdminHomePage({
       <ErrorBoundary fallback={<FailNotice />}>
         <Suspense fallback={<Skeleton height='h-48' />}>
           <OverviewSection overview={overview} />
+        </Suspense>
+      </ErrorBoundary>
+
+      <ErrorBoundary fallback={<FailNotice />}>
+        <Suspense fallback={<Skeleton height='h-32' />}>
+          <VisitorSplitSection overview={overview} />
         </Suspense>
       </ErrorBoundary>
 
