@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 
 import { bindingForSlot } from '@/entities/book/model/spinePresentation';
-import { isSpineShaped } from '@/entities/book/model/spineShape';
 import { useShelfImage } from '@/entities/book/ui/useShelfImage';
 
+import { rejectSpineSize } from '../lib/rejectSpineSize';
 import { spineImageSize } from '../lib/spineImageSize';
 
 import type { ShelfSlot } from '../model/shelfLayout';
@@ -35,12 +35,7 @@ export const BookSpineArt = ({
     let active = true;
     void spineImageSize(src).then((size) => {
       if (!active) return;
-      if (
-        !size ||
-        !isSpineShaped({ naturalWidth: size.width, naturalHeight: size.height })
-      ) {
-        onError();
-      }
+      if (rejectSpineSize(size)) onError();
     });
     return () => {
       active = false;
