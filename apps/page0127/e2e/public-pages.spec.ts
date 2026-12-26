@@ -115,8 +115,9 @@ test('통합 둘러보기 방문자', async ({ page }) => {
         style: 'nextjs-portal{display:none!important}',
       });
   }
+  await page.getByRole('button', { name: /온라인 필사/ }).click();
   await page
-    .getByRole('main')
+    .getByRole('dialog')
     .locator('a[href="/typing/little-prince"]')
     .click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
@@ -210,4 +211,54 @@ test('모바일 캐럴의 눈은 배경을 다시 그리지 않고 이동하며 
   await expect(
     page.getByRole('listbox', { name: '필사 방식 고르기' })
   ).toBeVisible();
+});
+
+test('추천 필사 배너 순환과 작품 선택', async ({ page }) => {
+  await page.goto('/books/discover');
+  const banner = page.getByRole('region', { name: '추천 필사 작품' });
+  const slide = banner.getByRole('link');
+  const picker = page.getByRole('button', { name: /온라인 필사/ });
+  const dialog = page.getByRole('dialog', { name: '온라인 필사' });
+  const snap = async (name: string) => {
+    if (process.env.QA_TYPING) {
+      await page.waitForTimeout(850);
+      await page.screenshot({
+        path: process.env.QA_TYPING + '/' + name + '.png',
+        style: 'nextjs-portal{display:none!important}',
+      });
+    }
+  };
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(slide).toHaveCount(1);
+    const first = await slide.getAttribute('href');
+    await snap('first-' + width);
+    await banner.getByRole('button', { name: '다음 작품' }).click();
+    await expect(slide).not.toHaveAttribute('href', first!);
+    const second = await slide.getAttribute('href');
+    expect([first, second].sort()).toEqual([
+      '/typing/christmas-carol',
+      '/typing/little-prince',
+    ]);
+    await snap('second-' + width);
+    await banner.getByRole('button', { name: '다음 작품' }).press('ArrowLeft');
+    await expect(slide).toHaveAttribute('href', first!);
+    await picker.click();
+    await expect(dialog.getByRole('link')).toHaveCount(2);
+    await expect(dialog.getByRole('link').first()).toHaveAttribute(
+      'href',
+      first!
+    );
+    await snap('picker-' + width);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeFocused();
+  }
+  if ((await slide.getAttribute('href')) !== '/typing/christmas-carol')
+    await banner.getByRole('button', { name: '이전 작품' }).click();
+  await expect(slide).toHaveAttribute('href', '/typing/christmas-carol');
+  await slide.click();
+  await expect(page).toHaveURL(/\/typing\/christmas-carol/);
 });

@@ -1171,8 +1171,9 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
     await expect(page).toHaveURL(/\/books\/add$/);
     await nav.getByRole('link', { name: /둘러보기/ }).click();
   }
+  await page.getByRole('button', { name: /온라인 필사/ }).click();
   await page
-    .getByRole('main')
+    .getByRole('dialog')
     .locator('a[href="/typing/little-prince"]')
     .click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);

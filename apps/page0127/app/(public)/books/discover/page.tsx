@@ -1,8 +1,4 @@
-import Image from 'next/image';
-
-import { isPreOptimizedImageSrc } from '@repo/ui';
 import {
-  ArrowRight,
   Award,
   Bell,
   CalendarDays,
@@ -36,9 +32,12 @@ import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 
+import { orderedTypingCards } from '@/features/typing/model/typingCards';
+
 import { getShellUser } from '@/widgets/AppShell';
 
 import { LogoutButton, UpdatesCount } from './AccountActions';
+import { TypingBanner, TypingPicker } from './TypingDiscovery';
 
 import type { LucideIcon } from 'lucide-react';
 
@@ -48,7 +47,7 @@ export const metadata = {
     '책 이야기와 전시, 온라인 필사, 독서인 빙고와 공식 서재를 둘러보세요.',
   alternates: { canonical: '/books/discover' },
 };
-const prince = '/typing/hero-typing-still.webp';
+
 const icons = {
   library: MyShelfIcon,
   quotes: Quote,
@@ -63,7 +62,6 @@ const services: Item[] = [
   ['문의', '/contact', Mail],
 ];
 const play: [...Item, string][] = [
-  ['온라인 필사', '/typing/christmas-carol', Keyboard, '크리스마스 캐럴'],
   ['오늘의 문장', '/sentence', Quote, '한 문장 뽑기'],
   [
     '독서 성향 테스트',
@@ -149,6 +147,7 @@ export default async function Discover() {
       ['알림', '/notifications', Bell],
       ['설정', '/settings', Settings]
     );
+  const works = orderedTypingCards(new Date());
   const together: Item[] = user
     ? [
         ['라운지', '/feed', UsersRound],
@@ -170,34 +169,7 @@ export default async function Discover() {
         </Link>
       </div>
       <div className='grid gap-4 lg:grid-cols-[1.45fr_1fr] lg:gap-8'>
-        <Link
-          href='/typing/little-prince'
-          className='relative isolate overflow-hidden rounded-2xl bg-linear-to-br from-[#122955] to-[#325896] p-4 text-white sm:p-7 lg:min-h-64'
-        >
-          <span className='text-sm font-bold text-amber-200'>온라인 필사</span>
-          <p className='mt-2 text-lg font-bold leading-tight sm:text-3xl'>
-            어린 왕자의 첫 장을
-            <br />
-            직접 써 볼까요?
-          </p>
-          <span className='mt-5 inline-flex items-center gap-1 text-sm font-semibold'>
-            필사 시작하기 <ArrowRight aria-hidden className='size-4' />
-          </span>
-          <span
-            aria-hidden
-            className='absolute right-[18%] top-[12%] text-amber-100'
-          >
-            ✦　·　✧
-          </span>
-          <Image
-            alt=''
-            width={720}
-            height={239}
-            src={prince}
-            unoptimized={isPreOptimizedImageSrc(prince)}
-            className='absolute bottom-2 right-0 -z-10 w-[57%] max-w-[22rem] lg:w-[64%]'
-          />
-        </Link>
+        <TypingBanner works={works} />
         <div className='grid min-w-0 grid-cols-3 gap-2 lg:grid-cols-1'>
           {reading.map(([label, href, Icon, description]) => (
             <Link
@@ -226,6 +198,19 @@ export default async function Discover() {
       </div>
       <h2 className='mb-3 mt-6 text-lg font-bold'>직접 해보기</h2>
       <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
+        <TypingPicker works={works}>
+          <Keyboard
+            aria-hidden
+            strokeWidth={1.8}
+            className='mb-3 size-6 text-primary'
+          />
+          <span className='block text-sm font-bold sm:text-base'>
+            온라인 필사
+          </span>
+          <span className='mt-1 block text-xs text-text-subtle sm:text-sm'>
+            작품 선택하기
+          </span>
+        </TypingPicker>
         {play.map(([label, href, Icon, desc]) => {
           const Entry = href === '/sentence' ? 'a' : Link;
           return (
