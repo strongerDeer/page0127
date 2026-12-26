@@ -6,14 +6,13 @@ import {
   Award,
   Bell,
   BookOpen,
-  BookText,
   CalendarDays,
   CalendarHeart,
   ChevronRight,
-  Grid3X3,
   House,
   Info,
   Keyboard,
+  Landmark,
   LibraryBig,
   ListChecks,
   Mail,
@@ -28,6 +27,8 @@ import {
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { BingoIcon } from '@/shared/ui/BingoIcon';
+import { BookMessageIcon } from '@/shared/ui/BookMessageIcon';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
 
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
@@ -68,7 +69,7 @@ const play: [...Item, string][] = [
     ListChecks,
     '나의 독서 유형 찾기',
   ],
-  ['독서인 빙고', '/book-bingo?from=toc', Grid3X3, '독서 습관 체크하기'],
+  ['독서인 빙고', '/book-bingo?from=toc', BingoIcon, '독서 습관 체크하기'],
 ];
 const row =
   'flex min-h-11 items-center gap-2 text-sm hover:text-primary hover:underline';
@@ -109,7 +110,7 @@ function Links({
             location='gnb_official_library'
             className={row}
           >
-            <BookOpen
+            <Landmark
               aria-hidden
               className='size-4 shrink-0 text-text-subtle'
             />
@@ -124,7 +125,7 @@ export default async function Discover() {
   const user = await getCurrentUser();
   const shell = user ? await getShellUser(user) : null;
   const reading: [...Item, string][] = [
-    ['책 이야기', '/blog', BookText, '전시 후기와 독후감'],
+    ['책 이야기', '/blog', BookMessageIcon, '전시 후기와 독후감'],
     ['인물관계도', '/blog?view=maps', Network, '소설 속 인물 한눈에'],
     ['책 달력', '/book-calendar', CalendarHeart, '전시와 도서전 일정'],
   ];
@@ -218,7 +219,14 @@ export default async function Discover() {
               href={href}
               className='rounded-xl border border-line p-3 hover:bg-sunken sm:p-5'
             >
-              <Icon aria-hidden className='mb-3 size-6 text-primary' />
+              <Icon
+                aria-hidden
+                className={
+                  Icon === BingoIcon
+                    ? 'mb-3 size-6 text-[#096b86] dark:text-cyan-300'
+                    : 'mb-3 size-6 text-primary'
+                }
+              />
               <span className='block text-sm font-bold sm:text-base'>
                 {label}
               </span>

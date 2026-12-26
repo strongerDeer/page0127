@@ -1,4 +1,6 @@
-import { BookOpen, BookText, Compass, LibraryBig, Plus } from 'lucide-react';
+import { BookOpen, Landmark, LibraryBig, Menu, Plus } from 'lucide-react';
+
+import { BookMessageIcon } from '@/shared/ui/BookMessageIcon';
 
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 
@@ -11,7 +13,7 @@ export function navigation(
   mobile: boolean
 ): NavigationItem[] {
   const items: NavigationItem[] = [
-    { href: '/blog', label: '책 이야기', icon: BookText },
+    { href: '/blog', label: '책 이야기', icon: BookMessageIcon },
     { href: '/books/all', label: '전체 도서', icon: LibraryBig },
   ];
   if (mobile)
@@ -26,9 +28,9 @@ export function navigation(
     items.push({
       href: '/' + OFFICIAL_USERNAME,
       label: '공개 서재',
-      icon: BookOpen,
+      icon: Landmark,
     });
-  return [...items, { href: discoverPath, label: '둘러보기', icon: Compass }];
+  return [...items, { href: discoverPath, label: '둘러보기', icon: Menu }];
 }
 export function activeNavigation(path: string, href: string) {
   if (href === '/blog') return path === '/blog' || path.startsWith('/blog/');

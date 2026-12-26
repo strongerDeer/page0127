@@ -1,4 +1,4 @@
-import { Compass } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { cn } from '@/shared/lib/utils';
@@ -115,7 +115,7 @@ export const StandaloneShell = async ({
               aria-label='둘러보기'
               className='inline-flex size-10 items-center justify-center text-text-subtle'
             >
-              <Compass aria-hidden className='size-5' />
+              <Menu aria-hidden className='size-5' />
             </IntentPrefetchLink>
           </div>
         </div>

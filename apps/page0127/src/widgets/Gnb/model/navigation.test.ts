@@ -39,3 +39,11 @@ it('상세 화면은 해당 메뉴만 강조한다', () => {
   expect(activeNavigation('/books/discover', '/books/all')).toBe(false);
   expect(activeNavigation('/reader2', '/reader')).toBe(false);
 });
+it('모바일 책 이야기, 전체 도서, 공개 서재, 내 서재 아이콘을 구분한다', () => {
+  const guest = navigation(false, null, true);
+  const member = navigation(true, 'reader', true);
+  expect(
+    new Set([guest[0].icon, guest[1].icon, guest[3].icon, member[3].icon]).size
+  ).toBe(4);
+  expect(guest[0].icon).toBe(member[0].icon);
+});
