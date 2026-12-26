@@ -44,6 +44,8 @@ import { ProfileLink } from '@/entities/profile/ui/ProfileLink';
 import { getPublishedStories } from '@/entities/story/server';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
+import { KIND_ICON } from '@/features/book-calendar';
+
 import { getShellUser } from '@/widgets/AppShell';
 
 import { LogoutButton, UpdatesCount } from './AccountActions';
@@ -109,9 +111,7 @@ function Links({
   account?: boolean;
 }) {
   return (
-    <section
-      className={`border-t border-line pt-4 ${account ? 'lg:hidden' : ''}`}
-    >
+    <section className={account ? 'lg:hidden' : undefined}>
       <h2 className='mb-2 text-base font-bold'>{title}</h2>
       <div className='grid grid-cols-2 gap-x-2 sm:gap-x-4 lg:flex lg:flex-wrap lg:gap-x-6'>
         {items.map(([label, href, Icon]) => (
@@ -302,7 +302,7 @@ export default async function Discover() {
           </Link>
         </h2>
         <div className='mt-2 overflow-hidden rounded-2xl border border-line bg-card sm:flex sm:items-center'>
-          <div className='flex items-center gap-3 px-3 pt-3 sm:w-[32%] sm:max-w-[280px] sm:shrink-0 sm:p-0'>
+          <div className='flex items-center gap-3 px-3 pt-3 sm:w-[32%] sm:max-w-[280px] sm:shrink-0 sm:self-stretch sm:border-r sm:border-line-soft sm:p-0'>
             <Image
               src='/discover/book-calendar.webp'
               width={640}
@@ -317,33 +317,57 @@ export default async function Discover() {
           </div>
           {upcoming.length ? (
             <ul className='min-w-0 flex-1 px-3 sm:px-5'>
-              {upcoming.map((entry) => (
-                <li key={entry.row.id}>
-                  <Link
-                    href={'/book-calendar#' + calendarEntryId(entry)}
-                    className='relative flex min-h-12 items-center gap-2 py-2 text-sm hover:text-primary sm:gap-4'
-                  >
-                    <time
-                      dateTime={entry.date}
-                      className='w-11 shrink-0 font-bold tabular-nums text-primary'
+              {upcoming.map((entry) => {
+                const Icon =
+                  KIND_ICON[
+                    entry.type === 'period' ? entry.row.kind : 'ticket'
+                  ];
+                const label =
+                  entry.type === 'period'
+                    ? BOOK_EVENT_KIND_LABEL[entry.row.kind]
+                    : TICKET_ENTRY_LABEL[entry.type];
+                return (
+                  <li key={entry.row.id}>
+                    <Link
+                      href={'/book-calendar#' + calendarEntryId(entry)}
+                      className='relative flex min-h-12 items-center gap-2 py-2 text-sm hover:text-primary sm:gap-4'
                     >
-                      {shortDate(entry.date)}
-                    </time>
-                    <span className='min-w-0 flex-1 break-keep wrap-anywhere font-medium'>
-                      {entry.row.title}
-                    </span>
-                    <span className='max-w-20 shrink-0 break-keep text-right text-xs text-text-subtle sm:max-w-none'>
-                      {entry.type === 'period'
-                        ? BOOK_EVENT_KIND_LABEL[entry.row.kind]
-                        : TICKET_ENTRY_LABEL[entry.type]}
-                    </span>
-                    <ChevronRight
-                      aria-hidden
-                      className='size-4 shrink-0 text-text-subtle'
-                    />
-                  </Link>
-                </li>
-              ))}
+                      <time
+                        dateTime={entry.date}
+                        className='w-11 shrink-0 font-bold tabular-nums text-primary'
+                      >
+                        {shortDate(entry.date)}
+                      </time>
+                      <span className='min-w-0 flex-1 break-keep wrap-anywhere font-medium'>
+                        {entry.row.title}
+                      </span>
+                      <span
+                        title={label}
+                        className='flex shrink-0 items-center gap-1 text-xs text-primary'
+                      >
+                        <Icon
+                          aria-hidden
+                          className='size-4'
+                          strokeWidth={1.8}
+                        />
+                        <span
+                          className={
+                            entry.type === 'period'
+                              ? 'sr-only'
+                              : 'max-w-16 break-keep'
+                          }
+                        >
+                          {label}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        aria-hidden
+                        className='size-4 shrink-0 text-text-subtle'
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className='p-4 text-sm text-text-subtle'>
