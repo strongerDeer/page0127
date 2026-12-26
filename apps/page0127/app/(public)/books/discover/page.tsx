@@ -12,7 +12,6 @@ import {
   House,
   Info,
   Keyboard,
-  Landmark,
   LibraryBig,
   ListChecks,
   Mail,
@@ -30,6 +29,7 @@ import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { BingoIcon } from '@/shared/ui/BingoIcon';
 import { BookMessageIcon } from '@/shared/ui/BookMessageIcon';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
+import { OfficialShelfIcon } from '@/shared/ui/OfficialShelfIcon';
 
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
@@ -90,7 +90,7 @@ function Links({
       <div className='grid grid-cols-2 gap-x-2 sm:gap-x-4 lg:grid-cols-1 xl:grid-cols-2'>
         {items.map(([label, href, Icon]) => (
           <Link key={href} className={row} href={href}>
-            <Icon aria-hidden className='size-4 shrink-0 text-text-subtle' />
+            <Icon aria-hidden className='size-4 shrink-0 text-primary' />
             <span>
               {label}
               {href === '/updates' && (
@@ -110,9 +110,9 @@ function Links({
             location='gnb_official_library'
             className={row}
           >
-            <Landmark
+            <OfficialShelfIcon
               aria-hidden
-              className='size-4 shrink-0 text-text-subtle'
+              className='size-4 shrink-0 text-primary'
             />
             공식 서재
           </CtaLink>
@@ -153,7 +153,7 @@ export default async function Discover() {
       <div className='mb-4 flex items-center justify-between'>
         <h1 className='text-2xl font-bold'>둘러보기</h1>
         <Link className={row} href='/books/all'>
-          <LibraryBig aria-hidden className='size-4' />
+          <LibraryBig aria-hidden className='size-4 text-primary' />
           전체 도서
           <ChevronRight aria-hidden className='size-4' />
         </Link>
@@ -219,14 +219,7 @@ export default async function Discover() {
               href={href}
               className='rounded-xl border border-line p-3 hover:bg-sunken sm:p-5'
             >
-              <Icon
-                aria-hidden
-                className={
-                  Icon === BingoIcon
-                    ? 'mb-3 size-6 text-[#096b86] dark:text-cyan-300'
-                    : 'mb-3 size-6 text-primary'
-                }
-              />
+              <Icon aria-hidden className='mb-3 size-6 text-primary' />
               <span className='block text-sm font-bold sm:text-base'>
                 {label}
               </span>

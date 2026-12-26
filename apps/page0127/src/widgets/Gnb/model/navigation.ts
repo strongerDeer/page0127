@@ -1,6 +1,7 @@
-import { BookOpen, Landmark, LibraryBig, Menu, Plus } from 'lucide-react';
+import { BookOpen, LibraryBig, Menu, Plus } from 'lucide-react';
 
 import { BookMessageIcon } from '@/shared/ui/BookMessageIcon';
+import { OfficialShelfIcon } from '@/shared/ui/OfficialShelfIcon';
 
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 
@@ -28,7 +29,7 @@ export function navigation(
     items.push({
       href: '/' + OFFICIAL_USERNAME,
       label: '공개 서재',
-      icon: Landmark,
+      icon: OfficialShelfIcon,
     });
   return [...items, { href: discoverPath, label: '둘러보기', icon: Menu }];
 }
