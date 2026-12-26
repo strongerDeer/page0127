@@ -52,19 +52,11 @@ export const AppShellLayout = ({
         {/* 리뷰어용 체험 계정 — 지금 체험 중이고 저장은 안 된다는 것을 늘 보여 준다 */}
         {user?.isDemo && <DemoBanner />}
         <Gnb pending={pending} user={user} loginHref={loginHref} />
-        {/*
-        탭바 높이 확보는 이제 푸터가 맡는다 — 본문 다음에 푸터가 오므로
-        여기서도 pb 를 주면 본문과 푸터 사이에 빈 띠가 두 번 생긴다.
-      */}
-        <main id='main-content' className='flex-1'>
+        <main id='main-content' className='peer/shell flex-1'>
           {children}
         </main>
-        {/*
-        푸터는 로그인 여부와 상관없이 붙인다. 문의·개인정보처리방침·이용약관은
-        쓰다가 막힌 사람(=로그인한 사람)이 가장 필요로 하는 것들이다.
-        탭바가 있는 모바일에서는 푸터 끝이 가리므로 그만큼 아래 여백을 더한다.
-      */}
-        <SiteFooter className='pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' />
+        {/* 모바일 둘러보기는 본문에 서비스 링크와 하단 탭 여백을 포함한다. */}
+        <SiteFooter className='pb-[calc(4rem+env(safe-area-inset-bottom))] max-lg:peer-has-[[data-discover]]/shell:hidden lg:pb-0' />
         <GnbNav
           pending={pending}
           mobile

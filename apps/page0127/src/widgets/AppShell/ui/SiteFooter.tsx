@@ -5,7 +5,7 @@ import { cn } from '@repo/ui';
 import { INSTAGRAM_URL, YOUTUBE_URL } from '@/shared/config/social';
 
 /**
- * 사이트 공통 푸터 — **모든 화면**에 붙는다(앱 셸이 렌더한다).
+ * 사이트 공통 푸터 — 모바일 둘러보기에서는 본문의 서비스 메뉴로 대체한다.
  *
  * 로그인 전 화면에만 두면 안 된다. 쓰다가 막힌 사람은 로그인한 상태이고,
  * 그때 문의할 곳이 화면에 없으면 대부분 말없이 떠난다. 개인정보처리방침·
@@ -149,14 +149,14 @@ export const SiteFooter = ({ className }: SiteFooterProps) => {
                             {link.label}
                           </a>
                         ) : (
-                        <Link
-                          // 목록 링크는 미리 불러오지 않는다 (Vercel CPU — 00_docs 남은 작업 참고)
-                          prefetch={false}
-                          href={link.href}
-                          className='whitespace-nowrap transition-colors hover:text-text-strong'
-                        >
-                          {link.label}
-                        </Link>
+                          <Link
+                            // 목록 링크는 미리 불러오지 않는다 (Vercel CPU — 00_docs 남은 작업 참고)
+                            prefetch={false}
+                            href={link.href}
+                            className='whitespace-nowrap transition-colors hover:text-text-strong'
+                          >
+                            {link.label}
+                          </Link>
                         )}
                       </li>
                     ))}
@@ -204,5 +204,37 @@ export const SiteFooter = ({ className }: SiteFooterProps) => {
         </div>
       </div>
     </footer>
+  );
+};
+
+export const DiscoverServiceLinks = () => {
+  return (
+    <nav
+      aria-label='약관 및 소셜 미디어'
+      className='flex flex-wrap items-center gap-x-3 text-xs text-text-subtle lg:hidden'
+    >
+      {legalLinks.map(({ href, label }) => (
+        <Link
+          key={href}
+          href={href}
+          prefetch={false}
+          className='inline-flex min-h-11 items-center hover:underline'
+        >
+          {label}
+        </Link>
+      ))}
+      {socialLinks.map(({ href, label, Icon }) => (
+        <a
+          key={href}
+          href={href}
+          aria-label={label}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='inline-flex h-11 w-8 items-center justify-center hover:text-text-strong'
+        >
+          <Icon />
+        </a>
+      ))}
+    </nav>
   );
 };

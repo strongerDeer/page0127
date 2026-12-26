@@ -46,7 +46,7 @@ import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 import { BookEventTag } from '@/features/book-calendar';
 
-import { getShellUser } from '@/widgets/AppShell';
+import { DiscoverServiceLinks, getShellUser } from '@/widgets/AppShell';
 
 import { LogoutButton, UpdatesCount } from './AccountActions';
 import { readingPicks } from './readingPicks';
@@ -103,11 +103,13 @@ function Links({
   title,
   items,
   official = false,
+  children,
   account = false,
 }: {
   title: string;
   items: Item[];
   official?: boolean;
+  children?: React.ReactNode;
   account?: boolean;
 }) {
   return (
@@ -149,6 +151,7 @@ function Links({
           </CtaLink>
         )}
       </div>
+      {children}
     </section>
   );
 }
@@ -178,7 +181,10 @@ export default async function Discover() {
       ]
     : [];
   return (
-    <div className='page-width max-sm:px-[min(6.25vw,24px)] py-6 text-text-strong lg:py-10'>
+    <div
+      data-discover
+      className='page-width max-sm:px-[min(6.25vw,24px)] pt-6 pb-[calc(5rem+env(safe-area-inset-bottom))] text-text-strong lg:py-10'
+    >
       <h1 className='mb-4 text-2xl font-bold'>둘러보기</h1>
       {shell && (
         <section
@@ -212,12 +218,12 @@ export default async function Discover() {
               )}
             </ProfileLink>
           </h2>
-          <div className='relative ml-5 pl-2 before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-line'>
+          <div className='relative ml-5 grid grid-cols-2 gap-x-2 pl-2 before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-line'>
             {account.map(([label, href, Icon]) => (
               <Link
                 key={href}
                 href={href}
-                className='flex min-h-11 items-center gap-2 py-2 text-sm font-medium hover:text-primary focus-visible:outline-primary'
+                className='flex min-h-11 items-center gap-1.5 py-2 text-sm font-medium break-keep last:odd:col-span-2 hover:text-primary focus-visible:outline-primary'
               >
                 <Icon
                   aria-hidden
@@ -225,10 +231,6 @@ export default async function Discover() {
                   className='size-4 shrink-0 text-primary'
                 />
                 {label}
-                <ChevronRight
-                  aria-hidden
-                  className='ml-auto size-4 shrink-0 text-text-subtle'
-                />
               </Link>
             ))}
           </div>
@@ -388,7 +390,9 @@ export default async function Discover() {
       </div>
       <div className='mt-7 grid gap-5 lg:grid-cols-2'>
         <Links title='함께 읽기' items={together} official />
-        <Links title='서비스' items={services} />
+        <Links title='서비스' items={services}>
+          <DiscoverServiceLinks />
+        </Links>
         {shell && <Links title='계정' items={settings} account />}
       </div>
     </div>
