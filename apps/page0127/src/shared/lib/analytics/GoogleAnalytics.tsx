@@ -3,6 +3,7 @@ import Script from 'next/script';
 import { AUTH_COOKIE_NAME_PATTERN } from '@/shared/lib/auth/hasAuthCookie';
 import { APP_PATTERNS } from '@/shared/lib/auth/inAppBrowser';
 
+import { ANALYTICS_ORIGIN_JS } from './analyticsOrigin';
 import {
   SHARE_CAMPAIGN_PREFIX,
   SHARE_MEDIUM,
@@ -69,13 +70,10 @@ export const GoogleAnalytics = () => {
   // 스크립트를 빼면 측정 때만 외부 JS 비용이 사라져 성능 점수가 실제 사용자보다 좋게 나오고,
   // 지난 측정과 비교할 수 없게 된다.
   return (
-    <>
-      <Script
-        src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-        strategy='afterInteractive'
-      />
-      <Script id='ga-init' strategy='afterInteractive'>
-        {`
+    <Script id='ga-init' strategy='afterInteractive'>
+      {`
+        (function () {
+          if (!${ANALYTICS_ORIGIN_JS}) return;
           var isAdminDevice = false;
           try {
             isAdminDevice = localStorage.getItem('${ADMIN_DEVICE_KEY}') === '1';
@@ -88,7 +86,11 @@ export const GoogleAnalytics = () => {
             window['ga-disable-${gaId}'] = true;
           }
           window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
+          var gtag = window.gtag = function(){dataLayer.push(arguments);};
+          var script = document.createElement('script');
+          script.async = true;
+          script.src = 'https://www.googletagmanager.com/gtag/js?id=' + ${JSON.stringify(gaId)};
+          document.head.appendChild(script);
           gtag('js', new Date());
           var visitorType = 'guest';
           try {
@@ -147,8 +149,8 @@ export const GoogleAnalytics = () => {
               gtag('event', 'app_install');
             });
           } catch (e) {}
+        })();
         `}
-      </Script>
-    </>
+    </Script>
   );
 };

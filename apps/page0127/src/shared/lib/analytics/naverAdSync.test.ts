@@ -129,6 +129,7 @@ describe('loadNaverWcs — 차단을 건 뒤에 wcslog.js 를 붙인다(실행 �
         return s;
       },
     });
+    vi.stubGlobal('location', new URL('https://page0127.com'));
     vi.stubGlobal('window', {
       requestIdleCallback: (cb: () => void) => {
         cb();
@@ -169,4 +170,12 @@ describe('loadNaverWcs — 차단을 건 뒤에 wcslog.js 를 붙인다(실행 �
       false
     );
   });
+});
+
+it('저장본에서는 네이버 스크립트 로드를 예약하지 않는다', () => {
+  vi.stubGlobal('location', new URL('file:///C:/Pictures/book.html'));
+  const onLoad = vi.fn();
+  const cleanup = loadNaverWcs({ onLoad });
+  cleanup();
+  expect(onLoad).not.toHaveBeenCalled();
 });

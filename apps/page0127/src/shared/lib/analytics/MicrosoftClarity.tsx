@@ -1,5 +1,6 @@
 import Script from 'next/script';
 
+import { ANALYTICS_ORIGIN_JS } from './analyticsOrigin';
 import {
   ADMIN_DEVICE_KEY,
   isNonProductionEnv,
@@ -55,7 +56,7 @@ export const MicrosoftClarity = () => {
         var isAdminPage = function (path) {
           return path === '/admin' || path.indexOf('/admin/') === 0;
         };
-        if (!isAdminDevice && !isHeadlessCheck && !isAdminPage(location.pathname)) {
+        if (${ANALYTICS_ORIGIN_JS} && !isAdminDevice && !isHeadlessCheck && !isAdminPage(location.pathname)) {
           (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";

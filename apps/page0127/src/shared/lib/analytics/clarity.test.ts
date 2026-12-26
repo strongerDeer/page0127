@@ -8,6 +8,7 @@ afterEach(() => {
 
 describe('Clarity 래퍼', () => {
   it('스크립트가 오기 전에 단 태그는 큐에 쌓아 둔다', () => {
+    vi.stubGlobal('location', new URL('https://page0127.com'));
     const win = {} as Window;
     vi.stubGlobal('window', win);
     setClarityTag('account', 'demo');

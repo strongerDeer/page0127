@@ -1,3 +1,5 @@
+import { isAnalyticsOrigin } from './analyticsOrigin';
+
 /**
  * GA 사용자 속성 visitor_type — 이 브라우저가 지금 회원(로그인)인지 손님인지.
  *
@@ -17,7 +19,7 @@ export const VISITOR_TYPE_PROPERTY = 'visitor_type';
 export type VisitorType = 'member' | 'guest';
 
 export const setGaVisitorType = (isMember: boolean): void => {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsOrigin()) return;
   const value: VisitorType = isMember ? 'member' : 'guest';
   window.gtag?.('set', 'user_properties', { [VISITOR_TYPE_PROPERTY]: value });
 };

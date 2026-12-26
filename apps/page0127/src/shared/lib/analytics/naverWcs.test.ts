@@ -15,6 +15,7 @@ const setupBrowser = (opts: {
   adminDevice?: boolean;
   loaded?: boolean;
 }) => {
+  vi.stubGlobal('location', new URL('https://page0127.com'));
   const wcsDo = vi.fn();
   const win: Partial<Window> = opts.loaded === false ? {} : { wcs_do: wcsDo };
   vi.stubGlobal('window', win);
@@ -99,4 +100,18 @@ describe('sendNaverPageview', () => {
     });
     expect(sendNaverPageview(WA_ID)).toBe(false);
   });
+});
+
+it.each([
+  'file:///C:/Pictures/book.html',
+  'https://page0127.com.example.org/',
+  'http://page0127.com',
+  'https://localhost:3000',
+  'https://page0127.com:8443',
+  'blob:https://page0127.com/id',
+])('복사본 %s 에서는 기존 네이버 스크립트가 있어도 전송하지 않는다', (href) => {
+  const { wcsDo } = setupBrowser({});
+  vi.stubGlobal('location', new URL(href));
+  expect(sendNaverPageview(WA_ID)).toBe(false);
+  expect(wcsDo).not.toHaveBeenCalled();
 });

@@ -33,22 +33,26 @@ const runGaInit = (opts: {
 }) => {
   vi.stubEnv('NEXT_PUBLIC_GA_ID', GA_ID);
   const fragment = GoogleAnalytics() as ReactElement<{
-    children: ReactElement<{ children?: string }>[];
+    children: string;
   }>;
   vi.unstubAllEnvs();
-  const initScript = fragment.props.children[1].props.children ?? '';
+  const initScript = fragment.props.children;
 
   // 브라우저처럼 window 가 곧 전역 객체여야 dataLayer 같은 전역 참조가 풀린다
   const replaced: { state: unknown; url: string }[] = [];
   const window: Record<string, unknown> = {
     navigator: { userAgent: opts.userAgent, webdriver: opts.webdriver },
     localStorage: opts.storage,
-    location: { href: opts.href ?? 'https://page0127.com/' },
+    location: new URL(opts.href ?? 'https://page0127.com/'),
     URL,
     matchMedia: () => ({ matches: opts.standalone === true }),
     sessionStorage: opts.session ?? { getItem: () => null, setItem: () => {} },
     addEventListener: () => {},
-    document: { cookie: opts.cookie ?? '' },
+    document: {
+      cookie: opts.cookie ?? '',
+      createElement: () => ({}),
+      head: { appendChild: vi.fn() },
+    },
     history: {
       state: { __NA: true },
       replaceState: (state: unknown, _title: string, url: string) => {
@@ -327,7 +331,10 @@ describe('회원·손님 표시(GA 사용자 속성 visitor_type)', () => {
   });
 
   it('첫 page_view 에 붙도록 config 보다 먼저 보낸다', () => {
-    const all = calls({ userAgent: DESKTOP_CHROME, storage: storageWith(null) });
+    const all = calls({
+      userAgent: DESKTOP_CHROME,
+      storage: storageWith(null),
+    });
     const setAt = all.findIndex(
       (a) => a[0] === 'set' && a[1] === 'user_properties'
     );
@@ -335,4 +342,26 @@ describe('회원·손님 표시(GA 사용자 속성 visitor_type)', () => {
     expect(setAt).toBeGreaterThanOrEqual(0);
     expect(setAt).toBeLessThan(configAt);
   });
+});
+
+it.each([
+  'file:///C:/Pictures/book.html',
+  'https://page0127.com.example.org/',
+  'blob:https://page0127.com/id',
+])('복사본 %s 에서 GA를 시작하지 않는다', (href) => {
+  const win = runGaInit({ userAgent: DESKTOP_CHROME, storage: null, href });
+  expect(win.dataLayer).toBeUndefined();
+  expect(win.gtag).toBeUndefined();
+  expect((win.document as Document).head.appendChild).not.toHaveBeenCalled();
+});
+
+it('운영 문서에서는 GA 스크립트를 한 번 불러온다', () => {
+  const win = runGaInit({ userAgent: DESKTOP_CHROME, storage: null });
+  const append = (win.document as Document).head.appendChild;
+  expect(append).toHaveBeenCalledTimes(1);
+  expect(append).toHaveBeenCalledWith(
+    expect.objectContaining({
+      src: 'https://www.googletagmanager.com/gtag/js?id=G-TEST',
+    })
+  );
 });
