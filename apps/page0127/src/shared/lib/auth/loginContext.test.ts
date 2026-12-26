@@ -21,8 +21,13 @@ it('비회원으로 이어 쓸 때도 방식·언어·쪽을 지킨다', () => {
     '/typing/christmas-carol?lang=ko&resume=full&sheet=1-1#typing-start';
   expect(loginContext(next)?.back).toBe(next);
 });
+it('비회원 책 등록은 로그인 이유와 둘러보기 복귀를 안내한다', () => {
+  expect(loginContext('/books/add')).toMatchObject({
+    title: '책 등록',
+    back: '/books/discover',
+  });
+});
 it.each([
-  '/books/add',
   '/settings',
   '//example.com/books/add?isbn=3',
   '/login',

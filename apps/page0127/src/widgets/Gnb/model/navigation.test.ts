@@ -1,11 +1,19 @@
 import { expect, it } from 'vitest';
 
 import { activeNavigation, navigation } from './navigation';
-it('방문자에게는 공개 메뉴만 제공한다', () => {
-  for (const mobile of [true, false])
-    expect(
-      navigation(false, 'ignored', mobile).map((item) => item.href)
-    ).toEqual(['/blog', '/books/all', '/books/discover']);
+it('방문자도 모바일 중앙에서 등록을 시작하고 공개 서재를 볼 수 있다', () => {
+  expect(navigation(false, 'ignored', true).map((item) => item.href)).toEqual([
+    '/blog',
+    '/books/all',
+    '/login?redirect=%2Fbooks%2Fadd',
+    '/page0127',
+    '/books/discover',
+  ]);
+  expect(navigation(false, null, false).map((item) => item.href)).toEqual([
+    '/blog',
+    '/books/all',
+    '/books/discover',
+  ]);
 });
 it('회원은 모바일 중앙에서 등록하고 PC에서는 별도 버튼을 쓴다', () => {
   expect(navigation(true, 'reader', true).map((item) => item.href)).toEqual([

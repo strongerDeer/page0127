@@ -78,6 +78,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(nav.getByRole('link')).toHaveText([
       /책 이야기/,
       '전체 도서',
+      ...(width < 1024 ? ['책 등록', '공개 서재'] : []),
       /둘러보기/,
     ]);
     await nav.getByRole('link', { name: /둘러보기/ }).click();
@@ -93,7 +94,16 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(main.locator('a[href="/blog?view=maps"]')).toBeVisible();
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
-    ).toHaveCount(0);
+    ).toHaveCount(width < 1024 ? 1 : 0);
+    if (width < 1024) {
+      await expect(
+        nav.getByRole('link', { name: '공개 서재' })
+      ).toHaveAttribute('href', '/page0127');
+      await expect(nav.getByRole('link', { name: '책 등록' })).toHaveAttribute(
+        'href',
+        '/login?redirect=%2Fbooks%2Fadd'
+      );
+    }
     await expect(main.locator('a[href="/settings"]')).toHaveCount(0);
 
     expect(
@@ -114,6 +124,20 @@ test('통합 둘러보기 방문자', async ({ page }) => {
   await expect(page).toHaveURL(/\/books\/discover/);
 });
 
+test('방문자는 가운데 책 등록을 눌러 로그인 후 등록을 이어갈 수 있다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/books/discover');
+  await page
+    .getByRole('navigation', { name: '하단 탭 메뉴' })
+    .getByRole('link', { name: '책 등록' })
+    .click();
+  await expect(
+    page.getByText('로그인하면 바로 책을 등록할 수 있어요.')
+  ).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('redirect')).toBe('/books/add');
+});
 test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

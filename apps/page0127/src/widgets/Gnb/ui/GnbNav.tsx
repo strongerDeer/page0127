@@ -1,6 +1,8 @@
 'use client';
 import { usePathname } from 'next/navigation';
 
+import { Plus } from 'lucide-react';
+
 import { cn } from '@/shared/lib/utils';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
@@ -39,7 +41,7 @@ export const GnbNav = ({
       {navigation(isLoggedIn, username, mobile).map(
         ({ href, label, icon: Icon }) => {
           const active = activeNavigation(pathname, href);
-          const add = href === '/books/add';
+          const add = mobile && Icon === Plus;
           const dot =
             href === '/blog' && stories
               ? '새 글'
@@ -51,7 +53,7 @@ export const GnbNav = ({
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              {...(add
+              {...(add && isLoggedIn
                 ? { onClick: requestNewBookEntry, ...coachTarget('add-book') }
                 : {})}
               className={cn(
@@ -69,12 +71,18 @@ export const GnbNav = ({
                   'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
               )}
             >
-              <span className='relative inline-flex items-center'>
+              <span
+                className={cn(
+                  'relative inline-flex items-center',
+                  add &&
+                    '-mt-4 size-[38px] justify-center rounded-[13px] bg-primary text-primary-foreground'
+                )}
+              >
                 {mobile && (
                   <Icon
                     aria-hidden
-                    className={add ? 'size-6 text-primary' : 'size-5'}
-                    strokeWidth={add ? 2.75 : active ? 2.4 : 1.8}
+                    className={add ? 'size-6' : 'size-5'}
+                    strokeWidth={active && !add ? 2.4 : 1.8}
                   />
                 )}
                 {!mobile && label}

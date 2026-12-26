@@ -1,5 +1,7 @@
 import { BookOpen, BookText, Compass, LibraryBig, Plus } from 'lucide-react';
 
+import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
+
 import type { LucideIcon } from 'lucide-react';
 export type NavigationItem = { href: string; label: string; icon: LucideIcon };
 export const discoverPath = '/books/discover';
@@ -12,10 +14,20 @@ export function navigation(
     { href: '/blog', label: '책 이야기', icon: BookText },
     { href: '/books/all', label: '전체 도서', icon: LibraryBig },
   ];
-  if (member && mobile)
-    items.push({ href: '/books/add', label: '책 등록', icon: Plus });
+  if (mobile)
+    items.push({
+      href: member ? '/books/add' : '/login?redirect=%2Fbooks%2Fadd',
+      label: '책 등록',
+      icon: Plus,
+    });
   if (member && username)
     items.push({ href: '/' + username, label: '내 서재', icon: BookOpen });
+  else if (mobile)
+    items.push({
+      href: '/' + OFFICIAL_USERNAME,
+      label: '공개 서재',
+      icon: BookOpen,
+    });
   return [...items, { href: discoverPath, label: '둘러보기', icon: Compass }];
 }
 export function activeNavigation(path: string, href: string) {
