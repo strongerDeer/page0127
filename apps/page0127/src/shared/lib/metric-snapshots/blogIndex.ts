@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { getCachedGoogleAccessToken } from '@/shared/lib/google/serviceAccount';
 
@@ -44,15 +46,23 @@ const inspect = async (
   siteUrl: string,
   url: string
 ): Promise<BlogIndexItem> => {
-  const res = await fetch(INSPECT_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ inspectionUrl: url, siteUrl, languageCode: 'ko' }),
-    cache: 'no-store',
-  });
+  const request = () =>
+    fetch(INSPECT_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ inspectionUrl: url, siteUrl, languageCode: 'ko' }),
+      cache: 'no-store',
+    });
+  let res = await request();
+  // 읽기 전용 검사에서 Google의 일시적인 서버 오류만 한 번 재시도한다.
+  if (res.status >= 500) {
+    await res.body?.cancel().catch(() => {});
+    await delay(500);
+    res = await request();
+  }
   if (!res.ok)
     throw new Error(`URL 검사 실패 (${res.status}): ${await res.text()}`);
   const json = (await res.json()) as {
