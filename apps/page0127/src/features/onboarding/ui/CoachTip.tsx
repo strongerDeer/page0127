@@ -11,7 +11,7 @@ const COACH_TIP_COPY: Record<CoachTipId, { title: string; body: string }> = {
   'add-book': {
     title: '첫 책을 추가해 보세요',
     // "여기서"만으로는 어디인지 모른다 — 버튼 이름을 직접 말한다(스크린리더에게도 통한다)
-    body: '오른쪽 위 "+ 책 추가"를 누르면 돼요. 읽은 책도, 읽고 있는 책도 좋아요.',
+    body: '메뉴에서 "+ 책 등록"을 누르면 돼요. 읽은 책도, 읽고 있는 책도 좋아요.',
   },
   'set-goal': {
     title: '올해 몇 권 읽어 볼까요?',
@@ -29,7 +29,7 @@ const COACH_TIP_COPY: Record<CoachTipId, { title: string; body: string }> = {
  * 'add-book' 은 상단 메뉴 오른쪽 끝의 "도서 추가"를 가리킨다. 아래로 띄우면 바로 밑에 있는
  * 서재 카드의 버튼(취향 분석·프로필 편집·공유)을 덮는다 — 책이 0권인 첫 화면에서
  * 하필 가장 먼저 눌러 볼 버튼들이다. 왼쪽에 위쪽을 맞춰 띄우면 상단 메뉴 줄 안에 머문다.
- * (모바일 하단 메뉴처럼 왼쪽 자리가 없으면 Radix 가 알아서 반대쪽으로 뒤집는다.)
+ * (모바일은 하단 탭 위에 띄운다.)
  */
 const COACH_TIP_PLACEMENT: Record<
   CoachTipId,
@@ -118,7 +118,9 @@ export const CoachTipHost = ({ userId, facts, actions }: CoachTipHostProps) => {
       {/* virtualRef: DOM 을 감싸지 않고 이미 있는 요소의 위치만 빌려 쓴다 */}
       <PopoverAnchor virtualRef={virtualRef} />
       <PopoverContent
-        {...COACH_TIP_PLACEMENT[tip]}
+        {...(anchor.closest('[data-bottom-bar]')
+          ? { side: 'top' as const, align: 'center' as const }
+          : COACH_TIP_PLACEMENT[tip])}
         className='w-64 space-y-3'
         onOpenAutoFocus={(e) => e.preventDefault()}
       >

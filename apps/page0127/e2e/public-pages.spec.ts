@@ -64,23 +64,79 @@ test('모바일에서 긴 검색어의 빈 결과가 가로로 넘치지 않는�
   ).toEqual({ scroll: 390, client: 390 });
 });
 
-test('모바일 목차는 처음 열 때 링크를 불러오고 닫으면 포커스를 돌려준다', async ({
+test('통합 둘러보기 방문자', async ({ page }) => {
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/books/all');
+    await expect(page.getByRole('link', { name: '책 이야기순' })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    const nav = page.getByRole('navigation', {
+      name: width < 1024 ? '하단 탭 메뉴' : '주요 메뉴',
+    });
+    await expect(nav.getByRole('link')).toHaveText([
+      /책 이야기/,
+      '전체 도서',
+      ...(width < 1024 ? ['책 등록', '공개 서재'] : []),
+      /둘러보기/,
+    ]);
+    await nav.getByRole('link', { name: /둘러보기/ }).click();
+    await expect(
+      page.getByRole('heading', { name: '둘러보기', exact: true })
+    ).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
+      'href',
+      '/page0127'
+    );
+    await expect(main.locator('a[href="/book-calendar"]')).toBeVisible();
+    await expect(main.locator('a[href="/blog?view=maps"]')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: '책 등록', exact: true })
+    ).toHaveCount(width < 1024 ? 1 : 0);
+    if (width < 1024) {
+      await expect(
+        nav.getByRole('link', { name: '공개 서재' })
+      ).toHaveAttribute('href', '/page0127');
+      await expect(nav.getByRole('link', { name: '책 등록' })).toHaveAttribute(
+        'href',
+        '/login?redirect=%2Fbooks%2Fadd'
+      );
+    }
+    await expect(main.locator('a[href="/settings"]')).toHaveCount(0);
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    if (process.env.QA_OUT)
+      await page.screenshot({
+        path: process.env.QA_OUT + '/guest-' + width + '.png',
+        style: 'nextjs-portal{display:none!important}',
+      });
+  }
+  await page
+    .getByRole('link', { name: '온라인 필사 어린 왕자 필사하기' })
+    .click();
+  await expect(page).toHaveURL(/\/typing\/little-prince/);
+  await page.getByRole('link', { name: '둘러보기' }).click();
+  await expect(page).toHaveURL(/\/books\/discover/);
+});
+
+test('방문자는 가운데 책 등록을 눌러 로그인 후 등록을 이어갈 수 있다', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  const trigger = page.getByRole('button', { name: '메뉴 열기', exact: true });
-  await trigger.click();
-  const panel = page.getByRole('dialog', { name: '목차' });
+  await page.goto('/books/discover');
+  await page
+    .getByRole('navigation', { name: '하단 탭 메뉴' })
+    .getByRole('link', { name: '책 등록' })
+    .click();
   await expect(
-    panel.getByRole('navigation', { name: '전체 메뉴' })
+    page.getByText('로그인하면 바로 책을 등록할 수 있어요.')
   ).toBeVisible();
-  await expect(panel.getByRole('link', { name: /오늘의 문장/ })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(panel).not.toBeVisible();
-  await expect(trigger).toBeFocused();
+  expect(new URL(page.url()).searchParams.get('redirect')).toBe('/books/add');
 });
-
 test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
@@ -153,4 +209,126 @@ test('모바일 캐럴의 눈은 배경을 다시 그리지 않고 이동하며 
   await expect(
     page.getByRole('listbox', { name: '필사 방식 고르기' })
   ).toBeVisible();
+});
+
+test('추천 필사 배너 순환과 캐럴 진입', async ({ page }) => {
+  await page.goto('/books/discover');
+  const banner = page.getByRole('region', { name: '추천 필사 작품' });
+  const slide = banner.getByRole('link');
+  const snap = async (name: string) => {
+    if (process.env.QA_TYPING) {
+      await page.waitForTimeout(850);
+      await page.screenshot({
+        path: process.env.QA_TYPING + '/' + name + '.png',
+        style: 'nextjs-portal{display:none!important}',
+      });
+    }
+  };
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(slide).toHaveCount(1);
+    const first = await slide.getAttribute('href');
+    await snap('first-' + width);
+    await banner.getByRole('button', { name: '다음 작품' }).click();
+    await expect(slide).not.toHaveAttribute('href', first!);
+    const second = await slide.getAttribute('href');
+    expect([first, second].sort()).toEqual([
+      '/typing/christmas-carol',
+      '/typing/little-prince',
+    ]);
+    await snap('second-' + width);
+    await banner.getByRole('button', { name: '다음 작품' }).press('ArrowLeft');
+    await expect(slide).toHaveAttribute('href', first!);
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+  }
+  if ((await slide.getAttribute('href')) !== '/typing/christmas-carol')
+    await banner.getByRole('button', { name: '이전 작품' }).click();
+  await expect(slide).toHaveAttribute('href', '/typing/christmas-carol');
+  await slide.click();
+  await expect(page).toHaveURL(/\/typing\/christmas-carol/);
+});
+
+test('PC 필사 추천은 본문 옆에서만 따라오고 닫을 수 있다', async ({ page }) => {
+  await page.goto('/typing/little-prince');
+  const rail = page.getByRole('complementary', { name: '다른 작품' });
+  for (const width of [390, 1280, 1439, 1440, 1600]) {
+    await page.setViewportSize({ width, height: 844 });
+    if (width < 1440) {
+      await expect(rail).toBeHidden();
+      await expect(
+        page.getByRole('heading', { name: '다른 작품도 필사해 보기' })
+      ).toBeVisible();
+    } else {
+      await expect(rail).toBeVisible();
+      const main = await page.locator('main > div').first().boundingBox();
+      expect(main?.width).toBe(1024);
+      expect((await rail.boundingBox())!.x).toBeGreaterThan(
+        main!.x + main!.width
+      );
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+  const other = rail.getByRole('link');
+  await expect(other).toBeInViewport();
+  await expect(other).toHaveAttribute('href', '/typing/christmas-carol');
+  if (process.env.QA_TYPING) {
+    await rail.locator('img').evaluate((img: HTMLImageElement) => img.decode());
+    await page.screenshot({
+      path: process.env.QA_TYPING + '/rail.png',
+      style: 'nextjs-portal{display:none!important}',
+    });
+  }
+  await other.click();
+  await expect(rail.getByRole('link')).toHaveAttribute(
+    'href',
+    '/typing/little-prince'
+  );
+  await rail.getByRole('button', { name: '다른 작품 배너 닫기' }).click();
+  await expect(rail).toBeHidden();
+  await expect(
+    page.getByRole('heading', { name: '다른 작품도 필사해 보기' })
+  ).toBeVisible();
+});
+
+test('공통 헤더에서 각 서비스 첫 화면과 둘러보기로 이동한다', async ({
+  page,
+}) => {
+  await page.route('**/api/book-bingo', (route) =>
+    route.fulfill({ status: 204 })
+  );
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const [path, name, home] of [
+    ['/book-bingo?from=toc', '독서인 빙고', '/book-bingo'],
+    ['/typing/christmas-carol', '온라인 필사', '/typing/little-prince'],
+    ['/sentence', '오늘의 문장', '/sentence'],
+    ['/taste-test', '독서 성향 테스트', '/taste-test'],
+    ['/book-calendar', '책 달력', '/book-calendar'],
+  ]) {
+    await page.goto(path);
+    const header = page.getByRole('banner');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    await expect(
+      header.getByRole('link', { name: 'page0127. 홈으로' })
+    ).toHaveAttribute('href', '/');
+    await expect(
+      header.getByRole('link', { name, exact: true })
+    ).toHaveAttribute('href', home);
+    const back = header.getByRole('link', { name: '둘러보기' });
+    await expect(back).toHaveAttribute('href', '/books/discover');
+    expect(
+      await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
+    ).toBe(true);
+    if (path.includes('bingo')) {
+      await back.click();
+      await expect(page).toHaveURL(/\/books\/discover$/);
+    }
+  }
 });

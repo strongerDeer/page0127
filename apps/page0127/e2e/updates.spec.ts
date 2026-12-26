@@ -51,13 +51,10 @@ test('상단 메뉴에는 홈·소개가 없다 — 로고가 홈이다(데스�
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: '주요 메뉴' });
-  // 책 이야기는 2026-11-23 추가(그전엔 사이트맵에만 있고 사람이 닿을 링크가 없었다)
-  // 서재(공식 서재 /page0127)는 2026-12-05 추가 — 비로그인은 '내 서재' 대신
   await expect(nav.getByRole('link')).toHaveText([
-    '서재',
+    /^책 이야기/,
     '전체 도서',
-    // 최근 글이 있으면 화면 낭독기용 안내가 링크 이름에 붙는다.
-    /^책 이야기(?:\s*\(새 글 있음\))?$/,
+    /^둘러보기/,
   ]);
 });
 

@@ -611,8 +611,8 @@ test('데스크톱 헤더의 프로필이 책 추가와 메뉴의 세로 가운�
     });
   const [profileCenter, addBookCenter, menuCenter] = await Promise.all([
     centerY(profile),
-    centerY(header.getByRole('link', { name: '책 추가', exact: true })),
-    centerY(header.getByRole('button', { name: '메뉴 열기' })),
+    centerY(header.getByRole('link', { name: '책 등록', exact: true })),
+    centerY(header.getByRole('link', { name: /^둘러보기/ })),
   ]);
   expect(profileCenter).toBeCloseTo(addBookCenter, 0);
   expect(profileCenter).toBeCloseTo(menuCenter, 0);
@@ -1120,4 +1120,61 @@ test('320px 책 추가에서 다시 추가와 긴 제목이 문서 폭을 늘리
     };
   });
   expect(rootOverflow).toEqual({ width: 320, x: 0 });
+});
+
+test('통합 둘러보기 회원', async ({ page, reader }) => {
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/books/all');
+    await expect(page.getByRole('link', { name: '책 이야기순' })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    const nav = page.getByRole('navigation', {
+      name: width < 1024 ? '하단 탭 메뉴' : '주요 메뉴',
+    });
+    await expect(nav.getByRole('link')).toHaveText([
+      /책 이야기/,
+      '전체 도서',
+      ...(width < 1024 ? ['책 등록'] : []),
+      '내 서재',
+      /둘러보기/,
+    ]);
+    await nav.getByRole('link', { name: /둘러보기/ }).click();
+    await expect(
+      page.getByRole('heading', { name: '둘러보기', exact: true })
+    ).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
+      'href',
+      '/page0127'
+    );
+    await expect(main.locator('a[href="/book-calendar"]')).toBeVisible();
+    await expect(main.locator('a[href="/blog?view=maps"]')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: '책 등록', exact: true })
+    ).toHaveCount(1);
+    await expect(main.locator('a[href="/settings"]')).toHaveCount(1);
+    await expect(nav.getByRole('link', { name: '내 서재' })).toHaveAttribute(
+      'href',
+      '/' + reader.username
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    if (process.env.QA_OUT)
+      await page.screenshot({
+        path: process.env.QA_OUT + '/member-' + width + '.png',
+        style: 'nextjs-portal{display:none!important}',
+      });
+    await page.getByRole('link', { name: '책 등록', exact: true }).click();
+    await expect(page).toHaveURL(/\/books\/add$/);
+    await nav.getByRole('link', { name: /둘러보기/ }).click();
+  }
+  await page
+    .getByRole('link', { name: '온라인 필사 어린 왕자 필사하기' })
+    .click();
+  await expect(page).toHaveURL(/\/typing\/little-prince/);
+  await page.getByRole('link', { name: '둘러보기' }).click();
+  await expect(page).toHaveURL(/\/books\/discover/);
 });

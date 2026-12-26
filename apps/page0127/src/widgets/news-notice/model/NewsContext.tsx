@@ -17,7 +17,7 @@ import type { NewsStamp } from './newsStamps';
 /**
  * 최근 소식을 셸 전체(상단 바·☰·하단 탭·서재 카드)에 나눠 주는 컨텍스트.
  *
- * 왜 props 가 아니라 컨텍스트인가: 같은 목록을 GnbNav·TocMenu·BottomTabBar·서재 카드가 모두 쓴다.
+ * 왜 props 가 아니라 컨텍스트인가: 같은 목록을 상단·하단 메뉴와 둘러보기·서재 카드가 모두 쓴다.
  * 서재 카드는 페이지 안쪽(children) 깊숙이 있어서 레이아웃에서 props 로 닿을 수 없다.
  */
 const NewsStampsContext = createContext<NewsStamp[]>([]);

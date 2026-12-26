@@ -25,7 +25,11 @@ export const PROTECTED_PREFIXES = [
  * 카탈로그와 책 정보는 서비스의 얼굴이자 SEO 자산이다.
  * 로그인은 "담아둘 때" 필요하지 "구경할 때" 필요한 게 아니다.
  */
-export const PUBLIC_EXCEPTIONS = ['/books/all', '/books/info'] as const;
+export const PUBLIC_EXCEPTIONS = [
+  '/books/all',
+  '/books/info',
+  '/books/discover',
+] as const;
 
 const startsWithSegment = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);

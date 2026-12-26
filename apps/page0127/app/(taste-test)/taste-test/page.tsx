@@ -66,9 +66,9 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
       bodyClassName='bg-accent dark:bg-background'
     >
       {/* 바깥은 page-width(사이트 공통 여백), 안쪽은 읽기 좋은 좁은 칸 max-w-xl */}
-      <main className='page-width pt-8 pb-16 sm:pt-12'>
+      <main className='page-width max-sm:px-[min(6.25vw,24px)] pt-8 pb-16 sm:pt-12'>
         <div className='mx-auto w-full max-w-xl'>
-          <header className='mb-6 flex items-start justify-between gap-4'>
+          <header className='mb-6 flex items-start justify-between gap-[16px]'>
             <div>
               <p className='text-sm font-semibold text-primary'>12문항 · 1분</p>
               <h1 className='heading-1 mt-1 break-keep text-text-strong'>
@@ -98,7 +98,7 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
               height={96}
               unoptimized
               priority
-              className='size-20 shrink-0 object-contain sm:size-24'
+              className='size-[min(24vw,80px)] shrink-0 object-contain sm:size-24'
             />
           </header>
           <MyTasteTestHistory records={history} />

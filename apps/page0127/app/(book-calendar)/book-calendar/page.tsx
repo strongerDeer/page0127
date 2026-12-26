@@ -95,7 +95,11 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
       : {};
 
   return (
-    <StandaloneShell title='책 달력' loginHref='/login?next=/book-calendar'>
+    <StandaloneShell
+      title='책 달력'
+      titleHref='/book-calendar'
+      loginHref='/login?next=/book-calendar'
+    >
       <main>
         {/* 열림만 센다 — 달 이동·칩·보기 전환은 같은 화면이라 다시 세지 않는다 */}
         <TrackView

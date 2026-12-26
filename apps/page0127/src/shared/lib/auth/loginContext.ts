@@ -33,6 +33,13 @@ export function loginContext(next?: string | null) {
       backLabel: detail ? '책 정보로 돌아가기' : '전체 도서로 돌아가기',
     };
   }
+  if (pathname === '/books/add')
+    return {
+      title: '책 등록',
+      description: '로그인하면 바로 책을 등록할 수 있어요.',
+      back: '/books/discover',
+      backLabel: '둘러보기로 돌아가기',
+    };
   if (
     (pathname === '/typing/little-prince' ||
       pathname === '/typing/christmas-carol') &&

@@ -12,7 +12,7 @@ import {
 
 /**
  * 온라인 필사(타자 연습) — "책 문장으로 타자 연습할 수 있는 곳"처럼 책 이름 없는 질문을 받는 칸(2026-12-02 B안).
- * 작품이 늘면 여기와 features/typing/ui/TypingOtherWorks.tsx 목록에 한 줄씩 더한다.
+ * 작품이 늘면 여기와 features/typing/model/typingCards.ts 목록에 한 줄씩 더한다.
  */
 export const TYPING_LLMS_QUESTION = '책 문장으로 타자 연습을 할 수 있나요?';
 export const TYPING_LLMS_ANSWER =

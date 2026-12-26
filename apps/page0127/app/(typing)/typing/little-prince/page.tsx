@@ -20,6 +20,7 @@ import { TypingOtherWorks } from '@/features/typing/ui/TypingOtherWorks';
 import { TypingProgressCard } from '@/features/typing/ui/TypingProgressCard';
 import { TypingRankingCard } from '@/features/typing/ui/TypingRankingCard';
 import { TypingRankStrip } from '@/features/typing/ui/TypingRankStrip';
+import { TypingRecommendation } from '@/features/typing/ui/TypingRecommendation';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
@@ -171,6 +172,7 @@ const TypingLittlePrincePage = ({ searchParams }: PageProps) => {
   return (
     <StandaloneShell
       title='온라인 필사'
+      titleHref='/typing/little-prince'
       loginHref={LOGIN_HREF}
       emphasizeLogin
       bodyClassName={`${paperStyles.paper} overflow-x-clip`}
@@ -179,7 +181,7 @@ const TypingLittlePrincePage = ({ searchParams }: PageProps) => {
       <JsonLd data={faqJsonLd} />
       {/* 바깥은 page-width(사이트 공통 여백), 안쪽 필사 칸은 max-w-5xl */}
       <main className='page-width pb-20 pt-8 sm:pt-12'>
-        <div className='mx-auto flex w-full max-w-5xl flex-col gap-8'>
+        <div className='relative mx-auto flex w-full max-w-5xl flex-col gap-8'>
           <TypingHero
             targetId='typing-start'
             titleParts={TITLE_PARTS}
@@ -213,6 +215,7 @@ const TypingLittlePrincePage = ({ searchParams }: PageProps) => {
 
           <TypingBookIntro book={LITTLE_PRINCE_BOOK} />
 
+          <TypingRecommendation current='little-prince' />
           <TypingOtherWorks current='little-prince' />
         </div>
       </main>

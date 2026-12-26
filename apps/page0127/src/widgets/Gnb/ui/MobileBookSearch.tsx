@@ -29,9 +29,9 @@ export const MobileBookSearch = () => {
             panel.querySelector('input')?.focus();
           }
         }}
-        className='flex size-9 items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong sm:hidden'
+        className='flex size-[44px] items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong'
       >
-        <Search aria-hidden='true' className='size-5' />
+        <Search aria-hidden='true' className='size-[20px]' />
       </button>
       <dialog
         ref={dialog}
@@ -42,13 +42,13 @@ export const MobileBookSearch = () => {
             event.currentTarget.querySelector('input')?.focus();
         }}
         aria-label='도서 검색'
-        className='group fixed inset-auto top-[4.25rem] right-4 m-0 w-[calc(100vw-2rem)] max-w-sm rounded-md border border-line bg-popover p-4 text-popover-foreground shadow-md'
+        className='group fixed inset-auto top-[4.25rem] right-[max(1rem,calc((100vw-80rem)/2+2.5rem))] m-0 w-[calc(100vw-2rem)] max-w-sm rounded-md border border-line bg-popover p-4 text-popover-foreground shadow-md'
       >
         <p className='mb-3 text-sm font-semibold text-text-strong'>도서 검색</p>
         <GnbSearch showSubmit onSubmit={closeSearch} />
         <button
           type='button'
-          className='absolute top-3 right-4 text-sm group-[:not([open])]:hidden'
+          className='absolute top-3 right-4 text-sm'
           onClick={closeSearch}
         >
           닫기
