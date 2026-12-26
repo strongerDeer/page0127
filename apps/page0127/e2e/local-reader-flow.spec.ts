@@ -1145,6 +1145,14 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
       page.getByRole('heading', { name: '둘러보기', exact: true })
     ).toBeVisible();
     const main = page.getByRole('main');
+    const profile = main.locator('#my-reading');
+    if (width < 1024) {
+      await expect(profile).toContainText('오픈점검');
+      await expect(profile.getByRole('link')).toHaveAttribute(
+        'href',
+        '/' + reader.username
+      );
+    } else await expect(profile).toBeHidden();
     await expect(main.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
       'href',
       '/page0127'

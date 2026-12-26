@@ -1,5 +1,6 @@
 import Image from 'next/image';
 
+import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui';
 import {
   Archive,
   Award,
@@ -26,11 +27,13 @@ import {
 import { CardArrow } from '@/shared/ui/CardArrow';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
 
+import { nameInitials } from '@/entities/profile/model/displayName';
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
 import {
   OFFICIAL_USERNAME,
   PUBLIC_SHELF_LABEL,
 } from '@/entities/profile/model/officialLibrary';
+import { ProfileLink } from '@/entities/profile/ui/ProfileLink';
 import { getPublishedStories } from '@/entities/story/server';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
@@ -177,10 +180,34 @@ export default async function Discover() {
           aria-labelledby='my-reading'
           className='mb-6 rounded-2xl border border-line bg-primary/5 px-4 pb-2 pt-4 lg:hidden'
         >
-          <h2 id='my-reading' className='mb-2 text-lg font-bold'>
-            나의 독서
+          <h2 id='my-reading' className='mb-2'>
+            <ProfileLink
+              username={shell.username}
+              className='flex min-h-11 items-center gap-3 rounded-lg focus-visible:outline-primary'
+            >
+              <Avatar className='size-10 shrink-0' aria-hidden='true'>
+                <AvatarImage src={shell.photoUrl || undefined} alt='' />
+                <AvatarFallback className='bg-primary/10 font-semibold text-primary'>
+                  {nameInitials(shell.displayName)}
+                </AvatarFallback>
+              </Avatar>
+              <span className='min-w-0 flex-1'>
+                <span className='block text-xs font-medium text-text-subtle'>
+                  나의 독서
+                </span>
+                <span className='block truncate font-bold'>
+                  {shell.displayName}
+                </span>
+              </span>
+              {shell.username && (
+                <span className='flex shrink-0 items-center gap-1 text-sm font-semibold text-primary'>
+                  내 서재
+                  <ChevronRight aria-hidden className='size-4' />
+                </span>
+              )}
+            </ProfileLink>
           </h2>
-          <div className='divide-y divide-line'>
+          <div>
             {account.map(([label, href, Icon]) => (
               <Link
                 key={href}
@@ -216,7 +243,7 @@ export default async function Discover() {
           </Link>
         </h2>
         {articles.length > 0 && (
-          <ul className='mt-2 grid gap-3 lg:grid-cols-3'>
+          <ul className='mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
             {articles.map((article) => (
               <li key={article.href}>
                 <Link
@@ -228,7 +255,7 @@ export default async function Discover() {
                       <StoryPreviewImage
                         {...article.image}
                         alt=''
-                        sizes='(min-width:1024px) 33vw, 28vw'
+                        sizes='(min-width:1024px) 25vw, (min-width:640px) 16vw, 28vw'
                         className='absolute inset-0 size-full object-cover'
                         style={{ objectPosition: article.position }}
                       />
@@ -240,7 +267,7 @@ export default async function Discover() {
                     )}
                   </div>
                   <span className='flex flex-1 items-center justify-between gap-2 p-3 text-sm font-semibold sm:p-4 lg:text-base'>
-                    <span className='line-clamp-3 break-keep wrap-anywhere'>
+                    <span className='line-clamp-3 text-balance break-keep wrap-anywhere'>
                       {article.title}
                     </span>
                     <CardArrow />
@@ -269,33 +296,21 @@ export default async function Discover() {
           return (
             <div
               key={href}
-              className={
-                card +
-                ' relative flex items-stretch focus-within:ring-2 focus-within:ring-primary'
-              }
+              className='relative flex min-w-0 items-center gap-3 rounded-xl border border-line p-2 hover:bg-sunken'
             >
-              <div className='relative aspect-[1200/630] min-h-20 w-[32%] shrink-0 overflow-hidden border-r border-line-soft bg-sunken'>
-                {image ? (
-                  <StoryPreviewImage
-                    src={image.src}
-                    width={image.width}
-                    height={image.height}
-                    alt=''
-                    sizes='(min-width:640px) 16vw, 28vw'
-                    className={
-                      href === '/book-calendar'
-                        ? 'absolute inset-0 h-[125%] w-full object-cover object-top'
-                        : 'absolute inset-0 size-full object-cover'
-                    }
-                  />
-                ) : (
-                  <Icon
-                    aria-hidden
-                    className='absolute inset-0 m-auto size-6 text-primary'
-                  />
-                )}
-              </div>
-              <div className='min-w-0 flex-1 self-center py-3 pl-3 sm:pl-4'>
+              {image ? (
+                <StoryPreviewImage
+                  src={image.src}
+                  width={image.width}
+                  height={image.height}
+                  alt=''
+                  sizes='(min-width:1024px) 124px, 88px'
+                  className='aspect-[1200/630] w-[88px] shrink-0 rounded-lg border border-line object-contain lg:w-[124px]'
+                />
+              ) : (
+                <Icon aria-hidden className='size-6 shrink-0 text-primary' />
+              )}
+              <div className='min-w-0 flex-1 pr-1'>
                 {pick && pick.href !== href ? (
                   <Link
                     href={href}
@@ -311,7 +326,7 @@ export default async function Discover() {
                 )}
                 <Link
                   href={pick?.href ?? href}
-                  className='block text-sm font-semibold leading-snug after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-primary lg:text-base'
+                  className='block text-sm font-semibold leading-snug after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-primary lg:text-base'
                 >
                   <span className='line-clamp-2 break-keep wrap-anywhere'>
                     {pick?.href !== href && pick ? null : (
@@ -321,9 +336,6 @@ export default async function Discover() {
                   </span>
                 </Link>
               </div>
-              <span className='pointer-events-none self-center px-3 sm:px-4'>
-                <CardArrow />
-              </span>
             </div>
           );
         })}
@@ -338,7 +350,7 @@ export default async function Discover() {
               key={href}
               href={href}
               className={
-                card +
+                'group min-w-0 overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary' +
                 (typing
                   ? ' flex flex-col'
                   : ' col-span-2 flex lg:col-span-1 lg:flex-col')
@@ -382,7 +394,10 @@ export default async function Discover() {
                     </>
                   )}
                 </span>
-                <CardArrow />
+                <ChevronRight
+                  aria-hidden
+                  className='size-4 shrink-0 text-primary'
+                />
               </div>
             </Entry>
           );

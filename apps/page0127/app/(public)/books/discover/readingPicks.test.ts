@@ -13,54 +13,61 @@ const story = {
   mapImage: null,
   mapCards: [],
 };
-it('대표 이미지와 카드가 있는 공개 글을 해당 글 및 관계도에 연결한다', () => {
-  const {
-    articles: [article],
-    map,
-  } = readingPicks([
-    story,
-    { ...story, slug: 'b', bookTitle: '책', mapCards: [image] },
-  ]);
-  expect(article).toMatchObject({
-    href: '/blog/a',
-    title: '전시 후기',
-    position: '40% 60%',
-    image,
-  });
-  expect(map).toMatchObject({
-    href: '/blog/b#character-map',
-    title: '책',
-    image: { src: '/blog/b/share-image?v=1767225600000' },
-  });
-});
-it('한 글에 두 그림이 모두 있어도 관계도로 이동할 수 있다', () => {
-  expect(readingPicks([{ ...story, mapImage: image }]).map?.href).toBe(
-    '/blog/a#character-map'
-  );
-});
-it('표지가 없는 글도 포함해 최신 공개 글 세 개만 순서대로 표시한다', () => {
+const latest = ['a', 'b', 'c', 'd'].map((slug) => ({ ...story, slug }));
+it('표지 유무에 관계없이 발행순 네 개까지만 노출한다', () => {
   const { articles } = readingPicks(
-    ['a', 'b', 'c', 'd'].map((slug) => ({ ...story, slug, coverImage: null }))
+    [...latest, { ...story, slug: 'e' }].map((row, i) =>
+      i === 2 ? { ...row, coverImage: null } : row
+    )
   );
-  expect(articles.map((article) => article.href)).toEqual([
+  expect(articles.map((item) => item.href)).toEqual([
     '/blog/a',
     '/blog/b',
     '/blog/c',
+    '/blog/d',
   ]);
+  expect(articles[0]).toMatchObject({
+    title: '전시 후기',
+    image,
+    position: '40% 60%',
+  });
+});
+it('최근 글의 작품은 반복하지 않고 다음 관계도 글의 OG와 본문을 연결한다', () => {
+  const duplicate = { ...story, bookTitle: '브람스', mapImage: image };
+  const other = {
+    ...story,
+    slug: 'other',
+    bookTitle: '다른 작품',
+    mapCards: [image],
+  };
+  const rows = [
+    duplicate,
+    ...latest.slice(1),
+    { ...duplicate, slug: 'dup' },
+    other,
+  ];
+  expect(readingPicks(rows).map).toMatchObject({
+    href: '/blog/other#character-map',
+    title: '다른 작품',
+    image: { src: '/blog/other/share-image?v=1767225600000' },
+  });
+  expect(
+    readingPicks([
+      ...rows.slice(0, -1),
+      { ...other, updatedAt: '2026-01-02T00:00:00Z' },
+    ]).map?.image.src
+  ).not.toBe(readingPicks(rows).map?.image.src);
+});
+it('새 글이 발행돼 네 번째 글이 밀리면 그 글의 관계도를 보여준다', () => {
+  const rows = [
+    ...latest.slice(0, 3),
+    { ...story, slug: 'map', mapImage: image },
+  ];
+  expect(readingPicks(rows).map).toBeUndefined();
+  expect(readingPicks([{ ...story, slug: 'new' }, ...rows]).map?.href).toBe(
+    '/blog/map#character-map'
+  );
 });
 it('공개 글이 없으면 빈 목록을 돌려준다', () => {
   expect(readingPicks([])).toEqual({ articles: [], map: undefined });
-});
-
-it('새 글의 관계도 여부와 수정 시각에 따라 최신 관계도와 OG 주소를 갱신한다', () => {
-  const old = { ...story, mapImage: image };
-  const next = { ...story, slug: 'new' };
-  expect(readingPicks([next, old]).map?.href).toBe('/blog/a#character-map');
-  const added = { ...next, mapCards: [image] };
-  const latest = readingPicks([added, old]).map;
-  expect(latest?.href).toBe('/blog/new#character-map');
-  expect(
-    readingPicks([{ ...added, updatedAt: '2026-01-02T00:00:00Z' }, old]).map
-      ?.image.src
-  ).not.toBe(latest?.image.src);
 });
