@@ -684,6 +684,14 @@ const CalendarBookList = ({
     <ul className='divide-y divide-line-soft'>
       {books.map((book) => {
         const right = trailing(book);
+        if (book.is_masked) {
+          return (
+            <li key={book.id} className='flex items-center justify-between gap-3 py-3'>
+              <span className='text-sm font-medium text-text-strong'>{book.title}</span>
+              {right && <span className='text-xs text-text-subtle'>{right}</span>}
+            </li>
+          );
+        }
         return (
           <li key={book.id}>
             <Link

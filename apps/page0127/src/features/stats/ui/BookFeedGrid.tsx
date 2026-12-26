@@ -1,6 +1,8 @@
+import { useState } from 'react';
+
 import Link from 'next/link';
 
-import { CoverImage, StatePanel } from '@repo/ui';
+import { Button, CoverImage, StatePanel } from '@repo/ui';
 
 import { PRIVATE_BOOK_TITLE, toCoverSource } from '@/entities/book';
 import { FallbackBookCover } from '@/entities/book/ui/FallbackBookCover';
@@ -25,6 +27,7 @@ type BookFeedGridProps<T extends FeedBook> = {
   rankMap: Map<string, number>;
   bookHref: (book: T) => string | null;
   rankLabel?: string;
+  batchSize?: number;
   /** 여러 권이 한 항목으로 묶일 때, 같은 카드 안에서 각각의 상세로 연결한다. */
   getEditions?: (
     book: T
@@ -67,15 +70,20 @@ export const BookFeedGrid = <T extends FeedBook>({
   rankMap,
   bookHref,
   rankLabel,
+  batchSize,
   getEditions,
 }: BookFeedGridProps<T>) => {
+  const [batches, setBatches] = useState(1);
+  const shown = batchSize ? books.slice(0, batchSize * batches) : books;
+  const remaining = books.length - shown.length;
+
   if (books.length === 0) {
     return <StatePanel message='조건에 맞는 책이 없어요.' />;
   }
 
   return (
     <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'>
-      {books.map((book) => {
+      {shown.map((book) => {
         const rank = rankMap.get(book.id);
         const numberPlate = rank !== undefined && (
           <div className='pt-3 text-center leading-none'>
@@ -195,6 +203,17 @@ export const BookFeedGrid = <T extends FeedBook>({
           </Link>
         );
       })}
+      {batchSize && remaining > 0 && (
+        <div className='col-span-full mt-3 flex justify-center'>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => setBatches((count) => count + 1)}
+          >
+            {Math.min(remaining, batchSize)}권 더 보기
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

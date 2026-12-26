@@ -16,7 +16,7 @@ type RatingSummaryCardProps = {
   lifeBooks: Book[];
   bookHref: (book: Book) => string;
   /** 행 클릭 → 책장 평점 필터 (기존 동작) */
-  onRatingClick: (rating: RatingFilter) => void;
+  onRatingClick?: (rating: RatingFilter) => void;
 };
 
 /** ⑥ 오른쪽 — 평점 분포를 작게, 그 해 인생책을 표지로 강조 */
@@ -55,10 +55,11 @@ export const RatingSummaryCard = ({
               <li key={label}>
                 <button
                   type='button'
+                  disabled={!onRatingClick}
                   onClick={() =>
-                    onRatingClick(row.is_life_book ? 'life' : row.rating)
+                    onRatingClick?.(row.is_life_book ? 'life' : row.rating)
                   }
-                  className='grid w-full grid-cols-[48px_1fr_20px] items-center gap-2 text-left hover:text-primary'
+                  className='grid w-full grid-cols-[48px_1fr_20px] items-center gap-2 text-left enabled:hover:text-primary'
                 >
                   <span className='text-text-body'>{label}</span>
                   <span className='h-2 overflow-hidden rounded-full bg-sunken'>

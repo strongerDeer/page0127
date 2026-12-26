@@ -45,6 +45,7 @@ import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { PublicLibraryLoadError } from './PublicLibraryLoadError';
 import { VisitorSignupBanner } from './VisitorCta';
 
+import type { VisitorRecordStats } from './api/getLibraryRecordStats';
 import type { ReaderCard } from './model/readerCard';
 import type { RecommendedEntry } from './model/recommendedShelf';
 import type { Book } from '@/entities/book';
@@ -107,6 +108,7 @@ type PublicLibraryContentProps = {
   books: Book[] | VisitorLibraryBooks;
   readingMaps?: ReadingMapLinks;
   overallStats: OverallStats;
+  visitorRecordStats?: VisitorRecordStats;
   currentYear: number;
   /** 한국 시간 기준 오늘 'YYYY-MM-DD' (서버에서 정한 값) */
   today: string;
@@ -161,6 +163,7 @@ export const PublicLibraryContent = ({
   books: bookData,
   readingMaps,
   overallStats,
+  visitorRecordStats,
   currentYear,
   today,
   analyzableBookCount,
@@ -293,9 +296,6 @@ export const PublicLibraryContent = ({
   // 가입 배너의 부채꼴 — 주인의 공개 완독 책 중 가장 최근 3권(표지가 있는 것)
   const recentCovers = useMemo(() => pickFanCovers(publicBooks), [publicBooks]);
 
-  // 달력: 방문자는 공개만(books 가 이미 공개만 온다), 주인은 비공개까지 — 반투명으로 그린다
-  const calendarBooks = isOwnProfile ? books : publicBooks;
-
   // 로그인하지 않은 방문자 — 가입 길(VisitorCta)을 보여 줄 대상
   const isVisitor = !currentUserId;
   const ownerName = profile.nickname || username;
@@ -398,7 +398,8 @@ export const PublicLibraryContent = ({
           }
           username={username}
           onSetGoal={isOwnProfile ? handleGoalOpen : undefined}
-          calendarBooks={calendarBooks}
+          calendarBooks={books}
+          visitorRecordStats={visitorRecordStats}
           sentenceDraws={sentenceDraws}
           calendarTodaySlot={calendarTodaySlot}
           calendarFooterSlot={calendarFooterSlot}

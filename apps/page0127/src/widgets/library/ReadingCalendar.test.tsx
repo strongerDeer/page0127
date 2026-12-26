@@ -3,6 +3,7 @@ import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
+import { maskPrivateBooks } from '@/entities/book/model/maskPrivateBook';
 
 import { ReadingCalendar } from './ReadingCalendar';
 
@@ -29,6 +30,35 @@ describe('ReadingCalendar', () => {
     expect(html).toContain('aria-label="10월 13일, 오늘, 1권 완독"');
     // 요약은 "10월 <b>1권</b> 완독 · 300쪽" — 굵은 글씨 태그 때문에 나눠서 본다
     expect(html).toContain('>1권</b> 완독 · 300쪽');
+  });
+
+  it('counts a masked completion in the month without a private cover or details link', () => {
+    const books = maskPrivateBooks(
+      [
+        createTestBook({
+          completed_date: '2026-10-13',
+          title: '숨긴 제목',
+          page_count: 240,
+        }),
+      ],
+      'reader'
+    );
+    const html = renderToStaticMarkup(
+      <ReadingCalendar
+        books={books}
+        year={2026}
+        today='2026-10-13'
+        isOwner={false}
+        bookHref={href}
+      />
+    );
+
+    expect(html).toContain('>1권</b> 완독');
+    expect(html).toContain('aria-label="10월 13일, 오늘, 1권 완독"');
+    expect(html).toContain('비공개 도서');
+    expect(html).not.toContain('/me/private-0');
+    expect(html).not.toContain('숨긴 제목');
+    expect(html).not.toContain('240쪽');
   });
 
   it('view 를 주면 그 달을 그린다 — 부모가 상태를 들고 있는 제어 모드', () => {

@@ -30,6 +30,8 @@ import type { Book } from '@/entities/book';
 import type { CategoryReadingData } from '@/entities/book';
 import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
 
+const COVER_BATCH_SIZE = 20;
+
 // 기본 책장에는 두 그리드와 피드용 완독 순번 계산이 필요 없다.
 const BookFeedGrid = dynamic(() =>
   import('./BookFeedGrid').then((m) => m.BookFeedGrid<Book>)
@@ -397,7 +399,9 @@ export const DashboardBookList = ({
           <div>
             {viewMode === 'feed' ? (
               <BookFeedGrid
+                key={JSON.stringify([title, query, selectedCategories, selectedRating, sortOption])}
                 books={filteredBooks}
+                batchSize={COVER_BATCH_SIZE}
                 rankMap={rankMap}
                 bookHref={bookHref}
               />
