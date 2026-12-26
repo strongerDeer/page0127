@@ -5,7 +5,7 @@ const book = (overlap = false): IconNode[number] => [
   'path',
   {
     key: 'book',
-    d: `M3 20V5a3 3 0 0 1 3-3h15${overlap ? 'v0.4M21 17.4V18' : 'v16'}H5a2 2 0 0 0 0 4h16M20 18v4`,
+    d: `M3 20V5a3 3 0 0 1 3-3${overlap ? 'h5.5M21 15.5V18' : 'h15v16'}H5a2 2 0 0 0 0 4h16M20 18v4`,
     ...(overlap ? { transform: 'translate(-1 0)' } : {}),
   },
 ];
@@ -16,7 +16,7 @@ export const BookMessageIcon = createLucideIcon('BookMessage', [
     'path',
     {
       key: 'chat',
-      transform: 'translate(1.9 -1.6) scale(1.2)',
+      transform: 'translate(3.3 -2.35) scale(1.12)',
       d: 'M8.5 5.5h7.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4l-3 2.3v-2.3h-.5A1.5 1.5 0 0 1 7 11V7a1.5 1.5 0 0 1 1.5-1.5Z',
       strokeWidth: 1.65,
     },
@@ -25,12 +25,12 @@ export const BookMessageIcon = createLucideIcon('BookMessage', [
 
 export const MyShelfIcon = createLucideIcon('MyShelf', [
   book(true),
-  ['circle', { key: 'head', cx: 17.4, cy: 7.5, r: 2.9, strokeWidth: 1.65 }],
+  ['circle', { key: 'head', cx: 17, cy: 5.6, r: 3.1, strokeWidth: 1.65 }],
   [
     'path',
     {
       key: 'shoulders',
-      d: 'M12 15.2c0-4.3 10.8-4.3 10.8 0',
+      d: 'M11.2 13.2c0-4.5 11.6-4.5 11.6 0',
       strokeWidth: 1.65,
     },
   ],
