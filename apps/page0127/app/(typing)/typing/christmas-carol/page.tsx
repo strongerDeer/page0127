@@ -24,6 +24,7 @@ import {
 } from '@/features/typing';
 import { getTypingState } from '@/features/typing/api/getTypingState';
 import { readTypingResume } from '@/features/typing/model/typingResume';
+import { TypingRecommendation } from '@/features/typing/ui/TypingRecommendation';
 
 import { StandaloneShell } from '@/widgets/StandaloneShell';
 
@@ -158,7 +159,7 @@ const TypingChristmasCarolPage = async ({
       <JsonLd data={faqJsonLd} />
       {/* 바깥은 page-width(사이트 공통 여백), 안쪽 필사 칸은 max-w-5xl */}
       <main className='page-width pb-20 pt-8 sm:pt-12'>
-        <div className='mx-auto flex w-full max-w-5xl flex-col gap-8'>
+        <div className='relative mx-auto flex w-full max-w-5xl flex-col gap-8'>
           <TypingHero
             targetId='typing-start'
             titleParts={TITLE_PARTS}
@@ -214,6 +215,7 @@ const TypingChristmasCarolPage = async ({
 
           <TypingBookIntro book={CHRISTMAS_CAROL_BOOK} />
 
+          <TypingRecommendation current='christmas-carol' />
           <TypingOtherWorks current='christmas-carol' />
         </div>
       </main>

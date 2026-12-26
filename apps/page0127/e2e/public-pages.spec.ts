@@ -115,10 +115,8 @@ test('통합 둘러보기 방문자', async ({ page }) => {
         style: 'nextjs-portal{display:none!important}',
       });
   }
-  await page.getByRole('button', { name: /온라인 필사/ }).click();
   await page
-    .getByRole('dialog')
-    .locator('a[href="/typing/little-prince"]')
+    .getByRole('link', { name: '온라인 필사 어린 왕자 필사하기' })
     .click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
   await page.getByRole('link', { name: '둘러보기' }).click();
@@ -213,12 +211,10 @@ test('모바일 캐럴의 눈은 배경을 다시 그리지 않고 이동하며 
   ).toBeVisible();
 });
 
-test('추천 필사 배너 순환과 작품 선택', async ({ page }) => {
+test('추천 필사 배너 순환과 캐럴 진입', async ({ page }) => {
   await page.goto('/books/discover');
   const banner = page.getByRole('region', { name: '추천 필사 작품' });
   const slide = banner.getByRole('link');
-  const picker = page.getByRole('button', { name: /온라인 필사/ });
-  const dialog = page.getByRole('dialog', { name: '온라인 필사' });
   const snap = async (name: string) => {
     if (process.env.QA_TYPING) {
       await page.waitForTimeout(850);
@@ -243,22 +239,59 @@ test('추천 필사 배너 순환과 작품 선택', async ({ page }) => {
     await snap('second-' + width);
     await banner.getByRole('button', { name: '다음 작품' }).press('ArrowLeft');
     await expect(slide).toHaveAttribute('href', first!);
-    await picker.click();
-    await expect(dialog.getByRole('link')).toHaveCount(2);
-    await expect(dialog.getByRole('link').first()).toHaveAttribute(
-      'href',
-      first!
-    );
-    await snap('picker-' + width);
+
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
-    await page.keyboard.press('Escape');
-    await expect(picker).toBeFocused();
   }
   if ((await slide.getAttribute('href')) !== '/typing/christmas-carol')
     await banner.getByRole('button', { name: '이전 작품' }).click();
   await expect(slide).toHaveAttribute('href', '/typing/christmas-carol');
   await slide.click();
   await expect(page).toHaveURL(/\/typing\/christmas-carol/);
+});
+
+test('PC 필사 추천은 본문 옆에서만 따라오고 닫을 수 있다', async ({ page }) => {
+  await page.goto('/typing/little-prince');
+  const rail = page.getByRole('complementary', { name: '다른 작품' });
+  for (const width of [390, 1280, 1439, 1440, 1600]) {
+    await page.setViewportSize({ width, height: 844 });
+    if (width < 1440) {
+      await expect(rail).toBeHidden();
+      await expect(
+        page.getByRole('heading', { name: '다른 작품도 필사해 보기' })
+      ).toBeVisible();
+    } else {
+      await expect(rail).toBeVisible();
+      const main = await page.locator('main > div').first().boundingBox();
+      expect(main?.width).toBe(1024);
+      expect((await rail.boundingBox())!.x).toBeGreaterThan(
+        main!.x + main!.width
+      );
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+  const other = rail.getByRole('link');
+  await expect(other).toBeInViewport();
+  await expect(other).toHaveAttribute('href', '/typing/christmas-carol');
+  if (process.env.QA_TYPING) {
+    await rail.locator('img').evaluate((img: HTMLImageElement) => img.decode());
+    await page.screenshot({
+      path: process.env.QA_TYPING + '/rail.png',
+      style: 'nextjs-portal{display:none!important}',
+    });
+  }
+  await other.click();
+  await expect(rail.getByRole('link')).toHaveAttribute(
+    'href',
+    '/typing/little-prince'
+  );
+  await rail.getByRole('button', { name: '다른 작품 배너 닫기' }).click();
+  await expect(rail).toBeHidden();
+  await expect(
+    page.getByRole('heading', { name: '다른 작품도 필사해 보기' })
+  ).toBeVisible();
 });

@@ -1,6 +1,6 @@
 import { toKstDateKey } from '@/shared/lib/date';
 
-// 본문을 불러오지 않고 배너와 작품 선택, 다른 작품 안내에 같은 목록을 쓴다.
+// 본문을 불러오지 않고 둘러보기 배너와 필사 페이지의 다른 작품 안내에 같은 목록을 쓴다.
 export type TypingWorkSlug = 'little-prince' | 'christmas-carol';
 
 export const typingCards: {

@@ -1,21 +1,13 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import Image from 'next/image';
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-  isPreOptimizedImageSrc,
-} from '@repo/ui';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
+
+import { TypingArtwork } from '@/features/typing/ui/TypingArtwork';
 
 import type { typingCards } from '@/features/typing/model/typingCards';
 
@@ -82,14 +74,9 @@ export const TypingBanner = ({ works }: Props) => {
               <span className='mt-6 inline-flex items-center gap-1 text-sm font-semibold'>
                 필사 시작하기 <ArrowRight aria-hidden className='size-4' />
               </span>
-              <Image
-                src={work.hero}
-                alt=''
-                draggable={false}
-                loading='eager'
-                width={work.slug === 'little-prince' ? 720 : 1080}
-                height={work.slug === 'little-prince' ? 227 : 337}
-                unoptimized={isPreOptimizedImageSrc(work.hero)}
+              <TypingArtwork
+                work={work}
+                eager
                 className='absolute bottom-2 right-0 -z-10 w-[55%] max-w-[22rem] lg:w-[60%]'
               />
             </Link>
@@ -123,52 +110,5 @@ export const TypingBanner = ({ works }: Props) => {
         </div>
       )}
     </section>
-  );
-};
-
-export const TypingPicker = ({
-  works,
-  children,
-}: Props & { children: ReactNode }) => {
-  return (
-    <Dialog>
-      <DialogTrigger className='rounded-xl border border-line p-3 text-left hover:bg-sunken sm:p-5'>
-        {children}
-      </DialogTrigger>
-      <DialogContent className='max-h-[85dvh] overflow-auto sm:max-w-md'>
-        <DialogTitle>온라인 필사</DialogTitle>
-        <DialogDescription>필사할 작품을 선택해 주세요.</DialogDescription>
-        <div className='grid gap-3'>
-          {works.map((work) => (
-            <Link
-              key={work.slug}
-              href={work.href}
-              className='flex items-center gap-3 rounded-xl border border-line p-3 hover:bg-sunken'
-            >
-              <Image
-                src={work.face}
-                width={48}
-                height={48}
-                alt=''
-                unoptimized={isPreOptimizedImageSrc(work.face)}
-                className='size-12 rounded-lg'
-              />
-              <span className='min-w-0'>
-                <span className='block font-bold text-text-strong'>
-                  {work.title}
-                </span>
-                <span className='block text-sm text-text-subtle'>
-                  {work.desc}
-                </span>
-              </span>
-              <ChevronRight
-                aria-hidden
-                className='ml-auto size-4 shrink-0 text-primary'
-              />
-            </Link>
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 };

@@ -37,7 +37,7 @@ import { orderedTypingCards } from '@/features/typing/model/typingCards';
 import { getShellUser } from '@/widgets/AppShell';
 
 import { LogoutButton, UpdatesCount } from './AccountActions';
-import { TypingBanner, TypingPicker } from './TypingDiscovery';
+import { TypingBanner } from './TypingDiscovery';
 
 import type { LucideIcon } from 'lucide-react';
 
@@ -62,6 +62,7 @@ const services: Item[] = [
   ['문의', '/contact', Mail],
 ];
 const play: [...Item, string][] = [
+  ['온라인 필사', '/typing/little-prince', Keyboard, '어린 왕자 필사하기'],
   ['오늘의 문장', '/sentence', Quote, '한 문장 뽑기'],
   [
     '독서 성향 테스트',
@@ -198,19 +199,6 @@ export default async function Discover() {
       </div>
       <h2 className='mb-3 mt-6 text-lg font-bold'>직접 해보기</h2>
       <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
-        <TypingPicker works={works}>
-          <Keyboard
-            aria-hidden
-            strokeWidth={1.8}
-            className='mb-3 size-6 text-primary'
-          />
-          <span className='block text-sm font-bold sm:text-base'>
-            온라인 필사
-          </span>
-          <span className='mt-1 block text-xs text-text-subtle sm:text-sm'>
-            작품 선택하기
-          </span>
-        </TypingPicker>
         {play.map(([label, href, Icon, desc]) => {
           const Entry = href === '/sentence' ? 'a' : Link;
           return (
