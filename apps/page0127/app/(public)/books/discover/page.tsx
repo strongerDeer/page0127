@@ -164,6 +164,36 @@ export default async function Discover() {
           <ChevronRight aria-hidden className='size-4' />
         </Link>
       </div>
+      {shell && (
+        <section
+          aria-labelledby='my-reading'
+          className='mb-6 rounded-2xl bg-primary/5 px-4 pb-2 pt-4 lg:hidden'
+        >
+          <h2 id='my-reading' className='mb-2 text-lg font-bold'>
+            나의 독서
+          </h2>
+          <div className='divide-y divide-primary/10'>
+            {account.map(([label, href, Icon]) => (
+              <Link
+                key={href}
+                href={href}
+                className='flex min-h-11 items-center gap-3 py-2 text-sm font-medium hover:text-primary focus-visible:outline-primary'
+              >
+                <Icon
+                  aria-hidden
+                  strokeWidth={1.8}
+                  className='size-5 shrink-0 text-primary'
+                />
+                {label}
+                <ChevronRight
+                  aria-hidden
+                  className='ml-auto size-4 shrink-0 text-text-subtle'
+                />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <h2 className='mb-3 text-lg font-bold'>추천과 읽을거리</h2>
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-[1.45fr_1fr] lg:gap-8'>
         <TypingBanner works={works} />
@@ -219,11 +249,6 @@ export default async function Discover() {
         })}
       </div>
       <div className='mt-7 grid gap-5 lg:grid-cols-2'>
-        {shell && (
-          <div className='lg:hidden'>
-            <Links title='나의 독서' items={account} />
-          </div>
-        )}
         <Links title='함께 읽기' items={together} official />
         <Links title='서비스' items={services} />
         {shell && <Links title='계정' items={settings} account />}
