@@ -39,6 +39,7 @@ import type { ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
 import type { RatingFilter } from '@/features/stats/model/useLibraryFilters';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
+import type { VisitorRecordStats } from '@/widgets/public-library/api/getLibraryRecordStats';
 
 // 검색·정렬·책장 표시는 같은 청크에서 시작해 순차 요청을 피한다.
 const ShelfList = lazy(() =>
@@ -111,6 +112,7 @@ const GOAL_STORY_LOADING = {
 type LibraryViewProps = {
   /** 전체 독서 통계 (연도 무관) */
   overallStats: OverallStats;
+  visitorRecordStats?: VisitorRecordStats;
 
   /** 선택 연도 기준 통계 */
   stats: BookStats;
@@ -233,6 +235,7 @@ type LibraryViewProps = {
  */
 export const LibraryView = ({
   overallStats,
+  visitorRecordStats,
   stats,
   currentYearStats,
   getYearStats,
@@ -300,6 +303,10 @@ export const LibraryView = ({
     () => (recordYear === null ? null : getYearStats(recordYear)),
     [recordYear, getYearStats]
   );
+
+  const visitorYearStats = visitorRecordStats?.years[selectedYear];
+  const visitorRecordYearStats =
+    recordYear === null ? undefined : visitorRecordStats?.years[recordYear];
 
   /*
     기록이 하나도 없을 때는 안내를 **통계보다 먼저** 보여준다 — 연도 뷰·전체 뷰 둘 다.
@@ -383,7 +390,7 @@ export const LibraryView = ({
       completed={stats.totalCompletedBooks}
       target={goalTarget}
       totalPages={stats.totalPages}
-      averageRating={stats.averageRating}
+      averageRating={visitorYearStats?.averageRating ?? stats.averageRating}
       lifeBookCount={stats.lifeBookCount}
       monthlyReading={stats.monthlyReading}
       isOwner={isOwner}
@@ -472,6 +479,7 @@ export const LibraryView = ({
   const monthlyCounts = toMonthlyCounts(stats);
   const calendarProps = {
     books: calendarBooks,
+    pagesByMonth: visitorRecordStats?.calendarPagesByMonth,
     sentenceDraws,
     year: selectedYear,
     today,
@@ -668,6 +676,7 @@ export const LibraryView = ({
                         <CardContent className='pb-6'>
                           <OverallDistribution
                             ratings={
+                              visitorRecordYearStats?.ratingReading ??
                               recordYearStats?.ratingReading ??
                               overallStats.ratingDistribution
                             }
@@ -683,7 +692,10 @@ export const LibraryView = ({
                   title='취향'
                   placeholder={<BalancePlaceholder />}
                 >
-                  <LibraryBalance books={books} />
+                  <LibraryBalance
+                    books={books}
+                    aggregate={visitorRecordStats?.balance}
+                  />
                   {badgeSlot}
                 </LibraryGroup>
               </>
@@ -704,15 +716,16 @@ export const LibraryView = ({
                 {bookShelf}
                 <RatingSummaryCard
                   year={selectedYear}
-                  ratings={stats.ratingReading}
-                  averageRating={stats.averageRating}
+                  ratings={visitorYearStats?.ratingReading ?? stats.ratingReading}
+                  averageRating={visitorYearStats?.averageRating ?? stats.averageRating}
                   total={stats.totalCompletedBooks}
                   lifeBooks={[]}
                   bookHref={bookHref}
-                  onRatingClick={handleRatingClick}
+                  onRatingClick={visitorYearStats ? undefined : handleRatingClick}
                 />
                 <LibraryBalance
                   books={allBooks}
+                  aggregate={visitorYearStats?.balance}
                   year={selectedYear}
                   currentYear={currentYear}
                 />
@@ -739,14 +752,14 @@ export const LibraryView = ({
                 ratingCard={
                   <RatingSummaryCard
                     year={selectedYear}
-                    ratings={stats.ratingReading}
-                    averageRating={stats.averageRating}
+                    ratings={visitorYearStats?.ratingReading ?? stats.ratingReading}
+                    averageRating={visitorYearStats?.averageRating ?? stats.averageRating}
                     total={stats.totalCompletedBooks}
                     lifeBooks={completedBooks.filter(
                       (book) => book.is_life_book
                     )}
                     bookHref={bookHref}
-                    onRatingClick={handleRatingClick}
+                    onRatingClick={visitorYearStats ? undefined : handleRatingClick}
                   />
                 }
               />
@@ -755,6 +768,7 @@ export const LibraryView = ({
             <LibraryGroup id='library-taste' title='취향'>
               <LibraryBalance
                 books={allBooks}
+                aggregate={visitorYearStats?.balance}
                 year={selectedYear}
                 currentYear={currentYear}
               />

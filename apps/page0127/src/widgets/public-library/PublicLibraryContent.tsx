@@ -37,6 +37,7 @@ import {
   resolveLibrarySpecialTabs,
 } from './model/recommendedShelfView';
 import {
+  excludeMaskedShelfDuplicates,
   unpackVisitorLibraryBooks,
   type VisitorLibraryBooks,
 } from './model/visitorLibraryBooks';
@@ -45,6 +46,7 @@ import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { PublicLibraryLoadError } from './PublicLibraryLoadError';
 import { VisitorSignupBanner } from './VisitorCta';
 
+import type { VisitorRecordStats } from './api/getLibraryRecordStats';
 import type { ReaderCard } from './model/readerCard';
 import type { RecommendedEntry } from './model/recommendedShelf';
 import type { Book } from '@/entities/book';
@@ -107,6 +109,7 @@ type PublicLibraryContentProps = {
   books: Book[] | VisitorLibraryBooks;
   readingMaps?: ReadingMapLinks;
   overallStats: OverallStats;
+  visitorRecordStats?: VisitorRecordStats;
   currentYear: number;
   /** 한국 시간 기준 오늘 'YYYY-MM-DD' (서버에서 정한 값) */
   today: string;
@@ -161,6 +164,7 @@ export const PublicLibraryContent = ({
   books: bookData,
   readingMaps,
   overallStats,
+  visitorRecordStats,
   currentYear,
   today,
   analyzableBookCount,
@@ -236,14 +240,19 @@ export const PublicLibraryContent = ({
     [books]
   );
 
-  // 주인이 보는 책장·숫자의 기준. 주인은 비공개 책·검수 대기 책까지 "내 책"으로 센다.
-  // 예전엔 비공개 책을 책장 아래 "나만 보는 비공개 책 N권"으로 따로 뺐는데, 직접 등록한
-  // 책은 검수 전까지 강제로 비공개라 "방금 기록한 책이 서재 0권"으로 보였다(2026-11-03).
-  // 방문자는 books 에 공개 책 + "북커버 씌운" 비공개 완독 책(is_masked)이 온다 —
-  // 무슨 책인지는 가린 채 책장·완독 수에는 들어간다(HJ, 2026-11-04). 그래서 주인·방문자
-  // 모두 books 를 그대로 쓴다.
-  // 공유 카드·뱃지·명함·케미는 책 내용을 쓰므로 계속 publicBooks(가린 책 제외)를 쓴다.
-  const shelfSourceBooks = books;
+  // Keep all masked completions in the calendar. Shelf views count the public
+  // copy once, in the same year or across all years depending on the view.
+  const yearlyOverlap = visitorRecordStats?.shelfOverlap?.yearly;
+  const allTimeOverlap = visitorRecordStats?.shelfOverlap?.all;
+  const yearlyShelfBooks = useMemo(
+    () => excludeMaskedShelfDuplicates(books, yearlyOverlap),
+    [books, yearlyOverlap]
+  );
+  const allTimeShelfBooks = useMemo(
+    () => excludeMaskedShelfDuplicates(books, allTimeOverlap),
+    [books, allTimeOverlap]
+  );
+  const shelfSourceBooks = isAllView ? allTimeShelfBooks : yearlyShelfBooks;
 
   // 재독은 새 row 로 쌓이므로 그대로 그리면 같은 책이 회독 수만큼 책장에 선다
   const visibleBooks = useMemo(
@@ -279,22 +288,19 @@ export const PublicLibraryContent = ({
     () =>
       selectedPeriod === currentYear
         ? stats
-        : calculateBookStats(shelfSourceBooks, currentYear, currentYear),
-    [currentYear, shelfSourceBooks, selectedPeriod, stats]
+        : calculateBookStats(yearlyShelfBooks, currentYear, currentYear),
+    [currentYear, yearlyShelfBooks, selectedPeriod, stats]
   );
 
   // 아무 해의 통계 — 전체 보기에서 연도별 추이 막대를 누르면 그 해 월별·평점을 그린다(HJ, 2026-12-05).
   // useCallback: LibraryView 의 useMemo 가 이 함수를 의존성으로 쓴다 → 렌더마다 새 함수면 매번 다시 센다
   const getYearStats = useCallback(
-    (year: number) => calculateBookStats(shelfSourceBooks, year, currentYear),
-    [currentYear, shelfSourceBooks]
+    (year: number) => calculateBookStats(yearlyShelfBooks, year, currentYear),
+    [currentYear, yearlyShelfBooks]
   );
 
   // 가입 배너의 부채꼴 — 주인의 공개 완독 책 중 가장 최근 3권(표지가 있는 것)
   const recentCovers = useMemo(() => pickFanCovers(publicBooks), [publicBooks]);
-
-  // 달력: 방문자는 공개만(books 가 이미 공개만 온다), 주인은 비공개까지 — 반투명으로 그린다
-  const calendarBooks = isOwnProfile ? books : publicBooks;
 
   // 로그인하지 않은 방문자 — 가입 길(VisitorCta)을 보여 줄 대상
   const isVisitor = !currentUserId;
@@ -398,7 +404,8 @@ export const PublicLibraryContent = ({
           }
           username={username}
           onSetGoal={isOwnProfile ? handleGoalOpen : undefined}
-          calendarBooks={calendarBooks}
+          calendarBooks={books}
+          visitorRecordStats={visitorRecordStats}
           sentenceDraws={sentenceDraws}
           calendarTodaySlot={calendarTodaySlot}
           calendarFooterSlot={calendarFooterSlot}

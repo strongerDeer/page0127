@@ -7,10 +7,14 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 import { BookFeedGrid } from './BookFeedGrid';
 
 describe('BookFeedGrid', () => {
-  const render = (books: ReturnType<typeof createTestBook>[]) =>
+  const render = (
+    books: ReturnType<typeof createTestBook>[],
+    batchSize?: number
+  ) =>
     renderToStaticMarkup(
       <BookFeedGrid
         books={books}
+        batchSize={batchSize}
         rankMap={new Map(books.map((b, i) => [b.id, i + 1]))}
         bookHref={(b) => `/me/${b.id}`}
       />
@@ -36,5 +40,17 @@ describe('BookFeedGrid', () => {
     const html = render([createTestBook({ is_life_book: true })]);
     expect(html).not.toContain('box-shadow');
     expect(html).toContain('data-life-ring');
+  });
+  it('renders only the first 20 covers when the shelf enables batching', () => {
+    const books = Array.from({ length: 43 }, (_, index) =>
+      createTestBook({ id: `book-${index}`, title: `Cover ${index}` })
+    );
+    const html = render(books, 20);
+
+    expect(html.match(/href="\/me\/book-/g)).toHaveLength(20);
+    expect(html).toContain('20권 더 보기');
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain('Cover 20');
+    expect(render(books.slice(0, 20), 20)).not.toContain('더 보기');
   });
 });

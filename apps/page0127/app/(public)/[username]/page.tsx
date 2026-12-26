@@ -19,12 +19,10 @@ import { buildProfilePageJsonLd } from '@/shared/lib/seo/structuredData';
 import {
   getCurrentLibraryYear,
   getSeoulToday,
-  maskPrivateBooks,
   mergeByCompletedDate,
 } from '@/entities/book';
 import { getPrivateCompletedBookRows } from '@/entities/book/api/getMaskedPrivateBooks';
 import { getPublicShelfCounts } from '@/entities/book/api/getPublicShelfSummary';
-import { calculateOverallStats, calculateReadingVolume } from '@/entities/book/server';
 import { countPublicCompatibilityBooks } from '@/entities/compatibility/model/analysisGate';
 import {
   getBookInfoId,
@@ -56,6 +54,7 @@ import {
 import { bingoOwnerId } from '@/widgets/library/bingo/visibility';
 import { readingMapLinks } from '@/widgets/library/readingMaps';
 import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBooks';
+import { getLibraryRecordStats } from '@/widgets/public-library/api/getLibraryRecordStats';
 import { loadRecommendationShelf } from '@/widgets/public-library/api/getRecommendedCatalog';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
 import {
@@ -510,22 +509,13 @@ const renderLibraryContent = async ({
   const completed = shelfBooks.filter(
     (book) => book.status === 'completed' && (isOwnProfile || book.is_public)
   );
-  const overallStats = calculateOverallStats(completed);
-  if (privateCompletedBooks.length > 0) {
-    // 실제 ISBN으로 재독을 합친 뒤 쪽수와 시간 합계만 전달한다.
-    Object.assign(overallStats.journey, calculateReadingVolume([
-      ...completed,
-      ...privateCompletedBooks.map((book) => ({
-        ...book,
-        user_id: profile.id,
-        is_life_book: false,
-      })),
-    ]));
-  }
-  const allBooks = mergeByCompletedDate(
-    shelfBooks,
-    maskPrivateBooks(privateCompletedBooks, profile.id)
+  const { overallStats, maskedBooks, visitorRecordStats } = getLibraryRecordStats(
+    completed,
+    privateCompletedBooks,
+    profile.id,
+    currentYear
   );
+  const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
   const books =
@@ -593,6 +583,7 @@ const renderLibraryContent = async ({
       books={books}
       readingMaps={readingMaps}
       overallStats={overallStats}
+      visitorRecordStats={visitorRecordStats}
       currentYear={currentYear}
       today={today}
       analyzableBookCount={analyzableBookCount}
