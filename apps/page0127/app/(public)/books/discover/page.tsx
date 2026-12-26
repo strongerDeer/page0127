@@ -1,5 +1,3 @@
-import Image from 'next/image';
-
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui';
 import {
   Archive,
@@ -305,12 +303,11 @@ export default async function Discover() {
         </h2>
         <div className='mt-2 overflow-hidden rounded-2xl border border-line bg-card sm:flex sm:items-center'>
           <div className='flex items-center gap-3 px-3 pt-3 sm:w-[32%] sm:max-w-[280px] sm:shrink-0 sm:self-stretch sm:border-r sm:border-line-soft sm:p-0'>
-            <Image
-              src='/discover/book-calendar.webp'
+            <StoryPreviewImage
+              src='/images/discover/book-calendar.webp'
               width={640}
               height={336}
               alt=''
-              unoptimized
               className='h-auto w-24 rounded-lg border border-line-soft sm:w-full sm:rounded-none sm:border-0'
             />
             <span className='text-sm font-semibold break-keep sm:hidden'>
@@ -373,12 +370,11 @@ export default async function Discover() {
           const Entry = href === '/sentence' ? 'a' : Link;
           return (
             <Entry key={href} href={href} className={card + ' flex flex-col'}>
-              <Image
-                src={'/discover/' + art + '.webp'}
+              <StoryPreviewImage
+                src={'/images/discover/' + art + '.webp'}
                 alt=''
                 width={900}
                 height={473}
-                unoptimized
                 className='block h-auto w-full border-b border-line-soft'
               />
               <span className='flex flex-1 flex-col justify-end gap-1 p-3 break-keep wrap-anywhere sm:p-4'>
