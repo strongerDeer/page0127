@@ -1,17 +1,22 @@
 import { createLucideIcon, type IconNode } from 'lucide-react';
 
-// 메뉴마다 책의 판형과 책등은 같고 표지 안의 기호만 바뀐다.
-const book: IconNode[number] = [
+// 표지 오른쪽에 걸친 기호 뒤로 선이 비치지 않도록 해당 구간만 비운다.
+const book = (overlap = false): IconNode[number] => [
   'path',
-  { key: 'book', d: 'M3 20V5a3 3 0 0 1 3-3h15v16H5a2 2 0 0 0 0 4h16M20 18v4' },
+  {
+    key: 'book',
+    d: `M3 20V5a3 3 0 0 1 3-3h15${overlap ? 'v1M21 16.5V18' : 'v16'}H5a2 2 0 0 0 0 4h16M20 18v4`,
+    ...(overlap ? { transform: 'translate(-1 0)' } : {}),
+  },
 ];
 
 export const BookMessageIcon = createLucideIcon('BookMessage', [
-  book,
+  book(true),
   [
     'path',
     {
       key: 'chat',
+      transform: 'translate(5.4 0)',
       d: 'M8.5 5.5h7.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4l-3 2.3v-2.3h-.5A1.5 1.5 0 0 1 7 11V7a1.5 1.5 0 0 1 1.5-1.5Z',
       strokeWidth: 1.65,
     },
@@ -19,11 +24,11 @@ export const BookMessageIcon = createLucideIcon('BookMessage', [
 ]);
 
 export const MyShelfIcon = createLucideIcon('MyShelf', [
-  book,
-  ['circle', { key: 'head', cx: 12, cy: 7.6, r: 2.4, strokeWidth: 1.65 }],
+  book(true),
+  ['circle', { key: 'head', cx: 18.3, cy: 7.6, r: 2.4, strokeWidth: 1.65 }],
   [
     'path',
-    { key: 'shoulders', d: 'M7.5 14.5c0-3.6 9-3.6 9 0', strokeWidth: 1.65 },
+    { key: 'shoulders', d: 'M13.8 14.5c0-3.6 9-3.6 9 0', strokeWidth: 1.65 },
   ],
 ]);
 
@@ -31,7 +36,7 @@ const transform = 'translate(12.3 10) scale(0.9) translate(-12.3 -10)';
 
 // 책의 윤곽선은 메뉴와 같은 두께를 물려받고, 작은 ‘읽’의 받침은 획 사이를 띄운다.
 export const OfficialShelfIcon = createLucideIcon('OfficialShelf', [
-  book,
+  book(),
   [
     'circle',
     { key: 'ieung', cx: 10, cy: 7, r: 2.6, transform, strokeWidth: 1.65 },
