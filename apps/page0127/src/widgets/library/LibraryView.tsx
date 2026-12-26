@@ -572,7 +572,18 @@ export const LibraryView = ({
                           description='다 읽은 책이 한 권씩 꽂히면 여기에 기록이 쌓여요.'
                         />
                       ) : (
-                        <ReadingJourneyCard data={overallStats.journey} />
+                        <>
+                          <ReadingJourneyCard
+                            data={overallStats.journey}
+                            completedTotal={stats.totalCompletedBooks}
+                          />
+                          {!isOwner &&
+                            stats.totalCompletedBooks > overallStats.journey.totalBooks && (
+                              <p className='text-xs text-text-subtle'>
+                                누적 완독에는 비공개 책을 포함해요. 상세 통계는 공개한 책 기준이에요.
+                              </p>
+                            )}
+                        </>
                       )}
                     </CardContent>
                   </Card>

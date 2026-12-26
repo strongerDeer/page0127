@@ -441,11 +441,6 @@ const renderLibraryContent = async ({
         ])
       : null;
 
-  // 통계는 소유자여도 항상 공개된 책만 집계한다 — 책장(visibleBooks)이
-  // 보관된 책을 안 보여주는데 통계 숫자만 보관분까지 세면 서로 어긋나 보인다.
-  // (책 목록 자체(allBooks)는 보관 탭에 써야 하니 소유자에게 전체를 내려준다)
-  // 연도 탭은 이 전체 목록을 클라이언트에서 즉시 분류한다.
-  // 따라서 탭을 바꿀 때 이 Server Component와 DB 쿼리가 다시 실행되지 않는다.
   // 취향 이력은 방문자도 본다 — 공개해도 되는 칸만 주는 RPC 라 주인·방문자가 같은 조회를 쓴다
   // 팔로우 숫자·여부도 같이 읽는다 — 브라우저가 따로 부르면 새로고침마다 숫자가 '–' 로 깜빡인다
   // 방문자에게는 비공개 완독 책도 "북커버 씌운 책"으로 꽂는다 — 무슨 책인지는 가리고
@@ -511,9 +506,11 @@ const renderLibraryContent = async ({
   const todayBookHref = todaySentence
     ? sentenceBookHref(todaySentence, todayBookId)
     : null;
-  // 목록 조회가 모든 페이지를 이미 읽었으므로 공개 완독 기록만 골라 통계를 계산한다.
+  // 주인은 자신의 완독 기록 전체를 본다. 방문자 상세 통계는 공개 완독만 쓴다.
   const overallStats = calculateOverallStats(
-    shelfBooks.filter((book) => book.is_public && book.status === 'completed')
+    shelfBooks.filter(
+      (book) => book.status === 'completed' && (isOwnProfile || book.is_public)
+    )
   );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
   const { year } = await searchParams;

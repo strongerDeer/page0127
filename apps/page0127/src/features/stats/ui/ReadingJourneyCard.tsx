@@ -82,12 +82,14 @@ export const ReadingJourneyCard = ({
   compact = false,
   showIcons = !compact,
 }: Props) => {
-  const readingSince = data.readingSince
-    ? new Date(data.readingSince).toLocaleDateString('ko-KR', {
-        year: 'numeric',
-        month: 'long',
-      })
-    : null;
+  const hasOnlyPrivateCompletions = completedTotal > 0 && data.totalBooks === 0;
+  const readingSince =
+    !hasOnlyPrivateCompletions && data.readingSince
+      ? new Date(data.readingSince).toLocaleDateString('ko-KR', {
+          year: 'numeric',
+          month: 'long',
+        })
+      : null;
 
   return (
     <div>
@@ -109,7 +111,11 @@ export const ReadingJourneyCard = ({
           // 첫 완독 전엔 "기록 시작 전부터"처럼 어색해지므로 날짜가 있을 때만
           description={
             stackHeightCopy(completedTotal) ??
-            (readingSince ? `${readingSince}부터` : '기록 시작 전')
+            (hasOnlyPrivateCompletions
+              ? '비공개 완독 포함'
+              : readingSince
+                ? `${readingSince}부터`
+                : '기록 시작 전')
           }
         />
         <JourneyStat
@@ -150,15 +156,17 @@ export const ReadingJourneyCard = ({
         />
       </div>
 
-      <p
-        className={`flex items-center gap-2 border-t border-line-soft text-xs text-text-subtle ${compact ? 'mt-3 pt-2.5' : 'mt-6 pt-4'}`}
-      >
-        <CalendarDays className='size-3.5' />
-        {journeyDurationCopy({
-          readingSince: data.readingSince,
-          readingYears: data.readingYears,
-        })}
-      </p>
+      {!hasOnlyPrivateCompletions && (
+        <p
+          className={`flex items-center gap-2 border-t border-line-soft text-xs text-text-subtle ${compact ? 'mt-3 pt-2.5' : 'mt-6 pt-4'}`}
+        >
+          <CalendarDays className='size-3.5' />
+          {journeyDurationCopy({
+            readingSince: data.readingSince,
+            readingYears: data.readingYears,
+          })}
+        </p>
+      )}
     </div>
   );
 };
