@@ -1145,12 +1145,20 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
       page.getByRole('heading', { name: '둘러보기', exact: true })
     ).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
+    const profile = main.locator('#my-reading');
+    if (width < 1024) {
+      await expect(profile).toContainText('오픈점검');
+      await expect(profile.getByRole('link')).toHaveAttribute(
+        'href',
+        '/' + reader.username
+      );
+    } else await expect(profile).toBeHidden();
+    await expect(main.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
     await expect(main.locator('a[href="/book-calendar"]')).toBeVisible();
-    await expect(main.locator('a[href="/blog?view=maps"]')).toBeVisible();
+    await expect(main.locator('a[href="/blog?view=maps"]')).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
     ).toHaveCount(1);
@@ -1171,9 +1179,7 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
     await expect(page).toHaveURL(/\/books\/add$/);
     await nav.getByRole('link', { name: /둘러보기/ }).click();
   }
-  await page
-    .getByRole('link', { name: '온라인 필사 어린 왕자 필사하기' })
-    .click();
+  await page.getByRole('link', { name: /온라인 필사.*어린 왕자/ }).click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
   await page.getByRole('link', { name: '둘러보기' }).click();
   await expect(page).toHaveURL(/\/books\/discover/);

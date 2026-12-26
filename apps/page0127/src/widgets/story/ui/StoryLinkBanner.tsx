@@ -1,5 +1,4 @@
-import { ArrowRight } from 'lucide-react';
-
+import { CardArrow } from '@/shared/ui/CardArrow';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { mapThumb } from '@/entities/story/model/mapThumb';
@@ -106,9 +105,7 @@ export const StoryLinkBanner = ({
             구분선 아래 한 줄 + 원형 화살표. 카드 전체가 링크라 <span> 이다 */}
           <span className='mt-4 flex items-center justify-between gap-3 border-t border-line pt-3 text-sm font-semibold text-text-strong'>
             책 이야기 읽기
-            <span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none'>
-              <ArrowRight aria-hidden='true' className='size-4' />
-            </span>
+            <CardArrow />
           </span>
         </div>
       </IntentPrefetchLink>

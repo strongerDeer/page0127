@@ -54,6 +54,7 @@ test('상단 메뉴에는 홈·소개가 없다 — 로고가 홈이다(데스�
   await expect(nav.getByRole('link')).toHaveText([
     /^책 이야기/,
     '전체 도서',
+    '공개 서재',
     /^둘러보기/,
   ]);
 });

@@ -55,3 +55,15 @@ export const OfficialShelfIcon = createLucideIcon('OfficialShelf', [
     { key: 'giyeok', d: 'M14 11.6h3.2v4', transform, strokeWidth: 1.55 },
   ],
 ]);
+
+export const GrowingShelfIcon = createLucideIcon('GrowingShelf', [
+  book(true),
+  [
+    'path',
+    {
+      key: 'sprout',
+      strokeWidth: 1.65,
+      d: 'M16 14v-4C16 6 18 3 22 3c0 4-2 6-6 6M16 12c0-4-2-6-6-6 0 4 2 6 6 6Z',
+    },
+  ],
+]);

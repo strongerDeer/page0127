@@ -20,10 +20,12 @@ import {
 export const GnbNav = ({
   isLoggedIn,
   username,
+  pending,
   mobile = false,
 }: {
   isLoggedIn: boolean;
   username: string | null;
+  pending?: boolean;
   mobile?: boolean;
 }) => {
   const pathname = usePathname();
@@ -40,6 +42,14 @@ export const GnbNav = ({
     >
       {navigation(isLoggedIn, username, mobile).map(
         ({ href, label, icon: Icon }) => {
+          if (pending && label === '공개 서재')
+            return (
+              <span
+                key='pending'
+                aria-hidden
+                className={mobile ? 'min-w-0 flex-1' : 'w-[4rem]'}
+              />
+            );
           const active = activeNavigation(pathname, href);
           const add = mobile && Icon === Plus;
           const dot =
@@ -58,6 +68,9 @@ export const GnbNav = ({
                 : {})}
               className={cn(
                 'relative flex items-center justify-center whitespace-nowrap transition-colors hover:text-primary',
+                !mobile &&
+                  (label === '공개 서재' || label === '내 서재') &&
+                  'w-[4rem]',
                 mobile
                   ? 'min-h-16 min-w-0 flex-1 flex-col gap-1 text-xs'
                   : 'h-16 text-sm font-semibold',

@@ -78,7 +78,8 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(nav.getByRole('link')).toHaveText([
       /책 이야기/,
       '전체 도서',
-      ...(width < 1024 ? ['책 등록', '공개 서재'] : []),
+      ...(width < 1024 ? ['책 등록'] : []),
+      '공개 서재',
       /둘러보기/,
     ]);
     await nav.getByRole('link', { name: /둘러보기/ }).click();
@@ -86,19 +87,20 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       page.getByRole('heading', { name: '둘러보기', exact: true })
     ).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
+    await expect(main.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
     await expect(main.locator('a[href="/book-calendar"]')).toBeVisible();
-    await expect(main.locator('a[href="/blog?view=maps"]')).toBeVisible();
+    await expect(main.locator('a[href="/blog?view=maps"]')).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
     ).toHaveCount(width < 1024 ? 1 : 0);
+    await expect(nav.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
+      'href',
+      '/page0127'
+    );
     if (width < 1024) {
-      await expect(
-        nav.getByRole('link', { name: '공개 서재' })
-      ).toHaveAttribute('href', '/page0127');
       await expect(nav.getByRole('link', { name: '책 등록' })).toHaveAttribute(
         'href',
         '/login?redirect=%2Fbooks%2Fadd'
@@ -115,9 +117,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
         style: 'nextjs-portal{display:none!important}',
       });
   }
-  await page
-    .getByRole('link', { name: '온라인 필사 어린 왕자 필사하기' })
-    .click();
+  await page.getByRole('link', { name: /온라인 필사.*어린 왕자/ }).click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
   await page.getByRole('link', { name: '둘러보기' }).click();
   await expect(page).toHaveURL(/\/books\/discover/);
@@ -211,43 +211,31 @@ test('모바일 캐럴의 눈은 배경을 다시 그리지 않고 이동하며 
   ).toBeVisible();
 });
 
-test('추천 필사 배너 순환과 캐럴 진입', async ({ page }) => {
+test('둘러보기 온라인 필사 두 작품은 배너 없이 바로 연결된다', async ({
+  page,
+}) => {
   await page.goto('/books/discover');
-  const banner = page.getByRole('region', { name: '추천 필사 작품' });
-  const slide = banner.getByRole('link');
-  const snap = async (name: string) => {
-    if (process.env.QA_TYPING) {
-      await page.waitForTimeout(850);
-      await page.screenshot({
-        path: process.env.QA_TYPING + '/' + name + '.png',
-        style: 'nextjs-portal{display:none!important}',
-      });
-    }
-  };
+  const main = page.getByRole('main');
+  const card = main.locator('a[href^="/typing/"]');
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(slide).toHaveCount(1);
-    const first = await slide.getAttribute('href');
-    await snap('first-' + width);
-    await banner.getByRole('button', { name: '다음 작품' }).click();
-    await expect(slide).not.toHaveAttribute('href', first!);
-    const second = await slide.getAttribute('href');
-    expect([first, second].sort()).toEqual([
-      '/typing/christmas-carol',
-      '/typing/little-prince',
-    ]);
-    await snap('second-' + width);
-    await banner.getByRole('button', { name: '다음 작품' }).press('ArrowLeft');
-    await expect(slide).toHaveAttribute('href', first!);
-
+    await expect(
+      main.getByRole('region', { name: '추천 필사 작품' })
+    ).toHaveCount(0);
+    await expect(card).toHaveCount(2);
+    await expect(
+      main.getByRole('link', { name: /온라인 필사.*어린 왕자/ })
+    ).toHaveAttribute('href', '/typing/little-prince');
+    await expect(
+      main.getByRole('link', { name: /온라인 필사.*크리스마스 캐럴/ })
+    ).toHaveAttribute('href', '/typing/christmas-carol');
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
   }
-  if ((await slide.getAttribute('href')) !== '/typing/christmas-carol')
-    await banner.getByRole('button', { name: '이전 작품' }).click();
-  await expect(slide).toHaveAttribute('href', '/typing/christmas-carol');
-  await slide.click();
+  await main
+    .getByRole('link', { name: /온라인 필사.*크리스마스 캐럴/ })
+    .click();
   await expect(page).toHaveURL(/\/typing\/christmas-carol/);
 });
 

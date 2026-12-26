@@ -16,6 +16,7 @@ import {
   BOOK_EVENT_KIND_LABEL,
   type BookEventKind,
   type BookEventRow,
+  calendarEntryId,
   type MonthEntry,
   shortDate,
   TICKET_ENTRY_LABEL,
@@ -141,7 +142,7 @@ export const EntryRow = ({
   const isPanel = variant === 'panel';
   const hasPoster = entry.type === 'period' && !!entry.row.poster_url;
   const rowClass = cn(
-    'grid gap-3 border-t border-line py-3',
+    'grid scroll-mt-24 gap-3 border-t border-line py-3 target:bg-primary/5',
     isPanel
       ? cn(
           'px-4 first:border-t-0',
@@ -155,7 +156,10 @@ export const EntryRow = ({
   if (entry.type !== 'period') {
     // 예매 날짜 줄 — 행사 이름과 예매 링크만
     return (
-      <li className={rowClass}>
+      <li
+        id={isPanel ? undefined : calendarEntryId(entry)}
+        className={rowClass}
+      >
         {!isPanel && <DateCell start={entry.date} end={entry.date} />}
         <div>
           <p className='text-sm font-semibold text-text-strong'>
@@ -184,7 +188,7 @@ export const EntryRow = ({
       ? shortDate(occurrence.start)
       : `${shortDate(occurrence.start)}~${shortDate(occurrence.end)}`;
   return (
-    <li className={rowClass}>
+    <li id={isPanel ? undefined : calendarEntryId(entry)} className={rowClass}>
       {!isPanel && (
         <DateCell
           start={occurrence.start}

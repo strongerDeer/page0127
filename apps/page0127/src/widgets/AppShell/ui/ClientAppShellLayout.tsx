@@ -24,7 +24,7 @@ import type { NewsStamp } from '@/widgets/news-notice';
  * 여기서는 같은 AppShellLayout 을 쓰되 사용자 정보를 브라우저에서 채운다.
  * 1. CurrentUserProvider 가 세션 쿠키가 있으면 /api/auth/me 로 로그인 여부를 확인한다
  * 2. 로그인한 사람만 /api/auth/shell 로 사진·이름을 받는다 (비로그인은 추가 호출 없음)
- * 3. 받기 전까지는 비로그인 모양으로 그린다 — 0.2초쯤 "로그인" 버튼이 보였다가 바뀔 수 있다
+ * 3. 확인 중에는 서재와 계정 자리만 확보해 방문자 메뉴가 잠깐 보이지 않게 한다
  */
 export const ClientAppShellLayout = ({
   news,
@@ -35,9 +35,9 @@ export const ClientAppShellLayout = ({
   children: React.ReactNode;
 }) => {
   const pathname = usePathname();
-  const { currentUser } = useCurrentUserContext();
+  const { currentUser, isLoading } = useCurrentUserContext();
 
-  const { data: shellUser } = useQuery({
+  const { data: shellUser, isLoading: loadingShell } = useQuery({
     queryKey: [...userKeys.me(), 'shell'] as const,
     queryFn: async () => {
       const { apiClient } = await import('@/shared/api/client');
@@ -50,6 +50,7 @@ export const ClientAppShellLayout = ({
 
   return (
     <AppShellLayout
+      pending={isLoading || (!!currentUser && loadingShell)}
       loginHref={bookLoginHref(pathname)}
       user={currentUser ? (shellUser ?? null) : null}
       news={news}

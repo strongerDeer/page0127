@@ -6,7 +6,10 @@ import {
   OfficialShelfIcon,
 } from '@/shared/ui/BookMenuIcons';
 
-import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
+import {
+  OFFICIAL_USERNAME,
+  PUBLIC_SHELF_LABEL,
+} from '@/entities/profile/model/officialLibrary';
 
 import type { LucideIcon } from 'lucide-react';
 export type NavigationItem = { href: string; label: string; icon: LucideIcon };
@@ -28,10 +31,10 @@ export function navigation(
     });
   if (member && username)
     items.push({ href: '/' + username, label: '내 서재', icon: MyShelfIcon });
-  else if (mobile)
+  else
     items.push({
       href: '/' + OFFICIAL_USERNAME,
-      label: '공개 서재',
+      label: PUBLIC_SHELF_LABEL,
       icon: OfficialShelfIcon,
     });
   return [...items, { href: discoverPath, label: '둘러보기', icon: Menu }];

@@ -12,6 +12,7 @@ it('방문자도 모바일 중앙에서 등록을 시작하고 공개 서재를 
   expect(navigation(false, null, false).map((item) => item.href)).toEqual([
     '/blog',
     '/books/all',
+    '/page0127',
     '/books/discover',
   ]);
 });

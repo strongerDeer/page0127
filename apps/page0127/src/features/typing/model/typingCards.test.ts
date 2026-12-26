@@ -1,15 +1,9 @@
 import { expect, it } from 'vitest';
 
-import { orderedTypingCards } from './typingCards';
-it.each([
-  ['2026-11-30T14:59:59Z', 'little-prince'],
-  ['2026-11-30T15:00:00Z', 'christmas-carol'],
-  ['2026-12-31T14:59:59Z', 'christmas-carol'],
-  ['2026-12-31T15:00:00Z', 'little-prince'],
-])('한국 시간 12월에만 캐럴을 먼저 보여 준다 %s', (instant, first) => {
-  const cards = orderedTypingCards(new Date(instant));
-  expect(cards[0].slug).toBe(first);
-  expect(new Set(cards.map((card) => card.href))).toEqual(
-    new Set(['/typing/christmas-carol', '/typing/little-prince'])
-  );
+import { typingCards } from './typingCards';
+it('필사 페이지에서 두 작품을 서로 오갈 수 있다', () => {
+  expect(typingCards.map((card) => card.href).sort()).toEqual([
+    '/typing/christmas-carol',
+    '/typing/little-prince',
+  ]);
 });

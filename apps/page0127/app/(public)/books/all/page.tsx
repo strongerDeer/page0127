@@ -107,13 +107,17 @@ async function CatalogResults({
   return (
     <div className='grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
       {books.map((book, index) => (
-        <div className='min-w-0 text-center' key={book.id}>
+        <div className='flex min-w-0 flex-col text-center' key={book.id}>
           <BookListItem
             book={book}
             catalogIndex={index}
             isReadProp={myReadIsbns.has(book.isbn)}
             isReadingProp={myReadingIsbns.has(book.isbn)}
-            bookmark={
+          />
+          <div className='mt-auto flex flex-wrap items-center justify-center gap-2 pt-2'>
+            {(myWishlistIsbns.has(book.isbn) ||
+              (!myReadIsbns.has(book.isbn) &&
+                !myReadingIsbns.has(book.isbn))) && (
               <BookWishlistButton
                 key={`${userId ?? 'guest'}:${myWishlistIsbns.has(book.isbn)}`}
                 book={{
@@ -135,17 +139,17 @@ async function CatalogResults({
                 }
                 isUnavailable={Boolean(myBooks?.error)}
               />
-            }
-          />
-          {storyLinks.has(book.id) && (
-            <IntentPrefetchLink
-              className='mt-2 inline-flex min-h-8 items-center rounded-full bg-primary/10 px-3 text-xs font-semibold text-primary hover:underline'
-              aria-label={book.title + ' 책 이야기 읽기'}
-              href={'/blog/' + storyLinks.get(book.id)}
-            >
-              책 이야기 →
-            </IntentPrefetchLink>
-          )}
+            )}
+            {storyLinks.has(book.id) && (
+              <IntentPrefetchLink
+                className='inline-flex min-h-9 items-center text-sm font-semibold text-primary hover:underline'
+                aria-label={book.title + ' 책 이야기 읽기'}
+                href={'/blog/' + storyLinks.get(book.id)}
+              >
+                책 이야기 →
+              </IntentPrefetchLink>
+            )}
+          </div>
         </div>
       ))}
     </div>

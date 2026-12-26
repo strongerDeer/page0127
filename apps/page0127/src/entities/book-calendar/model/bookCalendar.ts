@@ -459,3 +459,22 @@ export const exhibitionOpenCount = (
   }
   return open;
 };
+
+export const calendarEntryId = (entry: MonthEntry) =>
+  `event-${entry.row.id}-${entry.type}-${entry.date}`;
+
+
+// 같은 행사의 예매·개막·마감 중 가장 가까운 날짜만 노출한다.
+export function upcomingPicks(rows: readonly BookEventRow[], today: string) {
+  const { ongoing, months } = upcomingGroups(rows, today);
+  const picks: MonthEntry[] = [];
+  for (const entry of [
+    ...ongoing.filter((e) => e.occurrence.start === today),
+    ...months.flatMap((month) => month.entries),
+  ]) {
+    if (picks.some((p) => p.row.id === entry.row.id)) continue;
+    picks.push(entry);
+    if (picks.length === 3) break;
+  }
+  return picks;
+}
