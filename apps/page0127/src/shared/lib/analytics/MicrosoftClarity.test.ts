@@ -196,3 +196,11 @@ describe('clarity-init 실행', () => {
     expect(inserted).toHaveLength(1);
   });
 });
+
+it.each([
+  'file:///C:/Pictures/book.html',
+  'https://page0127.com.example.org/',
+  'blob:https://page0127.com/id',
+])('복사본 %s 에서 녹화를 시작하지 않는다', (path) => {
+  expect(runClarityInit({ path })).toEqual({ inserted: [], queue: [] });
+});

@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setClarityTag } from './clarity';
 import { markAdminDevice } from './MarkAdminDevice';
 import { trackEvent } from './trackEvent';
+import { setGaVisitorType } from './visitorType';
 
 const store = new Map<string, string>();
 
 beforeEach(() => {
+  vi.stubGlobal('location', new URL('https://page0127.com'));
   store.clear();
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null,
@@ -82,4 +85,16 @@ it('Clarity 초기화 전에도 인증·필사·책 등록 이름만 큐에 남�
   expect((win.clarity as unknown as { q: string[][] }).q).toEqual(
     events.map((name) => ['event', name])
   );
+});
+
+it('저장본에 GA와 Clarity가 이미 있어도 이벤트와 태그를 보내지 않는다', () => {
+  const gtag = vi.fn(),
+    clarity = vi.fn();
+  vi.stubGlobal('location', new URL('file:///C:/Pictures/book.html'));
+  vi.stubGlobal('window', { gtag, clarity });
+  trackEvent('book_add');
+  setGaVisitorType(true);
+  setClarityTag('account', 'demo');
+  expect(gtag).not.toHaveBeenCalled();
+  expect(clarity).not.toHaveBeenCalled();
 });

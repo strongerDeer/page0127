@@ -1,3 +1,4 @@
+import { isAnalyticsOrigin } from './analyticsOrigin';
 import { MEASUREMENT_UA_PATTERN } from './GoogleAnalytics';
 import { isAdminDevice } from './MarkAdminDevice';
 
@@ -34,7 +35,7 @@ declare global {
  * 실제 사용자보다 좋게 나와 지난 측정과 비교할 수 없게 된다(GoogleAnalytics 와 같은 이유).
  */
 export const shouldSendNaverPageview = (): boolean => {
-  if (isAdminDevice()) return false;
+  if (!isAnalyticsOrigin() || isAdminDevice()) return false;
   if (navigator.webdriver === true) return false;
   if (MEASUREMENT_UA_PATTERN.test(navigator.userAgent)) return false;
   return true;
@@ -127,6 +128,7 @@ export const loadNaverWcs = ({
 }: {
   onLoad: () => void;
 }): (() => void) => {
+  if (!isAnalyticsOrigin()) return () => {};
   // 이미 붙어 있으면(HMR 등) 다시 붙이지 않는다
   if (document.querySelector(`script[src="${NAVER_WCS_SRC}"]`)) {
     if (typeof window.wcs_do === 'function') onLoad();

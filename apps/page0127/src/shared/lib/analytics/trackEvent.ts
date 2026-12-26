@@ -1,8 +1,8 @@
 // GA4 커스텀 이벤트 추적 유틸
 // - window.gtag 를 타입 안전하게 감싼다 (GA 미로드/서버 환경이면 조용히 무시)
-
 import { readHeroVariantFromCookieString } from '@/shared/lib/experiment/heroVariant';
 
+import { isAnalyticsOrigin } from './analyticsOrigin';
 import { markClarityEvent } from './clarity';
 import { isAdminDevice } from './MarkAdminDevice';
 
@@ -405,7 +405,7 @@ export function trackEvent(
   params?: Record<string, unknown>
 ): void {
   // SSR 이면 no-op
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsOrigin()) return;
   // 운영자 기기면 보내지 않는다 — ga-disable 은 페이지를 처음 열 때만 정해져서,
   // 같은 세션 중에 운영자로 판정된 경우(테스트 계정 로그인)를 여기서 한 번 더 막는다
   if (isAdminDevice()) return;

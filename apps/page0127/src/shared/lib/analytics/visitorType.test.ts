@@ -8,6 +8,7 @@ describe('setGaVisitorType', () => {
   });
 
   it('로그인 확인 결과로 GA 사용자 속성을 고쳐 단다', () => {
+    vi.stubGlobal('location', new URL('https://page0127.com'));
     const gtag = vi.fn();
     vi.stubGlobal('window', { gtag });
     setGaVisitorType(true);
