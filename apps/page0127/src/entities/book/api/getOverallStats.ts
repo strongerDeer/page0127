@@ -91,24 +91,7 @@ const calculateReadingJourney = (
   const lifeBookRate =
     totalBooks > 0 ? Math.round((lifeBookCount / totalBooks) * 100) : 0;
 
-  // 총 읽은 쪽수
-  const totalPages = books.reduce(
-    (sum, book) => sum + (book.page_count || 0),
-    0
-  );
-
-  // 독서 시작일 (첫 완독일) — 합치기 전 목록이라야 옛 1회독 날짜가 살아 있다.
-  // 연도만 아는 책은 그해 1월 1일로 본다. 모르는 책은 시작일 계산에서 빠진다.
-  // 'YYYY-MM-DD' 문자열은 사전순이 곧 날짜순이다.
-  const readingSince =
-    allReadings
-      .map(
-        (book) =>
-          book.completed_date ??
-          (book.completed_year ? `${book.completed_year}-01-01` : null)
-      )
-      .filter((date): date is string => date !== null)
-      .sort()[0] ?? new Date().toISOString();
+  const readingSince = firstCompletionDate(allReadings);
 
   // 독서 년수 계산
   const firstDate = new Date(readingSince);
@@ -120,9 +103,55 @@ const calculateReadingJourney = (
     (monthsDiff < 0 ? -1 : 0) +
     (monthsDiff === 0 && today.getDate() < firstDate.getDate() ? -1 : 0);
 
+  return {
+    totalBooks,
+    lifeBookCount,
+    lifeBookRate,
+    ...readingVolume(books, readingSince, today),
+    readingSince,
+    readingYears: Math.max(readingYears, 0), // 음수 방지
+  };
+};
+
+type ReadingVolumeRecord = Pick<
+  Book,
+  | 'id'
+  | 'isbn'
+  | 'user_id'
+  | 'status'
+  | 'read_count'
+  | 'is_life_book'
+  | 'completed_date'
+  | 'completed_year'
+  | 'created_at'
+  | 'page_count'
+>;
+
+// 회독을 합치기 전 가장 이른 완독일을 사용한다.
+const firstCompletionDate = (
+  readings: Pick<Book, 'completed_date' | 'completed_year'>[]
+) =>
+  readings
+    .map(
+      (book) =>
+        book.completed_date ??
+        (book.completed_year ? `${book.completed_year}-01-01` : null)
+    )
+    .filter((date): date is string => date !== null)
+    .sort()[0] ?? new Date().toISOString();
+
+const readingVolume = (
+  books: Pick<Book, 'page_count'>[],
+  readingSince: string,
+  today: Date
+) => {
+  const totalPages = books.reduce(
+    (sum, book) => sum + (book.page_count || 0),
+    0
+  );
   // 하루 평균 쪽수
   const daysSince = Math.floor(
-    (today.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24)
+    (today.getTime() - new Date(readingSince).getTime()) / (1000 * 60 * 60 * 24)
   );
   const averagePagesPerDay =
     daysSince > 0 ? parseFloat((totalPages / daysSince).toFixed(1)) : 0;
@@ -132,18 +161,16 @@ const calculateReadingJourney = (
   const estimatedHours = Math.round(estimatedMinutes / 60);
   const estimatedDays = Math.round(estimatedHours / 24);
 
-  return {
-    totalBooks,
-    lifeBookCount,
-    lifeBookRate,
-    totalPages,
-    averagePagesPerDay,
-    readingSince,
-    readingYears: Math.max(readingYears, 0), // 음수 방지
-    estimatedHours,
-    estimatedDays,
-  };
+  return { totalPages, averagePagesPerDay, estimatedHours, estimatedDays };
 };
+
+/** 방문자에게는 책별 데이터 대신 이 독서량 합계만 전달한다. */
+export const calculateReadingVolume = (readings: ReadingVolumeRecord[]) =>
+  readingVolume(
+    dedupeReadings(readings),
+    firstCompletionDate(readings),
+    new Date()
+  );
 
 /**
  * 최근 5년 독서량 계산 (Bar Chart용)

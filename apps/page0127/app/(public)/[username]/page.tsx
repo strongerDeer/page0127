@@ -19,11 +19,12 @@ import { buildProfilePageJsonLd } from '@/shared/lib/seo/structuredData';
 import {
   getCurrentLibraryYear,
   getSeoulToday,
+  maskPrivateBooks,
   mergeByCompletedDate,
 } from '@/entities/book';
-import { getMaskedPrivateBooks } from '@/entities/book/api/getMaskedPrivateBooks';
+import { getPrivateCompletedBookRows } from '@/entities/book/api/getMaskedPrivateBooks';
 import { getPublicShelfCounts } from '@/entities/book/api/getPublicShelfSummary';
-import { calculateOverallStats } from '@/entities/book/server';
+import { calculateOverallStats, calculateReadingVolume } from '@/entities/book/server';
 import { countPublicCompatibilityBooks } from '@/entities/compatibility/model/analysisGate';
 import {
   getBookInfoId,
@@ -447,7 +448,7 @@ const renderLibraryContent = async ({
   // 권수만 맞춘다(HJ, 2026-11-04). 주인은 책 목록에 비공개 책도 함께 받는다.
   const [
     { shelfBooks, tasteHistory, readerCard, showVisitorTasteTest },
-    maskedBooks,
+    privateCompletedBooks,
     followSnapshot,
     sentenceDraws,
     hasSentencePool,
@@ -458,7 +459,7 @@ const renderLibraryContent = async ({
     recommendations,
   ] = await Promise.all([
     headerData,
-    isOwnProfile ? Promise.resolve([]) : getMaskedPrivateBooks(profile.id),
+    isOwnProfile ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
     getFollowSnapshot(supabase, profile.id, currentUser?.id ?? null),
     // 오늘의 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 조회하지 않는다
     isOwnProfile
@@ -506,13 +507,25 @@ const renderLibraryContent = async ({
   const todayBookHref = todaySentence
     ? sentenceBookHref(todaySentence, todayBookId)
     : null;
-  // 주인은 자신의 완독 기록 전체를 본다. 방문자 상세 통계는 공개 완독만 쓴다.
-  const overallStats = calculateOverallStats(
-    shelfBooks.filter(
-      (book) => book.status === 'completed' && (isOwnProfile || book.is_public)
-    )
+  const completed = shelfBooks.filter(
+    (book) => book.status === 'completed' && (isOwnProfile || book.is_public)
   );
-  const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
+  const overallStats = calculateOverallStats(completed);
+  if (privateCompletedBooks.length > 0) {
+    // 실제 ISBN으로 재독을 합친 뒤 쪽수와 시간 합계만 전달한다.
+    Object.assign(overallStats.journey, calculateReadingVolume([
+      ...completed,
+      ...privateCompletedBooks.map((book) => ({
+        ...book,
+        user_id: profile.id,
+        is_life_book: false,
+      })),
+    ]));
+  }
+  const allBooks = mergeByCompletedDate(
+    shelfBooks,
+    maskPrivateBooks(privateCompletedBooks, profile.id)
+  );
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
   const books =
