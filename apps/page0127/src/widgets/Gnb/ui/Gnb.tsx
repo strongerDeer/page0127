@@ -32,13 +32,17 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
   return (
     // 그림자는 "떠 있는 것"에만 — sticky 헤더는 1px 선으로 충분하다
     <header className='sticky top-0 z-40 border-b border-line bg-card'>
-      <div className='page-width max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 lg:gap-10'>
+      <div className='page-width @container/header max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 lg:gap-10'>
         {/* 로고는 언제나 홈 — 내 서재는 메뉴·프로필에서 간다 */}
         <IntentPrefetchLink
           href='/'
           className='shrink-0 text-base min-[360px]:text-lg font-bold text-primary'
         >
-          page0127.
+          <span className='@max-[16rem]/header:sr-only'>page0127.</span>
+          <span
+            aria-hidden
+            className="hidden size-[32px] bg-[url('/brand/app-icon-96.webp')] bg-contain @max-[16rem]/header:block"
+          />
         </IntentPrefetchLink>
 
         <GnbNav
@@ -47,7 +51,7 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
           username={user?.username ?? null}
         />
 
-        <div className='ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2'>
+        <div className='ml-auto flex group-has-[[data-typing-active]]/activity:hidden shrink-0 items-center gap-0.5 sm:gap-2'>
           <MobileBookSearch />
           {pending ? (
             <span aria-hidden className='w-12 lg:w-36' />
@@ -72,7 +76,10 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
               >
                 <IntentPrefetchLink href={loginHref}>로그인</IntentPrefetchLink>
               </Button>
-              <Button asChild className='max-sm:h-[40px] px-[10px] sm:px-4'>
+              <Button
+                asChild
+                className='max-sm:h-[40px] px-[10px] sm:px-4 @max-[16rem]/header:hidden'
+              >
                 <IntentPrefetchLink href={loginHref}>
                   시작하기
                 </IntentPrefetchLink>

@@ -37,7 +37,7 @@ export const GnbNav = ({
       className={
         mobile
           ? 'fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden'
-          : 'hidden shrink-0 items-center gap-6 lg:flex xl:gap-8'
+          : 'hidden shrink-0 items-center gap-6 lg:flex xl:gap-8 group-has-[[data-typing-active]]/activity:ml-auto'
       }
     >
       {navigation(isLoggedIn, username, mobile).map(
@@ -68,6 +68,9 @@ export const GnbNav = ({
                 : {})}
               className={cn(
                 'relative flex items-center justify-center whitespace-nowrap transition-colors hover:text-primary',
+                !mobile &&
+                  href !== discoverPath &&
+                  'group-has-[[data-typing-active]]/activity:hidden',
                 !mobile &&
                   (label === '공개 서재' || label === '내 서재') &&
                   'w-[4rem]',

@@ -174,14 +174,14 @@ export const BookCalendarGrid = ({
       <div className='mt-6 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-6'>
         {/*
           PC: 달력·목록 둘 다 sticky — grid 높이는 긴 쪽에 맞춰지므로, 긴 쪽은 그냥 스크롤되고
-          짧은 쪽만 따라온다. top 75px = 머리글 59 + 여백 16.
+          짧은 쪽만 따라온다. top 81px = 머리글 65 + 여백 16.
           화면이 달력보다 낮으면 top 을 줄여(음수 가능) 달력 아래 주까지 보인 뒤에 붙는다.
         */}
         <div
           className='min-w-0 md:sticky md:top-[var(--calendar-top)]'
           style={
             {
-              '--calendar-top': `min(75px, calc(100dvh - ${WEEKDAY_ROW_PX + weeks.length * WEEK_ROW_PX + 16}px))`,
+              '--calendar-top': `min(81px, calc(100dvh - ${WEEKDAY_ROW_PX + weeks.length * WEEK_ROW_PX + 16}px))`,
             } as CSSProperties
           }
         >
@@ -324,7 +324,7 @@ export const BookCalendarGrid = ({
         <section
           ref={panelRef}
           aria-live='polite'
-          className='mt-4 overflow-hidden rounded-xl border border-line md:sticky md:top-[75px] md:mt-0'
+          className='mt-4 overflow-hidden rounded-xl border border-line md:sticky md:top-[81px] md:mt-0'
         >
           <div className='bg-text-strong px-4 py-3 text-card'>
             {selected ? (

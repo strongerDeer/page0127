@@ -40,6 +40,13 @@ export function navigation(
   return [...items, { href: discoverPath, label: '둘러보기', icon: Menu }];
 }
 export function activeNavigation(path: string, href: string) {
+  if (href === discoverPath)
+    return (
+      path === discoverPath ||
+      /^\/(book-calendar|book-bingo|sentence|taste-test|typing)(?:\/|$)/.test(
+        path
+      )
+    );
   if (href === '/blog') return path === '/blog' || path.startsWith('/blog/');
   if (href === '/books/all')
     return path === href || path.startsWith('/books/info/');

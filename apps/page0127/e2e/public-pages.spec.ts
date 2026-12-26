@@ -119,7 +119,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
   }
   await page.getByRole('link', { name: /온라인 필사.*어린 왕자/ }).click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
-  await page.getByRole('link', { name: '둘러보기' }).click();
+  await page.locator('nav:visible a[href="/books/discover"]').click();
   await expect(page).toHaveURL(/\/books\/discover/);
 });
 
@@ -277,6 +277,29 @@ test('PC 필사 추천은 본문 옆에서만 따라오고 닫을 수 있다', a
     'href',
     '/typing/little-prince'
   );
+  const card = rail.locator(':scope > div');
+  await expect(card).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const arrow = card.locator('a span svg');
+  await card.locator('a').hover();
+  await expect(arrow).not.toHaveCSS('translate', 'none');
+  await card.getByRole('button').hover();
+  await expect(arrow).toHaveCSS('translate', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await card.locator('a').hover();
+  await expect(card).toHaveCSS('translate', 'none');
+  await expect(arrow).toHaveCSS('translate', 'none');
+  await page.mouse.move(10, 10);
+  for (const top of [0, 600, 1100]) {
+    await page.evaluate(
+      (y) => window.scrollTo({ top: y, behavior: 'instant' }),
+      top
+    );
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await expect(
+      rail.getByRole('button', { name: '다른 작품 배너 닫기' })
+    ).toBeVisible();
+  }
   await rail.getByRole('button', { name: '다른 작품 배너 닫기' }).click();
   await expect(rail).toBeHidden();
   await expect(
@@ -284,39 +307,58 @@ test('PC 필사 추천은 본문 옆에서만 따라오고 닫을 수 있다', a
   ).toBeVisible();
 });
 
-test('공통 헤더에서 각 서비스 첫 화면과 둘러보기로 이동한다', async ({
-  page,
-}) => {
+test('공통 헤더와 하단 탭에서 둘러보기로 돌아간다', async ({ page }) => {
   await page.route('**/api/book-bingo', (route) =>
     route.fulfill({ status: 204 })
   );
-  await page.setViewportSize({ width: 320, height: 720 });
-  for (const [path, name, home] of [
-    ['/book-bingo?from=toc', '독서인 빙고', '/book-bingo'],
-    ['/typing/christmas-carol', '온라인 필사', '/typing/little-prince'],
-    ['/sentence', '오늘의 문장', '/sentence'],
-    ['/taste-test', '독서 성향 테스트', '/taste-test'],
-    ['/book-calendar', '책 달력', '/book-calendar'],
+  for (const path of [
+    '/book-bingo',
+    '/typing/christmas-carol',
+    '/typing/little-prince',
+    '/sentence',
+    '/taste-test',
+    '/book-calendar',
   ]) {
     await page.goto(path);
     const header = page.getByRole('banner');
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '32px';
-    });
     await expect(
-      header.getByRole('link', { name: 'page0127. 홈으로' })
+      header.getByRole('link', { name: 'page0127.' })
     ).toHaveAttribute('href', '/');
     await expect(
-      header.getByRole('link', { name, exact: true })
-    ).toHaveAttribute('href', home);
-    const back = header.getByRole('link', { name: '둘러보기' });
-    await expect(back).toHaveAttribute('href', '/books/discover');
-    expect(
-      await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
-    ).toBe(true);
-    if (path.includes('bingo')) {
-      await back.click();
-      await expect(page).toHaveURL(/\/books\/discover$/);
+      header.getByRole('link', { name: '로그인', exact: true })
+    ).toHaveAttribute('href', /next=/);
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 720 });
+      const nav = page.getByRole('navigation', {
+        name: width === 320 ? '하단 탭 메뉴' : '주요 메뉴',
+      });
+      await page.evaluate(
+        (size) => {
+          document.documentElement.style.fontSize = size;
+        },
+        width === 320 ? '32px' : ''
+      );
+      const back = nav.getByRole('link', { name: /둘러보기/ });
+      await expect(back).toHaveAttribute('aria-current', 'page');
+      await expect(back).toHaveAttribute('href', '/books/discover');
+      expect(
+        await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
     }
   }
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: /둘러보기/ })
+    .click();
+  await expect(page).toHaveURL(/\/books\/discover$/);
+});
+
+test('필사 중에는 로고와 둘러보기만 남긴다', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await page.goto('/typing/little-prince');
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('button', { name: '도서 검색' })).toBeVisible();
+  await page.getByRole('option', { name: /전문 이어 쓰기/ }).click();
+  await expect(header.getByRole('button', { name: '도서 검색' })).toBeHidden();
+  await expect(header.getByRole('link')).toHaveText([/page0127/, /둘러보기/]);
 });

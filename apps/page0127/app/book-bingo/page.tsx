@@ -25,11 +25,7 @@ export const dynamic = 'force-dynamic';
 export default async function BookBingoPage() {
   const edition = await getEdition();
   return (
-    <StandaloneShell
-      title='독서인 빙고'
-      titleHref={path}
-      loginHref='/login?next=/book-bingo'
-    >
+    <StandaloneShell loginHref='/login?next=/book-bingo'>
       <ReaderBingo key={edition.version} {...edition} />
     </StandaloneShell>
   );

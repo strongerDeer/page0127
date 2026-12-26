@@ -33,7 +33,6 @@ import paperStyles from './page.module.css';
  *
  * 옛날 한글 타자 연습으로 쳐 보던 그 책을, 이번엔 필사로. 명문장만(기본) · 전문 이어 쓰기 · 장 고르기.
  * 바깥(머리글·소개·진행도·랭킹)은 page0127. 디자인 그대로, 가운데 필사 창 하나만 레트로 프로그램 모양이다.
- * 오늘의 문장(/sentence)처럼 사이트 GNB 없이 전용 머리글만 둔다 — 이 페이지만 써도 되는 형태.
  *
  * 진행도는 로그인한 계정만 남는다. 비회원도 쳐 볼 수 있고, 닉네임으로 타수 랭킹에는 오를 수 있다(HJ 2026-11-26).
  */
@@ -171,10 +170,7 @@ const TypingLittlePrincePage = ({ searchParams }: PageProps) => {
   const statePromise = getTypingState(work.id);
   return (
     <StandaloneShell
-      title='온라인 필사'
-      titleHref='/typing/little-prince'
       loginHref={LOGIN_HREF}
-      emphasizeLogin
       bodyClassName={`${paperStyles.paper} overflow-x-clip`}
     >
       <JsonLd data={pageJsonLd} />

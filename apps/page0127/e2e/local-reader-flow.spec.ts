@@ -1181,6 +1181,23 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
   }
   await page.getByRole('link', { name: /온라인 필사.*어린 왕자/ }).click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
-  await page.getByRole('link', { name: '둘러보기' }).click();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const nav = page.getByRole('navigation', {
+      name: width < 1024 ? '하단 탭 메뉴' : '주요 메뉴',
+    });
+    await expect(nav.getByRole('link', { name: '내 서재' })).toHaveAttribute(
+      'href',
+      '/' + reader.username
+    );
+    await expect(nav.getByRole('link', { name: /둘러보기/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  }
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: /둘러보기/ })
+    .click();
   await expect(page).toHaveURL(/\/books\/discover/);
 });

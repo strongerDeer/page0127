@@ -27,7 +27,6 @@ import type { Metadata } from 'next';
  * 주소가 /test 가 아닌 이유: 최상위 영문 단어는 누군가의 아이디(/test 서재)와 겹친다.
  * 하이픈은 아이디에 못 쓰는 글자라 예약어·DB 마이그레이션 없이 겹치지 않는다(username.ts).
  *
- * 오늘의 문장·필사처럼 "이것만 해도 되는" 화면이라 StandaloneShell(전용 머리글)을 쓴다.
  */
 const TITLE = '독서 성향 테스트 · 나는 어떤 책장일까? | page0127.';
 const DESCRIPTION =
@@ -60,8 +59,6 @@ const TasteTestPage = async ({ searchParams }: TasteTestPageProps) => {
 
   return (
     <StandaloneShell
-      title='독서 성향 테스트'
-      titleHref='/taste-test'
       loginHref='/login?next=/taste-test'
       bodyClassName='bg-accent dark:bg-background'
     >
