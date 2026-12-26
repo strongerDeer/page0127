@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 
 import { cn } from '@/shared/lib/utils';
 
@@ -19,6 +19,7 @@ import {
   weekBars,
 } from '@/entities/book-calendar';
 
+import { panelScrollDelta } from '../lib/panelScrollDelta';
 import {
   EntryRow,
   type EventReviews,
@@ -105,6 +106,15 @@ export const BookCalendarGrid = ({
   const selected = picked?.startsWith(month) ? picked : null;
   const weeks = monthGrid(month);
   const [showAllOngoing, setShowAllOngoing] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  // PC 는 달력이 따라와서 긴 목록 중간에서도 날짜를 누른다 — 목록 처음이 지나갔으면 올려 준다(12/26 HJ)
+  const pickDay = (day: string | null) => {
+    setPicked(day);
+    const panelTop = panelRef.current?.getBoundingClientRect().top;
+    if (panelTop === undefined) return;
+    const delta = panelScrollDelta(panelTop);
+    if (delta) window.scrollBy(0, delta);
+  };
   // 달 이동과 상관없이 "오늘 열려 있는" 전시 — 막대에서 빠진 전시를 한눈에 (12/9 HJ A+D안)
   const ongoing = ongoingExhibitions(events, today);
   const ongoingShown = showAllOngoing
@@ -218,7 +228,7 @@ export const BookCalendarGrid = ({
                       <button
                         key={day}
                         type='button'
-                        onClick={() => setPicked(isSelected ? null : day)}
+                        onClick={() => pickDay(isSelected ? null : day)}
                         aria-pressed={isSelected}
                         aria-label={`${shortDate(day)}${holiday ? ` ${holiday}` : ''}${count ? `, 일정 ${count}개` : ''}`}
                         className={cn(
@@ -312,6 +322,7 @@ export const BookCalendarGrid = ({
         </div>
 
         <section
+          ref={panelRef}
           aria-live='polite'
           className='mt-4 overflow-hidden rounded-xl border border-line md:sticky md:top-[75px] md:mt-0'
         >
