@@ -95,7 +95,7 @@ export const TypingBanner = ({ works }: Props) => {
               aria-hidden={index !== current}
               tabIndex={index === current ? 0 : -1}
               draggable={false}
-              className={`relative isolate min-h-44 min-w-0 flex-[0_0_100%] overflow-hidden bg-linear-to-br p-[16px] focus-visible:outline-2 focus-visible:-outline-offset-4 max-[360px]:pt-11 sm:min-h-60 sm:p-7 lg:min-h-64 ${work.theme}`}
+              className={`relative isolate min-h-44 min-w-0 flex-[0_0_100%] overflow-hidden bg-linear-to-br p-[16px] focus-visible:outline-2 focus-visible:-outline-offset-4 pb-28 sm:min-h-60 sm:p-7 sm:pb-24 lg:min-h-64 ${work.theme}`}
             >
               <span className='text-sm font-bold text-amber-200'>
                 온라인 필사
@@ -104,45 +104,34 @@ export const TypingBanner = ({ works }: Props) => {
                 {work.title}
                 <br />첫 장을 직접 써 볼까요?
               </p>
-              <span className='mt-6 inline-flex items-center gap-1 text-sm font-semibold'>
+              <span className='mt-4 inline-flex items-center gap-1 text-sm font-semibold'>
                 필사 시작하기 <ArrowRight aria-hidden className='size-4' />
               </span>
               <TypingArtwork
                 work={work}
                 eager
-                className='absolute bottom-2 right-0 -z-10 w-[55%] max-w-[22rem] lg:w-[60%]'
+                className='absolute bottom-16 right-3 -z-10 w-[52%] max-w-[22rem] sm:right-5 sm:w-[48%]'
               />
             </Link>
           ))}
         </div>
       </div>
       {works.length > 1 && (
-        <div className='absolute right-[4px] top-[4px] flex items-center text-xs font-semibold tabular-nums sm:right-3 sm:top-3'>
-          {!reduced && (
-            <button
-              data-toggle
-              type='button'
-              aria-label={paused ? '자동 넘김 시작' : '자동 넘김 정지'}
-              onClick={() => setPaused(!paused)}
-              className='grid size-10 place-items-center rounded-full hover:[&>svg]:bg-white/15'
-            >
-              {paused ? (
-                <Play aria-hidden className='size-7 rounded-full p-2' />
-              ) : (
-                <Pause aria-hidden className='size-7 rounded-full p-2' />
-              )}
-            </button>
-          )}
+        <div className='absolute bottom-5 right-5 flex items-center gap-1 rounded-full bg-black/30 px-2 py-1 text-white backdrop-blur-sm md:right-8'>
           <button
             data-prev
             type='button'
             aria-label='이전 작품'
             onClick={() => api?.scrollPrev()}
-            className='grid size-10 place-items-center rounded-full hover:[&>svg]:bg-white/15'
+            className='flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-white/20'
           >
-            <ChevronLeft aria-hidden className='size-7 rounded-full p-1' />
+            <ChevronLeft aria-hidden className='size-4' />
           </button>
-          <span aria-live={running ? 'off' : 'polite'} aria-atomic='true'>
+          <span
+            className='px-1 text-xs tabular-nums'
+            aria-live={running ? 'off' : 'polite'}
+            aria-atomic='true'
+          >
             <span className='sr-only'>{works[current].title} </span>
             {current + 1} / {works.length}
           </span>
@@ -151,10 +140,25 @@ export const TypingBanner = ({ works }: Props) => {
             type='button'
             aria-label='다음 작품'
             onClick={() => api?.scrollNext()}
-            className='grid size-10 place-items-center rounded-full hover:[&>svg]:bg-white/15'
+            className='flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-white/20'
           >
-            <ChevronRight aria-hidden className='size-7 rounded-full p-1' />
+            <ChevronRight aria-hidden className='size-4' />
           </button>
+          {!reduced && (
+            <button
+              data-toggle
+              type='button'
+              aria-label={paused ? '자동 넘김 시작' : '자동 넘김 정지'}
+              onClick={() => setPaused(!paused)}
+              className='ml-1 flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-white/20'
+            >
+              {paused ? (
+                <Play aria-hidden className='size-3.5' />
+              ) : (
+                <Pause aria-hidden className='size-3.5' />
+              )}
+            </button>
+          )}
         </div>
       )}
     </section>

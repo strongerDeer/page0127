@@ -1,7 +1,6 @@
 import {
   Archive,
   Award,
-  Bell,
   CalendarDays,
   CalendarRange,
   ChevronRight,
@@ -23,11 +22,7 @@ import {
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { BingoIcon } from '@/shared/ui/BingoIcon';
-import {
-  BookMessageIcon,
-  MyShelfIcon,
-  OfficialShelfIcon,
-} from '@/shared/ui/BookMenuIcons';
+import { BookMessageIcon, OfficialShelfIcon } from '@/shared/ui/BookMenuIcons';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
 
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
@@ -50,7 +45,6 @@ export const metadata = {
 };
 
 const icons = {
-  library: MyShelfIcon,
   quotes: Archive,
   recap: CalendarDays,
   badges: Award,
@@ -87,9 +81,11 @@ function Links({
   account?: boolean;
 }) {
   return (
-    <section className='border-t border-line pt-4'>
+    <section
+      className={`border-t border-line pt-4 ${account ? 'lg:hidden' : ''}`}
+    >
       <h2 className='mb-2 text-base font-bold'>{title}</h2>
-      <div className='grid grid-cols-2 gap-x-2 sm:gap-x-4'>
+      <div className='grid grid-cols-2 gap-x-2 sm:gap-x-4 lg:flex lg:flex-wrap lg:gap-x-6'>
         {items.map(([label, href, Icon]) => (
           <Link key={href} className={row} href={href}>
             <Icon
@@ -137,17 +133,16 @@ export default async function Discover() {
     ['책 달력', '/book-calendar', CalendarRange, '전시와 도서전 일정'],
   ];
   const account: Item[] = shell
-    ? getMyLibraryLinks(shell.username).map(({ label, href, key }) => [
-        label,
-        href,
-        icons[key],
-      ])
+    ? getMyLibraryLinks(shell.username)
+        .filter((item) => item.key !== 'library')
+        .map(({ label, href, key }) => [
+          label,
+          href,
+          icons[key as keyof typeof icons],
+        ])
     : [];
   if (shell) account.push(['자라는 서재', '/library/room', House]);
-  const settings: Item[] = [
-    ['알림', '/notifications', Bell],
-    ['설정', '/settings', Settings],
-  ];
+  const settings: Item[] = [['설정', '/settings', Settings]];
   const works = orderedTypingCards(new Date());
   const together: Item[] = user
     ? [
@@ -223,11 +218,15 @@ export default async function Discover() {
           );
         })}
       </div>
-      <div className='mt-7 grid gap-5 sm:grid-cols-2'>
-        {shell && <Links title='나의 독서' items={account} />}
+      <div className='mt-7 grid gap-5 lg:grid-cols-2'>
+        {shell && (
+          <div className='lg:col-span-2'>
+            <Links title='나의 독서' items={account} />
+          </div>
+        )}
         <Links title='함께 읽기' items={together} official />
-        {shell && <Links title='계정' items={settings} account />}
         <Links title='서비스' items={services} />
+        {shell && <Links title='계정' items={settings} account />}
       </div>
     </div>
   );
