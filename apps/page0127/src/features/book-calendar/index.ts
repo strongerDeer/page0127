@@ -8,4 +8,4 @@ export {
   BookCalendarTodayLine,
   TODAY_LINE_HEIGHT_PX,
 } from './ui/BookCalendarTodayLine';
-export { KIND_ICON } from './ui/BookEventRows';
+export { Tag as BookEventTag } from './ui/BookEventRows';

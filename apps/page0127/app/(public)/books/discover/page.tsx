@@ -44,7 +44,7 @@ import { ProfileLink } from '@/entities/profile/ui/ProfileLink';
 import { getPublishedStories } from '@/entities/story/server';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
-import { KIND_ICON } from '@/features/book-calendar';
+import { BookEventTag } from '@/features/book-calendar';
 
 import { getShellUser } from '@/widgets/AppShell';
 
@@ -317,57 +317,41 @@ export default async function Discover() {
           </div>
           {upcoming.length ? (
             <ul className='min-w-0 flex-1 px-3 sm:px-5'>
-              {upcoming.map((entry) => {
-                const Icon =
-                  KIND_ICON[
-                    entry.type === 'period' ? entry.row.kind : 'ticket'
-                  ];
-                const label =
-                  entry.type === 'period'
-                    ? BOOK_EVENT_KIND_LABEL[entry.row.kind]
-                    : TICKET_ENTRY_LABEL[entry.type];
-                return (
-                  <li key={entry.row.id}>
-                    <Link
-                      href={'/book-calendar#' + calendarEntryId(entry)}
-                      className='relative flex min-h-12 items-center gap-2 py-2 text-sm hover:text-primary sm:gap-4'
+              {upcoming.map((entry) => (
+                <li key={entry.row.id}>
+                  <Link
+                    href={'/book-calendar#' + calendarEntryId(entry)}
+                    className='relative flex min-h-12 items-center gap-2 py-2 text-sm hover:text-primary sm:gap-4'
+                  >
+                    <time
+                      dateTime={entry.date}
+                      className='w-11 shrink-0 font-bold tabular-nums text-primary'
                     >
-                      <time
-                        dateTime={entry.date}
-                        className='w-11 shrink-0 font-bold tabular-nums text-primary'
-                      >
-                        {shortDate(entry.date)}
-                      </time>
-                      <span className='min-w-0 flex-1 break-keep wrap-anywhere font-medium'>
-                        {entry.row.title}
-                      </span>
-                      <span
-                        title={label}
-                        className='flex shrink-0 items-center gap-1 text-xs text-primary'
-                      >
-                        <Icon
-                          aria-hidden
-                          className='size-4'
-                          strokeWidth={1.8}
+                      {shortDate(entry.date)}
+                    </time>
+                    <span className='flex min-w-0 flex-1 items-start'>
+                      <span className='shrink-0 min-w-[4.25rem]'>
+                        <BookEventTag
+                          kind={entry.row.kind}
+                          label={BOOK_EVENT_KIND_LABEL[entry.row.kind]}
                         />
-                        <span
-                          className={
-                            entry.type === 'period'
-                              ? 'sr-only'
-                              : 'max-w-16 break-keep'
-                          }
-                        >
-                          {label}
-                        </span>
                       </span>
-                      <ChevronRight
-                        aria-hidden
-                        className='size-4 shrink-0 text-text-subtle'
-                      />
-                    </Link>
-                  </li>
-                );
-              })}
+                      <span className='min-w-0 break-keep wrap-anywhere font-medium'>
+                        {entry.row.title}
+                        {entry.type !== 'period' && (
+                          <span className='block text-xs text-text-subtle'>
+                            {TICKET_ENTRY_LABEL[entry.type]}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <ChevronRight
+                      aria-hidden
+                      className='size-4 shrink-0 text-text-subtle'
+                    />
+                  </Link>
+                </li>
+              ))}
             </ul>
           ) : (
             <p className='p-4 text-sm text-text-subtle'>
