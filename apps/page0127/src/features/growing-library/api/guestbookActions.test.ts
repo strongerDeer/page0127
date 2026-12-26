@@ -22,6 +22,18 @@ vi.mock('@/shared/lib/demo/demoAccount', () => ({
   isDemoUser: (user: { demo?: boolean }) => Boolean(user.demo),
 }));
 vi.mock('server-only', () => ({}));
+// 공개 스위치는 테스트마다 정한다 — 실제 값(roomAccess.ts)과 상관없이 열림·잠김을 모두 검사한다.
+const access = vi.hoisted(() => ({ open: false }));
+vi.mock('./roomAccess', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./roomAccess')>();
+  return {
+    ...actual,
+    canAccessGrowingLibrary: async (viewer: Parameters<typeof actual.growingLibraryAccess>[0]) =>
+      actual.growingLibraryAccess(viewer, access.open).use,
+    canViewGrowingLibrary: async (viewer: Parameters<typeof actual.growingLibraryAccess>[0]) =>
+      actual.growingLibraryAccess(viewer, access.open).view,
+  };
+});
 vi.mock('./getGuestbookPage', () => ({
   getGuestbookEntry: vi.fn(),
   getGuestbookPage: mocks.page,
@@ -35,14 +47,14 @@ const note = '00000000-0000-0000-0000-000000000003';
 
 beforeEach(() => {
   vi.resetAllMocks();
+  access.open = false;
   mocks.admin.mockReturnValue({ rpc: mocks.rpc });
   vi.stubEnv('ADMIN_EMAILS', 'admin@example.test');
   mocks.user.mockResolvedValue({ data: { user: { id: viewer, email: 'admin@example.test' } } });
 });
 
 describe('방명록 서버 액션', () => {
-  // 12/24 HJ "일단 관리자만": 공개 스위치(GROWING_LIBRARY_OPEN)가 꺼져 있는 동안의 동작.
-  it('잠겨 있는 동안 비로그인은 읽지도, 쓰거나 신고하지도 못한다', async () => {
+  it('잠겨 있으면 비로그인은 읽지도, 쓰거나 신고하지도 못한다', async () => {
     mocks.user.mockResolvedValue({ data: { user: null } });
     expect((await loadGuestbookAction(room)).ok).toBe(false);
     expect(mocks.page).not.toHaveBeenCalled();
@@ -51,10 +63,38 @@ describe('방명록 서버 액션', () => {
     expect(mocks.admin).not.toHaveBeenCalled();
   });
 
-  it('잠겨 있는 동안 관리자가 아닌 회원은 쪽지를 남기지 못한다', async () => {
+  it('잠겨 있으면 관리자가 아닌 회원은 쪽지를 남기지 못한다', async () => {
     mocks.user.mockResolvedValue({ data: { user: { id: viewer, email: 'member@example.test' } } });
     expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it('열리면 비로그인은 공개 쪽지만 읽고, 쓰거나 신고하지는 못한다', async () => {
+    access.open = true;
+    mocks.user.mockResolvedValue({ data: { user: null } });
+    mocks.page.mockResolvedValue({ entries: [], nextCursor: null });
+    expect(await loadGuestbookAction(room)).toEqual({
+      ok: true,
+      page: { entries: [], nextCursor: null },
+      unreadCount: null,
+    });
+    // 보는 사람이 없으니(null) 비공개 쪽지는 DB 쪽에서 걸러진다
+    expect(mocks.page).toHaveBeenCalledWith(room, null, undefined);
+    expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
+    expect((await reportGuestbookNoteAction(note, 'spam', null)).ok).toBe(false);
+    expect(mocks.admin).not.toHaveBeenCalled();
+  });
+
+  it('열리면 관리자가 아닌 회원도 쪽지를 남긴다', async () => {
+    access.open = true;
+    mocks.user.mockResolvedValue({ data: { user: { id: viewer, email: 'member@example.test' } } });
+    mocks.rpc.mockResolvedValue({ error: null });
+    await leaveGuestbookNoteAction(room, note, '쪽지', true);
+    // 문지기를 통과해 DB 저장까지 간다
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'submit_library_guestbook_note',
+      expect.objectContaining({ p_author_id: viewer, p_room_owner_id: room })
+    );
   });
 
   it('익명 세션과 체험 계정은 관리자 DB 호출 전에 거절한다', async () => {

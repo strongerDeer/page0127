@@ -470,7 +470,7 @@ const renderLibraryContent = async ({
     // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
     getPublicTasteTestResult(profile.id),
     ownerTaste,
-    // 자라는 서재 입구 카드 — 공개 스위치(roomAccess.ts)에 따라: 지금은 관리자만(12/24 HJ).
+    // 자라는 서재 입구 카드 — 공개 스위치(roomAccess.ts)에 따라: 12/26부터 모두에게 공개.
     // 열 수 있으면 주인이 고른 스타일(블루·브라운)과 저장해 둔 내 방 사진을 받아 카드 그림을 고른다.
     (isOwnProfile ? canAccessGrowingLibrary(currentUser) : canViewGrowingLibrary(currentUser)).then(
       async (open) => {
