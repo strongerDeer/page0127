@@ -83,6 +83,7 @@ import {
   type GuestNote,
   notesForBoard,
 } from '../model/guestbook';
+import { initialRoomPanel } from '../model/initialRoomPanel';
 import {
   FIRST_RELEASE_ROOM_REWARDS,
   isUnlocked,
@@ -504,19 +505,18 @@ export const GrowingLibraryPreview = ({
   );
   const profileOpener = useRef<HTMLButtonElement | null>(null);
   const settingsOpener = useRef<HTMLButtonElement | null>(null);
+  const initialPanel = initialRoomPanel({
+    openDecorOnLoad,
+    hasSettings: Boolean(roomSettings),
+    visitorView,
+    canEditAvatar: Boolean(roomSettings?.avatar),
+    roomAvatar,
+  });
   const [roomPanel, setRoomPanel] = useState<
     'profile' | 'settings' | 'decor' | 'guestbook' | 'calendar' | 'recap' | null
-  >(
-    openDecorOnLoad
-      ? roomSettings
-        ? 'settings'
-        : 'decor'
-      : null
-  );
+  >(initialPanel.panel);
   const [roomSettingsSection, setRoomSettingsSection] =
-    useState<RoomSettingsSection>(
-      openDecorOnLoad ? 'decor' : 'style'
-    );
+    useState<RoomSettingsSection>(initialPanel.section);
   const [placedTastes, setPlacedTastes] = useState<TasteId[]>([]);
   const trackPlacedTastes = useCallback((next: TasteId[]) => {
     setPlacedTastes((current) =>

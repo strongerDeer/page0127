@@ -23,5 +23,6 @@ export const getPublishedRoomAppearance = async (
   } catch {
     // A failed appearance read should leave the room usable with its defaults.
   }
-  return parseRoomAppearance();
+  // null은 조회에 성공했지만 아직 아바타가 없는 경우다. 조회 실패 시 시작 안내를 띄우지 않는다.
+  return { ...parseRoomAppearance(), avatar: undefined };
 };
