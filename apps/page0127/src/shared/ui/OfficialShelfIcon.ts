@@ -1,10 +1,16 @@
 import { createLucideIcon } from 'lucide-react';
 
-// 16–20px에서도 글꼴과 무관하게 01 / 27이 보이도록 숫자를 직접 그린다.
+// 책의 윤곽선은 메뉴와 같은 두께를 물려받고, 작은 ‘읽’의 받침은 획 사이를 띄운다.
 export const OfficialShelfIcon = createLucideIcon('OfficialShelf', [
-  ['rect', { x: 2, y: 1.5, width: 20, height: 21, rx: 3, key: 'cover' }],
-  ['ellipse', { cx: 9, cy: 7.5, rx: 2.5, ry: 3, key: 'zero' }],
-  ['path', { d: 'M14 6l2.5-1.5v6', key: 'one' }],
-  ['path', { d: 'M6.5 15c.5-2.8 5.9-2.5 4.5.5L6.5 19.5h5', key: 'two' }],
-  ['path', { d: 'M14 13.5h4.5l-3.5 6', key: 'seven' }],
+  [
+    'path',
+    {
+      key: 'book',
+      d: 'M3 20V5a3 3 0 0 1 3-3h15v16H5a2 2 0 0 0 0 4h16M20 18v4',
+    },
+  ],
+  ['circle', { key: 'ieung', cx: 10, cy: 7, r: 2.6, strokeWidth: 1.65 }],
+  ['path', { key: 'i', d: 'M16.8 4.5v5', strokeWidth: 1.65 }],
+  ['path', { key: 'rieul', d: 'M7.6 11.6h4v2h-4v2h4', strokeWidth: 1.35 }],
+  ['path', { key: 'giyeok', d: 'M14 11.6h3.2v4', strokeWidth: 1.55 }],
 ]);
