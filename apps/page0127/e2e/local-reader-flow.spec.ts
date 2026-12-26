@@ -1179,9 +1179,7 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
     await expect(page).toHaveURL(/\/books\/add$/);
     await nav.getByRole('link', { name: /둘러보기/ }).click();
   }
-  await page
-    .getByRole('link', { name: /온라인 필사 어린 왕자 필사하기/ })
-    .click();
+  await page.getByRole('link', { name: /온라인 필사.*어린 왕자/ }).click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
   await page.getByRole('link', { name: '둘러보기' }).click();
   await expect(page).toHaveURL(/\/books\/discover/);

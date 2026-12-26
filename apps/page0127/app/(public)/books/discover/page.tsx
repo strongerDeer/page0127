@@ -73,35 +73,25 @@ const services: Item[] = [
 ];
 const play = [
   [
-    '온라인 필사 어린 왕자 필사하기',
+    '어린 왕자',
     '/typing/little-prince',
     'little-prince',
-    '27장 중 마음에 드는 장부터 시작해 보세요.',
+    '온라인 필사 · 전 27장',
   ],
   [
-    '온라인 필사 크리스마스 캐럴 필사하기',
+    '크리스마스 캐럴',
     '/typing/christmas-carol',
     'christmas-carol',
-    '첫 장에서 스크루지와 말리의 만남을 따라가 보세요.',
+    '온라인 필사 · 한글·영어',
   ],
-  [
-    '오늘의 문장',
-    '/sentence',
-    'sentence',
-    '오늘의 독서운을 확인하고 문장 카드를 공유해 보세요.',
-  ],
+  ['오늘의 문장', '/sentence', 'sentence', '독서운과 한 줄 뽑기'],
   [
     '독서 성향 테스트',
     '/taste-test?from=toc',
     'taste-test',
-    '12문항에 답하면 16가지 책장 유형 중 내 유형을 알려드려요.',
+    '12문항으로 찾는 취향',
   ],
-  [
-    '독서인 빙고',
-    '/book-bingo?from=toc',
-    'book-bingo',
-    '내 독서 습관에 해당하는 칸을 눌러 한 줄을 완성해 보세요.',
-  ],
+  ['독서인 빙고', '/book-bingo?from=toc', 'book-bingo', '나와 닮은 습관 찾기'],
 ] as const;
 const card =
   'group min-w-0 overflow-hidden rounded-2xl border border-line bg-card transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
@@ -293,54 +283,74 @@ export default async function Discover() {
           </ul>
         )}
       </section>
-      <section className='mt-6' aria-labelledby='upcoming'>
-        <div className='flex min-h-11 items-center justify-between gap-2'>
-          <h2 id='upcoming' className='text-lg font-bold'>
-            다가오는 일정
-          </h2>
+      <section className='relative mt-6' aria-labelledby='upcoming'>
+        <h2 id='upcoming' className='text-lg'>
           <Link
             href='/book-calendar'
-            className='inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline'
+            className='flex min-h-11 items-center justify-between font-bold after:absolute after:inset-0 hover:text-primary'
           >
-            책 달력
-            <ChevronRight aria-hidden className='size-4' />
+            <span>
+              책 달력
+              <span className='ml-3 hidden text-sm font-normal text-text-subtle sm:inline'>
+                다가오는 도서전·전시·기념일
+              </span>
+            </span>
+            <span className='inline-flex items-center gap-1 text-sm font-medium text-primary'>
+              전체 보기
+              <ChevronRight aria-hidden className='size-4' />
+            </span>
           </Link>
-        </div>
-        {upcoming.length ? (
-          <ul className='mt-2 rounded-xl border border-line bg-card px-3 sm:px-4'>
-            {upcoming.map((entry) => (
-              <li key={entry.row.id}>
-                <Link
-                  href={'/book-calendar#' + calendarEntryId(entry)}
-                  className='flex min-h-12 items-center gap-2 py-2 text-sm hover:text-primary sm:gap-4'
-                >
-                  <time
-                    dateTime={entry.date}
-                    className='w-11 shrink-0 font-bold tabular-nums text-primary'
+        </h2>
+        <div className='mt-2 overflow-hidden rounded-2xl border border-line bg-card sm:flex sm:items-center'>
+          <div className='flex items-center gap-3 px-3 pt-3 sm:w-[32%] sm:max-w-[280px] sm:shrink-0 sm:p-0'>
+            <Image
+              src='/discover/book-calendar.webp'
+              width={640}
+              height={336}
+              alt=''
+              unoptimized
+              className='h-auto w-24 rounded-lg border border-line-soft sm:w-full sm:rounded-none sm:border-0'
+            />
+            <span className='text-sm font-semibold break-keep sm:hidden'>
+              다가오는 도서전·전시·기념일
+            </span>
+          </div>
+          {upcoming.length ? (
+            <ul className='min-w-0 flex-1 px-3 sm:px-5'>
+              {upcoming.map((entry) => (
+                <li key={entry.row.id}>
+                  <Link
+                    href={'/book-calendar#' + calendarEntryId(entry)}
+                    className='relative flex min-h-12 items-center gap-2 py-2 text-sm hover:text-primary sm:gap-4'
                   >
-                    {shortDate(entry.date)}
-                  </time>
-                  <span className='min-w-0 flex-1 break-keep wrap-anywhere font-medium'>
-                    {entry.row.title}
-                  </span>
-                  <span className='max-w-20 shrink-0 break-keep text-right text-xs text-text-subtle sm:max-w-none'>
-                    {entry.type === 'period'
-                      ? BOOK_EVENT_KIND_LABEL[entry.row.kind]
-                      : TICKET_ENTRY_LABEL[entry.type]}
-                  </span>
-                  <ChevronRight
-                    aria-hidden
-                    className='size-4 shrink-0 text-text-subtle'
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className='text-sm text-text-subtle'>
-            책 달력에서 전시와 도서전 일정을 확인해 보세요.
-          </p>
-        )}
+                    <time
+                      dateTime={entry.date}
+                      className='w-11 shrink-0 font-bold tabular-nums text-primary'
+                    >
+                      {shortDate(entry.date)}
+                    </time>
+                    <span className='min-w-0 flex-1 break-keep wrap-anywhere font-medium'>
+                      {entry.row.title}
+                    </span>
+                    <span className='max-w-20 shrink-0 break-keep text-right text-xs text-text-subtle sm:max-w-none'>
+                      {entry.type === 'period'
+                        ? BOOK_EVENT_KIND_LABEL[entry.row.kind]
+                        : TICKET_ENTRY_LABEL[entry.type]}
+                    </span>
+                    <ChevronRight
+                      aria-hidden
+                      className='size-4 shrink-0 text-text-subtle'
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className='p-4 text-sm text-text-subtle'>
+              아직 등록된 새 일정이 없어요.
+            </p>
+          )}
+        </div>
       </section>
       <h2 className='mb-3 mt-6 text-lg font-bold'>직접 해보기</h2>
       <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
@@ -350,14 +360,19 @@ export default async function Discover() {
             <Entry key={href} href={href} className={card + ' flex flex-col'}>
               <Image
                 src={'/discover/' + art + '.webp'}
-                alt={label}
+                alt=''
                 width={900}
                 height={473}
                 unoptimized
                 className='block h-auto w-full border-b border-line-soft'
               />
-              <span className='p-3 text-sm leading-relaxed text-text-body break-keep wrap-anywhere'>
-                {desc}
+              <span className='flex flex-1 flex-col justify-end gap-1 p-3 break-keep wrap-anywhere sm:p-4'>
+                <span className='text-xs font-medium text-text-subtle'>
+                  {desc}
+                </span>
+                <strong className='text-sm font-bold sm:text-base'>
+                  {label}
+                </strong>
               </span>
             </Entry>
           );

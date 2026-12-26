@@ -117,9 +117,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
         style: 'nextjs-portal{display:none!important}',
       });
   }
-  await page
-    .getByRole('link', { name: /온라인 필사 어린 왕자 필사하기/ })
-    .click();
+  await page.getByRole('link', { name: /온라인 필사.*어린 왕자/ }).click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
   await page.getByRole('link', { name: '둘러보기' }).click();
   await expect(page).toHaveURL(/\/books\/discover/);
@@ -226,16 +224,18 @@ test('둘러보기 온라인 필사 두 작품은 배너 없이 바로 연결된
     ).toHaveCount(0);
     await expect(card).toHaveCount(2);
     await expect(
-      main.getByRole('link', { name: /온라인 필사 어린 왕자/ })
+      main.getByRole('link', { name: /온라인 필사.*어린 왕자/ })
     ).toHaveAttribute('href', '/typing/little-prince');
     await expect(
-      main.getByRole('link', { name: /온라인 필사 크리스마스 캐럴/ })
+      main.getByRole('link', { name: /온라인 필사.*크리스마스 캐럴/ })
     ).toHaveAttribute('href', '/typing/christmas-carol');
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
   }
-  await main.getByRole('link', { name: /온라인 필사 크리스마스 캐럴/ }).click();
+  await main
+    .getByRole('link', { name: /온라인 필사.*크리스마스 캐럴/ })
+    .click();
   await expect(page).toHaveURL(/\/typing\/christmas-carol/);
 });
 
