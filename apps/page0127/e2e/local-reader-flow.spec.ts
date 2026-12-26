@@ -1145,7 +1145,7 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
       page.getByRole('heading', { name: '둘러보기', exact: true })
     ).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
+    await expect(main.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );

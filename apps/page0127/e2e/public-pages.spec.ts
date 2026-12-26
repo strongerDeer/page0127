@@ -87,7 +87,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       page.getByRole('heading', { name: '둘러보기', exact: true })
     ).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
+    await expect(main.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
@@ -213,7 +213,7 @@ test('모바일 캐럴의 눈은 배경을 다시 그리지 않고 이동하며 
   ).toBeVisible();
 });
 
-test('둘러보기에서는 온라인 필사 카드 하나로 어린 왕자에 진입한다', async ({
+test('둘러보기 온라인 필사 두 작품은 배너 없이 바로 연결된다', async ({
   page,
 }) => {
   await page.goto('/books/discover');
@@ -224,15 +224,19 @@ test('둘러보기에서는 온라인 필사 카드 하나로 어린 왕자에 �
     await expect(
       main.getByRole('region', { name: '추천 필사 작품' })
     ).toHaveCount(0);
-    await expect(card).toHaveCount(1);
-    await expect(card).toHaveAccessibleName(/온라인 필사/);
-    await expect(card).toHaveAttribute('href', '/typing/little-prince');
+    await expect(card).toHaveCount(2);
+    await expect(
+      main.getByRole('link', { name: /온라인 필사 어린 왕자/ })
+    ).toHaveAttribute('href', '/typing/little-prince');
+    await expect(
+      main.getByRole('link', { name: /온라인 필사 크리스마스 캐럴/ })
+    ).toHaveAttribute('href', '/typing/christmas-carol');
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
   }
-  await card.click();
-  await expect(page).toHaveURL(/\/typing\/little-prince/);
+  await main.getByRole('link', { name: /온라인 필사 크리스마스 캐럴/ }).click();
+  await expect(page).toHaveURL(/\/typing\/christmas-carol/);
 });
 
 test('PC 필사 추천은 본문 옆에서만 따라오고 닫을 수 있다', async ({ page }) => {

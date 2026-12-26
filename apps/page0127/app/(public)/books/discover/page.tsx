@@ -23,10 +23,14 @@ import {
   GrowingShelfIcon,
   OfficialShelfIcon,
 } from '@/shared/ui/BookMenuIcons';
+import { CardArrow } from '@/shared/ui/CardArrow';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
 
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
-import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
+import {
+  OFFICIAL_USERNAME,
+  PUBLIC_SHELF_LABEL,
+} from '@/entities/profile/model/officialLibrary';
 import { getPublishedStories } from '@/entities/story/server';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
@@ -40,7 +44,7 @@ import type { LucideIcon } from 'lucide-react';
 export const metadata = {
   title: '둘러보기 | page0127.',
   description:
-    '책 이야기와 전시, 온라인 필사, 독서인 빙고와 공식 서재를 둘러보세요.',
+    '책 이야기와 전시, 온라인 필사, 독서인 빙고와 공개 서재를 둘러보세요.',
   alternates: { canonical: '/books/discover' },
 };
 
@@ -58,11 +62,12 @@ const services: Item[] = [
   ['문의', '/contact', Mail],
 ];
 const play = [
+  ['온라인 필사', '/typing/little-prince', 'little-prince', '어린 왕자'],
   [
     '온라인 필사',
-    '/typing/little-prince',
-    'little-prince',
-    '어린 왕자 필사하기',
+    '/typing/christmas-carol',
+    'christmas-carol',
+    '크리스마스 캐럴',
   ],
   ['오늘의 문장', '/sentence', 'sentence', '당근을 뽑으면, 오늘의 한 문장'],
   [
@@ -78,6 +83,8 @@ const play = [
     '16칸 중 몇 개가 내 얘기일까요?',
   ],
 ] as const;
+const card =
+  'group min-w-0 overflow-hidden rounded-2xl border border-line bg-card transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 const row =
   'flex min-h-11 items-center gap-2 text-sm hover:text-primary hover:underline';
 function Links({
@@ -128,7 +135,7 @@ function Links({
               aria-hidden
               className='size-4 shrink-0 text-primary'
             />
-            공식 서재
+            {PUBLIC_SHELF_LABEL}
           </CtaLink>
         )}
       </div>
@@ -168,12 +175,12 @@ export default async function Discover() {
       {shell && (
         <section
           aria-labelledby='my-reading'
-          className='mb-6 rounded-2xl bg-primary/5 px-4 pb-2 pt-4 lg:hidden'
+          className='mb-6 rounded-2xl border border-line bg-primary/5 px-4 pb-2 pt-4 lg:hidden'
         >
           <h2 id='my-reading' className='mb-2 text-lg font-bold'>
             나의 독서
           </h2>
-          <div className='divide-y divide-primary/10'>
+          <div className='divide-y divide-line'>
             {account.map(([label, href, Icon]) => (
               <Link
                 key={href}
@@ -209,31 +216,34 @@ export default async function Discover() {
           </Link>
         </h2>
         {articles.length > 0 && (
-          <ul className='divide-y divide-line lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0'>
+          <ul className='mt-2 grid gap-3 lg:grid-cols-3'>
             {articles.map((article) => (
               <li key={article.href}>
                 <Link
                   href={article.href}
-                  className='flex min-h-14 items-center gap-3 py-2 font-semibold hover:text-primary lg:flex-col lg:items-start'
+                  className={card + ' flex h-full items-stretch lg:flex-col'}
                 >
-                  {article.image ? (
-                    <StoryPreviewImage
-                      {...article.image}
-                      alt=''
-                      sizes='(min-width:1024px) 33vw, 112px'
-                      className='w-24 shrink-0 aspect-[1200/630] rounded-lg object-cover sm:w-28 lg:w-full lg:border lg:border-line'
-                      style={{ objectPosition: article.position }}
-                    />
-                  ) : (
-                    <span className='grid w-24 shrink-0 aspect-[1200/630] place-items-center rounded-lg bg-sunken sm:w-28 lg:w-full'>
+                  <div className='relative min-h-20 w-[32%] shrink-0 border-r border-line-soft bg-sunken lg:aspect-[1200/630] lg:w-full lg:border-r-0 lg:border-b'>
+                    {article.image ? (
+                      <StoryPreviewImage
+                        {...article.image}
+                        alt=''
+                        sizes='(min-width:1024px) 33vw, 28vw'
+                        className='absolute inset-0 size-full object-cover'
+                        style={{ objectPosition: article.position }}
+                      />
+                    ) : (
                       <BookMessageIcon
                         aria-hidden
-                        className='size-6 text-primary'
+                        className='absolute inset-0 m-auto size-6 text-primary'
                       />
+                    )}
+                  </div>
+                  <span className='flex flex-1 items-center justify-between gap-2 p-3 text-sm font-semibold sm:p-4 lg:text-base'>
+                    <span className='line-clamp-3 break-keep wrap-anywhere'>
+                      {article.title}
                     </span>
-                  )}
-                  <span className='line-clamp-2 break-keep text-sm wrap-anywhere sm:text-base'>
-                    {article.title}
+                    <CardArrow />
                   </span>
                 </Link>
               </li>
@@ -259,21 +269,33 @@ export default async function Discover() {
           return (
             <div
               key={href}
-              className='relative flex min-w-0 items-center gap-3 rounded-xl border border-line p-2 hover:bg-sunken'
+              className={
+                card +
+                ' relative flex items-stretch focus-within:ring-2 focus-within:ring-primary'
+              }
             >
-              {image ? (
-                <StoryPreviewImage
-                  src={image.src}
-                  width={image.width}
-                  height={image.height}
-                  alt=''
-                  sizes='(min-width:1024px) 124px, 88px'
-                  className='aspect-[1200/630] w-[88px] shrink-0 rounded-lg border border-line object-contain lg:w-[124px]'
-                />
-              ) : (
-                <Icon aria-hidden className='size-6 shrink-0 text-primary' />
-              )}
-              <div className='min-w-0 flex-1 pr-1'>
+              <div className='relative aspect-[1200/630] min-h-20 w-[32%] shrink-0 overflow-hidden border-r border-line-soft bg-sunken'>
+                {image ? (
+                  <StoryPreviewImage
+                    src={image.src}
+                    width={image.width}
+                    height={image.height}
+                    alt=''
+                    sizes='(min-width:640px) 16vw, 28vw'
+                    className={
+                      href === '/book-calendar'
+                        ? 'absolute inset-0 h-[125%] w-full object-cover object-top'
+                        : 'absolute inset-0 size-full object-cover'
+                    }
+                  />
+                ) : (
+                  <Icon
+                    aria-hidden
+                    className='absolute inset-0 m-auto size-6 text-primary'
+                  />
+                )}
+              </div>
+              <div className='min-w-0 flex-1 self-center py-3 pl-3 sm:pl-4'>
                 {pick && pick.href !== href ? (
                   <Link
                     href={href}
@@ -289,7 +311,7 @@ export default async function Discover() {
                 )}
                 <Link
                   href={pick?.href ?? href}
-                  className='block text-sm font-semibold leading-snug after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-primary lg:text-base'
+                  className='block text-sm font-semibold leading-snug after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-primary lg:text-base'
                 >
                   <span className='line-clamp-2 break-keep wrap-anywhere'>
                     {pick?.href !== href && pick ? null : (
@@ -299,39 +321,68 @@ export default async function Discover() {
                   </span>
                 </Link>
               </div>
+              <span className='pointer-events-none self-center px-3 sm:px-4'>
+                <CardArrow />
+              </span>
             </div>
           );
         })}
       </div>
       <h2 className='mb-3 mt-6 text-lg font-bold'>직접 해보기</h2>
-      <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
+      <div className='grid grid-cols-2 gap-3 lg:grid-cols-5'>
         {play.map(([label, href, art, desc]) => {
+          const typing = href.startsWith('/typing/');
           const Entry = href === '/sentence' ? 'a' : Link;
           return (
             <Entry
               key={href}
               href={href}
-              className='group min-w-0 overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary'
+              className={
+                card +
+                (typing
+                  ? ' flex flex-col'
+                  : ' col-span-2 flex lg:col-span-1 lg:flex-col')
+              }
             >
-              <div className='aspect-[5/2] overflow-hidden'>
+              <div
+                className={
+                  'overflow-hidden border-line-soft ' +
+                  (typing
+                    ? 'aspect-[5/2] border-b'
+                    : 'relative min-h-16 w-[32%] shrink-0 border-r lg:min-h-0 lg:aspect-[5/2] lg:w-full lg:border-r-0 lg:border-b')
+                }
+              >
                 <Image
                   src={'/discover/' + art + '.webp'}
                   alt=''
                   width={900}
                   height={473}
                   unoptimized
-                  className='block h-auto w-full'
+                  className={
+                    typing
+                      ? 'block aspect-[5/2] w-full object-cover object-top'
+                      : 'absolute inset-0 h-[125%] w-full object-cover object-top'
+                  }
                 />
               </div>
-              <div className='border-t border-line px-3 py-3 sm:px-4'>
-                <span className='flex items-center justify-between gap-1 text-sm font-bold sm:text-base'>
-                  {label}
-                  <ChevronRight
-                    aria-hidden
-                    className='size-4 shrink-0 text-primary'
-                  />
+              <div className='flex flex-1 items-center justify-between gap-1 px-2.5 py-3 text-sm font-semibold sm:px-4 sm:text-base'>
+                <span className='break-keep'>
+                  {typing ? (
+                    <>
+                      <span className='block text-xs text-primary'>
+                        {label}
+                      </span>
+                      {desc}
+                      <span className='sr-only'> 필사하기</span>
+                    </>
+                  ) : (
+                    <>
+                      {label}
+                      <span className='sr-only'> {desc}</span>
+                    </>
+                  )}
                 </span>
-                <span className='sr-only'>{desc}</span>
+                <CardArrow />
               </div>
             </Entry>
           );
