@@ -11,6 +11,18 @@ vi.mock('@/shared/config/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser: mocks.getUser } }),
 }));
 vi.mock('server-only', () => ({}));
+// 공개 스위치는 테스트마다 정한다 — 실제 값(roomAccess.ts)과 상관없이 열림·잠김을 모두 검사한다.
+const access = vi.hoisted(() => ({ open: false }));
+vi.mock('@/features/growing-library/api/roomAccess', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/growing-library/api/roomAccess')>();
+  return {
+    ...actual,
+    canAccessGrowingLibrary: async (viewer: Parameters<typeof actual.growingLibraryAccess>[0]) =>
+      actual.growingLibraryAccess(viewer, access.open).use,
+    canViewGrowingLibrary: async (viewer: Parameters<typeof actual.growingLibraryAccess>[0]) =>
+      actual.growingLibraryAccess(viewer, access.open).view,
+  };
+});
 vi.mock('@/features/growing-library/api/storeRoomSnapshot', () => ({
   storeRoomSnapshot: mocks.store,
 }));
@@ -29,6 +41,7 @@ const form = (overrides: Record<string, FormDataEntryValue> = {}) => {
 describe('내 방 사진 저장', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    access.open = false;
     vi.stubEnv('ADMIN_EMAILS', 'admin@example.test');
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'owner', email: 'admin@example.test' } } });
     mocks.store.mockResolvedValue(true);
@@ -59,10 +72,17 @@ describe('내 방 사진 저장', () => {
     expect(mocks.store).not.toHaveBeenCalled();
   });
 
-  it('첫 공개 전(관리자만)에는 일반 회원 사진을 받지 않는다', async () => {
+  it('잠겨 있으면(관리자만) 일반 회원 사진을 받지 않는다', async () => {
     mocks.getUser.mockResolvedValueOnce({ data: { user: { id: 'member', email: 'member@example.test' } } });
     expect((await saveRoomSnapshotAction(form())).ok).toBe(false);
     expect(mocks.store).not.toHaveBeenCalled();
+  });
+
+  it('열리면 일반 회원도 자기 방 사진을 올린다', async () => {
+    access.open = true;
+    mocks.getUser.mockResolvedValueOnce({ data: { user: { id: 'member', email: 'member@example.test' } } });
+    expect(await saveRoomSnapshotAction(form())).toEqual({ ok: true });
+    expect(mocks.store.mock.calls[0][0]).toBe('member');
   });
 
   it('그림이 아니거나 너무 크거나 열쇠가 이상하면 받지 않는다', async () => {
