@@ -5,6 +5,7 @@ import {
   calculateReadingBalance,
   dedupeReadings,
   filterBooksByLibraryYear,
+  getCompletedYear,
   getLibraryYears,
   maskPrivateBooks,
 } from '@/entities/book';
@@ -22,6 +23,34 @@ type YearRecordStats = Pick<BookStats, 'ratingReading' | 'averageRating'> & {
 export type VisitorRecordStats = {
   balance: ReadingBalance;
   years: Record<number, YearRecordStats>;
+  shelfOverlap?: { all: string[]; yearly: string[] };
+};
+
+const findMaskedShelfOverlap = (
+  publicBooks: Book[],
+  privateRows: PrivateCompletedBookRow[],
+  maskedBooks: Book[]
+) => {
+  const publicYearsByIsbn = new Map<string, Set<number | null>>();
+  for (const book of publicBooks) {
+    if (!book.isbn) continue;
+    const years = publicYearsByIsbn.get(book.isbn) ?? new Set();
+    years.add(getCompletedYear(book));
+    publicYearsByIsbn.set(book.isbn, years);
+  }
+
+  // Keep the public copy without sending its ID or matching ISBN for the
+  // private row. A year with no public read keeps its masked copy.
+  const all: string[] = [];
+  const yearly: string[] = [];
+  privateRows.forEach((row, index) => {
+    const publicYears = publicYearsByIsbn.get(row.isbn);
+    if (!publicYears) return;
+    const maskedId = maskedBooks[index].id;
+    all.push(maskedId);
+    if (publicYears.has(getCompletedYear(row))) yearly.push(maskedId);
+  });
+  return all.length > 0 ? { all, yearly } : undefined;
 };
 
 export const getLibraryRecordStats = (
@@ -56,6 +85,7 @@ export const getLibraryRecordStats = (
     dedupeReadings(filterBooksByLibraryYear(readings, year, currentYear));
   const visitorRecordStats: VisitorRecordStats = {
     balance: calculateReadingBalance(dedupeReadings(readings)),
+    shelfOverlap: findMaskedShelfOverlap(completed, privateRows, maskedBooks),
     years: Object.fromEntries(
       getLibraryYears(readings, currentYear).map((year) => {
         const yearBooks = getYearBooks(year);

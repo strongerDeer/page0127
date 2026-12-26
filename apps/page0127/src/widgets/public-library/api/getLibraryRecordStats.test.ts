@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { calculateBookStats } from '@/entities/book';
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
+import { excludeMaskedShelfDuplicates } from '../model/visitorLibraryBooks';
 import { getLibraryRecordStats } from './getLibraryRecordStats';
 
 vi.mock('server-only', () => ({}));
@@ -50,6 +52,53 @@ describe('getLibraryRecordStats', () => {
     const payload = JSON.stringify(result);
     expect(payload).not.toMatch(
       /private-record-id|private-original-isbn|A private book title|세부분류/
+    );
+  });
+  it('counts mixed public and private rereads once and preserves the year without a public reading', () => {
+    const first = createTestBook({
+      id: 'first',
+      isbn: 'reread-isbn',
+      completed_date: '2025-10-20',
+      page_count: 200,
+      is_public: true,
+    });
+    const sameYear = {
+      ...first,
+      id: 'same-year',
+      completed_date: '2025-11-20',
+      is_public: false,
+    };
+    const nextYear = {
+      ...sameYear,
+      id: 'next-year',
+      completed_date: '2026-10-20',
+    };
+    const unrelated = {
+      ...nextYear,
+      id: 'unrelated',
+      isbn: 'unrelated-isbn',
+      completed_date: null,
+      completed_year: null,
+    };
+    const result = getLibraryRecordStats(
+      [first],
+      [sameYear, nextYear, unrelated],
+      first.user_id,
+      2026
+    );
+    const shelf = [first, ...result.maskedBooks];
+    const overlap = result.visitorRecordStats?.shelfOverlap;
+    const allTime = excludeMaskedShelfDuplicates(shelf, overlap?.all);
+    const yearly = excludeMaskedShelfDuplicates(shelf, overlap?.yearly);
+
+    expect(allTime.map((book) => book.id)).toEqual(['first', 'private-2']);
+    expect(calculateBookStats(allTime, null, 2026).totalCompletedBooks).toBe(2);
+    expect(calculateBookStats(yearly, 2025, 2026).totalCompletedBooks).toBe(1);
+    expect(calculateBookStats(yearly, 2026, 2026).totalCompletedBooks).toBe(1);
+    expect(result.overallStats.journey.totalPages).toBe(400);
+    expect(result.maskedBooks).toHaveLength(3);
+    expect(JSON.stringify(result)).not.toMatch(
+      /reread-isbn|same-year|next-year/
     );
   });
 });

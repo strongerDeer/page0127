@@ -46,6 +46,16 @@ export type VisitorLibraryBooks = {
 const MEDIA_DIRECTORY =
   /^https?:\/\/[^/]+\/(?:storage\/v1\/object\/public\/book-covers\/|goods\/)/;
 
+/** Exclude only the masked duplicates for the selected shelf scope. */
+export const excludeMaskedShelfDuplicates = (
+  books: Book[],
+  maskedIds?: string[]
+): Book[] => {
+  if (!maskedIds?.length) return books;
+  const excluded = new Set(maskedIds);
+  return books.filter((book) => !book.is_masked || !excluded.has(book.id));
+};
+
 export const packVisitorLibraryBooks = (books: Book[]): VisitorLibraryBooks => {
   const directories = new Map<string, number>();
   const imageReference = (url: string | null): ImageReference => {
