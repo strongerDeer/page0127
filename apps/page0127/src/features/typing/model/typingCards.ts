@@ -1,6 +1,4 @@
-import { toKstDateKey } from '@/shared/lib/date';
-
-// 본문을 불러오지 않고 둘러보기 배너와 필사 페이지의 다른 작품 안내에 같은 목록을 쓴다.
+// 필사 페이지의 다른 작품 안내에서 사용하는 목록.
 export type TypingWorkSlug = 'little-prince' | 'christmas-carol';
 
 export const typingCards: {
@@ -31,12 +29,3 @@ export const typingCards: {
     face: '/typing/carol/face-happy.webp',
   },
 ];
-
-export function orderedTypingCards(at: Date) {
-  if (toKstDateKey(at).slice(5, 7) !== '12') return typingCards;
-  return [...typingCards].sort(
-    (a, b) =>
-      Number(b.slug === 'christmas-carol') -
-      Number(a.slug === 'christmas-carol')
-  );
-}

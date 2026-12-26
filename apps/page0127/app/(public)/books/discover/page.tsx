@@ -6,9 +6,7 @@ import {
   CalendarDays,
   CalendarRange,
   ChevronRight,
-  House,
   Info,
-  LibraryBig,
   Mail,
   Megaphone,
   Network,
@@ -20,7 +18,11 @@ import {
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
-import { BookMessageIcon, OfficialShelfIcon } from '@/shared/ui/BookMenuIcons';
+import {
+  BookMessageIcon,
+  GrowingShelfIcon,
+  OfficialShelfIcon,
+} from '@/shared/ui/BookMenuIcons';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
 
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
@@ -28,13 +30,10 @@ import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 import { getPublishedStories } from '@/entities/story/server';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
-import { orderedTypingCards } from '@/features/typing/model/typingCards';
-
 import { getShellUser } from '@/widgets/AppShell';
 
 import { LogoutButton, UpdatesCount } from './AccountActions';
 import { readingPicks } from './readingPicks';
-import { TypingBanner } from './TypingDiscovery';
 
 import type { LucideIcon } from 'lucide-react';
 
@@ -50,7 +49,7 @@ const icons = {
   recap: CalendarDays,
   badges: Award,
   taste: Sparkles,
-  room: House,
+  room: GrowingShelfIcon,
 };
 type Item = [string, string, LucideIcon];
 const services: Item[] = [
@@ -157,7 +156,6 @@ export default async function Discover() {
         ])
     : [];
   const settings: Item[] = [['설정', '/settings', Settings]];
-  const works = orderedTypingCards(new Date());
   const together: Item[] = user
     ? [
         ['라운지', '/feed', UsersRound],
@@ -166,18 +164,7 @@ export default async function Discover() {
     : [];
   return (
     <div className='page-width max-sm:px-[min(6.25vw,24px)] py-6 text-text-strong lg:py-10'>
-      <div className='mb-4 flex flex-wrap items-center justify-between'>
-        <h1 className='text-2xl font-bold'>둘러보기</h1>
-        <Link className={row} href='/books/all'>
-          <LibraryBig
-            strokeWidth={1.8}
-            aria-hidden
-            className='size-4 text-primary'
-          />
-          전체 도서
-          <ChevronRight aria-hidden className='size-4' />
-        </Link>
-      </div>
+      <h1 className='mb-4 text-2xl font-bold'>둘러보기</h1>
       {shell && (
         <section
           aria-labelledby='my-reading'
@@ -208,42 +195,42 @@ export default async function Discover() {
           </div>
         </section>
       )}
-      <h2 className='mb-3 text-lg font-bold'>추천과 읽을거리</h2>
-      <div className='grid grid-cols-1 gap-4 lg:grid-cols-[1.45fr_1fr] lg:gap-8'>
-        <TypingBanner works={works} />
-        <section className='min-w-0'>
-          <h3>
-            <Link
-              href='/blog'
-              className='flex min-h-11 items-center justify-between font-bold hover:text-primary'
-            >
-              책 이야기
-              <span className='inline-flex items-center gap-1 text-sm font-medium text-primary'>
-                전체 보기
-                <ChevronRight aria-hidden className='size-4' />
-              </span>
-            </Link>
-          </h3>
-          <ul className='divide-y divide-line'>
+      <section className='min-w-0'>
+        <h2 className='text-lg'>
+          <Link
+            href='/blog'
+            className='flex min-h-11 items-center justify-between font-bold hover:text-primary'
+          >
+            책 이야기
+            <span className='inline-flex items-center gap-1 text-sm font-medium text-primary'>
+              전체 보기
+              <ChevronRight aria-hidden className='size-4' />
+            </span>
+          </Link>
+        </h2>
+        {articles.length > 0 && (
+          <ul className='divide-y divide-line lg:grid lg:grid-cols-3 lg:gap-4 lg:divide-y-0'>
             {articles.map((article) => (
               <li key={article.href}>
                 <Link
                   href={article.href}
-                  className='flex min-h-14 items-center gap-3 py-2 font-semibold hover:text-primary'
+                  className='flex min-h-14 items-center gap-3 py-2 font-semibold hover:text-primary lg:flex-col lg:items-start'
                 >
                   {article.image ? (
                     <StoryPreviewImage
                       {...article.image}
                       alt=''
-                      sizes='112px'
-                      className='w-24 shrink-0 aspect-[1200/630] rounded-lg object-cover sm:w-28'
+                      sizes='(min-width:1024px) 33vw, 112px'
+                      className='w-24 shrink-0 aspect-[1200/630] rounded-lg object-cover sm:w-28 lg:w-full lg:border lg:border-line'
                       style={{ objectPosition: article.position }}
                     />
                   ) : (
-                    <BookMessageIcon
-                      aria-hidden
-                      className='size-6 shrink-0 text-primary'
-                    />
+                    <span className='grid w-24 shrink-0 aspect-[1200/630] place-items-center rounded-lg bg-sunken sm:w-28 lg:w-full'>
+                      <BookMessageIcon
+                        aria-hidden
+                        className='size-6 text-primary'
+                      />
+                    </span>
                   )}
                   <span className='line-clamp-2 break-keep text-sm wrap-anywhere sm:text-base'>
                     {article.title}
@@ -251,20 +238,9 @@ export default async function Discover() {
                 </Link>
               </li>
             ))}
-            {!articles.length && (
-              <li>
-                <Link href='/blog' className={row}>
-                  <BookMessageIcon
-                    aria-hidden
-                    className='size-5 text-primary'
-                  />
-                  전시 후기와 독후감
-                </Link>
-              </li>
-            )}
           </ul>
-        </section>
-      </div>
+        )}
+      </section>
       <div className='mt-4 grid min-w-0 gap-3 sm:grid-cols-2'>
         {reading.map(([label, href, Icon, description]) => {
           const pick =
@@ -275,7 +251,6 @@ export default async function Discover() {
                     width: 640,
                     height: 336,
                   },
-                  position: 'center',
                   title: description,
                   href,
                 }
@@ -293,12 +268,7 @@ export default async function Discover() {
                   height={image.height}
                   alt=''
                   sizes='(min-width:1024px) 124px, 88px'
-                  className={
-                    href === '/book-calendar'
-                      ? 'w-[88px] shrink-0 rounded-lg border border-line lg:w-[124px]'
-                      : 'h-16 w-[88px] shrink-0 rounded-lg object-cover lg:h-[68px] lg:w-[124px]'
-                  }
-                  style={{ objectPosition: pick.position }}
+                  className='aspect-[1200/630] w-[88px] shrink-0 rounded-lg border border-line object-contain lg:w-[124px]'
                 />
               ) : (
                 <Icon aria-hidden className='size-6 shrink-0 text-primary' />

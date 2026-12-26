@@ -1,5 +1,9 @@
 import { mapThumb } from '@/entities/story/model/mapThumb';
-import { storyMapPath, storyPath } from '@/entities/story/model/paths';
+import {
+  storyMapPath,
+  storyPath,
+  storyShareImagePath,
+} from '@/entities/story/model/paths';
 
 import type { StorySummary } from '@/entities/story';
 
@@ -7,6 +11,7 @@ type PickSource = Pick<
   StorySummary,
   | 'title'
   | 'slug'
+  | 'updatedAt'
   | 'coverImage'
   | 'coverPosition'
   | 'mapImage'
@@ -25,8 +30,11 @@ export function readingPicks(stories: PickSource[]) {
   return {
     articles,
     map: map && {
-      image: mapThumb(map),
-      position: 'center top',
+      image: {
+        src: storyShareImagePath(map.slug, map.updatedAt),
+        width: 1200,
+        height: 630,
+      },
       title: map.bookTitle || map.title,
       href: storyMapPath(map.slug),
     },

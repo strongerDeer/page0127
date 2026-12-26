@@ -213,44 +213,26 @@ test('모바일 캐럴의 눈은 배경을 다시 그리지 않고 이동하며 
   ).toBeVisible();
 });
 
-test('추천 필사 배너 순환과 캐럴 진입', async ({ page }) => {
+test('둘러보기에서는 온라인 필사 카드 하나로 어린 왕자에 진입한다', async ({
+  page,
+}) => {
   await page.goto('/books/discover');
-  const banner = page.getByRole('region', { name: '추천 필사 작품' });
-  const slide = banner.getByRole('link');
-  const snap = async (name: string) => {
-    if (process.env.QA_TYPING) {
-      await page.waitForTimeout(850);
-      await page.screenshot({
-        path: process.env.QA_TYPING + '/' + name + '.png',
-        style: 'nextjs-portal{display:none!important}',
-      });
-    }
-  };
+  const main = page.getByRole('main');
+  const card = main.locator('a[href^="/typing/"]');
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(slide).toHaveCount(1);
-    const first = await slide.getAttribute('href');
-    await snap('first-' + width);
-    await banner.getByRole('button', { name: '다음 작품' }).click();
-    await expect(slide).not.toHaveAttribute('href', first!);
-    const second = await slide.getAttribute('href');
-    expect([first, second].sort()).toEqual([
-      '/typing/christmas-carol',
-      '/typing/little-prince',
-    ]);
-    await snap('second-' + width);
-    await banner.getByRole('button', { name: '다음 작품' }).press('ArrowLeft');
-    await expect(slide).toHaveAttribute('href', first!);
-
+    await expect(
+      main.getByRole('region', { name: '추천 필사 작품' })
+    ).toHaveCount(0);
+    await expect(card).toHaveCount(1);
+    await expect(card).toHaveAccessibleName(/온라인 필사/);
+    await expect(card).toHaveAttribute('href', '/typing/little-prince');
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
   }
-  if ((await slide.getAttribute('href')) !== '/typing/christmas-carol')
-    await banner.getByRole('button', { name: '이전 작품' }).click();
-  await expect(slide).toHaveAttribute('href', '/typing/christmas-carol');
-  await slide.click();
-  await expect(page).toHaveURL(/\/typing\/christmas-carol/);
+  await card.click();
+  await expect(page).toHaveURL(/\/typing\/little-prince/);
 });
 
 test('PC 필사 추천은 본문 옆에서만 따라오고 닫을 수 있다', async ({ page }) => {

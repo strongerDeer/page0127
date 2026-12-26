@@ -28,13 +28,12 @@ import {
   Award,
   Bell,
   CalendarDays,
-  House,
   LogOut,
   Settings,
   Sparkles,
 } from 'lucide-react';
 
-import { MyShelfIcon } from '@/shared/ui/BookMenuIcons';
+import { GrowingShelfIcon, MyShelfIcon } from '@/shared/ui/BookMenuIcons';
 
 import { nameInitials } from '@/entities/profile/model/displayName';
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
@@ -46,7 +45,7 @@ import type { MyLibraryLinkKey } from '@/entities/profile/model/myLibraryLinks';
 const MY_LIBRARY_ICONS: Record<MyLibraryLinkKey, typeof MyShelfIcon> = {
   library: MyShelfIcon,
   quotes: Archive,
-  room: House,
+  room: GrowingShelfIcon,
   recap: CalendarDays,
   badges: Award,
   taste: Sparkles,
