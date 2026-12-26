@@ -580,7 +580,7 @@ export const LibraryView = ({
                           {!isOwner &&
                             stats.totalCompletedBooks > overallStats.journey.totalBooks && (
                               <p className='text-xs text-text-subtle'>
-                                누적 완독에는 비공개 책을 포함해요. 상세 통계는 공개한 책 기준이에요.
+                                완독·쪽수·독서 시간은 비공개 책도 포함해요. 인생책은 공개한 책 기준이에요.
                               </p>
                             )}
                         </>
