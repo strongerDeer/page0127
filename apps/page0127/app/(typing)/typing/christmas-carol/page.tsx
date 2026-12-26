@@ -151,6 +151,7 @@ const TypingChristmasCarolPage = async ({
   return (
     <StandaloneShell
       title='온라인 필사'
+      titleHref='/typing/little-prince'
       loginHref={loginHref}
       emphasizeLogin
       bodyClassName={`${paperStyles.paper} overflow-x-clip`}

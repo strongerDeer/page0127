@@ -62,7 +62,7 @@ export const TypingBanner = ({ works }: Props) => {
               aria-hidden={index !== current}
               tabIndex={index === current ? 0 : -1}
               draggable={false}
-              className={`relative isolate min-h-44 min-w-0 flex-[0_0_100%] overflow-hidden bg-linear-to-br p-4 focus-visible:outline-2 focus-visible:-outline-offset-4 sm:min-h-60 sm:p-7 lg:min-h-64 ${work.theme}`}
+              className={`relative isolate min-h-44 min-w-0 flex-[0_0_100%] overflow-hidden bg-linear-to-br p-[16px] focus-visible:outline-2 focus-visible:-outline-offset-4 sm:min-h-60 sm:p-7 lg:min-h-64 ${work.theme}`}
             >
               <span className='text-sm font-bold text-amber-200'>
                 온라인 필사
@@ -84,15 +84,15 @@ export const TypingBanner = ({ works }: Props) => {
         </div>
       </div>
       {works.length > 1 && (
-        <div className='absolute right-1 top-1 flex items-center text-xs font-semibold tabular-nums sm:right-3 sm:top-3'>
+        <div className='absolute right-[4px] top-[4px] flex items-center text-xs font-semibold tabular-nums sm:right-3 sm:top-3'>
           <button
             data-prev
             type='button'
             aria-label='이전 작품'
             onClick={() => api?.scrollPrev()}
-            className='grid size-11 place-items-center rounded-full hover:bg-white/15'
+            className='grid size-[44px] place-items-center rounded-full hover:bg-white/15'
           >
-            <ChevronLeft aria-hidden className='size-5' />
+            <ChevronLeft aria-hidden className='size-[20px]' />
           </button>
           <span aria-live='polite' aria-atomic='true'>
             <span className='sr-only'>{works[current].title} </span>
@@ -103,9 +103,9 @@ export const TypingBanner = ({ works }: Props) => {
             type='button'
             aria-label='다음 작품'
             onClick={() => api?.scrollNext()}
-            className='grid size-11 place-items-center rounded-full hover:bg-white/15'
+            className='grid size-[44px] place-items-center rounded-full hover:bg-white/15'
           >
-            <ChevronRight aria-hidden className='size-5' />
+            <ChevronRight aria-hidden className='size-[20px]' />
           </button>
         </div>
       )}

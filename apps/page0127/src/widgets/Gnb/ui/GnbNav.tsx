@@ -88,7 +88,11 @@ export const GnbNav = ({
                 {!mobile && label}
                 {dot && <NewsDot label={dot} className='-right-1.5 -top-0.5' />}
               </span>
-              {mobile && label}
+              {mobile && (
+                <span className='max-w-full whitespace-normal text-center leading-tight [overflow-wrap:anywhere]'>
+                  {label}
+                </span>
+              )}
             </IntentPrefetchLink>
           );
         }

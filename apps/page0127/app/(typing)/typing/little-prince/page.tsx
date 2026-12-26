@@ -172,6 +172,7 @@ const TypingLittlePrincePage = ({ searchParams }: PageProps) => {
   return (
     <StandaloneShell
       title='온라인 필사'
+      titleHref='/typing/little-prince'
       loginHref={LOGIN_HREF}
       emphasizeLogin
       bodyClassName={`${paperStyles.paper} overflow-x-clip`}

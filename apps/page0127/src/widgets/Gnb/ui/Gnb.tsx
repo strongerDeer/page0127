@@ -31,7 +31,7 @@ export const Gnb = ({ user, loginHref = '/login' }: GnbProps) => {
   return (
     // 그림자는 "떠 있는 것"에만 — sticky 헤더는 1px 선으로 충분하다
     <header className='sticky top-0 z-40 border-b border-line bg-card'>
-      <div className='page-width flex h-16 items-center gap-1 sm:gap-3 lg:gap-10'>
+      <div className='page-width max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 lg:gap-10'>
         {/* 로고는 언제나 홈 — 내 서재는 메뉴·프로필에서 간다 */}
         <IntentPrefetchLink
           href='/'
@@ -58,10 +58,14 @@ export const Gnb = ({ user, loginHref = '/login' }: GnbProps) => {
             </>
           ) : (
             <>
-              <Button asChild variant='ghost' className='px-2'>
+              <Button
+                asChild
+                variant='ghost'
+                className='max-sm:h-[40px] px-[8px]'
+              >
                 <IntentPrefetchLink href={loginHref}>로그인</IntentPrefetchLink>
               </Button>
-              <Button asChild className='px-2.5 sm:px-4'>
+              <Button asChild className='max-sm:h-[40px] px-[10px] sm:px-4'>
                 <IntentPrefetchLink href={loginHref}>
                   시작하기
                 </IntentPrefetchLink>

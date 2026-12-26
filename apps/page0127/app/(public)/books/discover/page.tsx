@@ -156,8 +156,8 @@ export default async function Discover() {
       ]
     : [];
   return (
-    <div className='page-width py-6 text-text-strong lg:py-10'>
-      <div className='mb-4 flex items-center justify-between'>
+    <div className='page-width max-sm:px-[min(6.25vw,24px)] py-6 text-text-strong lg:py-10'>
+      <div className='mb-4 flex flex-wrap items-center justify-between'>
         <h1 className='text-2xl font-bold'>둘러보기</h1>
         <Link className={row} href='/books/all'>
           <LibraryBig
@@ -169,7 +169,7 @@ export default async function Discover() {
           <ChevronRight aria-hidden className='size-4' />
         </Link>
       </div>
-      <div className='grid gap-4 lg:grid-cols-[1.45fr_1fr] lg:gap-8'>
+      <div className='grid grid-cols-1 gap-4 lg:grid-cols-[1.45fr_1fr] lg:gap-8'>
         <TypingBanner works={works} />
         <div className='grid min-w-0 grid-cols-3 gap-2 lg:grid-cols-1'>
           {reading.map(([label, href, Icon, description]) => (

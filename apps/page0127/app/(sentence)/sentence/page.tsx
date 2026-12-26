@@ -67,6 +67,7 @@ const SentencePage = async ({ searchParams }: SentencePageProps) => {
   return (
     <StandaloneShell
       title='오늘의 문장'
+      titleHref='/sentence'
       loginHref='/login?next=/sentence'
       bodyClassName={
         theme ? THEME_BODY[theme] : 'bg-[#d6e3f6] dark:bg-[#0d1526]'

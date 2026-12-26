@@ -67,10 +67,7 @@ export const ReaderBingo = ({
     <main className={styles.guest}>
       <section className={styles.paper} data-clarity-mask='true'>
         <header>
-          <div>
-            <strong>page0127.</strong>
-            <h1>{title}</h1>
-          </div>
+          <h1>{title}</h1>
           <Sparkles aria-hidden='true' size={34} color='var(--blue-500)' />
         </header>
         {image ? (

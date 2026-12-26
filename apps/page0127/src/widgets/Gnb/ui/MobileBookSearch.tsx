@@ -29,9 +29,9 @@ export const MobileBookSearch = () => {
             panel.querySelector('input')?.focus();
           }
         }}
-        className='flex size-11 items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong'
+        className='flex size-[44px] items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong'
       >
-        <Search aria-hidden='true' className='size-5' />
+        <Search aria-hidden='true' className='size-[20px]' />
       </button>
       <dialog
         ref={dialog}

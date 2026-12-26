@@ -295,3 +295,40 @@ test('PC 필사 추천은 본문 옆에서만 따라오고 닫을 수 있다', a
     page.getByRole('heading', { name: '다른 작품도 필사해 보기' })
   ).toBeVisible();
 });
+
+test('공통 헤더에서 각 서비스 첫 화면과 둘러보기로 이동한다', async ({
+  page,
+}) => {
+  await page.route('**/api/book-bingo', (route) =>
+    route.fulfill({ status: 204 })
+  );
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const [path, name, home] of [
+    ['/book-bingo?from=toc', '독서인 빙고', '/book-bingo'],
+    ['/typing/christmas-carol', '온라인 필사', '/typing/little-prince'],
+    ['/sentence', '오늘의 문장', '/sentence'],
+    ['/taste-test', '독서 성향 테스트', '/taste-test'],
+    ['/book-calendar', '책 달력', '/book-calendar'],
+  ]) {
+    await page.goto(path);
+    const header = page.getByRole('banner');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '32px';
+    });
+    await expect(
+      header.getByRole('link', { name: 'page0127. 홈으로' })
+    ).toHaveAttribute('href', '/');
+    await expect(
+      header.getByRole('link', { name, exact: true })
+    ).toHaveAttribute('href', home);
+    const back = header.getByRole('link', { name: '둘러보기' });
+    await expect(back).toHaveAttribute('href', '/books/discover');
+    expect(
+      await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
+    ).toBe(true);
+    if (path.includes('bingo')) {
+      await back.click();
+      await expect(page).toHaveURL(/\/books\/discover$/);
+    }
+  }
+});

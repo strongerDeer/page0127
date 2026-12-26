@@ -3,6 +3,7 @@ import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 import { getEdition } from '@/entities/reader-bingo/getEdition';
 
 import { ReaderBingo } from '@/widgets/library/bingo/ReaderBingo';
+import { StandaloneShell } from '@/widgets/StandaloneShell';
 
 import type { Metadata } from 'next';
 
@@ -23,5 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = 'force-dynamic';
 export default async function BookBingoPage() {
   const edition = await getEdition();
-  return <ReaderBingo key={edition.version} {...edition} />;
+  return (
+    <StandaloneShell
+      title='독서인 빙고'
+      titleHref={path}
+      loginHref='/login?next=/book-bingo'
+    >
+      <ReaderBingo key={edition.version} {...edition} />
+    </StandaloneShell>
+  );
 }
