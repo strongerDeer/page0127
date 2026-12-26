@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  calendarEntryId,
   monthEntries,
   nextMonthPreview,
   occurrencesBetween,
@@ -8,6 +9,7 @@ import {
   shiftMonth,
   todayNotices,
   upcomingGroups,
+  upcomingPicks,
 } from './bookCalendar';
 
 import type { BookEventRow } from './types';
@@ -393,4 +395,31 @@ describe('upcomingGroups — 다가오는 일정', () => {
     const g = upcomingGroups([exhibition, march, ended], today);
     expect(g.past.map((e) => e.row.id)).toEqual(['old']);
   });
+});
+
+it('둘러보기는 오늘부터 공개 일정 세 건을 고르고 같은 행사의 예매와 개막을 중복하지 않는다', () => {
+  const entries = upcomingPicks(
+    [
+      bookFair,
+      row({ title: '비공개', is_published: false }),
+      row({ title: '오늘', starts_on: '2027-04-30' }),
+      row({ title: '어제', starts_on: '2027-04-29' }),
+      row({ title: '다음', starts_on: '2027-06-17' }),
+      row({ title: '나중', starts_on: '2027-07-02' }),
+    ],
+    '2027-04-30'
+  );
+  expect(entries.map((e) => [e.row.title, e.date])).toEqual([
+    ['오늘', '2027-04-30'],
+    [bookFair.title, '2027-05-01'],
+    ['다음', '2027-06-17'],
+  ]);
+});
+
+it('여러 달에 걸친 전시의 월별 링크를 구분하고 개막일로 연결한다', () => {
+  const rows = [row({kind:'exhibition',starts_on:'2026-12-30',ends_on:'2027-02-21'})];
+  const today = '2026-12-26';
+  const ids = upcomingGroups(rows, today).months.flatMap(m => m.entries.map(calendarEntryId));
+  expect(new Set(ids).size).toBe(3);
+  expect(upcomingPicks(rows,today).map(calendarEntryId)).toEqual([ids[0]]);
 });

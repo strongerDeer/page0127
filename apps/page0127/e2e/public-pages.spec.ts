@@ -92,7 +92,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       '/page0127'
     );
     await expect(main.locator('a[href="/book-calendar"]')).toBeVisible();
-    await expect(main.locator('a[href="/blog?view=maps"]')).toBeVisible();
+    await expect(main.locator('a[href="/blog?view=maps"]')).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
     ).toHaveCount(width < 1024 ? 1 : 0);
@@ -118,7 +118,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       });
   }
   await page
-    .getByRole('link', { name: '온라인 필사 어린 왕자 필사하기' })
+    .getByRole('link', { name: /온라인 필사 어린 왕자 필사하기/ })
     .click();
   await expect(page).toHaveURL(/\/typing\/little-prince/);
   await page.getByRole('link', { name: '둘러보기' }).click();

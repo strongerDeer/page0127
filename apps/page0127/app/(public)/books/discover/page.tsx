@@ -5,12 +5,10 @@ import {
   Archive,
   Award,
   CalendarDays,
-  CalendarRange,
   ChevronRight,
   Info,
   Mail,
   Megaphone,
-  Network,
   Settings,
   Sparkles,
   UserSearch,
@@ -19,6 +17,7 @@ import {
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { toKstDateKey } from '@/shared/lib/date';
 import {
   BookMessageIcon,
   GrowingShelfIcon,
@@ -27,6 +26,14 @@ import {
 import { CardArrow } from '@/shared/ui/CardArrow';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
 
+import {
+  BOOK_EVENT_KIND_LABEL,
+  calendarEntryId,
+  shortDate,
+  TICKET_ENTRY_LABEL,
+  upcomingPicks,
+} from '@/entities/book-calendar';
+import { getPublishedBookEvents } from '@/entities/book-calendar/server';
 import { nameInitials } from '@/entities/profile/model/displayName';
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
 import {
@@ -65,25 +72,35 @@ const services: Item[] = [
   ['문의', '/contact', Mail],
 ];
 const play = [
-  ['온라인 필사', '/typing/little-prince', 'little-prince', '어린 왕자'],
   [
-    '온라인 필사',
+    '온라인 필사 어린 왕자 필사하기',
+    '/typing/little-prince',
+    'little-prince',
+    '27장 중 마음에 드는 장부터 시작해 보세요.',
+  ],
+  [
+    '온라인 필사 크리스마스 캐럴 필사하기',
     '/typing/christmas-carol',
     'christmas-carol',
-    '크리스마스 캐럴',
+    '첫 장에서 스크루지와 말리의 만남을 따라가 보세요.',
   ],
-  ['오늘의 문장', '/sentence', 'sentence', '당근을 뽑으면, 오늘의 한 문장'],
+  [
+    '오늘의 문장',
+    '/sentence',
+    'sentence',
+    '오늘의 독서운을 확인하고 문장 카드를 공유해 보세요.',
+  ],
   [
     '독서 성향 테스트',
     '/taste-test?from=toc',
     'taste-test',
-    '책을 고르면 내 취향이 보여요',
+    '12문항에 답하면 16가지 책장 유형 중 내 유형을 알려드려요.',
   ],
   [
     '독서인 빙고',
     '/book-bingo?from=toc',
     'book-bingo',
-    '16칸 중 몇 개가 내 얘기일까요?',
+    '내 독서 습관에 해당하는 칸을 눌러 한 줄을 완성해 보세요.',
   ],
 ] as const;
 const card =
@@ -146,16 +163,14 @@ function Links({
   );
 }
 export default async function Discover() {
-  const [user, stories] = await Promise.all([
+  const [user, stories, events] = await Promise.all([
     getCurrentUser(),
     getPublishedStories().catch(() => []),
+    getPublishedBookEvents(),
   ]);
-  const { articles, map } = readingPicks(stories);
+  const articles = readingPicks(stories);
+  const upcoming = upcomingPicks(events, toKstDateKey(new Date()));
   const shell = user ? await getShellUser(user) : null;
-  const reading: [...Item, string][] = [
-    ['인물관계도', '/blog?view=maps', Network, '소설 속 인물 한눈에'],
-    ['책 달력', '/book-calendar', CalendarRange, '전시와 도서전 일정'],
-  ];
   const account: Item[] = shell
     ? getMyLibraryLinks(shell.username)
         .filter((item) => item.key !== 'library')
@@ -207,17 +222,17 @@ export default async function Discover() {
               )}
             </ProfileLink>
           </h2>
-          <div>
+          <div className='relative ml-5 pl-2 before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-line'>
             {account.map(([label, href, Icon]) => (
               <Link
                 key={href}
                 href={href}
-                className='flex min-h-11 items-center gap-3 py-2 text-sm font-medium hover:text-primary focus-visible:outline-primary'
+                className='flex min-h-11 items-center gap-2 py-2 text-sm font-medium hover:text-primary focus-visible:outline-primary'
               >
                 <Icon
                   aria-hidden
                   strokeWidth={1.8}
-                  className='size-5 shrink-0 text-primary'
+                  className='size-4 shrink-0 text-primary'
                 />
                 {label}
                 <ChevronRight
@@ -278,127 +293,72 @@ export default async function Discover() {
           </ul>
         )}
       </section>
-      <div className='mt-4 grid min-w-0 gap-3 sm:grid-cols-2'>
-        {reading.map(([label, href, Icon, description]) => {
-          const pick =
-            href === '/book-calendar'
-              ? {
-                  image: {
-                    src: '/discover/book-calendar.webp',
-                    width: 640,
-                    height: 336,
-                  },
-                  title: description,
-                  href,
-                }
-              : map;
-          const image = pick?.image;
-          return (
-            <div
-              key={href}
-              className='relative flex min-w-0 items-center gap-3 rounded-xl border border-line p-2 hover:bg-sunken'
-            >
-              {image ? (
-                <StoryPreviewImage
-                  src={image.src}
-                  width={image.width}
-                  height={image.height}
-                  alt=''
-                  sizes='(min-width:1024px) 124px, 88px'
-                  className='aspect-[1200/630] w-[88px] shrink-0 rounded-lg border border-line object-contain lg:w-[124px]'
-                />
-              ) : (
-                <Icon aria-hidden className='size-6 shrink-0 text-primary' />
-              )}
-              <div className='min-w-0 flex-1 pr-1'>
-                {pick && pick.href !== href ? (
-                  <Link
-                    href={href}
-                    className='relative z-10 inline-flex min-h-6 items-center gap-1 text-xs font-semibold text-primary hover:underline'
-                  >
-                    {label}
-                    <ChevronRight aria-hidden className='size-3' />
-                  </Link>
-                ) : (
-                  <span className='block text-xs font-semibold text-primary'>
-                    {label}
-                  </span>
-                )}
+      <section className='mt-6' aria-labelledby='upcoming'>
+        <div className='flex min-h-11 items-center justify-between gap-2'>
+          <h2 id='upcoming' className='text-lg font-bold'>
+            다가오는 일정
+          </h2>
+          <Link
+            href='/book-calendar'
+            className='inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline'
+          >
+            책 달력
+            <ChevronRight aria-hidden className='size-4' />
+          </Link>
+        </div>
+        {upcoming.length ? (
+          <ul className='mt-2 rounded-xl border border-line bg-card px-3 sm:px-4'>
+            {upcoming.map((entry) => (
+              <li key={entry.row.id}>
                 <Link
-                  href={pick?.href ?? href}
-                  className='block text-sm font-semibold leading-snug after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-primary lg:text-base'
+                  href={'/book-calendar#' + calendarEntryId(entry)}
+                  className='flex min-h-12 items-center gap-2 py-2 text-sm hover:text-primary sm:gap-4'
                 >
-                  <span className='line-clamp-2 break-keep wrap-anywhere'>
-                    {pick?.href !== href && pick ? null : (
-                      <span className='sr-only'>{label} </span>
-                    )}
-                    {pick?.title ?? description}
+                  <time
+                    dateTime={entry.date}
+                    className='w-11 shrink-0 font-bold tabular-nums text-primary'
+                  >
+                    {shortDate(entry.date)}
+                  </time>
+                  <span className='min-w-0 flex-1 break-keep wrap-anywhere font-medium'>
+                    {entry.row.title}
                   </span>
+                  <span className='max-w-20 shrink-0 break-keep text-right text-xs text-text-subtle sm:max-w-none'>
+                    {entry.type === 'period'
+                      ? BOOK_EVENT_KIND_LABEL[entry.row.kind]
+                      : TICKET_ENTRY_LABEL[entry.type]}
+                  </span>
+                  <ChevronRight
+                    aria-hidden
+                    className='size-4 shrink-0 text-text-subtle'
+                  />
                 </Link>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className='text-sm text-text-subtle'>
+            책 달력에서 전시와 도서전 일정을 확인해 보세요.
+          </p>
+        )}
+      </section>
       <h2 className='mb-3 mt-6 text-lg font-bold'>직접 해보기</h2>
-      <div className='grid grid-cols-2 gap-3 lg:grid-cols-5'>
+      <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5'>
         {play.map(([label, href, art, desc]) => {
-          const typing = href.startsWith('/typing/');
           const Entry = href === '/sentence' ? 'a' : Link;
           return (
-            <Entry
-              key={href}
-              href={href}
-              className={
-                'group min-w-0 overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary' +
-                (typing
-                  ? ' flex flex-col'
-                  : ' col-span-2 flex lg:col-span-1 lg:flex-col')
-              }
-            >
-              <div
-                className={
-                  'overflow-hidden border-line-soft ' +
-                  (typing
-                    ? 'aspect-[5/2] border-b'
-                    : 'relative min-h-16 w-[32%] shrink-0 border-r lg:min-h-0 lg:aspect-[5/2] lg:w-full lg:border-r-0 lg:border-b')
-                }
-              >
-                <Image
-                  src={'/discover/' + art + '.webp'}
-                  alt=''
-                  width={900}
-                  height={473}
-                  unoptimized
-                  className={
-                    typing
-                      ? 'block aspect-[5/2] w-full object-cover object-top'
-                      : 'absolute inset-0 h-[125%] w-full object-cover object-top'
-                  }
-                />
-              </div>
-              <div className='flex flex-1 items-center justify-between gap-1 px-2.5 py-3 text-sm font-semibold sm:px-4 sm:text-base'>
-                <span className='break-keep'>
-                  {typing ? (
-                    <>
-                      <span className='block text-xs text-primary'>
-                        {label}
-                      </span>
-                      {desc}
-                      <span className='sr-only'> 필사하기</span>
-                    </>
-                  ) : (
-                    <>
-                      {label}
-                      <span className='sr-only'> {desc}</span>
-                    </>
-                  )}
-                </span>
-                <ChevronRight
-                  aria-hidden
-                  className='size-4 shrink-0 text-primary'
-                />
-              </div>
+            <Entry key={href} href={href} className={card + ' flex flex-col'}>
+              <Image
+                src={'/discover/' + art + '.webp'}
+                alt={label}
+                width={900}
+                height={473}
+                unoptimized
+                className='block h-auto w-full border-b border-line-soft'
+              />
+              <span className='p-3 text-sm leading-relaxed text-text-body break-keep wrap-anywhere'>
+                {desc}
+              </span>
             </Entry>
           );
         })}
