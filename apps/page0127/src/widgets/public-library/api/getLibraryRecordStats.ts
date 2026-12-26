@@ -22,6 +22,7 @@ type YearRecordStats = Pick<BookStats, 'ratingReading' | 'averageRating'> & {
 
 export type VisitorRecordStats = {
   balance: ReadingBalance;
+  calendarPagesByMonth: Record<string, number>;
   years: Record<number, YearRecordStats>;
   shelfOverlap?: { all: string[]; yearly: string[] };
 };
@@ -83,7 +84,17 @@ export const getLibraryRecordStats = (
 
   const getYearBooks = (year: number) =>
     dedupeReadings(filterBooksByLibraryYear(readings, year, currentYear));
+  // Match the calendar's dated completion records, including individual rereads.
+  const calendarPagesByMonth: Record<string, number> = {};
+  for (const book of readings) {
+    if (!book.completed_date) continue;
+    const month = book.completed_date.slice(0, 7);
+    calendarPagesByMonth[month] =
+      (calendarPagesByMonth[month] ?? 0) + (book.page_count ?? 0);
+  }
+
   const visitorRecordStats: VisitorRecordStats = {
+    calendarPagesByMonth,
     balance: calculateReadingBalance(dedupeReadings(readings)),
     shelfOverlap: findMaskedShelfOverlap(completed, privateRows, maskedBooks),
     years: Object.fromEntries(

@@ -32,7 +32,7 @@ describe('ReadingCalendar', () => {
     expect(html).toContain('>1권</b> 완독 · 300쪽');
   });
 
-  it('counts a masked completion in the month without a private cover or details link', () => {
+  it('shows the monthly page total without a private cover or details link', () => {
     const books = maskPrivateBooks(
       [
         createTestBook({
@@ -46,6 +46,7 @@ describe('ReadingCalendar', () => {
     const html = renderToStaticMarkup(
       <ReadingCalendar
         books={books}
+        pagesByMonth={{ '2026-10': 240, '2026-11': 700 }}
         year={2026}
         today='2026-10-13'
         isOwner={false}
@@ -53,12 +54,12 @@ describe('ReadingCalendar', () => {
       />
     );
 
-    expect(html).toContain('>1권</b> 완독');
+    expect(html).toContain('>1권</b> 완독 · 240쪽');
     expect(html).toContain('aria-label="10월 13일, 오늘, 1권 완독"');
     expect(html).toContain('비공개 도서');
     expect(html).not.toContain('/me/private-0');
     expect(html).not.toContain('숨긴 제목');
-    expect(html).not.toContain('240쪽');
+    expect(html.match(/240쪽/g)).toHaveLength(1);
   });
 
   it('view 를 주면 그 달을 그린다 — 부모가 상태를 들고 있는 제어 모드', () => {

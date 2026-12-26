@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -74,15 +74,36 @@ export const BookFeedGrid = <T extends FeedBook>({
   getEditions,
 }: BookFeedGridProps<T>) => {
   const [batches, setBatches] = useState(1);
+  const [announcement, setAnnouncement] = useState('');
+  const gridRef = useRef<HTMLDivElement>(null);
+  const nextFocusIndex = useRef<number | null>(null);
   const shown = batchSize ? books.slice(0, batchSize * batches) : books;
   const remaining = books.length - shown.length;
+
+  useEffect(() => {
+    if (nextFocusIndex.current === null) return;
+    const card = gridRef.current?.children.item(nextFocusIndex.current);
+    nextFocusIndex.current = null;
+    if (!(card instanceof HTMLElement)) return;
+
+    const target = card.matches('a[href]')
+      ? card
+      : card.querySelector<HTMLElement>('a[href]') ?? card;
+    if (target === card && !card.matches('a[href]')) {
+      card.tabIndex = -1;
+    }
+    target.focus();
+  }, [shown.length]);
 
   if (books.length === 0) {
     return <StatePanel message='조건에 맞는 책이 없어요.' />;
   }
 
   return (
-    <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'>
+    <div
+      ref={gridRef}
+      className='grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'
+    >
       {shown.map((book) => {
         const rank = rankMap.get(book.id);
         const numberPlate = rank !== undefined && (
@@ -203,12 +224,24 @@ export const BookFeedGrid = <T extends FeedBook>({
           </Link>
         );
       })}
+      {batchSize && (
+        <span role='status' className='sr-only'>
+          {announcement}
+        </span>
+      )}
       {batchSize && remaining > 0 && (
         <div className='col-span-full mt-3 flex justify-center'>
           <Button
             type='button'
             variant='outline'
-            onClick={() => setBatches((count) => count + 1)}
+            onClick={() => {
+              const added = Math.min(remaining, batchSize);
+              nextFocusIndex.current = shown.length;
+              setAnnouncement(
+                `${added}권을 더 표시했어요. 전체 ${books.length}권 중 ${shown.length + added}권.`
+              );
+              setBatches((count) => count + 1);
+            }}
           >
             {Math.min(remaining, batchSize)}권 더 보기
           </Button>

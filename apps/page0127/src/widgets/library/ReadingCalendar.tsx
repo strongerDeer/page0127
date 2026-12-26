@@ -28,8 +28,9 @@ import type { DailySentence, SpecialDrawKind } from '@/entities/daily-sentence';
 import type { SentenceMonthCounts } from '@/entities/quote';
 
 type ReadingCalendarProps = {
-  /** 방문자 = 공개 책만, 주인 = 비공개 포함(반투명) */
+  /** 방문자에게는 비공개 완독을 가린 책으로 전달한다. */
   books: Book[];
+  pagesByMonth?: Record<string, number>;
   year: number;
   /** 한국 시간 기준 오늘 'YYYY-MM-DD' */
   today: string;
@@ -106,6 +107,7 @@ const MAX_MONTH_BOOKS = 4;
  */
 export const ReadingCalendar = ({
   books,
+  pagesByMonth,
   year,
   today,
   isOwner,
@@ -161,6 +163,7 @@ export const ReadingCalendar = ({
     ? sentenceByDate.get(selected.date)
     : undefined;
   const { summary } = month;
+  const pages = pagesByMonth?.[monthKey] ?? summary.pages;
 
   return (
     <section
@@ -384,7 +387,7 @@ export const ReadingCalendar = ({
             <p className='text-xs text-text-subtle'>
               {view.month}월{' '}
               <b className='text-text-strong'>{summary.count}권</b> 완독
-              {summary.pages > 0 && ` · ${summary.pages.toLocaleString()}쪽`}
+              {pages > 0 && ` · ${pages.toLocaleString()}쪽`}
               {isOwner &&
                 summary.privateCount > 0 &&
                 ` · 그중 나만 보기 ${summary.privateCount}권`}

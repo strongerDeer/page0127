@@ -49,6 +49,7 @@ describe('BookFeedGrid', () => {
 
     expect(html.match(/href="\/me\/book-/g)).toHaveLength(20);
     expect(html).toContain('20권 더 보기');
+    expect(html).toContain('role="status"');
     expect(html).not.toContain('Cover 20');
     expect(render(books.slice(0, 20), 20)).not.toContain('더 보기');
   });

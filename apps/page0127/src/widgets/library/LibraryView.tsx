@@ -479,6 +479,7 @@ export const LibraryView = ({
   const monthlyCounts = toMonthlyCounts(stats);
   const calendarProps = {
     books: calendarBooks,
+    pagesByMonth: visitorRecordStats?.calendarPagesByMonth,
     sentenceDraws,
     year: selectedYear,
     today,

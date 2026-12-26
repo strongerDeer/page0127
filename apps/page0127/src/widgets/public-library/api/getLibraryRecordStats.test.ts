@@ -65,7 +65,7 @@ describe('getLibraryRecordStats', () => {
     const sameYear = {
       ...first,
       id: 'same-year',
-      completed_date: '2025-11-20',
+      completed_date: '2025-10-24',
       is_public: false,
     };
     const nextYear = {
@@ -97,6 +97,10 @@ describe('getLibraryRecordStats', () => {
     expect(calculateBookStats(yearly, 2026, 2026).totalCompletedBooks).toBe(1);
     expect(result.overallStats.journey.totalPages).toBe(400);
     expect(result.maskedBooks).toHaveLength(3);
+    expect(result.visitorRecordStats?.calendarPagesByMonth).toEqual({
+      '2025-10': 400,
+      '2026-10': 200,
+    });
     expect(JSON.stringify(result)).not.toMatch(
       /reread-isbn|same-year|next-year/
     );
