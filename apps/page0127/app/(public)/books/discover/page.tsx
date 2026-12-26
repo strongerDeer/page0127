@@ -218,12 +218,12 @@ export default async function Discover() {
               )}
             </ProfileLink>
           </h2>
-          <div className='relative ml-5 grid grid-cols-2 gap-x-2 pl-2 before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-line'>
+          <div className='ml-5 grid grid-cols-2'>
             {account.map(([label, href, Icon]) => (
               <Link
                 key={href}
                 href={href}
-                className='flex min-h-11 items-center gap-1.5 py-2 text-sm font-medium break-keep last:odd:col-span-2 hover:text-primary focus-visible:outline-primary'
+                className='relative flex min-h-11 items-center gap-1.5 py-2 pl-2 text-sm font-medium break-keep before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-line nth-[-n+2]:before:top-2 nth-last-[-n+2]:before:bottom-2 last:odd:col-span-2 hover:text-primary focus-visible:outline-primary'
               >
                 <Icon
                   aria-hidden
@@ -250,19 +250,19 @@ export default async function Discover() {
           </Link>
         </h2>
         {articles.length > 0 && (
-          <ul className='mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+          <ul className='mt-2 grid gap-3 sm:grid-cols-3 lg:grid-cols-4'>
             {articles.map((article) => (
-              <li key={article.href}>
+              <li key={article.href} className='max-lg:nth-[n+4]:hidden'>
                 <Link
                   href={article.href}
-                  className={card + ' flex h-full items-stretch lg:flex-col'}
+                  className={card + ' flex h-full items-stretch sm:flex-col'}
                 >
-                  <div className='relative min-h-20 w-[32%] shrink-0 border-r border-line-soft bg-sunken lg:aspect-[1200/630] lg:w-full lg:border-r-0 lg:border-b'>
+                  <div className='relative min-h-20 w-[32%] shrink-0 border-r border-line-soft bg-sunken sm:aspect-[1200/630] sm:w-full sm:border-r-0 sm:border-b'>
                     {article.image ? (
                       <StoryPreviewImage
                         {...article.image}
                         alt=''
-                        sizes='(min-width:1024px) 25vw, (min-width:640px) 16vw, 28vw'
+                        sizes='(min-width:1024px) 25vw, (min-width:640px) 33vw, 28vw'
                         className='absolute inset-0 size-full object-cover'
                         style={{ objectPosition: article.position }}
                       />
@@ -338,8 +338,13 @@ export default async function Discover() {
                           label={BOOK_EVENT_KIND_LABEL[entry.row.kind]}
                         />
                       </span>
-                      <span className='min-w-0 break-keep wrap-anywhere font-medium'>
-                        {entry.row.title}
+                      <span className='min-w-0 font-medium'>
+                        <span
+                          className='block truncate'
+                          title={entry.row.title}
+                        >
+                          {entry.row.title}
+                        </span>
                         {entry.type !== 'period' && (
                           <span className='block text-xs text-text-subtle'>
                             {TICKET_ENTRY_LABEL[entry.type]}
