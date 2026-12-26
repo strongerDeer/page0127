@@ -82,7 +82,7 @@ export const GnbNav = ({
                   <Icon
                     aria-hidden
                     className={add ? 'size-6' : 'size-5'}
-                    strokeWidth={active && !add ? 2.4 : 1.8}
+                    strokeWidth={active && !add ? 2.2 : 1.8}
                   />
                 )}
                 {!mobile && label}

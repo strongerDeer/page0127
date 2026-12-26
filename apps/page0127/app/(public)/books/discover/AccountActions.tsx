@@ -12,7 +12,7 @@ export const LogoutButton = () => {
       className='flex min-h-11 items-center gap-2 text-sm text-text-subtle hover:underline'
       onClick={() => logout()}
     >
-      <LogOut aria-hidden className='size-4 text-primary' />
+      <LogOut strokeWidth={1.8} aria-hidden className='size-4 text-primary' />
       로그아웃
     </button>
   );

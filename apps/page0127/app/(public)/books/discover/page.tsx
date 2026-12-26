@@ -92,7 +92,11 @@ function Links({
       <div className='grid grid-cols-2 gap-x-2 sm:gap-x-4 lg:grid-cols-1 xl:grid-cols-2'>
         {items.map(([label, href, Icon]) => (
           <Link key={href} className={row} href={href}>
-            <Icon aria-hidden className='size-4 shrink-0 text-primary' />
+            <Icon
+              aria-hidden
+              strokeWidth={1.8}
+              className='size-4 shrink-0 text-primary'
+            />
             <span>
               {label}
               {href === '/updates' && (
@@ -113,6 +117,7 @@ function Links({
             className={row}
           >
             <OfficialShelfIcon
+              strokeWidth={1.8}
               aria-hidden
               className='size-4 shrink-0 text-primary'
             />
@@ -155,7 +160,11 @@ export default async function Discover() {
       <div className='mb-4 flex items-center justify-between'>
         <h1 className='text-2xl font-bold'>둘러보기</h1>
         <Link className={row} href='/books/all'>
-          <LibraryBig aria-hidden className='size-4 text-primary' />
+          <LibraryBig
+            strokeWidth={1.8}
+            aria-hidden
+            className='size-4 text-primary'
+          />
           전체 도서
           <ChevronRight aria-hidden className='size-4' />
         </Link>
@@ -196,7 +205,11 @@ export default async function Discover() {
               href={href}
               className='flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-line py-4 text-center hover:bg-sunken lg:flex-row lg:justify-start lg:gap-4 lg:border-0 lg:px-3 lg:text-left'
             >
-              <Icon aria-hidden className='size-6 shrink-0 text-primary' />
+              <Icon
+                aria-hidden
+                strokeWidth={1.8}
+                className='size-6 shrink-0 text-primary'
+              />
               <span className='min-w-0 text-sm font-bold lg:text-base'>
                 {label}
                 <span className='hidden truncate text-sm font-normal text-text-subtle lg:block'>
@@ -221,7 +234,11 @@ export default async function Discover() {
               href={href}
               className='rounded-xl border border-line p-3 hover:bg-sunken sm:p-5'
             >
-              <Icon aria-hidden className='mb-3 size-6 text-primary' />
+              <Icon
+                aria-hidden
+                strokeWidth={1.8}
+                className='mb-3 size-6 text-primary'
+              />
               <span className='block text-sm font-bold sm:text-base'>
                 {label}
               </span>

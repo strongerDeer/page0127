@@ -114,7 +114,7 @@ export const ProfileDropdown = ({
               href={myLibrary.href}
               className='flex cursor-pointer items-center font-semibold'
             >
-              <MyShelfIcon className='mr-2 h-4 w-4' />
+              <MyShelfIcon strokeWidth={1.8} className='mr-2 h-4 w-4' />
               <span>{myLibrary.label}</span>
             </Link>
           </DropdownMenuItem>
@@ -128,7 +128,7 @@ export const ProfileDropdown = ({
                   href={href}
                   className='flex cursor-pointer items-center text-[13px] text-text-subtle'
                 >
-                  <Icon className='mr-2 h-4 w-4' />
+                  <Icon strokeWidth={1.8} className='mr-2 h-4 w-4' />
                   <span>{label}</span>
                 </Link>
               </DropdownMenuItem>
@@ -140,7 +140,7 @@ export const ProfileDropdown = ({
               prefetch={false}
               className='flex cursor-pointer items-center text-[13px] text-text-subtle'
             >
-              <Bell aria-hidden className='mr-2 h-4 w-4' />
+              <Bell aria-hidden strokeWidth={1.8} className='mr-2 h-4 w-4' />
               <span>알림</span>
             </Link>
           </DropdownMenuItem>
@@ -149,7 +149,7 @@ export const ProfileDropdown = ({
               href='/settings'
               className='flex cursor-pointer items-center text-[13px] text-text-subtle'
             >
-              <Settings className='mr-2 h-4 w-4' />
+              <Settings strokeWidth={1.8} className='mr-2 h-4 w-4' />
               <span>설정</span>
             </Link>
           </DropdownMenuItem>
@@ -162,7 +162,7 @@ export const ProfileDropdown = ({
           onClick={handleLogout}
           className='cursor-pointer text-destructive focus:text-destructive'
         >
-          <LogOut className='mr-2 h-4 w-4' />
+          <LogOut strokeWidth={1.8} className='mr-2 h-4 w-4' />
           <span>로그아웃</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

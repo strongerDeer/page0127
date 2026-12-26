@@ -16,9 +16,9 @@ export const BookMessageIcon = createLucideIcon('BookMessage', [
     'path',
     {
       key: 'chat',
-      transform: 'translate(3.3 -2.35) scale(1.12)',
+      transform: 'translate(4.25 -1.35) scale(1.04)',
       d: 'M8.5 5.5h7.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4l-3 2.3v-2.3h-.5A1.5 1.5 0 0 1 7 11V7a1.5 1.5 0 0 1 1.5-1.5Z',
-      strokeWidth: 1.65,
+      strokeWidth: 1.6,
     },
   ],
 ]);

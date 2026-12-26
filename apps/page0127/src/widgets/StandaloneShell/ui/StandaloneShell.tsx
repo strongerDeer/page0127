@@ -115,7 +115,7 @@ export const StandaloneShell = async ({
               aria-label='둘러보기'
               className='inline-flex size-10 items-center justify-center text-text-subtle'
             >
-              <Menu aria-hidden className='size-5' />
+              <Menu aria-hidden strokeWidth={1.8} className='size-5' />
             </IntentPrefetchLink>
           </div>
         </div>
