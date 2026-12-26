@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 
 import { cn } from '@/shared/lib/utils';
 
@@ -39,6 +39,10 @@ const BAR_CLASS = {
     'bg-[#2d78db]/80 md:bg-[#2d78db]/15 md:text-[#1f5fae] dark:md:text-[#8fb8f0]',
   day: 'bg-[#5b6b85]/80 md:bg-[#5b6b85]/15 md:text-text-strong',
 } as const;
+
+/** PC 월 달력 높이(px) — 요일 줄 26 + 주마다 칸 128(md:min-h-[128px]). 칸 높이를 바꾸면 같이 바꾼다 */
+const WEEKDAY_ROW_PX = 26;
+const WEEK_ROW_PX = 128;
 
 /** "지금 열리는 전시" 패널에 처음 보이는 개수 — 나머지는 "+N개 더 보기" */
 const ONGOING_PREVIEW = 3;
@@ -158,7 +162,19 @@ export const BookCalendarGrid = ({
         </section>
       )}
       <div className='mt-6 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-6'>
-        <div className='min-w-0'>
+        {/*
+          PC: 달력·목록 둘 다 sticky — grid 높이는 긴 쪽에 맞춰지므로, 긴 쪽은 그냥 스크롤되고
+          짧은 쪽만 따라온다. top 75px = 머리글 59 + 여백 16.
+          화면이 달력보다 낮으면 top 을 줄여(음수 가능) 달력 아래 주까지 보인 뒤에 붙는다.
+        */}
+        <div
+          className='min-w-0 md:sticky md:top-[var(--calendar-top)]'
+          style={
+            {
+              '--calendar-top': `min(75px, calc(100dvh - ${WEEKDAY_ROW_PX + weeks.length * WEEK_ROW_PX + 16}px))`,
+            } as CSSProperties
+          }
+        >
           <div className='grid grid-cols-7 text-center text-[11px] text-text-subtle'>
             {WEEKDAYS.map((w, i) => (
               <div key={w} className={cn('py-1', i === 0 && 'text-[#d9534f]')}>
@@ -297,7 +313,7 @@ export const BookCalendarGrid = ({
 
         <section
           aria-live='polite'
-          className='mt-4 overflow-hidden rounded-xl border border-line md:sticky md:top-4 md:mt-0'
+          className='mt-4 overflow-hidden rounded-xl border border-line md:sticky md:top-[75px] md:mt-0'
         >
           <div className='bg-text-strong px-4 py-3 text-card'>
             {selected ? (

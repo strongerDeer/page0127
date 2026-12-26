@@ -20,7 +20,7 @@ import { StandaloneShell } from '@/widgets/StandaloneShell';
 import type { Metadata } from 'next';
 
 /**
- * /book-calendar — 책 달력 한 달 목록 (2026-12-05 HJ A안: 오늘의 문장·필사 같은 단독 페이지)
+ * /book-calendar — 책 달력, 기본은 월 달력·?v=list 는 다가오는 일정 (2026-12-05 HJ A안: 오늘의 문장·필사 같은 단독 페이지)
  *
  * 비회원도 연다. 다른 달(?m=)·칩(?k=)은 같은 페이지라 canonical 은 하나.
  * 데이터는 어드민(/admin/book-calendar)이 넣은 공개 목록 — 날짜 판단은 entities/book-calendar 순수 함수.
@@ -105,7 +105,7 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
         <TrackView
           event='book_calendar_view'
           params={{
-            view: first(params.v) === 'calendar' ? 'calendar' : 'list',
+            view: first(params.v) === 'list' ? 'list' : 'calendar',
             kind: parseFilter(first(params.k)),
           }}
         />
@@ -117,7 +117,7 @@ const BookCalendarPage = async ({ searchParams }: PageProps) => {
           month={month}
           holidays={holidays}
           filter={parseFilter(first(params.k))}
-          view={first(params.v) === 'calendar' ? 'calendar' : 'list'}
+          view={first(params.v) === 'list' ? 'list' : 'calendar'}
         />
       </main>
     </StandaloneShell>

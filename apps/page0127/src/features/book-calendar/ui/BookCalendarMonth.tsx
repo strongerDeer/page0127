@@ -40,7 +40,7 @@ type BookCalendarMonthProps = {
   /** 오늘(KST) 'YYYY-MM-DD' */
   today: string;
   filter: BookCalendarFilter;
-  /** 리스트형(기본) / 캘린더형 — 주소 ?v=calendar */
+  /** 캘린더형(기본) / 리스트형 — 주소 ?v=list (2026-12-26 HJ: '책 달력'이니 달력부터) */
   view: BookCalendarView;
   /** 빠진 일정 제보 창구(문의와 같은 카카오톡 오픈채팅) — 없으면 줄을 안 그린다 */
   reportUrl?: string;
@@ -69,7 +69,7 @@ const GroupHeading = ({
 );
 
 /**
- * 책 달력(/book-calendar) — 다가오는 일정(기본) / 월 달력(/book-calendar) — 서버 컴포넌트.
+ * 책 달력(/book-calendar) — 월 달력(기본) / 다가오는 일정(?v=list) — 서버 컴포넌트.
  * 달 이동·칩은 모두 주소(?m=·?k=)를 바꾸는 링크라 자바스크립트 없이 동작하고, 다른 달도 링크로 공유된다.
  */
 export const BookCalendarMonth = ({
@@ -99,7 +99,7 @@ export const BookCalendarMonth = ({
     const params = new URLSearchParams();
     if (nextM !== today.slice(0, 7)) params.set('m', nextM);
     if (k !== 'all') params.set('k', k);
-    if (v !== 'list') params.set('v', v);
+    if (v !== 'calendar') params.set('v', v);
     const qs = params.toString();
     return qs ? `/book-calendar?${qs}` : '/book-calendar';
   };
@@ -183,7 +183,7 @@ export const BookCalendarMonth = ({
           aria-label='보기'
           className='flex rounded-full border border-line p-0.5 text-xs'
         >
-          {(['list', 'calendar'] as const).map((v) => (
+          {(['calendar', 'list'] as const).map((v) => (
             <Link
               key={v}
               href={href(month, filter, v)}
