@@ -78,7 +78,8 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(nav.getByRole('link')).toHaveText([
       /책 이야기/,
       '전체 도서',
-      ...(width < 1024 ? ['책 등록', '공개 서재'] : []),
+      ...(width < 1024 ? ['책 등록'] : []),
+      '공개 서재',
       /둘러보기/,
     ]);
     await nav.getByRole('link', { name: /둘러보기/ }).click();
@@ -95,10 +96,11 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
     ).toHaveCount(width < 1024 ? 1 : 0);
+    await expect(nav.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
+      'href',
+      '/page0127'
+    );
     if (width < 1024) {
-      await expect(
-        nav.getByRole('link', { name: '공개 서재' })
-      ).toHaveAttribute('href', '/page0127');
       await expect(nav.getByRole('link', { name: '책 등록' })).toHaveAttribute(
         'href',
         '/login?redirect=%2Fbooks%2Fadd'

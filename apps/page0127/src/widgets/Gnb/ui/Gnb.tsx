@@ -24,10 +24,11 @@ type GnbUser = {
 type GnbProps = {
   /** null이면 비로그인 방문자 */
   user: GnbUser | null;
+  pending?: boolean;
   loginHref?: string;
 };
 
-export const Gnb = ({ user, loginHref = '/login' }: GnbProps) => {
+export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
   return (
     // 그림자는 "떠 있는 것"에만 — sticky 헤더는 1px 선으로 충분하다
     <header className='sticky top-0 z-40 border-b border-line bg-card'>
@@ -40,11 +41,17 @@ export const Gnb = ({ user, loginHref = '/login' }: GnbProps) => {
           page0127.
         </IntentPrefetchLink>
 
-        <GnbNav isLoggedIn={!!user} username={user?.username ?? null} />
+        <GnbNav
+          pending={pending}
+          isLoggedIn={!!user}
+          username={user?.username ?? null}
+        />
 
         <div className='ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2'>
           <MobileBookSearch />
-          {user ? (
+          {pending ? (
+            <span aria-hidden className='w-12 lg:w-36' />
+          ) : user ? (
             <>
               <NotificationDropdown userId={user.userId} />
               <div className='hidden items-center gap-3 lg:flex'>

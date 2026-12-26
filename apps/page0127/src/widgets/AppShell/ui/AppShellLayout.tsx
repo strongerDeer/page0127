@@ -23,6 +23,7 @@ type AppShellLayoutProps = {
    * 최근 소식(공지 기록·책 이야기) — 메뉴 빨간 점과 서재 소식 카드가 쓴다.
    * 레이아웃이 서버에서 getNewsStamps() 로 읽어 넘긴다(widgets/news-notice).
    */
+  pending?: boolean;
   loginHref?: string;
   news: NewsStamp[];
   children: React.ReactNode;
@@ -31,6 +32,7 @@ type AppShellLayoutProps = {
 export const AppShellLayout = ({
   user,
   news,
+  pending,
   loginHref,
   children,
 }: AppShellLayoutProps) => {
@@ -49,7 +51,7 @@ export const AppShellLayout = ({
         </a>
         {/* 리뷰어용 체험 계정 — 지금 체험 중이고 저장은 안 된다는 것을 늘 보여 준다 */}
         {user?.isDemo && <DemoBanner />}
-        <Gnb user={user} loginHref={loginHref} />
+        <Gnb pending={pending} user={user} loginHref={loginHref} />
         {/*
         탭바 높이 확보는 이제 푸터가 맡는다 — 본문 다음에 푸터가 오므로
         여기서도 pb 를 주면 본문과 푸터 사이에 빈 띠가 두 번 생긴다.
@@ -63,7 +65,12 @@ export const AppShellLayout = ({
         탭바가 있는 모바일에서는 푸터 끝이 가리므로 그만큼 아래 여백을 더한다.
       */}
         <SiteFooter className='pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' />
-        <GnbNav mobile isLoggedIn={!!user} username={user?.username ?? null} />
+        <GnbNav
+          pending={pending}
+          mobile
+          isLoggedIn={!!user}
+          username={user?.username ?? null}
+        />
         {/* 홈 맛보기에서 고른 책·목표를 로그인 직후 서재에 담는다 (보관분이 없으면 아무 일도 안 한다).
           온보딩을 마친 뒤에만 — 온보딩 중 주소창으로 홈에 와도 미리 담기지 않게 한다 */}
         {user?.onboarded && (

@@ -28,7 +28,7 @@ export function navigation(
     });
   if (member && username)
     items.push({ href: '/' + username, label: '내 서재', icon: MyShelfIcon });
-  else if (mobile)
+  else
     items.push({
       href: '/' + OFFICIAL_USERNAME,
       label: '공개 서재',

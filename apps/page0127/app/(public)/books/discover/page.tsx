@@ -1,8 +1,9 @@
 import {
+  Archive,
   Award,
   Bell,
   CalendarDays,
-  CalendarHeart,
+  CalendarRange,
   ChevronRight,
   House,
   Info,
@@ -13,9 +14,9 @@ import {
   Megaphone,
   Network,
   Quote,
-  Search,
   Settings,
   Sparkles,
+  UserSearch,
   UsersRound,
 } from 'lucide-react';
 
@@ -50,7 +51,7 @@ export const metadata = {
 
 const icons = {
   library: MyShelfIcon,
-  quotes: Quote,
+  quotes: Archive,
   recap: CalendarDays,
   badges: Award,
   taste: Sparkles,
@@ -88,7 +89,7 @@ function Links({
   return (
     <section className='border-t border-line pt-4'>
       <h2 className='mb-2 text-base font-bold'>{title}</h2>
-      <div className='grid grid-cols-2 gap-x-2 sm:gap-x-4 lg:grid-cols-1 xl:grid-cols-2'>
+      <div className='grid grid-cols-2 gap-x-2 sm:gap-x-4'>
         {items.map(([label, href, Icon]) => (
           <Link key={href} className={row} href={href}>
             <Icon
@@ -133,7 +134,7 @@ export default async function Discover() {
   const reading: [...Item, string][] = [
     ['책 이야기', '/blog', BookMessageIcon, '전시 후기와 독후감'],
     ['인물관계도', '/blog?view=maps', Network, '소설 속 인물 한눈에'],
-    ['책 달력', '/book-calendar', CalendarHeart, '전시와 도서전 일정'],
+    ['책 달력', '/book-calendar', CalendarRange, '전시와 도서전 일정'],
   ];
   const account: Item[] = shell
     ? getMyLibraryLinks(shell.username).map(({ label, href, key }) => [
@@ -142,17 +143,16 @@ export default async function Discover() {
         icons[key],
       ])
     : [];
-  if (shell)
-    account.push(
-      ['자라는 서재', '/library/room', House],
-      ['알림', '/notifications', Bell],
-      ['설정', '/settings', Settings]
-    );
+  if (shell) account.push(['자라는 서재', '/library/room', House]);
+  const settings: Item[] = [
+    ['알림', '/notifications', Bell],
+    ['설정', '/settings', Settings],
+  ];
   const works = orderedTypingCards(new Date());
   const together: Item[] = user
     ? [
         ['라운지', '/feed', UsersRound],
-        ['리더 찾기', '/search', Search],
+        ['리더 찾기', '/search', UserSearch],
       ]
     : [];
   return (
@@ -169,6 +169,7 @@ export default async function Discover() {
           <ChevronRight aria-hidden className='size-4' />
         </Link>
       </div>
+      <h2 className='mb-3 text-lg font-bold'>추천과 읽을거리</h2>
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-[1.45fr_1fr] lg:gap-8'>
         <TypingBanner works={works} />
         <div className='grid min-w-0 grid-cols-3 gap-2 lg:grid-cols-1'>
@@ -222,9 +223,10 @@ export default async function Discover() {
           );
         })}
       </div>
-      <div className='mt-7 grid gap-5 lg:grid-cols-2 has-[section:nth-child(3)]:lg:grid-cols-3'>
-        {shell && <Links title='나의 독서' items={account} account />}
+      <div className='mt-7 grid gap-5 sm:grid-cols-2'>
+        {shell && <Links title='나의 독서' items={account} />}
         <Links title='함께 읽기' items={together} official />
+        {shell && <Links title='계정' items={settings} account />}
         <Links title='서비스' items={services} />
       </div>
     </div>
