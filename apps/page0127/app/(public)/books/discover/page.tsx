@@ -49,6 +49,7 @@ const icons = {
   recap: CalendarDays,
   badges: Award,
   taste: Sparkles,
+  room: House,
 };
 type Item = [string, string, LucideIcon];
 const services: Item[] = [
@@ -141,7 +142,6 @@ export default async function Discover() {
           icons[key as keyof typeof icons],
         ])
     : [];
-  if (shell) account.push(['자라는 서재', '/library/room', House]);
   const settings: Item[] = [['설정', '/settings', Settings]];
   const works = orderedTypingCards(new Date());
   const together: Item[] = user
@@ -220,7 +220,7 @@ export default async function Discover() {
       </div>
       <div className='mt-7 grid gap-5 lg:grid-cols-2'>
         {shell && (
-          <div className='lg:col-span-2'>
+          <div className='lg:hidden'>
             <Links title='나의 독서' items={account} />
           </div>
         )}

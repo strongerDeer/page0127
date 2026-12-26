@@ -8,7 +8,7 @@
  * 아이콘은 화면마다 크기·모양이 달라 여기선 key 만 주고, 그리는 쪽이 고른다.
  */
 export type MyLibraryLinkKey =
-  'library' | 'quotes' | 'recap' | 'badges' | 'taste';
+  'library' | 'quotes' | 'recap' | 'badges' | 'taste' | 'room';
 
 export type MyLibraryLink = {
   key: MyLibraryLinkKey;
@@ -41,4 +41,5 @@ export const getMyLibraryLinks = (username: string | null): MyLibraryLink[] => [
     : []),
   // 결과가 없으면 페이지가 알아서 서재로 돌려보낸다
   { key: 'taste', href: '/dashboard/taste-analysis', label: 'AI 취향 분석' },
+  { key: 'room', href: '/library/room', label: '자라는 서재' },
 ];

@@ -24,11 +24,12 @@ import {
   DropdownMenuTrigger,
 } from '@repo/ui';
 import {
+  Archive,
   Award,
   Bell,
   CalendarDays,
+  House,
   LogOut,
-  Quote,
   Settings,
   Sparkles,
 } from 'lucide-react';
@@ -44,7 +45,8 @@ import type { MyLibraryLinkKey } from '@/entities/profile/model/myLibraryLinks';
 
 const MY_LIBRARY_ICONS: Record<MyLibraryLinkKey, typeof MyShelfIcon> = {
   library: MyShelfIcon,
-  quotes: Quote,
+  quotes: Archive,
+  room: House,
   recap: CalendarDays,
   badges: Award,
   taste: Sparkles,
