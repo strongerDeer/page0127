@@ -8,7 +8,7 @@ import { ArrowRight } from 'lucide-react';
  *
  * 필사 페이지는 GNB 없는 단독 화면이라, 한 작품을 다 치고 나면 다른 작품으로 갈 길이 없었다.
  * 지금 보는 작품만 빼고 나머지를 보여 준다. 작품이 늘면 아래 목록에 한 줄 더한다.
- * (☰ 목차 widgets/Gnb/model/tocLinks.ts 의 '온라인 필사' 줄도 같이)
+ * (둘러보기 의 '온라인 필사' 줄도 같이)
  */
 export type TypingWorkSlug = 'little-prince' | 'christmas-carol';
 

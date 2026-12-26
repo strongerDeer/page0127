@@ -64,21 +64,54 @@ test('모바일에서 긴 검색어의 빈 결과가 가로로 넘치지 않는�
   ).toEqual({ scroll: 390, client: 390 });
 });
 
-test('모바일 목차는 처음 열 때 링크를 불러오고 닫으면 포커스를 돌려준다', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  const trigger = page.getByRole('button', { name: '메뉴 열기', exact: true });
-  await trigger.click();
-  const panel = page.getByRole('dialog', { name: '목차' });
-  await expect(
-    panel.getByRole('navigation', { name: '전체 메뉴' })
-  ).toBeVisible();
-  await expect(panel.getByRole('link', { name: /오늘의 문장/ })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(panel).not.toBeVisible();
-  await expect(trigger).toBeFocused();
+test('통합 둘러보기 방문자', async ({ page }) => {
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/books/all');
+    await expect(page.getByRole('link', { name: '책 이야기순' })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    const nav = page.getByRole('navigation', {
+      name: width < 1024 ? '하단 탭 메뉴' : '주요 메뉴',
+    });
+    await expect(nav.getByRole('link')).toHaveText([
+      /책 이야기/,
+      '전체 도서',
+      /둘러보기/,
+    ]);
+    await nav.getByRole('link', { name: /둘러보기/ }).click();
+    await expect(
+      page.getByRole('heading', { name: '둘러보기', exact: true })
+    ).toBeVisible();
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
+      'href',
+      '/page0127'
+    );
+    await expect(main.locator('a[href="/book-calendar"]')).toBeVisible();
+    await expect(main.locator('a[href="/blog?view=maps"]')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: '책 등록', exact: true })
+    ).toHaveCount(0);
+    await expect(main.locator('a[href="/settings"]')).toHaveCount(0);
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width);
+    if (process.env.QA_OUT)
+      await page.screenshot({
+        path: process.env.QA_OUT + '/guest-' + width + '.png',
+        style: 'nextjs-portal{display:none!important}',
+      });
+  }
+  await page
+    .getByRole('main')
+    .locator('a[href="/typing/little-prince"]')
+    .click();
+  await expect(page).toHaveURL(/\/typing\/little-prince/);
+  await page.getByRole('link', { name: '둘러보기' }).click();
+  await expect(page).toHaveURL(/\/books\/discover/);
 });
 
 test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', async ({ page }) => {

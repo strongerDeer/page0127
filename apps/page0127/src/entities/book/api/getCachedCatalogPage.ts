@@ -39,12 +39,10 @@ export type CatalogPage = { books: GlobalBook[]; count: number | null };
  * ⚠️ global_books 를 바꾸는 새 경로를 만들면 revalidateBookInfoPages() 를 꼭 부를 것.
  *    (운영 스크립트·대시보드에서 DB 를 직접 고친 건 다음 배포나 책 변경 때까지 반영되지 않는다)
  */
-const loadCatalogPage = async ({
-  page,
-  sort,
-  order,
-  limit,
-}: CatalogPageKey): Promise<CatalogPage> => {
+const loadCatalogPage = async (
+  { page, sort, order, limit }: CatalogPageKey,
+  lookBehind = 0
+): Promise<CatalogPage> => {
   const from = (page - 1) * limit;
   const { data, count, error } = await createAnonClient()
     .from('global_books')
@@ -53,7 +51,8 @@ const loadCatalogPage = async ({
     // 비로그인 기준: 직접 등록 책은 빠진다(catalogVisibility.ts)
     .or(catalogVisibilityFilter(null))
     .order(sort, { ascending: order === 'asc' })
-    .range(from, from + limit - 1);
+    .order('id', { ascending: false })
+    .range(Math.max(0, from - lookBehind), from + limit - 1);
   if (error) throw new Error(error.message);
   return { books: (data as GlobalBook[] | null) ?? [], count };
 };

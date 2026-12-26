@@ -23,9 +23,7 @@ export const AddBookButton = () => (
       onClick={requestNewBookEntry}
       {...coachTarget('add-book')}
     >
-      <Plus aria-hidden='true' />
-      <span className='hidden md:inline'>책 추가</span>
-      <span className='sr-only md:hidden'>책 추가</span>
+      <Plus aria-hidden='true' />책 등록
     </IntentPrefetchLink>
   </Button>
 );

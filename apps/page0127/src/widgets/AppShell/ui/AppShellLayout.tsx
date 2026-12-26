@@ -4,10 +4,9 @@ import { DemoBanner } from '@/features/demo-account';
 import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import { PendingShelfEntry } from '@/features/shelf-preview/ui/PendingShelfEntry';
 
-import { Gnb } from '@/widgets/Gnb';
+import { Gnb, GnbNav } from '@/widgets/Gnb';
 import { NewsProvider, NewsSeenTracker } from '@/widgets/news-notice';
 
-import { BottomTabBar } from './BottomTabBar';
 import { SiteFooter } from './SiteFooter';
 
 import type { ShellUser } from '../api/getShellUser';
@@ -63,9 +62,8 @@ export const AppShellLayout = ({
         쓰다가 막힌 사람(=로그인한 사람)이 가장 필요로 하는 것들이다.
         탭바가 있는 모바일에서는 푸터 끝이 가리므로 그만큼 아래 여백을 더한다.
       */}
-        <SiteFooter className={user ? 'pb-16 md:pb-0' : undefined} />
-        {/* 하단 탭 메뉴는 전부 로그인 전용 라우트 → 비로그인에겐 숨긴다 */}
-        {user && <BottomTabBar username={user.username} />}
+        <SiteFooter className='pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0' />
+        <GnbNav mobile isLoggedIn={!!user} username={user?.username ?? null} />
         {/* 홈 맛보기에서 고른 책·목표를 로그인 직후 서재에 담는다 (보관분이 없으면 아무 일도 안 한다).
           온보딩을 마친 뒤에만 — 온보딩 중 주소창으로 홈에 와도 미리 담기지 않게 한다 */}
         {user?.onboarded && (

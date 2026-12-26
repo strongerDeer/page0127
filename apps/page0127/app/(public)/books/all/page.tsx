@@ -21,8 +21,10 @@ import {
   type CatalogPage,
   getCachedCatalogPage,
 } from '@/entities/book/api/getCachedCatalogPage';
+import { getStoryBooks } from '@/entities/book/api/getStoryBooks';
 import { BOOK_SEARCH_FIELDS } from '@/entities/book/model/bookSearch';
 import { toCatalogCacheKey } from '@/entities/book/model/catalogPageCache';
+import { storyPage } from '@/entities/book/model/storyOrder';
 
 import { BookListItem } from '@/widgets/book/ui/BookListItem';
 import { BookstoreSearchSection } from '@/widgets/book/ui/BookstoreSearchSection';
@@ -54,7 +56,7 @@ export const generateMetadata = async (props: {
   return {
     title: '전체 도서 | page0127.',
     description:
-      'page0127.에 기록된 책을 최신순·제목순으로 한눈에 둘러보세요. 책마다 누가 읽었고 어떤 문장을 남겼는지 볼 수 있고, 마음에 드는 책은 내 책장에 꽂아 둘 수 있어요.',
+      'page0127.에 기록된 책을 책 이야기순·최신순·제목순으로 한눈에 둘러보세요. 책마다 누가 읽었고 어떤 문장을 남겼는지 볼 수 있고, 마음에 드는 책은 내 책장에 꽂아 둘 수 있어요.',
     alternates: { canonical },
     openGraph: {
       title: '전체 도서 | page0127.',
@@ -72,10 +74,12 @@ export const generateMetadata = async (props: {
 
 async function CatalogResults({
   books,
+  storyLinks,
   userId,
   supabase,
 }: {
   books: GlobalBook[];
+  storyLinks: Map<string, string>;
   userId?: string;
   supabase: Awaited<ReturnType<typeof createClient>>;
 }) {
@@ -103,36 +107,46 @@ async function CatalogResults({
   return (
     <div className='grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
       {books.map((book, index) => (
-        <BookListItem
-          key={book.id}
-          book={book}
-          catalogIndex={index}
-          isReadProp={myReadIsbns.has(book.isbn)}
-          isReadingProp={myReadingIsbns.has(book.isbn)}
-          bookmark={
-            <BookWishlistButton
-              key={`${userId ?? 'guest'}:${myWishlistIsbns.has(book.isbn)}`}
-              book={{
-                isbn: book.isbn,
-                provider_item_id: book.provider_item_id,
-                source: book.source,
-                title: book.title,
-                author: book.author,
-                publisher: book.publisher,
-                cover_image: book.cover_image,
-                spine_image: book.spine_image,
-                pub_date: book.pub_date,
-                category: book.category,
-              }}
-              viewerId={userId ?? null}
-              isWishlisted={myWishlistIsbns.has(book.isbn)}
-              isRecorded={
-                myReadIsbns.has(book.isbn) || myReadingIsbns.has(book.isbn)
-              }
-              isUnavailable={Boolean(myBooks?.error)}
-            />
-          }
-        />
+        <div className='min-w-0 text-center' key={book.id}>
+          <BookListItem
+            book={book}
+            catalogIndex={index}
+            isReadProp={myReadIsbns.has(book.isbn)}
+            isReadingProp={myReadingIsbns.has(book.isbn)}
+            bookmark={
+              <BookWishlistButton
+                key={`${userId ?? 'guest'}:${myWishlistIsbns.has(book.isbn)}`}
+                book={{
+                  isbn: book.isbn,
+                  provider_item_id: book.provider_item_id,
+                  source: book.source,
+                  title: book.title,
+                  author: book.author,
+                  publisher: book.publisher,
+                  cover_image: book.cover_image,
+                  spine_image: book.spine_image,
+                  pub_date: book.pub_date,
+                  category: book.category,
+                }}
+                viewerId={userId ?? null}
+                isWishlisted={myWishlistIsbns.has(book.isbn)}
+                isRecorded={
+                  myReadIsbns.has(book.isbn) || myReadingIsbns.has(book.isbn)
+                }
+                isUnavailable={Boolean(myBooks?.error)}
+              />
+            }
+          />
+          {storyLinks.has(book.id) && (
+            <IntentPrefetchLink
+              className='mt-2 inline-flex min-h-8 items-center rounded-full bg-primary/10 px-3 text-xs font-semibold text-primary hover:underline'
+              aria-label={book.title + ' 책 이야기 읽기'}
+              href={'/blog/' + storyLinks.get(book.id)}
+            >
+              책 이야기 →
+            </IntentPrefetchLink>
+          )}
+        </div>
       ))}
     </div>
   );
@@ -142,13 +156,13 @@ export default async function GlobalBooksPage(props: {
   searchParams: SearchParams;
 }) {
   const searchParams = await props.searchParams;
-  const page = Number(searchParams.page) || 1;
+  const requested = Number(searchParams.page);
+  const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
   // 한 페이지 개수는 격자 열 수(2·3·4·6) 모두로 나눠떨어져야 마지막 줄이 비지 않는다.
   // 서버는 화면 폭을 모르니 열 수에 맞춰 바꾸지 않고 공배수(24)로 고정한다.
   // 예전 20권은 6열에서 6+6+6+2 → 마지막 줄 4칸이 비었다(2026-11-16 HJ).
   const limit = 24;
-  const sort = (searchParams.sort as string) || 'created_at';
-  const order = (searchParams.order as string) || 'desc';
+
   // GNB 검색폼(GET /books/all?q=...)에서 넘어온 검색어.
   // 쉼표·괄호를 지우지 않는다 — 지우면 "세네카, 오늘을…" 같은 제목을 붙여 넣었을 때
   // DB 제목과 한 글자 달라져 0건이 된다. 필터 주입은 applyTokenSearch 의 따옴표 처리가 막는다.
@@ -159,10 +173,30 @@ export default async function GlobalBooksPage(props: {
   // 정렬·페이지 링크에 검색어를 유지시키는 쿼리 조각
   const qParam = q ? `&q=${encodeURIComponent(q)}` : '';
 
-  const [supabase, user] = await Promise.all([
+  const sort =
+    searchParams.sort === 'title'
+      ? 'title'
+      : q || searchParams.sort === 'created_at'
+        ? 'created_at'
+        : 'story';
+  const order =
+    sort === 'story'
+      ? 'desc'
+      : searchParams.order === 'asc' ||
+          (sort === 'title' && !searchParams.order)
+        ? 'asc'
+        : 'desc';
+  const column = sort === 'story' ? 'created_at' : sort;
+  const [supabase, user, entries] = await Promise.all([
     createClient(),
     getCurrentUser(),
+    getStoryBooks().catch((error) => {
+      console.warn('[books/all] 공개 글 연결 조회 실패', error);
+      return [];
+    }),
   ]);
+  const storyLinks = new Map(entries.map(({ book, slug }) => [book.id, slug]));
+  const featured = sort === 'story' ? entries.map(({ book }) => book) : [];
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
@@ -173,7 +207,7 @@ export default async function GlobalBooksPage(props: {
     isLoggedIn: Boolean(user),
     q,
     page,
-    sort,
+    sort: column,
     order,
     limit,
   });
@@ -189,13 +223,14 @@ export default async function GlobalBooksPage(props: {
   // 검색어의 단어가 모두 (제목·저자·출판사에) 들어간 책 — "세네카 오늘", "한강 소년"도 찾는다
   booksQuery = applyTokenSearch(booksQuery, q, BOOK_SEARCH_FIELDS);
   booksQuery = booksQuery
-    .order(sort, { ascending: order === 'asc' })
-    .range(from, to);
+    .order(column, { ascending: order === 'asc' })
+    .order('id', { ascending: false })
+    .range(Math.max(0, from - featured.length), to);
   // 캐시를 못 읽으면(데이터 캐시·DB 일시 오류) 그 요청만 바로 DB 에 묻는다
   const loadBooks = async (): Promise<CatalogPage> => {
     if (cacheKey) {
       try {
-        return await getCachedCatalogPage(cacheKey);
+        return await getCachedCatalogPage(cacheKey, featured.length);
       } catch (error) {
         console.error(
           '[books/all] 캐시 목록 실패, 직접 조회:',
@@ -208,7 +243,9 @@ export default async function GlobalBooksPage(props: {
   };
 
   const booksRes = await loadBooks();
-  const { books } = booksRes;
+  const books = featured.length
+    ? storyPage(booksRes.books, featured, from, limit)
+    : booksRes.books;
 
   const totalPages = booksRes.count ? Math.ceil(booksRes.count / limit) : 0;
 
@@ -228,7 +265,21 @@ export default async function GlobalBooksPage(props: {
         />
 
         {/* 정렬 옵션 (간단하게 구현) */}
-        <div className='flex shrink-0 gap-2'>
+        <div className='flex flex-wrap shrink-0 gap-1'>
+          {!q && (
+            <Button
+              asChild
+              variant={sort === 'story' ? 'secondary' : 'ghost'}
+              size='sm'
+            >
+              <IntentPrefetchLink
+                href='?sort=story'
+                aria-current={sort === 'story' ? 'page' : undefined}
+              >
+                책 이야기순
+              </IntentPrefetchLink>
+            </Button>
+          )}
           <Button
             asChild
             variant={sort === 'created_at' ? 'secondary' : 'ghost'}
@@ -262,7 +313,12 @@ export default async function GlobalBooksPage(props: {
           key={JSON.stringify([page, q, sort, order])}
           fallback={<CatalogGridSkeleton count={books.length} />}
         >
-          <CatalogResults books={books} userId={user?.id} supabase={supabase} />
+          <CatalogResults
+            storyLinks={storyLinks}
+            books={books}
+            userId={user?.id}
+            supabase={supabase}
+          />
         </Suspense>
       )}
 
@@ -274,7 +330,7 @@ export default async function GlobalBooksPage(props: {
               {page > 1 && (
                 <PaginationItem>
                   <PaginationPrevious
-                    href={`?page=${page - 1}&sort=${sort}${qParam}`}
+                    href={`?page=${page - 1}&sort=${sort}&order=${order}${qParam}`}
                   />
                 </PaginationItem>
               )}
@@ -286,7 +342,7 @@ export default async function GlobalBooksPage(props: {
                 return (
                   <PaginationItem key={p}>
                     <PaginationLink
-                      href={`?page=${p}&sort=${sort}${qParam}`}
+                      href={`?page=${p}&sort=${sort}&order=${order}${qParam}`}
                       isActive={page === p}
                     >
                       {p}
@@ -298,7 +354,7 @@ export default async function GlobalBooksPage(props: {
               {page < totalPages && (
                 <PaginationItem>
                   <PaginationNext
-                    href={`?page=${page + 1}&sort=${sort}${qParam}`}
+                    href={`?page=${page + 1}&sort=${sort}&order=${order}${qParam}`}
                   />
                 </PaginationItem>
               )}

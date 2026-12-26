@@ -13,6 +13,7 @@ describe('isProtectedPath', () => {
   it('공개 예외가 보호 목록을 이긴다', () => {
     // /books 로 시작하지만 누구나 볼 수 있어야 하는 경로
     expect(isProtectedPath('/books/all')).toBe(false);
+    expect(isProtectedPath('/books/discover')).toBe(false);
     expect(isProtectedPath('/books/info/abc-123')).toBe(false);
   });
 

@@ -1,9 +1,11 @@
+import { Compass } from 'lucide-react';
+
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { cn } from '@/shared/lib/utils';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { getShellUser, SiteFooter } from '@/widgets/AppShell';
-import { TocMenu } from '@/widgets/Gnb';
+import { discoverPath } from '@/widgets/Gnb';
 import { ProfileDropdown } from '@/widgets/Gnb/ui/MemberMenus';
 
 /**
@@ -11,7 +13,7 @@ import { ProfileDropdown } from '@/widgets/Gnb/ui/MemberMenus';
  *
  * 두 페이지는 "이 서비스만 써도 되는 랜딩"이라 사이트 GNB·하단 탭바 대신 전용 머리글만 둔다(HJ 11/24).
  * 그런데 그러면 돌아갈 길이 로고·내 서재 버튼뿐이고, 문의·약관 링크도 빠진다.
- * → 머리글은 그대로 두고 모바일 ☰ 목차와 사이트 푸터만 붙인다(HJ 11/26 A안).
+ * → 머리글은 그대로 두고 둘러보기 링크와 사이트 푸터만 붙인다(HJ 11/26 A안).
  *
  * 사용자 정보는 레이아웃과 같은 getCurrentUser·getProfile(React cache)을 쓴다 —
  * 페이지가 이미 같은 요청에서 부르고 있어서 DB 를 한 번 더 읽지 않는다.
@@ -98,11 +100,6 @@ export const StandaloneShell = async ({
             >
               {shellUser ? '내 서재' : '로그인'}
             </IntentPrefetchLink>
-            {/*
-            PC 는 보통 머리글처럼 프로필 동그라미 — 내 서재·문장 서랍 등·설정·로그아웃이 여기 있다.
-            그래서 ☰ 목차엔 PC 에서 프로필 묶음을 넣지 않는다(2026-11-29 HJ, 목차 줄이기).
-            폰은 머리글이 좁아 그대로 "내 서재" 글자 + ☰ 맨 위 프로필.
-          */}
             {shellUser && (
               <div className='mr-1 hidden md:block'>
                 <ProfileDropdown
@@ -112,19 +109,14 @@ export const StandaloneShell = async ({
                 />
               </div>
             )}
-            {/* 사이트 다른 화면과 같은 목차(PC·폰 모두) */}
-            <TocMenu
-              loginHref={loginHref}
-              user={
-                shellUser
-                  ? {
-                      photoUrl: shellUser.photoUrl,
-                      displayName: shellUser.displayName,
-                      username: shellUser.username,
-                    }
-                  : null
-              }
-            />
+            {/* 둘러보기로 이동(PC·폰 모두) */}
+            <IntentPrefetchLink
+              href={discoverPath}
+              aria-label='둘러보기'
+              className='inline-flex size-10 items-center justify-center text-text-subtle'
+            >
+              <Compass aria-hidden className='size-5' />
+            </IntentPrefetchLink>
           </div>
         </div>
       </header>

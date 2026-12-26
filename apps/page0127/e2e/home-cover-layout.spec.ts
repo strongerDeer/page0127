@@ -103,8 +103,10 @@ test.describe('모바일 홈 표지', () => {
     });
     await openCover(page);
     const html = page.locator('html');
-    await page.getByRole('button', { name: '메뉴 열기' }).tap();
-    const close = page.getByRole('button', { name: '메뉴 닫기' });
+    await page.getByRole('button', { name: '도서 검색' }).tap();
+    const close = page
+      .getByRole('dialog', { name: '도서 검색' })
+      .getByRole('button', { name: /닫기/ });
     await expect(close).toBeVisible();
     expect(await html.getAttribute('data-audio-resumes')).toBeNull();
     await close.tap();
