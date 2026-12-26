@@ -1,7 +1,10 @@
-import { BookOpen, LibraryBig, Menu, Plus } from 'lucide-react';
+import { LibraryBig, Menu, Plus } from 'lucide-react';
 
-import { BookMessageIcon } from '@/shared/ui/BookMessageIcon';
-import { OfficialShelfIcon } from '@/shared/ui/OfficialShelfIcon';
+import {
+  BookMessageIcon,
+  MyShelfIcon,
+  OfficialShelfIcon,
+} from '@/shared/ui/BookMenuIcons';
 
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 
@@ -24,7 +27,7 @@ export function navigation(
       icon: Plus,
     });
   if (member && username)
-    items.push({ href: '/' + username, label: '내 서재', icon: BookOpen });
+    items.push({ href: '/' + username, label: '내 서재', icon: MyShelfIcon });
   else if (mobile)
     items.push({
       href: '/' + OFFICIAL_USERNAME,

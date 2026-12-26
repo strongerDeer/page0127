@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Award,
   Bell,
-  BookOpen,
   CalendarDays,
   CalendarHeart,
   ChevronRight,
@@ -27,9 +26,12 @@ import {
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { BingoIcon } from '@/shared/ui/BingoIcon';
-import { BookMessageIcon } from '@/shared/ui/BookMessageIcon';
+import {
+  BookMessageIcon,
+  MyShelfIcon,
+  OfficialShelfIcon,
+} from '@/shared/ui/BookMenuIcons';
 import { IntentPrefetchLink as Link } from '@/shared/ui/IntentPrefetchLink';
-import { OfficialShelfIcon } from '@/shared/ui/OfficialShelfIcon';
 
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
@@ -48,7 +50,7 @@ export const metadata = {
 };
 const prince = '/typing/hero-typing-still.webp';
 const icons = {
-  library: BookOpen,
+  library: MyShelfIcon,
   quotes: Quote,
   recap: CalendarDays,
   badges: Award,

@@ -26,13 +26,14 @@ import {
 import {
   Award,
   Bell,
-  BookOpen,
   CalendarDays,
   LogOut,
   Quote,
   Settings,
   Sparkles,
 } from 'lucide-react';
+
+import { MyShelfIcon } from '@/shared/ui/BookMenuIcons';
 
 import { nameInitials } from '@/entities/profile/model/displayName';
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
@@ -41,8 +42,8 @@ import { useLogout } from '@/features/auth/api/useLogout';
 
 import type { MyLibraryLinkKey } from '@/entities/profile/model/myLibraryLinks';
 
-const MY_LIBRARY_ICONS: Record<MyLibraryLinkKey, typeof BookOpen> = {
-  library: BookOpen,
+const MY_LIBRARY_ICONS: Record<MyLibraryLinkKey, typeof MyShelfIcon> = {
+  library: MyShelfIcon,
   quotes: Quote,
   recap: CalendarDays,
   badges: Award,
@@ -113,7 +114,7 @@ export const ProfileDropdown = ({
               href={myLibrary.href}
               className='flex cursor-pointer items-center font-semibold'
             >
-              <BookOpen className='mr-2 h-4 w-4' />
+              <MyShelfIcon className='mr-2 h-4 w-4' />
               <span>{myLibrary.label}</span>
             </Link>
           </DropdownMenuItem>
