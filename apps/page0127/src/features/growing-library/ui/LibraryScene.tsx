@@ -1,6 +1,7 @@
 'use client';
 
 import { type CSSProperties, Fragment, memo, useEffect, useId, useLayoutEffect, useState } from 'react';
+import { preload } from 'react-dom';
 
 import { PRIVATE_BOOK_TITLE } from '@/entities/book/model/maskPrivateBook';
 import { PrivateBookLock } from '@/entities/book/ui/PrivateBookLock';
@@ -2633,6 +2634,8 @@ export const LibraryScene = ({
   const paintedBookcase = wide && expandedBookcase
     ? expandedBookcaseArtwork[roomStyle]
     : undefined;
+  // SVG 안의 그림은 브라우저가 늦게 요청한다. 실제로 그리는 확장 책장 한 장만 먼저 받는다.
+  if (paintedBookcase) preload(paintedBookcase.src, { as: 'image', fetchPriority: 'high' });
   const vase = sceneAssets.props.find(
     (part) => part.id === 'vase' && (reserveVase || isPropVisible(part, props))
   );

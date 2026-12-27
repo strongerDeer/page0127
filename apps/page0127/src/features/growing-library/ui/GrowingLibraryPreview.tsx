@@ -205,8 +205,10 @@ import { MapArrivalHint } from './MapArrivalHint';
 import { RoomAvatarLookControls } from './RoomAvatarLookControls';
 import { RoomCloseButton } from './RoomCloseButton';
 import { RoomDrawerHandle } from './RoomDrawerHandle';
+import { ROOM_FIRST_TAP, type RoomTapFrame } from './roomFirstTap';
 import { RoomGrowthPreview } from './RoomGrowthPreview';
 import { RoomGuestbook } from './RoomGuestbook';
+import { observeRoomScriptError } from './roomScriptError';
 import { RoomSelect } from './RoomSelect';
 import { RoomStylePicker } from './RoomStylePicker';
 import { RoomTimePicker } from './RoomTimePicker';
@@ -445,6 +447,10 @@ export const GrowingLibraryPreview = ({
   const router = useRouter();
   const figureRef = useRef<HTMLElement>(null);
   const roomInputRef = useRef<HTMLDivElement>(null);
+  const inRoom = Boolean(presentation);
+  useEffect(() => {
+    if (inRoom) return observeRoomScriptError();
+  }, [inRoom]);
   useEffect(() => {
     const pointer = () => roomInputRef.current?.setAttribute('data-room-input', 'pointer');
     const keyboard = (event: KeyboardEvent) => {
@@ -678,6 +684,13 @@ export const GrowingLibraryPreview = ({
   const [showDeskBooks, setShowDeskBooks] = useState(true);
   const [openStack, setOpenStack] = useState<DeskStackKind | null>(null);
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    // 서버가 그린 책을 먼저 눌렀다면 현재 서재에서 열 수 있는 책인지 다시 확인한다.
+    const frame = figureRef.current?.querySelector<RoomTapFrame>('.gl-room-frame');
+    const id = frame?.takeRoomTap?.();
+    if (!id || !books.some((book) => book.id === id && !book.is_masked && book.detail)) return;
+    setSelectedBookId(id);
+  }, [books]);
   const [savingDeskBook, setSavingDeskBook] = useState(false);
   const [deskCompletionError, setDeskCompletionError] = useState('');
   const [completedDeskBookId, setCompletedDeskBookId] = useState<string>();
@@ -4294,9 +4307,10 @@ const Panorama = ({
           }
         }}
       >
+        {immersive && <script dangerouslySetInnerHTML={{ __html: ROOM_FIRST_TAP }} />}
         <div
           ref={artRef}
-          className={`pointer-events-none select-none ${immersive ? 'relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))] max-sm:[--room-viewport-zoom:70cqh]' : 'h-full'}`}
+          className={`pointer-events-none select-none ${immersive ? 'gl-room-art relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))] max-sm:[--room-viewport-zoom:70cqh]' : 'h-full'}`}
           style={
             immersive
               ? ({
@@ -4304,9 +4318,11 @@ const Panorama = ({
                     ? `min(${availableWidth}, 56.25cqh)`
                     : `calc(${baseWidth} * ${zoom})`,
                   '--room-ratio': widthRatio,
+                  '--room-window-y': `calc(var(--room-width) * ${WINDOW_FRAME.y} / ${SCENE_WIDTH})`,
+                  '--room-floor-y': `calc(var(--room-width) * ${ROOM_FOCUS_BOTTOM} / ${SCENE_WIDTH} + ${ROOM_FLOOR_CLEARANCE}px)`,
                   transform: fit
                     ? undefined
-                    : 'var(--room-initial-transform, translate(calc((100cqw - var(--room-width) * var(--room-ratio)) / 2), calc((100cqh - var(--room-width) * 16 / 9) * .68)))',
+                    : 'var(--room-initial-transform, translate(calc((100cqw - var(--room-width) * var(--room-ratio)) / 2), var(--room-initial-y, calc((100cqh - var(--room-width) * 16 / 9) * .68))))',
                 } as CSSProperties)
               : { width: `${widthRatio * 100}%` }
           }

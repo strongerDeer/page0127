@@ -59,6 +59,16 @@
   }
 }
 
+/* 로딩 전에도 resetCamera와 동일하게 창과 러그를 기준으로 휴대폰 구도를 잡는다. */
+@container (width < 640px) {
+  .gl-room-art {
+    --room-travel: max(0px, calc(var(--room-width) * 16 / 9 - 100cqh));
+    --room-preferred: calc(var(--room-window-y) - max(var(--room-camera-clearance) + 44px, 13cqh));
+    --room-latest: calc(var(--room-window-y) - var(--room-camera-clearance));
+    --room-initial-y: calc(-1 * clamp(0px, min(var(--room-latest), max(var(--room-preferred), var(--room-floor-y) - 100cqh)), var(--room-travel)));
+  }
+}
+
 /* 높이가 작은 화면에서는 제목과 손잡이를 한 줄에 둔다. */
 @media (width < 64rem) and (max-height: 640px) {
   .gl-settings-drawer [role='slider'] {

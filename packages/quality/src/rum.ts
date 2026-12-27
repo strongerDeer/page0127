@@ -137,7 +137,7 @@ export const normalizeRoute = (pathname: string): string => {
     const second = segments[1];
     if (!second) return "/[username]";
     if (
-      ["compatibility", "quotes", "badges", "cheer", "taste"].includes(second)
+      ["compatibility", "quotes", "badges", "cheer", "taste", "room"].includes(second)
     )
       return "/[username]/" + second;
     return segments[2] === "edit"

@@ -64,6 +64,13 @@ describe('normalizeRoute', () => {
     );
   });
 
+  it('공개 자라는 서재와 내 서재, 책 상세를 따로 센다', () => {
+    expect(normalizeRoute('/reader/room?ref=threads')).toBe('/[username]/room');
+    expect(normalizeRoute('/reader/room/')).toBe('/[username]/room');
+    expect(normalizeRoute('/library/room')).toBe('/library/room');
+    expect(normalizeRoute('/reader/roommate')).toBe('/[username]/[bookId]');
+  });
+
   // 사용자명·책 id가 성능 로그에 남지 않아야 한다(수집 최소화).
   it('사용자명과 id를 결과에 남기지 않는다', () => {
     const route = normalizeRoute(
