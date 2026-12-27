@@ -57,10 +57,10 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
         />
 
         <div className='ml-auto flex group-has-[[data-typing-active]]/activity:hidden shrink-0 items-center gap-0 lg:gap-2'>
-          <div className='hidden xl:block xl:w-72'>
+          <div className='hidden lg:block lg:w-60 xl:w-72'>
             <GnbSearch />
           </div>
-          <div className='xl:hidden'>
+          <div className='lg:hidden'>
             <MobileBookSearch />
           </div>
           {pending ? (

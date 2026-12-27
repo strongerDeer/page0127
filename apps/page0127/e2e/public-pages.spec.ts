@@ -390,7 +390,9 @@ test('검색창이 먼저 접히고 640px 미만에서만 하단 메뉴가 나�
   const header = page.getByRole('banner');
   const trigger = header.getByRole('button', { name: '도서 검색' });
   const search = page.getByRole('dialog', { name: '도서 검색' });
-  for (const width of [1280, 1279, 1024, 940, 768, 762, 640, 639, 390, 320]) {
+  for (const width of [
+    1280, 1062, 1024, 1023, 940, 768, 762, 640, 639, 390, 320,
+  ]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(
       page.getByRole('navigation', {
@@ -400,7 +402,7 @@ test('검색창이 먼저 접히고 640px 미만에서만 하단 메뉴가 나�
     expect(
       await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
     ).toBe(true);
-    if (width >= 1280) {
+    if (width >= 1024) {
       await expect(header.getByRole('searchbox')).toBeVisible();
       continue;
     }

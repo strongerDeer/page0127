@@ -28,7 +28,7 @@ export const MobileBookSearch = () => {
     if (typeof panel?.hidePopover === 'function') panel.hidePopover();
   };
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 80rem)');
+    const desktop = window.matchMedia('(min-width: 64rem)');
     const onResize = () => {
       if (desktop.matches) closeSearch();
       else if (dialog.current?.getClientRects().length) positionSearch();
@@ -67,7 +67,7 @@ export const MobileBookSearch = () => {
         id={id}
         popover='auto'
         aria-label='도서 검색'
-        className={`${styles.panel} fixed inset-auto top-0 right-0 m-0 w-full max-w-none border-0 border-b border-line bg-card p-0 text-text-strong sm:top-[73px]  sm:rounded-xl sm:border sm:shadow-md`}
+        className={`${styles.panel} fixed inset-auto top-0 right-0 m-0 w-full max-w-none border-0 border-b border-line bg-card p-0 text-text-strong sm:top-[73px] sm:rounded-xl sm:border sm:shadow-md`}
       >
         <div className='flex min-h-[64px] items-center gap-1 pl-4 pr-2'>
           <GnbSearch showSubmit onSubmit={closeSearch} />

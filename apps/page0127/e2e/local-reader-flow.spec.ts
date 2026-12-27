@@ -1229,7 +1229,7 @@ for (const width of [390, 640, 762, 1024, 1440]) {
       expect(
         await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
       ).toBe(true);
-      if (width >= 1280)
+      if (width >= 1024)
         await expect(header.getByRole('searchbox')).toBeVisible();
       // 화면 이동이 끝난 시점뿐 아니라 중간 프레임에서 사라진 메뉴도 검출한다.
       await page.evaluate(

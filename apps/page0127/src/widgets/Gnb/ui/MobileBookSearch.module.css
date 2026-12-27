@@ -14,31 +14,27 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .panel {
-    --folded: inset(
-      10px calc(100% - var(--origin) - 22px) 10px calc(var(--origin) - 22px)
-        round 22px
-    );
-    clip-path: var(--folded);
+    transform-origin: var(--origin) top;
+    transform: scale(0.98);
     opacity: 0;
     pointer-events: none;
     transition:
-      clip-path 120ms ease-in,
-      opacity 120ms ease-in,
-      display 120ms allow-discrete,
-      overlay 120ms allow-discrete;
+      transform 100ms ease-out,
+      opacity 100ms ease-out,
+      display 100ms allow-discrete,
+      overlay 100ms allow-discrete;
   }
 
   .panel:is([open], :popover-open) {
-    clip-path: inset(-24px round 12px);
+    transform: none;
     opacity: 1;
     pointer-events: auto;
-    transition-duration: 200ms;
-    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-duration: 150ms;
   }
 
   @starting-style {
     .panel:is([open], :popover-open) {
-      clip-path: var(--folded);
+      transform: scale(0.98);
       opacity: 0;
     }
   }

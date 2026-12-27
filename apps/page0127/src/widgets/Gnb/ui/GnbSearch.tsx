@@ -34,12 +34,12 @@ export const GnbSearch = ({
           showSubmit ? '제목·저자·출판사' : '제목·저자·출판사로 검색'
         }
         aria-label='제목·저자·출판사로 검색'
-        className='h-9 max-xl:h-[44px] max-xl:text-[16px] min-w-0 w-full rounded-full border border-line bg-sunken pl-9 pr-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-transparent focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring/50'
+        className='h-9 max-lg:h-[44px] max-lg:text-[16px] min-w-0 w-full rounded-md max-lg:rounded-lg border border-line bg-sunken pl-9 pr-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-primary/60 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/10'
       />
       {showSubmit && (
         <button
           type='submit'
-          className='h-[44px] shrink-0 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground'
+          className='h-[44px] shrink-0 rounded-md max-lg:rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:bg-primary/80'
         >
           검색
         </button>
