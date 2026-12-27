@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ClipboardList,
   Grid3x3,
-  Home,
   Quote,
   Share2,
   Sparkles,
@@ -22,6 +21,7 @@ import {
   buildFaqPageJsonLd,
   buildWebApplicationJsonLd,
 } from '@/shared/lib/seo/structuredData';
+import { GrowingShelfIcon } from '@/shared/ui/BookMenuIcons';
 
 import { InstallGuideLink } from '@/features/pwa-install';
 
@@ -68,7 +68,7 @@ const FEATURE_ICONS: Record<ServiceFeatureId, LucideIcon> = {
   calendar: CalendarDays,
   share: Share2,
   chemistry: Users,
-  room: Home,
+  room: GrowingShelfIcon,
   bingo: Grid3x3,
   'taste-test': ClipboardList,
   badge: Award,
