@@ -391,8 +391,8 @@ test('검색창이 먼저 접히고 640px 미만에서만 하단 메뉴가 나�
   const trigger = header.getByRole('button', { name: '도서 검색' });
   const search = page.getByRole('dialog', { name: '도서 검색' });
   for (const width of [
-    1280, 1062, 1024, 1023, 993, 940, 840, 814, 768, 762, 706, 640, 639, 390,
-    320,
+    1280, 1062, 1024, 1023, 993, 940, 880, 879, 840, 814, 768, 762, 706, 640,
+    639, 390, 320,
   ]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(
@@ -403,18 +403,18 @@ test('검색창이 먼저 접히고 640px 미만에서만 하단 메뉴가 나�
     expect(
       await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
     ).toBe(true);
-    if (width >= 814 || width === 762 || width === 639) {
+    if (width >= 880) {
       const field = header.getByRole('searchbox');
       await expect(field).toBeVisible();
       expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(180);
-      if (width >= 640) {
-        const menu = (await header
-          .getByRole('link', { name: /둘러보기/ })
-          .boundingBox())!;
-        expect(
-          (await field.boundingBox())!.x - menu.x - menu.width
-        ).toBeGreaterThanOrEqual(36);
-      }
+
+      const menu = (await header
+        .getByRole('link', { name: /둘러보기/ })
+        .boundingBox())!;
+      expect(
+        (await field.boundingBox())!.x - menu.x - menu.width
+      ).toBeGreaterThanOrEqual(36);
+
       await expect(field).toHaveCSS('height', width >= 1024 ? '36px' : '32px');
       await expect(field).toHaveCSS(
         'font-size',

@@ -1202,7 +1202,7 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
   await expect(page).toHaveURL(/\/books\/discover/);
 });
 
-for (const width of [390, 640, 762, 1024, 1440]) {
+for (const width of [390, 640, 762, 879, 880, 1024, 1440]) {
   test(`헤더 연속성 ${width}px 회원에서 로그아웃까지`, async ({
     page,
     reader,
@@ -1229,8 +1229,15 @@ for (const width of [390, 640, 762, 1024, 1440]) {
       expect(
         await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
       ).toBe(true);
-      if (width >= 1024)
-        await expect(header.getByRole('searchbox')).toBeVisible();
+      if (width >= 880) {
+        const field = header.getByRole('searchbox');
+        await expect(field).toBeVisible();
+        expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(180);
+      } else {
+        await expect(
+          header.getByRole('button', { name: '도서 검색' })
+        ).toBeVisible();
+      }
       // 화면 이동이 끝난 시점뿐 아니라 중간 프레임에서 사라진 메뉴도 검출한다.
       await page.evaluate(
         ({ mobile, shelf, member }) => {
