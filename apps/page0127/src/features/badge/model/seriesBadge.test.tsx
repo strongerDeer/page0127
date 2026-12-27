@@ -101,7 +101,7 @@ describe('다음 권 주세요', () => {
     expect(getBadge(books).progress).toEqual({ current: 0, target: 3 });
   });
 
-  it('재독과 동일 권의 판본을 합치고 공개 완독만 서재와 근거에 표시한다', () => {
+  it('재독과 동일 권의 판본을 합치고 완독만 서재와 근거에 표시한다', () => {
     const first = createTestBook({
       title: '푸른 숲 제1권',
       author: '김작가',
@@ -136,12 +136,6 @@ describe('다음 권 주세요', () => {
       }),
       createTestBook({
         ...third,
-        id: 'private',
-        title: '푸른 숲 9권',
-        is_public: false,
-      }),
-      createTestBook({
-        ...third,
         id: 'reading',
         title: '푸른 숲 8권',
         status: 'reading',
@@ -169,7 +163,7 @@ describe('다음 권 주세요', () => {
     ]) {
       expect(html).toContain('다음 권 주세요');
       expect(html).toContain('series-reader-art-v1');
-      expect(html).not.toContain('푸른 숲 9권');
+      expect(html).not.toContain('푸른 숲 8권');
     }
     const roomBadge = recentRoomBadges(after).find(
       (item) => item.id === 'series-reader'

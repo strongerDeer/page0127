@@ -1,13 +1,15 @@
 import { badgePresentation } from '@/features/badge/model/badgePresentation';
 import { badgeLevels, computeBadges } from '@/features/badge/model/badges';
+import { applySealedBadges } from '@/features/badge/model/sealedBadges';
 
 import type { Badge, BadgeInput } from '@/features/badge/model/badges';
 
-export const recentRoomBadges = (input: BadgeInput): Badge[] =>
-  computeBadges({
-    ...input,
-    books: input.books.filter((book) => book.is_public),
-  })
+/** 주인이면 비공개 책까지, 방문자면 공개 책만 넘기고 봉인된 배지를 함께 준다 */
+export const recentRoomBadges = (
+  input: BadgeInput,
+  sealedBadges?: Badge[]
+): Badge[] =>
+  applySealedBadges(computeBadges(input), sealedBadges)
     .filter((badge) => badge.earned)
     .sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''))
     .slice(0, 9)

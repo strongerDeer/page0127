@@ -18,10 +18,10 @@ type Params = {
  * GET /api/books/[id]/new-badges
  * 방금 완독으로 저장한 책 덕분에 새로 받은 뱃지 (축하 토스트용)
  *
- * 뱃지는 저장하지 않고 공개 책에서 계산하므로, "이 책이 없던 때"와 "지금"을 계산해 비교한다.
+ * 뱃지는 저장하지 않고 책 기록에서 계산하므로, "이 책이 없던 때"와 "지금"을 계산해 비교한다.
  * 완독으로 바뀐 순간에만 부른다 — 그 전에는 이 책이 어떤 뱃지에도 쓰이지 않았으니
- * 이 책을 뺀 목록이 곧 저장 전 상태다. 서재와 같은 입력(공개 책)을 써서
- * 비공개 책은 축하하지 않는다 — 서재에서도 보이지 않는 뱃지다.
+ * 이 책을 뺀 목록이 곧 저장 전 상태다. 주인만 부르므로 주인 서재와 같이
+ * 비공개 책도 세고 축하한다(HJ, 2026-12-27).
  */
 export async function GET(_request: NextRequest, { params }: Params) {
   try {
@@ -34,11 +34,7 @@ export async function GET(_request: NextRequest, { params }: Params) {
     const [profile, { data: books, error }, tasteHistory, activity] =
       await Promise.all([
         getProfile(user!.id),
-        supabase
-          .from('books')
-          .select('*')
-          .eq('user_id', user!.id)
-          .eq('is_public', true),
+        supabase.from('books').select('*').eq('user_id', user!.id),
         getPublicTasteHistory(user!.id),
         getBadgeActivity(user!.id),
       ]);

@@ -122,7 +122,7 @@ describe('배지 표지와 공개 범위', () => {
     ).toBe(100);
   });
 
-  it('만화·웹툰 공개 완독에서만 배지 알림과 근거가 생기고 두 서재에 표시된다', () => {
+  it('만화·웹툰 완독에서 배지 알림과 근거가 생기고 두 서재에 표시된다', () => {
     const first = createTestBook({
       category: '국내도서>예술/대중문화>만화',
       completed_date: '2024-01-01',
@@ -159,12 +159,15 @@ describe('배지 표지와 공개 범위', () => {
       ],
     };
     const withPrivate = { ...before, books: [...before.books, privateBook] };
-    const after = { ...before, books: [...withPrivate.books, last] };
+    const after = { ...before, books: [...before.books, last] };
     const beforeBadges = computeBadges(before);
     const afterBadges = computeBadges(after);
     const comics = afterBadges.find((badge) => badge.id === 'comics')!;
 
-    expect(computeBadges(withPrivate)).toEqual(beforeBadges);
+    // 주인은 비공개 완독 책으로도 받는다 (HJ, 2026-12-27)
+    expect(
+      computeBadges(withPrivate).find((badge) => badge.id === 'comics')
+    ).toMatchObject({ earned: true, level: 1 });
     expect(
       beforeBadges.find((badge) => badge.id === 'comics')?.progress
     ).toEqual({ current: 2, target: 3 });
@@ -186,7 +189,6 @@ describe('배지 표지와 공개 범위', () => {
       expect(html).toContain('컷과 컷 사이');
       expect(html).toContain('> 3권</span>');
       expect(html).toContain('comics-art-v1');
-      expect(html).not.toContain(privateBook.title);
     }
     const roomBadge = recentRoomBadges(after).find(
       (badge) => badge.id === 'comics'
@@ -197,7 +199,7 @@ describe('배지 표지와 공개 범위', () => {
     );
     expect(
       recentRoomBadges(withPrivate).some((badge) => badge.id === 'comics')
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('비로그인 방문자에게는 미획득 책과 빈 비밀 칸을 보여주지 않는다', () => {

@@ -15,8 +15,10 @@ import type { ReadingGoal } from '@/entities/profile/types';
  * - "어떤 책으로 받았는지"를 그대로 보여 줄 수 있다 (획득일 = 그 책의 완독일)
  * 대신 책을 지우면 그 책으로 받은 뱃지도 사라진다 — 기록이 곧 근거라 받아들였다.
  *
- * 입력은 화면이 이미 가진 공개 책 목록이다. 통계와 같은 집합이라 주인과 방문자가
- * 같은 뱃지를 본다 (보관한 책이 뱃지로 새어 나가지 않는다).
+ * **받은 책을 그대로 센다 — 공개 여부는 부르는 쪽이 정한다** (HJ, 2026-12-27).
+ * - 주인: 비공개 책까지 전부 넘긴다. 비공개로 읽어도 뱃지를 받는다.
+ * - 방문자: 공개 책만 넘기고, 비공개 책으로 받은 뱃지는 서버가 책 정보를 지워
+ *   따로 보낸다(sealedBadges.ts). 비공개 책 원본을 방문자 화면에 넘기지 않는다.
  */
 
 export type BadgeKind = 'growth' | 'category' | 'story' | 'hidden';
@@ -88,10 +90,12 @@ export type Badge = {
   stages?: BadgeStage[];
   /** 다음 단계(또는 첫 획득)까지 — 다 채웠으면 null */
   progress: { current: number; target: number } | null;
+  /** 비공개 책으로 받아 방문자에게 책 정보를 지운 뱃지 — 근거 목록을 만들지 않는다 */
+  sealed?: true;
 };
 
 export type BadgeInput = {
-  /** 공개 책 목록 (재독 행 포함, 합치기 전) */
+  /** 책 목록 (재독 행 포함, 합치기 전) — 방문자 화면이면 공개 책만 */
   books: Book[];
   readingGoal: ReadingGoal | null;
   /** 첫 취향 분석 시각 — 분석한 적 없으면 null */
@@ -244,7 +248,7 @@ export const computeBadges = ({
   activity,
 }: BadgeInput): Badge[] => {
   const completed = books
-    .filter((book) => book.is_public && book.status === 'completed')
+    .filter((book) => book.status === 'completed')
     .sort(byReadOrder);
   const first = (predicate: (book: Book) => boolean) =>
     hitOf(completed.find(predicate));
