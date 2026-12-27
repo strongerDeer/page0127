@@ -43,7 +43,16 @@ export const SERVICE_FACTS: ServiceFact[] = [
 ];
 
 export type ServiceFeatureId =
-  'record' | 'ai' | 'sentence' | 'calendar' | 'share' | 'chemistry' | 'badge';
+  | 'record'
+  | 'ai'
+  | 'sentence'
+  | 'calendar'
+  | 'share'
+  | 'chemistry'
+  | 'room'
+  | 'bingo'
+  | 'taste-test'
+  | 'badge';
 
 export type ServiceFeature = {
   /** 화면에서 아이콘을 고르는 열쇠 (글자는 바뀌어도 아이콘은 유지) */
@@ -76,7 +85,7 @@ export const SERVICE_FEATURES: ServiceFeature[] = [
     id: 'calendar',
     title: '독서 캘린더와 통계',
     description:
-      '언제 무엇을 읽었는지 캘린더로 보고, 월별 완독 수·평점 분포·여덟 분야 독서 균형을 확인해요.',
+      '언제 무엇을 읽었는지 캘린더로 보고, 월별 완독 수·평점 분포·아홉 분야 독서 균형을 확인해요.',
   },
   {
     id: 'share',
@@ -89,6 +98,24 @@ export const SERVICE_FEATURES: ServiceFeature[] = [
     title: '독서 궁합',
     description:
       '다른 사람의 서재에서 "둘의 궁합 보기"를 누르면 AI가 두 책장의 궁합 점수와 함께 겹치는 책과 취향을 보여 줘요. 결과는 스토리 이미지로도 나눌 수 있어요.',
+  },
+  {
+    id: 'room',
+    title: '자라는 서재',
+    description:
+      '읽은 책이 쌓일수록 내 방이 자라요. 소품으로 방을 꾸미고 방명록을 받고, page0127.com/아이디/room 주소로 다른 사람의 방도 구경해요.',
+  },
+  {
+    id: 'bingo',
+    title: '독서 빙고',
+    description:
+      '읽고 싶어요에 담은 책으로 빙고판을 채워요. 빙고를 이룰수록 판이 커지고 서재 배지를 받아요.',
+  },
+  {
+    id: 'taste-test',
+    title: '독서 성향 테스트',
+    description:
+      '가입 없이 몇 가지 질문에 답하면 나는 어떤 책장인지 알려 줘요. 로그인하면 결과를 저장해요.',
   },
   {
     id: 'badge',

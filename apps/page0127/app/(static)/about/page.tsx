@@ -7,6 +7,7 @@ import {
   BookPlus,
   CalendarDays,
   ChevronDown,
+  ClipboardList,
   Quote,
   Share2,
   Sparkles,
@@ -19,6 +20,8 @@ import {
   buildFaqPageJsonLd,
   buildWebApplicationJsonLd,
 } from '@/shared/lib/seo/structuredData';
+import { BingoIcon } from '@/shared/ui/BingoIcon';
+import { GrowingShelfIcon } from '@/shared/ui/BookMenuIcons';
 
 import { InstallGuideLink } from '@/features/pwa-install';
 
@@ -65,6 +68,9 @@ const FEATURE_ICONS: Record<ServiceFeatureId, LucideIcon> = {
   calendar: CalendarDays,
   share: Share2,
   chemistry: Users,
+  room: GrowingShelfIcon,
+  bingo: BingoIcon,
+  'taste-test': ClipboardList,
   badge: Award,
 };
 
