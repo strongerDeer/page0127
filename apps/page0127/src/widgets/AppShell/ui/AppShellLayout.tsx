@@ -7,6 +7,7 @@ import { PendingShelfEntry } from '@/features/shelf-preview/ui/PendingShelfEntry
 import { Gnb, GnbNav } from '@/widgets/Gnb';
 import { NewsProvider, NewsSeenTracker } from '@/widgets/news-notice';
 
+import { ShellUserCache } from './ShellUserCache';
 import { SiteFooter } from './SiteFooter';
 
 import type { ShellUser } from '../api/getShellUser';
@@ -38,6 +39,7 @@ export const AppShellLayout = ({
 }: AppShellLayoutProps) => {
   return (
     <NewsProvider stamps={news}>
+      {pending === undefined && <ShellUserCache user={user} />}
       <div className='flex min-h-screen flex-col'>
         {/*
         스킵 링크: 키보드 사용자가 반복되는 GNB를 건너뛰고 본문으로 바로 이동.
@@ -56,7 +58,7 @@ export const AppShellLayout = ({
           {children}
         </main>
         {/* 모바일 둘러보기는 본문에 서비스 링크와 하단 탭 여백을 포함한다. */}
-        <SiteFooter className='pb-[calc(4rem+env(safe-area-inset-bottom))] max-lg:peer-has-[[data-discover]]/shell:hidden lg:pb-0' />
+        <SiteFooter className='pb-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:peer-has-[[data-discover]]/shell:hidden sm:pb-0' />
         <GnbNav
           pending={pending}
           mobile

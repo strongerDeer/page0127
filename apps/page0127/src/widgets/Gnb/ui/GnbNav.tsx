@@ -36,8 +36,8 @@ export const GnbNav = ({
       data-bottom-bar={mobile ? '' : undefined}
       className={
         mobile
-          ? 'fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden'
-          : 'hidden shrink-0 items-center gap-6 lg:flex xl:gap-8'
+          ? 'fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] sm:hidden pl-[max(2.5vw,env(safe-area-inset-left))] pr-[max(2.5vw,env(safe-area-inset-right))]'
+          : 'hidden shrink-0 items-center gap-3 sm:flex md:gap-4 lg:gap-6 xl:gap-8 group-has-[[data-typing-active]]/activity:ml-auto'
       }
     >
       {navigation(isLoggedIn, username, mobile).map(
@@ -69,11 +69,14 @@ export const GnbNav = ({
               className={cn(
                 'relative flex items-center justify-center whitespace-nowrap transition-colors hover:text-primary',
                 !mobile &&
+                  href !== discoverPath &&
+                  'group-has-[[data-typing-active]]/activity:hidden',
+                !mobile &&
                   (label === '공개 서재' || label === '내 서재') &&
                   'w-[4rem]',
                 mobile
-                  ? 'min-h-16 min-w-0 flex-1 flex-col gap-1 text-xs'
-                  : 'h-16 text-sm font-semibold',
+                  ? 'min-h-[56px] min-w-0 flex-1 flex-col gap-[3px] text-xs'
+                  : 'h-16 text-[13px] md:text-sm font-semibold',
                 active
                   ? 'font-bold text-primary'
                   : mobile
@@ -88,7 +91,7 @@ export const GnbNav = ({
                 className={cn(
                   'relative inline-flex items-center',
                   add &&
-                    '-mt-4 size-[38px] justify-center rounded-[13px] bg-primary text-primary-foreground'
+                    '-mt-4 size-[36px] justify-center rounded-[13px] bg-primary text-primary-foreground'
                 )}
               >
                 {mobile && (

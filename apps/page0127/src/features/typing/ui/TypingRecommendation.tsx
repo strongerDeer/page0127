@@ -23,21 +23,21 @@ export const TypingRecommendation = ({
       aria-label='다른 작품'
       className='absolute inset-y-0 left-full z-10 ml-6 hidden w-40 min-[90rem]:block min-[96rem]:w-48'
     >
-      <div className='sticky top-24'>
-        <div className='flex items-center justify-between text-sm font-bold text-text-strong'>
+      <div className='sticky top-24 overflow-hidden rounded-2xl border border-line bg-card shadow-sm transition-shadow duration-200 has-[a:hover]:shadow-md motion-safe:transition-[box-shadow,translate] motion-safe:has-[a:hover]:-translate-y-0.5 motion-reduce:transition-none'>
+        <div className='flex items-center justify-between px-3 text-sm font-bold text-text-strong'>
           다른 작품
           <button
             type='button'
             aria-label='다른 작품 배너 닫기'
             onClick={() => setClosed(true)}
-            className='-mr-2 grid size-11 place-items-center rounded-full text-text-subtle hover:bg-accent'
+            className='-mr-2 grid size-11 place-items-center rounded-full text-text-subtle transition-colors hover:bg-accent hover:text-text-strong focus-visible:-outline-offset-4 motion-reduce:transition-none'
           >
             <X aria-hidden className='size-4' />
           </button>
         </div>
         <Link
           href={work.href}
-          className='block overflow-hidden rounded-2xl border border-line bg-card hover:border-primary'
+          className='group/work block focus-visible:-outline-offset-4'
         >
           <div
             className={
@@ -51,7 +51,11 @@ export const TypingRecommendation = ({
             <strong className='text-sm text-text-strong'>{work.title}</strong>
             <span className='text-xs text-text-subtle'>{work.desc}</span>
             <span className='mt-3 flex items-center gap-1 text-sm font-bold text-primary'>
-              필사하기 <ArrowRight aria-hidden className='size-4' />
+              필사하기{' '}
+              <ArrowRight
+                aria-hidden
+                className='size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/work:translate-x-1 motion-safe:group-focus-visible/work:translate-x-1'
+              />
             </span>
           </div>
         </Link>

@@ -81,10 +81,10 @@
   position: relative;
   overflow: hidden;
   /*
-   * 페이지: 머리글(59px) 아래를 끝까지 채운다 — 예전엔 860px 상한이 있어서 큰 화면에서 아래에 바탕색 띠가 보였다(HJ 11/26).
+   * 페이지: 머리글(65px) 아래를 끝까지 채운다 — 예전엔 860px 상한이 있어서 큰 화면에서 아래에 바탕색 띠가 보였다(HJ 11/26).
    * 높이 상한은 배경 칸이 아니라 안쪽(책 크기)에 건다.
    */
-  height: var(--desk-h, max(620px, calc(100svh - 59px)));
+  height: var(--desk-h, max(620px, calc(100svh - 65px)));
   perspective: 1600px;
   background: radial-gradient(
     ellipse at 50% 35%,

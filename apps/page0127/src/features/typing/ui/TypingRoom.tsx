@@ -781,6 +781,7 @@ export const TypingRoom = ({
   return (
     <div
       id='typing-room'
+      data-typing-active={started && !result ? '' : undefined}
       ref={windowRef}
       className={s.window}
       data-theme={work.theme ?? undefined}

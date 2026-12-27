@@ -21,27 +21,27 @@ export const GnbSearch = ({
       prefetch={false}
       onSubmit={onSubmit}
       role='search'
-      className='relative flex w-full gap-2'
+      className='relative flex min-w-0 w-full items-center gap-2 sm:gap-1'
     >
-      <Search
-        aria-hidden='true'
-        className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle'
-      />
       <input
         type='search'
         name='q'
-        placeholder='제목·저자·출판사로 검색'
+        enterKeyHint='search'
+        placeholder='제목·저자·출판사'
         aria-label='제목·저자·출판사로 검색'
-        className='h-9 min-w-0 w-full rounded-full border border-line bg-sunken pl-9 pr-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-transparent focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring/50'
+        className={`min-w-0 w-full rounded-full border border-line bg-sunken pl-4 text-text-strong placeholder:text-text-subtle focus:border-primary/60 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/10 ${showSubmit ? 'h-9 pr-4 text-[16px] placeholder:text-sm' : 'h-8 pr-11 text-[13px] lg:h-9 lg:text-sm pointer-coarse:focus:text-[16px]'}`}
       />
-      {showSubmit && (
-        <button
-          type='submit'
-          className='h-9 shrink-0 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground'
-        >
-          검색
-        </button>
-      )}
+      <button
+        type='submit'
+        aria-label='검색'
+        className={`grid size-[44px] shrink-0 place-items-center rounded-full transition-colors ${showSubmit ? 'border-4 border-transparent bg-primary bg-clip-padding text-primary-foreground hover:bg-primary/90 active:bg-primary/80' : 'absolute right-0 top-1/2 -translate-y-1/2 text-text-subtle hover:text-primary active:text-primary'}`}
+      >
+        <Search
+          aria-hidden='true'
+          strokeWidth={1.8}
+          className={showSubmit ? 'size-[18px]' : 'size-4'}
+        />
+      </button>
     </Form>
   );
 };

@@ -60,14 +60,14 @@ export const NotificationDropdown = ({ userId }: NotificationDropdownProps) => {
           <Button
             variant='ghost'
             size='icon-md'
-            className='relative'
+            className='relative max-lg:size-[44px] max-lg:rounded-full max-lg:text-text-subtle'
             aria-label={
               unreadCount && unreadCount.count > 0
                 ? `알림, 읽지 않음 ${unreadCount.count}건`
                 : '알림'
             }
           >
-            <Bell className='h-5 w-5' />
+            <Bell strokeWidth={1.8} className='size-5' />
             {/* 읽지 않은 알림 뱃지 — 이름에 이미 개수가 들어가므로 중복해 읽지 않게 숨긴다 */}
             {unreadCount && unreadCount.count > 0 && (
               <span

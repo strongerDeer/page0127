@@ -1,0 +1,43 @@
+.panel {
+  --from-right: 50%;
+  --origin: calc(100% - var(--from-right));
+}
+
+@media (min-width: 40rem) {
+  .panel {
+    /* 오른쪽 여백을 남기면서 돋보기 중심을 유지한다. */
+    --from-right: 13rem;
+    --origin: 50%;
+    --half: min(12rem, calc(var(--from-right) - 1rem));
+    right: calc(var(--from-right) - var(--half));
+    width: calc(2 * var(--half));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    transform-origin: var(--origin) top;
+    transform: scale(0.98);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 100ms ease-out,
+      opacity 100ms ease-out,
+      display 100ms allow-discrete,
+      overlay 100ms allow-discrete;
+  }
+
+  .panel:is([open], :popover-open) {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: 150ms;
+  }
+
+  @starting-style {
+    .panel:is([open], :popover-open) {
+      transform: scale(0.98);
+      opacity: 0;
+    }
+  }
+}
