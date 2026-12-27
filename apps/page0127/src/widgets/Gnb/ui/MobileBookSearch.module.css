@@ -1,13 +1,15 @@
 .panel {
-  --origin: calc(100% - var(--from-right, 50%));
+  --from-right: 50%;
+  --origin: calc(100% - var(--from-right));
 }
 
 @media (min-width: 40rem) {
   .panel {
     /* 오른쪽 여백을 남기면서 돋보기 중심을 유지한다. */
+    --from-right: 13rem;
     --origin: 50%;
-    --half: min(12rem, calc(var(--from-right, 13rem) - 1rem));
-    right: calc(var(--from-right, 13rem) - var(--half));
+    --half: min(12rem, calc(var(--from-right) - 1rem));
+    right: calc(var(--from-right) - var(--half));
     width: calc(2 * var(--half));
   }
 }
