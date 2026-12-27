@@ -75,7 +75,7 @@ export const BookReadingList = ({
               {!reading.is_public && (
                 <span className='flex items-center gap-1 text-xs text-text-subtle'>
                   <Lock className='h-3 w-3' />
-                  보관
+                  비공개
                 </span>
               )}
 

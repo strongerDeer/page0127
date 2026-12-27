@@ -118,7 +118,7 @@ export const BulkAddDialog = ({
               <p className='text-xs text-text-subtle'>
                 {isPublic
                   ? '다른 사람들이 이 책들을 볼 수 있어요.'
-                  : '나만 볼 수 있어요. (비공개)'}
+                  : '비공개예요. 어떤 책인지는 나만 볼 수 있어요. 완독 수와 배지에는 반영돼요.'}
               </p>
             </div>
             <Switch
