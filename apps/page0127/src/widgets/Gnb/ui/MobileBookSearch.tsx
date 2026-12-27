@@ -75,7 +75,7 @@ export const MobileBookSearch = () => {
         aria-label='도서 검색'
         className={`${styles.panel} fixed inset-auto top-0 right-0 m-0 w-full max-w-none border-0 border-b border-line bg-card p-0 text-text-strong sm:top-[73px] sm:rounded-xl sm:border sm:shadow-md`}
       >
-        <div className='flex min-h-[64px] items-center gap-1 pl-4 pr-2'>
+        <div className='flex min-h-[64px] items-center gap-1 pl-5 pr-3 min-[360px]:max-sm:pl-6 min-[360px]:max-sm:pr-4'>
           <GnbSearch showSubmit onSubmit={closeSearch} />
           <button
             type='button'
@@ -87,7 +87,7 @@ export const MobileBookSearch = () => {
               if (dialog.current?.open) dialog.current.close();
             }}
           >
-            <X aria-hidden strokeWidth={1.8} className='size-5' />
+            <X aria-hidden strokeWidth={1.8} className='size-[18px]' />
           </button>
         </div>
       </dialog>

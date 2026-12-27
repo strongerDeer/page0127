@@ -424,7 +424,12 @@ test('검색창이 먼저 접히고 640px 미만에서만 하단 메뉴가 나�
     }
     await trigger.click();
     await expect(search.getByRole('searchbox')).toBeFocused();
-    await expect(search.getByRole('searchbox')).toHaveCSS('height', '44px');
+    await expect(search.getByRole('searchbox')).toHaveCSS('height', '36px');
+    for (const name of ['검색', '검색 닫기']) {
+      const button = search.getByRole('button', { name, exact: true });
+      await expect(button).toHaveCSS('height', '44px');
+      await expect(button).toHaveCSS('width', '44px');
+    }
     const box = (await search.boundingBox())!;
     expect(box.y).toBe(width < 640 ? 0 : 73);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
