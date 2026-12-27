@@ -2,14 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { bookLoginHref } from '@/shared/lib/auth/loginContext';
 
-import { userKeys } from '@/entities/user/model/queryKeys';
 import { useCurrentUserContext } from '@/entities/user/providers/CurrentUserProvider';
 
 import { AppShellLayout } from './AppShellLayout';
+import { lastShellIdKey, shellKey } from './ShellUserCache';
 
 import type { ShellUser } from '../api/getShellUser';
 import type { NewsStamp } from '@/widgets/news-notice';
@@ -23,7 +23,7 @@ import type { NewsStamp } from '@/widgets/news-notice';
  *
  * 여기서는 같은 AppShellLayout 을 쓰되 사용자 정보를 브라우저에서 채운다.
  * 1. CurrentUserProvider 가 세션 쿠키가 있으면 /api/auth/me 로 로그인 여부를 확인한다
- * 2. 로그인한 사람만 /api/auth/shell 로 사진·이름을 받는다 (비로그인은 추가 호출 없음)
+ * 2. 서버에서 받은 프로필이 없거나 오래된 회원만 /api/auth/shell 로 사진·이름을 받는다 (비로그인은 추가 호출 없음)
  * 3. 확인 중에는 서재와 계정 자리만 확보해 방문자 메뉴가 잠깐 보이지 않게 한다
  */
 export const ClientAppShellLayout = ({
@@ -37,12 +37,17 @@ export const ClientAppShellLayout = ({
   const pathname = usePathname();
   const { currentUser, isLoading } = useCurrentUserContext();
 
+  const client = useQueryClient();
+  // 최초 세션 조회 중에만 직전 서버 화면을 참고한다. 로그아웃(null)과 계정 변경은 즉시 반영한다.
+  const id = isLoading
+    ? client.getQueryData<string | null>(lastShellIdKey)
+    : (currentUser?.id ?? null);
   const { data: shellUser, isLoading: loadingShell } = useQuery({
-    queryKey: [...userKeys.me(), 'shell'] as const,
+    queryKey: shellKey(id ?? null),
     queryFn: async () => {
       const { apiClient } = await import('@/shared/api/client');
       const { data } = await apiClient.get<ShellUser | null>('/auth/shell');
-      return data;
+      return data?.userId === id ? data : null;
     },
     enabled: !!currentUser,
     staleTime: 1000 * 60 * 5,
@@ -50,9 +55,11 @@ export const ClientAppShellLayout = ({
 
   return (
     <AppShellLayout
-      pending={isLoading || (!!currentUser && loadingShell)}
+      pending={
+        id === undefined || (!!id && !shellUser && (isLoading || loadingShell))
+      }
       loginHref={bookLoginHref(pathname)}
-      user={currentUser ? (shellUser ?? null) : null}
+      user={id ? (shellUser ?? null) : null}
       news={news}
     >
       {children}

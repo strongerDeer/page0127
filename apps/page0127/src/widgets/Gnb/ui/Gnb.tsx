@@ -4,6 +4,7 @@ import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { AddBookButton } from './AddBookButton';
 import { GnbNav } from './GnbNav';
+import { GnbSearch } from './GnbSearch';
 import { NotificationDropdown, ProfileDropdown } from './MemberMenus';
 import { MobileBookSearch } from './MobileBookSearch';
 
@@ -52,7 +53,12 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
         />
 
         <div className='ml-auto flex group-has-[[data-typing-active]]/activity:hidden shrink-0 items-center gap-0.5 sm:gap-2'>
-          <MobileBookSearch />
+          <div className='hidden lg:block lg:w-56 xl:w-72'>
+            <GnbSearch />
+          </div>
+          <div className='lg:hidden'>
+            <MobileBookSearch />
+          </div>
           {pending ? (
             <span aria-hidden className='w-12 lg:w-36' />
           ) : user ? (

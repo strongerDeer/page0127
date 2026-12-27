@@ -2,6 +2,7 @@ import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { cn } from '@/shared/lib/utils';
 
 import { getShellUser, SiteFooter } from '@/widgets/AppShell';
+import { ShellUserCache } from '@/widgets/AppShell/ui/ShellUserCache';
 import { Gnb, GnbNav } from '@/widgets/Gnb';
 import { NewsProvider } from '@/widgets/news-notice';
 import { getNewsStamps } from '@/widgets/news-notice/server';
@@ -23,6 +24,7 @@ export const StandaloneShell = async ({
 
   return (
     <NewsProvider stamps={news}>
+      <ShellUserCache user={shellUser} />
       <div className='group/activity flex min-h-svh flex-col'>
         <Gnb user={shellUser} loginHref={loginHref} />
         <div className={cn('flex-1', bodyClassName)}>{children}</div>

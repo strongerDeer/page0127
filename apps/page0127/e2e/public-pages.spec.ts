@@ -357,8 +357,21 @@ test('필사 중에는 로고와 둘러보기만 남긴다', async ({ page }) =>
   await page.setViewportSize({ width: 1440, height: 844 });
   await page.goto('/typing/little-prince');
   const header = page.getByRole('banner');
-  await expect(header.getByRole('button', { name: '도서 검색' })).toBeVisible();
+  await expect(header.getByRole('searchbox')).toBeVisible();
   await page.getByRole('option', { name: /전문 이어 쓰기/ }).click();
-  await expect(header.getByRole('button', { name: '도서 검색' })).toBeHidden();
+  await expect(header.getByRole('searchbox')).toBeHidden();
   await expect(header.getByRole('link')).toHaveText([/page0127/, /둘러보기/]);
+});
+
+test('PC 헤더에서 검색창을 바로 누르고 Enter로 검색한다', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto('/books/discover');
+  const header = page.getByRole('banner');
+  const input = header.getByRole('searchbox');
+  await input.click();
+  await expect(input).toBeFocused();
+  await input.fill('어린 왕자');
+  await input.press('Enter');
+  await expect(page).toHaveURL(/\/books\/all\?q=/);
+  expect(new URL(page.url()).searchParams.get('q')).toBe('어린 왕자');
 });

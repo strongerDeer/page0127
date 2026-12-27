@@ -22,12 +22,18 @@ export const MobileBookSearch = () => {
         aria-label='도서 검색'
         aria-haspopup='dialog'
         popoverTarget={id}
-        onClick={() => {
+        onClick={(event) => {
           const panel = dialog.current;
-          if (panel && typeof panel.showPopover !== 'function') {
+          if (!panel) return;
+          // 탭과 같은 이벤트에서 포커스해야 모바일 키보드가 바로 열린다.
+          event.preventDefault();
+          if (typeof panel.togglePopover === 'function') {
+            panel.togglePopover();
+            if (!panel.matches(':popover-open')) return;
+          } else {
             panel.showModal();
-            panel.querySelector('input')?.focus();
           }
+          panel.querySelector('input')?.focus({ preventScroll: true });
         }}
         className='flex size-[44px] items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong'
       >
@@ -37,10 +43,6 @@ export const MobileBookSearch = () => {
         ref={dialog}
         id={id}
         popover='auto'
-        onToggle={(event) => {
-          if (event.newState === 'open')
-            event.currentTarget.querySelector('input')?.focus();
-        }}
         aria-label='도서 검색'
         className='group fixed inset-auto top-[4.25rem] right-[max(1rem,calc((100vw-80rem)/2+2.5rem))] m-0 w-[calc(100vw-2rem)] max-w-sm rounded-md border border-line bg-popover p-4 text-popover-foreground shadow-md'
       >

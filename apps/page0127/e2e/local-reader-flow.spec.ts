@@ -1201,3 +1201,98 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
     .click();
   await expect(page).toHaveURL(/\/books\/discover/);
 });
+
+for (const width of [390, 1024, 1440]) {
+  test(`헤더 연속성 ${width}px 회원에서 로그아웃까지`, async ({
+    page,
+    reader,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const mobile = width < 1024;
+    const nav = page.getByRole('navigation', {
+      name: mobile ? '하단 탭 메뉴' : '주요 메뉴',
+    });
+    const header = page.getByRole('banner');
+    await page.goto('/books/discover');
+    await expect(nav.getByRole('link', { name: '내 서재' })).toHaveAttribute(
+      'href',
+      '/' + reader.username
+    );
+    await expect(header.getByRole('button', { name: /알림/ })).toBeVisible();
+    await page.route('**/api/auth/shell', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await route.continue();
+    });
+    for (const member of [true, false]) {
+      const shelf = member ? '내 서재' : '공개 서재';
+      await expect(nav.getByRole('link', { name: shelf })).toBeVisible();
+      expect(
+        await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
+      if (!mobile) await expect(header.getByRole('searchbox')).toBeVisible();
+      // 화면 이동이 끝난 시점뿐 아니라 중간 프레임에서 사라진 메뉴도 검출한다.
+      await page.evaluate(
+        ({ mobile, shelf, member }) => {
+          const gaps: string[] = [];
+          let frame = 0;
+          function sample() {
+            const menu = document.querySelector(
+              mobile ? 'nav[data-bottom-bar]' : 'header nav'
+            );
+            const header = document.querySelector('header');
+            if (
+              !menu?.textContent?.includes(shelf) ||
+              !header?.querySelector(
+                member ? 'button[aria-label^="알림"]' : 'a[href^="/login"]'
+              ) ||
+              (member &&
+                !mobile &&
+                (!header.querySelector('button[aria-label$=" 메뉴"]') ||
+                  !header.querySelector('a[href="/books/add"]')))
+            ) {
+              if (gaps.length < 3)
+                gaps.push(location.pathname + ': ' + menu?.textContent);
+            }
+            frame = requestAnimationFrame(sample);
+          }
+          sample();
+          Object.assign(window, {
+            endHeaderSample: () => {
+              cancelAnimationFrame(frame);
+              return gaps;
+            },
+          });
+        },
+        { mobile, shelf, member }
+      );
+      for (const [label, path] of [
+        ['서비스 소개', '/about'],
+        ['전체 도서', '/books/all'],
+        ['둘러보기', '/books/discover'],
+      ]) {
+        const area = path === '/about' ? page.getByRole('main') : nav;
+        await area.getByRole('link', { name: new RegExp(label) }).click();
+        await expect(page).toHaveURL(path, { timeout: 45000 });
+        await expect(nav.getByRole('link', { name: shelf })).toBeVisible();
+      }
+      expect(
+        await page.evaluate(() =>
+          (
+            window as Window & { endHeaderSample?: () => string[] }
+          ).endHeaderSample?.()
+        )
+      ).toEqual([]);
+      if (member) {
+        if (!mobile)
+          await header.getByRole('button', { name: '오픈점검 메뉴' }).click();
+        await page
+          .getByText('로그아웃', { exact: true })
+          .filter({ visible: true })
+          .click();
+        await expect(
+          header.getByRole('link', { name: '로그인', exact: true })
+        ).toBeVisible();
+      }
+    }
+  });
+}

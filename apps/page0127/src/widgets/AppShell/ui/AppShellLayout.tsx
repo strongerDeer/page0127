@@ -7,6 +7,7 @@ import { PendingShelfEntry } from '@/features/shelf-preview/ui/PendingShelfEntry
 import { Gnb, GnbNav } from '@/widgets/Gnb';
 import { NewsProvider, NewsSeenTracker } from '@/widgets/news-notice';
 
+import { ShellUserCache } from './ShellUserCache';
 import { SiteFooter } from './SiteFooter';
 
 import type { ShellUser } from '../api/getShellUser';
@@ -38,6 +39,7 @@ export const AppShellLayout = ({
 }: AppShellLayoutProps) => {
   return (
     <NewsProvider stamps={news}>
+      {pending === undefined && <ShellUserCache user={user} />}
       <div className='flex min-h-screen flex-col'>
         {/*
         스킵 링크: 키보드 사용자가 반복되는 GNB를 건너뛰고 본문으로 바로 이동.
