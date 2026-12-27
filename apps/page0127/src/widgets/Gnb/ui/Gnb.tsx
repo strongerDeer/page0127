@@ -33,7 +33,7 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
   return (
     // 그림자는 "떠 있는 것"에만 — sticky 헤더는 1px 선으로 충분하다
     <header className='sticky top-0 z-40 border-b border-line bg-card'>
-      <div className='page-width @container/header max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 lg:gap-10'>
+      <div className='page-width @container/header max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 md:gap-6 lg:gap-10'>
         {/* 로고는 언제나 홈 — 내 서재는 메뉴·프로필에서 간다 */}
         <IntentPrefetchLink
           href='/'
@@ -57,10 +57,10 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
         />
 
         <div className='ml-auto flex group-has-[[data-typing-active]]/activity:hidden shrink-0 items-center gap-0 lg:gap-2'>
-          <div className='hidden lg:block lg:w-56 xl:w-72'>
+          <div className='hidden xl:block xl:w-72'>
             <GnbSearch />
           </div>
-          <div className='lg:hidden'>
+          <div className='xl:hidden'>
             <MobileBookSearch />
           </div>
           {pending ? (
@@ -68,8 +68,8 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
           ) : user ? (
             <>
               <NotificationDropdown userId={user.userId} />
-              <div className='flex items-center lg:gap-3'>
-                <div className='hidden lg:block'>
+              <div className='flex items-center md:gap-1 lg:gap-3'>
+                <div className='hidden md:block'>
                   <AddBookButton />
                 </div>
                 <ProfileDropdown

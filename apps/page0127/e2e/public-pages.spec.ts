@@ -73,12 +73,12 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
     const nav = page.getByRole('navigation', {
-      name: width < 1024 ? '하단 탭 메뉴' : '주요 메뉴',
+      name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
     });
     await expect(nav.getByRole('link')).toHaveText([
       /책 이야기/,
       '전체 도서',
-      ...(width < 1024 ? ['책 등록'] : []),
+      ...(width < 768 ? ['책 등록'] : []),
       '공개 서재',
       /둘러보기/,
     ]);
@@ -95,12 +95,12 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(main.locator('a[href="/blog?view=maps"]')).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
-    ).toHaveCount(width < 1024 ? 1 : 0);
+    ).toHaveCount(width < 768 ? 1 : 0);
     await expect(nav.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
-    if (width < 1024) {
+    if (width < 768) {
       await expect(nav.getByRole('link', { name: '책 등록' })).toHaveAttribute(
         'href',
         '/login?redirect=%2Fbooks%2Fadd'
@@ -158,9 +158,6 @@ test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', asyn
   await search.getByRole('button', { name: '검색 닫기' }).click();
   await expect(search).toBeHidden();
   await expect(trigger).toBeFocused();
-  await trigger.click();
-  await trigger.click();
-  await expect(search).toBeHidden();
   await trigger.click();
   await page.mouse.click(8, 300);
   await expect(search).toBeHidden();
@@ -374,7 +371,7 @@ test('필사 중에는 로고와 둘러보기만 남긴다', async ({ page }) =>
 });
 
 test('PC 헤더에서 검색창을 바로 누르고 Enter로 검색한다', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/books/discover');
   const header = page.getByRole('banner');
   const input = header.getByRole('searchbox');
@@ -384,4 +381,39 @@ test('PC 헤더에서 검색창을 바로 누르고 Enter로 검색한다', asyn
   await input.press('Enter');
   await expect(page).toHaveURL(/\/books\/all\?q=/);
   expect(new URL(page.url()).searchParams.get('q')).toBe('어린 왕자');
+});
+
+test('검색창이 먼저 접히고 768px 미만에서만 하단 메뉴가 나온다', async ({
+  page,
+}) => {
+  await page.goto('/books/discover');
+  const header = page.getByRole('banner');
+  const trigger = header.getByRole('button', { name: '도서 검색' });
+  const search = page.getByRole('dialog', { name: '도서 검색' });
+  for (const width of [1280, 1279, 1024, 940, 768, 767, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(
+      page.getByRole('navigation', {
+        name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
+      })
+    ).toBeVisible();
+    expect(
+      await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
+    ).toBe(true);
+    if (width >= 1280) {
+      await expect(header.getByRole('searchbox')).toBeVisible();
+      continue;
+    }
+    await trigger.click();
+    await expect(search.getByRole('searchbox')).toBeFocused();
+    const box = (await search.boundingBox())!;
+    expect(box.y).toBe(width < 768 ? 0 : 73);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(
+      await search.evaluate((el) => el.scrollWidth <= el.clientWidth)
+    ).toBe(true);
+    if (width >= 768) await trigger.click();
+    else await search.getByRole('button', { name: '검색 닫기' }).click();
+    await expect(search).toBeHidden();
+  }
 });

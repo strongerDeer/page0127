@@ -36,8 +36,8 @@ export const GnbNav = ({
       data-bottom-bar={mobile ? '' : undefined}
       className={
         mobile
-          ? 'fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden'
-          : 'hidden shrink-0 items-center gap-6 lg:flex xl:gap-8 group-has-[[data-typing-active]]/activity:ml-auto'
+          ? 'fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden'
+          : 'hidden shrink-0 items-center gap-4 md:flex lg:gap-6 xl:gap-8 group-has-[[data-typing-active]]/activity:ml-auto'
       }
     >
       {navigation(isLoggedIn, username, mobile).map(

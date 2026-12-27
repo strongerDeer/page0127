@@ -1131,12 +1131,12 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
     const nav = page.getByRole('navigation', {
-      name: width < 1024 ? '하단 탭 메뉴' : '주요 메뉴',
+      name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
     });
     await expect(nav.getByRole('link')).toHaveText([
       /책 이야기/,
       '전체 도서',
-      ...(width < 1024 ? ['책 등록'] : []),
+      ...(width < 768 ? ['책 등록'] : []),
       '내 서재',
       /둘러보기/,
     ]);
@@ -1184,7 +1184,7 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const nav = page.getByRole('navigation', {
-      name: width < 1024 ? '하단 탭 메뉴' : '주요 메뉴',
+      name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
     });
     await expect(nav.getByRole('link', { name: '내 서재' })).toHaveAttribute(
       'href',
@@ -1202,13 +1202,13 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
   await expect(page).toHaveURL(/\/books\/discover/);
 });
 
-for (const width of [390, 1024, 1440]) {
+for (const width of [390, 768, 1024, 1440]) {
   test(`헤더 연속성 ${width}px 회원에서 로그아웃까지`, async ({
     page,
     reader,
   }) => {
     await page.setViewportSize({ width, height: 844 });
-    const mobile = width < 1024;
+    const mobile = width < 768;
     const nav = page.getByRole('navigation', {
       name: mobile ? '하단 탭 메뉴' : '주요 메뉴',
     });
@@ -1229,7 +1229,8 @@ for (const width of [390, 1024, 1440]) {
       expect(
         await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
       ).toBe(true);
-      if (!mobile) await expect(header.getByRole('searchbox')).toBeVisible();
+      if (width >= 1280)
+        await expect(header.getByRole('searchbox')).toBeVisible();
       // 화면 이동이 끝난 시점뿐 아니라 중간 프레임에서 사라진 메뉴도 검출한다.
       await page.evaluate(
         ({ mobile, shelf, member }) => {
@@ -1294,6 +1295,7 @@ for (const width of [390, 1024, 1440]) {
           expect(centers[2] - centers[1]).toBeCloseTo(44, 0);
           await search.click();
           await expect(page.getByRole('searchbox')).toBeFocused();
+          await page.getByRole('button', { name: '검색 닫기' }).click();
         }
         await profile.click();
         await expect(
