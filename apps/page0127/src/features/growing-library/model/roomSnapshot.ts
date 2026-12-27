@@ -44,7 +44,7 @@ const hash = (text: string) => {
 };
 
 /** 사진에 쓰는 렌더링이 바뀌면 같은 방도 다시 저장한다. */
-export const ROOM_SNAPSHOT_VERSION = 3;
+export const ROOM_SNAPSHOT_VERSION = 4;
 
 export const roomSnapshotKey = ({ books, style, avatar, look, decor }: KeyInput) =>
   `v${ROOM_SNAPSHOT_VERSION}-${hash(

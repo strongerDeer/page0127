@@ -35,7 +35,7 @@ import {
 import { shelfPropReservations } from './shelfPropReservations';
 import { interleaveShelfTastes, placeOnCabinetTops, placeShelfTastes } from './shelfTasteLayout';
 import { SHELF_TASTES } from './tasteProps';
-import { wingShelfDecor, wingTasteShelves } from './wingShelfDecor';
+import { emptyShelfObjects, wingShelfDecor, wingTasteShelves } from './wingShelfDecor';
 
 const book = (i: number, extra: Partial<ShelfBook> = {}): ShelfBook => ({
   id: `b${i}`,
@@ -326,6 +326,32 @@ describe('양쪽 확장 책장 소품', () => {
     const left = first.cx - first.size * SHELF_TASTE_ART.frame.aspect / 2;
     const right = last.cx + last.size * SHELF_TASTE_ART.hourglass.aspect / 2;
     expect(left - row.bookGap.r).toBeCloseTo(row.slots[0].x - right);
+  });
+
+  it.each([blueBookcase, walnutBookcase])('빈 단만 꾸미고 책과 획득 소품의 자리는 건드리지 않는다', (art) => {
+    const { wings } = expandedGrowthPlan([], art).expanded;
+    const rows = (['left', 'right'] as const).flatMap((side) =>
+      wingTasteShelves(wings[side], wingShelfDecor(side, wings[side]), WING_OFFSETS[side])
+    );
+    const extras = emptyShelfObjects(rows, new Set(), 0);
+    expect(extras.map(({ id }) => id).sort()).toEqual([
+      'ceramic-tissue-case-v2', 'nefertiti-plaster-bust-v1', 'reading-plaster-figure-v1', 'winged-victory-v1',
+    ]);
+    for (const { rowIndex, part, bottom } of extras) {
+      const row = rows[rowIndex];
+      expect(row.bookGap).toBeUndefined();
+      expect(part.x).toBeGreaterThan(row.l);
+      expect(part.x + part.w).toBeLessThan(row.r);
+      expect(part.y + part.h * 232 / 256).toBeCloseTo(bottom);
+      expect(bottom).toBeCloseTo(row.b - 0.35);
+      expect(emptyShelfObjects(rows, new Set([rowIndex]), 0)).toHaveLength(3);
+      const withBook = rows.map((r, i) => i === rowIndex
+        ? { ...r, slots: [{ book: book(1), x: r.l, y: r.t, w: 4, h: 22 }] }
+        : r);
+      expect(emptyShelfObjects(withBook, new Set(), 0)).toHaveLength(3);
+    }
+    const normal = emptyShelfObjects(rows.map((r) => ({ ...r, bookGap: undefined })), new Set());
+    expect(new Set(normal.map(({ id }) => id)).size).toBe(normal.length);
   });
 
   it('향수 네 병과 사선 석고상 세 개를 각각 한 칸에 놓는다', () => {

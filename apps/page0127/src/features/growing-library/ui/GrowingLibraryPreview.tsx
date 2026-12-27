@@ -102,7 +102,6 @@ import {
   toggleProp,
 } from '../model/props';
 import {
-  firstReleaseAvatarLook,
   readRoomAvatarLook,
   type RoomAvatarLook,
 } from '../model/roomAvatarLook';
@@ -649,10 +648,7 @@ export const GrowingLibraryPreview = ({
   const [previewAvatarLook, setPreviewAvatarLook] = useState(() =>
     readRoomAvatarLook()
   );
-  const savedLook = roomAvatarLook ?? previewAvatarLook;
-  const avatarLook = firstRelease
-    ? firstReleaseAvatarLook(savedLook)
-    : savedLook;
+  const avatarLook = roomAvatarLook ?? previewAvatarLook;
   const [previewStyle, setPreviewStyle] =
     useState<RoomStyle>(DEFAULT_ROOM_STYLE);
   const roomStyle = ownerRoom?.style ?? initialRoomStyle ?? previewStyle;

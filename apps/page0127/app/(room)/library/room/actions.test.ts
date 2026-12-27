@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { parseRoomAppearance } from '@/features/growing-library/model/roomAppearance';
 import { readRoomAvatarLook } from '@/features/growing-library/model/roomAvatarLook';
 
 import { saveRoomSettingsAction } from './actions';
@@ -52,6 +53,17 @@ describe('서재 꾸미기 일괄 적용', () => {
       decor: changes.decor,
     });
     expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith('/library/room');
+  });
+
+  it('선택한 외형은 다른 설정을 덮지 않고 방문자와 재방문자가 그대로 읽는다', async () => {
+    const look = {
+      hair: { woman: 'high-bun', man: 'regent' },
+      hairColor: { woman: 'chestnut', man: 'bleach-blonde' },
+      outfit: 'hoodie', outfitColor: 'burgundy', headphones: true,
+    } as const;
+    expect(await saveRoomSettingsAction({ avatar: { gender: 'woman', look } })).toEqual({ ok: true });
+    expect(mocks.write).toHaveBeenCalledExactlyOnceWith('owner', { avatar: 'woman', avatar_look: look });
+    expect(parseRoomAppearance(mocks.write.mock.calls[0][1]).avatarLook).toEqual(look);
   });
 
   it('스타일만 변경하면 다른 설정과 책 목록을 건드리지 않는다', async () => {

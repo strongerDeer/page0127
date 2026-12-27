@@ -27,7 +27,7 @@ export const AvatarOutfitTint = ({
         <feColorMatrix
           in='SourceGraphic'
           type='matrix'
-          values={bluenessMatrix()}
+          values={bluenessMatrix(theme.maskGain)}
           x='0%'
           y='0%'
           width='100%'
