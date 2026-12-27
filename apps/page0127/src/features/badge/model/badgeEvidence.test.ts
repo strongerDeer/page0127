@@ -39,7 +39,7 @@ describe('배지 집계 근거', () => {
       completedAt: '2024-01-05',
     });
   });
-  it('재독은 첫 완독 한 권으로 세고 미완독·비공개 기록을 노출하지 않는다', () => {
+  it('재독은 첫 완독 한 권으로 세고 미완독 기록은 빼며 비공개 책도 집계한다', () => {
     const books = classics();
     const repeat = { ...books[0]!, id: 'repeat', completed_date: '2026-10-25' };
     const secret = createTestBook({
@@ -52,10 +52,10 @@ describe('배지 집계 근거', () => {
       [...books, repeat, secret, reading],
       'classics'
     )!;
-    expect(evidence.books).toHaveLength(6);
+    expect(evidence.books).toHaveLength(7);
     expect(evidence.books.map((book) => book.id)).not.toContain('repeat');
     expect(evidence.books.some((book) => book.title === '비공개 책')).toBe(
-      false
+      true
     );
   });
   it('분야별 배지는 해당 분야만, 넓은 시야는 각 분야의 첫 책을 보여 준다', () => {

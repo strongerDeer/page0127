@@ -16,7 +16,7 @@ type ArchiveToggleButtonProps = {
 };
 
 /**
- * 책 하나를 공개 ↔ 보관(비공개) 전환하는 퀵 액션.
+ * 책 하나를 공개 ↔ 비공개 전환하는 퀵 액션.
  * 수정 폼까지 안 들어가도 상세 페이지에서 바로 누를 수 있다.
  */
 export const ArchiveToggleButton = ({

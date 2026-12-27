@@ -4,9 +4,10 @@ import { useMemo } from 'react';
 
 import { getBadgeEvidence } from '../model/badgeEvidence';
 import { computeBadges } from '../model/badges';
+import { applySealedBadges } from '../model/sealedBadges';
 import { BadgeTile } from './BadgeTile';
 
-import type { BadgeInput, BadgeKind } from '../model/badges';
+import type { Badge, BadgeInput, BadgeKind } from '../model/badges';
 
 import styles from './BadgeShelf.module.css';
 
@@ -20,6 +21,8 @@ const SECTIONS: { kind: BadgeKind; title: string; hint: string }[] = [
 type BadgeCollectionProps = BadgeInput & {
   isOwner: boolean;
   username?: string;
+  /** 방문자에게만 — 비공개 책으로 받은, 책 정보를 지운 배지 */
+  sealedBadges?: Badge[];
 };
 
 /** 방문자는 받은 책만, 주인은 비밀 표지를 포함한 전체 책장을 본다. */
@@ -30,10 +33,15 @@ export const BadgeCollection = ({
   readingGoal,
   firstTasteAnalysisAt,
   activity,
+  sealedBadges,
 }: BadgeCollectionProps) => {
   const badges = useMemo(
-    () => computeBadges({ books, readingGoal, firstTasteAnalysisAt, activity }),
-    [books, readingGoal, firstTasteAnalysisAt, activity]
+    () =>
+      applySealedBadges(
+        computeBadges({ books, readingGoal, firstTasteAnalysisAt, activity }),
+        sealedBadges
+      ),
+    [books, readingGoal, firstTasteAnalysisAt, activity, sealedBadges]
   );
   const earnedCount = badges.filter((badge) => badge.earned).length;
   const sections = SECTIONS.map((section) => ({

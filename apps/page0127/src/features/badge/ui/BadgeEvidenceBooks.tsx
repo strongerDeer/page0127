@@ -72,6 +72,12 @@ export const BadgeEvidenceBooks = ({
                 {book.completedAt
                   ? `${formatDate(book.completedAt)} 완독`
                   : '완독일 미기록'}
+                {book.isPrivate && (
+                  <>
+                    {' · '}
+                    <span>비공개</span>
+                  </>
+                )}
               </p>
               {milestone?.count === index + 1 && (
                 <p className='mt-1 text-xs font-semibold text-primary'>

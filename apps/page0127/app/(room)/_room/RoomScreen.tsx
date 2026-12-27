@@ -21,6 +21,7 @@ import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTa
 import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
+import { getSealedBadges } from '@/features/badge/api/getSealedBadges';
 import { getCalendarSentence } from '@/features/daily-sentence/api/getCalendarSentence';
 import {
   compareShelfOrder,
@@ -163,11 +164,17 @@ export const RoomScreen = async ({
   });
   completed.sort(compareShelfOrder);
   publicCompleted.sort(compareShelfOrder);
-  const dimensions = await getShelfBookDimensions(supabase, [
-    ...recentShelfBooks(completed),
-    ...recentShelfBooks(publicCompleted),
-    ...reading.slice(0, DESK_STACK_MAX),
-    ...wanted.slice(0, FLOOR_STACK_MAX),
+  const [dimensions, sealedBadges] = await Promise.all([
+    getShelfBookDimensions(supabase, [
+      ...recentShelfBooks(completed),
+      ...recentShelfBooks(publicCompleted),
+      ...reading.slice(0, DESK_STACK_MAX),
+      ...wanted.slice(0, FLOOR_STACK_MAX),
+    ]),
+    // 비공개 책으로 받은 배지 — 방문자에게는 책 정보를 지워서 준다
+    isOwner
+      ? undefined
+      : getSealedBadges(profile.id, books, profile.reading_goal ?? null),
   ]);
   const sizeOf = (isbn: string | null) => dimensions.get(isbn ?? '');
   const room = {
@@ -195,7 +202,7 @@ export const RoomScreen = async ({
     roomAvatar: appearance.avatar,
     roomAvatarLook: appearance.avatarLook,
     roomDecor: eligibleRoomDecor(appearance.decor, completed),
-    deskBadges: recentRoomBadges({ ...badgeInput, books }),
+    deskBadges: recentRoomBadges({ ...badgeInput, books }, sealedBadges),
     exportBadges: isOwner ? exportRoomBadges({ ...badgeInput, books: publicCompleted }) : undefined,
     presentation: {
       username,

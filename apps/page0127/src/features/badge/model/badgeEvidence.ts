@@ -23,6 +23,8 @@ export type BadgeEvidence = {
     title: string;
     author: string | null;
     completedAt: string | null;
+    /** 주인 화면에만 생긴다 — 방문자에게는 비공개 책을 넘기지 않는다 */
+    isPrivate?: true;
     detail?: string;
   }[];
 };
@@ -37,14 +39,15 @@ const distinctBooks = (books: Book[]) => {
   });
 };
 
-/** 배지 계산과 같은 공개 기록을 읽은 순서로 보여 준다. */
+/** 배지 계산과 같은 책 목록을 읽은 순서로 보여 준다. */
 export const getBadgeEvidence = (
   badge: Badge,
   { books, readingGoal }: Pick<BadgeInput, 'books' | 'readingGoal'>
 ): BadgeEvidence | undefined => {
+  if (badge.sealed) return undefined;
   if (badge.kind === 'hidden' && !badge.earned) return undefined;
   const completed = books
-    .filter((book) => book.is_public && book.status === 'completed')
+    .filter((book) => book.status === 'completed')
     .sort(byReadOrder);
   let matching: Book[];
   let title = '집계된 책';
@@ -134,6 +137,7 @@ export const getBadgeEvidence = (
       title: book.title,
       author: book.author,
       completedAt: book.completed_date,
+      ...(book.is_public ? {} : { isPrivate: true as const }),
       ...(badge.id === 'wide-view'
         ? { detail: mapToMainCategory(book.category) }
         : {}),

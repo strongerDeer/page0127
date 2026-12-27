@@ -57,7 +57,7 @@ import type { Profile, ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
 import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
-import type { BadgeActivity } from '@/features/badge/model/badges';
+import type { Badge, BadgeActivity } from '@/features/badge/model/badges';
 import type { RoomSnapshotUrls } from '@/features/growing-library/model/roomSnapshot';
 import type { RoomStyle } from '@/features/growing-library/model/roomStyle';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
@@ -88,10 +88,18 @@ const ReadingGoalDialog = dynamic(() =>
 
 const LibraryBadges = ({
   activity,
+  sealedBadges,
   ...props
-}: Omit<ComponentProps<typeof BadgeSummary>, 'activity'> & {
+}: Omit<ComponentProps<typeof BadgeSummary>, 'activity' | 'sealedBadges'> & {
   activity: Promise<BadgeActivity | undefined>;
-}) => <BadgeSummary {...props} activity={use(activity)} />;
+  sealedBadges?: Promise<Badge[]>;
+}) => (
+  <BadgeSummary
+    {...props}
+    activity={use(activity)}
+    sealedBadges={sealedBadges && use(sealedBadges)}
+  />
+);
 
 type PublicLibraryContentProps = {
   profile: Profile;
@@ -124,6 +132,8 @@ type PublicLibraryContentProps = {
   showVisitorTasteTest: boolean;
   tasteAnalysisRemaining: number;
   badgeActivity: Promise<BadgeActivity | undefined>;
+  /** 방문자에게만 — 비공개 책으로 받은, 책 정보를 지운 배지 */
+  sealedBadges?: Promise<Badge[]>;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
   followSnapshot?: FollowSnapshot | null;
   /** 주인에게만 넣는 주간 회상 카드 — 서버 컴포넌트라 페이지가 그려서 넘긴다 */
@@ -176,6 +186,7 @@ export const PublicLibraryContent = ({
   showVisitorTasteTest,
   tasteAnalysisRemaining,
   badgeActivity,
+  sealedBadges,
   followSnapshot = null,
   recapSlot,
   sentenceDraws = [],
@@ -412,15 +423,16 @@ export const PublicLibraryContent = ({
           calendarSummaryLinks={calendarSummaryLinks}
           sentenceMonthCounts={sentenceMonthCounts}
           readingGoals={readingGoals}
-          // 뱃지 — 통계와 같은 공개 책으로 계산해 주인·방문자가 같은 뱃지를 본다. 전부는 상세 페이지에서.
+          // 뱃지 — 주인은 비공개 책까지 센다. 방문자는 공개 책 + 책 정보를 지운 뱃지라 종류·단계가 같다. 전부는 상세 페이지에서.
           // 프로필 바로 아래에 있다가 '취향' 묶음 맨 아래로 내려갔다(HJ, 2026-11-11)
           badgeSlot={
             <Suspense fallback={null}>
               <LibraryBadges
                 activity={badgeActivity}
+                sealedBadges={sealedBadges}
                 username={username}
                 isOwner={isOwnProfile}
-                books={publicBooks}
+                books={isOwnProfile ? books : publicBooks}
                 readingGoal={readingGoal ?? null}
                 firstTasteAnalysisAt={firstTasteAnalysisAt}
               />
