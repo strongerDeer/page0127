@@ -7,7 +7,9 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 import { recentRoomBadges } from '@/features/growing-library/model/roomBadge';
 
 import { BadgeCollection } from '../ui/BadgeCollection';
+import { BadgeEvidenceBooks } from '../ui/BadgeEvidenceBooks';
 import { BadgeSummary } from '../ui/BadgeSummary';
+import { getBadgeEvidence } from './badgeEvidence';
 import { computeBadges } from './badges';
 import { applySealedBadges, sealBadges } from './sealedBadges';
 
@@ -38,6 +40,24 @@ describe('비공개 책으로 받은 배지', () => {
       level: 1,
       book: { id: 'SECRET-3' },
     });
+  });
+
+  it('주인의 근거 목록에서 비공개 책에만 비공개라고 적는다', () => {
+    const html = renderToStaticMarkup(
+      <BadgeEvidenceBooks
+        evidence={
+          getBadgeEvidence(
+            computeBadges({
+              ...base,
+              books: [...publicBooks, ...privateBooks],
+            }).find((badge) => badge.id === 'comics')!,
+            { ...base, books: [...publicBooks, ...privateBooks] }
+          )!
+        }
+      />
+    );
+    expect(html).toContain('공개 만화 1');
+    expect(html.match(/>비공개</g)).toHaveLength(1);
   });
 
   it('방문자에게는 배지와 받은 날짜만 주고 책 정보는 하나도 담지 않는다', () => {

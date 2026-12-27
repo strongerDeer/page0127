@@ -23,6 +23,8 @@ export type BadgeEvidence = {
     title: string;
     author: string | null;
     completedAt: string | null;
+    /** 주인 화면에만 생긴다 — 방문자에게는 비공개 책을 넘기지 않는다 */
+    isPrivate?: true;
     detail?: string;
   }[];
 };
@@ -135,6 +137,7 @@ export const getBadgeEvidence = (
       title: book.title,
       author: book.author,
       completedAt: book.completed_date,
+      ...(book.is_public ? {} : { isPrivate: true as const }),
       ...(badge.id === 'wide-view'
         ? { detail: mapToMainCategory(book.category) }
         : {}),
