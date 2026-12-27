@@ -8,13 +8,19 @@ import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { getBadgeEvidence } from '../model/badgeEvidence';
 import { computeBadges } from '../model/badges';
+import { applySealedBadges } from '../model/sealedBadges';
 import { BadgeTile } from './BadgeTile';
 
-import type { BadgeInput } from '../model/badges';
+import type { Badge, BadgeInput } from '../model/badges';
 
 import styles from './BadgeShelf.module.css';
 
-type BadgeSummaryProps = BadgeInput & { username: string; isOwner: boolean };
+type BadgeSummaryProps = BadgeInput & {
+  username: string;
+  isOwner: boolean;
+  /** 방문자에게만 — 비공개 책으로 받은, 책 정보를 지운 배지 */
+  sealedBadges?: Badge[];
+};
 
 /** 최신 획득순으로 정렬하고 실제 카드 폭에 온전히 들어가는 배지만 보여 준다. */
 export const BadgeSummary = ({
@@ -24,10 +30,15 @@ export const BadgeSummary = ({
   readingGoal,
   firstTasteAnalysisAt,
   activity,
+  sealedBadges,
 }: BadgeSummaryProps) => {
   const badges = useMemo(
-    () => computeBadges({ books, readingGoal, firstTasteAnalysisAt, activity }),
-    [books, readingGoal, firstTasteAnalysisAt, activity]
+    () =>
+      applySealedBadges(
+        computeBadges({ books, readingGoal, firstTasteAnalysisAt, activity }),
+        sealedBadges
+      ),
+    [books, readingGoal, firstTasteAnalysisAt, activity, sealedBadges]
   );
   const earned = badges
     .filter((badge) => badge.earned)

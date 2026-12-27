@@ -43,6 +43,7 @@ import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/person
 import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
+import { getSealedBadges } from '@/features/badge/api/getSealedBadges';
 import { CarrotSproutSvg, DailySentenceCard } from '@/features/daily-sentence';
 import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPublishedRoomAppearance';
 import { getRoomSnapshot } from '@/features/growing-library/api/getRoomSnapshot';
@@ -494,6 +495,11 @@ const renderLibraryContent = async ({
     return <PublicLibraryLoadError message='책 목록을 불러오지 못했어요.' />;
   }
 
+  // 비공개 책으로 받은 배지 — 방문자 화면을 기다리게 하지 않고 배지 자리만 이어서 채운다
+  const sealedBadges = isOwnProfile
+    ? undefined
+    : getSealedBadges(profile.id, shelfBooks, profile.reading_goal ?? null);
+
   const todaySentence =
     sentenceDraws.find((sentence) => sentence.draw_date === today) ?? null;
   const [todayBookId, publishedStories] = await Promise.all([
@@ -595,6 +601,7 @@ const renderLibraryContent = async ({
       showVisitorTasteTest={showVisitorTasteTest}
       tasteAnalysisRemaining={tasteAnalysisRemaining}
       badgeActivity={badgeActivity}
+      sealedBadges={sealedBadges}
       followSnapshot={followSnapshot}
       sentenceDraws={sentenceDraws}
       sentenceMonthCounts={sentenceMonthCounts}

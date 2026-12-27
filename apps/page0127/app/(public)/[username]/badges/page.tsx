@@ -14,6 +14,7 @@ import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTa
 
 import { BadgeCollection } from '@/features/badge';
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
+import { getSealedBadges } from '@/features/badge/api/getSealedBadges';
 
 import type { Metadata } from 'next';
 
@@ -49,8 +50,8 @@ export const generateMetadata = async ({
  * 뱃지 상세 페이지 (Server Component)
  *
  * 서재 상단 요약 줄의 "전체 보기"로 들어온다. 뱃지는 저장하지 않고 책 기록에서
- * 계산하므로, 서재와 같은 입력(공개 책·독서 목표·첫 취향 분석)만 조회한다.
- * 주인이어도 공개 책만 쓴다 — 서재의 뱃지 줄과 같은 결과여야 한다.
+ * 계산하므로, 서재와 같은 입력(책·독서 목표·첫 취향 분석)만 조회한다.
+ * 주인은 비공개 책까지 세고, 방문자는 공개 책 + 책 정보를 지운 배지(getSealedBadges)를 받는다.
  */
 const BadgesPage = async ({ params }: PageProps) => {
   const { username } = await params;
@@ -65,13 +66,15 @@ const BadgesPage = async ({ params }: PageProps) => {
     notFound();
   }
 
+  const isOwner = user?.id === profile.id;
+  const booksQuery = supabase
+    .from('books')
+    .select('*')
+    .eq('user_id', profile.id);
+
   const [{ data: books, error }, tasteHistory, badgeActivity] =
     await Promise.all([
-      supabase
-        .from('books')
-        .select('*')
-        .eq('user_id', profile.id)
-        .eq('is_public', true),
+      isOwner ? booksQuery : booksQuery.eq('is_public', true),
       getPublicTasteHistory(profile.id),
       getBadgeActivity(profile.id),
     ]);
@@ -80,7 +83,13 @@ const BadgesPage = async ({ params }: PageProps) => {
     console.error('뱃지용 책 목록 조회 실패:', error.message);
   }
 
-  const isOwner = user?.id === profile.id;
+  const sealedBadges = isOwner
+    ? undefined
+    : await getSealedBadges(
+        profile.id,
+        books ?? [],
+        profile.reading_goal ?? null
+      );
   const name = isOwner ? '나의' : `${toDisplayName(profile)}님의`;
 
   return (
@@ -104,6 +113,7 @@ const BadgesPage = async ({ params }: PageProps) => {
         username={username}
         isOwner={isOwner}
         books={books ?? []}
+        sealedBadges={sealedBadges}
         readingGoal={profile.reading_goal ?? null}
         // 이력은 최신순 10건까지라 마지막 것이 가장 오래된 분석이다
         firstTasteAnalysisAt={tasteHistory.at(-1)?.created_at ?? null}
