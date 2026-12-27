@@ -33,7 +33,7 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
   return (
     // 그림자는 "떠 있는 것"에만 — sticky 헤더는 1px 선으로 충분하다
     <header className='sticky top-0 z-40 border-b border-line bg-card'>
-      <div className='page-width @container/header max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 md:gap-6 lg:gap-10'>
+      <div className='page-width @container/header max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 min-[840px]:gap-6 lg:gap-10'>
         {/* 로고는 언제나 홈 — 내 서재는 메뉴·프로필에서 간다 */}
         <IntentPrefetchLink
           href='/'
@@ -56,19 +56,21 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
           username={user?.username ?? null}
         />
 
-        <div className='ml-auto flex group-has-[[data-typing-active]]/activity:hidden shrink-0 items-center gap-0 lg:gap-2'>
-          <div className='hidden lg:block lg:w-60 xl:w-72'>
-            <GnbSearch />
-          </div>
-          <div className='lg:hidden'>
-            <MobileBookSearch />
+        <div className='flex min-w-0 flex-1 group-has-[[data-typing-active]]/activity:hidden items-center gap-0 lg:gap-2'>
+          <div className='@container/search flex min-w-[44px] flex-1 justify-end'>
+            <div className='hidden w-full max-w-72 pr-2 @min-[176px]/search:block'>
+              <GnbSearch />
+            </div>
+            <div className='@min-[176px]/search:hidden'>
+              <MobileBookSearch />
+            </div>
           </div>
           {pending ? (
-            <span aria-hidden className='w-12 lg:w-36' />
+            <span aria-hidden className='w-[88px] sm:w-[176px]' />
           ) : user ? (
             <>
               <NotificationDropdown userId={user.userId} />
-              <div className='flex items-center md:gap-1 lg:gap-3'>
+              <div className='flex shrink-0 items-center md:gap-1 lg:gap-3'>
                 <div className='hidden sm:block'>
                   <AddBookButton />
                 </div>

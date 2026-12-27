@@ -28,13 +28,19 @@ export const MobileBookSearch = () => {
     if (typeof panel?.hidePopover === 'function') panel.hidePopover();
   };
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 64rem)');
+    const trigger = button.current;
+    if (!trigger) return;
     const onResize = () => {
-      if (desktop.matches) closeSearch();
+      if (!trigger.getClientRects().length) closeSearch();
       else if (dialog.current?.getClientRects().length) positionSearch();
     };
+    const observer = new ResizeObserver(onResize);
+    observer.observe(trigger);
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
   return (
     <>

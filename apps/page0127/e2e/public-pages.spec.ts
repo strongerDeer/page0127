@@ -402,7 +402,7 @@ test('검색창이 먼저 접히고 640px 미만에서만 하단 메뉴가 나�
     expect(
       await header.evaluate((el) => el.scrollWidth <= el.clientWidth)
     ).toBe(true);
-    if (width >= 1024) {
+    if (width >= 762 || width === 639) {
       await expect(header.getByRole('searchbox')).toBeVisible();
       continue;
     }

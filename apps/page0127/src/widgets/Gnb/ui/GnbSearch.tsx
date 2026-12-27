@@ -23,27 +23,21 @@ export const GnbSearch = ({
       role='search'
       className='relative flex min-w-0 w-full gap-2'
     >
-      <Search
-        aria-hidden='true'
-        className='pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle'
-      />
       <input
         type='search'
         name='q'
-        placeholder={
-          showSubmit ? '제목·저자·출판사' : '제목·저자·출판사로 검색'
-        }
+        enterKeyHint='search'
+        placeholder='제목·저자·출판사'
         aria-label='제목·저자·출판사로 검색'
-        className='h-9 max-lg:h-[44px] max-lg:text-[16px] min-w-0 w-full rounded-md max-lg:rounded-lg border border-line bg-sunken pl-9 pr-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-primary/60 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/10'
+        className={`h-9 max-lg:h-[44px] max-lg:text-[16px] min-w-0 w-full rounded-full border border-line bg-sunken pl-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-primary/60 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/10 ${showSubmit ? 'pr-4' : 'pr-11'}`}
       />
-      {showSubmit && (
-        <button
-          type='submit'
-          className='h-[44px] shrink-0 rounded-md max-lg:rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:bg-primary/80'
-        >
-          검색
-        </button>
-      )}
+      <button
+        type='submit'
+        aria-label='검색'
+        className={`grid size-[44px] shrink-0 place-items-center rounded-full transition-colors ${showSubmit ? 'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80' : 'absolute right-0 top-1/2 -translate-y-1/2 text-text-subtle hover:text-primary active:text-primary'}`}
+      >
+        <Search aria-hidden='true' strokeWidth={1.8} className='size-[20px]' />
+      </button>
     </Form>
   );
 };
