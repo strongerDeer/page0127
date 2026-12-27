@@ -6,10 +6,22 @@ import { Search, X } from 'lucide-react';
 
 import { GnbSearch } from './GnbSearch';
 
+import styles from './MobileBookSearch.module.css';
+
 // 모바일에서는 헤더 자리에, 중간 폭에서는 돋보기 아래에 검색창을 연다.
 export const MobileBookSearch = () => {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const positionSearch = () => {
+    const rect = button.current?.getBoundingClientRect();
+    if (!rect) return;
+    const center = rect.left + rect.width / 2;
+    dialog.current?.style.setProperty(
+      '--from-right',
+      `${document.documentElement.clientWidth - center}px`
+    );
+  };
   const closeSearch = () => {
     const panel = dialog.current;
     if (panel?.open) panel.close();
@@ -19,13 +31,15 @@ export const MobileBookSearch = () => {
     const desktop = window.matchMedia('(min-width: 80rem)');
     const onResize = () => {
       if (desktop.matches) closeSearch();
+      else if (dialog.current?.getClientRects().length) positionSearch();
     };
-    desktop.addEventListener('change', onResize);
-    return () => desktop.removeEventListener('change', onResize);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
   return (
     <>
       <button
+        ref={button}
         type='button'
         aria-label='도서 검색'
         aria-haspopup='dialog'
@@ -35,14 +49,7 @@ export const MobileBookSearch = () => {
           if (!panel) return;
           // 탭과 같은 이벤트에서 포커스해야 모바일 키보드가 바로 열린다.
           event.preventDefault();
-          const trigger = event.currentTarget.getBoundingClientRect();
-          panel.style.setProperty(
-            '--from-right',
-            document.documentElement.clientWidth -
-              trigger.left -
-              trigger.width / 2 +
-              'px'
-          );
+          positionSearch();
           if (typeof panel.togglePopover === 'function') {
             panel.togglePopover();
             if (!panel.matches(':popover-open')) return;
@@ -51,7 +58,7 @@ export const MobileBookSearch = () => {
           }
           panel.querySelector('input')?.focus({ preventScroll: true });
         }}
-        className='flex size-[44px] items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong active:bg-accent'
+        className='flex size-[44px] items-center justify-center rounded-full text-text-subtle transition-colors motion-safe:active:[&_svg]:scale-90 motion-safe:[&_svg]:transition-transform hover:bg-sunken hover:text-text-strong active:bg-accent'
       >
         <Search strokeWidth={1.8} aria-hidden='true' className='size-[20px]' />
       </button>
@@ -60,14 +67,14 @@ export const MobileBookSearch = () => {
         id={id}
         popover='auto'
         aria-label='도서 검색'
-        className='fixed inset-auto top-0 right-0 m-0 w-full max-w-none border-0 border-b border-line bg-card p-0 text-text-strong md:top-[73px] md:right-[max(2.5rem,calc(var(--from-right)-12rem))] md:w-96 md:rounded-xl md:border md:shadow-md'
+        className={`${styles.panel} fixed inset-auto top-0 right-0 m-0 w-full max-w-none border-0 border-b border-line bg-card p-0 text-text-strong sm:top-[73px]  sm:rounded-xl sm:border sm:shadow-md`}
       >
         <div className='flex min-h-[64px] items-center gap-1 pl-4 pr-2'>
           <GnbSearch showSubmit onSubmit={closeSearch} />
           <button
             type='button'
             aria-label='검색 닫기'
-            className='shrink-0 grid size-[44px] place-items-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong active:bg-accent'
+            className='shrink-0 grid size-[44px] place-items-center rounded-full text-text-subtle transition-colors motion-safe:active:[&_svg]:scale-90 motion-safe:[&_svg]:transition-transform hover:bg-sunken hover:text-text-strong active:bg-accent'
             popoverTarget={id}
             popoverTargetAction='hide'
             onClick={() => {

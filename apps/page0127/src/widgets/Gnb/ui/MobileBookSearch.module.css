@@ -1,0 +1,45 @@
+.panel {
+  --origin: calc(100% - var(--from-right, 50%));
+}
+
+@media (min-width: 40rem) {
+  .panel {
+    /* 오른쪽 여백을 남기면서 돋보기 중심을 유지한다. */
+    --origin: 50%;
+    --half: min(12rem, calc(var(--from-right, 13rem) - 1rem));
+    right: calc(var(--from-right, 13rem) - var(--half));
+    width: calc(2 * var(--half));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    --folded: inset(
+      10px calc(100% - var(--origin) - 22px) 10px calc(var(--origin) - 22px)
+        round 22px
+    );
+    clip-path: var(--folded);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      clip-path 120ms ease-in,
+      opacity 120ms ease-in,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+  }
+
+  .panel:is([open], :popover-open) {
+    clip-path: inset(-24px round 12px);
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @starting-style {
+    .panel:is([open], :popover-open) {
+      clip-path: var(--folded);
+      opacity: 0;
+    }
+  }
+}

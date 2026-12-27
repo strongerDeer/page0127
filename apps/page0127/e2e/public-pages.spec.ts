@@ -73,12 +73,12 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
     const nav = page.getByRole('navigation', {
-      name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
+      name: width < 640 ? '하단 탭 메뉴' : '주요 메뉴',
     });
     await expect(nav.getByRole('link')).toHaveText([
       /책 이야기/,
       '전체 도서',
-      ...(width < 768 ? ['책 등록'] : []),
+      ...(width < 640 ? ['책 등록'] : []),
       '공개 서재',
       /둘러보기/,
     ]);
@@ -95,12 +95,12 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(main.locator('a[href="/blog?view=maps"]')).toHaveCount(0);
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
-    ).toHaveCount(width < 768 ? 1 : 0);
+    ).toHaveCount(width < 640 ? 1 : 0);
     await expect(nav.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
-    if (width < 768) {
+    if (width < 640) {
       await expect(nav.getByRole('link', { name: '책 등록' })).toHaveAttribute(
         'href',
         '/login?redirect=%2Fbooks%2Fadd'
@@ -383,18 +383,18 @@ test('PC 헤더에서 검색창을 바로 누르고 Enter로 검색한다', asyn
   expect(new URL(page.url()).searchParams.get('q')).toBe('어린 왕자');
 });
 
-test('검색창이 먼저 접히고 768px 미만에서만 하단 메뉴가 나온다', async ({
+test('검색창이 먼저 접히고 640px 미만에서만 하단 메뉴가 나온다', async ({
   page,
 }) => {
   await page.goto('/books/discover');
   const header = page.getByRole('banner');
   const trigger = header.getByRole('button', { name: '도서 검색' });
   const search = page.getByRole('dialog', { name: '도서 검색' });
-  for (const width of [1280, 1279, 1024, 940, 768, 767, 390, 320]) {
+  for (const width of [1280, 1279, 1024, 940, 768, 762, 640, 639, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(
       page.getByRole('navigation', {
-        name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
+        name: width < 640 ? '하단 탭 메뉴' : '주요 메뉴',
       })
     ).toBeVisible();
     expect(
@@ -407,13 +407,18 @@ test('검색창이 먼저 접히고 768px 미만에서만 하단 메뉴가 나�
     await trigger.click();
     await expect(search.getByRole('searchbox')).toBeFocused();
     const box = (await search.boundingBox())!;
-    expect(box.y).toBe(width < 768 ? 0 : 73);
+    expect(box.y).toBe(width < 640 ? 0 : 73);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(
       await search.evaluate((el) => el.scrollWidth <= el.clientWidth)
     ).toBe(true);
-    if (width >= 768) await trigger.click();
-    else await search.getByRole('button', { name: '검색 닫기' }).click();
+    if (width >= 640) {
+      const icon = (await trigger.boundingBox())!;
+      expect(
+        Math.abs(box.x + box.width / 2 - icon.x - icon.width / 2)
+      ).toBeLessThan(1);
+      await trigger.click();
+    } else await search.getByRole('button', { name: '검색 닫기' }).click();
     await expect(search).toBeHidden();
   }
 });

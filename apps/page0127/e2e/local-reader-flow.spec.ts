@@ -1131,12 +1131,12 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
       await page.evaluate(() => document.documentElement.scrollWidth)
     ).toBeLessThanOrEqual(width);
     const nav = page.getByRole('navigation', {
-      name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
+      name: width < 640 ? '하단 탭 메뉴' : '주요 메뉴',
     });
     await expect(nav.getByRole('link')).toHaveText([
       /책 이야기/,
       '전체 도서',
-      ...(width < 768 ? ['책 등록'] : []),
+      ...(width < 640 ? ['책 등록'] : []),
       '내 서재',
       /둘러보기/,
     ]);
@@ -1184,7 +1184,7 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const nav = page.getByRole('navigation', {
-      name: width < 768 ? '하단 탭 메뉴' : '주요 메뉴',
+      name: width < 640 ? '하단 탭 메뉴' : '주요 메뉴',
     });
     await expect(nav.getByRole('link', { name: '내 서재' })).toHaveAttribute(
       'href',
@@ -1202,13 +1202,13 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
   await expect(page).toHaveURL(/\/books\/discover/);
 });
 
-for (const width of [390, 768, 1024, 1440]) {
+for (const width of [390, 640, 762, 1024, 1440]) {
   test(`헤더 연속성 ${width}px 회원에서 로그아웃까지`, async ({
     page,
     reader,
   }) => {
     await page.setViewportSize({ width, height: 844 });
-    const mobile = width < 768;
+    const mobile = width < 640;
     const nav = page.getByRole('navigation', {
       name: mobile ? '하단 탭 메뉴' : '주요 메뉴',
     });

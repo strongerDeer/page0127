@@ -28,7 +28,7 @@ export const StandaloneShell = async ({
       <div className='group/activity flex min-h-svh flex-col'>
         <Gnb user={shellUser} loginHref={loginHref} />
         <div className={cn('flex-1', bodyClassName)}>{children}</div>
-        <SiteFooter className='pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0' />
+        <SiteFooter className='pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0' />
         <GnbNav
           mobile
           isLoggedIn={!!shellUser}

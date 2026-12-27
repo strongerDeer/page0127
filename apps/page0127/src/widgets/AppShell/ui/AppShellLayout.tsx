@@ -58,7 +58,7 @@ export const AppShellLayout = ({
           {children}
         </main>
         {/* 모바일 둘러보기는 본문에 서비스 링크와 하단 탭 여백을 포함한다. */}
-        <SiteFooter className='pb-[calc(4rem+env(safe-area-inset-bottom))] max-lg:peer-has-[[data-discover]]/shell:hidden md:pb-0' />
+        <SiteFooter className='pb-[calc(3.5rem+env(safe-area-inset-bottom))] max-lg:peer-has-[[data-discover]]/shell:hidden sm:pb-0' />
         <GnbNav
           pending={pending}
           mobile

@@ -69,7 +69,7 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
             <>
               <NotificationDropdown userId={user.userId} />
               <div className='flex items-center md:gap-1 lg:gap-3'>
-                <div className='hidden md:block'>
+                <div className='hidden sm:block'>
                   <AddBookButton />
                 </div>
                 <ProfileDropdown
