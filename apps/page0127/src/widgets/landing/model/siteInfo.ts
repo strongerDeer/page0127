@@ -53,6 +53,27 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026.12.27',
+    title: '자라는 서재가 모두에게 열렸어요',
+    description:
+      '내 방을 꾸미고 방명록을 받아요. 주소로 다른 사람의 방도 구경할 수 있어요.',
+    href: '/library/room',
+  },
+  {
+    date: '2026.12.27',
+    title: '독서 빙고를 회원 누구나 쓸 수 있어요',
+    description:
+      '읽고 싶어요 책으로 빙고판을 채워 보세요. 빙고를 이룰수록 판이 커지고 서재 배지를 받아요.',
+    href: '/book-bingo',
+  },
+  {
+    date: '2026.12.27',
+    title: '독서 성향 테스트가 생겼어요',
+    description:
+      '몇 가지 질문으로 나는 어떤 책장인지 알아봐요. 로그인하면 결과가 저장돼요.',
+    href: '/taste-test',
+  },
+  {
     date: '2026.12.05',
     title: '책 달력이 생겼어요',
     description:

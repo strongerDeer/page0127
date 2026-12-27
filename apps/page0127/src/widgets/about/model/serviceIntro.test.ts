@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { SERVICE_DEFINITION, SERVICE_TAGLINE } from './serviceIntro';
+import { CHANGELOG } from '@/widgets/landing/model/siteInfo';
+
+import {
+  SERVICE_DEFINITION,
+  SERVICE_FEATURES,
+  SERVICE_TAGLINE,
+} from './serviceIntro';
 
 describe('serviceIntro', () => {
   it('정의 문장은 "page0127.은 + 한 줄 소개 + 이에요." 로 시작한다', () => {
@@ -14,5 +20,26 @@ describe('serviceIntro', () => {
     expect(SERVICE_DEFINITION).toBe(
       'page0127.은 읽은 책으로 내 책장을 만들어 앱 설치 없이 링크 하나로 보여 주는 무료 웹 독서 기록장이에요. 책장이 쌓이면 AI가 독서 취향을 분석하고 다음 책을 추천해요.'
     );
+  });
+
+  it('기능 목록에 자라는 서재·독서 빙고·성향 테스트가 있다 (12/27)', () => {
+    const ids = SERVICE_FEATURES.map((f) => f.id);
+    expect(ids).toEqual(
+      expect.arrayContaining(['room', 'bingo', 'taste-test'])
+    );
+  });
+
+  it('독서 균형은 9분야로 적는다 (12/11 만화 분리 뒤)', () => {
+    const calendar = SERVICE_FEATURES.find((f) => f.id === 'calendar');
+    expect(calendar?.description).toContain('아홉 분야');
+    expect(calendar?.description).not.toContain('여덟 분야');
+  });
+
+  it('공지 맨 위 세 줄은 12/27 큰 기능 3개다', () => {
+    expect(CHANGELOG.slice(0, 3).map((e) => e.date)).toEqual([
+      '2026.12.27',
+      '2026.12.27',
+      '2026.12.27',
+    ]);
   });
 });

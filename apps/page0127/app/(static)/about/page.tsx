@@ -7,6 +7,9 @@ import {
   BookPlus,
   CalendarDays,
   ChevronDown,
+  ClipboardList,
+  Grid3x3,
+  Home,
   Quote,
   Share2,
   Sparkles,
@@ -65,6 +68,9 @@ const FEATURE_ICONS: Record<ServiceFeatureId, LucideIcon> = {
   calendar: CalendarDays,
   share: Share2,
   chemistry: Users,
+  room: Home,
+  bingo: Grid3x3,
+  'taste-test': ClipboardList,
   badge: Award,
 };
 
