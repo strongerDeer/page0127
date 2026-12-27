@@ -21,7 +21,7 @@ export const GnbSearch = ({
       prefetch={false}
       onSubmit={onSubmit}
       role='search'
-      className='relative flex min-w-0 w-full items-center gap-2'
+      className='relative flex min-w-0 w-full items-center gap-2 sm:gap-1'
     >
       <input
         type='search'
