@@ -57,11 +57,12 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
         />
 
         <div className='flex min-w-0 flex-1 group-has-[[data-typing-active]]/activity:hidden items-center gap-0 lg:gap-2'>
-          <div className='@container/search flex min-w-[44px] flex-1 justify-end'>
-            <div className='hidden w-full max-w-72 pr-2 @min-[176px]/search:block'>
+          {/* 메뉴 여백을 제외하고 입력창 180px과 오른쪽 간격 8px을 확보한다. */}
+          <div className='@container/search flex min-w-[44px] flex-1 justify-end sm:pl-6 min-[840px]:pl-3 lg:pl-0'>
+            <div className='hidden min-w-0 w-full max-w-[248px] xl:max-w-72 pr-2 @min-[11.75rem]/search:block'>
               <GnbSearch />
             </div>
-            <div className='@min-[176px]/search:hidden'>
+            <div className='@min-[11.75rem]/search:hidden'>
               <MobileBookSearch />
             </div>
           </div>
