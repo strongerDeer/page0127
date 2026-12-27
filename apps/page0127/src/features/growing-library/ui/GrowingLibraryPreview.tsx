@@ -4310,7 +4310,7 @@ const Panorama = ({
         {immersive && <script dangerouslySetInnerHTML={{ __html: ROOM_FIRST_TAP }} />}
         <div
           ref={artRef}
-          className={`pointer-events-none select-none ${immersive ? 'gl-room-art relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))] max-sm:[--room-viewport-zoom:70cqh]' : 'h-full'}`}
+          className={`pointer-events-none select-none ${immersive ? 'gl-room-art relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))] max-sm:[--room-viewport-zoom:70cqh] @max-[640px]:[--room-initial-y:var(--room-mobile-y)]' : 'h-full'}`}
           style={
             immersive
               ? ({
@@ -4318,8 +4318,13 @@ const Panorama = ({
                     ? `min(${availableWidth}, 56.25cqh)`
                     : `calc(${baseWidth} * ${zoom})`,
                   '--room-ratio': widthRatio,
+                  // 첫 렌더에서도 resetCamera와 같은 창·러그 기준으로 모바일 구도를 잡는다.
                   '--room-window-y': `calc(var(--room-width) * ${WINDOW_FRAME.y} / ${SCENE_WIDTH})`,
                   '--room-floor-y': `calc(var(--room-width) * ${ROOM_FOCUS_BOTTOM} / ${SCENE_WIDTH} + ${ROOM_FLOOR_CLEARANCE}px)`,
+                  '--room-travel': 'max(0px, calc(var(--room-width) * 16 / 9 - 100cqh))',
+                  '--room-preferred': 'calc(var(--room-window-y) - max(var(--room-camera-clearance) + 44px, 13cqh))',
+                  '--room-latest': 'calc(var(--room-window-y) - var(--room-camera-clearance))',
+                  '--room-mobile-y': 'calc(-1 * clamp(0px, min(var(--room-latest), max(var(--room-preferred), var(--room-floor-y) - 100cqh)), var(--room-travel)))',
                   transform: fit
                     ? undefined
                     : 'var(--room-initial-transform, translate(calc((100cqw - var(--room-width) * var(--room-ratio)) / 2), var(--room-initial-y, calc((100cqh - var(--room-width) * 16 / 9) * .68))))',
