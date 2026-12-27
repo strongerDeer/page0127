@@ -37,9 +37,13 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
         {/* 로고는 언제나 홈 — 내 서재는 메뉴·프로필에서 간다 */}
         <IntentPrefetchLink
           href='/'
-          className='shrink-0 text-base min-[360px]:text-lg font-bold text-primary'
+          className='flex min-h-[44px] shrink-0 items-center text-primary'
         >
-          <span className='@max-[16rem]/header:sr-only'>page0127.</span>
+          <span className='sr-only'>page0127.</span>
+          <span
+            aria-hidden
+            className='aspect-[546.1/113.5] w-[80px] min-[360px]:w-[92px] bg-current [mask:url(/brand/page0127-replay-wordmark.svg)_center/contain_no-repeat] @max-[16rem]/header:hidden'
+          />
           <span
             aria-hidden
             className="hidden size-[32px] bg-[url('/brand/app-icon-96.webp')] bg-contain @max-[16rem]/header:block"
@@ -52,7 +56,7 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
           username={user?.username ?? null}
         />
 
-        <div className='ml-auto flex group-has-[[data-typing-active]]/activity:hidden shrink-0 items-center gap-0.5 sm:gap-2'>
+        <div className='ml-auto flex group-has-[[data-typing-active]]/activity:hidden shrink-0 items-center gap-0 lg:gap-2'>
           <div className='hidden lg:block lg:w-56 xl:w-72'>
             <GnbSearch />
           </div>
@@ -64,8 +68,10 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
           ) : user ? (
             <>
               <NotificationDropdown userId={user.userId} />
-              <div className='hidden items-center gap-3 lg:flex'>
-                <AddBookButton />
+              <div className='flex items-center lg:gap-3'>
+                <div className='hidden lg:block'>
+                  <AddBookButton />
+                </div>
                 <ProfileDropdown
                   photoUrl={user.photoUrl}
                   displayName={user.displayName}
@@ -78,13 +84,13 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
               <Button
                 asChild
                 variant='ghost'
-                className='max-sm:h-[40px] px-[8px]'
+                className='px-2 max-lg:h-[44px] max-lg:px-[6px] max-lg:text-[13px] max-lg:text-text-subtle'
               >
                 <IntentPrefetchLink href={loginHref}>로그인</IntentPrefetchLink>
               </Button>
               <Button
                 asChild
-                className='max-sm:h-[40px] px-[10px] sm:px-4 @max-[16rem]/header:hidden'
+                className='relative px-4 max-lg:ml-2 max-lg:h-[32px] max-lg:rounded-lg max-lg:px-[12px] max-lg:text-[13px] max-lg:after:absolute max-lg:after:-inset-y-[6px] max-lg:after:inset-x-0 @max-[16rem]/header:hidden'
               >
                 <IntentPrefetchLink href={loginHref}>
                   시작하기

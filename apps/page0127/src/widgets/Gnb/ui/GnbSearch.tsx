@@ -30,14 +30,16 @@ export const GnbSearch = ({
       <input
         type='search'
         name='q'
-        placeholder='제목·저자·출판사로 검색'
+        placeholder={
+          showSubmit ? '제목·저자·출판사' : '제목·저자·출판사로 검색'
+        }
         aria-label='제목·저자·출판사로 검색'
-        className='h-9 min-w-0 w-full rounded-full border border-line bg-sunken pl-9 pr-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-transparent focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring/50'
+        className='h-9 max-lg:h-[44px] max-lg:text-[16px] min-w-0 w-full rounded-full border border-line bg-sunken pl-9 pr-4 text-sm text-text-strong placeholder:text-text-subtle focus:border-transparent focus:bg-card focus:outline-none focus:ring-2 focus:ring-ring/50'
       />
       {showSubmit && (
         <button
           type='submit'
-          className='h-9 shrink-0 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground'
+          className='h-[44px] shrink-0 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground'
         >
           검색
         </button>

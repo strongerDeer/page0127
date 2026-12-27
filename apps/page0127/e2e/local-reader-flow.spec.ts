@@ -1246,9 +1246,8 @@ for (const width of [390, 1024, 1440]) {
                 member ? 'button[aria-label^="알림"]' : 'a[href^="/login"]'
               ) ||
               (member &&
-                !mobile &&
                 (!header.querySelector('button[aria-label$=" 메뉴"]') ||
-                  !header.querySelector('a[href="/books/add"]')))
+                  (!mobile && !header.querySelector('a[href="/books/add"]'))))
             ) {
               if (gaps.length < 3)
                 gaps.push(location.pathname + ': ' + menu?.textContent);
@@ -1283,12 +1282,27 @@ for (const width of [390, 1024, 1440]) {
         )
       ).toEqual([]);
       if (member) {
-        if (!mobile)
-          await header.getByRole('button', { name: '오픈점검 메뉴' }).click();
-        await page
-          .getByText('로그아웃', { exact: true })
-          .filter({ visible: true })
-          .click();
+        const profile = header.getByRole('button', { name: '오픈점검 메뉴' });
+        if (mobile) {
+          const search = header.getByRole('button', { name: '도서 검색' });
+          const bell = header.getByRole('button', { name: /알림/ });
+          const boxes = await Promise.all(
+            [search, bell, profile].map((b) => b.boundingBox())
+          );
+          const centers = boxes.map((b) => b!.x + b!.width / 2);
+          expect(centers[1] - centers[0]).toBeCloseTo(44, 0);
+          expect(centers[2] - centers[1]).toBeCloseTo(44, 0);
+          await search.click();
+          await expect(page.getByRole('searchbox')).toBeFocused();
+        }
+        await profile.click();
+        await expect(
+          page.getByRole('dialog', { name: '도서 검색' })
+        ).toBeHidden();
+        await expect(
+          page.getByRole('menuitem', { name: '설정' })
+        ).toHaveAttribute('href', '/settings');
+        await page.getByRole('menuitem', { name: '로그아웃' }).click();
         await expect(
           header.getByRole('link', { name: '로그인', exact: true })
         ).toBeVisible();

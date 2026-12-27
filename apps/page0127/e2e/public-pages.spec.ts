@@ -155,6 +155,16 @@ test('모바일 헤더에서 책 검색창을 열고 검색할 수 있다', asyn
   await expect(trigger).toBeFocused();
 
   await trigger.click();
+  await search.getByRole('button', { name: '검색 닫기' }).click();
+  await expect(search).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await trigger.click();
+  await expect(search).toBeHidden();
+  await trigger.click();
+  await page.mouse.click(8, 300);
+  await expect(search).toBeHidden();
+  await trigger.click();
   const query = '모바일 검색 확인 20261026';
   await input.fill(query);
   await search.getByRole('button', { name: '검색', exact: true }).click();

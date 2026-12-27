@@ -2,7 +2,7 @@
 
 import { useId, useRef } from 'react';
 
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 
 import { GnbSearch } from './GnbSearch';
 
@@ -35,26 +35,29 @@ export const MobileBookSearch = () => {
           }
           panel.querySelector('input')?.focus({ preventScroll: true });
         }}
-        className='flex size-[44px] items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong'
+        className='flex size-[44px] items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong active:bg-accent'
       >
-        <Search aria-hidden='true' className='size-[20px]' />
+        <Search strokeWidth={1.8} aria-hidden='true' className='size-[20px]' />
       </button>
       <dialog
         ref={dialog}
         id={id}
         popover='auto'
         aria-label='도서 검색'
-        className='group fixed inset-auto top-[4.25rem] right-[max(1rem,calc((100vw-80rem)/2+2.5rem))] m-0 w-[calc(100vw-2rem)] max-w-sm rounded-md border border-line bg-popover p-4 text-popover-foreground shadow-md'
+        className='fixed inset-auto top-[73px] right-4 m-0 w-[calc(100vw-2rem)] rounded-xl border border-line bg-popover px-4 pb-4 pt-1 text-popover-foreground shadow-md sm:right-6 sm:max-w-sm md:right-10'
       >
-        <p className='mb-3 text-sm font-semibold text-text-strong'>도서 검색</p>
+        <div className='mb-1 flex items-center justify-between'>
+          <p className='text-sm font-semibold text-text-strong'>도서 검색</p>
+          <button
+            type='button'
+            aria-label='검색 닫기'
+            className='-mr-[12px] grid size-[44px] place-items-center rounded-full text-text-subtle transition-colors hover:bg-sunken hover:text-text-strong active:bg-accent'
+            onClick={closeSearch}
+          >
+            <X aria-hidden strokeWidth={1.8} className='size-5' />
+          </button>
+        </div>
         <GnbSearch showSubmit onSubmit={closeSearch} />
-        <button
-          type='button'
-          className='absolute top-3 right-4 text-sm'
-          onClick={closeSearch}
-        >
-          닫기
-        </button>
       </dialog>
     </>
   );
