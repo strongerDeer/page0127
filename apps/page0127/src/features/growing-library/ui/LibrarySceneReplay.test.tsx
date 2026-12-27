@@ -63,6 +63,18 @@ const sceneFor = (
   };
 };
 
+it('현재 확장 책장 한 장만 먼저 요청하고 일반 책장에서는 요청하지 않는다', () => {
+  const hints = (html: string) =>
+    html.match(/<link [^>]*expanded-bookcase-[^>]+>/g) ?? [];
+  expect(hints(sceneFor(5)())).toEqual([]);
+  for (const brown of [false, true]) {
+    const links = hints(sceneFor(288, brown)());
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain(brown ? 'expanded-bookcase-walnut' : 'expanded-bookcase-blue');
+    expect(links[0]).toContain('fetchPriority="high"');
+  }
+});
+
 const positions = (html: string) => new Map(
   Array.from(html.matchAll(/data-book-id="(\d+)"[^>]*><title>[^<]*<\/title><rect data-shelf-book-face="" ([^>]+)/g),
     ([, id, slot]) => [id, slot] as const)

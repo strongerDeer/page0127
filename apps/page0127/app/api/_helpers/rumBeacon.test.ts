@@ -223,6 +223,14 @@ describe('parseRumBeacon — 경로 정규화', () => {
     expect(result.samples[0]?.route).toBe('/[username]/[bookId]');
   });
 
+  it('공개 자라는 서재는 아이디와 유입 쿼리를 버리고 책 상세와 구분한다', () => {
+    const result = parseRumBeacon(
+      body({ samples: [sample({ path: '/reader/room?from=threads' })] }),
+      context
+    );
+    expect(result.ok && result.samples[0]?.route).toBe('/[username]/room');
+  });
+
   it('클라이언트가 보낸 route 필드는 무시한다', () => {
     const result = parseRumBeacon(
       body({ samples: [sample({ route: '/내가/정한/아무/문자열' })] }),

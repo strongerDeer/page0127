@@ -15,6 +15,7 @@ const names: Record<string, string> = {
   '/[username]/[bookId]/edit': '독서 기록 수정',
   '/about': '서비스 소개',
   '/library/room': '자라는 서재',
+  '/[username]/room': '공개 자라는 서재',
   '/library/manage': '서재 관리',
   '/library/preview': '서재 미리보기',
   '/feed': '라운지',

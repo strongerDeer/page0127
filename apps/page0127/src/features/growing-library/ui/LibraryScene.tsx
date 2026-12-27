@@ -1,6 +1,7 @@
 'use client';
 
-import { type CSSProperties, Fragment, memo, useEffect, useId, useLayoutEffect, useState } from 'react';
+import { type CSSProperties, Fragment, memo, useContext, useEffect, useId, useLayoutEffect, useState } from 'react';
+import { preload } from 'react-dom';
 
 import { PRIVATE_BOOK_TITLE } from '@/entities/book/model/maskPrivateBook';
 import { PrivateBookLock } from '@/entities/book/ui/PrivateBookLock';
@@ -114,6 +115,7 @@ import { RoomBadgeBoard, type RoomBoardEmptyState } from './RoomBadgeBoard';
 import { deskEdgeY, deskFrontY, RoomDesk } from './RoomDesk';
 import { RoomFinishFilter } from './RoomFinishFilter';
 import { RoomColorGrade } from './RoomFinishing';
+import { EdgeBookArt, mobileRoomImage, outsideInitialShelf, RoomImage, RoomMedia } from './RoomMedia';
 import { RoomSunlight } from './RoomSunlight';
 import {
   NewYearWriting,
@@ -313,7 +315,7 @@ const ImagePart = ({
   flip?: boolean;
   clipPath?: string;
 }) => (
-  <image
+  <RoomImage
     href={part.src}
     x={part.x}
     y={part.y}
@@ -545,15 +547,23 @@ const CrossfadeWindow = ({
   season?: BackgroundSeason;
 }) => {
   const [layers, setLayers] = useState<string[]>([src]);
+  const mobile = useContext(RoomMedia) === 'mobile';
   useEffect(() => {
     let active = true;
     const image = new Image();
-    image.src = animateSeaClouds && isSeaBackground(src) && !isRepaintedSeaBackground(src)
+    const source = animateSeaClouds && isSeaBackground(src) && !isRepaintedSeaBackground(src)
       ? SEA_CLOUD_SKY
       : src;
+    const displaySrc = mobile ? mobileRoomImage(source) : source;
+    image.src = displaySrc;
 
     // Leave the last painting visible until the next one can actually be drawn.
-    void image.decode().then(() => {
+    const ready = image.decode().catch((error: unknown) => {
+      if (!active || displaySrc === source) throw error;
+      image.src = source;
+      return image.decode();
+    });
+    void ready.then(() => {
       if (active) {
         setLayers((current) => {
           const previous = current.at(-1)!;
@@ -562,7 +572,7 @@ const CrossfadeWindow = ({
       }
     }, () => {});
     return () => { active = false; };
-  }, [src, animateSeaClouds]);
+  }, [src, animateSeaClouds, mobile]);
   return (
     <>
       {layers.map((layer, i) => {
@@ -1061,7 +1071,9 @@ const Volume = memo(function Volume({
   delay,
   inserting,
   onShelf = false,
+  offset = 0,
 }: {
+  offset?: number;
   slot: ShelfSlot;
   delay?: number;
   inserting?: boolean;
@@ -1073,6 +1085,9 @@ const Volume = memo(function Volume({
   const masked = book.is_masked === true;
   const locked = masked || book.is_public === false;
   const interactive = !masked && book.detail;
+  const art = !masked && (
+    <BookArt key={JSON.stringify(sources)} slot={slot} sources={sources} onShelf={onShelf} />
+  );
   return (
     <g
       className={delay !== undefined ? 'gl-book-fresh' : undefined}
@@ -1109,14 +1124,9 @@ const Volume = memo(function Volume({
           pointerEvents='none'
         />
       )}
-      {!masked && (
-        <BookArt
-          key={JSON.stringify(sources)}
-          slot={slot}
-          sources={sources}
-          onShelf={onShelf}
-        />
-      )}
+      {art && onShelf && !inserting && outsideInitialShelf(slot.x, slot.w, offset)
+        ? <EdgeBookArt slot={slot}>{art}</EdgeBookArt>
+        : art}
       {slot.book.kind === 'spine' && (
         <SpineLighting x={slot.x} y={slot.y} w={slot.w} h={slot.h} />
       )}
@@ -1132,6 +1142,7 @@ const Volume = memo(function Volume({
   previous.walnut === next.walnut &&
   previous.delay === next.delay &&
   previous.inserting === next.inserting &&
+  previous.offset === next.offset &&
   previous.onShelf === next.onShelf &&
   previous.slot.book === next.slot.book &&
   previous.slot.x === next.slot.x &&
@@ -1244,12 +1255,14 @@ const ShelfCategoryLabels = ({ row }: { row: ShelfRow }) => {
 };
 
 const Volumes = ({
+  offset,
   row: allocated,
   visibleBookIds,
   arrivals,
   insertingBookId,
   walnut,
 }: {
+  offset?: number;
   row: ShelfRow;
   visibleBookIds?: ReadonlySet<string>;
   arrivals?: ReadonlyMap<string, number>;
@@ -1304,6 +1317,7 @@ const Volumes = ({
             <ShelfCategoryBookend slot={slot} bottom={row.b} />
           )}
           <Volume
+            offset={offset}
             slot={slot}
             walnut={walnut}
             delay={arrivals?.get(slot.book.id)}
@@ -1700,6 +1714,7 @@ const Wing = ({
       <g data-wing-books>
         {rows.map((row, i) => (
           <Volumes
+            offset={WING_OFFSETS[side]}
             key={i}
             visibleBookIds={visibleBookIds}
             arrivals={arrivals}
@@ -2633,6 +2648,8 @@ export const LibraryScene = ({
   const paintedBookcase = wide && expandedBookcase
     ? expandedBookcaseArtwork[roomStyle]
     : undefined;
+  // SVG 안의 그림은 브라우저가 늦게 요청한다. 실제로 그리는 확장 책장 한 장만 먼저 받는다.
+  if (paintedBookcase) preload(paintedBookcase.src, { as: 'image', fetchPriority: 'high' });
   const vase = sceneAssets.props.find(
     (part) => part.id === 'vase' && (reserveVase || isPropVisible(part, props))
   );

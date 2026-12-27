@@ -205,8 +205,11 @@ import { MapArrivalHint } from './MapArrivalHint';
 import { RoomAvatarLookControls } from './RoomAvatarLookControls';
 import { RoomCloseButton } from './RoomCloseButton';
 import { RoomDrawerHandle } from './RoomDrawerHandle';
+import { ROOM_FIRST_TAP, type RoomTapFrame } from './roomFirstTap';
 import { RoomGrowthPreview } from './RoomGrowthPreview';
 import { RoomGuestbook } from './RoomGuestbook';
+import { RoomMedia, warmRoomOriginals } from './RoomMedia';
+import { observeRoomScriptError } from './roomScriptError';
 import { RoomSelect } from './RoomSelect';
 import { RoomStylePicker } from './RoomStylePicker';
 import { RoomTimePicker } from './RoomTimePicker';
@@ -267,6 +270,7 @@ export type GrowingLibraryPreviewProps = {
   profilePhoto: string | null;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
   visitorView: boolean;
+  initialMobile?: boolean;
   initialRoomStyle?: RoomStyle;
   windowCity?: ReturnType<typeof cityWindowPlace>;
   roomAvatar?: AvatarGender | null;
@@ -323,6 +327,12 @@ type ShelfOrder = 'completed' | 'category';
 type View = 'room' | 'wide';
 type RoomExport = 'image' | 'video';
 
+const mobileRoomSnapshot = () => window.matchMedia('(width < 768px)').matches;
+const subscribeMobileRoom = (notify: () => void) => {
+  const query = window.matchMedia('(width < 768px)');
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+};
 const DESKTOP_RECORDS = '(min-width: 1024px)';
 const DEFAULT_DESKTOP_RECORDS = '(min-width: 1440px)';
 const desktopRecordsSnapshot = () => window.matchMedia(DESKTOP_RECORDS).matches;
@@ -409,6 +419,7 @@ export const GrowingLibraryPreview = ({
   ownerRoom,
   ownerName,
   visitorView,
+  initialMobile = false,
   initialRoomStyle,
   windowCity,
   roomAvatar,
@@ -445,6 +456,10 @@ export const GrowingLibraryPreview = ({
   const router = useRouter();
   const figureRef = useRef<HTMLElement>(null);
   const roomInputRef = useRef<HTMLDivElement>(null);
+  const inRoom = Boolean(presentation);
+  useEffect(() => {
+    if (inRoom) return observeRoomScriptError();
+  }, [inRoom]);
   useEffect(() => {
     const pointer = () => roomInputRef.current?.setAttribute('data-room-input', 'pointer');
     const keyboard = (event: KeyboardEvent) => {
@@ -485,6 +500,11 @@ export const GrowingLibraryPreview = ({
   const [bookToFind, setBookToFind] = useState<{ book: ShelfBook; mode: BookFinderMode }>();
   const clearBookFocus = useCallback(() => setBookToFind(undefined), []);
   const [growthStyle, setGrowthStyle] = useState<RoomStyle | null>(null);
+  const mobileRoom = useSyncExternalStore(
+    subscribeMobileRoom,
+    mobileRoomSnapshot,
+    () => initialMobile
+  );
   const desktopRecords = useSyncExternalStore(
     subscribeRoomViewport,
     desktopRecordsSnapshot,
@@ -678,6 +698,13 @@ export const GrowingLibraryPreview = ({
   const [showDeskBooks, setShowDeskBooks] = useState(true);
   const [openStack, setOpenStack] = useState<DeskStackKind | null>(null);
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    // 서버가 그린 책을 먼저 눌렀다면 현재 서재에서 열 수 있는 책인지 다시 확인한다.
+    const frame = figureRef.current?.querySelector<RoomTapFrame>('.gl-room-frame');
+    const id = frame?.takeRoomTap?.();
+    if (!id || !books.some((book) => book.id === id && !book.is_masked && book.detail)) return;
+    setSelectedBookId(id);
+  }, [books]);
   const [savingDeskBook, setSavingDeskBook] = useState(false);
   const [deskCompletionError, setDeskCompletionError] = useState('');
   const [completedDeskBookId, setCompletedDeskBookId] = useState<string>();
@@ -2057,6 +2084,7 @@ export const GrowingLibraryPreview = ({
           frameLedges={Boolean(scene.plan.stage.ledges && presentation && !timelapseActive && !exportKind)}
           label={sceneLabel}
           immersive={Boolean(presentation)}
+          mobileLive={Boolean(presentation) && mobileRoom && !publicScene && roomPanel !== 'recap'}
           fit={timelapseActive || (!mobileSettings && showFullRoom)}
           frameWindow={!timelapseActive && Boolean(presentation) && (
             mobileSettings || wideRoomViewport || hasSidePanel || (settingsPreview && desktopRecords)
@@ -3617,6 +3645,7 @@ const Panorama = ({
   wide,
   label,
   immersive,
+  mobileLive,
   fit,
   frameWindow,
   fitWidth,
@@ -3644,6 +3673,7 @@ const Panorama = ({
 }: {
   wide: boolean;
   immersive: boolean;
+  mobileLive: boolean;
   fit: boolean;
   frameWindow: boolean;
   frameLedges: boolean;
@@ -3908,6 +3938,7 @@ const Panorama = ({
       if (event.touches.length !== 2 || gesture) return;
       const points = pointsOf(event);
       if (!points || points.distance < 1) return;
+      warmRoomOriginals(art);
       if (event.cancelable) event.preventDefault();
       const scene = art.getBoundingClientRect();
       gesture = {
@@ -4294,9 +4325,10 @@ const Panorama = ({
           }
         }}
       >
+        {immersive && <script dangerouslySetInnerHTML={{ __html: ROOM_FIRST_TAP }} />}
         <div
           ref={artRef}
-          className={`pointer-events-none select-none ${immersive ? 'relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))] max-sm:[--room-viewport-zoom:70cqh]' : 'h-full'}`}
+          className={`pointer-events-none select-none ${immersive ? 'gl-room-art relative mx-auto w-[calc(var(--room-width)*var(--room-ratio))] [height:calc(var(--room-width)*16/9)] [margin-top:max(0px,calc((100cqh-var(--room-width)*16/9)/2))] max-sm:[--room-viewport-zoom:70cqh] @max-[640px]:[--room-initial-y:var(--room-mobile-y)]' : 'h-full'}`}
           style={
             immersive
               ? ({
@@ -4304,14 +4336,23 @@ const Panorama = ({
                     ? `min(${availableWidth}, 56.25cqh)`
                     : `calc(${baseWidth} * ${zoom})`,
                   '--room-ratio': widthRatio,
+                  // 첫 렌더에서도 resetCamera와 같은 창·러그 기준으로 모바일 구도를 잡는다.
+                  '--room-window-y': `calc(var(--room-width) * ${WINDOW_FRAME.y} / ${SCENE_WIDTH})`,
+                  '--room-floor-y': `calc(var(--room-width) * ${ROOM_FOCUS_BOTTOM} / ${SCENE_WIDTH} + ${ROOM_FLOOR_CLEARANCE}px)`,
+                  '--room-travel': 'max(0px, calc(var(--room-width) * 16 / 9 - 100cqh))',
+                  '--room-preferred': 'calc(var(--room-window-y) - max(var(--room-camera-clearance) + 44px, 13cqh))',
+                  '--room-latest': 'calc(var(--room-window-y) - var(--room-camera-clearance))',
+                  '--room-mobile-y': 'calc(-1 * clamp(0px, min(var(--room-latest), max(var(--room-preferred), var(--room-floor-y) - 100cqh)), var(--room-travel)))',
                   transform: fit
                     ? undefined
-                    : 'var(--room-initial-transform, translate(calc((100cqw - var(--room-width) * var(--room-ratio)) / 2), calc((100cqh - var(--room-width) * 16 / 9) * .68)))',
+                    : 'var(--room-initial-transform, translate(calc((100cqw - var(--room-width) * var(--room-ratio)) / 2), var(--room-initial-y, calc((100cqh - var(--room-width) * 16 / 9) * .68))))',
                 } as CSSProperties)
               : { width: `${widthRatio * 100}%` }
           }
         >
-          {children}
+          <RoomMedia.Provider value={!mobileLive ? 'original' : zoom > 1 ? 'zoom' : 'mobile'}>
+            {children}
+          </RoomMedia.Provider>
           {bookToFind && (
             <ShelfBookFocus
               book={bookToFind}
