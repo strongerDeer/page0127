@@ -7,6 +7,7 @@
  */
 import { Suspense } from 'react';
 
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { createClient } from '@/shared/config/supabase/server';
@@ -177,7 +178,11 @@ export const RoomScreen = async ({
       : getSealedBadges(profile.id, books, profile.reading_goal ?? null),
   ]);
   const sizeOf = (isbn: string | null) => dimensions.get(isbn ?? '');
+  // 브라우저 너비가 확인되기 전의 첫 이미지 요청만 결정한다.
+  const requestHeaders = await headers();
   const room = {
+    initialMobile: requestHeaders.get('sec-ch-ua-mobile') === '?1' ||
+      /iPhone|iPod|Android.+Mobile/i.test(requestHeaders.get('user-agent') ?? ''),
     verifyExport: isOwner ? verifyRoomExport.bind(null, profile.id) : undefined,
     // 서재 카드용 내 방 사진 — 주인이 들어왔을 때만 찍는다(HJ 12/24)
     roomSnapshot: snapshot ? { key: snapshot.key, save: saveRoomSnapshotAction } : undefined,

@@ -208,6 +208,7 @@ import { RoomDrawerHandle } from './RoomDrawerHandle';
 import { ROOM_FIRST_TAP, type RoomTapFrame } from './roomFirstTap';
 import { RoomGrowthPreview } from './RoomGrowthPreview';
 import { RoomGuestbook } from './RoomGuestbook';
+import { RoomMedia, warmRoomOriginals } from './RoomMedia';
 import { observeRoomScriptError } from './roomScriptError';
 import { RoomSelect } from './RoomSelect';
 import { RoomStylePicker } from './RoomStylePicker';
@@ -269,6 +270,7 @@ export type GrowingLibraryPreviewProps = {
   profilePhoto: string | null;
   /** 방문자 규칙으로 본 경우(주인이 아님) — 가린 비공개 책이 섞여 있다 */
   visitorView: boolean;
+  initialMobile?: boolean;
   initialRoomStyle?: RoomStyle;
   windowCity?: ReturnType<typeof cityWindowPlace>;
   roomAvatar?: AvatarGender | null;
@@ -325,6 +327,12 @@ type ShelfOrder = 'completed' | 'category';
 type View = 'room' | 'wide';
 type RoomExport = 'image' | 'video';
 
+const mobileRoomSnapshot = () => window.matchMedia('(width < 768px)').matches;
+const subscribeMobileRoom = (notify: () => void) => {
+  const query = window.matchMedia('(width < 768px)');
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+};
 const DESKTOP_RECORDS = '(min-width: 1024px)';
 const DEFAULT_DESKTOP_RECORDS = '(min-width: 1440px)';
 const desktopRecordsSnapshot = () => window.matchMedia(DESKTOP_RECORDS).matches;
@@ -411,6 +419,7 @@ export const GrowingLibraryPreview = ({
   ownerRoom,
   ownerName,
   visitorView,
+  initialMobile = false,
   initialRoomStyle,
   windowCity,
   roomAvatar,
@@ -491,6 +500,11 @@ export const GrowingLibraryPreview = ({
   const [bookToFind, setBookToFind] = useState<{ book: ShelfBook; mode: BookFinderMode }>();
   const clearBookFocus = useCallback(() => setBookToFind(undefined), []);
   const [growthStyle, setGrowthStyle] = useState<RoomStyle | null>(null);
+  const mobileRoom = useSyncExternalStore(
+    subscribeMobileRoom,
+    mobileRoomSnapshot,
+    () => initialMobile
+  );
   const desktopRecords = useSyncExternalStore(
     subscribeRoomViewport,
     desktopRecordsSnapshot,
@@ -2070,6 +2084,7 @@ export const GrowingLibraryPreview = ({
           frameLedges={Boolean(scene.plan.stage.ledges && presentation && !timelapseActive && !exportKind)}
           label={sceneLabel}
           immersive={Boolean(presentation)}
+          mobileLive={Boolean(presentation) && mobileRoom && !publicScene && roomPanel !== 'recap'}
           fit={timelapseActive || (!mobileSettings && showFullRoom)}
           frameWindow={!timelapseActive && Boolean(presentation) && (
             mobileSettings || wideRoomViewport || hasSidePanel || (settingsPreview && desktopRecords)
@@ -3630,6 +3645,7 @@ const Panorama = ({
   wide,
   label,
   immersive,
+  mobileLive,
   fit,
   frameWindow,
   fitWidth,
@@ -3657,6 +3673,7 @@ const Panorama = ({
 }: {
   wide: boolean;
   immersive: boolean;
+  mobileLive: boolean;
   fit: boolean;
   frameWindow: boolean;
   frameLedges: boolean;
@@ -3921,6 +3938,7 @@ const Panorama = ({
       if (event.touches.length !== 2 || gesture) return;
       const points = pointsOf(event);
       if (!points || points.distance < 1) return;
+      warmRoomOriginals(art);
       if (event.cancelable) event.preventDefault();
       const scene = art.getBoundingClientRect();
       gesture = {
@@ -4332,7 +4350,9 @@ const Panorama = ({
               : { width: `${widthRatio * 100}%` }
           }
         >
-          {children}
+          <RoomMedia.Provider value={!mobileLive ? 'original' : zoom > 1 ? 'zoom' : 'mobile'}>
+            {children}
+          </RoomMedia.Provider>
           {bookToFind && (
             <ShelfBookFocus
               book={bookToFind}

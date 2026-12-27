@@ -1,6 +1,7 @@
 import { useId } from 'react';
 
 import { AvatarOutfitTint } from './AvatarOutfitTint';
+import { RoomImage } from './RoomMedia';
 
 import type { AvatarLayer } from '../config/sceneAssets';
 import type { RoomTheme } from '../model/roomTheme';
@@ -24,7 +25,7 @@ export const AvatarLayers = ({
           data-avatar-layer={kind}
           filter={kind === 'outfit' && tint ? `url(#${outfitTint})` : undefined}
         >
-          <image
+          <RoomImage
             href={part.src}
             x={part.x}
             y={part.y}
