@@ -37,6 +37,58 @@ it('상위 항목 아래에 들여쓴 하위 목록을 렌더링한다', () => {
   expect(html).toContain('기본 요금');
 });
 
+describe('StoryMarkdown 본문 표', () => {
+  const readingTable = [
+    '| 월 | 책 | 고른 이유 |',
+    '| --- | --- | --- |',
+    '| 1월 | **행복 강박** | 새해 계획을 돌아보고 싶다. |',
+    '| 4월 | [읽는 기쁨](/books/info/123) | 세계 책의 날에 읽고 싶은 책. |',
+  ].join('\n');
+
+  it('공개 글과 미리보기에서 제목 셀을 가진 표와 본문 링크를 그린다', () => {
+    for (const preview of [false, true]) {
+      const html = render(readingTable, { preview });
+      expect(html.match(/<table\b/g)).toHaveLength(1);
+      expect(html.match(/<th scope="col"/g)).toHaveLength(3);
+      expect(html.match(/<td\b/g)).toHaveLength(6);
+      expect(html).toContain('<colgroup>');
+      expect(html).toMatch(/<strong[^>]*>행복 강박<\/strong>/);
+      expect(html).toContain('href="/books/info/123"');
+      expect(html).not.toContain('tabindex="0"');
+    }
+  });
+
+  it('이스케이프한 파이프를 한 칸 안에 두고 표 밖 문법은 유지한다', () => {
+    const html = render(
+      [
+        'https://example.com ~원문~',
+        '',
+        '| 책 | 메모 |',
+        '| --- | --- |',
+        '| 소설 \\| 에세이 | 한 칸에 표시 |',
+        '',
+        '```',
+        readingTable,
+        '```',
+      ].join('\n')
+    );
+    expect(html.match(/<table\b/g)).toHaveLength(1);
+    expect(html).toContain('소설 | 에세이');
+    expect(html).not.toContain('href="https://example.com"');
+    expect(html).toContain('~원문~');
+    expect(html).toContain('<pre');
+  });
+
+  it('열이 많은 표는 키보드로 가로 이동할 수 있는 영역에 둔다', () => {
+    const html = render(
+      '| 첫째 | 둘째 | 셋째 | 넷째 |\n| --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 |'
+    );
+    expect(html).toContain('role="region"');
+    expect(html).toContain('aria-label="가로로 볼 수 있는 표"');
+    expect(html).toContain('tabindex="0"');
+  });
+});
+
 describe('StoryMarkdown 차트 블록', () => {
   it('```chart 는 그림으로, 다른 코드 블록은 코드로 그린다', () => {
     const html = render(
