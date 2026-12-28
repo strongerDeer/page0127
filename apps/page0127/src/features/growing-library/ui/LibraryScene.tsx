@@ -215,6 +215,8 @@ export type LibrarySceneProps = {
   expandedBookcase?: BookcaseExpansion;
   /** 가운데 보기에서도 조밀한 가운데 선반은 그대로 그린다. */
   showExpansion?: boolean;
+  /** 실제 서재에서만 화면 양옆에 남는 공간을 채운다. */
+  extendBackdrop?: boolean;
   /** 전체 방에서 위아래만 줄여 보는 경우의 장면 좌표 */
   verticalFrame?: { top: number; height: number };
   /** 확장 모드에서 옮겨 둔 소품 자리 */
@@ -1773,6 +1775,51 @@ const RoomSurface = ({
 
 const ROOM_FLOOR_TOP = 694;
 
+// 원화 오른쪽에서 등·창문·햇살이 없는 부분만 번갈아 뒤집어 이어 붙인다.
+// 바닥은 햇살이 더 멀리 퍼지므로 벽보다 좁은 구간을 쓴다.
+const RoomBackdrop = ({
+  id, room, x, width, margin,
+}: {
+  id: string;
+  room: ScenePart;
+  x: number;
+  width: number;
+  margin: number;
+}) => (
+  <g data-layer='room-backdrop' pointerEvents='none' aria-hidden='true'>
+    <defs>
+      <pattern id={`${id}-wall`} patternUnits='userSpaceOnUse' width={348} height={SCENE_HEIGHT}>
+        <g id={`${id}-strip`}>
+          <svg width={174} height={SCENE_HEIGHT} viewBox='365 0 174 960' overflow='hidden'>
+            <ImagePart part={room} />
+          </svg>
+          <svg
+            y={ROOM_FLOOR_TOP}
+            width={174}
+            height={SCENE_HEIGHT - ROOM_FLOOR_TOP}
+            viewBox={`514 ${ROOM_FLOOR_TOP} 25 ${SCENE_HEIGHT - ROOM_FLOOR_TOP}`}
+            preserveAspectRatio='none'
+            overflow='hidden'
+          >
+            <ImagePart part={room} />
+          </svg>
+        </g>
+        <use href={`#${id}-strip`} transform='translate(348 0) scale(-1 1)' />
+      </pattern>
+      <linearGradient id={`${id}-blend`} gradientUnits='userSpaceOnUse' x1={x} x2={x + width}>
+        <stop stopColor='white' stopOpacity={0} />
+        <stop offset='16%' stopColor='white' />
+        <stop offset='84%' stopColor='white' />
+        <stop offset='100%' stopColor='white' stopOpacity={0} />
+      </linearGradient>
+      <mask id={`${id}-edges`}>
+        <rect x={x} width={width} height={SCENE_HEIGHT} fill={`url(#${id}-blend)`} />
+      </mask>
+    </defs>
+    <rect x={x - margin} width={width + 2 * margin} height={SCENE_HEIGHT} fill={`url(#${id}-wall)`} />
+  </g>
+);
+
 /** 벽만 좌우로 이어 그린다. 바닥의 햇살은 아래에서 한 장으로 펼친다. */
 const SideWalls = ({ surface }: { surface: React.ReactNode }) => {
   const overlap = 1.2;
@@ -2410,6 +2457,7 @@ export const LibraryScene = ({
   categoryDividers,
   expandedBookcase,
   showExpansion = true,
+  extendBackdrop: liveRoom = false,
   verticalFrame,
   propPositions,
   animateCatChanges = false,
@@ -2505,9 +2553,10 @@ export const LibraryScene = ({
   const movingSky = (sharedSea && showSeaCloud) || isCityBackground(background);
   const floorMaskId =
     sharedSea && !diffuse && sunErase < 1 ? `${sceneId}-floor-light` : undefined;
+  const roomBase = diffuse ? { ...room, src: roomArt.diffuse } : room;
   const surface = (
     <RoomSurface
-      room={diffuse ? { ...room, src: roomArt.diffuse } : room}
+      room={roomBase}
       softening={roomArt.sunlightSoftening}
       strength={sunErase}
       mask={floorMaskId ? `url(#${floorMaskId})` : undefined}
@@ -3255,6 +3304,11 @@ export const LibraryScene = ({
   const surfaceHeight = portraitPanorama ? SCENE_HEIGHT * PANORAMA_WIDTH / SCENE_WIDTH : SCENE_HEIGHT;
   const viewX = wide ? -PANORAMA_MARGIN.left : 0;
   const viewW = wide ? PANORAMA_WIDTH : SCENE_WIDTH;
+  // 전체 보기에서도 초광폭 화면을 덮도록 한다. 실제 그리기 범위는 SVG 뷰포트로 제한된다.
+  const extendBackdrop = liveRoom && !card && replayMonth === undefined;
+  const margin = extendBackdrop ? SCENE_HEIGHT * 3 : 0;
+  const lightX = viewX - margin;
+  const lightWidth = viewW + 2 * margin;
   const hasBoard = Boolean(
     readingGoal || deskBadges?.length || boardNotes?.length || unreadGuestbookCount || boardEmptyState
   );
@@ -3279,7 +3333,9 @@ export const LibraryScene = ({
       // 그늘·빛 막이 책 위에 덮여 있어서, 장면 전체는 눌리지 않게 하고 책(data-book-id)만 다시 눌리게 한다
       style={{
         display: 'block',
-        width: '100%',
+        // viewBox와 높이는 유지해 확대·탐색 기준점과 책 좌표가 달라지지 않는다.
+        width: extendBackdrop ? 'max(100%, 100cqw)' : '100%',
+        marginLeft: extendBackdrop ? 'min(0px, (100% - 100cqw) / 2)' : undefined,
         height: '100%',
         pointerEvents: onBookClick || onTasteClick ? 'none' : undefined,
       }}
@@ -3424,9 +3480,12 @@ export const LibraryScene = ({
         {splitChair && <ChairLayerClips id={chairClipId} woman={avatar === 'woman'} />}
       </defs>
       <g data-replay-panorama={portraitPanorama || undefined} transform={portraitPanorama ? REPLAY_PANORAMA : undefined}>
-      {wide && <SideWalls surface={surface} />}
+      {extendBackdrop && (
+        <RoomBackdrop id={sceneId} room={roomBase} x={viewX} width={viewW} margin={margin} />
+      )}
       <g data-layer='room'>
-        <g>
+        <g mask={extendBackdrop ? `url(#${sceneId}-edges)` : undefined}>
+          {wide && <SideWalls surface={surface} />}
           {surface}
           {wide && (
             <svg
@@ -4146,15 +4205,15 @@ export const LibraryScene = ({
           season={season}
           rainy={overcast}
           strength={overcast ? 1 : 0.46}
-          viewX={viewX}
-          viewW={viewW}
+          viewX={lightX}
+          viewW={lightWidth}
           height={surfaceHeight}
         />
       )}
       <RoomColorGrade
         style={roomStyle}
-        x={viewX}
-        width={viewW}
+        x={lightX}
+        width={lightWidth}
         height={surfaceHeight}
       />
       {lampLevel === 0 && (
@@ -4168,8 +4227,8 @@ export const LibraryScene = ({
       <RoomLightLayer
         height={surfaceHeight}
         minutes={minutes}
-        viewX={viewX}
-        viewW={viewW}
+        viewX={lightX}
+        viewW={lightWidth}
         roomStyle={roomStyle}
       />
       {laptop && (

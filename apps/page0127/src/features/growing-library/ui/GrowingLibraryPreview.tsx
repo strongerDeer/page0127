@@ -2209,6 +2209,9 @@ export const GrowingLibraryPreview = ({
           }
         >
           <LibraryScene
+            extendBackdrop={
+              Boolean(presentation) && !publicScene && (!mobileRoom || showFullRoom || mobileSettings)
+            }
             plan={scene.plan}
             personality={activeRoomPersonality}
             wings={scene.wings}
