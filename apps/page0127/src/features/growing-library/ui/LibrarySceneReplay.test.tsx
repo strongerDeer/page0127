@@ -30,12 +30,13 @@ const sceneFor = (
     .map((item, i) => ({ ...item, earnedBookId: String(triggerIndices[i]) }));
   const center = planRoomWithShelfTastes(books, {}, items);
   const wide = center.remainder.length ? planWideRoom(books, brown ? walnutBookcase : blueBookcase, {}, items) : null;
-  return (step?: number, tastes = layoutTastes, share = false) => {
+  return (step?: number, tastes = layoutTastes, share = false, extendBackdrop = false) => {
     const frame = step === undefined ? null : TIMELAPSE_FRAMES[step];
     const month = frame?.step;
     return renderToStaticMarkup(
       <LibraryScene
         label='서재'
+        extendBackdrop={extendBackdrop}
         card={share ? { ownerName: '예시', year: 2026, yearCount: 42, totalCount: count, yearBook: null } : undefined}
         layoutTastes={layoutTastes}
         earnedProps={items}
@@ -79,6 +80,31 @@ const positions = (html: string) => new Map(
   Array.from(html.matchAll(/data-book-id="(\d+)"[^>]*><title>[^<]*<\/title><rect data-shelf-book-face="" ([^>]+)/g),
     ([, id, slot]) => [id, slot] as const)
 );
+
+it('양옆 벽지와 조명을 넓혀도 기본·확장 책장과 책 좌표는 유지한다', () => {
+  for (const count of [96, 290]) {
+    const render = sceneFor(count, count === 290);
+    const original = render();
+    const live = render(undefined, [], false, true);
+    expect(live).toContain('data-layer="room-backdrop"');
+    expect(live).toContain('width:max(100%, 100cqw)');
+    expect(live.match(/<svg [^>]*viewBox="([^"]+)"/)?.[1])
+      .toBe(original.match(/<svg [^>]*viewBox="([^"]+)"/)?.[1]);
+    expect(positions(live).size).toBeGreaterThan(0);
+    expect(positions(live)).toEqual(positions(original));
+    expect(original).not.toContain('data-layer="room-backdrop"');
+    expect(render(1, [], false, true)).not.toContain('data-layer="room-backdrop"');
+    expect(render(undefined, [], true, true)).not.toContain('data-layer="room-backdrop"');
+  }
+});
+
+it('벽 무늬를 뒤집는 경계에는 여유를 두고 걸레받이는 벽 전체에 한 번만 그린다', () => {
+  const html = sceneFor(5)(undefined, [], false, true);
+  const tile = html.match(/<pattern [^>]*-wall"[^>]*width="([\d.]+)"/);
+  const strip = html.match(/<g id="[^"]+-strip"><svg width="([\d.]+)"/);
+  expect(Number(strip?.[1]) * 2).toBeGreaterThan(Number(tile?.[1]));
+  expect(html.match(/fill="url\(#[^"]+-skirting\)"/g)).toHaveLength(1);
+});
 
 describe('결산 책장', () => {
   it('주인의 비공개 원본에는 잠금 표시를 더하고 방문자에게는 제목·그림·상세 링크를 가린다', () => {
