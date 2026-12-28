@@ -41,7 +41,7 @@ it.each(['woman', 'man'] as const)(
   }
 );
 
-it('첫 공개 때 숨겨졌던 조합을 미리보기와 선택 상태에 복원한다', () => {
+it('기존 외형은 미리보기에 보존하되 백금발은 선택지에 표시하지 않는다', () => {
   const html = renderToStaticMarkup(
     <RoomAvatarLookControls
       avatar='woman'
@@ -61,10 +61,14 @@ it('첫 공개 때 숨겨졌던 조합을 미리보기와 선택 상태에 복�
   expect(html).toContain('headphones-ivory-v1.webp');
   expect(html).toContain('aria-pressed="true">긴 웨이브');
   expect(html).not.toMatch(/옷차림|의상|헤드폰/);
+  expect(html).not.toContain('백금발');
   expect(html).toContain('outfit-tint');
 });
 
-it.each(['woman', 'man'] as const)('%s 기본 선택은 헤어 7종과 머리색 4종뿐이다', (avatar) => {
+it.each([
+  ['woman', ['똑단발', '긴 웨이브', '낮은 번', '높은 번']],
+  ['man', ['댄디컷', '가르마펌', '쉐도우펌', '투블럭']],
+] as const)('%s 기본 선택은 헤어 4종과 머리색 3종뿐이다', (avatar, styles) => {
   const html = renderToStaticMarkup(
     <RoomAvatarLookControls
       avatar={avatar}
@@ -73,9 +77,9 @@ it.each(['woman', 'man'] as const)('%s 기본 선택은 헤어 7종과 머리색
       onChange={() => {}}
     />
   );
-  for (const { label } of [...AVATAR_HAIRSTYLES[avatar], ...AVATAR_HAIR_COLORS])
+  for (const label of [...styles, '자연 흑색', '다크 브라운', '체스트넛'])
     expect(html).toContain(label);
-  expect(html.match(/<button /g)).toHaveLength(11);
+  expect(html.match(/<button /g)).toHaveLength(7);
   expect(html).not.toMatch(/옷차림|의상|헤드폰|headphones|구매/);
   expect(html).toContain(avatar + '-outfit-winter-');
 });

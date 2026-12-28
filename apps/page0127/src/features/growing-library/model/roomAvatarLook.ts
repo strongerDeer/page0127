@@ -39,6 +39,19 @@ export const AVATAR_HAIR_COLORS = [
 
 export type AvatarHairColor = (typeof AVATAR_HAIR_COLORS)[number]['id'];
 
+// 저장값은 전체 목록으로 복원하고, 새 선택과 저장에는 같은 공개 목록을 쓴다.
+export const RELEASED_HAIRSTYLES = {
+  woman: AVATAR_HAIRSTYLES.woman.filter(({ id }) =>
+    ['blunt-bob', 'waves', 'default', 'high-bun'].includes(id)
+  ),
+  man: AVATAR_HAIRSTYLES.man.filter(({ id }) =>
+    ['default', 'part', 'curl', 'two-block'].includes(id)
+  ),
+};
+export const RELEASED_HAIR_COLORS = AVATAR_HAIR_COLORS.filter(({ id }) =>
+  ['natural-black', 'dark-brown', 'chestnut'].includes(id)
+);
+
 const readHairColor = (value: unknown): AvatarHairColor =>
   AVATAR_HAIR_COLORS.find(({ id }) => id === value)?.id ?? 'natural-black';
 
