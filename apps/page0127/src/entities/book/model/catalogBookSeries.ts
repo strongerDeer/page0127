@@ -125,10 +125,7 @@ export function catalogBookSeries(book: Book): SeriesOrder | undefined {
     };
   }
   if (isOtherSeriesFormat(series.title)) return undefined;
-  const knownName = knownSeriesName(
-    publisher,
-    normalized(seriesEditionLabel(series.series_name).base)
-  );
+  const knownName = knownSeriesName(publisher, seriesLabel);
   const name =
     knownName ??
     (seriesLabel.startsWith(publisher)

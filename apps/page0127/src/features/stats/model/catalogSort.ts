@@ -47,7 +47,8 @@ export function sortLibraryByCatalog(
         series.key = editions.get(series.alias) ?? series.key;
       }
       series.key = revisionLinks.get(series.key) ?? series.key;
-      if (!groupNames.has(series.key)) groupNames.set(series.key, series.name);
+      if (!groupNames.has(series.key) || series.edition?.revised === false)
+        groupNames.set(series.key, series.name);
     }
     return entries
       .sort((a, b) => {

@@ -148,7 +148,10 @@ export const DashboardBookList = ({
   const isCategorySort = sortOption === CATEGORY_SORT;
   const [field, order] = sortOption.split('-');
   const query = deferredSearchQuery.trim().toLowerCase();
-  const booksInFilters = books.filter((book) => {
+  // Resolve edition groups with the full shelf so filters don't change their identity.
+  const catalogOrderedBooks =
+    field === 'series' ? sortLibraryByCatalog(books, field) : books;
+  const booksInFilters = catalogOrderedBooks.filter((book) => {
     // 1. 카테고리 필터 확인
     if (selectedCategories.length > 0) {
       const mainCategory = mapToMainCategory(book.category);
@@ -169,34 +172,36 @@ export const DashboardBookList = ({
     return true;
   });
   const sortedBooks =
-    field === 'series' || field === 'publisher' || field === 'author'
-      ? sortLibraryByCatalog(booksInFilters, field)
-      : booksInFilters.sort((a, b) => {
-          // 분야순 — 분야 안에서는 최신순. 분야끼리 묶는 건 아래 orderByCategory 가 한다
-          // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
-          // 날짜·연도 모두 없는 책은 최신순에선 맨 뒤, 오래된순에선 맨 앞(compareCompleted — 정확히 뒤집기)
-          if (field === 'created_at') {
-            return compareCompleted(a, b, order === 'asc' ? 'asc' : 'desc');
-          }
-          if (field === 'category') return compareCompleted(a, b, 'desc');
+    field === 'series'
+      ? booksInFilters
+      : field === 'publisher' || field === 'author'
+        ? sortLibraryByCatalog(booksInFilters, field)
+        : booksInFilters.sort((a, b) => {
+            // 분야순 — 분야 안에서는 최신순. 분야끼리 묶는 건 아래 orderByCategory 가 한다
+            // '최신순'/'오래된순'은 등록 시각이 아니라 완독일 기준이어야 한다.
+            // 날짜·연도 모두 없는 책은 최신순에선 맨 뒤, 오래된순에선 맨 앞(compareCompleted — 정확히 뒤집기)
+            if (field === 'created_at') {
+              return compareCompleted(a, b, order === 'asc' ? 'asc' : 'desc');
+            }
+            if (field === 'category') return compareCompleted(a, b, 'desc');
 
-          if (field === 'rating') {
-            const ratingA = a.rating ?? 0;
-            const ratingB = b.rating ?? 0;
-            const byRating =
-              order === 'desc' ? ratingB - ratingA : ratingA - ratingB;
-            // 별점이 같으면 최신순 — DB 순서(날짜 없는 책 먼저)에 기대지 않는다
-            return byRating !== 0 ? byRating : compareCompleted(a, b, 'desc');
-          }
+            if (field === 'rating') {
+              const ratingA = a.rating ?? 0;
+              const ratingB = b.rating ?? 0;
+              const byRating =
+                order === 'desc' ? ratingB - ratingA : ratingA - ratingB;
+              // 별점이 같으면 최신순 — DB 순서(날짜 없는 책 먼저)에 기대지 않는다
+              return byRating !== 0 ? byRating : compareCompleted(a, b, 'desc');
+            }
 
-          if (field === 'title') {
-            return order === 'asc'
-              ? a.title.localeCompare(b.title)
-              : b.title.localeCompare(a.title);
-          }
+            if (field === 'title') {
+              return order === 'asc'
+                ? a.title.localeCompare(b.title)
+                : b.title.localeCompare(a.title);
+            }
 
-          return 0;
-        });
+            return 0;
+          });
 
   // 검색어만 바뀌면 이미 정렬된 목록을 거른다.
   const matchingBooks = query
@@ -399,7 +404,13 @@ export const DashboardBookList = ({
           <div>
             {viewMode === 'feed' ? (
               <BookFeedGrid
-                key={JSON.stringify([title, query, selectedCategories, selectedRating, sortOption])}
+                key={JSON.stringify([
+                  title,
+                  query,
+                  selectedCategories,
+                  selectedRating,
+                  sortOption,
+                ])}
                 books={filteredBooks}
                 batchSize={COVER_BATCH_SIZE}
                 rankMap={rankMap}
