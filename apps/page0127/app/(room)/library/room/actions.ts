@@ -10,11 +10,13 @@ import {
 
 import { dedupeReadings } from '@/entities/book';
 
+import { getPublishedRoomAppearance } from '@/features/growing-library/api/getPublishedRoomAppearance';
 import {
   canAccessGrowingLibrary,
   ROOM_ACCESS_MESSAGE,
 } from '@/features/growing-library/api/roomAccess';
 import { writeRoomAppearance } from '@/features/growing-library/api/writeRoomAppearance';
+import { FIRST_RELEASE_ROOM_REWARDS } from '@/features/growing-library/model/milestones';
 import { readRoomAvatarLook } from '@/features/growing-library/model/roomAvatarLook';
 import {
   eligibleRoomDecor,
@@ -48,6 +50,35 @@ export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
     return { ok: false, message: '아바타를 다시 골라 주세요.' } as const;
 
   const decor = input.decor && readRoomDecor(input.decor);
+  // 완독 조건을 충족해도 현재 목록 밖의 변형은 이미 저장된 경우에만 유지한다.
+  const deferredChoices = Object.values(decor?.choices ?? {}).filter(
+    (id) => !FIRST_RELEASE_ROOM_REWARDS.some((reward) => reward.id === id)
+  );
+  const savedAppearance = avatar || deferredChoices.length
+    ? await getPublishedRoomAppearance(user.id, supabase)
+    : null;
+  if (savedAppearance && savedAppearance.avatar === undefined)
+    return { ok: false, message: '기존 서재 설정을 불러오지 못했어요. 다시 시도해 주세요.' } as const;
+  if (savedAppearance && deferredChoices.some(
+    (id) => !Object.values(savedAppearance.decor.choices).includes(id)
+  ))
+    return { ok: false, message: '아직 선택할 수 없는 소품이에요.' } as const;
+
+  // 이번 공개에서는 헤어만 변경한다. 이전에 저장한 의상·헤드폰은 누락돼도 보존한다.
+  const current = savedAppearance?.avatarLook;
+  const look = avatar && current && readRoomAvatarLook({
+    ...current,
+    ...avatar.look,
+    hair: { ...current.hair, ...avatar.look?.hair },
+    hairColor: { ...current.hairColor, ...avatar.look?.hairColor },
+  });
+  if (look && current && (
+    look.outfit !== current.outfit ||
+    look.outfitColor !== current.outfitColor ||
+    look.headphones !== current.headphones
+  ))
+    return { ok: false, message: '지금은 헤어스타일과 머리색만 변경할 수 있어요.' } as const;
+
   if (decor) {
     const books = await getLibraryBooks(user.id, false);
     if (books === null) {
@@ -74,9 +105,9 @@ export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
   // 변경된 탭만 한 번에 저장한다. 검증이 실패하면 어느 탭도 반영하지 않는다.
   const saved = await writeRoomAppearance(user.id, {
     ...(style && { style }),
-    ...(avatar && {
+    ...(avatar && look && {
       avatar: avatar.gender,
-      avatar_look: readRoomAvatarLook(avatar.look),
+      avatar_look: look,
     }),
     ...(decor && { decor }),
   });
