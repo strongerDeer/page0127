@@ -27,15 +27,16 @@ import {
   WEEKDAYS,
 } from './BookEventRows';
 
+const ORANGE_BAR_CLASS =
+  'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#90530b] dark:md:text-[#f0b56a]';
+
 /**
  * 막대 색 — 행사·예매는 주황, 전시는 파랑, 기념일은 남색(목록 꼬리표와 같은 계열).
  * 폰은 글자 없이 가는 진한 선, PC 는 옅은 바탕에 글자.
  */
 const BAR_CLASS = {
-  ticket:
-    'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#9a5a0c] dark:md:text-[#f0b56a]',
-  event:
-    'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#9a5a0c] dark:md:text-[#f0b56a]',
+  ticket: ORANGE_BAR_CLASS,
+  event: ORANGE_BAR_CLASS,
   exhibition:
     'bg-[#2d78db]/80 md:bg-[#2d78db]/15 md:text-[#1f5fae] dark:md:text-[#8fb8f0]',
   day: 'bg-[#5b6b85]/80 md:bg-[#5b6b85]/15 md:text-text-strong',
