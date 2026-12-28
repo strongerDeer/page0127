@@ -1,5 +1,11 @@
 import { getBookProvider } from '@/shared/api/book-provider';
 import { checkYes24SpineOnServer } from '@/shared/api/book-provider/checkYes24SpineOnServer';
+import {
+  isOtherSeriesFormat,
+  isSeriesBundle,
+  matchNumberedCatalogEdition,
+  numberedSeriesTitle,
+} from '@/shared/api/book-provider/seriesEdition.mjs';
 import { providerSeriesColumns } from '@/shared/api/book-provider/yes24Series.mjs';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
@@ -14,7 +20,65 @@ export function catalogSeriesColumns(book: ProviderBook) {
   const series = known
     ? { id: null, name: known.name, volume: known.volume ?? null }
     : book.series;
-  return providerSeriesColumns(series, book.publisher);
+  const columns = providerSeriesColumns(series, book.publisher);
+  return !series && revisedVolume(book)
+    ? { ...columns, series_checked_at: null }
+    : columns;
+}
+
+function revisedVolume(book: ProviderBook) {
+  if (
+    book.source !== 'yes24' ||
+    book.series ||
+    book.hasSeriesPayload ||
+    !book.publisher?.trim() ||
+    !book.author?.trim() ||
+    verifiedBookSeries(book.isbn) ||
+    isSeriesBundle(book.title) ||
+    isOtherSeriesFormat(book.title)
+  )
+    return null;
+  const title = numberedSeriesTitle(book.title);
+  return title?.revised ? title.volume : null;
+}
+
+export const canCheckCatalogRevision = (book: ProviderBook) =>
+  revisedVolume(book) !== null;
+
+async function resolveCatalogSeries(
+  client: ReturnType<typeof createAdminClient>,
+  book: ProviderBook
+) {
+  const volume = revisedVolume(book);
+  if (!volume) return catalogSeriesColumns(book);
+  const { data, error } = await client
+    .from('global_books')
+    .select(
+      'title,author,series_publisher,series_name,series_volume,series_provider_id'
+    )
+    .eq('source', 'yes24')
+    .eq('review_status', 'approved')
+    .eq('publisher', book.publisher)
+    .eq('author', book.author)
+    .eq('series_volume', volume)
+    .not('series_provider_id', 'is', null)
+    .neq('isbn', book.isbn)
+    .limit(21)
+    .abortSignal(AbortSignal.timeout(1500));
+
+  // Keep the ISBN registrable and leave a failed lookup eligible for retry.
+  if (error) return catalogSeriesColumns(book);
+  const matches = new Map<number, NonNullable<ProviderBook['series']>>();
+  if (data.length <= 20) {
+    for (const row of data) {
+      const match = matchNumberedCatalogEdition(row, book);
+      if (match) matches.set(match.id, match);
+    }
+  }
+  return providerSeriesColumns(
+    matches.size === 1 ? matches.values().next().value : null,
+    book.publisher
+  );
 }
 
 // 카탈로그의 치수 열은 정수(mm)로 저장한다.
@@ -88,7 +152,7 @@ export async function tryProviderCatalog(
     provider_item_id: verified.providerItemId,
     author: verified.author,
     publisher: verified.publisher,
-    ...catalogSeriesColumns(verified),
+    ...(await resolveCatalogSeries(client, verified)),
     cover_image: verified.coverImage,
     // 책등을 확인하지 않은 길은 지금처럼 비워 둔다(위 withSpine 주석)
     ...(spineImage ? { spine_image: spineImage } : {}),
@@ -117,9 +181,12 @@ export async function fillProviderCatalogSeries(
       supplied ??
       (await getBookProvider().getByIsbn(isbn, AbortSignal.timeout(4000)));
     if (!book || book.isbn !== isbn) return;
-    const { error } = await createAdminClient()
+    const client = createAdminClient();
+    const columns = await resolveCatalogSeries(client, book);
+    if (!columns.series_checked_at) return;
+    const { error } = await client
       .from('global_books')
-      .update(catalogSeriesColumns(book))
+      .update(columns)
       .eq('isbn', isbn)
       .eq('source', 'yes24')
       .eq('review_status', 'approved')

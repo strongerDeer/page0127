@@ -1,12 +1,15 @@
 /**
  * Existing catalog editions only. Defaults to a preview.
  * node --env-file=.env.local scripts/backfill-book-series.mjs --isbns ISBN13,ISBN13
+ * Add --retry-unmatched to recheck ISBNs previously left without a series.
+ * For a single ISBN without provider membership, --original-isbn ISBN13 checks an already verified volume.
  * Add --apply to save the verified metadata. Requires the catalog series migration.
  */
 import { createRequire } from "node:module";
 import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
+import { matchNumberedCatalogEdition } from "../apps/page0127/src/shared/api/book-provider/seriesEdition.mjs";
 import {
   providerSeriesColumns,
   readYes24Series,
@@ -20,6 +23,8 @@ const { values } = parseArgs({
   options: {
     isbns: { type: "string" },
     apply: { type: "boolean", default: false },
+    "retry-unmatched": { type: "boolean", default: false },
+    "original-isbn": { type: "string" },
   },
 });
 const isbns = [
@@ -38,6 +43,13 @@ if (isbns.length > 100 || isbns.some((value) => !validIsbn(value))) {
     "Pass 1–100 valid, comma-separated ISBN-13 values with --isbns.",
   );
 }
+const originalIsbn = values["original-isbn"]?.trim();
+if (
+  originalIsbn !== undefined &&
+  (isbns.length !== 1 || !validIsbn(originalIsbn) || originalIsbn === isbns[0])
+) {
+  throw new Error("Use --original-isbn with one different target ISBN-13.");
+}
 
 const { NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, YES24_API_KEY } =
   process.env;
@@ -51,10 +63,18 @@ const db = createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 });
 const { data, error } = await db
   .from("global_books")
-  .select("isbn,source,review_status,series_checked_at,series_name")
-  .in("isbn", isbns);
+  .select(
+    originalIsbn
+      ? "isbn,source,review_status,series_checked_at,series_name,title,author,series_publisher,series_volume,series_provider_id"
+      : "isbn,source,review_status,series_checked_at,series_name",
+  )
+  .in("isbn", originalIsbn ? [...isbns, originalIsbn] : isbns);
 if (error) throw new Error("Could not read catalog metadata: " + error.code);
 const existing = new Map(data.map((row) => [row.isbn, row]));
+const original = existing.get(originalIsbn);
+if (originalIsbn && original?.review_status !== "approved") {
+  throw new Error("The original ISBN is missing from the approved catalog.");
+}
 const results = [];
 for (const isbn of isbns) {
   const row = existing.get(isbn);
@@ -62,7 +82,7 @@ for (const isbn of isbns) {
     !row ||
     row.review_status !== "approved" ||
     row.source === "manual" ||
-    row.series_checked_at ||
+    (row.series_checked_at && !values["retry-unmatched"]) ||
     row.series_name
   ) {
     results.push({ isbn, state: "skipped" });
@@ -100,16 +120,22 @@ for (const isbn of isbns) {
       continue;
     }
 
-    const patch = providerSeriesColumns(
-      readYes24Series(exact.series, exact.title),
-      exact.publisher,
-    );
+    const confirmed = readYes24Series(exact.series, exact.title);
+    const noProviderMembership =
+      exact.series == null ||
+      (Array.isArray(exact.series) && exact.series.length === 0);
+    const matched =
+      noProviderMembership && original
+        ? matchNumberedCatalogEdition(original, exact)
+        : null;
+    const patch = providerSeriesColumns(confirmed ?? matched, exact.publisher);
     const metadata = {
       publisher: patch.series_publisher,
       name: patch.series_name,
       volume: patch.series_volume,
+      ...(matched ? { matchingOriginalIsbn: originalIsbn } : {}),
     };
-    if (!values.apply) {
+    if (!values.apply || (row.series_checked_at && !patch.series_name)) {
       results.push({
         isbn,
         state: patch.series_name ? "would-apply" : "no-series",
@@ -117,14 +143,17 @@ for (const isbn of isbns) {
       });
       continue;
     }
-    const { data: updated, error: updateError } = await db
+    const update = db
       .from("global_books")
       .update(patch)
       .eq("isbn", isbn)
       .eq("review_status", "approved")
       .neq("source", "manual")
-      .is("series_name", null)
-      .is("series_checked_at", null)
+      .is("series_name", null);
+    const unchanged = row.series_checked_at
+      ? update.eq("series_checked_at", row.series_checked_at)
+      : update.is("series_checked_at", null);
+    const { data: updated, error: updateError } = await unchanged
       .select("isbn")
       .maybeSingle();
     if (updateError)

@@ -1,3 +1,10 @@
+import {
+  isOtherSeriesFormat,
+  isSeriesBundle,
+  numberedSeriesTitle,
+  seriesEditionLabel,
+} from './seriesEdition.mjs';
+
 /** @param {unknown} value */
 const clean = (value) =>
   typeof value === 'string' ? value.normalize('NFKC').trim() : '';
@@ -14,33 +21,45 @@ const nameKey = (value) => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
  * @returns {{id: number, name: string, volume: number | null} | null}
  */
 export function readYes24Series(raw, rawTitle) {
-  const title = clean(rawTitle);
-  if (
-    !Array.isArray(raw) ||
-    /(?:^|[\s[(])(?:세트|합본)(?=$|[\s)\]])|\d\s*[~–]\s*\d/u.test(title)
-  )
-    return null;
-  const titleParts =
-    /^(.*?)[\s(]*(?:제\s*|vol\.?\s*)?(\d{1,3})\s*권?\s*\)?(?:\s*[(\[]\s*(?:완결|개정판|재판)\s*[)\]])?$/iu.exec(
-      title
-    );
+  if (!Array.isArray(raw) || isSeriesBundle(rawTitle)) return null;
+  const numbered = numberedSeriesTitle(rawTitle);
+  const separatelyNumbered = isOtherSeriesFormat(rawTitle);
   const memberships = new Map();
   for (const membership of raw) {
     const id = membership?.seriesId;
     const label = clean(membership?.seriesName);
-    if (!Number.isSafeInteger(id) || id <= 0 || !label || label.length > 200)
+    if (
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      !label ||
+      label.length > 200 ||
+      isSeriesBundle(label)
+    )
       continue;
     const labeledVolume =
       /^(.*?)\s*(?:[-–]\s*(\d{1,4})|\s+제?\s*(\d{1,4})\s*권)$/u.exec(label);
     const name = (labeledVolume?.[1] ?? label).trim();
     if (!name || !nameKey(name)) continue;
     const matchesTitle = Boolean(
-      titleParts?.[1] && nameKey(titleParts[1]) === nameKey(name)
+      numbered &&
+      nameKey(numbered.name) === nameKey(seriesEditionLabel(name).base)
     );
+    const labelFormat = isOtherSeriesFormat(name);
+    if (labelFormat !== separatelyNumbered || (labelFormat && !matchesTitle))
+      continue;
+    const labeledNumber = Number(labeledVolume?.[2] ?? labeledVolume?.[3]);
+    // Conflicting official labels are not a reliable series/volume pair.
+    if (
+      numbered &&
+      labeledNumber > 0 &&
+      matchesTitle &&
+      numbered.volume !== labeledNumber
+    )
+      return null;
     const volume = Number(
       labeledVolume?.[2] ??
         labeledVolume?.[3] ??
-        (matchesTitle ? titleParts?.[2] : null)
+        (matchesTitle ? numbered?.volume : null)
     );
     const candidate = {
       id,

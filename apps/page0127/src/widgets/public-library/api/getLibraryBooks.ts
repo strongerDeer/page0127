@@ -38,7 +38,7 @@ const readLibraryBooks = async (
 ): Promise<Book[] | null> => {
   const supabase = await createClient();
   const books: Book[] = [];
-  let includeCatalogSeries = includeShelfHeights;
+  let includeCatalogSeries = true;
 
   const readPage = (from: number) => {
     let query = supabase
@@ -47,7 +47,7 @@ const readLibraryBooks = async (
       .select(
         includeCatalogSeries
           ? LIBRARY_BOOK_COLUMNS +
-              ',catalog_series:reading_catalog_series(series_name,series_publisher,series_volume,series_provider_id)'
+              ',catalog_series:reading_catalog_series(series_name,series_publisher,series_volume,series_provider_id,title,author)'
           : LIBRARY_BOOK_COLUMNS
       )
       .eq('user_id', userId)

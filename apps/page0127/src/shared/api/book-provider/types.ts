@@ -39,6 +39,8 @@ export type ProviderBook = {
   publisher: string;
   /** Provider-confirmed membership, separate from the published volume number. */
   series?: { id: number; name: string; volume: number | null } | null;
+  /** The provider supplied a series payload even if it could not be resolved. */
+  hasSeriesPayload?: boolean;
   /** `YYYY-MM-DD` 로 정규화된 출간일. 저장 형식이 곧 표시 형식이라 되돌릴 필요가 없다 */
   pubDate: string | null;
   description: string;

@@ -51,6 +51,8 @@ export type Book = {
     series_publisher: string;
     series_volume: number | null;
     series_provider_id: number | null;
+    title?: string;
+    author?: string | null;
   } | null;
   /** 책등 두께(mm). 책등 이미지가 없는 책의 폭을 실물 비례로 그린다. 모르면 null */
   thickness_mm: number | null;
