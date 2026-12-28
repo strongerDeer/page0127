@@ -41,6 +41,8 @@ const BAR_CLASS = {
   day: 'bg-[#5b6b85]/80 md:bg-[#5b6b85]/15 md:text-text-strong',
 } as const;
 
+const RED_DAY_TEXT = 'text-[#c23c38] dark:text-[color:var(--red-400)]';
+
 /** PC 월 달력 높이(px) — 요일 줄 26 + 주마다 칸 128(md:min-h-[128px]). 칸 높이를 바꾸면 같이 바꾼다 */
 const WEEKDAY_ROW_PX = 26;
 const WEEK_ROW_PX = 128;
@@ -187,7 +189,7 @@ export const BookCalendarGrid = ({
         >
           <div className='grid grid-cols-7 text-center text-[11px] text-text-subtle'>
             {WEEKDAYS.map((w, i) => (
-              <div key={w} className={cn('py-1', i === 0 && 'text-[#d9534f]')}>
+              <div key={w} className={cn('py-1', i === 0 && RED_DAY_TEXT)}>
                 {w}
               </div>
             ))}
@@ -252,14 +254,19 @@ export const BookCalendarGrid = ({
                               isRedDay(day, holidays) &&
                                 !isToday &&
                                 !isSelected &&
-                                'text-[#d9534f]'
+                                RED_DAY_TEXT
                             )}
                           >
                             {Number(day.slice(8, 10))}
                           </span>
                           {/* 공휴일 이름은 PC만 — 폰 칸(72px)은 좁아서 빨간 숫자만(12/23 HJ) */}
                           {holiday && (
-                            <span className='hidden truncate text-[11px] text-[#d9534f] md:inline'>
+                            <span
+                              className={cn(
+                                'hidden truncate text-[11px] md:inline',
+                                RED_DAY_TEXT
+                              )}
+                            >
                               {holiday}
                             </span>
                           )}
