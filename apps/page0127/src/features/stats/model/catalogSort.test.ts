@@ -167,6 +167,21 @@ describe('sortLibraryByCatalog', () => {
     ]);
   });
 
+  it.each(['9791156251019', '9791168944862'])(
+    'keeps Naruto volume 66 (%s) in sequence without stored series metadata',
+    (isbn) => {
+      const n65 = createTestBook({ isbn: '9791168944855' });
+      const n66 = createTestBook({ isbn, catalog_series: null });
+      const n67 = createTestBook({ isbn: '9791136299369' });
+      const n68 = createTestBook({ isbn: '9791168944879' });
+      const other = createTestBook({ publisher: '대원' });
+
+      expect(
+        sortLibraryByCatalog([n68, other, n67, n66, n65], 'series')
+      ).toEqual([n65, n66, n67, n68, other]);
+    }
+  );
+
   it('orders the verified Wikibook UX series without absorbing other UX titles', () => {
     const ux9 = createTestBook({ isbn: '9788998139278' });
     const ux23 = createTestBook({ isbn: '9791158394004' });
