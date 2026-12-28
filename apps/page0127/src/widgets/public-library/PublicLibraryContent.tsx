@@ -5,7 +5,7 @@ import { Suspense, use, useCallback, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { PageContainer } from '@repo/ui';
+import { ErrorBoundary, PageContainer } from '@repo/ui';
 
 import {
   calculateBookStats,
@@ -20,14 +20,21 @@ import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { TASTE_ANALYSIS_MIN_BOOKS } from '@/entities/taste-analysis/model/analysisGate';
 
 import { useRepairMissingSpines } from '@/features/book/model/useRepairMissingSpines';
-import { MY_ROOM_PATH, publicRoomPath } from '@/features/growing-library/model/roomPath';
+import {
+  MY_ROOM_PATH,
+  publicRoomPath,
+} from '@/features/growing-library/model/roomPath';
 import { RoomPreviewCard } from '@/features/growing-library/ui/RoomPreviewCard';
 import {
   pickUnratedCompleted,
   toRatingNudge,
 } from '@/features/rating-nudge/model/ratingNudge';
 
-import { LibraryView } from '@/widgets/library/LibraryView';
+import { DeferredLibrarySection } from '@/widgets/library/DeferredLibrarySection';
+import {
+  type LibrarySentenceData,
+  LibraryView,
+} from '@/widgets/library/LibraryView';
 
 import { pickFanCovers } from './model/fanCovers';
 import {
@@ -44,6 +51,7 @@ import {
 import { OfficialLibraryStickyCta } from './OfficialLibraryStickyCta';
 import { PublicLibraryHeader } from './PublicLibraryHeader';
 import { PublicLibraryLoadError } from './PublicLibraryLoadError';
+import { PublicLibraryHeaderSkeleton } from './PublicLibrarySkeleton';
 import { VisitorSignupBanner } from './VisitorCta';
 
 import type { VisitorRecordStats } from './api/getLibraryRecordStats';
@@ -51,7 +59,6 @@ import type { ReaderCard } from './model/readerCard';
 import type { RecommendedEntry } from './model/recommendedShelf';
 import type { Book } from '@/entities/book';
 import type { OverallStats } from '@/entities/book';
-import type { DailySentence } from '@/entities/daily-sentence';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { Profile, ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
@@ -89,68 +96,78 @@ const ReadingGoalDialog = dynamic(() =>
 const LibraryBadges = ({
   activity,
   sealedBadges,
+  firstTasteAnalysisAt,
   ...props
-}: Omit<ComponentProps<typeof BadgeSummary>, 'activity' | 'sealedBadges'> & {
+}: Omit<
+  ComponentProps<typeof BadgeSummary>,
+  'activity' | 'sealedBadges' | 'firstTasteAnalysisAt'
+> & {
   activity: Promise<BadgeActivity | undefined>;
   sealedBadges?: Promise<Badge[]>;
+  firstTasteAnalysisAt: Promise<string | null>;
 }) => (
   <BadgeSummary
     {...props}
     activity={use(activity)}
     sealedBadges={sealedBadges && use(sealedBadges)}
+    firstTasteAnalysisAt={use(firstTasteAnalysisAt)}
   />
 );
+
+type LibraryProfileDetails = {
+  analyzableBookCount: number;
+  newBooksSinceLastAnalysis: number | null;
+  readerCard: ReaderCard;
+  analysisHistory: PublicTasteHistoryItem[];
+  publicTasteTest: PublicTasteTestBadge | null;
+  showVisitorTasteTest: boolean;
+  tasteAnalysisRemaining: number;
+  followSnapshot: FollowSnapshot | null;
+};
+
+type LibraryRecommendations = {
+  entries: Promise<RecommendedEntry[]>;
+  revision?: number;
+  count: number;
+};
 
 type PublicLibraryContentProps = {
   profile: Profile;
   username: string;
-  recommendationEntries?: Promise<RecommendedEntry[]>;
-  recommendationRevision?: number;
-  recommendationCount?: number;
+  recommendations?: Promise<LibraryRecommendations | null>;
   isOwnProfile: boolean;
-  /** 자라는 서재 입구 카드 그림 스타일 — null 이면 카드를 숨긴다 */
-  /** 자라는 서재 입구 카드 — null 이면 카드 없음 */
-  growingRoom: { style: RoomStyle; snapshot: RoomSnapshotUrls | null; started: boolean } | null;
+  growingRoom: Promise<{
+    style: RoomStyle;
+    snapshot: RoomSnapshotUrls | null;
+    started: boolean;
+  } | null>;
   currentUserId?: string;
   bingoOwnerId?: string;
   canCheckLibrary?: boolean;
   books: Book[] | VisitorLibraryBooks;
-  readingMaps?: ReadingMapLinks;
+  readingMaps?: Promise<ReadingMapLinks>;
   overallStats: OverallStats;
   visitorRecordStats?: VisitorRecordStats;
   currentYear: number;
   /** 한국 시간 기준 오늘 'YYYY-MM-DD' (서버에서 정한 값) */
   today: string;
-  analyzableBookCount: number;
-  newBooksSinceLastAnalysis: number | null;
-  readerCard: ReaderCard;
-  firstTasteAnalysisAt: string | null;
-  /** 머리말에 필요한 최신 분석 한 건만 받는다. */
-  analysisHistory: PublicTasteHistoryItem[];
-  /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
-  publicTasteTest: PublicTasteTestBadge | null;
-  showVisitorTasteTest: boolean;
-  tasteAnalysisRemaining: number;
+  profileDetails: Promise<LibraryProfileDetails>;
+  firstTasteAnalysisAt: Promise<string | null>;
   badgeActivity: Promise<BadgeActivity | undefined>;
-  /** 방문자에게만 — 비공개 책으로 받은, 책 정보를 지운 배지 */
+  /** 비공개 책으로 받은 배지는 책 정보를 지워 방문자에게 전달한다. */
   sealedBadges?: Promise<Badge[]>;
-  /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
-  followSnapshot?: FollowSnapshot | null;
-  /** 주인에게만 넣는 주간 회상 카드 — 서버 컴포넌트라 페이지가 그려서 넘긴다 */
   recapSlot?: ReactNode;
-  /** 주인이 뽑은 오늘의 문장 기록 — 캘린더 책갈피용. 방문자면 빈 배열(나만 보기) */
-  sentenceDraws?: DailySentence[];
-  /** 독서 캘린더 오늘 패널 — 주인 서재의 오늘의 문장 펼치기(서버가 그려 넘긴다) */
-  calendarTodaySlot?: ReactNode;
-  /** 독서 캘린더 패널 맨 아래 — 주인 서재의 내가 모은 문장 한 줄 */
+  sentenceData?: Promise<LibrarySentenceData>;
   calendarFooterSlot?: ReactNode;
-  /** 달력 아래 완독 줄 오른쪽 — 주인 서재의 문장 서랍·주간 회상 바로가기 */
   calendarSummaryLinks?: ReactNode;
-  /** 방문자에게만 — 달마다 모은 문장 개수(글은 나만 보기) */
   sentenceMonthCounts?: Promise<SentenceMonthCounts>;
-  /** 해마다 정한 목표 — 전체 보기의 연도별 완독 추이에 겹쳐 그린다 */
-  readingGoals?: ReadingGoal[];
+  readingGoals?: Promise<ReadingGoal[]>;
 };
+
+const recommendationPending = <p role='status'>추천 도서를 불러오는 중…</p>;
+const recommendationError = (
+  <PublicLibraryLoadError message='추천 목록을 불러오지 못했어요.' />
+);
 
 /**
  * 서재 컨텐츠 (Client Component)
@@ -163,9 +180,7 @@ type PublicLibraryContentProps = {
 export const PublicLibraryContent = ({
   profile,
   username,
-  recommendationEntries,
-  recommendationRevision,
-  recommendationCount,
+  recommendations,
   isOwnProfile,
   currentUserId,
   bingoOwnerId,
@@ -177,24 +192,16 @@ export const PublicLibraryContent = ({
   visitorRecordStats,
   currentYear,
   today,
-  analyzableBookCount,
-  newBooksSinceLastAnalysis,
-  readerCard,
+  profileDetails,
   firstTasteAnalysisAt,
-  analysisHistory,
-  publicTasteTest,
-  showVisitorTasteTest,
-  tasteAnalysisRemaining,
   badgeActivity,
   sealedBadges,
-  followSnapshot = null,
   recapSlot,
-  sentenceDraws = [],
-  calendarTodaySlot,
+  sentenceData,
   calendarFooterSlot,
   calendarSummaryLinks,
   sentenceMonthCounts,
-  readingGoals = [],
+  readingGoals,
 }: PublicLibraryContentProps) => {
   const books = useMemo(
     () =>
@@ -328,13 +335,14 @@ export const PublicLibraryContent = ({
     () => (isOwnProfile ? pickUnratedCompleted(books) : []),
     [isOwnProfile, books]
   );
-  const ratingNudge = isOwnProfile
-    ? toRatingNudge({
-        analyzableCount: analyzableBookCount,
-        unratedCount: unratedBooks.length,
-        minBooks: TASTE_ANALYSIS_MIN_BOOKS,
-      })
-    : null;
+  const ratingNudgeFor = (analyzableCount: number) =>
+    isOwnProfile
+      ? toRatingNudge({
+          analyzableCount,
+          unratedCount: unratedBooks.length,
+          minBooks: TASTE_ANALYSIS_MIN_BOOKS,
+        })
+      : null;
 
   const handleViewChange = (value: string) => {
     if (yearParam === value) return;
@@ -349,46 +357,62 @@ export const PublicLibraryContent = ({
   return (
     <>
       {/* 머리 띠는 페이지 여백 밖 — 화면 끝까지 꽉 채운다 */}
-      <PublicLibraryHeader
-        compatibilityBookCount={compatibilityBookCount}
-        profile={profile}
-        username={username}
-        isOwnProfile={isOwnProfile}
-        currentUserId={currentUserId}
-        analyzableBookCount={analyzableBookCount}
-        newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
-        analysisHistory={analysisHistory}
-        publicTasteTest={publicTasteTest}
-        showVisitorTasteTest={showVisitorTasteTest}
-        tasteAnalysisRemaining={tasteAnalysisRemaining}
-        ratingNudge={ratingNudge}
-        readerCard={readerCard}
-        followSnapshot={followSnapshot}
-        hasShareableBooks={books.some(
-          (book) =>
-            book.is_public &&
-            (book.status === 'completed' || book.status === 'reading')
+      <DeferredLibrarySection
+        data={profileDetails}
+        pending={<PublicLibraryHeaderSkeleton />}
+        failed={
+          <PageContainer>
+            <h1 className='py-8 text-xl font-bold'>{ownerName}님의 서재</h1>
+          </PageContainer>
+        }
+      >
+        {(details) => (
+          <PublicLibraryHeader
+            compatibilityBookCount={compatibilityBookCount}
+            profile={profile}
+            username={username}
+            isOwnProfile={isOwnProfile}
+            currentUserId={currentUserId}
+            {...details}
+            ratingNudge={ratingNudgeFor(details.analyzableBookCount)}
+            hasShareableBooks={books.some(
+              (book) =>
+                book.is_public &&
+                (book.status === 'completed' || book.status === 'reading')
+            )}
+          />
         )}
-      />
+      </DeferredLibrarySection>
       <PageContainer className='space-y-10'>
-        {growingRoom && (
-          <RoomPreviewCard
-            href={isOwnProfile ? MY_ROOM_PATH : publicRoomPath(username)}
-            isOwner={isOwnProfile}
-            ownerName={profile.nickname || username}
-            bookCount={overallStats.journey.totalBooks}
-            style={growingRoom.style}
-            snapshot={growingRoom.snapshot}
-            started={growingRoom.started}
-            sharePath={isOwnProfile ? publicRoomPath(username) : undefined}
-          />
-        )}
-        {ratingNudge && (
-          <RatingNudgeCard
-            nudge={ratingNudge}
-            books={unratedBooks}
-            onSaved={() => router.refresh()}
-          />
+        <DeferredLibrarySection data={growingRoom}>
+          {(room) =>
+            room && (
+              <RoomPreviewCard
+                href={isOwnProfile ? MY_ROOM_PATH : publicRoomPath(username)}
+                isOwner={isOwnProfile}
+                ownerName={ownerName}
+                bookCount={overallStats.journey.totalBooks}
+                {...room}
+                sharePath={isOwnProfile ? publicRoomPath(username) : undefined}
+              />
+            )
+          }
+        </DeferredLibrarySection>
+        {isOwnProfile && (
+          <DeferredLibrarySection data={profileDetails}>
+            {({ analyzableBookCount }) => {
+              const nudge = ratingNudgeFor(analyzableBookCount);
+              return (
+                nudge && (
+                  <RatingNudgeCard
+                    nudge={nudge}
+                    books={unratedBooks}
+                    onSaved={() => router.refresh()}
+                  />
+                )
+              );
+            }}
+          </DeferredLibrarySection>
         )}
 
         {recapSlot}
@@ -417,8 +441,7 @@ export const PublicLibraryContent = ({
           onSetGoal={isOwnProfile ? handleGoalOpen : undefined}
           calendarBooks={books}
           visitorRecordStats={visitorRecordStats}
-          sentenceDraws={sentenceDraws}
-          calendarTodaySlot={calendarTodaySlot}
+          sentenceData={sentenceData}
           calendarFooterSlot={calendarFooterSlot}
           calendarSummaryLinks={calendarSummaryLinks}
           sentenceMonthCounts={sentenceMonthCounts}
@@ -426,40 +449,59 @@ export const PublicLibraryContent = ({
           // 뱃지 — 주인은 비공개 책까지 센다. 방문자는 공개 책 + 책 정보를 지운 뱃지라 종류·단계가 같다. 전부는 상세 페이지에서.
           // 프로필 바로 아래에 있다가 '취향' 묶음 맨 아래로 내려갔다(HJ, 2026-11-11)
           badgeSlot={
-            <Suspense fallback={null}>
-              <LibraryBadges
-                activity={badgeActivity}
-                sealedBadges={sealedBadges}
-                username={username}
-                isOwner={isOwnProfile}
-                books={isOwnProfile ? books : publicBooks}
-                readingGoal={readingGoal ?? null}
-                firstTasteAnalysisAt={firstTasteAnalysisAt}
-              />
-            </Suspense>
+            <ErrorBoundary fallback={null}>
+              <Suspense fallback={null}>
+                <LibraryBadges
+                  activity={badgeActivity}
+                  sealedBadges={sealedBadges}
+                  username={username}
+                  isOwner={isOwnProfile}
+                  books={isOwnProfile ? books : publicBooks}
+                  readingGoal={readingGoal ?? null}
+                  firstTasteAnalysisAt={firstTasteAnalysisAt}
+                />
+              </Suspense>
+            </ErrorBoundary>
           }
           additionalView={
             isOfficialLibrary
               ? {
                   label: RECOMMENDATIONS_TITLE,
-                  count: recommendationCount,
+                  countSlot: recommendations && (
+                    <DeferredLibrarySection data={recommendations}>
+                      {(result) =>
+                        result && (
+                          <span className='text-xs tabular-nums'>
+                            {result.count.toLocaleString('ko-KR')}권
+                          </span>
+                        )
+                      }
+                    </DeferredLibrarySection>
+                  ),
                   active: isRecommendationsView,
                   onSelect: () => handleViewChange(RECOMMENDATIONS_VIEW),
-                  content: isRecommendationsView ? (
-                    recommendationEntries ? (
-                      <Suspense
-                        fallback={<p role='status'>추천 도서를 불러오는 중…</p>}
+                  content:
+                    isRecommendationsView && recommendations ? (
+                      <DeferredLibrarySection
+                        data={recommendations}
+                        pending={recommendationPending}
+                        failed={recommendationError}
                       >
-                        <RecommendedBooksShelf
-                          entries={recommendationEntries}
-                          editRevision={recommendationRevision}
-                          sharePath={RECOMMENDATIONS_PATH}
-                        />
-                      </Suspense>
-                    ) : (
-                      <PublicLibraryLoadError message='추천 목록을 불러오지 못했어요.' />
-                    )
-                  ) : null,
+                        {(result) =>
+                          result ? (
+                            <Suspense fallback={recommendationPending}>
+                              <RecommendedBooksShelf
+                                entries={result.entries}
+                                editRevision={result.revision}
+                                sharePath={RECOMMENDATIONS_PATH}
+                              />
+                            </Suspense>
+                          ) : (
+                            recommendationError
+                          )
+                        }
+                      </DeferredLibrarySection>
+                    ) : null,
                 }
               : undefined
           }
@@ -493,23 +535,23 @@ export const PublicLibraryContent = ({
 
         {/* 첫 사용 가이드 — 지금 남은 일 하나만 말풍선으로 짚어 준다 */}
         {isOwnProfile && currentUserId && (
-          <CoachTipHost
-            userId={currentUserId}
-            facts={{
-              isOwner: isOwnProfile,
-              bookCount: books.length,
-              // 지난해 목표만 있으면 올해 목표는 아직 없는 것이다
-              hasReadingGoal: readingGoal?.year === currentYear,
-              analyzableBookCount,
-              hasTasteAnalysis: analysisHistory.length > 0,
-            }}
-            actions={{
-              'set-goal': {
-                label: '목표 정하기',
-                onClick: handleGoalOpen,
-              },
-            }}
-          />
+          <DeferredLibrarySection data={profileDetails}>
+            {({ analyzableBookCount, analysisHistory }) => (
+              <CoachTipHost
+                userId={currentUserId}
+                facts={{
+                  isOwner: isOwnProfile,
+                  bookCount: books.length,
+                  hasReadingGoal: readingGoal?.year === currentYear,
+                  analyzableBookCount,
+                  hasTasteAnalysis: analysisHistory.length > 0,
+                }}
+                actions={{
+                  'set-goal': { label: '목표 정하기', onClick: handleGoalOpen },
+                }}
+              />
+            )}
+          </DeferredLibrarySection>
         )}
       </PageContainer>
     </>

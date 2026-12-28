@@ -94,8 +94,17 @@ const readLibraryBooks = async (
   return books;
 };
 
-export const getLibraryBooksOrNull = (userId: string, publicOnly: boolean) =>
-  readLibraryBooks(userId, publicOnly, true);
+export const getLibraryBooksOrNull = async (
+  userId: string,
+  publicOnly: boolean
+) => {
+  try {
+    return await readLibraryBooks(userId, publicOnly, true);
+  } catch {
+    console.error('서재 책 목록 연결 실패');
+    return null;
+  }
+};
 
 // 자라는 서재는 판형을 별도로 조회한다. 조회 실패와 실제 빈 서재를 구분한다.
 export const getLibraryBooks = async (
