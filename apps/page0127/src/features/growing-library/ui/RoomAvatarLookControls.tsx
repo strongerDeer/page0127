@@ -1,8 +1,8 @@
 import { type AvatarGender, avatarLayersFor } from '../config/sceneAssets';
 import {
-  AVATAR_HAIR_COLORS,
-  AVATAR_HAIRSTYLES,
   avatarWardrobe,
+  RELEASED_HAIR_COLORS,
+  RELEASED_HAIRSTYLES,
   type RoomAvatarLook,
 } from '../model/roomAvatarLook';
 import { AvatarLayers } from './AvatarLayers';
@@ -91,7 +91,7 @@ export const RoomAvatarLookControls = ({
       </svg>
       <Choices
         label='헤어스타일'
-        items={AVATAR_HAIRSTYLES[avatar]}
+        items={RELEASED_HAIRSTYLES[avatar]}
         value={look.hair[avatar]}
         choose={(id) =>
           onChange({ ...look, hair: { ...look.hair, [avatar]: id } })
@@ -99,7 +99,7 @@ export const RoomAvatarLookControls = ({
       />
       <Choices
         label='머리색'
-        items={AVATAR_HAIR_COLORS}
+        items={RELEASED_HAIR_COLORS}
         value={look.hairColor[avatar]}
         choose={(id) =>
           onChange({

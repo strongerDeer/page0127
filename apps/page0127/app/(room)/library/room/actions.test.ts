@@ -62,8 +62,8 @@ describe('서재 꾸미기 일괄 적용', () => {
 
   it('선택한 외형은 다른 설정을 덮지 않고 방문자와 재방문자가 그대로 읽는다', async () => {
     const look = {
-      hair: { woman: 'high-bun', man: 'regent' },
-      hairColor: { woman: 'chestnut', man: 'bleach-blonde' },
+      hair: { woman: 'high-bun', man: 'curl' },
+      hairColor: { woman: 'chestnut', man: 'dark-brown' },
       outfit: 'hoodie', outfitColor: 'burgundy', headphones: true,
     } as const;
     mocks.appearance.mockResolvedValueOnce(parseRoomAppearance({
@@ -76,14 +76,17 @@ describe('서재 꾸미기 일괄 적용', () => {
 
   it('첫 설정에서도 새 헤어와 머리색은 저장하고 계절 의상은 유지한다', async () => {
     const look = readRoomAvatarLook({
-      hair: { woman: 'pony', man: 'buzz' },
-      hairColor: { woman: 'chestnut', man: 'bleach-blonde' },
+      hair: { woman: 'waves', man: 'two-block' },
+      hairColor: { woman: 'chestnut', man: 'dark-brown' },
     });
     expect(await saveRoomSettingsAction({ avatar: { gender: 'man', look } })).toEqual({ ok: true });
     expect(mocks.write).toHaveBeenCalledWith('owner', { avatar: 'man', avatar_look: look });
   });
 
   it.each([
+    { hair: { woman: 'bob' } }, { hair: { woman: 'long' } }, { hair: { woman: 'pony' } },
+    { hair: { man: 'buzz' } }, { hair: { man: 'regent' } }, { hair: { man: 'long' } },
+    { hairColor: { woman: 'bleach-blonde' } }, { hairColor: { man: 'bleach-blonde' } },
     { outfit: 'summer' }, { outfit: 'hoodie' }, { outfit: 'berry' },
     { outfitColor: 'navy' }, { headphones: true },
   ])('직접 보낸 미공개 선택 %j은 다른 탭과 함께 거절한다', async (change) => {
@@ -93,6 +96,23 @@ describe('서재 꾸미기 일괄 적용', () => {
     })).ok).toBe(false);
     expect(mocks.write).not.toHaveBeenCalled();
     expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it('기존 미공개 헤어와 머리색을 보존한 채 다른 항목을 변경할 수 있다', async () => {
+    const previous = parseRoomAppearance({
+      avatar: 'woman',
+      avatar_look: {
+        hair: { woman: 'pony', man: 'long' },
+        hairColor: { woman: 'bleach-blonde' },
+      },
+    });
+    mocks.appearance.mockResolvedValueOnce(previous);
+    const look = {
+      ...previous.avatarLook,
+      hairColor: { ...previous.avatarLook.hairColor, man: 'chestnut' as const },
+    };
+    expect(await saveRoomSettingsAction({ avatar: { gender: 'man', look } })).toEqual({ ok: true });
+    expect(mocks.write).toHaveBeenCalledWith('owner', { avatar: 'man', avatar_look: look });
   });
 
   it('이전 클라이언트가 의상·헤드폰을 생략해도 서버의 기존 값을 보존한다', async () => {

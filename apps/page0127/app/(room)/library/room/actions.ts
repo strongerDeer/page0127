@@ -17,7 +17,11 @@ import {
 } from '@/features/growing-library/api/roomAccess';
 import { writeRoomAppearance } from '@/features/growing-library/api/writeRoomAppearance';
 import { FIRST_RELEASE_ROOM_REWARDS } from '@/features/growing-library/model/milestones';
-import { readRoomAvatarLook } from '@/features/growing-library/model/roomAvatarLook';
+import {
+  readRoomAvatarLook,
+  RELEASED_HAIR_COLORS,
+  RELEASED_HAIRSTYLES,
+} from '@/features/growing-library/model/roomAvatarLook';
 import {
   eligibleRoomDecor,
   readRoomDecor,
@@ -78,6 +82,22 @@ export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
     look.headphones !== current.headphones
   ))
     return { ok: false, message: '지금은 헤어스타일과 머리색만 변경할 수 있어요.' } as const;
+
+  // 선택하지 않은 쪽의 외형도 함께 저장되므로 남녀 모두 검사한다.
+  if (look && current) {
+    for (const gender of ['woman', 'man'] as const) {
+      if (
+        look.hair[gender] !== current.hair[gender] &&
+        !RELEASED_HAIRSTYLES[gender].some(({ id }) => id === look.hair[gender])
+      )
+        return { ok: false, message: '아직 선택할 수 없는 헤어스타일이에요.' } as const;
+      if (
+        look.hairColor[gender] !== current.hairColor[gender] &&
+        !RELEASED_HAIR_COLORS.some(({ id }) => id === look.hairColor[gender])
+      )
+        return { ok: false, message: '아직 선택할 수 없는 머리색이에요.' } as const;
+    }
+  }
 
   if (decor) {
     const books = await getLibraryBooks(user.id, false);
