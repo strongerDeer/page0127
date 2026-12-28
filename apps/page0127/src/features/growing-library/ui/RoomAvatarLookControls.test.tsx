@@ -60,6 +60,22 @@ it('첫 공개 때 숨겨졌던 조합을 미리보기와 선택 상태에 복�
   expect(html).toContain('woman-outfit-hoodie-v18.webp');
   expect(html).toContain('headphones-ivory-v1.webp');
   expect(html).toContain('aria-pressed="true">긴 웨이브');
-  expect(html).toContain('의상');
+  expect(html).not.toMatch(/옷차림|의상|헤드폰/);
   expect(html).toContain('outfit-tint');
+});
+
+it.each(['woman', 'man'] as const)('%s 기본 선택은 헤어 7종과 머리색 4종뿐이다', (avatar) => {
+  const html = renderToStaticMarkup(
+    <RoomAvatarLookControls
+      avatar={avatar}
+      season='winter'
+      look={readRoomAvatarLook()}
+      onChange={() => {}}
+    />
+  );
+  for (const { label } of [...AVATAR_HAIRSTYLES[avatar], ...AVATAR_HAIR_COLORS])
+    expect(html).toContain(label);
+  expect(html.match(/<button /g)).toHaveLength(11);
+  expect(html).not.toMatch(/옷차림|의상|헤드폰|headphones|구매/);
+  expect(html).toContain(avatar + '-outfit-winter-');
 });

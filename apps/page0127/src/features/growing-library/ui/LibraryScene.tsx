@@ -93,7 +93,7 @@ import {
   type TasteId,
 } from '../model/tasteProps';
 import { formatClock, ROOM_LIGHT, timeOfDayAt } from '../model/timeOfDay';
-import { emptyShelfObjects, wingShelfDecor, wingTasteShelves } from '../model/wingShelfDecor';
+import { wingShelfDecor, wingTasteShelves } from '../model/wingShelfDecor';
 import { AvatarLayers } from './AvatarLayers';
 import { BookArt } from './BookArt';
 import {
@@ -1455,7 +1455,6 @@ const EmptyShelfDecor = ({
   placements = [],
   delays,
   fillEmptyShelves = true,
-  wingStart,
   reservedRows = [],
   onTasteClick,
   expandedTaste,
@@ -1466,24 +1465,15 @@ const EmptyShelfDecor = ({
   onTasteClick?: LibrarySceneProps['onTasteClick'];
   expandedTaste?: LibrarySceneProps['expandedTaste'];
   fillEmptyShelves?: boolean;
-  wingStart?: number;
   reservedRows?: (number | undefined)[];
 }) => {
   const tasteRows = new Set(placements.map((spot) => spot.rowIndex));
   for (const row of reservedRows) {
     if (row !== undefined) tasteRows.add(row);
   }
-  const objects = fillEmptyShelves ? emptyShelfObjects(rows, tasteRows, wingStart) : [];
-  for (const { rowIndex } of objects) tasteRows.add(rowIndex);
   return (
     <g data-layer='shelf-decor'>
-      {objects.map(({ id, cx, bottom, shadow, part }) => (
-        <g key={id} data-decor={id} pointerEvents='none'>
-          <ellipse cx={cx} cy={bottom + 0.1} rx={shadow} ry={0.85} fill='url(#gl-contact-shelf)' />
-          <ImagePart part={part} />
-        </g>
-      ))}
-      {fillEmptyShelves && wingStart === undefined &&
+      {fillEmptyShelves &&
         rows.map((row, i) =>
           row.slots.length === 0 && !tasteRows.has(i) ? (
             <ShelfDecor key={`${row.label}-${i}`} row={row} index={i} />
@@ -2774,9 +2764,11 @@ export const LibraryScene = ({
     const decorations = wingShelfDecor(side, rows, activeSignature?.id, shelfTastes.includes('plaster-bust'));
     return { side, layout: { ...layout, rows }, decorations };
   });
-  const wingTasteRows = positionedWings.flatMap(({ side, layout, decorations }) =>
-    wingTasteShelves(layout.rows, decorations, WING_OFFSETS[side])
-  );
+  const wingTasteRows = shelfTastes.length
+    ? positionedWings.flatMap(({ side, layout, decorations }) =>
+        wingTasteShelves(layout.rows, decorations, WING_OFFSETS[side])
+      )
+    : [];
   const topTasteRows = topExtension.map(({ row }) => positionedRow(row));
   const mainTasteRows = [
     ...alignedRows.map((row, index) => {
@@ -3770,11 +3762,10 @@ export const LibraryScene = ({
       )}
       {(!stage.ledges || placedShelfTastes.length > 0) && (
         <EmptyShelfDecor
-          rows={wide ? availableTasteRows.slice(0, mainTasteRows.length) : renderedRows}
-          wingStart={wide ? alignedRows.length : undefined}
+          rows={decorRows}
           placements={placedShelfTastes.filter(({ id }) => tastes.includes(id))}
           delays={propDelays}
-          fillEmptyShelves={!stage.ledges}
+          fillEmptyShelves={!stage.ledges && !wide}
           reservedRows={topicRows}
           onTasteClick={onTasteClick}
           expandedTaste={expandedTaste}

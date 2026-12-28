@@ -10,12 +10,10 @@ export type RoomTheme = {
   saturate: number;
   brightness: number;
   lift?: number;
-  maskGain?: number;
 };
 
 // 봄옷 기본색. 방의 기본 블루는 유지하면서 가디건의 파란 실만 옅은 연두로 바꾼다.
 export const SPRING_OUTFIT_THEME: RoomTheme = {
-  maskGain: 4,
   hue: -135,
   saturate: 0.42,
   brightness: 1.12,
@@ -29,11 +27,11 @@ export const isOriginalTheme = (theme: RoomTheme): boolean =>
   !theme.lift;
 
 /** 파란 정도 → 마스크 세기. 클수록 경계가 또렷하고, 문턱이 클수록 옅은 하늘빛 벽은 덜 바뀐다 */
-// 직접 선택한 옷은 옅은 파란 실까지 포함한다. 봄 기본색은 기존 마스크를 유지한다.
-const BLUENESS_GAIN = 12;
+const BLUENESS_GAIN = 4;
 const BLUENESS_THRESHOLD = 0.18;
 
-export const bluenessMatrix = (k = BLUENESS_GAIN): string => {
+export const bluenessMatrix = (): string => {
+  const k = BLUENESS_GAIN;
   return [
     '0 0 0 0 0',
     '0 0 0 0 0',

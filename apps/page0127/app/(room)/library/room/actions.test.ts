@@ -9,6 +9,7 @@ import type { RoomSettingsChanges } from '@/features/growing-library/model/roomA
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
+  appearance: vi.fn(),
   books: vi.fn(),
   write: vi.fn(),
   refresh: vi.fn(),
@@ -19,6 +20,9 @@ vi.mock('@/shared/config/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser: mocks.getUser } }),
 }));
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/growing-library/api/getPublishedRoomAppearance', () => ({
+  getPublishedRoomAppearance: mocks.appearance,
+}));
 vi.mock('@/features/growing-library/api/writeRoomAppearance', () => ({
   writeRoomAppearance: mocks.write,
 }));
@@ -40,6 +44,7 @@ describe('서재 꾸미기 일괄 적용', () => {
     mocks.getUser.mockResolvedValue({
       data: { user: { id: 'owner', email: 'admin@example.test' } },
     });
+    mocks.appearance.mockResolvedValue(parseRoomAppearance());
     mocks.books.mockResolvedValue([]);
     mocks.write.mockResolvedValue(true);
   });
@@ -61,13 +66,69 @@ describe('서재 꾸미기 일괄 적용', () => {
       hairColor: { woman: 'chestnut', man: 'bleach-blonde' },
       outfit: 'hoodie', outfitColor: 'burgundy', headphones: true,
     } as const;
+    mocks.appearance.mockResolvedValueOnce(parseRoomAppearance({
+      avatar: 'man', avatar_look: { outfit: 'hoodie', outfitColor: 'burgundy', headphones: true },
+    }));
     expect(await saveRoomSettingsAction({ avatar: { gender: 'woman', look } })).toEqual({ ok: true });
     expect(mocks.write).toHaveBeenCalledExactlyOnceWith('owner', { avatar: 'woman', avatar_look: look });
     expect(parseRoomAppearance(mocks.write.mock.calls[0][1]).avatarLook).toEqual(look);
   });
 
+  it('첫 설정에서도 새 헤어와 머리색은 저장하고 계절 의상은 유지한다', async () => {
+    const look = readRoomAvatarLook({
+      hair: { woman: 'pony', man: 'buzz' },
+      hairColor: { woman: 'chestnut', man: 'bleach-blonde' },
+    });
+    expect(await saveRoomSettingsAction({ avatar: { gender: 'man', look } })).toEqual({ ok: true });
+    expect(mocks.write).toHaveBeenCalledWith('owner', { avatar: 'man', avatar_look: look });
+  });
+
+  it.each([
+    { outfit: 'summer' }, { outfit: 'hoodie' }, { outfit: 'berry' },
+    { outfitColor: 'navy' }, { headphones: true },
+  ])('직접 보낸 미공개 선택 %j은 다른 탭과 함께 거절한다', async (change) => {
+    const look = { ...changes.avatar.look, ...change } as typeof changes.avatar.look;
+    expect((await saveRoomSettingsAction({
+      ...changes, avatar: { gender: 'man', look },
+    })).ok).toBe(false);
+    expect(mocks.write).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it('이전 클라이언트가 의상·헤드폰을 생략해도 서버의 기존 값을 보존한다', async () => {
+    const previous = parseRoomAppearance({
+      avatar: 'woman', avatar_look: { hair: { man: 'part' }, outfit: 'cream', outfitColor: 'sage', headphones: true },
+    });
+    mocks.appearance.mockResolvedValueOnce(previous);
+    const hair = { woman: 'waves', man: 'part' } as const;
+    const look = { hair: { woman: hair.woman } } as typeof changes.avatar.look;
+    expect((await saveRoomSettingsAction({ avatar: { gender: 'woman', look } })).ok).toBe(true);
+    expect(mocks.write).toHaveBeenCalledWith('owner', {
+      avatar: 'woman', avatar_look: { ...previous.avatarLook, hair },
+    });
+  });
+
+  it('기존 설정을 확인할 수 없을 때 기본값으로 덮어쓰지 않는다', async () => {
+    mocks.appearance.mockResolvedValueOnce({ ...parseRoomAppearance(), avatar: undefined });
+    expect((await save()).ok).toBe(false);
+    expect(mocks.write).not.toHaveBeenCalled();
+  });
+
+  it('완독 조건만으로 미공개 변형을 새로 고를 수 없지만 기존 선택은 보존한다', async () => {
+    const decor = { ...changes.decor, choices: { mug: 'mug-cream' } };
+    mocks.books.mockResolvedValue(Array.from({ length: 16 }, (_, i) => ({
+      id: String(i), isbn: String(i), status: 'completed', title: String(i),
+    })));
+    expect((await saveRoomSettingsAction({ decor })).ok).toBe(false);
+    expect(mocks.write).not.toHaveBeenCalled();
+    mocks.appearance.mockResolvedValueOnce(parseRoomAppearance({ decor }));
+    expect((await saveRoomSettingsAction({ decor })).ok).toBe(true);
+    expect(mocks.write).toHaveBeenCalledWith('owner', { decor });
+  });
+
   it('스타일만 변경하면 다른 설정과 책 목록을 건드리지 않는다', async () => {
     await saveRoomSettingsAction({ style: 'blue' });
+    expect(mocks.appearance).not.toHaveBeenCalled();
     expect(mocks.books).not.toHaveBeenCalled();
     expect(mocks.write).toHaveBeenCalledExactlyOnceWith('owner', { style: 'blue' });
   });
@@ -104,6 +165,7 @@ describe('서재 꾸미기 일괄 적용', () => {
     });
     expect((await save()).ok).toBe(false);
     expect(mocks.write).not.toHaveBeenCalled();
+    expect(mocks.appearance).not.toHaveBeenCalled();
     expect(mocks.books).not.toHaveBeenCalled();
   });
 });
