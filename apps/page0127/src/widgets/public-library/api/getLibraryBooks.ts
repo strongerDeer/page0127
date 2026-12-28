@@ -38,13 +38,14 @@ const readLibraryBooks = async (
 ): Promise<Book[] | null> => {
   const supabase = await createClient();
   const books: Book[] = [];
+  let includeCatalogSeries = includeShelfHeights;
 
-  for (let from = 0; ; from += BOOKS_PAGE_SIZE) {
+  const readPage = (from: number) => {
     let query = supabase
       .from('books')
       // 화면이 안 쓰는 칸은 빼서 받는다 — Book 의 일부지만 서재 화면에선 Book 으로 다룬다
       .select(
-        includeShelfHeights
+        includeCatalogSeries
           ? LIBRARY_BOOK_COLUMNS +
               ',catalog_series:reading_catalog_series(series_name,series_publisher,series_volume,series_provider_id)'
           : LIBRARY_BOOK_COLUMNS
@@ -60,9 +61,16 @@ const readLibraryBooks = async (
       query = query.eq('is_public', true);
     }
 
-    const { data, error } = await withShelfBookListDiagnostics(
-      async () => query
-    );
+    return withShelfBookListDiagnostics(async () => query);
+  };
+
+  for (let from = 0; ; from += BOOKS_PAGE_SIZE) {
+    let { data, error } = await readPage(from);
+    // Keep serving the shelf until PostgREST sees the new catalog relationship.
+    if (includeCatalogSeries && error?.code === 'PGRST200') {
+      includeCatalogSeries = false;
+      ({ data, error } = await readPage(from));
+    }
 
     if (error) {
       console.error('책 목록 조회 실패:', error.message);

@@ -182,6 +182,51 @@ describe('서재 판형 조회', () => {
     ]);
   });
 
+  it('시리즈 관계가 아직 없으면 같은 공개 조건과 범위로 책 목록을 읽는다', async () => {
+    const books = sampleBooks().filter((book) => book.is_public);
+    const read = vi
+      .fn()
+      .mockImplementationOnce((resolve) =>
+        resolve({ data: null, error: { code: 'PGRST200' } })
+      )
+      .mockImplementationOnce((resolve) =>
+        resolve({ data: books, error: null })
+      );
+    const query = {
+      select: vi.fn<(...args: unknown[]) => unknown>().mockReturnThis(),
+      eq: vi.fn<(...args: unknown[]) => unknown>().mockReturnThis(),
+      order: () => query,
+      range: vi.fn<(...args: unknown[]) => unknown>().mockReturnThis(),
+      then: read,
+    };
+    vi.mocked(createClient).mockResolvedValue({
+      from: (table: string) =>
+        table === 'books'
+          ? query
+          : { select: () => ({ in: async () => ({ data: [], error: null }) }) },
+    } as unknown as Awaited<ReturnType<typeof createClient>>);
+
+    const result = await getLibraryBooksOrNull('reader', true);
+
+    expect(result?.map((book) => book.id)).toEqual(
+      books.map((book) => book.id)
+    );
+    expect(query.select.mock.calls).toEqual([
+      [expect.stringContaining('reading_catalog_series')],
+      [expect.not.stringContaining('reading_catalog_series')],
+    ]);
+    expect(query.eq.mock.calls).toEqual([
+      ['user_id', 'reader'],
+      ['is_public', true],
+      ['user_id', 'reader'],
+      ['is_public', true],
+    ]);
+    expect(query.range.mock.calls).toEqual([
+      [0, 999],
+      [0, 999],
+    ]);
+  });
+
   it('자라는 서재에서 조회 실패를 빈 서재로 표시하지 않는다', async () => {
     prepare([]);
     expect(await getLibraryBooks('reader', false)).toEqual([]);
