@@ -27,7 +27,7 @@ describe('sortLibraryByCatalog', () => {
     ).toEqual([minum2, minum10, minum44, minum266, open21, open227]);
   });
 
-  it('uses the verified Naruto editions and keeps unverified entries stable at the end', () => {
+  it('groups verified Naruto books and sorts the rest by publisher', () => {
     const n10 = createTestBook({ title: '나루토 10', isbn: '9791168941045' });
     const n2 = createTestBook({ title: '나루토 2', isbn: '9791168941731' });
     const samePublisher = createTestBook({
@@ -44,18 +44,121 @@ describe('sortLibraryByCatalog', () => {
       title: '나루토 1',
       publisher: '대원',
     });
-    const masked = createTestBook({ isbn: '9788937460449', is_masked: true });
-    const books = [otherEdition, n10, samePublisher, numberInTitle, n2, masked];
+    const samePublisherAgain = createTestBook({ publisher: ' 민음사 ' });
+    const masked = createTestBook({
+      isbn: '9788937460449',
+      publisher: '가나출판사',
+      is_masked: true,
+    });
+    const noPublisher = createTestBook({ publisher: '  ' });
+    const books = [
+      otherEdition,
+      n10,
+      samePublisherAgain,
+      samePublisher,
+      numberInTitle,
+      n2,
+      masked,
+      noPublisher,
+    ];
 
     expect(sortLibraryByCatalog(books, 'series')).toEqual([
       n2,
       n10,
-      otherEdition,
-      samePublisher,
       numberInTitle,
+      samePublisherAgain,
+      samePublisher,
+      otherEdition,
       masked,
+      noPublisher,
     ]);
     expect(books[0]).toBe(otherEdition);
+  });
+
+  it('keeps Naruto 49–72 and separated Minum volumes in numeric order', () => {
+    const n49 = createTestBook({ isbn: '9791136299505' });
+    const n50 = createTestBook({ isbn: '9791168944770' });
+    const n64 = createTestBook({ isbn: '9791168944848' });
+    const n68 = createTestBook({ isbn: '9791168944879' });
+    const n72 = createTestBook({ isbn: '9791168944916' });
+    const m46 = createTestBook({ isbn: '9788937460463' });
+    const m58 = createTestBook({ isbn: '9788937460586' });
+    const m160 = createTestBook({ isbn: '9788937461606' });
+    const m266 = createTestBook({ isbn: '9788937443848' });
+    const m278 = createTestBook({ isbn: '9788937462788' });
+    const m449 = createTestBook({ isbn: '9788937464492' });
+    const minumSet = createTestBook({
+      isbn: '9788937460005',
+      publisher: '민음사',
+    });
+    const narutoSet = createTestBook({
+      isbn: '9788952811462',
+      publisher: '대원',
+    });
+    const other = createTestBook({
+      isbn: '9788937461607',
+      publisher: '민음사',
+    });
+
+    expect(
+      sortLibraryByCatalog(
+        [
+          n68,
+          n50,
+          m278,
+          n49,
+          minumSet,
+          m160,
+          n72,
+          m46,
+          n64,
+          m266,
+          m58,
+          m449,
+          narutoSet,
+          other,
+        ],
+        'series'
+      )
+    ).toEqual([
+      n49,
+      n50,
+      n64,
+      n68,
+      n72,
+      m46,
+      m58,
+      m160,
+      m266,
+      m278,
+      m449,
+      narutoSet,
+      minumSet,
+      other,
+    ]);
+  });
+
+  it('orders the verified Wikibook UX series without absorbing other UX titles', () => {
+    const ux9 = createTestBook({ isbn: '9788998139278' });
+    const ux23 = createTestBook({ isbn: '9791158394004' });
+    const ux26 = createTestBook({ isbn: '9791158395957' });
+    const unrelated = createTestBook({
+      title: 'UI/UX 실무',
+      publisher: '위키북스',
+    });
+    const otherPublisher = createTestBook({
+      title: 'UX 디자인',
+      publisher: '에이콘출판',
+    });
+    const books = [ux26, unrelated, ux23, otherPublisher, ux9];
+
+    expect(sortLibraryByCatalog(books, 'series')).toEqual([
+      ux9,
+      ux23,
+      ux26,
+      otherPublisher,
+      unrelated,
+    ]);
   });
 
   it.each(['publisher', 'author'] as const)(

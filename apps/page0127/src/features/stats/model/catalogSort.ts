@@ -10,6 +10,10 @@ function compareNames(a?: string, b?: string) {
   return korean.compare(a, b);
 }
 
+function catalogName(book: Book, field: 'author' | 'publisher') {
+  return book.is_masked ? undefined : book[field]?.trim().normalize('NFC');
+}
+
 export function sortLibraryByCatalog(
   books: Book[],
   field: 'author' | 'publisher' | 'series'
@@ -19,10 +23,15 @@ export function sortLibraryByCatalog(
       .map((book) => ({
         book,
         series: book.is_masked ? undefined : verifiedBookSeries(book.isbn),
+        publisher: catalogName(book, 'publisher'),
       }))
       .sort((a, b) => {
         const bySeries = compareNames(a.series?.name, b.series?.name);
         if (bySeries !== 0) return bySeries;
+
+        if (!a.series && !b.series) {
+          return compareNames(a.publisher, b.publisher);
+        }
 
         return (
           (a.series?.volume ?? Number.MAX_SAFE_INTEGER) -
@@ -35,7 +44,7 @@ export function sortLibraryByCatalog(
   return books
     .map((book) => ({
       book,
-      name: book.is_masked ? undefined : book[field]?.trim().normalize('NFC'),
+      name: catalogName(book, field),
     }))
     .sort((a, b) => compareNames(a.name, b.name))
     .map(({ book }) => book);
