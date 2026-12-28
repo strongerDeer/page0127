@@ -5,6 +5,35 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 import { sortLibraryByCatalog } from './catalogSort';
 
 describe('sortLibraryByCatalog', () => {
+  it('groups stored metadata for a new series, isolates other editions, and keeps unnumbered books last within it', () => {
+    const row = {
+      series_name: '처음 나온 시리즈',
+      series_publisher: '가람출판',
+      series_provider_id: 310,
+      series_volume: 2,
+    };
+    const early = createTestBook({ catalog_series: row });
+    const late = createTestBook({
+      catalog_series: { ...row, series_volume: 10 },
+    });
+    const withoutVolume = createTestBook({
+      catalog_series: { ...row, series_volume: null },
+    });
+    const manual = createTestBook({
+      catalog_series: { ...row, series_provider_id: null, series_volume: 3 },
+    });
+    const otherPublisher = createTestBook({
+      catalog_series: { ...row, series_publisher: '나무출판' },
+    });
+    const masked = createTestBook({ catalog_series: row, is_masked: true });
+    expect(
+      sortLibraryByCatalog(
+        [withoutVolume, late, masked, otherPublisher, early, manual],
+        'series'
+      )
+    ).toEqual([early, manual, late, withoutVolume, otherPublisher, masked]);
+  });
+
   it('groups verified editions by publisher and sorts the series number numerically', () => {
     const open227 = createTestBook({ title: '데미안', isbn: '9788932912271' });
     const minum44 = createTestBook({ title: '데미안', isbn: '9788937460449' });

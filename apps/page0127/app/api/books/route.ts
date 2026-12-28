@@ -9,6 +9,7 @@ import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
 
 import {
   ensureProviderCatalog,
+  fillProviderCatalogSeries,
   tryProviderCatalog,
 } from '@/entities/book/api/ensureProviderCatalog';
 import { warmSpine } from '@/entities/book/api/warmShelfImage';
@@ -145,7 +146,9 @@ export async function POST(request: NextRequest) {
     const admin = createAdminClient();
     const { data: catalog, error: catalogError } = await admin
       .from('global_books')
-      .select('id,review_status,provider_item_id,title')
+      .select(
+        'id,review_status,provider_item_id,title,source,series_checked_at'
+      )
       .eq('isbn', body.isbn)
       .maybeSingle();
     if (catalogError)
@@ -233,7 +236,15 @@ export async function POST(request: NextRequest) {
       }
     }
     // source_url은 공용 검수 자료이며 독서 기록의 컬럼이 아니다.
-    const { source_url: _sourceUrl, ...readingInput } = body;
+    const {
+      source_url: _sourceUrl,
+      series_name: _seriesName,
+      series_volume: _seriesVolume,
+      series_publisher: _seriesPublisher,
+      series_provider_id: _seriesProviderId,
+      series_checked_at: _seriesCheckedAt,
+      ...readingInput
+    } = body;
 
     // 2. 사용자 책장에 추가
     //
@@ -255,6 +266,10 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) return errorResponse(error.message);
+
+    if (catalog?.source === 'yes24' && !catalog.series_checked_at) {
+      after(() => fillProviderCatalogSeries(data.isbn));
+    }
 
     await syncBingoRegistration(supabase, user!.id, [data]);
     if (isLifeBook) {

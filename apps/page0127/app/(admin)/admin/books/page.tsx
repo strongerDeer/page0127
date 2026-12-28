@@ -163,6 +163,12 @@ export default async function AdminBooksPage({
                   timeZone: 'Asia/Seoul',
                 })}
               </div>
+              {book.series_name && (
+                <div>
+                  시리즈 {book.series_name}
+                  {book.series_volume ? ' · ' + book.series_volume + '권' : ''}
+                </div>
+              )}
               <div>등록자: {book.submitted_by ?? '탈퇴한 사용자'}</div>
             </dl>
             <div className='flex flex-wrap gap-4 text-sm text-primary'>

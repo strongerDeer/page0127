@@ -6,6 +6,10 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
 
+import {
+  catalogSeriesColumns,
+  fillProviderCatalogSeries,
+} from '@/entities/book/api/ensureProviderCatalog';
 import { warmSpine } from '@/entities/book/api/warmShelfImage';
 import {
   buildOwnedFilter,
@@ -98,12 +102,14 @@ export async function POST(request: NextRequest) {
     }
 
     // 공용 카탈로그 — 이미 있는 책은 그대로 둔다 (한 권 등록의 23505 무시와 같은 뜻)
-    const { error: globalError } = await createAdminClient()
-      .from('global_books')
-      .upsert(
-        fresh.map(({ book }) => toGlobalBookRow(book)),
-        { onConflict: 'isbn', ignoreDuplicates: true }
-      );
+    const { data: insertedCatalog, error: globalError } =
+      await createAdminClient()
+        .from('global_books')
+        .upsert(
+          fresh.map(({ book }) => toGlobalBookRow(book)),
+          { onConflict: 'isbn', ignoreDuplicates: true }
+        )
+        .select('isbn');
     if (globalError) {
       console.error('일괄 등록 global_books 동기화 실패:', globalError);
     }
@@ -123,6 +129,22 @@ export async function POST(request: NextRequest) {
 
     await syncBingoRegistration(supabase, userId, data);
     const savedIsbns = new Set(data.map(({ isbn }) => isbn));
+    const newlyCataloged = new Set(
+      (insertedCatalog ?? []).map(({ isbn }) => isbn)
+    );
+    const seriesEditions = fresh.filter(
+      ({ book }) =>
+        savedIsbns.has(book.isbn) &&
+        !newlyCataloged.has(book.isbn) &&
+        book.series
+    );
+    if (seriesEditions.length > 0) {
+      after(async () => {
+        await mapWithLimit(seriesEditions, PROVIDER_CONCURRENCY, ({ book }) =>
+          fillProviderCatalogSeries(book.isbn, book)
+        );
+      });
+    }
     for (const { item, book } of fresh) {
       if (!savedIsbns.has(book.isbn)) {
         omitted.push({ isbn: item.isbn, reason: 'saveFailed' });
@@ -220,6 +242,7 @@ const toGlobalBookRow = (book: ProviderBook) => ({
   provider_item_id: book.providerItemId,
   author: book.author,
   publisher: book.publisher,
+  ...catalogSeriesColumns(book),
   cover_image: book.coverImage,
   spine_image: null,
   description: book.description,

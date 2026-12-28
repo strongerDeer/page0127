@@ -37,6 +37,8 @@ export type ProviderBook = {
   subTitle: string | null;
   author: string;
   publisher: string;
+  /** Provider-confirmed membership, separate from the published volume number. */
+  series?: { id: number; name: string; volume: number | null } | null;
   /** `YYYY-MM-DD` 로 정규화된 출간일. 저장 형식이 곧 표시 형식이라 되돌릴 필요가 없다 */
   pubDate: string | null;
   description: string;
@@ -100,5 +102,8 @@ export type BookProvider = {
     query: string,
     options?: SearchOptions
   ) => Promise<ProviderSearchResult>;
-  getByIsbn: (isbn: string) => Promise<ProviderBook | null>;
+  getByIsbn: (
+    isbn: string,
+    signal?: AbortSignal
+  ) => Promise<ProviderBook | null>;
 };

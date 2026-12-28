@@ -1,4 +1,4 @@
-import { verifiedBookSeries } from '@/entities/book/model/verifiedBookSeries';
+import { catalogBookSeries } from '@/entities/book/model/catalogBookSeries';
 
 import type { Book } from '@/entities/book';
 
@@ -19,23 +19,47 @@ export function sortLibraryByCatalog(
   field: 'author' | 'publisher' | 'series'
 ): Book[] {
   if (field === 'series') {
-    return books
-      .map((book) => ({
-        book,
-        series: book.is_masked ? undefined : verifiedBookSeries(book.isbn),
-        publisher: catalogName(book, 'publisher'),
-      }))
+    const groupNames = new Map<string, string>();
+    const editions = new Map<string, string | null>();
+    const entries = books.map((book) => ({
+      book,
+      series: catalogBookSeries(book),
+      publisher: catalogName(book, 'publisher'),
+    }));
+    for (const { series } of entries) {
+      if (series?.alias && series.hasProviderId) {
+        const previous = editions.get(series.alias);
+        editions.set(
+          series.alias,
+          previous === undefined || previous === series.key ? series.key : null
+        );
+      }
+    }
+    for (const { series } of entries) {
+      if (!series) continue;
+      if (series.alias && !series.hasProviderId) {
+        series.key = editions.get(series.alias) ?? series.key;
+      }
+      if (!groupNames.has(series.key)) groupNames.set(series.key, series.name);
+    }
+    return entries
       .sort((a, b) => {
-        const bySeries = compareNames(a.series?.name, b.series?.name);
-        if (bySeries !== 0) return bySeries;
-
-        if (!a.series && !b.series) {
+        if (!a.series || !b.series) {
+          if (a.series) return -1;
+          if (b.series) return 1;
           return compareNames(a.publisher, b.publisher);
         }
-
+        if (a.series.key !== b.series.key) {
+          return (
+            compareNames(
+              groupNames.get(a.series.key),
+              groupNames.get(b.series.key)
+            ) || a.series.key.localeCompare(b.series.key)
+          );
+        }
         return (
-          (a.series?.volume ?? Number.MAX_SAFE_INTEGER) -
-          (b.series?.volume ?? Number.MAX_SAFE_INTEGER)
+          (a.series.volume ?? Number.MAX_SAFE_INTEGER) -
+          (b.series.volume ?? Number.MAX_SAFE_INTEGER)
         );
       })
       .map(({ book }) => book);

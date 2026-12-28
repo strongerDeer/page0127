@@ -8,7 +8,7 @@ export const REVIEW_LABELS = {
 } as const;
 export type ReviewStatus = keyof typeof REVIEW_LABELS;
 export const REVIEW_COLUMNS =
-  'id,isbn,title,author,publisher,source_url,cover_image,review_status,review_note,review_version,submitted_by,created_at,reviewed_at';
+  'id,isbn,title,author,publisher,series_name,series_volume,source_url,cover_image,review_status,review_note,review_version,submitted_by,created_at,reviewed_at';
 export type BookReview = {
   id: string;
   isbn: string;
@@ -16,6 +16,8 @@ export type BookReview = {
   author: string | null;
   publisher: string | null;
   source_url: string | null;
+  series_name: string | null;
+  series_volume: number | null;
   cover_image: string | null;
   review_status: ReviewStatus;
   review_note: string | null;
@@ -32,6 +34,25 @@ export function validateManualBook(input: Record<string, unknown>) {
   const author = text('author');
   const publisher = text('publisher');
   const sourceUrl = text('source_url');
+  const seriesName = text('series_name').normalize('NFKC');
+  const rawVolume = input.series_volume;
+  const volumeText =
+    typeof rawVolume === 'number'
+      ? String(rawVolume)
+      : text('series_volume').normalize('NFKC');
+  if (seriesName.length > 200 || (seriesName && !publisher)) {
+    throw new Error(
+      '시리즈명은 200자까지 입력할 수 있어요. 출판사도 함께 입력해 주세요.'
+    );
+  }
+  if (
+    volumeText &&
+    (!seriesName || !/^\d{1,4}$/.test(volumeText) || Number(volumeText) < 1)
+  ) {
+    throw new Error(
+      '권 번호는 시리즈명과 함께 1부터 9999 사이의 숫자로 입력해 주세요.'
+    );
+  }
   const rawIsbn = text('isbn');
   const isbn = rawIsbn.startsWith('manual:')
     ? rawIsbn
@@ -74,7 +95,16 @@ export function validateManualBook(input: Record<string, unknown>) {
       throw new Error('출처는 https 웹 주소로 입력해 주세요.');
     }
   }
-  return { title, author, publisher, source_url: sourceUrl || null, isbn };
+  return {
+    title,
+    author,
+    publisher,
+    source_url: sourceUrl || null,
+    isbn,
+    series_name: seriesName || null,
+    series_publisher: seriesName ? publisher : null,
+    series_volume: volumeText ? Number(volumeText) : null,
+  };
 }
 
 /** 사용자 입력 출처는 링크로만 제공한다. 서버에서 임의 URL을 가져오지 않는다. */
