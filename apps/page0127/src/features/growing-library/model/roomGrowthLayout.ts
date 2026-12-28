@@ -41,6 +41,13 @@ export const WING_OFFSETS: Record<Side, number> = { left: -130, right: 128 };
 export const recentShelfBooks = <T>(books: T[]) =>
   books.length > ROOM_SHELF_LIMIT ? books.slice(-ROOM_SHELF_LIMIT) : books;
 
+// 가린 책은 시리즈에 속한 위치를 드러내지 않고 마지막에 완독순으로 둔다.
+export const orderShelfBooksBySeries = (books: readonly ShelfBook[]) => {
+  const rank = (book: ShelfBook) =>
+    book.is_masked ? Number.MAX_SAFE_INTEGER : (book.seriesRank ?? Number.MAX_SAFE_INTEGER);
+  return [...books].sort((a, b) => rank(a) - rank(b));
+};
+
 export const groupShelfBooksByCategory = (books: readonly ShelfBook[]) => {
   const groups = new Map<MainCategory, ShelfBook[]>();
   for (const book of books) {

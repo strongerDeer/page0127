@@ -115,6 +115,7 @@ import {
 } from '../model/roomDecor';
 import {
   groupShelfBooksByCategory,
+  orderShelfBooksBySeries,
   planRoomWithShelfTastes,
   planWideRoom,
   recentShelfBooks,
@@ -323,7 +324,7 @@ export type GrowingLibraryPreviewProps = {
 };
 
 type Source = 'mine' | 'demo';
-type ShelfOrder = 'completed' | 'category';
+type ShelfOrder = 'completed' | 'category' | 'series';
 type View = 'room' | 'wide';
 type RoomExport = 'image' | 'video';
 
@@ -855,16 +856,18 @@ export const GrowingLibraryPreview = ({
     () => replaying ? new Set(timelapseBooks.map(({ id }) => id)) : undefined,
     [replaying, timelapseBooks]
   );
-  const orderByCategory = shelfOrder === 'category' && source === 'mine';
+  const order = source === 'mine' ? shelfOrder : 'completed';
   const { books: shelfBooks, dividers: categoryDividers } = useMemo(() => {
     if (source === 'demo' && !replaying) {
       return { books: samples, dividers: undefined };
     }
     const recent = recentShelfBooks(layoutBooks);
-    return orderByCategory
-      ? groupShelfBooksByCategory(recent)
-      : { books: recent, dividers: undefined };
-  }, [source, replaying, layoutBooks, samples, orderByCategory]);
+    if (order === 'category') return groupShelfBooksByCategory(recent);
+    return {
+      books: order === 'series' ? orderShelfBooksBySeries(recent) : recent,
+      dividers: undefined,
+    };
+  }, [source, replaying, layoutBooks, samples, order]);
   const deskBookOnShelf =
     completedDeskBookId &&
     shelfBooks.some(({ id }) => id === completedDeskBookId)
@@ -1007,10 +1010,11 @@ export const GrowingLibraryPreview = ({
     () => ({
       reserveTravelMap: layoutTastes.some(({ id }) => id === 'travel-map'),
       reserveDeskCalendar: showCalendar,
-      authorCollection: orderByCategory ? undefined : authorCollection,
+      authorCollection: order === 'completed' ? authorCollection : undefined,
       showBookends,
       categoryDividers,
-      featuredLifeBookIds,
+      // 작가·인생책 전용 칸으로 빠져 같은 시리즈가 흩어지지 않게 한다.
+      featuredLifeBookIds: order === 'series' ? undefined : featuredLifeBookIds,
       reserveProps: shelfPropReservations(
         layoutTastes
           .filter(({ id }) => !isShelfTaste(id))
@@ -1021,7 +1025,7 @@ export const GrowingLibraryPreview = ({
     }),
     [
       showCalendar, authorCollection, showBookends, layoutTastes,
-      activeRoomPersonality, reserveVase, orderByCategory, categoryDividers,
+      activeRoomPersonality, reserveVase, order, categoryDividers,
       featuredLifeBookIds,
     ]
   );
@@ -1347,12 +1351,14 @@ export const GrowingLibraryPreview = ({
     source === 'mine' &&
     !timelapseActive &&
     books.some(({ detail }) => detail);
+  const hasCategories = books.some(({ category }) => Boolean(category));
+  const hasSeriesOrder = books.some(({ seriesRank }) => seriesRank !== undefined);
   const canSortShelves =
     presentation &&
     source === 'mine' &&
     !timelapseActive &&
     books.length > 1 &&
-    books.some(({ category }) => Boolean(category));
+    (hasCategories || hasSeriesOrder);
   const findableBookIds = useMemo(
     () => new Set(shelfBooks.map(({ id }) => id)),
     [shelfBooks]
@@ -1852,7 +1858,7 @@ export const GrowingLibraryPreview = ({
   const hasSidePanel = Boolean(showRecordRail || sideDialogOpen);
   const changeShelfOrder = (value: string) => {
     setBookToFind(undefined);
-    setShelfOrder(value === 'category' ? 'category' : 'completed');
+    setShelfOrder(value === 'category' || value === 'series' ? value : 'completed');
   };
   const canCustomize = Boolean(roomSettings && !timelapseActive);
   const resetRoomCamera = (fit = defaultFitRoom) => {
@@ -1918,7 +1924,8 @@ export const GrowingLibraryPreview = ({
               className='min-h-10 cursor-pointer text-sm'
             >
               <option value='completed'>완독순</option>
-              <option value='category'>카테고리순</option>
+              {hasCategories && <option value='category'>카테고리순</option>}
+              {hasSeriesOrder && <option value='series'>시리즈순</option>}
             </RoomSelect>
           </label>
         )}

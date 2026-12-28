@@ -53,6 +53,7 @@ import {
 import { publicRoomPath } from '@/features/growing-library/model/roomPath';
 import { isRoomResultSource } from '@/features/growing-library/model/roomPersonalityResult';
 import { roomReadingData } from '@/features/growing-library/model/roomReadingData';
+import { toRoomShelfBooks } from '@/features/growing-library/model/roomSeriesOrder';
 import { PersonalGrowingLibrary } from '@/features/growing-library/ui/PersonalGrowingLibrary';
 import { RoomBooksError } from '@/features/growing-library/ui/RoomBooksError';
 import { SignupTracker } from '@/features/onboarding';
@@ -187,8 +188,8 @@ export const RoomScreen = async ({
     // 서재 카드용 내 방 사진 — 주인이 들어왔을 때만 찍는다(HJ 12/24)
     roomSnapshot: snapshot ? { key: snapshot.key, save: saveRoomSnapshotAction } : undefined,
     ownerName,
-    books: completed.map((book) => toShelfBook(book, sizeOf(book.isbn))),
-    publicBooks: publicCompleted.map((book) => toShelfBook(book, sizeOf(book.isbn))),
+    books: toRoomShelfBooks(completed, dimensions),
+    publicBooks: toRoomShelfBooks(publicCompleted, dimensions),
     placedBookId: isOwner
       ? completed.find(({ id }) => id === (placedBook ?? firstBook))?.id
       : undefined,
