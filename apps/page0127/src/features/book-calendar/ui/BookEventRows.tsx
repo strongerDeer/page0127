@@ -22,9 +22,9 @@ import {
   TICKET_ENTRY_LABEL,
 } from '@/entities/book-calendar';
 
-import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
-
 import { CalendarPosterImage } from './CalendarPosterImage';
+
+import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
 
 /**
  * 책 달력 한 줄 그림 — 목록 보기(서버)와 캘린더형 보기의 날짜 패널(클라이언트)이 함께 쓴다.

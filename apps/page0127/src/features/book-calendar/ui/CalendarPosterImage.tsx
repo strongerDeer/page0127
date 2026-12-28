@@ -1,7 +1,8 @@
 'use client';
 
-import Image from 'next/image';
 import { useRef } from 'react';
+
+import Image from 'next/image';
 
 import { useNearViewport } from '@/shared/lib/hooks/useNearViewport';
 
