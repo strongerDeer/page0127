@@ -2,29 +2,39 @@ import { PageContainer, Skeleton } from '@repo/ui';
 
 import { BookLoading } from '@/shared/ui/BookLoading';
 
+const LibraryHeaderPlaceholder = () => (
+  <header className='flex flex-col gap-6 md:flex-row md:items-start md:justify-between'>
+    <div className='flex items-start gap-5'>
+      <Skeleton className='size-20 shrink-0 rounded-full' />
+      <div className='min-w-0 flex-1 space-y-3'>
+        <BookLoading
+          label='서재를 불러오는 중…'
+          className='justify-start'
+          delayed
+        />
+        <Skeleton className='h-9 w-full max-w-56' />
+        <Skeleton className='h-4 w-72 max-w-full' />
+      </div>
+    </div>
+    <div className='flex gap-2'>
+      <Skeleton className='h-9 w-32' />
+      <Skeleton className='h-9 w-24' />
+      <Skeleton className='size-9' />
+    </div>
+  </header>
+);
+
+export const PublicLibraryHeaderSkeleton = () => (
+  <PageContainer>
+    <LibraryHeaderPlaceholder />
+  </PageContainer>
+);
+
 /** 공개 서재의 실제 레이아웃과 같은 폭·리듬을 사용하는 로딩 화면 */
 export const PublicLibrarySkeleton = () => {
   return (
     <PageContainer className='space-y-10'>
-      <header className='flex flex-col gap-6 md:flex-row md:items-start md:justify-between'>
-        <div className='flex items-start gap-5'>
-          <Skeleton className='size-20 shrink-0 rounded-full' />
-          <div className='min-w-0 flex-1 space-y-3'>
-            <BookLoading
-              label='서재를 불러오는 중…'
-              className='justify-start'
-              delayed
-            />
-            <Skeleton className='h-9 w-full max-w-56' />
-            <Skeleton className='h-4 w-72 max-w-full' />
-          </div>
-        </div>
-        <div className='flex gap-2'>
-          <Skeleton className='h-9 w-32' />
-          <Skeleton className='h-9 w-24' />
-          <Skeleton className='size-9' />
-        </div>
-      </header>
+      <LibraryHeaderPlaceholder />
 
       <section className='py-6'>
         <div className='mb-6 flex items-center justify-between'>

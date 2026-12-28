@@ -25,6 +25,7 @@ import { ReadingJourneyCard } from '@/widgets/dashboard/ReadingJourneyCard';
 import { ViewTabs } from '@/widgets/dashboard/ViewTabs';
 import { MissingSpineArt } from '@/widgets/not-found';
 
+import { DeferredLibrarySection } from './DeferredLibrarySection';
 import { EmptyShelfNote } from './EmptyShelfNote';
 import { LibrarySectionNav } from './LibrarySectionNav';
 import { ReadingNowStrip } from './ReadingNowStrip';
@@ -109,6 +110,36 @@ const GOAL_STORY_LOADING = {
   slow: '올해 읽은 책을 한 권씩 꽂는 중이에요. 조금만 기다려 주세요.',
 };
 
+export type LibrarySentenceData = {
+  draws: DailySentence[];
+  todaySlot: ReactNode;
+};
+
+const LibraryReadingRecord = ({
+  sentences,
+  calendar,
+  ...props
+}: ComponentProps<typeof ReadingRecord> & {
+  sentences?: Promise<LibrarySentenceData>;
+}) => {
+  const record = <ReadingRecord {...props} calendar={calendar} />;
+  if (!sentences) return record;
+  return (
+    <DeferredLibrarySection
+      data={sentences}
+      pending={<RecordPlaceholder />}
+      failed={record}
+    >
+      {({ draws, todaySlot }) => (
+        <ReadingRecord
+          {...props}
+          calendar={{ ...calendar, sentenceDraws: draws, todaySlot }}
+        />
+      )}
+    </DeferredLibrarySection>
+  );
+};
+
 type LibraryViewProps = {
   /** 전체 독서 통계 (연도 무관) */
   overallStats: OverallStats;
@@ -134,7 +165,7 @@ type LibraryViewProps = {
 
   /** 책 목록 (전체 뷰=전부, 연도 뷰=그 해) */
   books: Book[];
-  readingMaps?: ReadingMapLinks;
+  readingMaps?: Promise<ReadingMapLinks>;
 
   /** 사용 가능한 연도 목록 */
   availableYears: number[];
@@ -177,10 +208,8 @@ type LibraryViewProps = {
 
   /** 달력에 그릴 책 — 방문자는 공개만, 주인은 비공개 포함(반투명) */
   calendarBooks?: Book[];
-  /** 주인에게만 — 오늘의 문장을 펼친 날에 캘린더 책갈피를 꽂는다 */
-  sentenceDraws?: DailySentence[];
-  /** 캘린더 오늘 패널에 넣을 것(주인: 오늘의 문장 펼치기) */
-  calendarTodaySlot?: ReactNode;
+  /** 주인에게만 — 캘린더 책갈피와 오늘의 문장 입구. */
+  sentenceData?: Promise<LibrarySentenceData>;
   /** 캘린더 패널 맨 아래(주인: 내가 모은 문장 한 줄) */
   calendarFooterSlot?: ReactNode;
   /** 달력 아래 완독 줄 오른쪽(주인: 문장 서랍·주간 회상 바로가기) */
@@ -188,7 +217,7 @@ type LibraryViewProps = {
   /** 방문자 캘린더의 "N월에 모은 문장 N개" — 개수만 */
   sentenceMonthCounts?: Promise<SentenceMonthCounts>;
   /** 해마다 정한 목표 — 연도별 완독 추이에 겹쳐 그린다 */
-  readingGoals?: ReadingGoal[];
+  readingGoals?: Promise<ReadingGoal[]>;
   /** 배지 줄 — 취향 묶음 맨 아래에 둔다(HJ, 2026-11-11). 예전엔 프로필 바로 아래였다 */
   badgeSlot?: ReactNode;
 
@@ -254,12 +283,11 @@ export const LibraryView = ({
   isOwner = false,
   onSetGoal,
   calendarBooks = [],
-  sentenceDraws = [],
-  calendarTodaySlot,
+  sentenceData,
   calendarFooterSlot,
   calendarSummaryLinks,
   sentenceMonthCounts,
-  readingGoals = [],
+  readingGoals,
   badgeSlot,
   showWishlist = false,
   bingoOwnerId,
@@ -443,15 +471,28 @@ export const LibraryView = ({
       />
     </Suspense>
   );
+  const readingStrip = (maps?: ReadingMapLinks) => (
+    <ReadingNowStrip
+      books={readingBooks}
+      readingMaps={maps}
+      bookHref={bookHref}
+      nudgeToday={isOwner ? today : undefined}
+    />
+  );
   const bookShelf = (
     <div className='space-y-6 py-6'>
-      {/* 읽는 중은 필터와 무관하게 항상 앞세운다 → 필터 dimming 밖에 둔다 */}
-      <ReadingNowStrip
-        books={readingBooks}
-        readingMaps={isOwner ? readingMaps : undefined}
-        bookHref={bookHref}
-        nudgeToday={isOwner ? today : undefined}
-      />
+      {/* 읽는 중인 책은 지도 조회와 필터를 기다리지 않는다. */}
+      {isOwner && readingMaps ? (
+        <DeferredLibrarySection
+          data={readingMaps}
+          pending={readingStrip()}
+          failed={readingStrip()}
+        >
+          {readingStrip}
+        </DeferredLibrarySection>
+      ) : (
+        readingStrip()
+      )}
 
       <section
         style={{
@@ -480,27 +521,47 @@ export const LibraryView = ({
   const calendarProps = {
     books: calendarBooks,
     pagesByMonth: visitorRecordStats?.calendarPagesByMonth,
-    sentenceDraws,
+    sentenceDraws: [],
     year: selectedYear,
     today,
     isOwner,
     bookHref,
-    todaySlot: calendarTodaySlot,
     footerSlot: calendarFooterSlot,
     summaryLinks: calendarSummaryLinks,
     sentenceMonthCounts,
   };
-  // 빈 서재에서 오늘의 문장만 펼칠 때 쓰는 캘린더 — 월별 막대 없이 혼자 달을 들고 있다
-  const calendar = <ReadingCalendar key={selectedYear} {...calendarProps} />;
-
-  // 주인이 올해를 볼 때, 오늘의 문장을 아직 안 펼쳤으면 서재 묶음 맨 위에 배너.
-  // 캘린더가 '기록' 묶음으로 내려가면서 매일 펼치는 입구가 묻히지 않게 남긴다.
-  // 펼친 뒤에는 숨긴다 — 펼친 문장은 캘린더 오늘 칸에서 본다(HJ, 2026-11-12)
-  const drewToday = sentenceDraws.some((draw) => draw.draw_date === today);
-  // 전체 보기(기본, HJ 2026-12-01)에도 띄운다 — 첫 화면이 전체가 되면서 캘린더 오늘 칸이 올해 탭으로 들어갔다
-  const todayShortcut = calendarTodaySlot &&
-    (isAllView || selectedYear === currentYear) &&
-    !drewToday && <TodaySentenceBanner today={today} />;
+  const calendarWith = (data?: LibrarySentenceData) => ({
+    ...calendarProps,
+    sentenceDraws: data?.draws ?? [],
+    todaySlot: data?.todaySlot,
+  });
+  const emptyShelfCalendar = sentenceData && selectedYear === currentYear && (
+    <DeferredLibrarySection data={sentenceData}>
+      {(data) =>
+        data.todaySlot && (
+          <ReadingCalendar key={selectedYear} {...calendarWith(data)} />
+        )
+      }
+    </DeferredLibrarySection>
+  );
+  const todayShortcut = sentenceData &&
+    (isAllView || selectedYear === currentYear) && (
+      <DeferredLibrarySection data={sentenceData}>
+        {({ draws, todaySlot }) =>
+          todaySlot &&
+          !draws.some((draw) => draw.draw_date === today) && (
+            <TodaySentenceBanner today={today} />
+          )
+        }
+      </DeferredLibrarySection>
+    );
+  const yearlyTrendChart = (goals?: ReadingGoal[]) => (
+    <YearlyTrendChart
+      data={overallStats.yearlyTrend}
+      goals={goals}
+      onYearClick={setRecordYear}
+    />
+  );
 
   return (
     <>
@@ -586,9 +647,11 @@ export const LibraryView = ({
                             completedTotal={stats.totalCompletedBooks}
                           />
                           {!isOwner &&
-                            stats.totalCompletedBooks > overallStats.journey.totalBooks && (
+                            stats.totalCompletedBooks >
+                              overallStats.journey.totalBooks && (
                               <p className='text-xs text-text-subtle'>
-                                완독·쪽수·독서 시간은 비공개 책도 포함해요. 인생책은 공개한 책 기준이에요.
+                                완독·쪽수·독서 시간은 비공개 책도 포함해요.
+                                인생책은 공개한 책 기준이에요.
                               </p>
                             )}
                         </>
@@ -609,7 +672,8 @@ export const LibraryView = ({
                   {/* 올해 캘린더 + [연도별 완독 추이 | 전체 평점 분포](HJ, 2026-12-05).
                       추이 막대를 누르면 두 칸이 그 해 [월별 완독 | 평점 분포]로 바뀐다(recordYear).
                       전체 보기의 selectedYear 는 올해 책이 없으면 작년이라 캘린더 연도는 currentYear 로 못 박는다 */}
-                  <ReadingRecord
+                  <LibraryReadingRecord
+                    sentences={sentenceData}
                     key={currentYear}
                     calendar={{ ...calendarProps, year: currentYear }}
                     monthlyYear={recordYear ?? currentYear}
@@ -629,12 +693,17 @@ export const LibraryView = ({
                             <RenderWhenNear
                               placeholder={<TrendChartSkeleton />}
                             >
-                              <YearlyTrendChart
-                                data={overallStats.yearlyTrend}
-                                // 목표는 주인에게만 — 방문자 차트는 완독 권수만(HJ, 2026-11-24)
-                                goals={isOwner ? readingGoals : undefined}
-                                onYearClick={setRecordYear}
-                              />
+                              {isOwner && readingGoals ? (
+                                <DeferredLibrarySection
+                                  data={readingGoals}
+                                  pending={<TrendChartSkeleton />}
+                                  failed={yearlyTrendChart()}
+                                >
+                                  {yearlyTrendChart}
+                                </DeferredLibrarySection>
+                              ) : (
+                                yearlyTrendChart()
+                              )}
                             </RenderWhenNear>
                           </CardContent>
                         </Card>
@@ -708,7 +777,7 @@ export const LibraryView = ({
           <div className='space-y-6'>
             {emptyNotice}
             {/* 빈 서재여도 오늘의 문장은 펼칠 수 있어야 한다 — 접히는 영역 밖에 둔다 */}
-            {calendarTodaySlot && selectedYear === currentYear && calendar}
+            {emptyShelfCalendar}
             {isGoalPinned && yearSummary}
             {collapseWhenEmpty(
               <>
@@ -716,12 +785,18 @@ export const LibraryView = ({
                 {bookShelf}
                 <RatingSummaryCard
                   year={selectedYear}
-                  ratings={visitorYearStats?.ratingReading ?? stats.ratingReading}
-                  averageRating={visitorYearStats?.averageRating ?? stats.averageRating}
+                  ratings={
+                    visitorYearStats?.ratingReading ?? stats.ratingReading
+                  }
+                  averageRating={
+                    visitorYearStats?.averageRating ?? stats.averageRating
+                  }
                   total={stats.totalCompletedBooks}
                   lifeBooks={[]}
                   bookHref={bookHref}
-                  onRatingClick={visitorYearStats ? undefined : handleRatingClick}
+                  onRatingClick={
+                    visitorYearStats ? undefined : handleRatingClick
+                  }
                 />
                 <LibraryBalance
                   books={allBooks}
@@ -745,21 +820,28 @@ export const LibraryView = ({
 
             <LibraryGroup id='library-record' title='기록'>
               {/* 캘린더 + [월별 완독 | 평점 분포] — 막대를 누르면 캘린더가 그 달로(상태는 ReadingRecord) */}
-              <ReadingRecord
+              <LibraryReadingRecord
+                sentences={sentenceData}
                 key={selectedYear}
                 calendar={calendarProps}
                 monthlyCounts={monthlyCounts}
                 ratingCard={
                   <RatingSummaryCard
                     year={selectedYear}
-                    ratings={visitorYearStats?.ratingReading ?? stats.ratingReading}
-                    averageRating={visitorYearStats?.averageRating ?? stats.averageRating}
+                    ratings={
+                      visitorYearStats?.ratingReading ?? stats.ratingReading
+                    }
+                    averageRating={
+                      visitorYearStats?.averageRating ?? stats.averageRating
+                    }
                     total={stats.totalCompletedBooks}
                     lifeBooks={completedBooks.filter(
                       (book) => book.is_life_book
                     )}
                     bookHref={bookHref}
-                    onRatingClick={visitorYearStats ? undefined : handleRatingClick}
+                    onRatingClick={
+                      visitorYearStats ? undefined : handleRatingClick
+                    }
                   />
                 }
               />

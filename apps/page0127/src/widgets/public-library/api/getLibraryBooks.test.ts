@@ -198,4 +198,18 @@ describe('서재 판형 조회', () => {
     expect(lookup).not.toHaveBeenCalled();
     expect(getShelfCoverAspects).not.toHaveBeenCalled();
   });
+
+  it('일반 서재는 연결 실패와 조회 실패를 빈 서재와 구분하고 다음 읽기에서 복구한다', async () => {
+    const logger = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      vi.mocked(createClient).mockRejectedValueOnce(new Error('offline'));
+      expect(await getLibraryBooksOrNull('reader', true)).toBeNull();
+      prepare([], new Error('timed out'));
+      expect(await getLibraryBooksOrNull('reader', true)).toBeNull();
+      prepare([]);
+      expect(await getLibraryBooksOrNull('reader', true)).toEqual([]);
+    } finally {
+      logger.mockRestore();
+    }
+  });
 });

@@ -8,6 +8,8 @@ import {
 
 import { coachTarget } from '@/features/onboarding/model/coachTips';
 
+import type { ReactNode } from 'react';
+
 /**
  * 전체 ↔ 연도별 뷰 전환 세그먼티드 탭
  *
@@ -39,6 +41,7 @@ type ViewTabsProps = {
   additionalView?: {
     label: string;
     count?: number;
+    countSlot?: ReactNode;
     active: boolean;
     onSelect: () => void;
   };
@@ -148,6 +151,7 @@ export const ViewTabs = ({
             onClick={additionalView.onSelect}
           >
             {additionalView.label}
+            {additionalView.countSlot}
             {additionalView.count !== undefined && (
               <span className='text-xs tabular-nums'>
                 {additionalView.count.toLocaleString('ko-KR')}권

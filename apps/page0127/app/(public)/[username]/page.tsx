@@ -91,6 +91,20 @@ type PageProps = {
   searchParams: Promise<{ year?: string | string[] }>;
 };
 
+const libraryRetryHref = async (
+  username: string,
+  searchParams: PageProps['searchParams']
+) => {
+  const path = `/${encodeURIComponent(username)}`;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const entry of [value].flat()) {
+      if (entry !== undefined) query.append(key, entry);
+    }
+  }
+  return query.size ? `${path}?${query}` : path;
+};
+
 /**
  * 공유했을 때 보이는 제목·설명.
  *
@@ -221,7 +235,8 @@ const renderMetadata = async ({
 const loadLibraryHeaderData = async (
   ownerId: string,
   viewerId: string | undefined,
-  currentYear: number
+  currentYear: number,
+  books: ReturnType<typeof getLibraryBooksOrNull>
 ) => {
   const isOwnProfile = viewerId === ownerId;
   const visitorTasteTest =
@@ -236,7 +251,7 @@ const loadLibraryHeaderData = async (
         )
       : null;
   const [shelfBooks, tasteHistory, visitorResult] = await Promise.all([
-    getLibraryBooksOrNull(ownerId, !isOwnProfile),
+    books,
     getLibraryTasteHistory(ownerId),
     visitorTasteTest,
   ]);
@@ -248,7 +263,6 @@ const loadLibraryHeaderData = async (
       )
     : null;
   return {
-    shelfBooks,
     tasteHistory,
     readerCard,
     showVisitorTasteTest:
@@ -272,13 +286,18 @@ function LibraryBannerPreload({ image }: { image: string }) {
 
 async function SignedInLibraryBannerPreload({
   headerData,
+  books,
   isOwnProfile,
 }: {
   headerData: LibraryHeaderData;
+  books: ReturnType<typeof getLibraryBooksOrNull>;
   isOwnProfile: boolean;
 }) {
-  const { shelfBooks, readerCard, showVisitorTasteTest } = await headerData;
+  const shelfBooks = await books;
   if (!shelfBooks) return null;
+  const header = await headerData.catch(() => null);
+  if (!header) return null;
+  const { readerCard, showVisitorTasteTest } = header;
   const banner = resolveLibraryFeatureBanner({
     isOwnProfile,
     isSignedIn: true,
@@ -316,19 +335,10 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
   ]);
 
   if (result.status === 'unavailable') {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(await searchParams)) {
-      for (const entry of [value].flat()) {
-        if (entry !== undefined) query.append(key, entry);
-      }
-    }
-    const href = query.size
-      ? `/${encodeURIComponent(username)}?${query}`
-      : `/${encodeURIComponent(username)}`;
     return (
       <PublicLibraryLoadError
         message='서재 프로필을 불러오지 못했어요.'
-        retryHref={href}
+        retryHref={await libraryRetryHref(username, searchParams)}
       />
     );
   }
@@ -349,11 +359,18 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
     image: profile.photo_url,
   });
   const currentYear = getCurrentLibraryYear();
+  const books = getLibraryBooksOrNull(
+    profile.id,
+    currentUser?.id !== profile.id
+  );
   const headerData = loadLibraryHeaderData(
     profile.id,
     currentUser?.id,
-    currentYear
+    currentYear,
+    books
   );
+  // 목록이 실패하면 헤더를 기다리는 소비처가 없을 수 있다.
+  void headerData.catch(() => {});
 
   return (
     <>
@@ -361,6 +378,7 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
         <Suspense fallback={null}>
           <SignedInLibraryBannerPreload
             headerData={headerData}
+            books={books}
             isOwnProfile={currentUser.id === profile.id}
           />
         </Suspense>
@@ -376,6 +394,7 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
           searchParams={searchParams}
           currentYear={currentYear}
           headerData={headerData}
+          bookList={books}
         />
       </Suspense>
     </>
@@ -389,6 +408,7 @@ type LibraryContentProps = {
   searchParams: PageProps['searchParams'];
   currentYear: number;
   headerData: LibraryHeaderData;
+  bookList: ReturnType<typeof getLibraryBooksOrNull>;
 };
 
 /**
@@ -402,125 +422,170 @@ const renderLibraryContent = async ({
   searchParams,
   currentYear,
   headerData,
+  bookList,
 }: LibraryContentProps) => {
-  const supabase = await createClient();
   // 속도 계산의 "오늘" — 서버에서 한 번 정해 내려야 SSR/CSR 결과가 같다
   const today = getSeoulToday();
 
   const isOwnProfile = currentUser?.id === profile.id;
   const isOfficialLibrary = isOfficialUsername(username);
-  // 배지는 취향 섹션에서 쓰므로 로그아웃 방문자의 첫 화면은 이 응답을 기다리지 않는다.
-  const badgeActivity = getBadgeActivity(profile.id);
-  // 방문자용 월별 개수는 미리 조회하되 달력 하단만 이 결과를 기다린다.
-  const sentenceMonthCounts = isOwnProfile
-    ? undefined
-    : getSentenceMonthCounts(profile.id);
-
-  // 책 목록을 읽는 동안 소유자에게만 필요한 분석 상태도 함께 가져온다.
-  const ownerTaste =
-    isOwnProfile && currentUser
-      ? Promise.all([
-          supabase
-            .from('books')
-            .select('*', { count: 'exact', head: true })
-            .eq('user_id', profile.id)
-            .eq('status', 'completed')
-            .not('rating', 'is', null),
-          checkUsageLimit(supabase, currentUser.id, 'taste_analysis'),
-          // 공개 이력은 분석 시점의 평가 권수를 제공하지 않는다.
-          supabase
-            .from('taste_analyses')
-            .select('preference_profile')
-            .eq('user_id', profile.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle<{
-              preference_profile: {
-                selection?: { shelf_rated_count?: number };
-              } | null;
-            }>(),
-        ])
-      : null;
-
-  // 취향 이력은 방문자도 본다 — 공개해도 되는 칸만 주는 RPC 라 주인·방문자가 같은 조회를 쓴다
-  // 팔로우 숫자·여부도 같이 읽는다 — 브라우저가 따로 부르면 새로고침마다 숫자가 '–' 로 깜빡인다
-  // 방문자에게는 비공개 완독 책도 "북커버 씌운 책"으로 꽂는다 — 무슨 책인지는 가리고
-  // 권수만 맞춘다(HJ, 2026-11-04). 주인은 책 목록에 비공개 책도 함께 받는다.
-  const [
-    { shelfBooks, tasteHistory, readerCard, showVisitorTasteTest },
-    privateCompletedBooks,
-    followSnapshot,
-    sentenceDraws,
-    hasSentencePool,
-    readingGoals,
-    publicTasteTest,
-    ownerTasteData,
-    growingRoom,
-    recommendations,
-  ] = await Promise.all([
-    headerData,
-    isOwnProfile ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
-    getFollowSnapshot(supabase, profile.id, currentUser?.id ?? null),
-    // 오늘의 문장은 나만 본다(HJ, 2026-11-09) — 방문자면 조회하지 않는다
-    isOwnProfile
-      ? getDailySentences(supabase, profile.id)
-      : Promise.resolve([]),
-    isOwnProfile ? hasDailySentences(supabase) : Promise.resolve(false),
-    // 연도별 추이의 목표는 주인에게만 그린다(HJ, 2026-11-24) — 방문자면 조회하지 않는다
-    isOwnProfile ? getReadingGoals(profile.id) : Promise.resolve([]),
-    // 주인이 공개로 둔 성향 테스트 최근 결과 하나 — 명함 숫자 줄의 작은 칩(HJ 12/3)
-    getPublicTasteTestResult(profile.id),
-    ownerTaste,
-    // 자라는 서재 입구 카드 — 공개 스위치(roomAccess.ts)에 따라: 12/26부터 모두에게 공개.
-    // 열 수 있으면 주인이 고른 스타일(블루·브라운)과 저장해 둔 내 방 사진을 받아 카드 그림을 고른다.
-    (isOwnProfile ? canAccessGrowingLibrary(currentUser) : canViewGrowingLibrary(currentUser)).then(
-      async (open) => {
-        if (!open) return null;
-        const [appearance, snapshot] = await Promise.all([
-          getPublishedRoomAppearance(profile.id),
-          getRoomSnapshot(profile.id),
-        ]);
-        return {
-          style: appearance.style,
-          snapshot: snapshot.urls,
-          started: appearance.avatar !== null,
-        };
-      }
-    ),
-    isOfficialLibrary ? loadRecommendationShelf() : null,
-    currentUser ? badgeActivity : undefined,
-  ]);
-
-  if (!shelfBooks || !readerCard) {
-    return <PublicLibraryLoadError message='책 목록을 불러오지 못했어요.' />;
+  const privateCompleted = isOwnProfile
+    ? []
+    : getPrivateCompletedBookRows(profile.id);
+  const shelfBooks = await bookList;
+  if (!shelfBooks) {
+    return (
+      <PublicLibraryLoadError
+        message='책 목록을 불러오지 못했어요.'
+        retryHref={await libraryRetryHref(username, searchParams)}
+      />
+    );
   }
+  const privateCompletedBooks = await privateCompleted;
 
-  // 비공개 책으로 받은 배지 — 방문자 화면을 기다리게 하지 않고 배지 자리만 이어서 채운다
+  // 데이터는 섹션별로 전송한다. 그림·문장·배지 조회가 책장 경계를 붙잡지 않는다.
+  const supabase = createClient();
+  const follow = supabase.then((client) =>
+    getFollowSnapshot(client, profile.id, currentUser?.id ?? null)
+  );
+  const profileDetails = Promise.all([
+    headerData,
+    follow,
+    getPublicTasteTestResult(profile.id),
+    isOwnProfile && currentUser
+      ? supabase.then((client) =>
+          Promise.all([
+            client
+              .from('books')
+              .select('*', { count: 'exact', head: true })
+              .eq('user_id', profile.id)
+              .eq('status', 'completed')
+              .not('rating', 'is', null),
+            checkUsageLimit(client, currentUser.id, 'taste_analysis'),
+            client
+              .from('taste_analyses')
+              .select('preference_profile')
+              .eq('user_id', profile.id)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle<{
+                preference_profile: {
+                  selection?: { shelf_rated_count?: number };
+                } | null;
+              }>(),
+          ])
+        )
+      : null,
+  ]).then(([header, followSnapshot, publicTasteTest, ownerTaste]) => {
+    const [{ count }, { remaining }, { data: latestSelection }] =
+      ownerTaste ?? [{ count: null }, { remaining: 0 }, { data: null }];
+    const analyzableBookCount = count ?? 0;
+    const lastAnalyzedCount =
+      header.tasteHistory[0]?.analyzed_books_count ?? null;
+    return {
+      readerCard:
+        header.readerCard ??
+        libraryReaderCard(shelfBooks, currentYear, undefined),
+      analysisHistory: header.tasteHistory.slice(0, 1),
+      publicTasteTest,
+      followSnapshot,
+      showVisitorTasteTest: header.showVisitorTasteTest,
+      analyzableBookCount,
+      tasteAnalysisRemaining: remaining,
+      newBooksSinceLastAnalysis:
+        ownerTaste && lastAnalyzedCount !== null
+          ? countNewBooksSinceAnalysis({
+              currentRatedCount: analyzableBookCount,
+              shelfRatedCountAtAnalysis:
+                latestSelection?.preference_profile?.selection
+                  ?.shelf_rated_count ?? null,
+              analyzedBooksCount: lastAnalyzedCount,
+            })
+          : null,
+    };
+  });
+  const badgeActivity = getBadgeActivity(profile.id);
+  const firstTasteAnalysisAt = headerData.then(
+    ({ tasteHistory }) => tasteHistory.at(-1)?.created_at ?? null
+  );
   const sealedBadges = isOwnProfile
     ? undefined
     : getSealedBadges(profile.id, shelfBooks, profile.reading_goal ?? null);
-
-  const todaySentence =
-    sentenceDraws.find((sentence) => sentence.draw_date === today) ?? null;
-  const [todayBookId, publishedStories] = await Promise.all([
-    todaySentence ? getBookInfoId(supabase, todaySentence.isbn) : null,
-    ownerTasteData &&
+  const sentenceMonthCounts = isOwnProfile
+    ? undefined
+    : getSentenceMonthCounts(profile.id);
+  const readingGoals = isOwnProfile ? getReadingGoals(profile.id) : undefined;
+  const readingMaps =
+    isOwnProfile &&
     shelfBooks.some((book) => book.status === 'reading' && book.isbn)
-      ? getPublishedStories().catch(() => [])
-      : [],
-  ]);
-  const todayBookHref = todaySentence
-    ? sentenceBookHref(todaySentence, todayBookId)
-    : null;
+      ? getPublishedStories()
+          .catch(() => [])
+          .then((stories) => readingMapLinks(shelfBooks, stories))
+      : undefined;
+  const sentenceData = isOwnProfile
+    ? supabase.then(async (client) => {
+        const [draws, hasPool] = await Promise.all([
+          getDailySentences(client, profile.id),
+          hasDailySentences(client),
+        ]);
+        const todaySentence =
+          draws.find((sentence) => sentence.draw_date === today) ?? null;
+        const todayBookId = todaySentence
+          ? await getBookInfoId(client, todaySentence.isbn)
+          : null;
+        return {
+          draws,
+          todaySlot:
+            hasPool || todaySentence ? (
+              <DailySentenceCard
+                today={todaySentence}
+                todayBookHref={
+                  todaySentence
+                    ? sentenceBookHref(todaySentence, todayBookId)
+                    : null
+                }
+              />
+            ) : null,
+        };
+      })
+    : undefined;
+  const growingRoom = (
+    isOwnProfile
+      ? canAccessGrowingLibrary(currentUser)
+      : canViewGrowingLibrary(currentUser)
+  ).then(async (open) => {
+    if (!open) return null;
+    const [appearance, snapshot] = await Promise.all([
+      getPublishedRoomAppearance(profile.id),
+      getRoomSnapshot(profile.id),
+    ]);
+    return {
+      style: appearance.style,
+      snapshot: snapshot.urls,
+      started: appearance.avatar !== null,
+    };
+  });
+  const recommendations = isOfficialLibrary
+    ? loadRecommendationShelf().then(
+        (result) =>
+          result && {
+            entries: result.entries,
+            count: result.count,
+            revision: isOwnProfile ? result.revision : undefined,
+          }
+      )
+    : undefined;
+
   const completed = shelfBooks.filter(
     (book) => book.status === 'completed' && (isOwnProfile || book.is_public)
   );
-  const { overallStats, maskedBooks, visitorRecordStats } = getLibraryRecordStats(
-    completed,
-    privateCompletedBooks,
-    profile.id,
-    currentYear
-  );
+  const { overallStats, maskedBooks, visitorRecordStats } =
+    getLibraryRecordStats(
+      completed,
+      privateCompletedBooks,
+      profile.id,
+      currentYear
+    );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
   const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
@@ -529,52 +594,11 @@ const renderLibraryContent = async ({
       ? packVisitorLibraryBooks(allBooks)
       : allBooks;
 
-  // 소유자 전용 데이터 — 방문자면 아예 조회하지 않는다
-  let analyzableBookCount = 0;
-  let newBooksSinceLastAnalysis: number | null = null;
-  let tasteAnalysisRemaining = 0;
-  let readingMaps;
-
-  if (ownerTasteData) {
-    const [{ count }, { remaining }, { data: latestSelection }] =
-      ownerTasteData;
-    readingMaps = readingMapLinks(shelfBooks, publishedStories);
-
-    analyzableBookCount = count ?? 0;
-    tasteAnalysisRemaining = remaining;
-
-    // RPC 는 주인에게만 권수를 채워 준다 — 여기는 주인 분기라 null 이면 RPC 가 세션을 못 본 것
-    const lastAnalyzedCount = tasteHistory[0]?.analyzed_books_count ?? null;
-    if (lastAnalyzedCount !== null) {
-      // 이전에는 completed_date(date)를 created_at(timestamptz)와 직접 비교했다.
-      // 타입이 어긋나는 데다, 과거에 읽은 책을 오늘 등록하면 새 기록으로 세지 않았다.
-      // → 총량 차이로 세면 '읽고싶어요로 담아둔 책을 나중에 완독'하는 흐름도 잡힌다.
-      //
-      // 기준점이 analyzed_books_count(최대 50)이던 때는 55권 넘는 서재가
-      // 방금 분석해도 늘 "새 책 5권 이상"이었다(2026-11-29 HJ). 지금은 분석이
-      // 저장한 shelf_rated_count 를 쓰고, 그 값이 없는 옛 분석만 예전 근사로 돌아간다.
-      //
-      // 알려진 한계(수용): 책 삭제·별점 제거는 현재 총량만 줄여 델타가 실제보다
-      // 작아질 수 있다. 다음 분석 한 번이면 기준점이 현재 총량으로 맞춰진다.
-      newBooksSinceLastAnalysis = countNewBooksSinceAnalysis({
-        currentRatedCount: analyzableBookCount,
-        shelfRatedCountAtAnalysis:
-          latestSelection?.preference_profile?.selection?.shelf_rated_count ??
-          null,
-        analyzedBooksCount: lastAnalyzedCount,
-      });
-    }
-  }
-
   return (
     <PublicLibraryContent
       profile={profile}
       username={username}
-      recommendationEntries={recommendations?.entries}
-      recommendationCount={recommendations?.count}
-      recommendationRevision={
-        isOwnProfile ? recommendations?.revision : undefined
-      }
+      recommendations={recommendations}
       isOwnProfile={isOwnProfile}
       growingRoom={growingRoom}
       currentUserId={currentUser?.id}
@@ -592,32 +616,16 @@ const renderLibraryContent = async ({
       visitorRecordStats={visitorRecordStats}
       currentYear={currentYear}
       today={today}
-      analyzableBookCount={analyzableBookCount}
-      newBooksSinceLastAnalysis={newBooksSinceLastAnalysis}
-      readerCard={readerCard}
-      analysisHistory={tasteHistory.slice(0, 1)}
-      firstTasteAnalysisAt={tasteHistory.at(-1)?.created_at ?? null}
-      publicTasteTest={publicTasteTest}
-      showVisitorTasteTest={showVisitorTasteTest}
-      tasteAnalysisRemaining={tasteAnalysisRemaining}
+      profileDetails={profileDetails}
+      firstTasteAnalysisAt={firstTasteAnalysisAt}
       badgeActivity={badgeActivity}
       sealedBadges={sealedBadges}
-      followSnapshot={followSnapshot}
-      sentenceDraws={sentenceDraws}
+      sentenceData={sentenceData}
       sentenceMonthCounts={sentenceMonthCounts}
       readingGoals={readingGoals}
       // 새 소식·연말 응원 카드는 서재에서 뺐다 — 서재 위에 카드가 너무 쌓여서 알림으로 옮겼다
       // (HJ 2026-12-05, /api/cron/daily-notices 의 service_notice·year_cheer)
       // 서재 위쪽 카드 셋(오늘의 문장·주간 회상·내가 모은 문장)은 독서 캘린더 패널로 옮겼다(HJ B안, 2026-11-10).
-      // 오늘의 문장 — 오늘 칸 패널. 풀이 비었고 오늘 펼친 것도 없으면 넣지 않는다
-      calendarTodaySlot={
-        isOwnProfile && (hasSentencePool || todaySentence) ? (
-          <DailySentenceCard
-            today={todaySentence}
-            todayBookHref={todayBookHref}
-          />
-        ) : null
-      }
       // 패널 맨 아래 — 내가 모은 문장 하나(나만 보기)
       calendarFooterSlot={
         isOwnProfile ? (
