@@ -761,6 +761,17 @@ export const StoryEditor = ({
                 </dd>
               </div>
               <div>
+                <dt className='font-semibold text-text-strong'>표</dt>
+                <dd>제목 줄과 구분선, 내용의 각 칸을 |로 나눠요.</dd>
+                <dd>
+                  <pre className='mt-1 whitespace-pre-wrap rounded border border-line px-2 py-1 text-xs'>
+                    {
+                      '| 월 | 책 | 고른 이유 |\n| --- | --- | --- |\n| 1월 | 행복 강박 | 새해 계획을 돌아보고 싶다. |'
+                    }
+                  </pre>
+                </dd>
+              </div>
+              <div>
                 <dt className='font-semibold text-text-strong'>본문 박스</dt>
                 <dd>
                   첫 줄에 <code>&gt; [!BOX]</code>를 쓰고 다음 줄에{' '}

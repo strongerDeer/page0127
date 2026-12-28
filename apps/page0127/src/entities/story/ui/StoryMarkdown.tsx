@@ -24,6 +24,7 @@ import {
   readBookCalendarImageCard,
 } from '../model/linkCardMarker';
 import { isMapMarkerText } from '../model/mapMarker';
+import { remarkStoryTables } from '../model/remarkStoryTables';
 import { splitSpoilers } from '../model/spoilerBlock';
 import { BodyLinkCard } from './BodyLinkCard';
 import {
@@ -64,6 +65,54 @@ const Paragraph = ({ children }: { children?: ReactNode }) => (
     {keepBracketsTogether(children)}
   </p>
 );
+
+const StoryTable: NonNullable<Components['table']> = ({ node, children }) => {
+  const head = node?.children.find(
+    (child) => child.type === 'element' && child.tagName === 'thead'
+  );
+  const row =
+    head?.type === 'element'
+      ? head.children.find(
+          (child) => child.type === 'element' && child.tagName === 'tr'
+        )
+      : undefined;
+  const columns =
+    row?.type === 'element'
+      ? row.children.filter(
+          (child) => child.type === 'element' && child.tagName === 'th'
+        )
+      : [];
+  const firstColumn = columns[0];
+  const firstLabel =
+    firstColumn?.type === 'element' ? firstColumn.children[0] : undefined;
+  const monthly =
+    columns.length === 3 &&
+    firstLabel?.type === 'text' &&
+    firstLabel.value.trim() === '월';
+  const wide = columns.length > 3;
+
+  return (
+    <div
+      className='mt-5 max-w-full overflow-x-auto rounded-xl border border-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
+      {...(wide
+        ? { role: 'region', 'aria-label': '가로로 볼 수 있는 표', tabIndex: 0 }
+        : {})}
+    >
+      <table
+        className={`w-full table-fixed border-collapse text-[15px] leading-relaxed text-text-body sm:text-base ${wide ? 'min-w-[40rem]' : ''}`}
+      >
+        {monthly && (
+          <colgroup>
+            <col className='w-12 sm:w-16' />
+            <col className='w-[32%]' />
+            <col />
+          </colgroup>
+        )}
+        {children}
+      </table>
+    </div>
+  );
+};
 
 /**
  * 독후감 본문(마크다운) → 서비스 스타일. 공개 페이지(서버)와 어드민 미리보기(브라우저)가 같이 쓴다.
@@ -117,6 +166,27 @@ const components: Components = {
     <ol className='mt-5 list-decimal space-y-1 pl-5 text-[17px] leading-[1.75] text-text-body'>
       {children}
     </ol>
+  ),
+  table: StoryTable,
+  thead: ({ children }) => (
+    <thead className='bg-muted text-text-strong'>{children}</thead>
+  ),
+  th: ({ children, style }) => (
+    <th
+      scope='col'
+      style={style}
+      className='px-2 py-2.5 text-left align-top font-semibold wrap-anywhere break-keep sm:px-4'
+    >
+      {children}
+    </th>
+  ),
+  td: ({ children, style }) => (
+    <td
+      style={style}
+      className='border-t border-line-soft px-2 py-2.5 align-top wrap-anywhere break-keep sm:px-4'
+    >
+      {children}
+    </td>
   ),
   a: ({ href, children }) => {
     const external = Boolean(href && /^https?:\/\//.test(href));
@@ -459,7 +529,9 @@ export const StoryMarkdown = ({
       ),
     };
     const content = (
-      <ReactMarkdown components={renderers}>{segment.body}</ReactMarkdown>
+      <ReactMarkdown components={renderers} remarkPlugins={[remarkStoryTables]}>
+        {segment.body}
+      </ReactMarkdown>
     );
     return (
       <Fragment key={i}>
