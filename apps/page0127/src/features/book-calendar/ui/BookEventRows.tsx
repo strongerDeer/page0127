@@ -24,6 +24,8 @@ import {
 
 import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
 
+import { CalendarPosterImage } from './CalendarPosterImage';
+
 /**
  * 책 달력 한 줄 그림 — 목록 보기(서버)와 캘린더형 보기의 날짜 패널(클라이언트)이 함께 쓴다.
  * 'use client' 도, 서버 전용 코드도 없어서 양쪽에서 가져다 쓸 수 있다.
@@ -275,14 +277,22 @@ const Poster = ({
       compact ? 'w-14' : 'w-16 md:w-20'
     )}
   >
-    <Image
-      src={posterUrl}
-      alt={`${row.title} 포스터`}
-      fill
-      sizes='80px'
-      unoptimized
-      className='object-cover'
-    />
+    {compact ? (
+      <CalendarPosterImage
+        key={posterUrl}
+        src={posterUrl}
+        alt={`${row.title} 포스터`}
+      />
+    ) : (
+      <Image
+        src={posterUrl}
+        alt={`${row.title} 포스터`}
+        fill
+        sizes='80px'
+        unoptimized
+        className='object-cover'
+      />
+    )}
   </CtaAnchor>
 );
 

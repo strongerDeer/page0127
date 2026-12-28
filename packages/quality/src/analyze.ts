@@ -1,4 +1,5 @@
 import { DESKTOP_REGRESSION, REGRESSION } from './config.ts';
+import { ROOM_PAGES } from './pages.ts';
 import type {
   FormFactor,
   PageMetrics,
@@ -93,7 +94,7 @@ const labelTrend = (
 // 구버전 모바일 측정에만 레코드 대표값을 사용한다.
 const runnerIndex = (record: QualityRecord, r: Regression): number => {
   const desktop = r.formFactor === 'desktop';
-  const pages = desktop ? record.desktopPages ?? [] : record.pages;
+  const pages = desktop ? (record.desktopPages ?? []) : record.pages;
   const index = pages.find((p) => p.name === r.page)?.benchmarkIndex;
   if (index != null) return index;
   if (desktop || pages.some((p) => p.benchmarkIndex != null)) return 0;
@@ -249,6 +250,70 @@ export const analyze = (history: QualityRecord[]): Analysis => {
   const regressions: Regression[] = [
     ...detectPageRegressions(prev.pages, current.pages, 'mobile'),
   ];
+  for (const room of ROOM_PAGES) {
+    for (const formFactor of ['mobile', 'desktop'] as const) {
+      const match = (row: NonNullable<QualityRecord['memberChecks']>[number]) =>
+        row.name === room.name && row.formFactor === formFactor;
+      const before = prev.memberChecks?.find(match);
+      const after = current.memberChecks?.find(match);
+      if (
+        before?.readyMs === undefined ||
+        after?.readyMs === undefined ||
+        !before.roomImages ||
+        !after.roomImages
+      )
+        continue;
+      const device = formFactor === 'mobile' ? '모바일' : '데스크톱';
+      const compare = (
+        metric: RegressionRecord['metric'],
+        label: string,
+        prev: number,
+        curr: number,
+        minimum: number,
+        ratio = 0
+      ) => {
+        if (curr - prev < Math.max(minimum, prev * ratio)) return;
+        regressions.push({
+          metric,
+          page: room.name,
+          formFactor,
+          prev,
+          curr,
+          detail: `${room.name} · ${device} ${label} ${prev} → ${curr}`,
+        });
+      };
+      compare(
+        'room-ready',
+        '첫 책장(ms)',
+        before.readyMs,
+        after.readyMs,
+        500,
+        0.3
+      );
+      // 끝나지 않은 요청은 부분 바이트만 보이므로 전송량 회귀를 판정하지 않는다.
+      if (
+        !before.roomImages.pending &&
+        !after.roomImages.pending &&
+        !before.roomImages.failed &&
+        !after.roomImages.failed
+      )
+        compare(
+          'room-images',
+          '이미지(KB)',
+          before.roomImages.transferKb,
+          after.roomImages.transferKb,
+          25,
+          REGRESSION.weightIncreaseRatio
+        );
+      compare(
+        'room-image-failures',
+        '이미지 실패(건)',
+        before.roomImages.failed,
+        after.roomImages.failed,
+        1
+      );
+    }
+  }
 
   // 데스크탑은 2026-07-09부터 수집 → 직전 레코드에 없으면 비교 대상이 없다.
   // 첫 데스크탑 측정을 회귀로 오인하지 않도록 조용히 건너뛴다(baseline 역할).

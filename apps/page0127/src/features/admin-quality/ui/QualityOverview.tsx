@@ -1,4 +1,4 @@
-import { MEMBER_PAGES, pageLabel } from '@repo/quality/pages';
+import { MEMBER_PAGES, ROOM_PAGES, pageLabel } from '@repo/quality/pages';
 
 import { perfVerdict } from '../lib/metrics';
 import { QualityHelp } from './QualityHelp';
@@ -87,7 +87,9 @@ export const QualityOverview = ({
   const names = record.pages
     .filter((p) => p.lighthouse.performance === lowest)
     .map((p) => pageLabel(p.name));
-  const failures = record.memberChecks?.filter((c) => c.error).length ?? 0;
+  const failures =
+    record.memberChecks?.filter((c) => c.error && c.error !== 'fixture')
+      .length ?? 0;
   const feed = feedTime(record);
   const ready = feed?.readyMs;
   const before = feedTime(previous)?.readyMs;
@@ -245,6 +247,9 @@ const MemberTime = ({
   next?: boolean;
 }) => {
   if (!row) return <>미측정</>;
+  if (row.error === 'fixture') return <>미측정 · 테스트 서재 미설정</>;
+  if (row.error === 'privacy')
+    return <strong className='text-red-700'>비공개 테스트 표식 노출</strong>;
   if (row.readyMs === undefined)
     return next ? (
       <>—</>
@@ -268,7 +273,13 @@ const MemberTime = ({
   );
 };
 
-export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
+export const MemberResults = ({
+  checks,
+  previous,
+}: {
+  checks?: MemberCheck[];
+  previous?: MemberCheck[];
+}) => {
   const factors = ['mobile', 'desktop'] as const;
   const longest = (ff: MemberCheck['formFactor']) =>
     Math.max(
@@ -289,6 +300,13 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
         ]
       : [{ name, label, next: false }]
   );
+  rows.push(
+    ...ROOM_PAGES.map(({ name }) => ({
+      name,
+      label: pageLabel(name),
+      next: false,
+    }))
+  );
   return (
     <section>
       <div className='flex items-center gap-1'>
@@ -299,12 +317,17 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
             <strong>가장 오래 걸린 첫 표시 시간</strong>을 굵게 표시합니다.
           </p>
           <p>
-            체험 계정으로 3회 측정한 중앙값입니다. 창 너비만 390px와 1350px로
-            바꾸고 네트워크와 CPU는 제한하지 않습니다.
+            체험 계정 또는 비로그인으로 3회 측정한 중앙값입니다. 모바일 390px,
+            데스크톱 1350px이며 네트워크와 CPU는 제한하지 않습니다.
           </p>
           <p>
             라운지는 첫 활동 카드가 보일 때까지 잽니다. 다음 묶음은 스크롤 후
             걸린 시간으로 따로 표시합니다.
+          </p>
+          <p>
+            자라는 서재는 첫 책장이 그려질 때까지 잽니다. 이미지 전송량은 이후
+            3초까지 완료된 요청의 중앙값이며, 실패와 대기는 세 측정 중 가장
+            많았던 횟수입니다.
           </p>
         </QualityHelp>
       </div>
@@ -352,23 +375,40 @@ export const MemberResults = ({ checks }: { checks?: MemberCheck[] }) => {
                   )}
                   {label}
                 </th>
-                {factors.map((ff) => (
-                  <td
-                    key={ff}
-                    className={
-                      'px-2 sm:px-4 ' +
-                      (next ? 'pb-3' : name === 'feed' ? 'pt-3 pb-1' : 'py-3')
-                    }
-                  >
-                    <MemberTime
-                      next={next}
-                      longest={maxima[ff]}
-                      row={checks.find(
-                        (c) => c.name === name && c.formFactor === ff
+                {factors.map((ff) => {
+                  const row = checks.find(
+                    (c) => c.name === name && c.formFactor === ff
+                  );
+                  const before = previous?.find(
+                    (c) => c.name === name && c.formFactor === ff
+                  );
+                  const images = row?.roomImages;
+                  return (
+                    <td
+                      key={ff}
+                      className={
+                        'px-2 sm:px-4 ' +
+                        (next ? 'pb-3' : name === 'feed' ? 'pt-3 pb-1' : 'py-3')
+                      }
+                    >
+                      <MemberTime next={next} longest={maxima[ff]} row={row} />
+                      {images && (
+                        <div className='mt-1 text-xs text-text-subtle'>
+                          이미지 {images.transferKb}KB · 실패 {images.failed} ·
+                          대기 {images.pending}
+                          <div>
+                            {!before
+                              ? '첫 기준값'
+                              : before.readyMs === undefined ||
+                                  !before.roomImages
+                                ? '직전 미측정'
+                                : `직전 ${seconds(before.readyMs)} · ${before.roomImages.transferKb}KB`}
+                          </div>
+                        </div>
                       )}
-                    />
-                  </td>
-                ))}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>

@@ -21,6 +21,8 @@ export const PAGE_LABELS: Readonly<Record<string, string>> = {
   sentence: '오늘의 문장',
   typing: '어린 왕자 필사',
   'typing-carol': '크리스마스 캐럴 필사',
+  'room-owner': '내 자라는 서재',
+  'room-public': '공개 자라는 서재',
 };
 
 /** 키의 한글 이름. 표에 없는 키(예전 기록의 about 등)는 키를 그대로 돌려준다. */
@@ -63,5 +65,23 @@ export const MEMBER_PAGES = [
     label: '설정',
     path: '/settings',
     selector: 'main input[type="email"]',
+  },
+] as const;
+
+const roomShelf = 'main svg[data-room-style] [data-layer="shelves"]';
+
+// 공개 경로는 로그인한 주인 컨텍스트에서 열면 내 방으로 리다이렉트된다.
+export const ROOM_PAGES = [
+  {
+    name: 'room-owner',
+    path: '/library/room',
+    selector: roomShelf,
+    guest: false,
+  },
+  {
+    name: 'room-public',
+    path: null,
+    selector: roomShelf,
+    guest: true,
   },
 ] as const;
