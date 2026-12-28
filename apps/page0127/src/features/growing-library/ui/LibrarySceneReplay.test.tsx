@@ -98,6 +98,14 @@ it('양옆 벽지와 조명을 넓혀도 기본·확장 책장과 책 좌표는 
   }
 });
 
+it('벽 무늬를 뒤집는 경계에는 여유를 두고 걸레받이는 벽 전체에 한 번만 그린다', () => {
+  const html = sceneFor(5)(undefined, [], false, true);
+  const tile = html.match(/<pattern [^>]*-wall"[^>]*width="([\d.]+)"/);
+  const strip = html.match(/<g id="[^"]+-strip"><svg width="([\d.]+)"/);
+  expect(Number(strip?.[1]) * 2).toBeGreaterThan(Number(tile?.[1]));
+  expect(html.match(/fill="url\(#[^"]+-skirting\)"/g)).toHaveLength(1);
+});
+
 describe('결산 책장', () => {
   it('주인의 비공개 원본에는 잠금 표시를 더하고 방문자에게는 제목·그림·상세 링크를 가린다', () => {
     const owner = sceneFor(3, false, { is_public: false, art: '/private.webp' })();

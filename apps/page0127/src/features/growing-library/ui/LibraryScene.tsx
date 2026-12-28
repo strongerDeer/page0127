@@ -1775,50 +1775,77 @@ const RoomSurface = ({
 
 const ROOM_FLOOR_TOP = 694;
 
-// 원화 오른쪽에서 등·창문·햇살이 없는 부분만 번갈아 뒤집어 이어 붙인다.
-// 바닥은 햇살이 더 멀리 퍼지므로 벽보다 좁은 구간을 쓴다.
+// 무늬 경계가 소수 픽셀에 걸려도 방 밖 배경색이 비치지 않게 밑색 위에서 겹쳐 그린다.
+const WALL_STRIP_WIDTH = 168;
+const WALL_BLEED = 3;
 const RoomBackdrop = ({
-  id, room, x, width, margin,
+  id, room, x, width, margin, walnut,
 }: {
   id: string;
   room: ScenePart;
   x: number;
   width: number;
   margin: number;
-}) => (
-  <g data-layer='room-backdrop' pointerEvents='none' aria-hidden='true'>
-    <defs>
-      <pattern id={`${id}-wall`} patternUnits='userSpaceOnUse' width={348} height={SCENE_HEIGHT}>
-        <g id={`${id}-strip`}>
-          <svg width={174} height={SCENE_HEIGHT} viewBox='365 0 174 960' overflow='hidden'>
-            <ImagePart part={room} />
-          </svg>
-          <svg
-            y={ROOM_FLOOR_TOP}
-            width={174}
-            height={SCENE_HEIGHT - ROOM_FLOOR_TOP}
-            viewBox={`514 ${ROOM_FLOOR_TOP} 25 ${SCENE_HEIGHT - ROOM_FLOOR_TOP}`}
-            preserveAspectRatio='none'
-            overflow='hidden'
-          >
-            <ImagePart part={room} />
-          </svg>
-        </g>
-        <use href={`#${id}-strip`} transform='translate(348 0) scale(-1 1)' />
-      </pattern>
-      <linearGradient id={`${id}-blend`} gradientUnits='userSpaceOnUse' x1={x} x2={x + width}>
-        <stop stopColor='white' stopOpacity={0} />
-        <stop offset='16%' stopColor='white' />
-        <stop offset='84%' stopColor='white' />
-        <stop offset='100%' stopColor='white' stopOpacity={0} />
-      </linearGradient>
-      <mask id={`${id}-edges`}>
-        <rect x={x} width={width} height={SCENE_HEIGHT} fill={`url(#${id}-blend)`} />
-      </mask>
-    </defs>
-    <rect x={x - margin} width={width + 2 * margin} height={SCENE_HEIGHT} fill={`url(#${id}-wall)`} />
-  </g>
-);
+  walnut: boolean;
+}) => {
+  const span = { x: x - margin, width: width + 2 * margin };
+  const strip = WALL_STRIP_WIDTH + WALL_BLEED;
+  const tile = WALL_STRIP_WIDTH * 2;
+  const floor = ROOM_FLOOR_TOP - (walnut ? 2 : 0);
+  return (
+    <g data-layer='room-backdrop' pointerEvents='none' aria-hidden='true'>
+      <defs>
+        <pattern id={`${id}-wall`} patternUnits='userSpaceOnUse' width={tile} height={SCENE_HEIGHT}>
+          <g id={`${id}-strip`}>
+            <svg width={strip} height={SCENE_HEIGHT} viewBox={`365 0 ${strip} ${SCENE_HEIGHT}`} overflow='hidden'>
+              <ImagePart part={room} />
+            </svg>
+            {/* 햇살과 걸레받이가 없는 바닥에서 가로 결을 가져온다. */}
+            <svg
+              y={floor}
+              width={strip}
+              height={SCENE_HEIGHT - floor}
+              viewBox='482 759 54 198'
+              preserveAspectRatio='none'
+              overflow='hidden'
+            >
+              <ImagePart part={room} />
+            </svg>
+          </g>
+          <use href={`#${id}-strip`} transform={`translate(${tile} 0) scale(-1 1)`} />
+        </pattern>
+        {/* 벽의 음영, 몰딩 윗면과 앞면, 바닥에 드리운 그림자를 한 번에 잇는다. */}
+        <linearGradient id={`${id}-skirting`} x1='0' y1='0' x2='0' y2='1'>
+          <stop stopColor='#41220e' stopOpacity={0} />
+          <stop offset='20%' stopColor='#41220e' stopOpacity={0.12} />
+          <stop offset='22%' stopColor={walnut ? '#8f4f2c' : '#cdb79b'} />
+          <stop offset='24%' stopColor={walnut ? '#e1a468' : '#fff1d6'} />
+          <stop offset='28%' stopColor={walnut ? '#c58550' : '#f9e5c6'} />
+          <stop offset='31%' stopColor={walnut ? '#a5683a' : '#e4c9a7'} />
+          <stop offset='36%' stopColor={walnut ? '#bc7844' : '#f7dfbb'} />
+          <stop offset='46%' stopColor={walnut ? '#b2703e' : '#f1d8b3'} />
+          <stop offset='49%' stopColor={walnut ? '#784226' : '#d2bfab'} />
+          <stop offset='50%' stopColor={walnut ? '#29130b' : '#233656'} stopOpacity={0.52} />
+          <stop offset='58%' stopColor='#191827' stopOpacity={0.17} />
+          <stop offset='100%' stopColor='#191827' stopOpacity={0} />
+        </linearGradient>
+        <linearGradient id={`${id}-blend`} gradientUnits='userSpaceOnUse' x1={x} x2={x + width}>
+          <stop stopColor='white' stopOpacity={0} />
+          <stop offset='16%' stopColor='white' />
+          <stop offset='84%' stopColor='white' />
+          <stop offset='100%' stopColor='white' stopOpacity={0} />
+        </linearGradient>
+        <mask id={`${id}-edges`}>
+          <rect x={x} width={width} height={SCENE_HEIGHT} fill={`url(#${id}-blend)`} />
+        </mask>
+      </defs>
+      <rect {...span} height={SCENE_HEIGHT} fill={walnut ? '#602e19' : '#f7dfbb'} />
+      <rect {...span} y={floor} height={SCENE_HEIGHT - floor} fill={walnut ? '#663420' : '#708bbc'} />
+      <rect {...span} height={SCENE_HEIGHT} fill={`url(#${id}-wall)`} />
+      <rect {...span} y={floor - 20} height={40} fill={`url(#${id}-skirting)`} />
+    </g>
+  );
+};
 
 /** 벽만 좌우로 이어 그린다. 바닥의 햇살은 아래에서 한 장으로 펼친다. */
 const SideWalls = ({ surface }: { surface: React.ReactNode }) => {
@@ -3481,7 +3508,7 @@ export const LibraryScene = ({
       </defs>
       <g data-replay-panorama={portraitPanorama || undefined} transform={portraitPanorama ? REPLAY_PANORAMA : undefined}>
       {extendBackdrop && (
-        <RoomBackdrop id={sceneId} room={roomBase} x={viewX} width={viewW} margin={margin} />
+        <RoomBackdrop id={sceneId} walnut={walnut} room={roomBase} x={viewX} width={viewW} margin={margin} />
       )}
       <g data-layer='room'>
         <g mask={extendBackdrop ? `url(#${sceneId}-edges)` : undefined}>
