@@ -38,6 +38,8 @@ export type ShelfBook = {
   demo?: boolean;
   /** 도서 분류 경로(예: 국내도서>소설/시/희곡>한국소설) — 취향 소품을 고른다 */
   category?: string | null;
+  /** 일반 서재 시리즈순에서의 위치. 가려진 책에는 없다. */
+  seriesRank?: number;
   is_public?: boolean;
   is_masked?: boolean;
   /** 다 읽은 날(YYYY-MM-DD) 또는 해(YYYY) — 1년 돌려보기에서 언제 꽂힐지 */
