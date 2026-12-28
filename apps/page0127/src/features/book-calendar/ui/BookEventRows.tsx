@@ -22,6 +22,8 @@ import {
   TICKET_ENTRY_LABEL,
 } from '@/entities/book-calendar';
 
+import { CalendarPosterImage } from './CalendarPosterImage';
+
 import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
 
 /**
@@ -275,14 +277,22 @@ const Poster = ({
       compact ? 'w-14' : 'w-16 md:w-20'
     )}
   >
-    <Image
-      src={posterUrl}
-      alt={`${row.title} 포스터`}
-      fill
-      sizes='80px'
-      unoptimized
-      className='object-cover'
-    />
+    {compact ? (
+      <CalendarPosterImage
+        key={posterUrl}
+        src={posterUrl}
+        alt={`${row.title} 포스터`}
+      />
+    ) : (
+      <Image
+        src={posterUrl}
+        alt={`${row.title} 포스터`}
+        fill
+        sizes='80px'
+        unoptimized
+        className='object-cover'
+      />
+    )}
   </CtaAnchor>
 );
 

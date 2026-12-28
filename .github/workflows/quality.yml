@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       members_only:
-        description: '회원 화면만 빠르게 확인 (정기 리포트에 저장하지 않음)'
+        description: '회원 화면과 공개 서재만 빠르게 확인 (정기 리포트에 저장하지 않음)'
         type: boolean
         default: false
 
@@ -57,7 +57,7 @@ jobs:
           retention-days: 7
 
   members:
-    name: 회원 화면 표시 시간
+    name: 회원 화면 · 공개 자라는 서재
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # 회원 검사 인프라 장애는 대시보드에 미측정으로 표시하고 공개 검사 저장은 유지한다.
@@ -69,10 +69,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: 체험 계정으로 모바일·데스크톱 화면 확인
+      - name: 전용 테스트 데이터로 모바일·데스크톱 화면 확인
         run: npm run measure -w @repo/quality -- members
         env:
           QUALITY_TARGET_URL: ${{ secrets.QUALITY_TARGET_URL }}
+          # 체험 계정은 비로그인에 숨겨진다. 공개 측정은 별도 합성 서재만 지정한다.
+          QUALITY_PUBLIC_ROOM_FIXTURE_USERNAME: ${{ vars.QUALITY_PUBLIC_ROOM_FIXTURE_USERNAME }}
+          QUALITY_PUBLIC_ROOM_PRIVATE_MARKER: ${{ secrets.QUALITY_PUBLIC_ROOM_PRIVATE_MARKER }}
       - uses: actions/upload-artifact@v7
         with:
           name: quality-members

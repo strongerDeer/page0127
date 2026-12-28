@@ -42,7 +42,12 @@ export default async function AdminQualityPage() {
       <RegressionBanner record={latest} previous={previous} />
       <QualityTabs
         panels={{
-          member: <MemberResults checks={latest.memberChecks} />,
+          member: (
+            <MemberResults
+              checks={latest.memberChecks}
+              previous={previous?.memberChecks}
+            />
+          ),
           public: (
             <>
               <QualityReport md={latest.analysisComment ?? null} />

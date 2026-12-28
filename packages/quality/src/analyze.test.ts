@@ -31,6 +31,34 @@ const nextDeploy = (): QualityRecord => {
 };
 
 describe('analyze', () => {
+  it('자라는 서재는 같은 화면과 기기의 두 측정이 있을 때만 비교한다', () => {
+    const previous = structuredClone(base);
+    previous.memberChecks = [{
+      name: 'room-public', formFactor: 'mobile', samples: 3, readyMs: 1000,
+      roomImages: { transferKb: 80, failed: 0, pending: 0 },
+    }];
+    const current = nextDeploy();
+    current.memberChecks = [
+      {
+        name: 'room-public', formFactor: 'mobile', samples: 3, readyMs: 1600,
+        roomImages: { transferKb: 130, failed: 1, pending: 0 },
+      },
+      {
+        name: 'room-public', formFactor: 'desktop', samples: 3, readyMs: 3000,
+        roomImages: { transferKb: 500, failed: 2, pending: 0 },
+      },
+      {
+        name: 'room-owner', formFactor: 'mobile', samples: 3, readyMs: 5000,
+        roomImages: { transferKb: 900, failed: 3, pending: 0 },
+      },
+    ];
+    expect(analyze([previous, current]).regressions.map((r) => r.metric))
+      .toEqual(['room-ready', 'room-image-failures']);
+    current.memberChecks[0].roomImages!.failed = 0;
+    expect(analyze([previous, current]).regressions.map((r) => r.metric))
+      .toEqual(['room-ready', 'room-images']);
+    expect(analyze([base, current]).regressions).toEqual([]);
+  });
   it('직전 대비 Performance 8점 이상 하락을 회귀로 잡는다', () => {
     const curr = nextDeploy();
     curr.pages[0].lighthouse.performance = 80; // -10 (임계 8 초과)

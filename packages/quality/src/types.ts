@@ -198,7 +198,12 @@ export type MemberCheck = {
   samples: number;
   readyMs?: number;
   nextMs?: number;
-  error?: 'login' | 'content' | 'next';
+  roomImages?: {
+    transferKb: number;
+    failed: number;
+    pending: number;
+  };
+  error?: 'login' | 'content' | 'next' | 'fixture' | 'privacy';
 };
 
 export type QualityRecord = {
@@ -236,7 +241,16 @@ export type QualityRecord = {
 // analyze.ts 의 Regression 과 같은 모양. 저장 스키마가 분석 모듈에 의존하지 않도록
 // types.ts 에 독립 정의한다(analyze 가 이 타입에 맞춘다).
 export type RegressionRecord = {
-  metric: 'performance' | 'bundle' | 'lcp' | 'cls' | 'tbt' | 'weight';
+  metric:
+    | 'performance'
+    | 'bundle'
+    | 'lcp'
+    | 'cls'
+    | 'tbt'
+    | 'weight'
+    | 'room-ready'
+    | 'room-images'
+    | 'room-image-failures';
   page?: string;
   formFactor?: FormFactor;
   prev: number;

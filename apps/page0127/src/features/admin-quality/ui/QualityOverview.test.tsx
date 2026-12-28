@@ -36,6 +36,23 @@ it('회원 검사가 없던 과거 결과를 구분한다', () => {
     '로그인 검사 결과가 없습니다'
   );
 });
+it('자라는 서재의 첫 기준값, 직전 미측정, 이미지 실패를 구분한다', () => {
+  const room = {
+    name: 'room-public',
+    formFactor: 'mobile' as const,
+    samples: 3,
+    readyMs: 1100,
+    roomImages: { transferKb: 72, failed: 1, pending: 0 },
+  };
+  const html = renderToStaticMarkup(<MemberResults checks={[room]} />);
+  expect(html).toContain('공개 자라는 서재');
+  expect(html).toContain('첫 기준값');
+  expect(html).toMatch(/이미지.*72.*KB · 실패.*1/);
+  expect(html).toContain('미측정');
+  expect(renderToStaticMarkup(<MemberResults checks={[room]} previous={[
+    { name: room.name, formFactor: room.formFactor, samples: 0, error: 'content' },
+  ]} />)).toContain('직전 미측정');
+});
 it('실사용 표본이 적으면 속도 대신 표본 부족을 알린다', () => {
   const rum = {
     windowDays: 28,
