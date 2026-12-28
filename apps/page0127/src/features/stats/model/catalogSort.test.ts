@@ -161,6 +161,42 @@ describe('sortLibraryByCatalog', () => {
     ]);
   });
 
+  it('keeps the unnumbered UX insight series together in input order', () => {
+    const interfacePatterns = createTestBook({
+      isbn: '9788966262991',
+      publisher: '인사이트',
+    });
+    const microinteractions = createTestBook({
+      isbn: '9788966261192',
+      publisher: '인사이트',
+    });
+    const contextualDesign = createTestBook({
+      isbn: '9788991268456',
+      publisher: '인사이트',
+    });
+    const wikibook = createTestBook({ isbn: '9791158394004' });
+    const unrelated = createTestBook({
+      title: 'UX 리서치 플레이북',
+      isbn: '9788966264292',
+      publisher: '인사이트',
+    });
+    const books = [
+      interfacePatterns,
+      unrelated,
+      contextualDesign,
+      wikibook,
+      microinteractions,
+    ];
+
+    expect(sortLibraryByCatalog(books, 'series')).toEqual([
+      wikibook,
+      interfacePatterns,
+      contextualDesign,
+      microinteractions,
+      unrelated,
+    ]);
+  });
+
   it.each(['publisher', 'author'] as const)(
     'sorts %s in Korean order with stable ties and missing values last',
     (field) => {

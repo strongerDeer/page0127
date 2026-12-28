@@ -117,6 +117,28 @@ const wikibookUxVolumes = new Map([
   ['9791158396374', 28],
 ]);
 
+// 정식 권 번호 없이 총서로 분류된 인사이트 종이책 ISBN.
+// https://www.aladin.co.kr/shop/common/wseriesitem.aspx?SRID=18070
+// https://www.yes24.com/product/category/series/001?SeriesNumber=122701
+const insightUxIsbns = new Set([
+  '9788966260027',
+  '9788966260034',
+  '9788966260188',
+  '9788966260195',
+  '9788966260782',
+  '9788966260829',
+  '9788966261192',
+  '9788966261215',
+  '9788966262298',
+  '9788966262991',
+  '9788991268456',
+  '9788991268524',
+  '9788991268616',
+  '9788991268678',
+  '9788991268753',
+  '9788991268791',
+]);
+
 export function verifiedBookSeries(
   isbn: string | null | undefined
 ): BookSeries | undefined {
@@ -141,5 +163,9 @@ export function verifiedBookSeries(
   const wikiUx = wikibookUxVolumes.get(key);
   if (wikiUx !== undefined) {
     return { name: '위키북스 UX 시리즈', volume: wikiUx };
+  }
+
+  if (insightUxIsbns.has(key)) {
+    return { name: '인사이트 UX insight 시리즈' };
   }
 }
