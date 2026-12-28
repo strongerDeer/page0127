@@ -27,19 +27,22 @@ import {
   WEEKDAYS,
 } from './BookEventRows';
 
+const ORANGE_BAR_CLASS =
+  'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#90530b] dark:md:text-[#f0b56a]';
+
 /**
  * 막대 색 — 행사·예매는 주황, 전시는 파랑, 기념일은 남색(목록 꼬리표와 같은 계열).
  * 폰은 글자 없이 가는 진한 선, PC 는 옅은 바탕에 글자.
  */
 const BAR_CLASS = {
-  ticket:
-    'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#9a5a0c] dark:md:text-[#f0b56a]',
-  event:
-    'bg-[#e08a1e]/80 md:bg-[#e08a1e]/15 md:text-[#9a5a0c] dark:md:text-[#f0b56a]',
+  ticket: ORANGE_BAR_CLASS,
+  event: ORANGE_BAR_CLASS,
   exhibition:
     'bg-[#2d78db]/80 md:bg-[#2d78db]/15 md:text-[#1f5fae] dark:md:text-[#8fb8f0]',
   day: 'bg-[#5b6b85]/80 md:bg-[#5b6b85]/15 md:text-text-strong',
 } as const;
+
+const RED_DAY_TEXT = 'text-[#c23c38] dark:text-[color:var(--red-400)]';
 
 /** PC 월 달력 높이(px) — 요일 줄 26 + 주마다 칸 128(md:min-h-[128px]). 칸 높이를 바꾸면 같이 바꾼다 */
 const WEEKDAY_ROW_PX = 26;
@@ -187,7 +190,7 @@ export const BookCalendarGrid = ({
         >
           <div className='grid grid-cols-7 text-center text-[11px] text-text-subtle'>
             {WEEKDAYS.map((w, i) => (
-              <div key={w} className={cn('py-1', i === 0 && 'text-[#d9534f]')}>
+              <div key={w} className={cn('py-1', i === 0 && RED_DAY_TEXT)}>
                 {w}
               </div>
             ))}
@@ -252,14 +255,19 @@ export const BookCalendarGrid = ({
                               isRedDay(day, holidays) &&
                                 !isToday &&
                                 !isSelected &&
-                                'text-[#d9534f]'
+                                RED_DAY_TEXT
                             )}
                           >
                             {Number(day.slice(8, 10))}
                           </span>
                           {/* 공휴일 이름은 PC만 — 폰 칸(72px)은 좁아서 빨간 숫자만(12/23 HJ) */}
                           {holiday && (
-                            <span className='hidden truncate text-[11px] text-[#d9534f] md:inline'>
+                            <span
+                              className={cn(
+                                'hidden truncate text-[11px] md:inline',
+                                RED_DAY_TEXT
+                              )}
+                            >
                               {holiday}
                             </span>
                           )}
