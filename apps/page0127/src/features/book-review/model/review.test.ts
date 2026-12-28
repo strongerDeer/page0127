@@ -2,6 +2,25 @@ import { describe, expect, it } from 'vitest';
 
 import { safeSourceUrl, validateManualBook } from './review';
 
+it('직접 등록에서 시리즈 번호를 검증하고 출판사와 같이 저장한다', () => {
+  const book = { title: '도서', author: '저자', publisher: '출판사' };
+  expect(
+    validateManualBook({
+      ...book,
+      series_name: ' 전집 ',
+      series_volume: '０２',
+    })
+  ).toMatchObject({
+    series_name: '전집',
+    series_publisher: '출판사',
+    series_volume: 2,
+  });
+  expect(() => validateManualBook({ ...book, series_volume: '2' })).toThrow();
+  expect(() =>
+    validateManualBook({ ...book, series_name: '전집', series_volume: '2.5' })
+  ).toThrow();
+});
+
 describe('직접 등록 도서 입력', () => {
   const base = { title: ' 책 제목 ', author: ' 저자 ', publisher: '' };
   it('ISBN 없는 도서는 허용하고 제목·저자 공백을 정리한다', () => {

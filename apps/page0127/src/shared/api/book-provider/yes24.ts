@@ -8,6 +8,7 @@ import {
   buildYes24CoverUrl,
   buildYes24SpineUrl,
 } from './yes24Image';
+import { readYes24Series } from './yes24Series.mjs';
 
 import type {
   BookProvider,
@@ -87,6 +88,7 @@ export const mapYes24Book = (item: Yes24Item): ProviderBook | null => {
     subTitle: item.subTitle?.trim() || null,
     author: item.author ?? '',
     publisher: item.publisher ?? '',
+    series: readYes24Series(item.series, item.title),
     pubDate: normalizePubDate(item.publishDate),
     // YES24 는 책 소개·목차에 `<b>`·`<br>` 같은 HTML 을 그대로 담아 보낸다.
     // 들어오는 이 자리에서 한 번 순수 텍스트로 바꿔 저장한다 — 화면·AI 프롬프트는 깨끗한 값만 쓴다.
@@ -303,11 +305,12 @@ export const yes24Provider: BookProvider = {
     return mapYes24ItemList(data);
   },
 
-  getByIsbn: async (isbn) => {
-    const data = await fetchYes24BookDetail(isbn);
-
-    const first = data?.items?.[0];
-
-    return first ? mapYes24Book(first) : null;
+  getByIsbn: async (isbn, signal) => {
+    const lookupIsbn = isbn.replace(/[-\s]/g, '');
+    const data = await fetchYes24BookDetail(lookupIsbn, signal);
+    const exact = data?.items?.find(
+      (item) => item.isbn13?.trim() === lookupIsbn
+    );
+    return exact ? mapYes24Book(exact) : null;
   },
 };

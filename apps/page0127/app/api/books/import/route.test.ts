@@ -52,7 +52,12 @@ beforeEach(() => {
     source: 'aladin',
   }));
   findExisting.mockResolvedValue({ data: [], error: null });
-  upsert.mockResolvedValue({ error: null });
+  upsert.mockImplementation((rows: { isbn: string }[]) => ({
+    select: async () => ({
+      data: rows.map(({ isbn }) => ({ isbn })),
+      error: null,
+    }),
+  }));
   insert.mockImplementation((rows: { isbn: string }[]) => ({
     select: async () => ({
       data: rows.map(({ isbn }) => ({ id: isbn, isbn, source: 'aladin' })),
@@ -125,6 +130,27 @@ it('CSV의 메모·태그를 내 기록에만 저장하고 빈 공개 값과 이
     expect(book).not.toHaveProperty('personal_memo');
     expect(book).not.toHaveProperty('tags');
   }
+});
+
+it('일괄 등록에서 서버 확인 시리즈를 공용 카탈로그에만 저장한다', async () => {
+  const isbn = '9788936434120';
+  getByIsbn.mockResolvedValueOnce({
+    isbn,
+    source: 'yes24',
+    publisher: '출판사',
+    series: { id: 317, name: '전집', volume: 10 },
+  });
+  const response = await POST(
+    importRequest([{ isbn, status: 'completed', series_name: '사용자 입력' }])
+  );
+  expect(response.status).toBe(201);
+  expect(upsert.mock.calls[0][0][0]).toMatchObject({
+    series_name: '전집',
+    series_publisher: '출판사',
+    series_volume: 10,
+    series_provider_id: 317,
+  });
+  expect(insert.mock.calls[0][0][0]).not.toHaveProperty('series_name');
 });
 
 it('인생책은 완독 책에만 남기고 별점을 5로 맞춘다', async () => {

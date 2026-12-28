@@ -503,7 +503,8 @@ const AddBookPage = () => {
           toc: null,
           dimensions: null,
         },
-        formData
+        formData,
+        { series_name: values.series_name, series_volume: values.series_volume }
       );
     } finally {
       setIsUploadingCover(false);
@@ -512,7 +513,8 @@ const AddBookPage = () => {
 
   const saveBook = async (
     selectedBook: ProviderBook,
-    formData: BookFormData
+    formData: BookFormData,
+    manualSeries?: { series_name: string | null; series_volume: number | null }
   ) => {
     // 재독 횟수 계산 — existingBook 은 중복 다이얼로그를 취소해도 남아 있어서
     // ISBN 이 지금 저장하는 책과 같은지 함께 본다(자세한 근거는 resolveReadCount 주석)
@@ -523,6 +525,7 @@ const AddBookPage = () => {
     const bookData = {
       isbn: selectedBook.isbn,
       source_url: selectedBook.sourceUrl,
+      ...manualSeries,
       title: selectedBook.title,
       sub_title: selectedBook.subTitle,
       // 출처 표기(약관 의무)에 필요하다 — 화면이 books 를 직접 읽으므로 여기 같이 담는다

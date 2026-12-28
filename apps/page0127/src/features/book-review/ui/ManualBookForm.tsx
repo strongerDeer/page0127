@@ -25,6 +25,8 @@ export type ManualBookDraft = {
   publisher: string;
   isbn: string;
   source_url: string;
+  series_name?: string;
+  series_volume?: string;
   coverFile: File | null;
 };
 
@@ -99,7 +101,7 @@ export const ManualBookFields = ({
         ref={key === 'title' ? titleRef : undefined}
         id={`${id}-${key}`}
         name={`manual-${key}`}
-        value={value[key]}
+        value={value[key] ?? ''}
         onChange={set(key)}
         required={options.required}
         type={options.type ?? 'text'}
@@ -187,6 +189,10 @@ export const ManualBookFields = ({
           inputMode: 'numeric',
           placeholder: '책 뒷면 바코드 아래 숫자',
         })}
+      </div>
+      <div className='grid gap-3 sm:grid-cols-2'>
+        {field('series_name', '시리즈명')}
+        {field('series_volume', '권 번호', { inputMode: 'numeric' })}
       </div>
       {field('source_url', '책을 확인할 수 있는 주소', {
         type: 'url',

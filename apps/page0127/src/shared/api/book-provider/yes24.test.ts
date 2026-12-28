@@ -49,6 +49,37 @@ const 세트상품: Yes24Item = {
 };
 
 describe('mapYes24Book', () => {
+  it('keeps the confirmed series ID separate from the volume', () => {
+    const series = [{ seriesId: 92102, seriesName: '새 시리즈' }];
+    expect(
+      mapYes24Book({ ...소년이온다, title: '새 시리즈 10권', series })?.series
+    ).toEqual({ id: 92102, name: '새 시리즈', volume: 10 });
+    expect(
+      mapYes24Book({ ...소년이온다, title: '다른 제목 2', series })?.series
+    ).toEqual({ id: 92102, name: '새 시리즈', volume: null });
+    expect(
+      mapYes24Book({ ...소년이온다, title: '새 시리즈 2권', series: [] })
+        ?.series
+    ).toBeNull();
+  });
+
+  it('reads a published series label but excludes mixed sets and ambiguous series', () => {
+    const series = [{ seriesId: 92102, seriesName: '전집-046' }];
+    expect(
+      mapYes24Book({ ...소년이온다, title: '한 권', series })?.series
+    ).toEqual({ id: 92102, name: '전집', volume: 46 });
+    expect(
+      mapYes24Book({ ...소년이온다, title: '전집 1~3권 세트', series })?.series
+    ).toBeNull();
+    expect(
+      mapYes24Book({
+        ...소년이온다,
+        title: '한 권',
+        series: [...series, { seriesId: 92103, seriesName: '별도 시리즈' }],
+      })?.series
+    ).toBeNull();
+  });
+
   it('YES24 응답을 내부 형태로 옮긴다', () => {
     const book = mapYes24Book(소년이온다);
 

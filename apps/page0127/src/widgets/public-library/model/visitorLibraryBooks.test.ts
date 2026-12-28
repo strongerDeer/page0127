@@ -90,6 +90,32 @@ describe('방문자 서재 책 데이터', () => {
   });
 });
 
+it('방문자에게는 공개 도서의 시리즈 정보만 전달한다', () => {
+  const catalog_series = {
+    series_name: '검증 전집',
+    series_publisher: '검증 출판사',
+    series_volume: 2,
+    series_provider_id: 1,
+  };
+  const publicBook = createTestBook({ catalog_series, is_public: true });
+  const masked = createTestBook({
+    catalog_series: { ...catalog_series, series_name: '가린 시리즈' },
+    is_masked: true,
+  });
+  const privateBook = createTestBook({
+    catalog_series: { ...catalog_series, series_name: '비공개 시리즈' },
+    is_public: false,
+  });
+  const packed = JSON.stringify(
+    packVisitorLibraryBooks([publicBook, masked, privateBook])
+  );
+  expect(packed).not.toContain('가린 시리즈');
+  expect(packed).not.toContain('비공개 시리즈');
+  expect(
+    unpackVisitorLibraryBooks(JSON.parse(packed), 'reader')[0].catalog_series
+  ).toEqual(catalog_series);
+});
+
 it('공개 사진의 표시 정보만 방문자에게 넘긴다', () => {
   const book = createTestBook({
     is_public: true,

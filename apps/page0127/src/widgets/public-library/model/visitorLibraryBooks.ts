@@ -34,6 +34,7 @@ type VisitorBookRow = [
   spineProfile?: Book['shelf_spine'],
   spineColor?: string,
   publisher?: Book['publisher'],
+  catalogSeries?: Book['catalog_series'],
 ];
 
 export type VisitorLibraryBooks = {
@@ -103,6 +104,9 @@ export const packVisitorLibraryBooks = (books: Book[]): VisitorLibraryBooks => {
     book.is_public && !book.is_masked ? book.shelf_spine : undefined,
     book.is_public && !book.is_masked ? book.shelf_spine_color : undefined,
     book.is_public && !book.is_masked ? book.publisher : null,
+    book.is_public && !book.is_masked
+      ? (book.catalog_series ?? undefined)
+      : undefined,
   ]);
 
   return { imageDirectories: [...directories.keys()], rows };
@@ -149,6 +153,7 @@ export const unpackVisitorLibraryBooks = (
       spineProfile,
       spineColor,
       publisher,
+      catalogSeries,
     ]) => ({
       id,
       user_id: userId,
@@ -182,6 +187,8 @@ export const unpackVisitorLibraryBooks = (
       catalog_review_status: reviewStatus ?? undefined,
       sub_title: null,
       publisher: isPublic && !isMasked ? (publisher ?? null) : null,
+      catalog_series:
+        isPublic && !isMasked ? (catalogSeries ?? undefined) : undefined,
       description: null,
       toc: null,
       personal_memo: null,

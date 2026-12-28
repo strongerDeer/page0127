@@ -1,7 +1,21 @@
 import { getBookProvider } from '@/shared/api/book-provider';
 import { checkYes24SpineOnServer } from '@/shared/api/book-provider/checkYes24SpineOnServer';
+import { providerSeriesColumns } from '@/shared/api/book-provider/yes24Series.mjs';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
+
+import { verifiedBookSeries } from '../model/verifiedBookSeries';
+
+import type { ProviderBook } from '@/shared/api/book-provider';
+
+/** Use verified ISBN data for earlier editions already identified before provider metadata. */
+export function catalogSeriesColumns(book: ProviderBook) {
+  const known = verifiedBookSeries(book.isbn);
+  const series = known
+    ? { id: null, name: known.name, volume: known.volume ?? null }
+    : book.series;
+  return providerSeriesColumns(series, book.publisher);
+}
 
 // 카탈로그의 치수 열은 정수(mm)로 저장한다.
 const catalogMillimeters = (value: number | null | undefined) => {
@@ -74,6 +88,7 @@ export async function tryProviderCatalog(
     provider_item_id: verified.providerItemId,
     author: verified.author,
     publisher: verified.publisher,
+    ...catalogSeriesColumns(verified),
     cover_image: verified.coverImage,
     // 책등을 확인하지 않은 길은 지금처럼 비워 둔다(위 withSpine 주석)
     ...(spineImage ? { spine_image: spineImage } : {}),
@@ -90,6 +105,30 @@ export async function tryProviderCatalog(
   if (insertError && insertError.code !== '23505')
     throw new Error('도서 정보 저장에 실패했어요.');
   return true;
+}
+
+/** Fill only a still-unchecked approved edition. */
+export async function fillProviderCatalogSeries(
+  isbn: string,
+  supplied?: ProviderBook
+) {
+  try {
+    const book =
+      supplied ??
+      (await getBookProvider().getByIsbn(isbn, AbortSignal.timeout(4000)));
+    if (!book || book.isbn !== isbn) return;
+    const { error } = await createAdminClient()
+      .from('global_books')
+      .update(catalogSeriesColumns(book))
+      .eq('isbn', isbn)
+      .eq('source', 'yes24')
+      .eq('review_status', 'approved')
+      .is('series_checked_at', null)
+      .is('series_name', null);
+    if (error) console.warn('공용 도서 시리즈 정보 저장 실패:', error.code);
+  } catch {
+    console.warn('공용 도서 시리즈 조회 실패');
+  }
 }
 
 /** 새 등록과 '책 다시 선택' 모두 서버가 공급자의 원본 서지 정보를 확인한다. */

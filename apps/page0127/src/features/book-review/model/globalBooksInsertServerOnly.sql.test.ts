@@ -97,6 +97,7 @@ beforeAll(async () => {
   await db.exec(
     migration('20261207020000_global_books_insert_server_only.sql')
   );
+  await db.exec(migration('20261228125000_catalog_book_series.sql'));
 });
 afterAll(() => db.close());
 beforeEach(async () => {
@@ -109,6 +110,60 @@ beforeEach(async () => {
 });
 
 describe('공용 도서 쓰기는 서버만', () => {
+  it('connects an existing reading to newly saved series data without changing the reading', async () => {
+    await as('service_role');
+    await db.query(
+      "INSERT INTO public.global_books(isbn,title,source,review_status) VALUES ($1,'책','yes24','approved')",
+      [realIsbn]
+    );
+    await as('authenticated');
+    await insertReading(realIsbn);
+    const seriesQuery =
+      'SELECT b.id, s.series_name, s.series_volume FROM public.books b LEFT JOIN LATERAL public.reading_catalog_series(b) s ON true WHERE b.isbn = $1';
+    const before = await db.query<{ id: string; series_name: string | null }>(
+      seriesQuery,
+      [realIsbn]
+    );
+    expect(before.rows[0].series_name).toBeNull();
+
+    await as('service_role');
+    await db.query(
+      "UPDATE public.global_books SET series_name = '전집', series_publisher = '출판사', series_volume = 10 WHERE isbn = $1",
+      [realIsbn]
+    );
+    await as('authenticated');
+    const after = await db.query(seriesQuery, [realIsbn]);
+    expect(after.rows).toEqual([
+      { id: before.rows[0].id, series_name: '전집', series_volume: 10 },
+    ]);
+  });
+
+  it('keeps a pending manual catalog series private and rejects direct series updates', async () => {
+    await as('service_role');
+    await db.query(
+      "INSERT INTO public.global_books(isbn,title,author,source,review_status,submitted_by,series_name,series_publisher) VALUES ($1,'등록 도서','저자','manual','pending',$2,'비공개 시리즈','출판사')",
+      [realIsbn, me]
+    );
+    await as('authenticated');
+    await insertReading(realIsbn);
+    expect(
+      (
+        await errorOf(
+          "UPDATE public.global_books SET series_name = '가짜' WHERE isbn = $1",
+          [realIsbn]
+        )
+      )?.code
+    ).toBe('42501');
+    await db.exec(
+      "SELECT set_config('test.uid','',false), set_config('test.role','anon',false); SET ROLE anon;"
+    );
+    const notVisible = await db.query(
+      'SELECT series_name FROM public.global_books WHERE isbn = $1',
+      [realIsbn]
+    );
+    expect(notVisible.rows).toEqual([]);
+  });
+
   it('사용자는 global_books 에 직접 INSERT 할 수 없다', async () => {
     await as('authenticated');
     const error = await errorOf(

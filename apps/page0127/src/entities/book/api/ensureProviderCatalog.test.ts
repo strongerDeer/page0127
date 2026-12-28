@@ -34,6 +34,8 @@ describe('서버의 공급자 도서 확인', () => {
     mocks.detail.mockResolvedValue({
       isbn: '9788936434120',
       title: '공급자가 확인한 제목',
+      publisher: '공급자 출판사',
+      series: { id: 310, name: '새 시리즈', volume: 2 },
       source: 'yes24',
       coverImage: 'https://image.yes24.com/goods/1/XL',
     });
@@ -41,6 +43,10 @@ describe('서버의 공급자 도서 확인', () => {
     expect(mocks.insert).toHaveBeenCalledWith(
       expect.objectContaining({
         title: '공급자가 확인한 제목',
+        series_name: '새 시리즈',
+        series_publisher: '공급자 출판사',
+        series_provider_id: 310,
+        series_volume: 2,
         source: 'yes24',
         review_status: 'approved',
       })

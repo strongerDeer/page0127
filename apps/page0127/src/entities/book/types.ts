@@ -45,6 +45,13 @@ export type Book = {
   source: string | null;
   /** 공급자 상품번호. 상품 상세페이지 링크를 만드는 데 쓴다 */
   provider_item_id: string | null;
+  /** 공용 카탈로그에서 ISBN으로 연결한 시리즈 정보. */
+  catalog_series?: {
+    series_name: string;
+    series_publisher: string;
+    series_volume: number | null;
+    series_provider_id: number | null;
+  } | null;
   /** 책등 두께(mm). 책등 이미지가 없는 책의 폭을 실물 비례로 그린다. 모르면 null */
   thickness_mm: number | null;
   /** 서재 조회 시에만 붙이는 표시용 높이. books 테이블의 열이 아니다. */
@@ -161,6 +168,9 @@ export type BookRanking = {
 export type BookInput = {
   /** 직접 등록 검수에 사용할 출처 */
   source_url?: string | null;
+  /** Optional series information submitted with a direct registration. */
+  series_name?: string | null;
+  series_volume?: number | null;
   // 알라딘 API 데이터
   isbn: string;
   title: string;
