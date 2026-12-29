@@ -30,6 +30,15 @@ export const isAllowedImageSrc = (
   );
 };
 
+/** 업로드 서버가 형식에 맞춰 파일 이름을 붙인 공개 스토리지 그림. */
+export const isUploadedStoryWebp = (
+  src: string,
+  supabaseUrl: string | undefined
+): boolean =>
+  !src.startsWith('/') &&
+  /\.webp$/i.test(stripHash(src)) &&
+  isAllowedImageSrc(src, supabaseUrl);
+
 // 큰 그림의 미리보기에만 변환을 쓴다. 작은 파일과 다른 환경의 주소는 원본 경로를 유지한다.
 export const shouldResizeStoryImage = ({
   src,

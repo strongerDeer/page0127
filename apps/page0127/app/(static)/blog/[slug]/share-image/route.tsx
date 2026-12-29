@@ -18,6 +18,7 @@ import {
   absoluteImageUrl,
   LITTLE_PRINCE_TYPING_STORY_SLUG,
 } from '@/entities/story';
+import { isUploadedStoryWebp } from '@/entities/story/model/bodyImage';
 import { formatChartValue } from '@/entities/story/model/chartBlock';
 import { getPublishedStory } from '@/entities/story/server';
 
@@ -191,15 +192,17 @@ export const GET = async (_request: Request, { params }: Context) => {
 
   if (!story) return renderOg(<BrandStage cta={CTA_BOOK} />);
 
-  // 대표 이미지 — 받아서 data URI 로 넘긴다. 못 받거나 WebP 면(satori 가 못 그린다) loadImage 가
-  // null 을 주고 아래 자동 그림으로 넘어간다(공유 미리보기가 하얗게 비지 않게, 2026-11-30)
+  // Satori가 못 그리는 업로드 WebP는 원본을 받지 않고 기존 자동 그림을 쓴다.
+  // 다른 주소는 loadImage가 응답 형식을 확인한다.
   const isTypingStory = slug === LITTLE_PRINCE_TYPING_STORY_SLUG;
   const artwork = isTypingStory
     ? (story.coverImage ?? story.shareImage)
     : (story.shareImage ?? story.coverImage);
-  const cover = artwork
-    ? await loadImage(absoluteImageUrl(artwork.src, siteUrl))
-    : null;
+  const cover =
+    artwork &&
+    !isUploadedStoryWebp(artwork.src, process.env.NEXT_PUBLIC_SUPABASE_URL)
+      ? await loadImage(absoluteImageUrl(artwork.src, siteUrl))
+      : null;
 
   if (isTypingStory && cover)
     return renderOg(<TypingStoryStage image={cover} />);

@@ -5,7 +5,7 @@ import {
   countReadersByIsbn,
   isBookIndexable,
 } from '@/entities/book/model/bookIndexing';
-import { absoluteImageUrl, storyPath } from '@/entities/story';
+import { absoluteImageUrl, mapThumb, storyPath } from '@/entities/story';
 import { getPublishedStories } from '@/entities/story/server';
 import { TASTE_TEST_SLUGS } from '@/entities/taste-test';
 
@@ -45,25 +45,29 @@ const getStoryRoutes = (
       changeFrequency: 'weekly',
       priority: 0.7,
     },
-    ...stories.map((story) => ({
-      url: `${siteUrl}${storyPath(story.slug)}`,
-      lastModified: new Date(story.updatedAt),
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-      // 대표 이미지·관계도(전체 그림·카드) — 있는 것만 이미지 검색에 알린다
-      ...((story.coverImage ||
-        story.mapImage ||
-        (story.mapCards?.length ?? 0) > 0) && {
-        images: [
-          story.coverImage,
-          story.mapImage,
-          // 옛 캐시 모양(mapCards 없음)이 와도 사이트맵 전체가 500 이 나지 않게
-          ...(story.mapCards ?? []),
-        ].flatMap((image) =>
-          image ? [absoluteImageUrl(image.src, siteUrl)] : []
+    ...stories.map((story) => {
+      // 표지와 대표 관계도만 알린다. 카드만 있는 글도 첫 카드를 이미지 검색에 남긴다.
+      const images = [
+        ...new Set(
+          [
+            story.coverImage,
+            mapThumb({
+              mapImage: story.mapImage,
+              mapCards: story.mapCards ?? [],
+            }),
+          ].flatMap((image) =>
+            image ? [absoluteImageUrl(image.src, siteUrl)] : []
+          )
         ),
-      }),
-    })),
+      ];
+      return {
+        url: `${siteUrl}${storyPath(story.slug)}`,
+        lastModified: new Date(story.updatedAt),
+        changeFrequency: 'monthly' as const,
+        priority: 0.7,
+        ...(images.length > 0 && { images }),
+      };
+    }),
   ];
 };
 

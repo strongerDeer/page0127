@@ -73,6 +73,27 @@ describe('sitemap', () => {
     );
   });
 
+  it('관계도 카드가 여러 장이어도 사이트맵에 대표 카드 한 장을 남긴다', async () => {
+    createClient.mockRejectedValue(new Error('DB unavailable'));
+    getPublishedStories.mockResolvedValue([
+      {
+        ...STORY,
+        coverImage: { ...STORY.mapImage, src: '/images/stories/cover.webp' },
+        mapImage: null,
+        mapCards: Array.from({ length: 14 }, (_, index) => ({
+          ...STORY.mapImage,
+          src: `/images/stories/card-${index + 1}.webp`,
+        })),
+      },
+    ]);
+    const story = (await sitemap()).find(({ url }) =>
+      url.endsWith('/blog/daeonsil-repair-report')
+    );
+    expect(
+      story?.images?.map((image: string) => new URL(image).pathname)
+    ).toEqual(['/images/stories/cover.webp', '/images/stories/card-1.webp']);
+  });
+
   it('공개한 책 이야기가 없거나 조회에 실패하면 /blog 를 알리지 않는다', async () => {
     createClient.mockRejectedValue(new Error('DB unavailable'));
     getPublishedStories.mockRejectedValue(new Error('stories down'));

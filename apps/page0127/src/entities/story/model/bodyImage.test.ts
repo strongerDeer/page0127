@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findBodyImageSrcs,
   isAllowedImageSrc,
+  isUploadedStoryWebp,
   readImageSize,
   withImageSize,
 } from './bodyImage';
@@ -29,6 +30,18 @@ describe('isAllowedImageSrc', () => {
     expect(isAllowedImageSrc(`${BUCKET}/x.svg`, SUPABASE)).toBe(false);
     expect(isAllowedImageSrc(`${BUCKET}/x.webp`, undefined)).toBe(false);
   });
+});
+
+it('스토리지에 올린 WebP만 확장자로 형식을 판별한다', () => {
+  expect(isUploadedStoryWebp(`${BUCKET}/a.webp#1200x630`, SUPABASE)).toBe(true);
+  for (const src of [
+    `${BUCKET}/a.jpg`,
+    '/images/stories/a.webp',
+    'https://other.supabase.co/storage/v1/object/public/story-images/a.webp',
+    `${SUPABASE}/storage/v1/object/public/avatars/a.webp`,
+  ]) {
+    expect(isUploadedStoryWebp(src, SUPABASE)).toBe(false);
+  }
 });
 
 describe('그림 크기 #가로x세로', () => {

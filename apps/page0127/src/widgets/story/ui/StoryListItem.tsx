@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
+
 import { formatChartValue } from '@/entities/story/model/chartBlock';
 import { mapThumb } from '@/entities/story/model/mapThumb';
 import {
@@ -9,6 +11,8 @@ import {
   storyPath,
 } from '@/entities/story/model/paths';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
+
+import { StoryListThumbnail } from './StoryListThumbnail';
 
 import type { StorySummary } from '@/entities/story';
 
@@ -88,23 +92,23 @@ export const StoryListItem = ({
           {thumb && headingLevel === 'h2' && (
             <>
               <span aria-hidden>·</span>
-              <Link
+              <IntentPrefetchLink
                 href={mapHref}
                 aria-label={`${mapTitle} 인물관계도 바로 보기`}
                 className='relative z-10 -my-1.5 py-1.5 text-primary hover:underline hover:underline-offset-4'
               >
                 인물관계도
-              </Link>
+              </IntentPrefetchLink>
             </>
           )}
         </div>
         <Heading className='text-lg leading-snug font-semibold wrap-anywhere break-keep text-text-strong'>
-          <Link
+          <IntentPrefetchLink
             href={articleHref}
             className='after:absolute after:inset-0 hover:underline hover:underline-offset-4'
           >
             {story.title}
-          </Link>
+          </IntentPrefetchLink>
         </Heading>
         {story.description && (
           <p className='line-clamp-2 text-sm break-keep text-text-subtle'>
@@ -118,7 +122,7 @@ export const StoryListItem = ({
       </div>
       {story.coverImage ? (
         <div className={SIDE}>
-          <StoryPreviewImage
+          <StoryListThumbnail
             src={story.coverImage.src}
             width={story.coverImage.width}
             height={story.coverImage.height}
@@ -132,7 +136,7 @@ export const StoryListItem = ({
         </div>
       ) : thumb ? (
         <div className={SIDE}>
-          <StoryPreviewImage
+          <StoryListThumbnail
             src={thumb.src}
             width={thumb.width}
             height={thumb.height}
