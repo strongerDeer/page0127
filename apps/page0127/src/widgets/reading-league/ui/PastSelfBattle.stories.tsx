@@ -92,7 +92,7 @@ export const Month: Story = {
       })
     );
     await expect(
-      canvas.getByRole('img', { name: '올해의 나 15권, 작년의 나 12권' })
+      await canvas.findByRole('img', { name: '올해의 나 15권, 작년의 나 12권' })
     ).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '쪽수' }));
     await expect(
@@ -316,7 +316,7 @@ export const DiscoveryEmpty: Story = {
       })
     );
     await userEvent.click(
-      canvas.getByRole('button', { name: '다른 리더와 비교하기' })
+      await canvas.findByRole('button', { name: '다른 리더와 비교하기' })
     );
     await expect(
       canvas.getByRole('link', { name: /직접 리더 찾아보기/ })

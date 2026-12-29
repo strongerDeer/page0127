@@ -1,12 +1,6 @@
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui';
+import { SelectItem } from '@repo/ui';
 import { Check, Lock } from 'lucide-react';
 
 import {
@@ -31,6 +25,7 @@ import {
   type GuestbookEntry,
   type GuestbookRoom,
 } from '../model/guestbook';
+import { RoomSelect } from './RoomSelect';
 
 const loadFailed = '방명록을 불러오지 못했어요. 다시 시도해 주세요.';
 
@@ -389,30 +384,25 @@ export const RoomGuestbook = ({
                           )}
                           <div className='grid gap-1 text-xs'>
                             <label htmlFor={reportReasonId}>신고 사유</label>
-                            <Select
+                            <RoomSelect
+                              id={reportReasonId}
                               required
                               value={reportReason}
                               disabled={reportPending}
+                              placeholder='사유 선택'
+                              className='min-h-10 w-full'
                               onValueChange={(value) =>
                                 setReportReason(
                                   isReportReason(value) ? value : ''
                                 )
                               }
                             >
-                              <SelectTrigger
-                                id={reportReasonId}
-                                className='min-h-10 w-full bg-card'
-                              >
-                                <SelectValue placeholder='사유 선택' />
-                              </SelectTrigger>
-                              <SelectContent align='start'>
-                                {REPORT_REASONS.map(({ value, label }) => (
-                                  <SelectItem key={value} value={value}>
-                                    {label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                              {REPORT_REASONS.map(({ value, label }) => (
+                                <SelectItem key={value} value={value}>
+                                  {label}
+                                </SelectItem>
+                              ))}
+                            </RoomSelect>
                           </div>
                           <label className='grid gap-1 text-xs'>
                             설명 {reportReason === REASON_REQUIRING_DETAIL ? '(필수)' : '(선택)'}
