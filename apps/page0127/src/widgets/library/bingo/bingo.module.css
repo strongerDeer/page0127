@@ -594,16 +594,17 @@
 
 .guest {
   min-height: 100dvh;
-  padding: clamp(10px, 3dvh, 32px) 8px;
+  padding: clamp(10px, 3dvh, 32px) clamp(5px, 1.5vw, 16px);
   background: #edf4ff;
 }
 .guest .paper {
   position: static;
   transform: none;
+  width: min(568px, 100%);
   max-height: none;
   margin: auto;
   box-shadow: 0 10px 32px #16397112;
-  padding: clamp(18px, 5.5vw, 26px) clamp(10px, 3.6vw, 20px);
+  padding: clamp(18px, 5.5vw, 26px) clamp(8px, 2.6vw, 20px);
 }
 .guest h1 {
   word-break: keep-all;
@@ -638,19 +639,22 @@
   margin-top: 14px;
 }
 .prompts {
+  --bingo-grid-gap: clamp(5px, 1.6vw, 8px);
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(5px, 1.6vw, 8px);
+  grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  aspect-ratio: 1;
+  gap: var(--bingo-grid-gap);
   container-type: inline-size;
 }
-.prompts button {
+.paper .prompts button {
   position: relative;
-  aspect-ratio: 1 / 1.15;
   flex-direction: column;
-  gap: 1.75cqi;
+  gap: 1.25cqi;
   white-space: pre;
-  line-height: 1.35;
-  font-size: clamp(10px, 3.35cqi, 14px);
+  line-height: 1.25;
+  font-size: clamp(10px, 3.25cqi, 14px);
   font-weight: 450;
   letter-spacing: -0.025em;
   background: #f3f6fb;
@@ -955,4 +959,64 @@
 }
 .recordThumb i[data-win="true"] {
   background: var(--blue-600);
+}
+
+.feedbackOverlay {
+  position: absolute;
+  /* Extend by half a gap so the SVG's evenly spaced points hit the tile centers. */
+  inset: calc(var(--bingo-grid-gap, 0px) / -2);
+  width: calc(100% + var(--bingo-grid-gap, 0px));
+  height: calc(100% + var(--bingo-grid-gap, 0px));
+  z-index: 2;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+}
+
+.feedbackLine {
+  stroke-width: 4px;
+  animation: bingo-line 1.4s ease-in-out both;
+}
+
+.feedbackCircle {
+  stroke-width: 2.5px;
+  animation: bingo-circle 0.83s ease-out both;
+}
+
+@keyframes bingo-line {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  36%,
+  54% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+@keyframes bingo-circle {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  53%,
+  77% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedbackOverlay {
+    display: none;
+  }
 }

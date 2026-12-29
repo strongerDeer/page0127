@@ -50,6 +50,7 @@ import {
   sizes,
   type Tile,
 } from './board';
+import { BoardFeedback } from './BoardFeedback';
 import { ChallengeResult } from './ChallengeResult';
 import { bingoColors } from './progress';
 
@@ -264,6 +265,7 @@ const Play = ({
   const mission = game.missions?.[boardKey(game)];
   const result = reached ? completionLabel(mission) : '';
   const startFocus = useRef<HTMLButtonElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   // One-step undo for 다시 섞기. Any other edit or a board switch drops it.
   // A completion that lands after the shuffle also drops it, so undo never
   // takes a read mark away.
@@ -494,6 +496,7 @@ const Play = ({
         />
       )}
       <div
+        ref={grid}
         className={styles.grid}
         data-started={read > 0}
         style={{ gridTemplateColumns: 'repeat(' + size + ',minmax(0,1fr))' }}
@@ -540,7 +543,7 @@ const Play = ({
             >
               {tile ? (
                 <>
-                  <BookFace tile={tile} />
+                  <BookFace tile={tile} index={i} />
                   {tile.pinned && (
                     <span className={styles.pin}>
                       <Pin size={12} fill='currentColor' />
@@ -553,6 +556,17 @@ const Play = ({
             </button>
           );
         })}
+        <BoardFeedback
+          grid={grid}
+          owner={owner}
+          boardId={
+            boardKey(game) + ':' + size + ':' + (mission?.startedOn ?? '')
+          }
+          active={!preparing}
+          settled={ready}
+          size={size}
+          marks={board.map((tile) => (tile?.read ? '1' : '0')).join('')}
+        />
       </div>
       <p role='status' className={styles.hint} data-completed={reached}>
         {hint}
@@ -747,9 +761,17 @@ const Records = ({
   );
 };
 
-const BookFace = ({ tile, lazy = false }: { tile: Tile; lazy?: boolean }) => {
+const BookFace = ({
+  tile,
+  lazy = false,
+  index,
+}: {
+  tile: Tile;
+  lazy?: boolean;
+  index?: number;
+}) => {
   return (
-    <span className={styles.book}>
+    <span className={styles.book} data-bingo-feedback-mark={index}>
       <CoverImage
         {...toCoverSource(tile)}
         small
