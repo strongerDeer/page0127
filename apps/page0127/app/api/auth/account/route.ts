@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createClient } from '@/shared/config/supabase/server';
@@ -7,6 +7,8 @@ import {
   extractOwnedProfileImagePath,
   PROFILE_STORAGE_BUCKET,
 } from '@/shared/lib/profileStorage';
+
+import { readWithdrawalReason } from '@/features/auth/model/withdrawalReason';
 
 /**
  * 계정 삭제 API
@@ -28,7 +30,7 @@ import {
  * 수행한다. DB 밖 자원인 Storage 프로필 이미지만 애플리케이션에서 직접 정리한다.
  */
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   try {
     // 1. 쿠키 세션으로 본인 확인 (자기 계정만 삭제 가능)
     const supabase = await createClient();
@@ -42,6 +44,12 @@ export async function DELETE() {
         { status: 401 }
       );
     }
+
+    const body: unknown = await request.json().catch(() => null);
+    const reason =
+      body && typeof body === 'object' && 'reason' in body
+        ? readWithdrawalReason(body.reason)
+        : null;
 
     // 2. RLS를 넘어 auth.users를 지울 수 있는 admin 클라이언트
     const admin = createAdminClient();
@@ -79,6 +87,18 @@ export async function DELETE() {
     //    테스트 계정(is_test)의 탈퇴는 운영자가 탈퇴 흐름을 시험한 것이라 남기지 않는다 —
     //    남기면 "탈퇴 N명"이 실제 이탈이 아닌 테스트로 부푼다. 체험 계정은 쓰기가 막혀 여기 오지 않지만 같이 거른다.
     if (!profile?.is_test && !profile?.is_demo) {
+      if (profile && reason) {
+        after(async () => {
+          try {
+            const { error } = await admin
+              .rpc('increment_account_withdrawal_reason', { p_reason: reason })
+              .abortSignal(AbortSignal.timeout(2000));
+            if (error) console.warn('탈퇴 사유 집계 실패');
+          } catch {
+            console.warn('탈퇴 사유 집계 실패');
+          }
+        });
+      }
       const provider = user.app_metadata?.provider;
       const { error: logError } = await admin.from('account_deletions').insert({
         signed_up_at: profile?.created_at ?? null,

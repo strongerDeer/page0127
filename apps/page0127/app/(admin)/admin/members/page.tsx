@@ -8,6 +8,10 @@ import {
   getMembers,
 } from '@/features/admin-members/api/getMembers';
 import {
+  getWithdrawalReasonCounts,
+  MIN_VISIBLE_WITHDRAWAL_RESPONSES,
+} from '@/features/admin-members/api/getWithdrawalReasonCounts';
+import {
   MEMBER_SORTS,
   type MemberSort,
   parseMemberSort,
@@ -31,11 +35,16 @@ export default async function AdminMembersPage({
     Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
   const sort = parseMemberSort(sp.sort);
   const todayOnly = sp.visit === 'today';
-  const [{ rows, total, memberCount, excluded, visited }, deletions] =
-    await Promise.all([
-      getMembers({ search: sp.q, sort, page, todayOnly }),
-      todayOnly ? null : getAccountDeletions(),
-    ]);
+  const showWithdrawalReasons = !todayOnly && !sp.q;
+  const [
+    { rows, total, memberCount, excluded, visited },
+    deletions,
+    withdrawalReasons,
+  ] = await Promise.all([
+    getMembers({ search: sp.q, sort, page, todayOnly }),
+    todayOnly ? null : getAccountDeletions(),
+    showWithdrawalReasons ? getWithdrawalReasonCounts() : null,
+  ]);
   const totalPages = Math.max(1, Math.ceil(total / DEFAULT_PAGE_SIZE));
   const visitLoadFailed = todayOnly && visited === null;
   const resultLabel = sp.q ? '검색 결과' : todayOnly ? '오늘 접속' : '회원';
@@ -199,9 +208,47 @@ export default async function AdminMembersPage({
       )}
 
       {!todayOnly && <DeletionList deletions={deletions} />}
+      {showWithdrawalReasons && (
+        <WithdrawalReasons reasons={withdrawalReasons} />
+      )}
     </section>
   );
 }
+
+const WithdrawalReasons = ({
+  reasons,
+}: {
+  reasons: Awaited<ReturnType<typeof getWithdrawalReasonCounts>>;
+}) => (
+  <section className='mt-8 max-w-xl'>
+    <h2 className='mb-1 text-sm font-medium'>탈퇴 사유 집계</h2>
+    <p className='mb-3 text-xs text-text-subtle'>
+      선택 응답의 전체 기간 합계입니다. 사유별 응답이{' '}
+      {MIN_VISIBLE_WITHDRAWAL_RESPONSES}건 미만이면 정확한 건수를 숨깁니다.
+    </p>
+    {reasons === null ? (
+      <p className='text-sm text-text-subtle'>
+        탈퇴 사유 집계를 불러오지 못했습니다.
+      </p>
+    ) : (
+      <dl className='divide-y divide-line rounded-lg border border-line px-3'>
+        {reasons.map(({ label, count }) => (
+          <div
+            key={label}
+            className='flex items-baseline justify-between gap-3 py-2 text-sm'
+          >
+            <dt>{label}</dt>
+            <dd className='shrink-0 tabular-nums text-text-subtle'>
+              {count === null
+                ? `${MIN_VISIBLE_WITHDRAWAL_RESPONSES}건 미만`
+                : `${count.toLocaleString('ko-KR')}건`}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )}
+  </section>
+);
 
 const MemberStat = ({
   label,

@@ -24,6 +24,13 @@ import { toast } from 'sonner';
 
 import { apiClient } from '@/shared/api/client';
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
+
+import {
+  readWithdrawalReason,
+  WITHDRAWAL_REASONS,
+  type WithdrawalReason,
+} from '../model/withdrawalReason';
+
 type DeleteAccountDialogProps = {
   /** 공개 서재 주소에 쓰이는 아이디. 확인 문구로 이걸 받는다 */
   username: string | null;
@@ -51,9 +58,21 @@ export const DeleteAccountDialog = ({
   const queryClient = useQueryClient();
 
   // 확인 입력 상태
+  const [open, setOpen] = useState(false);
   const [confirmInput, setConfirmInput] = useState('');
+  const [reason, setReason] = useState<WithdrawalReason | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const inputId = useId();
+  const reasonId = useId();
+  const reasonDescriptionId = useId();
+
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setConfirmInput('');
+      setReason(null);
+    }
+  };
 
   /*
     확인 문구를 이메일에서 아이디로 바꿨다.
@@ -76,13 +95,18 @@ export const DeleteAccountDialog = ({
       return;
     }
 
+    if (isDeleting) return;
     setIsDeleting(true);
 
     try {
       // API 호출: DELETE /api/auth/account
-      const response = await apiClient.delete('/auth/account');
+      const response = await apiClient.delete(
+        '/auth/account',
+        reason ? { data: { reason } } : undefined
+      );
 
       if (response.status === 200) {
+        changeOpen(false);
         toast.success('계정이 삭제됐어요.');
 
         // 로그아웃 처리 (Supabase Auth)
@@ -104,7 +128,7 @@ export const DeleteAccountDialog = ({
     } catch (error) {
       // 버튼을 잠가 두지만 혹시 열려도 — 체험 안내는 인터셉터가 띄운다
       if (isDemoReadOnlyError(error)) return;
-      console.error('계정 삭제 오류:', error);
+      console.error('계정 삭제 오류');
       toast.error('계정 삭제 중 오류가 발생했어요.');
     } finally {
       setIsDeleting(false);
@@ -112,7 +136,12 @@ export const DeleteAccountDialog = ({
   };
 
   return (
-    <AlertDialog>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isDeleting) changeOpen(next);
+      }}
+    >
       <AlertDialogTrigger asChild>
         {/* 파괴적 액션은 화면에서 작게 — 강조는 확인 다이얼로그가 담당한다 */}
         <Button
@@ -162,6 +191,33 @@ export const DeleteAccountDialog = ({
             </span>
           </p>
 
+          <div className='space-y-2' data-clarity-mask='true'>
+            <Label htmlFor={reasonId} className='block leading-normal'>
+              탈퇴 사유 (선택)
+            </Label>
+            <select
+              id={reasonId}
+              aria-describedby={reasonDescriptionId}
+              value={reason ?? ''}
+              onChange={(event) =>
+                setReason(readWithdrawalReason(event.currentTarget.value))
+              }
+              disabled={isDeleting}
+              className='min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-text-strong focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:text-sm'
+            >
+              <option value=''>선택 안 함</option>
+              {WITHDRAWAL_REASONS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p id={reasonDescriptionId} className='text-muted-foreground'>
+              응답은 계정 정보 없이 서비스 개선을 위한 사유별 통계에만 사용해요.
+              건너뛰어도 탈퇴할 수 있어요.
+            </p>
+          </div>
+
           <div className='space-y-2'>
             <Label htmlFor={inputId} className='block leading-normal'>
               계속하려면 아이디{' '}
@@ -177,6 +233,7 @@ export const DeleteAccountDialog = ({
               autoComplete='off'
               autoCapitalize='none'
               spellCheck={false}
+              disabled={isDeleting}
               placeholder={username ?? ''}
               value={confirmInput}
               onChange={(e) => setConfirmInput(e.target.value)}
@@ -185,11 +242,12 @@ export const DeleteAccountDialog = ({
         </div>
 
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setConfirmInput('')}>
-            취소
-          </AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>취소</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleDeleteAccount}
+            onClick={(event) => {
+              event.preventDefault();
+              void handleDeleteAccount();
+            }}
             disabled={!isConfirmed || isDeleting}
             variant='destructive'
           >

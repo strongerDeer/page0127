@@ -14,7 +14,7 @@ export const SITE_INFO = {
    * 알린다고 약속하지만, 가입자가 거의 없는 베타라 배포일에 바로 적용하고 /updates 에 알렸다.
    * 2026-11-29: 네이버 애널리틱스(이용 통계) 추가.
    */
-  privacyLastUpdated: '2026년 12월 27일',
+  privacyLastUpdated: '2026년 12월 29일',
   contact: {
     // 카카오톡 1:1 오픈채팅 — 방문자가 링크로 들어와 1:1 대화, 운영자는 카카오톡 알림으로 수신
     kakaoOpenChatUrl: 'https://open.kakao.com/o/scK1DkFi',
