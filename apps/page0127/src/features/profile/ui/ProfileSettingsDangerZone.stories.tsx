@@ -43,7 +43,9 @@ export const 일반: Story = {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole('button', { name: '계정 삭제' }));
-    const dialog = within(await body.findByRole('alertdialog'));
+    const confirmation = await body.findByRole('alertdialog');
+    await waitFor(() => expect(confirmation).toBeVisible());
+    const dialog = within(confirmation);
     const reason = dialog.getByRole('combobox', { name: '탈퇴 사유 (선택)' });
     const submit = dialog.getByRole('button', { name: '계정 삭제' });
     await expect(submit).toBeDisabled();
@@ -56,15 +58,15 @@ export const 일반: Story = {
     const exportOptions = exportTrigger.closest('details');
     await expect(exportOptions).not.toHaveAttribute('open');
     await userEvent.click(exportTrigger);
-    await expect(exportOptions).toHaveAttribute('open');
-    await expect(
-      dialog.getByRole('link', { name: 'CSV로 받기' })
-    ).toBeVisible();
-    await expect(
-      dialog.getByRole('link', { name: 'Markdown으로 받기' })
-    ).toBeVisible();
-    await userEvent.click(dialog.getByText('내보내기 옵션 접기'));
-    await expect(exportOptions).not.toHaveAttribute('open');
+    await waitFor(() => {
+      expect(exportOptions).toHaveAttribute('open');
+      expect(dialog.getByRole('link', { name: 'CSV로 받기' })).toBeVisible();
+      expect(
+        dialog.getByRole('link', { name: 'Markdown으로 받기' })
+      ).toBeVisible();
+    });
+    await userEvent.click(await dialog.findByText('내보내기 옵션 접기'));
+    await waitFor(() => expect(exportOptions).not.toHaveAttribute('open'));
 
     await userEvent.click(reason);
     await userEvent.click(
