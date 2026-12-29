@@ -93,7 +93,7 @@ export const ViewTabs = ({
           <SelectTrigger
             aria-label='연도 선택'
             data-active={yearActive}
-            className={`shrink-0 gap-1 bg-card px-2 data-[active=true]:border-primary data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:[&_svg]:text-primary-foreground ${collapseAlways ? '' : 'sm:hidden'}`}
+            className={`shrink-0 gap-1 bg-card px-2 data-[active=true]:border-primary data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:[&>svg]:text-current! data-[active=true]:[&>svg]:opacity-100 ${collapseAlways ? '' : 'sm:hidden'}`}
             {...(goalYear !== undefined && years.includes(goalYear)
               ? coachTarget('set-goal')
               : {})}
