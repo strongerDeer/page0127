@@ -17,6 +17,11 @@ import {
   AlertDialogTrigger,
   Input,
   Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Info } from 'lucide-react';
@@ -24,6 +29,15 @@ import { toast } from 'sonner';
 
 import { apiClient } from '@/shared/api/client';
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
+
+import { ExportBeforeDeletion } from '@/features/book-export';
+
+import {
+  readWithdrawalReason,
+  WITHDRAWAL_REASONS,
+  type WithdrawalReason,
+} from '../model/withdrawalReason';
+
 type DeleteAccountDialogProps = {
   /** 공개 서재 주소에 쓰이는 아이디. 확인 문구로 이걸 받는다 */
   username: string | null;
@@ -51,9 +65,21 @@ export const DeleteAccountDialog = ({
   const queryClient = useQueryClient();
 
   // 확인 입력 상태
+  const [open, setOpen] = useState(false);
   const [confirmInput, setConfirmInput] = useState('');
+  const [reason, setReason] = useState<WithdrawalReason | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const inputId = useId();
+  const reasonId = useId();
+  const reasonDescriptionId = useId();
+
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setConfirmInput('');
+      setReason(null);
+    }
+  };
 
   /*
     확인 문구를 이메일에서 아이디로 바꿨다.
@@ -76,13 +102,18 @@ export const DeleteAccountDialog = ({
       return;
     }
 
+    if (isDeleting) return;
     setIsDeleting(true);
 
     try {
       // API 호출: DELETE /api/auth/account
-      const response = await apiClient.delete('/auth/account');
+      const response = await apiClient.delete(
+        '/auth/account',
+        reason ? { data: { reason } } : undefined
+      );
 
       if (response.status === 200) {
+        changeOpen(false);
         toast.success('계정이 삭제됐어요.');
 
         // 로그아웃 처리 (Supabase Auth)
@@ -104,7 +135,7 @@ export const DeleteAccountDialog = ({
     } catch (error) {
       // 버튼을 잠가 두지만 혹시 열려도 — 체험 안내는 인터셉터가 띄운다
       if (isDemoReadOnlyError(error)) return;
-      console.error('계정 삭제 오류:', error);
+      console.error('계정 삭제 오류');
       toast.error('계정 삭제 중 오류가 발생했어요.');
     } finally {
       setIsDeleting(false);
@@ -112,7 +143,12 @@ export const DeleteAccountDialog = ({
   };
 
   return (
-    <AlertDialog>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isDeleting) changeOpen(next);
+      }}
+    >
       <AlertDialogTrigger asChild>
         {/* 파괴적 액션은 화면에서 작게 — 강조는 확인 다이얼로그가 담당한다 */}
         <Button
@@ -132,35 +168,67 @@ export const DeleteAccountDialog = ({
         */}
         <AlertDialogHeader className='text-left'>
           <AlertDialogTitle>정말로 계정을 삭제할까요?</AlertDialogTitle>
-          <AlertDialogDescription className='flex items-center gap-1.5 font-medium text-destructive'>
-            <AlertTriangle className='size-4 shrink-0' aria-hidden />이 작업은
-            되돌릴 수 없어요.
+          <AlertDialogDescription className='flex items-start gap-1.5 font-medium text-destructive'>
+            <AlertTriangle className='mt-0.5 size-4 shrink-0' aria-hidden />
+            계정과 아래 정보는 영구 삭제되며 복구할 수 없어요.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className='space-y-4 text-sm'>
-          <div className='rounded-lg bg-muted/50 p-4'>
-            <p className='mb-2 font-medium'>
-              계정을 삭제하면 다음 데이터가 영구적으로 삭제돼요.
-            </p>
-            <ul className='list-disc space-y-1 pl-5 text-muted-foreground'>
-              <li>모든 독서 기록</li>
-              <li>내가 올린 피드 및 활동</li>
-              <li>AI 취향 분석 결과</li>
-              <li>추천 도서 목록</li>
-              <li>알림 내역</li>
-              <li>팔로우/팔로워 정보</li>
-              <li>프로필 정보 및 이미지</li>
+        <div className='space-y-3 text-sm'>
+          <section className='space-y-1.5 rounded-lg bg-muted/50 p-4'>
+            <h3 className='font-semibold text-text-strong'>삭제되는 정보</h3>
+            <ul className='list-disc space-y-0.5 pl-5 text-muted-foreground'>
+              <li>독서 기록·메모·책 속 문장</li>
+              <li>내 피드·활동, 팔로우·팔로워, 알림</li>
+              <li>프로필 정보·사진, AI 취향 분석·추천 목록</li>
             </ul>
-          </div>
+          </section>
 
           <p className='flex gap-1.5 text-muted-foreground'>
             <Info className='mt-0.5 size-4 shrink-0' aria-hidden />
             <span className='text-pretty'>
-              다른 사람 글에 작성한 댓글은 &quot;탈퇴한 사용자&quot;로 표시되며
-              삭제되지 않아요.
+              다른 사람 글에 남긴 댓글은 &quot;탈퇴한 사용자&quot;로 표시되어
+              남아요.
             </span>
           </p>
+
+          <ExportBeforeDeletion disabled={isDeleting} />
+
+          <div className='space-y-2' data-clarity-mask='true'>
+            <Label htmlFor={reasonId} className='block leading-normal'>
+              탈퇴 사유 (선택)
+            </Label>
+            <Select
+              value={reason ?? 'none'}
+              onValueChange={(value) => setReason(readWithdrawalReason(value))}
+              disabled={isDeleting}
+            >
+              <SelectTrigger
+                id={reasonId}
+                aria-describedby={reasonDescriptionId}
+                className='min-h-11 w-full bg-background text-base whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:block *:data-[slot=select-value]:wrap-anywhere sm:text-sm'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                align='start'
+                className='w-(--radix-select-trigger-width) max-w-[calc(100vw_-_1rem)] [&_[data-slot=select-item]>span:last-child]:block [&_[data-slot=select-item]>span:last-child]:wrap-anywhere'
+              >
+                <SelectItem value='none'>선택 안 함</SelectItem>
+                {WITHDRAWAL_REASONS.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p
+              id={reasonDescriptionId}
+              className='text-xs text-muted-foreground'
+            >
+              계정 정보 없이 사유별 통계에만 사용해요.
+            </p>
+          </div>
 
           <div className='space-y-2'>
             <Label htmlFor={inputId} className='block leading-normal'>
@@ -177,6 +245,7 @@ export const DeleteAccountDialog = ({
               autoComplete='off'
               autoCapitalize='none'
               spellCheck={false}
+              disabled={isDeleting}
               placeholder={username ?? ''}
               value={confirmInput}
               onChange={(e) => setConfirmInput(e.target.value)}
@@ -185,11 +254,12 @@ export const DeleteAccountDialog = ({
         </div>
 
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setConfirmInput('')}>
-            취소
-          </AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>취소</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleDeleteAccount}
+            onClick={(event) => {
+              event.preventDefault();
+              void handleDeleteAccount();
+            }}
             disabled={!isConfirmed || isDeleting}
             variant='destructive'
           >

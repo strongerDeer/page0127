@@ -55,6 +55,8 @@ const ALLOWED: Record<string, string> = {
     '독서 자서전 — 서버(service_role)만 쓰고, 지금은 어드민만 만들 수 있다',
   book_events:
     '책 달력 — 어드민(service_role)만 쓴다, anon·authenticated 는 SELECT 만',
+  account_withdrawal_reason_counts:
+    '탈퇴 사유 합계 — service_role만 쓸 수 있고 서버가 체험·테스트 계정을 제외한다',
 };
 
 const migrations = readdirSync(MIGRATIONS_DIR)

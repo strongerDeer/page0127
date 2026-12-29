@@ -1,1 +1,4 @@
-export { ExportRecordsSection } from './ui/ExportRecordsSection';
+export {
+  ExportBeforeDeletion,
+  ExportRecordsSection,
+} from './ui/ExportRecordsSection';
