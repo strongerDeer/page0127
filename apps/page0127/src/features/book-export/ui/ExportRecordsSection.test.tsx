@@ -10,6 +10,9 @@ import {
 describe('독서 기록 다운로드', () => {
   it('탈퇴 확인은 아이디 확인과 별개인 네이티브 첨부 링크를 제공한다', () => {
     const html = renderToStaticMarkup(<ExportBeforeDeletion />);
+    expect(html).toMatch(/^<details\s/);
+    expect(html.match(/<details[^>]*>/)?.[0]).not.toMatch(/\sopen(?:=|\s|>)/);
+    expect(html).toContain('탈퇴 전 독서 기록 내보내기');
     expect(html).toContain('CSV로 받기');
     expect(html).toContain('Markdown으로 받기');
     expect(html).toContain('비공개 책도 포함돼요');

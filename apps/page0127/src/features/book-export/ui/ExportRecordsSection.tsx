@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { Button } from '@repo/ui';
-import { Download } from 'lucide-react';
+import { ChevronDown, Download } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
@@ -70,28 +70,34 @@ export const ExportBeforeDeletion = ({
 }: {
   disabled?: boolean;
 }) => (
-  <section className='space-y-2 rounded-lg border border-line p-4'>
-    <h3 className='font-medium text-text-strong'>기록 내보내기 (선택)</h3>
-    <p className='text-muted-foreground'>
-      비공개 책도 포함돼요. 기록을 보관하려면 파일이 열리는지 확인한 뒤 계정을
-      삭제해 주세요.
-    </p>
-    <ul className='space-y-2'>
-      <li className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-        <DownloadRecordsLink format='csv' keepPage disabled={disabled} />
-        <span className='min-w-40 flex-1 text-muted-foreground'>
-          책 목록·별점·한줄평·메모를 엑셀이나 구글 시트에서 보거나 다시 가져올
-          때
-        </span>
-      </li>
-      <li className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-        <DownloadRecordsLink format='md' keepPage disabled={disabled} />
-        <span className='min-w-40 flex-1 text-muted-foreground'>
-          독서 메모와 책 속 문장까지 글로 읽거나 노션에 옮길 때
-        </span>
-      </li>
-    </ul>
-  </section>
+  <details className='group rounded-lg border border-line'>
+    <summary className='flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 font-medium text-text-strong hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden'>
+      탈퇴 전 독서 기록 내보내기
+      <ChevronDown
+        className='size-4 shrink-0 group-open:rotate-180'
+        aria-hidden
+      />
+    </summary>
+    <div className='space-y-2 border-t border-line-soft p-3'>
+      <p className='text-muted-foreground'>
+        비공개 책도 포함돼요. 받은 파일이 열리는지 확인한 뒤 삭제해 주세요.
+      </p>
+      <ul className='space-y-2'>
+        <li className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+          <DownloadRecordsLink format='csv' keepPage disabled={disabled} />
+          <span className='min-w-40 flex-1 text-muted-foreground'>
+            책 목록·별점·메모를 표로 보거나 다시 가져올 때
+          </span>
+        </li>
+        <li className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+          <DownloadRecordsLink format='md' keepPage disabled={disabled} />
+          <span className='min-w-40 flex-1 text-muted-foreground'>
+            메모와 책 속 문장을 글로 읽거나 노션에 옮길 때
+          </span>
+        </li>
+      </ul>
+    </div>
+  </details>
 );
 
 /**

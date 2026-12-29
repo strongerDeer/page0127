@@ -71,7 +71,7 @@ describe('계정 삭제의 선택 사유', () => {
     const response = await DELETE(
       request(
         JSON.stringify({
-          reason: 'other',
+          reason: 'technical_issues',
           userId: 'untrusted',
           text: 'ignored',
         })
@@ -89,7 +89,18 @@ describe('계정 삭제의 선택 사유', () => {
     await mocks.after.mock.calls[0][0]();
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
       'increment_account_withdrawal_reason',
-      { p_reason: 'other' }
+      { p_reason: 'technical_issues' }
+    );
+  });
+
+  it('새 독서 서비스 항목은 예전 기록 서비스 항목과 다른 코드로 집계한다', async () => {
+    expect(
+      (await DELETE(request('{"reason":"another_reading_service"}'))).status
+    ).toBe(200);
+    await mocks.after.mock.calls[0][0]();
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
+      'increment_account_withdrawal_reason',
+      { p_reason: 'another_reading_service' }
     );
   });
 
@@ -99,6 +110,8 @@ describe('계정 삭제의 선택 사유', () => {
     '{}',
     '{"reason":"unlisted"}',
     '{"reason":["other"]}',
+    '{"reason":"privacy"}',
+    '{"reason":"another_service"}',
   ])(
     '미응답 또는 잘못된 본문(%s)도 탈퇴와 기존 기록을 처리한다',
     async (input) => {
@@ -144,7 +157,9 @@ describe('계정 삭제의 선택 사유', () => {
     mocks.rpc.mockImplementation(() => {
       throw new Error('must stay private');
     });
-    expect((await DELETE(request('{"reason":"privacy"}'))).status).toBe(200);
+    expect(
+      (await DELETE(request('{"reason":"technical_issues"}'))).status
+    ).toBe(200);
     await expect(mocks.after.mock.calls[0][0]()).resolves.toBeUndefined();
     expect(console.warn).toHaveBeenCalledExactlyOnceWith('탈퇴 사유 집계 실패');
   });

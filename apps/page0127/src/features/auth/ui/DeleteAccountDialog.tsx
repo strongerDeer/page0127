@@ -19,7 +19,7 @@ import {
   Label,
 } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Info } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Info } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { apiClient } from '@/shared/api/client';
@@ -163,18 +163,22 @@ export const DeleteAccountDialog = ({
         */}
         <AlertDialogHeader className='text-left'>
           <AlertDialogTitle>정말로 계정을 삭제할까요?</AlertDialogTitle>
-          <AlertDialogDescription className='flex items-center gap-1.5 font-medium text-destructive'>
-            <AlertTriangle className='size-4 shrink-0' aria-hidden />이 작업은
-            되돌릴 수 없어요.
+          <AlertDialogDescription className='flex items-start gap-1.5 font-medium text-destructive'>
+            <AlertTriangle className='mt-0.5 size-4 shrink-0' aria-hidden />
+            계정 정보와 독서 기록이 영구 삭제되며 복구할 수 없어요.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className='space-y-4 text-sm'>
-          <div className='rounded-lg bg-muted/50 p-4'>
-            <p className='mb-2 font-medium'>
-              계정을 삭제하면 다음 데이터가 영구적으로 삭제돼요.
-            </p>
-            <ul className='list-disc space-y-1 pl-5 text-muted-foreground'>
+        <div className='space-y-3 text-sm'>
+          <details className='group rounded-lg border border-line'>
+            <summary className='flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 font-medium text-text-strong hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden'>
+              삭제되는 정보 보기
+              <ChevronDown
+                className='size-4 shrink-0 group-open:rotate-180'
+                aria-hidden
+              />
+            </summary>
+            <ul className='list-disc space-y-1 px-3 pb-3 pl-8 text-muted-foreground'>
               <li>모든 독서 기록</li>
               <li>내가 올린 피드 및 활동</li>
               <li>AI 취향 분석 결과</li>
@@ -183,13 +187,13 @@ export const DeleteAccountDialog = ({
               <li>팔로우/팔로워 정보</li>
               <li>프로필 정보 및 이미지</li>
             </ul>
-          </div>
+          </details>
 
           <p className='flex gap-1.5 text-muted-foreground'>
             <Info className='mt-0.5 size-4 shrink-0' aria-hidden />
             <span className='text-pretty'>
-              다른 사람 글에 작성한 댓글은 &quot;탈퇴한 사용자&quot;로 표시되며
-              삭제되지 않아요.
+              다른 사람 글에 남긴 댓글은 &quot;탈퇴한 사용자&quot;로 표시되어
+              남아요.
             </span>
           </p>
 
@@ -216,9 +220,11 @@ export const DeleteAccountDialog = ({
                 </option>
               ))}
             </select>
-            <p id={reasonDescriptionId} className='text-muted-foreground'>
-              응답은 계정 정보 없이 서비스 개선을 위한 사유별 통계에만 사용해요.
-              건너뛰어도 탈퇴할 수 있어요.
+            <p
+              id={reasonDescriptionId}
+              className='text-xs text-muted-foreground'
+            >
+              계정 정보 없이 사유별 통계에만 사용해요.
             </p>
           </div>
 
