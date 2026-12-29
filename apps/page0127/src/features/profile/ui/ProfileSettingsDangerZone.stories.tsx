@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { Button, Toaster } from '@repo/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { notifyDemoReadOnly } from '@/shared/api/demoReadOnly';
 import { DEMO_READ_ONLY_MESSAGE } from '@/shared/lib/demo/demoAccount';
@@ -38,7 +38,44 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const 일반: Story = {};
+export const 일반: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole('button', { name: '계정 삭제' }));
+    const dialog = within(await body.findByRole('alertdialog'));
+    const reason = dialog.getByRole('combobox', { name: '탈퇴 사유 (선택)' });
+    const submit = dialog.getByRole('button', { name: '계정 삭제' });
+    await expect(submit).toBeDisabled();
+    await expect(reason).toHaveTextContent('선택 안 함');
+
+    await userEvent.click(reason);
+    await userEvent.click(
+      await body.findByRole('option', {
+        name: '오류가 발생하거나 속도가 느려요',
+      })
+    );
+    await waitFor(() =>
+      expect(reason).toHaveTextContent('오류가 발생하거나 속도가 느려요')
+    );
+    await dialog.findByRole('button', { name: '취소' });
+    await expect(submit).toBeDisabled();
+
+    await userEvent.click(reason);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(reason).toHaveFocus());
+    await userEvent.click(reason);
+    await userEvent.click(
+      await body.findByRole('option', { name: '선택 안 함' })
+    );
+    await expect(reason).toHaveTextContent('선택 안 함');
+
+    await userEvent.click(await dialog.findByRole('button', { name: '취소' }));
+    await waitFor(() =>
+      expect(body.queryByRole('alertdialog')).not.toBeInTheDocument()
+    );
+  },
+};
 
 /** 체험 계정 — 공용 계정이라 삭제 버튼을 잠그고, 이유를 한 줄로 적는다 */
 export const 체험_계정: Story = {

@@ -17,6 +17,11 @@ import {
   AlertDialogTrigger,
   Input,
   Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronDown, Info } from 'lucide-react';
@@ -203,23 +208,30 @@ export const DeleteAccountDialog = ({
             <Label htmlFor={reasonId} className='block leading-normal'>
               탈퇴 사유 (선택)
             </Label>
-            <select
-              id={reasonId}
-              aria-describedby={reasonDescriptionId}
-              value={reason ?? ''}
-              onChange={(event) =>
-                setReason(readWithdrawalReason(event.currentTarget.value))
-              }
+            <Select
+              value={reason ?? 'none'}
+              onValueChange={(value) => setReason(readWithdrawalReason(value))}
               disabled={isDeleting}
-              className='min-h-11 w-full rounded-md border border-input bg-background px-3 text-base text-text-strong focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:text-sm'
             >
-              <option value=''>선택 안 함</option>
-              {WITHDRAWAL_REASONS.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                id={reasonId}
+                aria-describedby={reasonDescriptionId}
+                className='min-h-11 w-full bg-background text-base whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:block *:data-[slot=select-value]:wrap-anywhere sm:text-sm'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                align='start'
+                className='w-(--radix-select-trigger-width) max-w-[calc(100vw_-_1rem)] [&_[data-slot=select-item]>span:last-child]:block [&_[data-slot=select-item]>span:last-child]:wrap-anywhere'
+              >
+                <SelectItem value='none'>선택 안 함</SelectItem>
+                {WITHDRAWAL_REASONS.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <p
               id={reasonDescriptionId}
               className='text-xs text-muted-foreground'
