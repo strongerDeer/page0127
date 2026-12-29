@@ -1,7 +1,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
-import { CoverImage } from '@repo/ui';
+import { CoverImage, SelectGroup, SelectItem, SelectLabel } from '@repo/ui';
 import {
   BookOpen,
   BookPlus,
@@ -642,35 +642,35 @@ export const LibraryRoomProfile = ({
               {card.year}년 완독한 책
               <RoomSelect
                 value={yearBook?.id ?? ''}
-                onChange={(event) => onPickYearBook(event.target.value)}
-                className='min-h-10'
+                onValueChange={onPickYearBook}
+                className='min-h-10 w-full'
+                placeholder='책 선택'
               >
-                <option value='' disabled>
-                  책 선택
-                </option>
                 {candidates.length > 1 && (
-                  <optgroup label='올해의 책 후보'>
+                  <SelectGroup>
+                    <SelectLabel>올해의 책 후보</SelectLabel>
                     {candidates.map((book) => (
-                      <option key={book.id} value={book.id}>
+                      <SelectItem key={book.id} value={book.id}>
                         {book.title}
-                      </option>
+                      </SelectItem>
                     ))}
-                  </optgroup>
+                  </SelectGroup>
                 )}
-                <optgroup
-                  label={candidates.length > 1 ? '다른 완독 책' : '완독한 책'}
-                >
+                <SelectGroup>
+                  <SelectLabel>
+                    {candidates.length > 1 ? '다른 완독 책' : '완독한 책'}
+                  </SelectLabel>
                   {yearBooks
                     .filter(
                       (book) =>
                         candidates.length < 2 || !candidates.includes(book)
                     )
                     .map((book) => (
-                      <option key={book.id} value={book.id}>
+                      <SelectItem key={book.id} value={book.id}>
                         {book.title}
-                      </option>
+                      </SelectItem>
                     ))}
-                </optgroup>
+                </SelectGroup>
               </RoomSelect>
             </label>
             <p className='mt-2 text-xs text-text-subtle'>

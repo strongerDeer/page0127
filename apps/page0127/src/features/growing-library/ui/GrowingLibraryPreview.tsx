@@ -18,7 +18,15 @@ import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { Button, Popover, PopoverContent, PopoverTrigger } from '@repo/ui';
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+} from '@repo/ui';
 import { isAxiosError } from 'axios';
 import {
   ArrowLeft,
@@ -1916,12 +1924,16 @@ export const GrowingLibraryPreview = ({
               aria-label='책장 정렬'
               value={shelfOrder}
               disabled={Boolean(insertingBook || expandingFrom)}
-              onChange={(event) => changeShelfOrder(event.target.value)}
+              onValueChange={changeShelfOrder}
               className='min-h-10 cursor-pointer text-sm'
             >
-              <option value='completed'>완독순</option>
-              {hasCategories && <option value='category'>카테고리순</option>}
-              {hasSeriesOrder && <option value='series'>시리즈순</option>}
+              <SelectItem value='completed'>완독순</SelectItem>
+              {hasCategories && (
+                <SelectItem value='category'>카테고리순</SelectItem>
+              )}
+              {hasSeriesOrder && (
+                <SelectItem value='series'>시리즈순</SelectItem>
+              )}
             </RoomSelect>
           </label>
         )}
@@ -3095,9 +3107,9 @@ export const GrowingLibraryPreview = ({
                   독서 성향
                   <RoomSelect
                     value={roomPersonality}
-                    className='min-h-10 text-sm'
-                    onChange={(event) => {
-                      const id = event.target.value as RoomPersonality;
+                    className='min-h-10 w-full text-sm'
+                    onValueChange={(value) => {
+                      const id = value as RoomPersonality;
                       setRoomPersonality(id);
                       setPlace(ROOM_LOOKS[id].place);
                       setUsePersonalityLandscape(true);
@@ -3108,13 +3120,14 @@ export const GrowingLibraryPreview = ({
                     }}
                   >
                     {ROOM_PERSONALITY_GROUPS.map(({ name, types }) => (
-                      <optgroup key={name} label={name}>
+                      <SelectGroup key={name}>
+                        <SelectLabel>{name}</SelectLabel>
                         {types.map(({ id, name }) => (
-                          <option key={id} value={id}>
+                          <SelectItem key={id} value={id}>
                             {name}
-                          </option>
+                          </SelectItem>
                         ))}
-                      </optgroup>
+                      </SelectGroup>
                     ))}
                   </RoomSelect>
                 </label>

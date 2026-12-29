@@ -6,7 +6,14 @@ import { useRouter } from 'next/navigation';
 
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Popover from '@radix-ui/react-popover';
-import { CoverImage } from '@repo/ui';
+import {
+  CoverImage,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 import {
   ArrowRight,
   Check,
@@ -439,22 +446,27 @@ const Play = ({
       </Popover.Content>
     </Popover.Root>
   ) : (
-    <label className={styles.level}>
-      <span aria-hidden>
-        {size}×{size} <ChevronDown size={15} />
-      </span>
-      <select
+    <Select
+      value={size.toString()}
+      onValueChange={(value) => selectSize(Number(value))}
+    >
+      <SelectTrigger
         aria-label='빙고판 크기'
-        value={size}
-        onChange={(e) => selectSize(Number(e.target.value))}
+        size='sm'
+        className='bg-card tabular-nums'
       >
+        <SelectValue>
+          {size}×{size}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent align='start' className='z-[102]'>
         {sizes.map((n) => (
-          <option key={n} value={n}>
+          <SelectItem key={n} value={n.toString()}>
             {n}×{n} · 목표 {n}빙고 · {n * n}권{boards[n] ? '' : ' · 새 판'}
-          </option>
+          </SelectItem>
         ))}
-      </select>
-    </label>
+      </SelectContent>
+    </Select>
   );
   return (
     <>

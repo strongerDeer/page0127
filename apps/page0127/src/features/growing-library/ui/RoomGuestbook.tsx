@@ -1,5 +1,12 @@
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 import { Check, Lock } from 'lucide-react';
 
 import {
@@ -60,6 +67,7 @@ export const RoomGuestbook = ({
   const interactionStarted = useRef(false);
   const visibilityHintId = useId();
   const notesHeadingId = useId();
+  const reportReasonId = useId();
   const { roomId } = room;
 
   useEffect(() => {
@@ -379,24 +387,33 @@ export const RoomGuestbook = ({
                               신고한 비공개 쪽지는 관리자가 확인해요.
                             </p>
                           )}
-                          <label className='grid gap-1 text-xs'>
-                            신고 사유
-                            <select
+                          <div className='grid gap-1 text-xs'>
+                            <label htmlFor={reportReasonId}>신고 사유</label>
+                            <Select
                               required
                               value={reportReason}
                               disabled={reportPending}
-                              onChange={(event) => {
-                                const reason = event.target.value;
-                                setReportReason(isReportReason(reason) ? reason : '');
-                              }}
-                              className='min-h-10 rounded-md border border-line bg-card px-2'
+                              onValueChange={(value) =>
+                                setReportReason(
+                                  isReportReason(value) ? value : ''
+                                )
+                              }
                             >
-                              <option value=''>사유 선택</option>
-                              {REPORT_REASONS.map(({ value, label }) => (
-                                <option key={value} value={value}>{label}</option>
-                              ))}
-                            </select>
-                          </label>
+                              <SelectTrigger
+                                id={reportReasonId}
+                                className='min-h-10 w-full bg-card'
+                              >
+                                <SelectValue placeholder='사유 선택' />
+                              </SelectTrigger>
+                              <SelectContent align='start'>
+                                {REPORT_REASONS.map(({ value, label }) => (
+                                  <SelectItem key={value} value={value}>
+                                    {label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
                           <label className='grid gap-1 text-xs'>
                             설명 {reportReason === REASON_REQUIRING_DETAIL ? '(필수)' : '(선택)'}
                             <textarea

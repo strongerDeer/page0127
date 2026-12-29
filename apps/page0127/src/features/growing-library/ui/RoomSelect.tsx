@@ -1,23 +1,31 @@
-import { cn } from '@repo/ui';
-import { ChevronDown } from 'lucide-react';
+import {
+  cn,
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 
 import type { ComponentProps } from 'react';
 
+type RoomSelectProps = ComponentProps<typeof SelectTrigger> &
+  Pick<ComponentProps<typeof Select>, 'value' | 'onValueChange'> & {
+    placeholder?: string;
+  };
+
 export const RoomSelect = ({
+  children,
   className,
-  ...props
-}: ComponentProps<'select'>) => (
-  <span className='relative inline-flex min-w-0 max-w-full items-center'>
-    <select
-      {...props}
-      className={cn(
-        'w-full min-w-0 appearance-none rounded-md border border-line bg-card py-1.5 ps-3 pe-9 text-text-strong forced-colors:appearance-auto',
-        className
-      )}
-    />
-    <ChevronDown
-      aria-hidden='true'
-      className='pointer-events-none absolute end-3 size-4 text-text-subtle forced-colors:hidden'
-    />
-  </span>
+  disabled,
+  onValueChange,
+  placeholder,
+  value,
+  ...triggerProps
+}: RoomSelectProps) => (
+  <Select value={value} onValueChange={onValueChange} disabled={disabled}>
+    <SelectTrigger {...triggerProps} className={cn('bg-card', className)}>
+      <SelectValue placeholder={placeholder} />
+    </SelectTrigger>
+    <SelectContent align='start'>{children}</SelectContent>
+  </Select>
 );

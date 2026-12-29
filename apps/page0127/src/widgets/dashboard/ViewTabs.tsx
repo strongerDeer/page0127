@@ -3,7 +3,11 @@
 import {
   SegmentedControl,
   SegmentedControlItem,
-  segmentedItemClassName,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@repo/ui';
 
 import { coachTarget } from '@/features/onboarding/model/coachTips';
@@ -65,9 +69,7 @@ export const ViewTabs = ({
     <SegmentedControl
       aria-label={additionalView ? '서재 보기' : '통계 기간'}
       className={`max-[375px]:gap-0 max-[375px]:[&>button]:gap-1 max-[375px]:[&>button]:px-2 ${
-        additionalView
-          ? 'max-[375px]:[&>select]:pl-2 max-[375px]:[&>span]:mx-0.5'
-          : ''
+        additionalView ? 'max-[375px]:[&>span]:mx-0.5' : ''
       }`}
     >
       {/* 전체(누적) — 연도들과 구분선으로 분리 */}
@@ -84,29 +86,30 @@ export const ViewTabs = ({
       {/* 연도 — 모바일(또는 연도가 많을 때)은 셀렉트, 그 밖엔 탭.
           둘 다 그려 두고 CSS 로 하나만 보인다. 코치 팁은 보이는 쪽을 찾아 붙는다. */}
       {years.length > 0 && (
-        <select
-          aria-label='연도 선택'
-          data-active={yearActive}
+        <Select
           value={yearActive ? selectedYear.toString() : ''}
-          onChange={(event) => onChange(event.target.value)}
-          className={`${segmentedItemClassName} cursor-pointer border-0 bg-transparent pr-2 shadow-none ${collapseAlways ? '' : 'sm:hidden'}`}
-          {...(goalYear !== undefined && years.includes(goalYear)
-            ? coachTarget('set-goal')
-            : {})}
+          onValueChange={onChange}
         >
-          <option value='' disabled hidden>
-            연도별
-          </option>
-          {years.map((year) => (
-            <option
-              key={year}
-              value={year}
-              className='bg-card text-text-strong'
-            >
-              {year}년
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label='연도 선택'
+            data-active={yearActive}
+            className={`shrink-0 gap-1 bg-card px-2 data-[active=true]:border-primary data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:[&_svg]:text-primary-foreground ${collapseAlways ? '' : 'sm:hidden'}`}
+            {...(goalYear !== undefined && years.includes(goalYear)
+              ? coachTarget('set-goal')
+              : {})}
+          >
+            <SelectValue placeholder='연도별'>
+              {yearActive ? `${selectedYear}년` : undefined}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent align='start'>
+            {years.map((year) => (
+              <SelectItem key={year} value={year.toString()}>
+                {year}년
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       )}
 
       {!collapseAlways &&
