@@ -7,6 +7,7 @@ import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPa
 import { missingSpineCandidate } from '@/shared/lib/spineImage';
 
 import {
+  canCheckCatalogRevision,
   catalogSeriesColumns,
   fillProviderCatalogSeries,
 } from '@/entities/book/api/ensureProviderCatalog';
@@ -135,8 +136,8 @@ export async function POST(request: NextRequest) {
     const seriesEditions = fresh.filter(
       ({ book }) =>
         savedIsbns.has(book.isbn) &&
-        !newlyCataloged.has(book.isbn) &&
-        book.series
+        (canCheckCatalogRevision(book) ||
+          (!newlyCataloged.has(book.isbn) && book.series))
     );
     if (seriesEditions.length > 0) {
       after(async () => {

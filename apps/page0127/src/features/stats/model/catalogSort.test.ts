@@ -4,7 +4,108 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 
 import { sortLibraryByCatalog } from './catalogSort';
 
+import type { Book } from '@/entities/book';
+
+const edition = (
+  id: number,
+  volume: number,
+  title: string,
+  overrides: Partial<NonNullable<Book['catalog_series']>> = {}
+) =>
+  createTestBook({
+    catalog_series: {
+      series_name: '바다 탐정',
+      series_publisher: '가람출판',
+      series_volume: volume,
+      series_provider_id: id,
+      title,
+      author: '이윤정',
+      ...overrides,
+    },
+  });
+
 describe('sortLibraryByCatalog', () => {
+  it('joins distinct provider groups for a verified numbered revision absent from the ISBN list', () => {
+    const two = edition(110, 2, '바다 탐정 2');
+    const revised = edition(300, 3, '[개정판] 바다 탐정 제3권');
+    const ten = edition(110, 10, '바다 탐정 10');
+    expect(sortLibraryByCatalog([ten, revised, two], 'series')).toEqual([
+      two,
+      revised,
+      ten,
+    ]);
+    expect(new Set([two.isbn, revised.isbn, ten.isbn]).size).toBe(3);
+  });
+
+  it('uses a matching numbered work to connect revised editions of a multi-author series', () => {
+    const catalog = { series_name: '유리문학선' };
+    const old = edition(110, 2, '저녁의 창', catalog);
+    const revised = edition(300, 2, '저녁의 창 (개정판)', {
+      ...catalog,
+      series_name: '유리문학선 (개정판)',
+    });
+    const ten = edition(110, 10, '겨울 편지', { ...catalog, author: '조정순' });
+    expect(sortLibraryByCatalog([ten, old, revised], 'series')).toEqual([
+      old,
+      revised,
+      ten,
+    ]);
+  });
+
+  it.each([
+    ['unmarked homonym', '바다 탐정 3', {}],
+    ['different author', '바다 탐정 3 (개정판)', { author: '정우진' }],
+    [
+      'different publisher',
+      '바다 탐정 3 (개정판)',
+      { series_publisher: '한강출판' },
+    ],
+    ['conflicting number', '바다 탐정 8 (개정판)', {}],
+    ['missing catalog author', '바다 탐정 3 (개정판)', { author: null }],
+    ['masked record', '바다 탐정 3 (개정판)', {}],
+  ] as const)(
+    'keeps a %s outside the original series group',
+    (reason, title, fields) => {
+      const two = edition(110, 2, '바다 탐정 2');
+      const ten = edition(110, 10, '바다 탐정 10');
+      const candidate = {
+        ...edition(300, 3, title, fields),
+        is_masked: reason === 'masked record',
+      };
+      expect(sortLibraryByCatalog([ten, candidate, two], 'series')).toEqual([
+        two,
+        ten,
+        candidate,
+      ]);
+    }
+  );
+
+  it('leaves a revision separate when its evidence matches two original provider groups', () => {
+    const first = edition(110, 2, '바다 탐정 2');
+    const other = edition(200, 10, '바다 탐정 10');
+    const revision = edition(300, 3, '바다 탐정 (개정판) 3');
+    expect(sortLibraryByCatalog([revision, other, first], 'series')).toEqual([
+      first,
+      other,
+      revision,
+    ]);
+  });
+
+  it.each([
+    '바다 탐정 1~3권 합본',
+    '바다 탐정 완전판 2',
+    '바다 탐정 1-3권 세트',
+  ])('excludes %s even if stored with the original provider group', (title) => {
+    const two = edition(110, 2, '바다 탐정 2');
+    const ten = edition(110, 10, '바다 탐정 10');
+    const otherFormat = edition(110, 1, title);
+    expect(sortLibraryByCatalog([ten, otherFormat, two], 'series')).toEqual([
+      two,
+      ten,
+      otherFormat,
+    ]);
+  });
+
   it('groups stored metadata for a new series, isolates other editions, and keeps unnumbered books last within it', () => {
     const row = {
       series_name: '처음 나온 시리즈',

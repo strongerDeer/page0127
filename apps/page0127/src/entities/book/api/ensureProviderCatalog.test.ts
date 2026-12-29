@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   lookup: vi.fn(),
+  lookupEditions: vi.fn(),
   detail: vi.fn(),
   insert: vi.fn(),
   spine: vi.fn(),
@@ -17,7 +18,18 @@ vi.mock('@/shared/api/book-provider', async (importOriginal) => ({
 vi.mock('@/shared/config/supabase/admin', () => ({
   createAdminClient: () => ({
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: mocks.lookup }) }),
+      select: (columns: string) => {
+        if (columns === 'id')
+          return { eq: () => ({ maybeSingle: mocks.lookup }) };
+        const query = {
+          eq: () => query,
+          not: () => query,
+          neq: () => query,
+          limit: () => query,
+          abortSignal: mocks.lookupEditions,
+        };
+        return query;
+      },
       insert: mocks.insert,
     }),
   }),
@@ -27,6 +39,7 @@ import { ensureProviderCatalog } from './ensureProviderCatalog';
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.lookup.mockResolvedValue({ data: null, error: null });
+  mocks.lookupEditions.mockResolvedValue({ data: [], error: null });
   mocks.insert.mockResolvedValue({ error: null });
 });
 describe('서버의 공급자 도서 확인', () => {
@@ -74,6 +87,75 @@ describe('서버의 공급자 도서 확인', () => {
     mocks.detail.mockResolvedValue(null);
     await expect(ensureProviderCatalog('missing')).rejects.toThrow(/직접 등록/);
     expect(mocks.insert).not.toHaveBeenCalled();
+  });
+  const revisedVolume = {
+    isbn: '9788936434120',
+    title: '바다 탐정 12 개정판',
+    author: '김하늘',
+    publisher: '파도출판사',
+    source: 'yes24',
+  };
+  const originalVolume = {
+    title: '바다 탐정 12',
+    author: '김하늘',
+    series_name: '바다 탐정',
+    series_publisher: '파도출판사',
+    series_volume: 12,
+    series_provider_id: 310,
+  };
+
+  it('시리즈 필드가 없는 개정판은 기존에 확인된 같은 권의 시리즈를 저장한다', async () => {
+    mocks.detail.mockResolvedValue(revisedVolume);
+    mocks.lookupEditions.mockResolvedValue({
+      data: [originalVolume],
+      error: null,
+    });
+    await ensureProviderCatalog(revisedVolume.isbn);
+    expect(mocks.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isbn: revisedVolume.isbn,
+        series_name: '바다 탐정',
+        series_provider_id: 310,
+        series_volume: 12,
+      })
+    );
+  });
+
+  it('후보가 모호하거나 공급자 시리즈가 충돌하면 새 ISBN만 등록한다', async () => {
+    mocks.detail.mockResolvedValue(revisedVolume);
+    mocks.lookupEditions.mockResolvedValue({
+      data: [originalVolume, { ...originalVolume, series_provider_id: 311 }],
+      error: null,
+    });
+    await ensureProviderCatalog(revisedVolume.isbn);
+    expect(mocks.insert.mock.lastCall?.[0]).toMatchObject({
+      series_name: null,
+    });
+
+    mocks.lookupEditions.mockClear();
+    mocks.detail.mockResolvedValue({
+      ...revisedVolume,
+      hasSeriesPayload: true,
+    });
+    await ensureProviderCatalog(revisedVolume.isbn);
+    expect(mocks.lookupEditions).not.toHaveBeenCalled();
+    expect(mocks.insert.mock.lastCall?.[0]).toMatchObject({
+      series_name: null,
+    });
+  });
+
+  it('구판 조회 실패 시 등록을 완료하고 다시 확인할 수 있게 둔다', async () => {
+    mocks.detail.mockResolvedValue(revisedVolume);
+    mocks.lookupEditions.mockResolvedValue({
+      data: null,
+      error: { code: 'offline' },
+    });
+    await ensureProviderCatalog(revisedVolume.isbn);
+    expect(mocks.insert.mock.lastCall?.[0]).toMatchObject({
+      isbn: revisedVolume.isbn,
+      series_name: null,
+      series_checked_at: null,
+    });
   });
   it('이미 검증하거나 검수 중인 카탈로그는 덮어쓰지 않는다', async () => {
     mocks.lookup.mockResolvedValue({ data: { id: 'exists' }, error: null });

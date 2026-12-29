@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { mapToMainCategory } from '@/shared/lib/categoryMapper';
 
+import { matchNumberedCatalogEdition } from './seriesEdition.mjs';
 import {
   getYes24AddonLink,
   getYes24BookExtras,
@@ -77,6 +78,87 @@ describe('mapYes24Book', () => {
         title: '한 권',
         series: [...series, { seriesId: 92103, seriesName: '별도 시리즈' }],
       })?.series
+    ).toBeNull();
+  });
+
+  it.each([
+    ['바다 탐정 12 [개정판]', '바다 탐정'],
+    ['바다 탐정 (개정판) 제12권', '바다 탐정 (개정판)'],
+    ['[재판] 바다 탐정 12권', '바다 탐정 [재판]'],
+  ])(
+    'reads the confirmed volume on %s without changing the ISBN',
+    (title, seriesName) => {
+      const book = mapYes24Book({
+        ...소년이온다,
+        title,
+        series: [{ seriesId: 12500, seriesName }],
+      });
+      expect(book?.isbn).toBe(소년이온다.isbn13);
+      expect(book?.series).toEqual({ id: 12500, name: seriesName, volume: 12 });
+    }
+  );
+
+  it.each([
+    ['바다 탐정 완전판 12', '바다 탐정'],
+    ['바다 탐정 12~14 합본', '바다 탐정'],
+    ['바다 탐정 12', '바다 탐정 애장판'],
+    ['바다 탐정 12 [개정판]', '바다 탐정 - 2'],
+  ])(
+    'does not save conflicting or renumbered membership for %s',
+    (title, seriesName) => {
+      expect(
+        mapYes24Book({
+          ...소년이온다,
+          title,
+          series: [{ seriesId: 12500, seriesName }],
+        })?.series
+      ).toBeNull();
+    }
+  );
+
+  it('preserves a complete edition when the provider gives it its own series', () => {
+    expect(
+      mapYes24Book({
+        ...소년이온다,
+        title: '바다 탐정 완전판 2',
+        series: [{ seriesId: 12501, seriesName: '바다 탐정 완전판' }],
+      })?.series
+    ).toEqual({ id: 12501, name: '바다 탐정 완전판', volume: 2 });
+  });
+
+  it('matches an ISBN with missing membership only to the same verified work and volume', () => {
+    const original = {
+      title: '바다 탐정 12',
+      author: '이윤정',
+      series_name: '바다 탐정',
+      series_publisher: '가람출판',
+      series_volume: 12,
+      series_provider_id: 12500,
+    };
+    const edition = {
+      title: '바다 탐정 12 (개정판)',
+      author: '이윤정',
+      publisher: '가람출판',
+    };
+    expect(matchNumberedCatalogEdition(original, edition)).toEqual({
+      id: 12500,
+      name: '바다 탐정',
+      volume: 12,
+    });
+    expect(
+      matchNumberedCatalogEdition(original, {
+        ...edition,
+        title: '바다 탐정 13 개정판',
+      })
+    ).toBeNull();
+    expect(
+      matchNumberedCatalogEdition(original, { ...edition, author: '정우진' })
+    ).toBeNull();
+    expect(
+      matchNumberedCatalogEdition(original, {
+        ...edition,
+        title: '바다 탐정 완전판 12',
+      })
     ).toBeNull();
   });
 

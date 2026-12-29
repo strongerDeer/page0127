@@ -12,11 +12,19 @@ import { POST } from './route';
 
 import type { ProviderBook } from '@/entities/book';
 
-const { insert, getByIsbn, findExisting, upsert } = vi.hoisted(() => ({
-  insert: vi.fn(),
-  getByIsbn: vi.fn(),
-  findExisting: vi.fn(),
-  upsert: vi.fn(),
+const { insert, getByIsbn, findExisting, upsert, after, catalogUpdate } =
+  vi.hoisted(() => ({
+    insert: vi.fn(),
+    getByIsbn: vi.fn(),
+    findExisting: vi.fn(),
+    upsert: vi.fn(),
+    after: vi.fn(),
+    catalogUpdate: vi.fn(),
+  }));
+
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after,
 }));
 
 vi.mock('@/shared/api/book-provider', () => ({
@@ -24,9 +32,38 @@ vi.mock('@/shared/api/book-provider', () => ({
 }));
 
 vi.mock('@/shared/config/supabase/admin', () => ({
-  createAdminClient: () => ({
-    from: () => ({ upsert }),
-  }),
+  createAdminClient: () => {
+    const read = {
+      eq: () => read,
+      not: () => read,
+      neq: () => read,
+      limit: () => read,
+      abortSignal: async () => ({
+        data: [
+          {
+            title: '바다 탐정 12',
+            author: '김하늘',
+            series_publisher: '파도출판사',
+            series_name: '바다 탐정',
+            series_volume: 12,
+            series_provider_id: 310,
+          },
+        ],
+        error: null,
+      }),
+    };
+    const update = { eq: () => update, is: () => update };
+    return {
+      from: () => ({
+        upsert,
+        select: () => read,
+        update: (row: object) => {
+          catalogUpdate(row);
+          return update;
+        },
+      }),
+    };
+  },
 }));
 
 vi.mock('@/shared/lib/cache/revalidateBookInfoPages', () => ({
@@ -150,6 +187,34 @@ it('일괄 등록에서 서버 확인 시리즈를 공용 카탈로그에만 저
     series_volume: 10,
     series_provider_id: 317,
   });
+  expect(insert.mock.calls[0][0][0]).not.toHaveProperty('series_name');
+});
+
+it('일괄 등록한 개정판을 응답 이후 공용 카탈로그에서 같은 권으로 확인한다', async () => {
+  const isbn = '9788936434120';
+  getByIsbn.mockResolvedValueOnce({
+    isbn,
+    title: '바다 탐정 12 개정판',
+    author: '김하늘',
+    publisher: '파도출판사',
+    source: 'yes24',
+  });
+  const response = await POST(importRequest([{ isbn, status: 'completed' }]));
+  expect(response.status).toBe(201);
+  expect(upsert.mock.calls[0][0][0]).toMatchObject({
+    isbn,
+    series_name: null,
+    series_checked_at: null,
+  });
+  expect(catalogUpdate).not.toHaveBeenCalled();
+  await after.mock.calls[0][0]();
+  expect(catalogUpdate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      series_name: '바다 탐정',
+      series_provider_id: 310,
+      series_volume: 12,
+    })
+  );
   expect(insert.mock.calls[0][0][0]).not.toHaveProperty('series_name');
 });
 

@@ -1,4 +1,7 @@
-import { catalogBookSeries } from '@/entities/book/model/catalogBookSeries';
+import {
+  catalogBookSeries,
+  catalogEditionLinks,
+} from '@/entities/book/model/catalogBookSeries';
 
 import type { Book } from '@/entities/book';
 
@@ -26,6 +29,9 @@ export function sortLibraryByCatalog(
       series: catalogBookSeries(book),
       publisher: catalogName(book, 'publisher'),
     }));
+    const revisionLinks = catalogEditionLinks(
+      entries.map(({ series }) => series)
+    );
     for (const { series } of entries) {
       if (series?.alias && series.hasProviderId) {
         const previous = editions.get(series.alias);
@@ -40,7 +46,9 @@ export function sortLibraryByCatalog(
       if (series.alias && !series.hasProviderId) {
         series.key = editions.get(series.alias) ?? series.key;
       }
-      if (!groupNames.has(series.key)) groupNames.set(series.key, series.name);
+      series.key = revisionLinks.get(series.key) ?? series.key;
+      if (!groupNames.has(series.key) || series.edition?.revised === false)
+        groupNames.set(series.key, series.name);
     }
     return entries
       .sort((a, b) => {

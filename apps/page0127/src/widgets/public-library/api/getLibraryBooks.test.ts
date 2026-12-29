@@ -236,10 +236,23 @@ describe('서재 판형 조회', () => {
     expect(await getLibraryBooks('reader', true)).toBeNull();
   });
 
-  it('자라는 서재에서는 이미 별도 조회하는 판형을 중복 요청하지 않는다', async () => {
-    const lookup = prepare();
+  it('자라는 서재는 시리즈 서지를 받아오고 판형은 중복 조회하지 않는다', async () => {
+    const catalog_series = {
+      series_name: '바다 탐정 (개정판)',
+      series_publisher: '출판사',
+      series_volume: 2,
+      series_provider_id: 5,
+      title: '바다 탐정 2 (개정판)',
+      author: '작가',
+    };
+    const books = [createTestBook({ catalog_series })];
+    const lookup = prepare(books);
+    const select = vi.spyOn((await createClient()).from('books'), 'select');
     vi.mocked(getShelfCoverAspects).mockClear();
-    await getLibraryBooks('reader', false);
+    expect(await getLibraryBooks('reader', false)).toEqual(books);
+    expect(select).toHaveBeenCalledWith(
+      expect.stringContaining('reading_catalog_series')
+    );
     expect(lookup).not.toHaveBeenCalled();
     expect(getShelfCoverAspects).not.toHaveBeenCalled();
   });
