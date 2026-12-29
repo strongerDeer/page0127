@@ -175,7 +175,7 @@ export const DeleteAccountDialog = ({
         </AlertDialogHeader>
 
         <div className='space-y-3 text-sm'>
-          <section className='space-y-1.5'>
+          <section className='space-y-1.5 rounded-lg bg-muted/50 p-4'>
             <h3 className='font-semibold text-text-strong'>삭제되는 정보</h3>
             <ul className='list-disc space-y-0.5 pl-5 text-muted-foreground'>
               <li>독서 기록·메모·책 속 문장</li>
