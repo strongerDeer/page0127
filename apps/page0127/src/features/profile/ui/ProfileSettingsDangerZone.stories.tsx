@@ -52,10 +52,11 @@ export const 일반: Story = {
       dialog.getByRole('heading', { name: '삭제되는 정보' })
     ).toBeVisible();
     await expect(dialog.getByText('독서 기록·메모·책 속 문장')).toBeVisible();
-    await expect(
-      dialog.queryByRole('link', { name: 'CSV로 받기' })
-    ).not.toBeInTheDocument();
-    await userEvent.click(dialog.getByText('탈퇴 전 독서 기록 내보내기'));
+    const exportTrigger = dialog.getByText('탈퇴 전 독서 기록 내보내기');
+    const exportOptions = exportTrigger.closest('details');
+    await expect(exportOptions).not.toHaveAttribute('open');
+    await userEvent.click(exportTrigger);
+    await expect(exportOptions).toHaveAttribute('open');
     await expect(
       dialog.getByRole('link', { name: 'CSV로 받기' })
     ).toBeVisible();
@@ -63,9 +64,7 @@ export const 일반: Story = {
       dialog.getByRole('link', { name: 'Markdown으로 받기' })
     ).toBeVisible();
     await userEvent.click(dialog.getByText('내보내기 옵션 접기'));
-    await expect(
-      dialog.queryByRole('link', { name: 'Markdown으로 받기' })
-    ).not.toBeInTheDocument();
+    await expect(exportOptions).not.toHaveAttribute('open');
 
     await userEvent.click(reason);
     await userEvent.click(
