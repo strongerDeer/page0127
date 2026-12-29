@@ -24,6 +24,7 @@ import {
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { AdminSelect } from '@/shared/ui/AdminSelect';
 import { FilterChip } from '@/shared/ui/FilterChip';
 
 import {
@@ -129,18 +130,15 @@ export const AdminSentenceManager = ({
           aria-label='문장 찾기'
           className='h-9 max-w-xs'
         />
-        <select
+        <AdminSelect
+          label='문장 정렬'
           value={sort}
-          onChange={(e) => setSort(e.target.value as SortMode)}
-          aria-label='문장 정렬'
-          className='h-9 rounded-md border border-line bg-background px-2 text-sm'
-        >
-          {(Object.keys(SORT_LABEL) as SortMode[]).map((m) => (
-            <option key={m} value={m}>
-              {SORT_LABEL[m]}
-            </option>
-          ))}
-        </select>
+          onValueChange={setSort}
+          options={(Object.keys(SORT_LABEL) as SortMode[]).map((value) => ({
+            value,
+            label: SORT_LABEL[value],
+          }))}
+        />
         <span className='text-xs text-text-subtle'>
           활성 {activeCount}개 · 전체 {sentences?.length ?? 0}개
           {activeCount === 0 &&

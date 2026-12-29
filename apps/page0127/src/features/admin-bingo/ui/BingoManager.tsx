@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation';
 
 import { ExternalLink, RefreshCw } from 'lucide-react';
 
+import { AdminSelect } from '@/shared/ui/AdminSelect';
+
 import {
   type BingoMetrics,
   type Edition,
@@ -131,23 +133,31 @@ export const BingoManager = ({
         </Link>
       </header>
       <div className={styles.toolbar}>
-        <select
-          aria-label='문항 버전'
+        <AdminSelect
+          label='문항 버전'
+          className='min-h-9 whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:text-balance'
           value={selected.version}
           disabled={pending || editing}
-          onChange={(e) =>
-            start(() => router.push('/admin/bingo?version=' + e.target.value))
+          onValueChange={(version) =>
+            start(() => router.push('/admin/bingo?version=' + version))
           }
-        >
-          {editions.map((row, i) => (
-            <option key={row.version} value={row.version}>
-              {i === 0 ? '현재 · ' : ''}버전 {row.version} ·{' '}
-              {date(row.created_at)}
-            </option>
-          ))}
-        </select>
+          options={editions.map((row, i) => ({
+            value: row.version,
+            label: (
+              <>
+                <span className='inline-block whitespace-nowrap'>
+                  {i === 0 ? '현재 · ' : ''}버전 {row.version}
+                </span>{' '}
+                <span className='inline-block whitespace-nowrap'>
+                  ({date(row.created_at)})
+                </span>
+              </>
+            ),
+          }))}
+        />
         <button
           disabled={pending || editing}
+          className={styles.refresh}
           aria-label='통계 새로고침'
           onClick={() => start(() => router.refresh())}
         >

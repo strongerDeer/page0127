@@ -1,5 +1,7 @@
 import { useRef } from 'react';
 
+import { AdminSelect } from '@/shared/ui/AdminSelect';
+
 import {
   parseStoryPoll,
   POLL_LIMITS,
@@ -176,21 +178,15 @@ export const StoryPollEditor = ({
           <div className='flex flex-wrap items-center gap-4'>
             <label className='flex items-center gap-2'>
               위치
-              <select
+              <AdminSelect
+                label='투표 위치'
                 value={poll.placement}
-                className='rounded-md border border-line bg-transparent p-2'
-                onChange={(e) =>
-                  onChange({
-                    ...poll,
-                    placement: e.target.value === 'map' ? 'map' : 'end',
-                  })
-                }
-              >
-                <option value='map' disabled={!hasMap}>
-                  인물관계도 아래
-                </option>
-                <option value='end'>글 끝</option>
-              </select>
+                onValueChange={(placement) => onChange({ ...poll, placement })}
+                options={[
+                  { value: 'map', label: '인물관계도 아래', disabled: !hasMap },
+                  { value: 'end', label: '글 끝' },
+                ]}
+              />
             </label>
             <label className='flex min-h-10 items-center gap-2'>
               <input

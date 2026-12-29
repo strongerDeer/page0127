@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { BookCover } from '@repo/ui';
 
+import { AdminSelect } from '@/shared/ui/AdminSelect';
+
 import { SENTENCE_MAX_LENGTH } from '../model/sentenceForm';
 import { BookPicker } from './BookPicker';
 
@@ -31,6 +33,7 @@ const initialBook = (initial?: AdminSentence): PickedBook => ({
 
 export const SentenceFields = ({ initial }: { initial?: AdminSentence }) => {
   const [book, setBook] = useState(() => initialBook(initial));
+  const [theme, setTheme] = useState(initial?.theme ?? null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // React 19 는 server action 이 끝나면 폼을 reset() 한다. 그런데 이 칸들은 state 로 쥐고 있어
@@ -38,7 +41,10 @@ export const SentenceFields = ({ initial }: { initial?: AdminSentence }) => {
   useEffect(() => {
     const form = rootRef.current?.closest('form');
     if (!form) return;
-    const handleReset = () => setBook(initialBook(initial));
+    const handleReset = () => {
+      setBook(initialBook(initial));
+      setTheme(initial?.theme ?? null);
+    };
     form.addEventListener('reset', handleReset);
     return () => form.removeEventListener('reset', handleReset);
   }, [initial]);
@@ -154,14 +160,18 @@ export const SentenceFields = ({ initial }: { initial?: AdminSentence }) => {
       {/* 수정 폼도 이 칸을 보내야 한다 — 빠지면 저장할 때 새해 꼬리표가 지워진다 */}
       <label>
         <span className='text-xs text-text-subtle'>묶음</span>
-        <select
-          name='theme'
-          defaultValue={initial?.theme ?? ''}
-          className={inputClass}
-        >
-          <option value=''>평소</option>
-          <option value='newyear'>새해 (1월 첫 뽑기에만 나와요)</option>
-        </select>
+        {/* 평소는 서버에 빈 값으로 보내고 선택기 안에서는 고유한 값을 쓴다. */}
+        <input type='hidden' name='theme' value={theme ?? ''} />
+        <AdminSelect
+          label='묶음'
+          value={theme ?? 'normal'}
+          onValueChange={(value) => setTheme(value === 'normal' ? null : value)}
+          className='w-full'
+          options={[
+            { value: 'normal', label: '평소' },
+            { value: 'newyear', label: '새해 (1월 첫 뽑기에만 나와요)' },
+          ]}
+        />
       </label>
     </div>
   );

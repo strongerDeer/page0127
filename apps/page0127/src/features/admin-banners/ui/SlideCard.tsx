@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { resizeAvatarFile } from '@/shared/lib/resizeAvatar';
+import { AdminSelect } from '@/shared/ui/AdminSelect';
 
 import {
   deleteSlide,
@@ -159,27 +160,21 @@ export const SlideCard = ({
         </div>
       </div>
 
-      <div className='grid gap-6 md:grid-cols-[1fr_auto]'>
-        <div className='flex flex-col gap-5'>
+      <div className='grid gap-6 lg:grid-cols-[1fr_auto]'>
+        <div className='@container flex min-w-0 flex-col gap-5'>
           {/* ── 게시 조건 ── */}
-          <fieldset className='grid gap-2 sm:grid-cols-3'>
+          <fieldset className='grid gap-2 @xl:grid-cols-3'>
             <legend className='mb-1 text-sm font-semibold'>게시</legend>
             <label className='text-xs'>
               노출 대상
-              <select
+              <AdminSelect
+                label='노출 대상'
                 value={fields.audience}
-                onChange={(e) =>
-                  set('audience', e.target.value as SlideFields['audience'])
-                }
+                onValueChange={(value) => set('audience', value)}
                 disabled={isPending}
-                className={INPUT_CLASS}
-              >
-                {AUDIENCE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                className='mt-0.5 w-full'
+                options={AUDIENCE_OPTIONS}
+              />
             </label>
             {/* 비워 두면 "제한 없음". 저장 시 NULL 로 돌아간다 */}
             <label className='text-xs'>

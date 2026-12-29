@@ -5,6 +5,7 @@ import { useId, useMemo, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 
 import { resizeAvatarFile } from '@/shared/lib/resizeAvatar';
+import { AdminSelect } from '@/shared/ui/AdminSelect';
 import { FilterChip } from '@/shared/ui/FilterChip';
 
 import {
@@ -368,18 +369,17 @@ const BookEventForm = ({ initial, isPending, onSave, onDelete }: FormProps) => {
         <legend className='mb-1 text-sm font-semibold'>무엇</legend>
         <label className='text-xs'>
           종류
-          <select
+          <AdminSelect
+            label='종류'
             value={f.kind}
-            onChange={(e) => set('kind', e.target.value as BookEventKind)}
+            onValueChange={(value) => set('kind', value)}
             disabled={isPending}
-            className={INPUT_CLASS}
-          >
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {BOOK_EVENT_KIND_LABEL[k]}
-              </option>
-            ))}
-          </select>
+            className='mt-0.5 w-full'
+            options={KINDS.map((value) => ({
+              value,
+              label: BOOK_EVENT_KIND_LABEL[value],
+            }))}
+          />
         </label>
         {textField('title', '이름 (80자)')}
         {textField('place', '장소 (선택)')}
