@@ -118,6 +118,8 @@ describe('proxy matcher — 정적 파일에는 proxy(세션 확인)를 태우�
     // 책 정보는 CDN 캐시 페이지 — proxy 가 돌면 캐시를 줘도 함수가 깨어난다
     '/books/info/abc-123',
     '/books/info/abc-123/opengraph-image-1ram65',
+    '/blog/daeonsil-repair-report/share-image',
+    '/blog/daeonsil-repair-report/share-image/',
   ])('%s 는 건너뛴다', (path) => {
     expect(matches(path)).toBe(false);
   });
@@ -128,6 +130,11 @@ describe('proxy matcher — 정적 파일에는 proxy(세션 확인)를 태우�
     '/books/mine/abc-123',
     '/stronger_khj',
     '/about',
+    '/blog',
+    '/blog/daeonsil-repair-report',
+    '/blog/share-image',
+    '/blog/daeonsil-repair-report/share-image-extra',
+    '/api/story-videos/story/video',
     '/api/auth/me',
     '/api/books/info/9788936434120/me',
   ])('%s 는 태운다', (path) => {

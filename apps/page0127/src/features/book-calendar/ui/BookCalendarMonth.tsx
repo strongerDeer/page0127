@@ -1,7 +1,6 @@
-import Link from 'next/link';
-
 import { CtaAnchor } from '@/shared/lib/analytics/CtaAnchor';
 import { cn } from '@/shared/lib/utils';
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import {
   BOOK_EVENT_KIND_LABEL,
@@ -117,13 +116,13 @@ export const BookCalendarMonth = ({
             aria-label='다른 달'
             className='flex shrink-0 gap-1 text-sm tabular-nums'
           >
-            <Link
+            <IntentPrefetchLink
               href={href(shiftMonth(month, -1))}
               className={NAV_ITEM}
               scroll={false}
             >
               ‹ {monthLabel(shiftMonth(month, -1))}
-            </Link>
+            </IntentPrefetchLink>
             {isThisMonth ? (
               <span
                 aria-current='date'
@@ -135,17 +134,21 @@ export const BookCalendarMonth = ({
                 이번 달
               </span>
             ) : (
-              <Link
+              <IntentPrefetchLink
                 href={href(today.slice(0, 7))}
                 className={NAV_ITEM}
                 scroll={false}
               >
                 이번 달
-              </Link>
+              </IntentPrefetchLink>
             )}
-            <Link href={href(nextMonth)} className={NAV_ITEM} scroll={false}>
+            <IntentPrefetchLink
+              href={href(nextMonth)}
+              className={NAV_ITEM}
+              scroll={false}
+            >
               {monthLabel(nextMonth)} ›
-            </Link>
+            </IntentPrefetchLink>
           </nav>
         )}
       </div>
@@ -158,7 +161,7 @@ export const BookCalendarMonth = ({
       <div className='mt-4 flex flex-wrap items-center justify-between gap-2'>
         <nav aria-label='종류' className='flex flex-wrap gap-1.5'>
           {BOOK_CALENDAR_FILTERS.map((k) => (
-            <Link
+            <IntentPrefetchLink
               key={k}
               href={href(month, k)}
               scroll={false}
@@ -176,7 +179,7 @@ export const BookCalendarMonth = ({
                   return <Icon aria-hidden className='size-3.5' />;
                 })()}
               {FILTER_LABEL[k]}
-            </Link>
+            </IntentPrefetchLink>
           ))}
         </nav>
         <nav
@@ -184,7 +187,7 @@ export const BookCalendarMonth = ({
           className='flex rounded-full border border-line p-0.5 text-xs'
         >
           {(['calendar', 'list'] as const).map((v) => (
-            <Link
+            <IntentPrefetchLink
               key={v}
               href={href(month, filter, v)}
               scroll={false}
@@ -197,7 +200,7 @@ export const BookCalendarMonth = ({
               )}
             >
               {v === 'list' ? '다가오는 일정' : '월 달력'}
-            </Link>
+            </IntentPrefetchLink>
           ))}
         </nav>
       </div>

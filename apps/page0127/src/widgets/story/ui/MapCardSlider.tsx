@@ -51,27 +51,34 @@ export const MapCardSlider = ({
     breakpoints: { '(min-width: 768px)': { containScroll: false } },
   });
   const [selected, setSelected] = useState(0);
-  // 처음 넘길 때 뒤쪽까지 연다. 점으로 건너뛰는 도중에 이전 그림이 사라지지 않게 한다.
-  const [started, setStarted] = useState(false);
+  // 현재 카드와 앞뒤 한 장만 준비한다. 이미 열어 본 카드는 뒤로 넘겨도 유지한다.
+  const [revealed, setRevealed] = useState(() => new Set([0, 1]));
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(cards.length > 1);
 
   const sync = useCallback(() => {
     if (!emblaApi) return;
-    setSelected(emblaApi.selectedScrollSnap());
+    const index = emblaApi.selectedScrollSnap();
+    setSelected(index);
+    setRevealed((previous) => {
+      const neighbours = [index - 1, index, index + 1].filter(
+        (cardIndex) => cardIndex >= 0 && cardIndex < cards.length
+      );
+      if (neighbours.every((cardIndex) => previous.has(cardIndex))) {
+        return previous;
+      }
+      return new Set([...previous, ...neighbours]);
+    });
     setCanPrev(emblaApi.canScrollPrev());
     setCanNext(emblaApi.canScrollNext());
-  }, [emblaApi]);
+  }, [emblaApi, cards.length]);
 
   useEffect(() => {
     if (!emblaApi) return;
     // 처음 상태(0번째·이전 없음)는 useState 기본값과 같아 바로 sync 하지 않는다 — 이벤트로만 맞춘다
     // reInit: 화면 폭이 바뀌어 폰↔PC 설정이 갈릴 때
-    const start = () => setStarted(true);
-    emblaApi.on('pointerDown', start).on('select', start);
     emblaApi.on('select', sync).on('reInit', sync);
     return () => {
-      emblaApi.off('pointerDown', start).off('select', start);
       emblaApi.off('select', sync).off('reInit', sync);
     };
   }, [emblaApi, sync]);
@@ -122,7 +129,7 @@ export const MapCardSlider = ({
                 <button
                   type='button'
                   tabIndex={-1}
-                  data-distant={(!started && index > 1) || undefined}
+                  data-distant={!revealed.has(index) || undefined}
                   style={{ aspectRatio: card.width + ' / ' + card.height }}
                   onClick={() => {
                     if (index === selected) onZoom(card, altOf(index));
@@ -187,7 +194,10 @@ export const MapCardSlider = ({
             <button
               key={card.src}
               type='button'
-              onClick={() => emblaApi?.scrollTo(index)}
+              onClick={() =>
+                // 멀리 건너갈 때 중간의 아직 안 열린 카드들을 지나가지 않는다.
+                emblaApi?.scrollTo(index, Math.abs(index - selected) > 1)
+              }
               aria-label={`${index + 1}번 카드로`}
               aria-current={index === selected ? 'true' : undefined}
               className='grid min-h-[24px] min-w-[24px] shrink-0 place-items-center'
