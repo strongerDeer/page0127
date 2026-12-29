@@ -25,6 +25,8 @@ import { toast } from 'sonner';
 import { apiClient } from '@/shared/api/client';
 import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 
+import { ExportBeforeDeletion } from '@/features/book-export';
+
 import {
   readWithdrawalReason,
   WITHDRAWAL_REASONS,
@@ -190,6 +192,8 @@ export const DeleteAccountDialog = ({
               삭제되지 않아요.
             </span>
           </p>
+
+          <ExportBeforeDeletion disabled={isDeleting} />
 
           <div className='space-y-2' data-clarity-mask='true'>
             <Label htmlFor={reasonId} className='block leading-normal'>

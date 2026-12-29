@@ -14,6 +14,86 @@ const OPTIONS: { format: ExportFormat; label: string; hint: string }[] = [
   { format: 'md', label: 'Markdown', hint: '메모·문장까지, 노션에 붙이기' },
 ];
 
+const DOWNLOAD_LABELS: Record<ExportFormat, string> = {
+  csv: 'CSV로 받기',
+  md: 'Markdown으로 받기',
+};
+
+const DownloadRecordsLink = ({
+  format,
+  keepPage = false,
+  disabled = false,
+}: {
+  format: ExportFormat;
+  keepPage?: boolean;
+  disabled?: boolean;
+}) => {
+  const content = (
+    <>
+      <Download aria-hidden className='size-4' />
+      {keepPage ? DOWNLOAD_LABELS[format] : '받기'}
+    </>
+  );
+  const className = keepPage ? 'min-h-11 shrink-0 gap-1.5' : 'gap-1.5';
+  if (disabled) {
+    return (
+      <Button
+        type='button'
+        disabled
+        variant='outline'
+        size='sm'
+        className={className}
+      >
+        {content}
+      </Button>
+    );
+  }
+  return (
+    <Button asChild variant='outline' size='sm' className={className}>
+      {/* Keep the browser's native attachment handling, including on mobile. */}
+      <a
+        href={`/api/books/export?format=${format}`}
+        download
+        target={keepPage ? '_blank' : undefined}
+        rel={keepPage ? 'noopener noreferrer' : undefined}
+        aria-label={DOWNLOAD_LABELS[format]}
+        onClick={() => trackEvent('records_export', { format })}
+      >
+        {content}
+      </a>
+    </Button>
+  );
+};
+
+export const ExportBeforeDeletion = ({
+  disabled = false,
+}: {
+  disabled?: boolean;
+}) => (
+  <section className='space-y-2 rounded-lg border border-line p-4'>
+    <h3 className='font-medium text-text-strong'>기록 내보내기 (선택)</h3>
+    <p className='text-muted-foreground'>
+      비공개 책도 포함돼요. 기록을 보관하려면 파일이 열리는지 확인한 뒤 계정을
+      삭제해 주세요.
+    </p>
+    <ul className='space-y-2'>
+      <li className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+        <DownloadRecordsLink format='csv' keepPage disabled={disabled} />
+        <span className='min-w-40 flex-1 text-muted-foreground'>
+          책 목록·별점·한줄평·메모를 엑셀이나 구글 시트에서 보거나 다시 가져올
+          때
+        </span>
+      </li>
+      <li className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+        <DownloadRecordsLink format='md' keepPage disabled={disabled} />
+        <span className='min-w-40 flex-1 text-muted-foreground'>
+          독서 메모와 책 속 문장까지 글로 읽거나 노션에 옮길 때
+        </span>
+      </li>
+    </ul>
+  </section>
+);
+
 /**
  * 설정 화면의 "내 기록 내보내기" 섹션.
  *
@@ -38,17 +118,7 @@ export const ExportRecordsSection = () => (
             {label}
             <span className='ml-2 text-xs text-text-subtle'>{hint}</span>
           </span>
-          <Button asChild variant='outline' size='sm' className='gap-1.5'>
-            {/* 파일 주소다 — next/link 는 화면 이동(클라이언트 라우팅)용이라 a 를 쓴다 */}
-            <a
-              href={`/api/books/export?format=${format}`}
-              download
-              onClick={() => trackEvent('records_export', { format })}
-            >
-              <Download aria-hidden className='size-4' />
-              받기
-            </a>
-          </Button>
+          <DownloadRecordsLink format={format} />
         </li>
       ))}
     </ul>
