@@ -25,7 +25,7 @@
   font-size: 17px;
   font-weight: 600;
 }
-.panel :is(button, a) {
+.panel :is(button:not([data-slot="select-trigger"]), a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -35,7 +35,7 @@
   color: var(--primary);
   font-size: 13px;
 }
-.panel :is(select, textarea, input, button) {
+.panel :is(textarea, input, button:not([data-slot="select-trigger"])) {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -54,10 +54,6 @@
 }
 .toolbar {
   margin: 20px 0 14px;
-}
-.toolbar select {
-  max-width: 100%;
-  font-size: 13px;
 }
 .summary {
   display: grid;
@@ -250,16 +246,13 @@
   .panel :is(td, th) {
     padding: 12px 5px;
   }
-  .toolbar {
-    flex-wrap: nowrap;
+  .toolbar [data-slot="select-trigger"] {
+    width: 100%;
   }
-  .toolbar button {
+  .toolbar .refresh {
+    margin-left: auto;
     font-size: 12px;
     white-space: nowrap;
-  }
-  .toolbar select {
-    flex: 1;
-    padding: 6px;
   }
   .panel .grid button {
     gap: 4px;

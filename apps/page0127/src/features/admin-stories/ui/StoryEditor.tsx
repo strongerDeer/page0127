@@ -19,6 +19,8 @@ import {
   X,
 } from 'lucide-react';
 
+import { AdminSelect } from '@/shared/ui/AdminSelect';
+
 import { stripSubtitle } from '@/entities/book/model/bookMetaTitle';
 import {
   DEFAULT_COVER_POSITION,
@@ -573,19 +575,20 @@ export const StoryEditor = ({
         </label>
         <label className={LABEL}>
           내 별점
-          <select
+          <AdminSelect
+            label='내 별점'
             value={rating}
-            onChange={(e) => setRating(Number(e.target.value))}
+            onValueChange={setRating}
             disabled={!book}
-            className={`${INPUT} disabled:opacity-50`}
-          >
-            <option value={0}>안 보이기</option>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {'★'.repeat(n)} ({n})
-              </option>
-            ))}
-          </select>
+            className='w-full'
+            options={[
+              { value: 0, label: '안 보이기' },
+              ...[1, 2, 3, 4, 5].map((value) => ({
+                value,
+                label: `${'★'.repeat(value)} (${value})`,
+              })),
+            ]}
+          />
         </label>
         <label className={`${LABEL} sm:col-span-2`}>
           소개 ({description.length}/{DESCRIPTION_MAX})
