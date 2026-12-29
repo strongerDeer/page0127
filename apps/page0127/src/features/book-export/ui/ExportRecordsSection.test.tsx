@@ -13,6 +13,9 @@ describe('독서 기록 다운로드', () => {
     expect(html).toMatch(/^<details\s/);
     expect(html.match(/<details[^>]*>/)?.[0]).not.toMatch(/\sopen(?:=|\s|>)/);
     expect(html).toContain('탈퇴 전 독서 기록 내보내기');
+    expect(html).toContain('내보내기 옵션 접기');
+    expect(html).toContain('lucide-download');
+    expect(html).not.toContain('lucide-chevron-down');
     expect(html).toContain('CSV로 받기');
     expect(html).toContain('Markdown으로 받기');
     expect(html).toContain('비공개 책도 포함돼요');

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { Button } from '@repo/ui';
-import { ChevronDown, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 
@@ -70,15 +70,13 @@ export const ExportBeforeDeletion = ({
 }: {
   disabled?: boolean;
 }) => (
-  <details className='group rounded-lg border border-line'>
-    <summary className='flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 font-medium text-text-strong hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden'>
-      탈퇴 전 독서 기록 내보내기
-      <ChevronDown
-        className='size-4 shrink-0 group-open:rotate-180'
-        aria-hidden
-      />
+  <details className='group'>
+    <summary className='inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden'>
+      <Download className='size-4 shrink-0' aria-hidden />
+      <span className='group-open:hidden'>탈퇴 전 독서 기록 내보내기</span>
+      <span className='hidden group-open:inline'>내보내기 옵션 접기</span>
     </summary>
-    <div className='space-y-2 border-t border-line-soft p-3'>
+    <div className='space-y-2 pt-1'>
       <p className='text-muted-foreground'>
         비공개 책도 포함돼요. 받은 파일이 열리는지 확인한 뒤 삭제해 주세요.
       </p>

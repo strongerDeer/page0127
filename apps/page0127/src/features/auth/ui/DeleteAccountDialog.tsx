@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronDown, Info } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { apiClient } from '@/shared/api/client';
@@ -170,29 +170,19 @@ export const DeleteAccountDialog = ({
           <AlertDialogTitle>정말로 계정을 삭제할까요?</AlertDialogTitle>
           <AlertDialogDescription className='flex items-start gap-1.5 font-medium text-destructive'>
             <AlertTriangle className='mt-0.5 size-4 shrink-0' aria-hidden />
-            계정 정보와 독서 기록이 영구 삭제되며 복구할 수 없어요.
+            계정과 아래 정보는 영구 삭제되며 복구할 수 없어요.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className='space-y-3 text-sm'>
-          <details className='group rounded-lg border border-line'>
-            <summary className='flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 font-medium text-text-strong hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden'>
-              삭제되는 정보 보기
-              <ChevronDown
-                className='size-4 shrink-0 group-open:rotate-180'
-                aria-hidden
-              />
-            </summary>
-            <ul className='list-disc space-y-1 px-3 pb-3 pl-8 text-muted-foreground'>
-              <li>모든 독서 기록</li>
-              <li>내가 올린 피드 및 활동</li>
-              <li>AI 취향 분석 결과</li>
-              <li>추천 도서 목록</li>
-              <li>알림 내역</li>
-              <li>팔로우/팔로워 정보</li>
-              <li>프로필 정보 및 이미지</li>
+          <section className='space-y-1.5'>
+            <h3 className='font-semibold text-text-strong'>삭제되는 정보</h3>
+            <ul className='list-disc space-y-0.5 pl-5 text-muted-foreground'>
+              <li>독서 기록·메모·책 속 문장</li>
+              <li>내 피드·활동, 팔로우·팔로워, 알림</li>
+              <li>프로필 정보·사진, AI 취향 분석·추천 목록</li>
             </ul>
-          </details>
+          </section>
 
           <p className='flex gap-1.5 text-muted-foreground'>
             <Info className='mt-0.5 size-4 shrink-0' aria-hidden />

@@ -48,6 +48,24 @@ export const 일반: Story = {
     const submit = dialog.getByRole('button', { name: '계정 삭제' });
     await expect(submit).toBeDisabled();
     await expect(reason).toHaveTextContent('선택 안 함');
+    await expect(
+      dialog.getByRole('heading', { name: '삭제되는 정보' })
+    ).toBeVisible();
+    await expect(dialog.getByText('독서 기록·메모·책 속 문장')).toBeVisible();
+    await expect(
+      dialog.queryByRole('link', { name: 'CSV로 받기' })
+    ).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByText('탈퇴 전 독서 기록 내보내기'));
+    await expect(
+      dialog.getByRole('link', { name: 'CSV로 받기' })
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('link', { name: 'Markdown으로 받기' })
+    ).toBeVisible();
+    await userEvent.click(dialog.getByText('내보내기 옵션 접기'));
+    await expect(
+      dialog.queryByRole('link', { name: 'Markdown으로 받기' })
+    ).not.toBeInTheDocument();
 
     await userEvent.click(reason);
     await userEvent.click(
