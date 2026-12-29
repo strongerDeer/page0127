@@ -9,6 +9,8 @@ import { ArrowRight, Check, Download, RotateCcw, Sparkles } from 'lucide-react';
 import { moments, momentsTitle } from '@/entities/reader-bingo/moments';
 
 import { winningLines } from './board';
+import { BoardFeedback } from './BoardFeedback';
+import { bingoColors } from './progress';
 import { recordSelection } from './recordSelection';
 
 import styles from './bingo.module.css';
@@ -28,6 +30,7 @@ export const ReaderBingo = ({
   const [image, setImage] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
   const visitedVersion = useRef<number | null>(null);
   // Count actual visible visits, not prefetches, link previews or hidden tabs.
   useEffect(() => {
@@ -102,7 +105,7 @@ export const ReaderBingo = ({
                 </span>
               </b>
             </div>
-            <div className={styles.prompts}>
+            <div ref={grid} className={styles.prompts}>
               {labels.map((text, i) => (
                 <button
                   key={text}
@@ -119,6 +122,7 @@ export const ReaderBingo = ({
                 >
                   <svg
                     className={styles.momentIcon}
+                    data-bingo-feedback-mark={i}
                     viewBox='0 0 24 24'
                     fill='none'
                     stroke='currentColor'
@@ -133,12 +137,20 @@ export const ReaderBingo = ({
                   {marked[i] && (
                     <Check
                       className={styles.tick}
+                      data-bingo-feedback-mark={i}
                       aria-hidden='true'
                       strokeWidth={3}
                     />
                   )}
                 </button>
               ))}
+              <BoardFeedback
+                grid={grid}
+                boardId={String(version)}
+                size={Math.sqrt(moments.length)}
+                marks={marked.map((mark) => (mark ? '1' : '0')).join('')}
+                circleColor={bingoColors.mint}
+              />
             </div>
             <p>가로, 세로, 대각선으로 네 칸이 모이면 빙고!</p>
             <div className={styles.actions}>

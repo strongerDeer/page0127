@@ -543,7 +543,7 @@ const Play = ({
             >
               {tile ? (
                 <>
-                  <BookFace tile={tile} />
+                  <BookFace tile={tile} index={i} />
                   {tile.pinned && (
                     <span className={styles.pin}>
                       <Pin size={12} fill='currentColor' />
@@ -761,9 +761,17 @@ const Records = ({
   );
 };
 
-const BookFace = ({ tile, lazy = false }: { tile: Tile; lazy?: boolean }) => {
+const BookFace = ({
+  tile,
+  lazy = false,
+  index,
+}: {
+  tile: Tile;
+  lazy?: boolean;
+  index?: number;
+}) => {
   return (
-    <span className={styles.book}>
+    <span className={styles.book} data-bingo-feedback-mark={index}>
       <CoverImage
         {...toCoverSource(tile)}
         small

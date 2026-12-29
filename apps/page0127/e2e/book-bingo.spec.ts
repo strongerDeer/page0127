@@ -37,6 +37,10 @@ test('비회원이 배너로 들어와 한 줄을 완성하고 PNG를 저장한�
       })
     );
   for (let i = 0; i < 4; i++) await tiles.nth(i).click();
+  const line = board.locator('svg[viewBox="0 0 400 400"] line');
+  await expect(line).toHaveCount(1);
+  await expect(line).toHaveAttribute('stroke', '#19b99c');
+  await expect(line).toHaveCount(0);
   await expect(board.getByText('1 빙고', { exact: true })).toBeVisible();
   await board.getByRole('button', { name: '이미지 저장' }).click();
   const save = board.getByRole('link', { name: 'PNG 저장' });

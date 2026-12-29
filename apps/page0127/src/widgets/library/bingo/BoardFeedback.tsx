@@ -19,20 +19,22 @@ export const BoardFeedback = ({
   grid,
   owner,
   boardId,
-  active,
-  settled,
+  active = true,
+  settled = true,
+  circleColor = bingoColors.blue,
   size,
   marks,
 }: {
   grid: RefObject<HTMLDivElement | null>;
-  owner: string;
+  owner?: string;
   boardId: string;
-  active: boolean;
-  settled: boolean;
+  active?: boolean;
+  settled?: boolean;
+  circleColor?: string;
   size: number;
   marks: string;
 }) => {
-  const fallback = useRef<string | null>(null);
+  const lastSnapshot = useRef<string | null>(null);
   const [playing, play] = useState<{
     signature: string;
     started: number;
@@ -47,29 +49,36 @@ export const BoardFeedback = ({
     const bounces: Animation[] = [];
     const stop = () => bounces.forEach((animation) => animation.cancel());
     const frame = requestAnimationFrame(() => {
-      // Keep just the last viewed board and its read mask in this browser tab
-      // so a completion registered in the bookshelf can react on reopening.
-      const key = 'page0127:bingo-feedback:' + owner;
-      let previous = fallback.current;
-      try {
-        previous = sessionStorage.getItem(key) ?? previous;
-        sessionStorage.setItem(key, signature);
-      } catch {
-        // An unavailable browser store only limits feedback to this open board.
+      let previous = lastSnapshot.current;
+      if (owner) {
+        // Personal boards can receive new completions while closed. Keep
+        // only the last viewed board and read mask for that owner and tab.
+        const key = 'page0127:bingo-feedback:' + owner;
+        try {
+          previous = sessionStorage.getItem(key) ?? previous;
+          sessionStorage.setItem(key, signature);
+        } catch {
+          // The local ref also works while browser storage is unavailable.
+        }
       }
-      fallback.current = signature;
-      if (!active || preference.matches || !previous?.startsWith(prefix))
+      lastSnapshot.current = signature;
+      const feedback =
+        active && !preference.matches && previous?.startsWith(prefix)
+          ? newBoardFeedback(previous.slice(prefix.length), marks)
+          : null;
+      if (!feedback) {
+        play((current) => (current?.signature === signature ? current : null));
         return;
-      const feedback = newBoardFeedback(previous.slice(prefix.length), marks);
-      if (!feedback) return;
+      }
 
       for (const index of feedback.read) {
-        const cover = grid.current?.querySelector(
-          '[data-opens="' + index + '"] .' + styles.book
+        const targets = grid.current?.querySelectorAll(
+          '[data-bingo-feedback-mark="' + index + '"]'
         );
-        if (cover?.animate)
+        targets?.forEach((mark) => {
+          if (!mark.animate) return;
           bounces.push(
-            cover.animate(
+            mark.animate(
               [
                 { transform: 'translateY(0) scale(1)' },
                 { transform: 'translateY(-6%) scale(1.045)', offset: 0.38 },
@@ -78,6 +87,7 @@ export const BoardFeedback = ({
               { duration: 340, easing: 'ease-in-out' }
             )
           );
+        });
       }
       const started = performance.now();
       play({ signature, started, feedback });
@@ -139,7 +149,7 @@ export const BoardFeedback = ({
           className={styles.feedbackCircle}
           transform={`translate(${target.x} ${target.y})`}
           d='M 17 -40 C -6 -50 -34 -40 -43 -14 C -52 14 -33 40 -8 44 C 20 49 43 30 44 5 C 45 -16 32 -35 13 -41'
-          stroke={bingoColors.blue}
+          stroke={circleColor}
           pathLength={1}
           vectorEffect='non-scaling-stroke'
         />
