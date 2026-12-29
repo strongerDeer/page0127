@@ -83,12 +83,16 @@ export const Month: Story = {
     await expect(
       canvas.getByRole('img', { name: '이번 달의 나 3권, 지난달의 나 2권' })
     ).toBeVisible();
-    await userEvent.selectOptions(
-      canvas.getByRole('combobox', { name: '지난 나와 비교할 기간' }),
-      'year'
+    await userEvent.click(
+      canvas.getByRole('combobox', { name: '지난 나와 비교할 기간' })
+    );
+    await userEvent.click(
+      within(canvasElement.ownerDocument.body).getByRole('option', {
+        name: '작년의 나',
+      })
     );
     await expect(
-      canvas.getByRole('img', { name: '올해의 나 15권, 작년의 나 12권' })
+      await canvas.findByRole('img', { name: '올해의 나 15권, 작년의 나 12권' })
     ).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: '쪽수' }));
     await expect(
@@ -303,12 +307,16 @@ export const DiscoveryEmpty: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.selectOptions(
-      canvas.getByRole('combobox', { name: '지난 나와 비교할 기간' }),
-      'year'
+    await userEvent.click(
+      canvas.getByRole('combobox', { name: '지난 나와 비교할 기간' })
     );
     await userEvent.click(
-      canvas.getByRole('button', { name: '다른 리더와 비교하기' })
+      within(canvasElement.ownerDocument.body).getByRole('option', {
+        name: '작년의 나',
+      })
+    );
+    await userEvent.click(
+      await canvas.findByRole('button', { name: '다른 리더와 비교하기' })
     );
     await expect(
       canvas.getByRole('link', { name: /직접 리더 찾아보기/ })
@@ -321,7 +329,7 @@ export const DiscoveryEmpty: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole('combobox', { name: '지난 나와 비교할 기간' })
-    ).toHaveValue('year');
+    ).toHaveTextContent('작년의 나');
   },
 };
 export const FollowingLoadFailed: Story = {

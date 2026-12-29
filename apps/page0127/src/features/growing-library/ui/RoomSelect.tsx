@@ -1,23 +1,57 @@
-import { cn } from '@repo/ui';
-import { ChevronDown } from 'lucide-react';
+import { useCallback, useState } from 'react';
+
+import {
+  cn,
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 
 import type { ComponentProps } from 'react';
 
+type RoomSelectProps = Omit<ComponentProps<typeof SelectTrigger>, 'ref'> &
+  Pick<
+    ComponentProps<typeof Select>,
+    'value' | 'onValueChange' | 'required'
+  > & {
+    placeholder?: string;
+  };
+
 export const RoomSelect = ({
+  children,
   className,
-  ...props
-}: ComponentProps<'select'>) => (
-  <span className='relative inline-flex min-w-0 max-w-full items-center'>
-    <select
-      {...props}
-      className={cn(
-        'w-full min-w-0 appearance-none rounded-md border border-line bg-card py-1.5 ps-3 pe-9 text-text-strong forced-colors:appearance-auto',
-        className
-      )}
-    />
-    <ChevronDown
-      aria-hidden='true'
-      className='pointer-events-none absolute end-3 size-4 text-text-subtle forced-colors:hidden'
-    />
-  </span>
-);
+  disabled,
+  onValueChange,
+  placeholder,
+  required,
+  value,
+  ...triggerProps
+}: RoomSelectProps) => {
+  const [portalContainer, setPortalContainer] =
+    useState<HTMLDialogElement | null>(null);
+  const setTrigger = useCallback((trigger: HTMLButtonElement | null) => {
+    // Native modal dialogs place the rest of the document outside the top layer.
+    setPortalContainer(trigger?.closest('dialog') ?? null);
+  }, []);
+
+  return (
+    <Select
+      value={value}
+      onValueChange={onValueChange}
+      disabled={disabled}
+      required={required}
+    >
+      <SelectTrigger
+        ref={setTrigger}
+        {...triggerProps}
+        className={cn('bg-card', className)}
+      >
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent align='start' portalContainer={portalContainer}>
+        {children}
+      </SelectContent>
+    </Select>
+  );
+};

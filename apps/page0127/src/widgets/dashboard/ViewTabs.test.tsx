@@ -15,9 +15,11 @@ it('모바일의 연도 선택은 첫 HTML에 있고 선택한 연도와 전체�
         onChange={() => {}}
       />
     );
-  expect(render(true)).toMatch(/<select[^>]+aria-label="연도 선택"/);
-  expect(render(true)).toMatch(/<option[^>]+selected=""[^>]*>연도별/);
-  expect(render(false)).toMatch(/<option[^>]+selected=""[^>]*>2025년/);
+  expect(render(true)).toMatch(
+    /<button[^>]+role="combobox"[^>]+aria-label="연도 선택"/
+  );
+  expect(render(true)).toMatch(/data-slot="select-value"[^>]*>연도별/);
+  expect(render(false)).toMatch(/data-slot="select-value"[^>]*>2025년/);
 });
 
 it('별도 서재 탭을 선택해도 전체, 연도, 읽고 싶어요 탭을 유지한다', () => {
@@ -41,6 +43,6 @@ it('별도 서재 탭을 선택해도 전체, 연도, 읽고 싶어요 탭을 �
     /aria-pressed="true"[^>]*>추천받은 인생책<span[^>]*>57권<\/span><\/button>/
   );
   expect(html).toMatch(/aria-pressed="false"[^>]*>전체<\/button>/);
-  expect(html).toMatch(/<select[^>]+data-active="false"/);
+  expect(html).toMatch(/<button[^>]+role="combobox"[^>]+data-active="false"/);
   expect(html).toMatch(/aria-pressed="false"[^>]*>읽고 싶어요/);
 });

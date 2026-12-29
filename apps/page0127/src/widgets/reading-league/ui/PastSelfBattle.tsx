@@ -1,7 +1,16 @@
 'use client';
 import { useId, useState } from 'react';
 
-import { Button, SegmentedControl, SegmentedControlItem } from '@repo/ui';
+import {
+  Button,
+  SegmentedControl,
+  SegmentedControlItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 import { ArrowRight, Users } from 'lucide-react';
 
 import { getDefaultPastSelfPeriod } from '@/entities/book';
@@ -108,14 +117,21 @@ export const PastSelfBattle = ({
             </span>
           </div>
           <div className={selfStyles.controls}>
-            <select
-              aria-label='지난 나와 비교할 기간'
+            <Select
               value={period}
-              onChange={(e) => setPeriod(e.target.value as PastSelfPeriod)}
+              onValueChange={(value) => setPeriod(value as PastSelfPeriod)}
             >
-              <option value='month'>지난달의 나</option>
-              <option value='year'>작년의 나</option>
-            </select>
+              <SelectTrigger
+                aria-label='지난 나와 비교할 기간'
+                className='min-h-10 bg-card font-semibold [@media(pointer:coarse)]:min-h-11'
+              >
+                <SelectValue>{previousName}</SelectValue>
+              </SelectTrigger>
+              <SelectContent align='start'>
+                <SelectItem value='month'>지난달의 나</SelectItem>
+                <SelectItem value='year'>작년의 나</SelectItem>
+              </SelectContent>
+            </Select>
             <SegmentedControl
               className={styles.metricButtons}
               role='group'

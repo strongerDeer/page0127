@@ -6,17 +6,6 @@
   flex-wrap: wrap;
   margin-top: 12px;
 }
-.controls select {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  min-height: 40px;
-  padding: 8px 10px;
-  max-width: 100%;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--card);
-  color: var(--text-strong);
-}
 .controls > div {
   margin-top: 0;
 }
@@ -111,9 +100,4 @@
   font-size: 12px;
   font-weight: 400;
   margin-left: 4px;
-}
-@media (pointer: coarse) {
-  .controls select {
-    min-height: 44px;
-  }
 }

@@ -1,4 +1,12 @@
-import { SegmentedControl, SegmentedControlItem } from '@repo/ui';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 import { LayoutGrid, Library } from 'lucide-react';
 
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
@@ -48,35 +56,38 @@ export const ShelfControls = ({
       </SegmentedControlItem>
     </SegmentedControl>
 
-    <select
-      value={sortOption}
-      onChange={(event) => onSortChange(event.target.value)}
-      aria-label='정렬 기준'
-      className='h-9 w-[120px] cursor-pointer rounded-md border-0 bg-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring max-[360px]:w-[112px] max-[360px]:px-1 [&_option]:bg-card [&_option]:text-text-strong'
-    >
-      <option value='created_at-desc'>
-        {wishlist ? '최근 담은 순' : '최신순'}
-      </option>
-      <option value='created_at-asc'>
-        {wishlist ? '먼저 담은 순' : '오래된순'}
-      </option>
-      {!wishlist && (
-        <>
-          <option value='rating-desc'>별점 높은순</option>
-          <option value='rating-asc'>별점 낮은순</option>
-        </>
-      )}
-      <option value='title-asc'>제목순 (ㄱ-ㅎ)</option>
-      <option value='title-desc'>제목순 (ㅎ-ㄱ)</option>
-      {!wishlist && (
-        <>
-          <option value='series-asc'>시리즈순</option>
-          <option value='publisher-asc'>출판사순</option>
-          <option value='author-asc'>작가순</option>
-        </>
-      )}
-      {/* 같은 분야끼리 붙여 꽂고 경계에 칸막이 — 책장에서만 칸막이가 보인다 */}
-      <option value={CATEGORY_SORT}>분야순</option>
-    </select>
+    <Select value={sortOption} onValueChange={onSortChange}>
+      <SelectTrigger
+        aria-label='정렬 기준'
+        className='w-[120px] max-[360px]:w-[112px]'
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align='end'>
+        <SelectItem value='created_at-desc'>
+          {wishlist ? '최근 담은 순' : '최신순'}
+        </SelectItem>
+        <SelectItem value='created_at-asc'>
+          {wishlist ? '먼저 담은 순' : '오래된순'}
+        </SelectItem>
+        {!wishlist && (
+          <>
+            <SelectItem value='rating-desc'>별점 높은순</SelectItem>
+            <SelectItem value='rating-asc'>별점 낮은순</SelectItem>
+          </>
+        )}
+        <SelectItem value='title-asc'>제목순 (ㄱ-ㅎ)</SelectItem>
+        <SelectItem value='title-desc'>제목순 (ㅎ-ㄱ)</SelectItem>
+        {!wishlist && (
+          <>
+            <SelectItem value='series-asc'>시리즈순</SelectItem>
+            <SelectItem value='publisher-asc'>출판사순</SelectItem>
+            <SelectItem value='author-asc'>작가순</SelectItem>
+          </>
+        )}
+        {/* 같은 분야끼리 붙여 꽂고 경계에 칸막이 — 책장에서만 칸막이가 보인다 */}
+        <SelectItem value={CATEGORY_SORT}>분야순</SelectItem>
+      </SelectContent>
+    </Select>
   </>
 );

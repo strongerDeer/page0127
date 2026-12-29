@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { SelectItem } from '@repo/ui';
+
 import { OverallDistribution } from '@/features/stats/ui/OverallDistribution';
 import { ReadingBalanceCard } from '@/features/stats/ui/ReadingBalanceCard';
 import { ReadingJourneyCard } from '@/features/stats/ui/ReadingJourneyCard';
@@ -48,19 +50,17 @@ export const RoomReadingStatistics = ({
           {data.years.length > 0 && (
             <RoomSelect
               aria-label='독서 기록 기간'
-              value={selectedYear ?? ''}
-              onChange={(event) =>
-                setSelectedYear(
-                  event.target.value ? Number(event.target.value) : null
-                )
+              value={selectedYear?.toString() ?? 'all'}
+              onValueChange={(value) =>
+                setSelectedYear(value === 'all' ? null : Number(value))
               }
               className='min-h-9 text-sm'
             >
-              <option value=''>전체</option>
+              <SelectItem value='all'>전체</SelectItem>
               {data.years.map(({ year }) => (
-                <option key={year} value={year}>
+                <SelectItem key={year} value={year.toString()}>
                   {year}년
-                </option>
+                </SelectItem>
               ))}
             </RoomSelect>
           )}
@@ -103,8 +103,13 @@ export const RoomReadingStatistics = ({
         <h3 id='room-rating-distribution' className={title}>
           {selection ? `${selection.year}년 평점 분포` : '평점 분포'}
         </h3>
-        <p className='text-xs text-text-subtle'>인생책의 별점도 해당 점수에 포함돼요.</p>
-        <OverallDistribution ratings={selection?.ratings ?? data.ratings} showEmptyRatings />
+        <p className='text-xs text-text-subtle'>
+          인생책의 별점도 해당 점수에 포함돼요.
+        </p>
+        <OverallDistribution
+          ratings={selection?.ratings ?? data.ratings}
+          showEmptyRatings
+        />
       </section>
 
       <ReadingBalanceCard balance={data.balance} compact />
