@@ -193,20 +193,24 @@ export function markBook(board: Board, book: Tile): Board {
 }
 
 // One source of truth for the score, screen highlights and PNG.
-export function winningLines(marked: boolean[]) {
-  const n = Math.sqrt(marked.length);
+export function bingoLines(n: number) {
   const lines: number[][] = [];
-  const check = (start: number, step: number) => {
-    const indices = Array.from({ length: n }, (_, i) => start + i * step);
-    if (indices.every((i) => marked[i])) lines.push(indices);
+  const add = (start: number, step: number) => {
+    lines.push(Array.from({ length: n }, (_, i) => start + i * step));
   };
   for (let i = 0; i < n; i++) {
-    check(i * n, 1);
-    check(i, n);
+    add(i * n, 1);
+    add(i, n);
   }
-  check(0, n + 1);
-  check(n - 1, n - 1);
+  add(0, n + 1);
+  add(n - 1, n - 1);
   return lines;
+}
+
+export function winningLines(marked: boolean[]) {
+  return bingoLines(Math.sqrt(marked.length)).filter((line) =>
+    line.every((i) => marked[i])
+  );
 }
 
 export function score(board: Board) {
