@@ -39,6 +39,7 @@ import {
   PUBLIC_SHELF_LABEL,
 } from '@/entities/profile/model/officialLibrary';
 import { ProfileLink } from '@/entities/profile/ui/ProfileLink';
+import { momentsTitle } from '@/entities/reader-bingo/moments';
 import { getPublishedStories } from '@/entities/story/server';
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
@@ -54,7 +55,9 @@ import type { LucideIcon } from 'lucide-react';
 export const metadata = {
   title: '둘러보기 | page0127.',
   description:
-    '책 이야기와 전시, 온라인 필사, 독서인 빙고와 공개 서재를 둘러보세요.',
+    '책 이야기와 전시, 온라인 필사, ' +
+    momentsTitle +
+    '와 공개 서재를 둘러보세요.',
   alternates: { canonical: '/books/discover' },
 };
 
@@ -91,7 +94,7 @@ const play = [
     'taste-test',
     '12문항으로 찾는 취향',
   ],
-  ['독서인 빙고', '/book-bingo?from=toc', 'book-bingo', '나와 닮은 습관 찾기'],
+  [momentsTitle, '/book-bingo?from=toc', 'book-bingo', '나와 닮은 습관 찾기'],
 ] as const;
 const card =
   'group min-w-0 overflow-hidden rounded-2xl border border-line bg-card transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';

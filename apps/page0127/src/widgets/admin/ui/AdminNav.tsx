@@ -16,6 +16,8 @@ import {
   Users,
 } from 'lucide-react';
 
+import { momentsTitle } from '@/entities/reader-bingo/moments';
+
 import { AdminNavLink } from './AdminNavLink';
 
 import type { AdminNavBadges, AdminNavGroup } from '../model/adminNav';
@@ -39,7 +41,7 @@ const NAV_GROUPS: AdminNavGroup[] = [
     label: '콘텐츠',
     items: [
       { href: '/admin/stories', label: '책 이야기', icon: BookOpenText },
-      { href: '/admin/bingo', label: '독서인 빙고', icon: Grid3X3 },
+      { href: '/admin/bingo', label: momentsTitle, icon: Grid3X3 },
       { href: '/admin/sentences', label: '오늘의 문장', icon: Quote },
       { href: '/admin/banners', label: '메인 배너', icon: ImageIcon },
       // 책 기념일·도서전·전시(2026-12-05 HJ) — 오늘의 문장 위 한 줄과 책 달력 페이지가 읽는다

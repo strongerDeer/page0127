@@ -1,6 +1,6 @@
 import type { BingoSource } from './sources';
 
-export const momentsTitle = '독서인 양심고백 빙고';
+export const momentsTitle = '독서인 공감 빙고';
 
 // 24×24 아이콘 경로와 줄바꿈을 화면(SVG)과 저장 이미지(Path2D)가 공유한다.
 export const moments = [
