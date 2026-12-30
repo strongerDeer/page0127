@@ -48,7 +48,7 @@
   margin-top: 4px;
   letter-spacing: -0.045em;
 }
-.paper :is(button, a, input):not([data-slot="select-trigger"]) {
+.paper :is(button, a, input):where(:not([data-slot="select-trigger"])) {
   display: flex;
   align-items: center;
   justify-content: center;
