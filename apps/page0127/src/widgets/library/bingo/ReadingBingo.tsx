@@ -21,6 +21,7 @@ import {
   Download,
   Grid3X3,
   History,
+  Pencil,
   Pin,
   Plus,
   RotateCcw,
@@ -58,6 +59,7 @@ import {
   type Tile,
 } from './board';
 import { BoardFeedback } from './BoardFeedback';
+import { ChallengeCellEditor } from './ChallengeCellEditor';
 import { ChallengeResult } from './ChallengeResult';
 import { bingoColors } from './progress';
 
@@ -267,6 +269,8 @@ const Play = ({
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
   const reached = !preparing && wins.length >= size;
+  const [editing, setEditing] = useState(false);
+  const editMode = editing && challenge && !reached;
   const canAdvance = reached && !final;
   const ready = status === 'saved' || status === 'demo';
   const mission = game.missions?.[boardKey(game)];
@@ -318,6 +322,7 @@ const Play = ({
 
   function switchMode(mode: 'free' | 'challenge') {
     if ((mode === 'challenge') === challenge) return;
+    setEditing(false);
     save(
       mode === 'free' || game.challenge
         ? { ...game, mode }
@@ -379,6 +384,23 @@ const Play = ({
         close={() => changePanel(null)}
       />
     );
+  if (selected !== null && editMode && !board[selected]?.read) {
+    return (
+      <ChallengeCellEditor
+        board={board}
+        index={selected}
+        library={library}
+        owner={owner}
+        onCancel={() => changePanel(null)}
+        onSave={(next) => {
+          if (!ready || next === board) return;
+          setUndo(null);
+          save({ ...game, challenge: next });
+          changePanel(null);
+        }}
+      />
+    );
+  }
   if (selected !== null && !board[selected]) {
     return (
       <AddBook
@@ -539,12 +561,15 @@ const Play = ({
                 1 +
                 '번 ' +
                 (tile
-                  ? tile.title + (tile.read ? ' 완독' : '') + ' 위치 고정'
+                  ? tile.title +
+                    (tile.read ? ' 완독' : '') +
+                    (editMode ? ' 편집' : ' 위치 고정')
                   : '책 추가')
               }
-              aria-pressed={tile ? tile.pinned : undefined}
+              aria-pressed={tile && !editMode ? tile.pinned : undefined}
+              disabled={editMode && (!ready || !!tile?.read)}
               onClick={() => {
-                if (!tile) changePanel(i);
+                if (!tile || editMode) changePanel(i);
                 else
                   update(
                     board.map((t, j) =>
@@ -581,11 +606,21 @@ const Play = ({
         />
       </div>
       <p role='status' className={styles.hint} data-completed={reached}>
-        {hint}
+        {editMode ? '교체하거나 옮길 미완독 칸을 눌러 주세요.' : hint}
       </p>
-      {(shufflable || undoBoard || !preparing) && (
+      {((challenge && !reached) || shufflable || undoBoard || !preparing) && (
         <div className={styles.tools}>
-          {undoBoard ? (
+          {challenge && !reached && (
+            <button
+              disabled={!ready}
+              aria-pressed={editMode}
+              onClick={() => setEditing(!editMode)}
+            >
+              <Pencil size={15} aria-hidden />{' '}
+              {editMode ? '편집 끝내기' : '판 편집'}
+            </button>
+          )}
+          {!editMode && undoBoard && (
             <button
               disabled={!ready}
               onClick={() => {
@@ -594,13 +629,13 @@ const Play = ({
             >
               <Undo2 size={15} aria-hidden /> 되돌리기
             </button>
-          ) : null}
-          {shufflable && (
+          )}
+          {!editMode && shufflable && (
             <button disabled={!ready} onClick={reshuffle}>
               <Shuffle size={15} aria-hidden /> 다시 섞기
             </button>
           )}
-          {!preparing && (
+          {!editMode && !preparing && (
             <button
               disabled={!ready}
               data-opens='restart'
@@ -611,48 +646,49 @@ const Play = ({
           )}
         </div>
       )}
-      {preparing ? (
-        <>
-          <button
-            disabled={!ready}
-            className={styles.primary}
-            onClick={() => {
-              setUndo(null);
-              save(startMission(game, library, owner));
-              startFocus.current?.focus({ preventScroll: true });
-            }}
-          >
-            빙고 시작하기 <ArrowRight size={16} aria-hidden />
-          </button>
-          <p>시작한 날부터 완독한 책이 자동으로 채워져요.</p>
-        </>
-      ) : (
-        <div className={styles.actions}>
-          {!empty && (
-            <button
-              className={canAdvance ? undefined : styles.primary}
-              data-opens='share'
-              onClick={() => changePanel('share')}
-            >
-              <Download size={17} /> 이미지 저장
-            </button>
-          )}
-          {canAdvance && (
+      {!editMode &&
+        (preparing ? (
+          <>
             <button
               disabled={!ready}
               className={styles.primary}
               onClick={() => {
-                save(nextMission(game, pool));
+                setUndo(null);
+                save(startMission(game, library, owner));
                 startFocus.current?.focus({ preventScroll: true });
               }}
             >
-              {!challenge && boards[size + 1]
-                ? size + 1 + '×' + (size + 1) + ' 이어하기'
-                : '다음 빙고 도전!'}
+              빙고 시작하기 <ArrowRight size={16} aria-hidden />
             </button>
-          )}
-        </div>
-      )}
+            <p>시작한 날부터 완독한 책이 자동으로 채워져요.</p>
+          </>
+        ) : (
+          <div className={styles.actions}>
+            {!empty && (
+              <button
+                className={canAdvance ? undefined : styles.primary}
+                data-opens='share'
+                onClick={() => changePanel('share')}
+              >
+                <Download size={17} /> 이미지 저장
+              </button>
+            )}
+            {canAdvance && (
+              <button
+                disabled={!ready}
+                className={styles.primary}
+                onClick={() => {
+                  save(nextMission(game, pool));
+                  startFocus.current?.focus({ preventScroll: true });
+                }}
+              >
+                {!challenge && boards[size + 1]
+                  ? size + 1 + '×' + (size + 1) + ' 이어하기'
+                  : '다음 빙고 도전!'}
+              </button>
+            )}
+          </div>
+        ))}
       {history.length > 0 && (
         <button
           className={styles.records}
