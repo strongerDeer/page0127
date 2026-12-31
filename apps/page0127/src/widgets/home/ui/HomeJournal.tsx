@@ -447,12 +447,12 @@ const Calendar = ({ events }: { events: BookEventRow[] }) => {
           const day = ['일', '월', '화', '수', '목', '금', '토'][
             new Date(date).getUTCDay()
           ];
+          // 브라우저의 fragment 이동으로 목록의 :target 강조까지 적용한다.
           return (
-            <Link
+            <a
               key={row.id}
               data-kind={row.kind}
               href={'/book-calendar?v=list#' + calendarEntryId(entry)}
-              prefetch={false}
             >
               <time dateTime={date}>
                 <b>{Number(date.slice(5, 7))}월</b>
@@ -485,7 +485,7 @@ const Calendar = ({ events }: { events: BookEventRow[] }) => {
                 {row.place && <p>{row.place}</p>}
               </div>
               <ChevronRight size={16} />
-            </Link>
+            </a>
           );
         })}
       </div>
