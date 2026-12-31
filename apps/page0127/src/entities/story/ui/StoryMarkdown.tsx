@@ -13,6 +13,7 @@ import {
 } from '../model/bodyImage';
 import {
   collectStoryVideoPosters,
+  getLegacyStoryVideoPoster,
   parseStoryVideo,
   storyVideoUrl,
 } from '../model/bodyVideo';
@@ -400,7 +401,9 @@ export const StoryMarkdown = ({
       const video =
         typeof children === 'string' ? parseStoryVideo(children) : null;
       if (video) {
-        const poster = videoPosters.get(video.videoId);
+        const poster =
+          videoPosters.get(video.videoId) ??
+          getLegacyStoryVideoPoster(video.storyId, video.videoId);
         const ratio = poster ? poster.width / poster.height : undefined;
         return (
           <video

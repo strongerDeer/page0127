@@ -272,12 +272,13 @@ export default async function AdminStoriesPage({
                   <div className='col-span-2 min-w-0 md:col-span-1'>
                     <div className='flex items-start gap-2'>
                       <StoryVisibility published={story.isPublished} />
-                      <Link
+                      {/* Load the editor document so its local-video policy applies. */}
+                      <a
                         href={`/admin/stories/${story.id}`}
                         className='min-w-0 break-keep wrap-anywhere text-base leading-snug font-semibold text-text-strong hover:underline'
                       >
                         {story.title}
-                      </Link>
+                      </a>
                     </div>
                     {story.bookTitle && (
                       <p className='mt-1 text-sm text-text-subtle'>
