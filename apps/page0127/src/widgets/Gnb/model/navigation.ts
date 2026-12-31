@@ -50,5 +50,9 @@ export function activeNavigation(path: string, href: string) {
   if (href === '/blog') return path === '/blog' || path.startsWith('/blog/');
   if (href === '/books/all')
     return path === href || path.startsWith('/books/info/');
-  return path === href;
+  if (href === '/books/add') return path === href;
+  return (
+    path === href ||
+    (href.split('/').length === 2 && path.startsWith(href + '/'))
+  );
 }

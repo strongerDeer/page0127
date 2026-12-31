@@ -636,7 +636,7 @@ const renderLibraryContent = async ({
           </ErrorBoundary>
         ) : null
       }
-      // 달력 바로 아래 완독 줄 오른쪽 — 문장 서랍·주간 회상으로 가는 길.
+      // 달력 바로 아래 완독 줄 오른쪽 — 문장 노트·주간 회상으로 가는 길.
       // 예전엔 패널 맨 아래 작은 회색 글씨라 잘 안 보였다(HJ, 2026-11-26)
       calendarSummaryLinks={
         isOwnProfile ? (
@@ -646,7 +646,7 @@ const renderLibraryContent = async ({
               className='inline-flex items-center gap-1.5 text-sm font-semibold text-text-strong hover:text-primary'
             >
               <CarrotSproutSvg className='h-3.5 w-[19px]' />
-              문장 서랍
+              문장 노트
               <ChevronRight aria-hidden className='size-3.5' />
             </Link>
             <Link

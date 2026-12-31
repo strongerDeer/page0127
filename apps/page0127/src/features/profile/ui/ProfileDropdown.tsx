@@ -31,11 +31,11 @@ import {
   LogOut,
   Settings,
   Sparkles,
+  UserRound,
 } from 'lucide-react';
 
 import { GrowingShelfIcon, MyShelfIcon } from '@/shared/ui/BookMenuIcons';
 
-import { nameInitials } from '@/entities/profile/model/displayName';
 import { getMyLibraryLinks } from '@/entities/profile/model/myLibraryLinks';
 
 import { useLogout } from '@/features/auth/api/useLogout';
@@ -71,11 +71,6 @@ export const ProfileDropdown = ({
     logout();
   };
 
-  // 닉네임 첫 글자 (Avatar fallback용).
-  // `displayName[0]` 로 직접 자르면 이모지 닉네임에서 서로게이트가 쪼개져
-  // hydration 이 깨진다 — 근거는 nameInitials 주석 참조.
-  const initial = nameInitials(displayName);
-
   // 내 서재(1뎁스)와 거기 딸린 곳(2뎁스)을 나눠 그린다
   const libraryLinks = getMyLibraryLinks(username);
   const myLibrary = libraryLinks.find((link) => link.key === 'library');
@@ -94,7 +89,9 @@ export const ProfileDropdown = ({
         >
           <Avatar className='max-lg:size-[28px]'>
             <AvatarImage src={photoUrl || undefined} alt='' />
-            <AvatarFallback>{initial}</AvatarFallback>
+            <AvatarFallback className='bg-accent text-primary'>
+              <UserRound aria-hidden className='size-4' />
+            </AvatarFallback>
           </Avatar>
         </button>
       </DropdownMenuTrigger>
@@ -108,7 +105,7 @@ export const ProfileDropdown = ({
         <DropdownMenuSeparator />
 
         {/*
-          내 서재와 거기 딸린 곳 — 문장 서랍·주간 회상·배지·AI 취향 분석은 서재 안 내용이라
+          내 서재와 거기 딸린 곳 — 문장 노트·주간 회상·배지·AI 취향 분석은 서재 안 내용이라
           상단 메뉴 칸 대신 여기서 닿는다(2026-11-26 HJ). 폰 ☰ 목차와 같은 목록(getMyLibraryLinks).
           위계(2026-11-30 HJ): 내 서재가 1뎁스, 나머지와 설정은 그 2뎁스 — 세로선 안쪽에 작고 흐리게.
         */}

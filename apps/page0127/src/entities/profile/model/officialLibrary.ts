@@ -10,4 +10,4 @@ export const OFFICIAL_USERNAME = 'page0127';
 export const isOfficialUsername = (username: string | null | undefined) =>
   username === OFFICIAL_USERNAME;
 
-export const PUBLIC_SHELF_LABEL = '공개 서재';
+export const PUBLIC_SHELF_LABEL = '공식 서재';

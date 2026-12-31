@@ -1153,7 +1153,7 @@ test('통합 둘러보기 회원', async ({ page, reader }) => {
         '/' + reader.username
       );
     } else await expect(profile).toBeHidden();
-    await expect(main.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
+    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
@@ -1224,7 +1224,7 @@ for (const width of [390, 640, 762, 879, 880, 1024, 1440]) {
       await route.continue();
     });
     for (const member of [true, false]) {
-      const shelf = member ? '내 서재' : '공개 서재';
+      const shelf = member ? '내 서재' : '공식 서재';
       await expect(nav.getByRole('link', { name: shelf })).toBeVisible();
       expect(
         await header.evaluate((el) => el.scrollWidth <= el.clientWidth)

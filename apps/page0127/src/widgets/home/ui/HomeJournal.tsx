@@ -1,0 +1,521 @@
+import Image from 'next/image';
+import Link from 'next/link';
+
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  ChartNoAxesColumn,
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Network,
+  NotebookPen,
+  Plus,
+  Search,
+  Sparkles,
+  UserRound,
+} from 'lucide-react';
+
+import { toKstDateKey } from '@/shared/lib/date';
+
+import {
+  calendarEntryId,
+  shortDate,
+  TICKET_ENTRY_LABEL,
+  upcomingGroups,
+} from '@/entities/book-calendar/model/bookCalendar';
+import {
+  BOOK_EVENT_KIND_LABEL,
+  type BookEventRow,
+} from '@/entities/book-calendar/model/types';
+import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
+import { mapThumb } from '@/entities/story/model/mapThumb';
+import {
+  formatStoryShortDate,
+  storyKindLabel,
+  storyMapPath,
+  storyPath,
+} from '@/entities/story/model/paths';
+import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
+import { getPersonalityImage } from '@/entities/taste-analysis/model/personalityImages';
+
+import { nextStep, type ReaderShelf, type ShelfBook } from '../model/reader';
+import { TypingMenu } from './TypingMenu';
+
+import type { StorySummary } from '@/entities/story';
+
+import s from './HomeJournal.module.css';
+
+const official = '/' + OFFICIAL_USERNAME;
+const samples = [
+  'almond',
+  'world-of-children',
+  'contradiction',
+  'we-do-not-part',
+  'greenhouse',
+].map((name) => '/images/home-demo/covers/' + name + '.webp');
+
+const Cover = ({ src, title = '' }: { src: string; title?: string }) => {
+  return (
+    <Image
+      src={src}
+      alt={title}
+      width={95}
+      height={142}
+      unoptimized
+      loading='lazy'
+    />
+  );
+};
+
+const Shelf = ({
+  username,
+  shelf,
+}: {
+  username: string | null;
+  shelf: ReaderShelf | null;
+}) => {
+  const action = nextStep(username, shelf);
+  const result = shelf?.result;
+  const art = result && getPersonalityImage(result.personality_type);
+  const empty = username && shelf && !shelf.hasBooks;
+  return (
+    <section className={s.shelfSection} id='book-ch-pick'>
+      <div className={s.collection}>
+        <h2>한 권씩, 내 서재가 자라요</h2>
+        <p>{action.description}</p>
+        {empty ? (
+          <Link className={s.first} href='/books/add'>
+            <Plus size={24} />첫 책 꽂기
+          </Link>
+        ) : shelf?.books.length ? (
+          <div
+            className={s.shelf}
+            aria-label={username ? '내 서재 도서' : '공식 서재 도서'}
+            role='group'
+          >
+            {shelf.books.map((book) => (
+              <Link
+                prefetch={false}
+                key={book.id}
+                href={'/' + (username ?? OFFICIAL_USERNAME) + '/' + book.id}
+              >
+                <Cover src={book.cover_image!} title={book.title} />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          !username &&
+          !result && (
+            <div className={s.shelf} aria-hidden>
+              {samples.map((src) => (
+                <span key={src}>
+                  <Cover src={src} />
+                </span>
+              ))}
+            </div>
+          )
+        )}
+      </div>
+      <div className={s.actions}>
+        {result && (
+          <Link
+            prefetch={false}
+            className={s.result}
+            href={username ? '/dashboard/taste-analysis' : official + '/taste'}
+          >
+            {art && (
+              <Image unoptimized alt='' src={art} width={78} height={78} />
+            )}
+            <div>
+              <small>
+                {username ? '내 취향 분석' : '공식 서재 분석'} ·{' '}
+                {toKstDateKey(new Date(result.created_at)).replaceAll('-', '.')}
+              </small>
+              <h3>{result.personality_type}</h3>
+              {result.headline && <p>{result.headline}</p>}
+              <strong>
+                분석 결과 전체 보기 <ChevronRight size={15} />
+              </strong>
+            </div>
+          </Link>
+        )}
+        {(!result || !username) && (
+          <Link className={s.primary} href={action.href} prefetch={false}>
+            {action.label}
+            <ArrowRight size={18} />
+          </Link>
+        )}
+        {username && (
+          <Link
+            prefetch={false}
+            className={s.notes}
+            href={'/' + username + '/quotes'}
+          >
+            <NotebookPen size={22} />
+            <span>
+              <strong>문장 노트</strong>
+              <small>내가 남긴 문장과 오늘의 문장 모아보기</small>
+            </span>
+            <ChevronRight size={17} />
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+};
+
+const StoryThumb = ({
+  story,
+  covers,
+}: {
+  story: StorySummary;
+  covers: ShelfBook[];
+}) => {
+  const fallbackSrc =
+    covers.find((book) => book.id === story.bookId)?.cover_image ??
+    '/brand/app-icon-96.webp';
+  const image = story.coverImage ?? mapThumb(story) ?? story.shareImage;
+  return image ? (
+    <StoryPreviewImage
+      src={image.src}
+      fallbackSrc={fallbackSrc}
+      width={image.width}
+      height={image.height}
+      alt=''
+      sizes='(max-width:640px) 112px, 168px'
+      style={{ objectPosition: story.coverPosition }}
+    />
+  ) : story.bookId && covers.some((book) => book.id === story.bookId) ? (
+    <Cover src={fallbackSrc} />
+  ) : null;
+};
+
+const Stories = ({
+  stories,
+  covers,
+  member,
+}: {
+  stories: StorySummary[];
+  covers: ShelfBook[];
+  member: boolean;
+}) => {
+  const [lead, ...more] = stories.slice(0, 3);
+  return (
+    <section>
+      <div className={s.heading}>
+        <h2>책 이야기</h2>
+        <Link href='/blog' prefetch={false}>
+          전체 보기
+          <ChevronRight />
+        </Link>
+      </div>
+      {lead && (
+        <div className={s.stories}>
+          <Link href={storyPath(lead.slug)} className={s.lead} prefetch={false}>
+            <div>
+              <small>
+                {storyKindLabel(lead)}　{formatStoryShortDate(lead.publishedAt)}
+              </small>
+              <h3>{lead.title}</h3>
+              <p>{lead.description}</p>
+              <strong>
+                글 읽기 <ArrowRight size={16} />
+              </strong>
+            </div>
+            <StoryThumb story={lead} covers={covers} />
+          </Link>
+          {more.length > 0 && (
+            <div className={s.list}>
+              {more.map((story) => (
+                <article key={story.id}>
+                  <Link href={storyPath(story.slug)} prefetch={false}>
+                    <StoryThumb story={story} covers={covers} />
+                    <div>
+                      <small>{story.bookTitle || storyKindLabel(story)}</small>
+                      <h3>{story.title}</h3>
+                    </div>
+                  </Link>
+                  {mapThumb(story) && (
+                    <Link
+                      className={s.map}
+                      href={storyMapPath(story.slug)}
+                      prefetch={false}
+                    >
+                      <Network size={15} />
+                      인물관계도
+                    </Link>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <Link href={official} prefetch={false} className={s.banner}>
+        {!!covers.length && (
+          <span className={s.fan}>
+            {covers.map((book) => (
+              <Cover key={book.id} src={book.cover_image!} />
+            ))}
+          </span>
+        )}
+        <div>
+          <h3>page0127.은 어떤 독자일까요?</h3>
+          <span className={s.perks}>
+            <span>
+              <ChartNoAxesColumn />
+              독서 통계
+            </span>
+            <span>
+              <Sparkles />
+              취향 분석
+            </span>
+            <span>
+              {member ? (
+                <>
+                  <Heart />
+                  독서 케미
+                </>
+              ) : (
+                <>
+                  <CalendarDays />
+                  독서 달력
+                </>
+              )}
+            </span>
+          </span>
+        </div>
+        <strong>
+          공식 서재 구경하기 <ArrowRight size={17} />
+        </strong>
+      </Link>
+    </section>
+  );
+};
+
+const Bingo = ({ books = false }: { books?: boolean }) => {
+  return (
+    <span aria-hidden className={books ? s.bingo : s.mini}>
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <i key={i}>{books && i % 2 === 0 && <Cover src={samples[i / 2]} />}</i>
+      ))}
+      {books && <b>BINGO!</b>}
+    </span>
+  );
+};
+
+const Playground = () => {
+  return (
+    <section>
+      <h2>독서 놀이터</h2>
+      <div className={s.tiles}>
+        <TypingMenu />
+        <Link href='/taste-test' prefetch={false}>
+          <Sparkles />
+          <span>
+            독서 성향 테스트<small>내 유형 찾기</small>
+          </span>
+        </Link>
+        <Link href='/book-bingo' prefetch={false}>
+          <Bingo />
+          <span>
+            독서 습관 빙고<small>내 습관 체크하기</small>
+          </span>
+        </Link>
+      </div>
+    </section>
+  );
+};
+
+const formatPeriodDate = (date: string, other: string) =>
+  date.slice(0, 4) === other.slice(0, 4)
+    ? shortDate(date)
+    : date.replaceAll('-', '.');
+const Calendar = ({ events }: { events: BookEventRow[] }) => {
+  const today = toKstDateKey(new Date());
+  const { ongoing, months } = upcomingGroups(events, today);
+  const items = [];
+  const seen = new Set<string>();
+  for (const entry of [
+    ...ongoing,
+    ...months.flatMap((month) => month.entries),
+  ]) {
+    if (seen.has(entry.row.id)) continue;
+    seen.add(entry.row.id);
+    items.push(entry);
+    if (items.length === 3) break;
+  }
+  return (
+    <section>
+      <div className={s.heading}>
+        <h2>전시·도서전 일정</h2>
+        <Link href='/book-calendar' prefetch={false}>
+          전체 일정
+          <ChevronRight />
+        </Link>
+      </div>
+      <div className={s.events}>
+        {items.map((entry) => {
+          const row = entry.row;
+          const period = entry.type === 'period' ? entry.occurrence : null;
+          const active = period && period.start <= today;
+          const date = active ? period.end : entry.date;
+          const day = ['일', '월', '화', '수', '목', '금', '토'][
+            new Date(date).getUTCDay()
+          ];
+          return (
+            <Link
+              key={row.id}
+              href={'/book-calendar#' + calendarEntryId(entry)}
+              prefetch={false}
+            >
+              <time dateTime={date} data-kind={row.kind}>
+                <b>{Number(date.slice(5, 7))}월</b>
+                <strong>{Number(date.slice(8))}</strong>
+                <span>
+                  {day}요일
+                  {active && period.start !== period.end ? ' 마감' : ''}
+                </span>
+              </time>
+              <div>
+                <small>
+                  {BOOK_EVENT_KIND_LABEL[row.kind]} ·{' '}
+                  {entry.type !== 'period'
+                    ? TICKET_ENTRY_LABEL[entry.type]
+                    : (active ? '진행 중' : '예정') +
+                      '　' +
+                      formatPeriodDate(
+                        entry.occurrence.start,
+                        entry.occurrence.end
+                      ) +
+                      (entry.occurrence.end === entry.occurrence.start
+                        ? ''
+                        : ' – ' +
+                          formatPeriodDate(
+                            entry.occurrence.end,
+                            entry.occurrence.start
+                          ))}
+                </small>
+                <h3>{row.title}</h3>
+                {row.place && <p>{row.place}</p>}
+              </div>
+              <ChevronRight size={16} />
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
+const Activities = ({
+  username,
+  demo,
+}: {
+  username: string | null;
+  demo: boolean;
+}) => {
+  const login = (href: string) =>
+    username ? href : '/login?redirect=' + encodeURIComponent(href);
+  const ownOfficial = username === OFFICIAL_USERNAME;
+  return (
+    <>
+      {!ownOfficial && !demo && (
+        <section>
+          <h2>내 책으로 즐기기</h2>
+          <div className={s.rows}>
+            <Link
+              href={login(
+                username ? '/' + username + '?year=wishlist' : '/dashboard'
+              )}
+              prefetch={false}
+            >
+              <Bingo books />
+              <div>
+                <h3>내 책으로 빙고</h3>
+                <p>
+                  서재의 ‘읽고 싶어요’에서 빙고판을 만들고 한 권씩 완성해요.
+                </p>
+              </div>
+              <ChevronRight />
+            </Link>
+            <Link href={official + '/compatibility'} prefetch={false}>
+              <span className={s.pair}>
+                <Cover src={samples[0]} />
+                <Cover src={samples[4]} />
+                <Heart />
+              </span>
+              <div>
+                <h3>독서 케미</h3>
+                <p>
+                  각자 평가한 완독 책이 5권 이상이면 서로의 취향을 비교해요.
+                </p>
+              </div>
+              <ChevronRight />
+            </Link>
+          </div>
+        </section>
+      )}
+      <section>
+        <h2>함께 읽기</h2>
+        <div className={s.rows}>
+          <Link href={login('/feed')} prefetch={false}>
+            <span className={s.social}>
+              <BookOpen />
+              <MessageCircle />
+            </span>
+            <div>
+              <h3>라운지</h3>
+              <p>다른 독자들의 새로운 기록을 만나 보세요.</p>
+            </div>
+            <ChevronRight />
+          </Link>
+          <Link href={login('/search')} prefetch={false}>
+            <span className={s.social}>
+              <UserRound />
+              <Search />
+            </span>
+            <div>
+              <h3>리더 찾기</h3>
+              <p>궁금한 독자를 찾아 서재를 구경해 보세요.</p>
+            </div>
+            <ChevronRight />
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+};
+
+type Props = {
+  username: string | null;
+  shelf: ReaderShelf | null;
+  stories: StorySummary[];
+  covers: ShelfBook[];
+  events: BookEventRow[];
+  demo: boolean;
+};
+export const HomeJournal = ({
+  username,
+  shelf,
+  stories,
+  covers,
+  events,
+  demo,
+}: Props) => {
+  return (
+    <div className={s.journal}>
+      <Shelf username={username} shelf={shelf} />
+      <Stories
+        stories={stories}
+        covers={covers}
+        member={!!username && username !== OFFICIAL_USERNAME && !demo}
+      />
+      <Playground />
+      <Calendar events={events} />
+      <Activities username={username} demo={demo} />
+    </div>
+  );
+};

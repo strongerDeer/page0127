@@ -133,7 +133,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026.11.10',
-    title: '모은 문장을 문장 서랍에서 넘겨 봐요',
+    title: '모은 문장을 문장 노트에서 넘겨 봐요',
     description:
       '책마다 남긴 문장과 오늘의 문장을 한곳에 모아 책장 넘기듯 볼 수 있어요.',
   },

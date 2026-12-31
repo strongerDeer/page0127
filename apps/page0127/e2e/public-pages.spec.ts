@@ -10,11 +10,10 @@ import { expect, test } from '@playwright/test';
 test('랜딩 페이지가 로드된다', async ({ page }) => {
   await page.goto('/');
 
-  // 표지·맛보기 등 일부 섹션은 데이터에 의존하지만,
+  // 표지·책 이야기 등 일부 섹션은 데이터에 의존하지만,
   // 첫 화면 제목(h1)은 데이터 없이 항상 렌더되므로 안정적인 앵커로 쓴다.
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    '읽은 책을 꽂아 두면'
-  );
+  await expect(page.locator('#book-cover h1')).toHaveText(/\S/);
+  await expect(page.getByRole('button', { name: '책 펼치기' })).toBeVisible();
 });
 
 test('로그인 페이지에 소셜 로그인 버튼이 모두 보인다', async ({ page }) => {
@@ -79,7 +78,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       /책 이야기/,
       '전체 도서',
       ...(width < 640 ? ['책 등록'] : []),
-      '공개 서재',
+      '공식 서재',
       /둘러보기/,
     ]);
     await nav.getByRole('link', { name: /둘러보기/ }).click();
@@ -87,7 +86,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
       page.getByRole('heading', { name: '둘러보기', exact: true })
     ).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
+    await expect(main.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
@@ -96,7 +95,7 @@ test('통합 둘러보기 방문자', async ({ page }) => {
     await expect(
       page.getByRole('link', { name: '책 등록', exact: true })
     ).toHaveCount(width < 640 ? 1 : 0);
-    await expect(nav.getByRole('link', { name: '공개 서재' })).toHaveAttribute(
+    await expect(nav.getByRole('link', { name: '공식 서재' })).toHaveAttribute(
       'href',
       '/page0127'
     );
