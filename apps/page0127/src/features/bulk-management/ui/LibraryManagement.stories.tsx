@@ -8,6 +8,7 @@ import { apiClient } from '@/shared/api/client';
 
 import { LibraryManagement } from './LibraryManagement';
 
+import type { BulkRequest, BulkResult } from '../model/types';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { AxiosAdapter } from 'axios';
 
@@ -37,13 +38,32 @@ const RECORDS = [
   record('4', '어른의 행복은 조용하다', '태수', false, 'reading'),
 ];
 
-const mockAdapter: AxiosAdapter = async (config) => ({
-  data: { records: RECORDS, total: RECORDS.length, years: [2026, 2025] },
-  status: 200,
-  statusText: 'OK',
-  headers: {},
-  config,
-});
+// 변경 후 목록을 다시 조회해도 같은 결과가 나오도록 스토리마다 상태를 따로 둔다.
+const createMockAdapter = (): AxiosAdapter => {
+  let records = RECORDS;
+  return async (config) => {
+    const response = { status: 200, statusText: 'OK', headers: {}, config };
+    if (config.method === 'post' && config.url === '/books/bulk') {
+      const { action, ids }: BulkRequest =
+        typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+      if (action === 'delete') {
+        records = records.filter((item) => !ids.includes(item.id));
+      } else if (action === 'public' || action === 'private') {
+        records = records.map((item) =>
+          ids.includes(item.id)
+            ? { ...item, is_public: action === 'public' }
+            : item
+        );
+      }
+      const data: BulkResult = { count: ids.length, ids };
+      return { ...response, data };
+    }
+    return {
+      ...response,
+      data: { records, total: records.length, years: [2026, 2025] },
+    };
+  };
+};
 
 const Provider = ({ children }: { children: React.ReactNode }) => {
   const [cache] = useState(
@@ -67,7 +87,7 @@ const meta = {
   ],
   beforeEach: () => {
     const original = apiClient.defaults.adapter;
-    apiClient.defaults.adapter = mockAdapter;
+    apiClient.defaults.adapter = createMockAdapter();
     return () => {
       apiClient.defaults.adapter = original;
     };
@@ -95,7 +115,7 @@ export const Selected: Story = {
   },
 };
 
-/** 배지를 누르면 확인창 없이 바로 바뀌고 되돌리기 토스트가 뜬다 */
+/** 배지로 비공개 전환 후 되돌리면 원래 공개 상태로 돌아온다. */
 export const BadgeToggle: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -105,8 +125,11 @@ export const BadgeToggle: Story = {
     await expect(
       await canvas.findByRole('button', { name: /^사고외주 1회독: 비공개/ })
     ).toBeInTheDocument();
-    await expect(
+    await userEvent.click(
       await within(document.body).findByRole('button', { name: '되돌리기' })
+    );
+    await expect(
+      await canvas.findByRole('button', { name: /^사고외주 1회독: 공개/ })
     ).toBeInTheDocument();
   },
 };
