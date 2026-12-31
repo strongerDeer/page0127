@@ -40,7 +40,7 @@ export const QuoteShelfTabs = ({
   ] as const;
 
   return (
-    <nav aria-label='문장 서랍 보기'>
+    <nav aria-label='문장 노트 보기'>
       <SegmentedControl className='w-fit'>
         {tabs.map((tab) => {
           const active = tab.value === current;

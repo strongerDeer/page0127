@@ -32,8 +32,8 @@ type GnbProps = {
 export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
   return (
     // 그림자는 "떠 있는 것"에만 — sticky 헤더는 1px 선으로 충분하다
-    <header className='sticky top-0 z-40 border-b border-line bg-card'>
-      <div className='page-width @container/header max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 min-[840px]:gap-6 lg:gap-10'>
+    <header className='sticky top-0 z-40 border-b border-line-soft bg-card/95 backdrop-blur-md'>
+      <div className='page-width @container/header max-sm:px-[clamp(12px,calc(20vw-52px),24px)] flex h-[64px] items-center gap-[4px] sm:gap-3 min-[840px]:gap-6 lg:gap-8 xl:gap-10'>
         {/* 로고는 언제나 홈 — 내 서재는 메뉴·프로필에서 간다 */}
         <IntentPrefetchLink
           href='/'
@@ -42,7 +42,7 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
           <span className='sr-only'>page0127.</span>
           <span
             aria-hidden
-            className='aspect-[546.1/113.5] w-[80px] min-[360px]:w-[92px] bg-current [mask:url(/brand/page0127-replay-wordmark.svg)_center/contain_no-repeat] @max-[16rem]/header:hidden'
+            className='aspect-[546.1/113.5] w-[80px] min-[360px]:w-[96px] lg:w-[108px] bg-current [mask:url(/brand/page0127-replay-wordmark.svg)_center/contain_no-repeat] @max-[16rem]/header:hidden'
           />
           <span
             aria-hidden
@@ -86,13 +86,13 @@ export const Gnb = ({ user, pending, loginHref = '/login' }: GnbProps) => {
               <Button
                 asChild
                 variant='ghost'
-                className='px-2 max-lg:h-[44px] max-lg:px-[6px] max-lg:text-[13px] max-lg:text-text-subtle'
+                className='px-2 max-lg:h-[44px] max-lg:px-[6px] max-lg:text-[13px] max-lg:text-text-strong'
               >
                 <IntentPrefetchLink href={loginHref}>로그인</IntentPrefetchLink>
               </Button>
               <Button
                 asChild
-                className='relative px-4 max-lg:ml-2 max-lg:h-[32px] max-lg:rounded-lg max-lg:px-[12px] max-lg:text-[13px] max-lg:after:absolute max-lg:after:-inset-y-[6px] max-lg:after:inset-x-0 @max-[16rem]/header:hidden'
+                className='relative px-4 max-lg:ml-2 rounded-xl max-lg:h-[34px] max-lg:rounded-lg max-lg:px-[12px] max-lg:text-[13px] max-lg:after:absolute max-lg:after:-inset-y-[6px] max-lg:after:inset-x-0 @max-[16rem]/header:hidden'
               >
                 <IntentPrefetchLink href={loginHref}>
                   시작하기

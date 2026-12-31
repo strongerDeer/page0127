@@ -22,18 +22,18 @@ test('전체 도서에서 비회원이 고른 책을 보관하고 로그인으�
   );
 });
 
-test('홈에서 책 고르기 장을 펼치면 표지가 나타난다', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/?from=library_taste');
-  const book = page.locator('[data-book="on"]');
-  await expect(book).toBeVisible();
-  const pick = book.locator('[data-book-page="pick"]');
-  const cover = pick.locator('[data-pick-cover] img').first();
-  test.skip((await cover.count()) === 0, '고를 수 있는 표지가 없습니다.');
-  await expect(cover).toBeHidden();
-  await page.getByRole('link', { name: '내 책장 만들어 보기' }).click();
-  await expect(pick).toHaveAttribute('data-book-illustrations-ready', '');
-  await expect(cover).toBeVisible();
+test('홈에서 온라인 필사를 열면 두 작품을 고를 수 있다', async ({ page }) => {
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: /온라인 필사/ });
+  const works = page.getByRole('navigation', { name: '필사할 작품 선택' });
+  await expect(works).toBeHidden();
+  await menu.click();
+  await expect(works.getByRole('link')).toHaveText([
+    '어린 왕자',
+    '크리스마스 캐럴',
+  ]);
+  await menu.click();
+  await expect(works).toBeHidden();
 });
 
 test('어린 왕자 본문은 필사 시작 시 열리고 장 선택 뒤 입력할 수 있다', async ({

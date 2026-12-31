@@ -1,0 +1,192 @@
+'use client';
+
+import { type CSSProperties, useRef, useState } from 'react';
+
+import Image from 'next/image';
+import Link from 'next/link';
+
+import { isPreOptimizedImageSrc } from '@repo/ui';
+import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
+
+import { MyShelfIcon } from '@/shared/ui/BookMenuIcons';
+
+import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
+
+import { CarrotBookmark } from '@/features/daily-sentence';
+
+import { BELT_CONTROLS_SLOT } from '@/widgets/about/model/beltControls';
+import { BeltCarousel } from '@/widgets/about/ui/BeltCarousel';
+import { CoverArt } from '@/widgets/about/ui/CoverArt';
+
+import { signupPath } from '../model/reader';
+
+import type { HeroCover, HeroSlide } from '@/entities/banner/types';
+import type { HomeMember } from '@/widgets/about/model/member';
+
+import s from './HomeCover.module.css';
+import details from '@/shared/ui/BookCoverDetails.module.css';
+
+const appIcon = '/brand/app-icon-96.webp';
+
+type Props = {
+  member: HomeMember | null;
+  cover: HeroCover | null;
+  belts: HeroSlide[];
+  start: number;
+};
+
+export const HomeCover = ({ member, cover, belts, start }: Props) => {
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+  const theme = cover?.style === 'custom' ? cover : null;
+  const toggle = (next: boolean) => {
+    setOpen(next);
+    requestAnimationFrame(() =>
+      (next ? closer : opener).current?.focus({ preventScroll: true })
+    );
+  };
+  const roomHref = member ? '/library/room' : '/' + OFFICIAL_USERNAME + '/room';
+  return (
+    <section
+      id='book-cover'
+      aria-label='서재 표지'
+      className={s.hero}
+      onKeyDown={(e) => {
+        if (open && e.key === 'Escape') toggle(false);
+      }}
+    >
+      <div className={s.stage}>
+        <div
+          data-cover-book=''
+          className={s.book + ' ' + details.defaults}
+          data-open={open}
+          style={
+            theme
+              ? ({ '--cover': theme.bg, '--ink': theme.fg } as CSSProperties)
+              : undefined
+          }
+        >
+          <div className={details.pageEdges} />
+          <CarrotBookmark label='오늘의 문장 뽑기' className={s.carrot} />
+          <div className={s.room} inert={!open}>
+            <button
+              type='button'
+              className={s.close}
+              ref={closer}
+              onClick={() => toggle(false)}
+              aria-label='표지로 돌아가기'
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <Link prefetch={false} href={roomHref} className={s.visit}>
+              <span className={s.view}>
+                <span />
+              </span>
+              <strong>
+                {member ? '내 서재 둘러보기' : '공식 서재 둘러보기'}
+                <ArrowRight size={18} />
+              </strong>
+            </Link>
+          </div>
+          <div className={s.lid}>
+            <div className={s.front} inert={open}>
+              <div className={s.cloth} data-custom={!!theme}>
+                {theme?.art && <CoverArt art={theme.art} />}
+                {theme?.showNumber && (
+                  <b aria-hidden>{theme.number ?? '0127'}.</b>
+                )}
+                <h1>
+                  {theme?.title ||
+                    (member ? (
+                      <>
+                        <span>{member.displayName}의 서재</span>오늘의{' '}
+                        <em>한 장</em>을 열어요
+                      </>
+                    ) : (
+                      <>
+                        읽은 책이 쌓일수록
+                        <br />내 <em>취향</em>이 보여요
+                      </>
+                    ))}
+                </h1>
+                <Image
+                  unoptimized={isPreOptimizedImageSrc(appIcon)}
+                  src={appIcon}
+                  alt='page0127.'
+                  width={36}
+                  height={36}
+                  className={s.brand}
+                />
+              </div>
+              <button
+                className={s.turn}
+                type='button'
+                aria-label='책 펼치기'
+                ref={opener}
+                onClick={() => toggle(true)}
+              >
+                {!theme && <span className={s.window} />}
+                <span className={s.corner}>
+                  <ArrowLeft size={21} />
+                </span>
+              </button>
+              {belts.length ? (
+                <BeltCarousel belts={belts} start={start} />
+              ) : (
+                <Link href='/about' className={s.band} prefetch={false}>
+                  <small>page0127.</small>
+                  <strong>
+                    한 권의 책에서 시작하는
+                    <br />
+                    나만의 독서 기록
+                  </strong>
+                  <span>
+                    서비스 소개 <ArrowRight size={14} />
+                  </span>
+                </Link>
+              )}
+            </div>
+            <button
+              className={s.paper}
+              inert={!open}
+              onClick={() => toggle(false)}
+              type='button'
+              aria-label='앞표지 덮기'
+            >
+              <span />
+            </button>
+          </div>
+        </div>
+      </div>
+      {belts.length > 1 && (
+        <div
+          {...{ [BELT_CONTROLS_SLOT]: '' }}
+          className={s.controls}
+          inert={open}
+        />
+      )}
+      <div className={s.doors}>
+        <Link
+          prefetch={false}
+          href={member ? '/' + member.username : signupPath}
+        >
+          <strong>
+            <MyShelfIcon size={19} />
+            {member ? '내 서재 가기' : '내 서재 만들기'}
+          </strong>
+          <span>
+            {member ? '읽는 책과 문장 기록하기' : '읽은 책과 문장을 한곳에'}
+          </span>
+        </Link>
+        <Link prefetch={false} href='/taste-test'>
+          <strong>
+            <Sparkles size={19} />
+            독서 성향 테스트
+          </strong>
+          <span>1분 만에 내 유형 찾기</span>
+        </Link>
+      </div>
+    </section>
+  );
+};

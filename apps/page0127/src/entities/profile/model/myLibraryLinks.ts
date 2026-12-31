@@ -1,7 +1,7 @@
 /**
  * "내 서재"에 딸린 곳 — PC 프로필 메뉴와 폰 ☰ 목차가 같은 목록을 쓴다(2026-11-26 HJ).
  *
- * 왜 한 파일인가: 문장 서랍·주간 회상·배지·AI 취향 분석은 서재 안 내용이라 상단 메뉴 칸엔 두지 않고,
+ * 왜 한 파일인가: 문장 노트·주간 회상·배지·AI 취향 분석은 서재 안 내용이라 상단 메뉴 칸엔 두지 않고,
  * "내 이름" 아래 묶음에서 닿게 했다. PC(프로필 드롭다운, features)와 폰(목차, widgets)이
  * 서로 다른 레이어라 목록을 각자 쓰면 한쪽만 바뀌기 쉽다 → 아래 레이어(entities)에 하나만 둔다.
  *
@@ -24,7 +24,7 @@ export const getMyLibraryLinks = (username: string | null): MyLibraryLink[] => [
         {
           key: 'quotes' as const,
           href: `/${username}/quotes`,
-          label: '문장 서랍',
+          label: '문장 노트',
         },
       ]
     : []),

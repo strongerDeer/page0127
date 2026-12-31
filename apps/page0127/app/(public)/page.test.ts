@@ -3,7 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import Home from './page';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next/headers', () => ({ cookies: async () => new Map() }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ getAll: () => [] }),
+}));
 vi.mock('next/cache', () => ({ unstable_cache: (load: unknown) => load }));
 vi.mock('@/shared/lib/auth/getCurrentUser', () => ({
   getCurrentUser: async () => null,
@@ -30,7 +32,7 @@ it('홈에 띠지가 있어도 이전 배너용 인기 도서 표지는 조회�
     return Response.json([]);
   });
 
-  await Home({ searchParams: Promise.resolve({}) });
+  await Home();
   expect(paths).toContain('/rest/v1/hero_slides');
   expect(paths).toContain('/rest/v1/cover_themes');
   expect(paths).not.toContain('/rest/v1/rpc/get_most_read_books');

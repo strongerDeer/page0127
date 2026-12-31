@@ -137,12 +137,16 @@ export const LibraryManagement = ({ userId }: { userId: string }) => {
           }
         : data
     );
-  const refreshOtherViews = () =>
-    Promise.all(
-      ['books', 'activities', 'notifications'].map((key) =>
+  // 공개 범위가 바뀌면 필터별 목록, 전체 개수, 페이지 구성이 모두 달라진다.
+  const refreshViews = () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ['library-management', userId],
+      }),
+      ...['books', 'activities', 'notifications'].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key] })
-      )
-    );
+      ),
+    ]);
   /**
    * 공개 범위 바꾸기 — 배지 하나든 선택한 여러 개든 같은 길로.
    * 1) 화면을 먼저 바꾸고(낙관적 업데이트) 2) 서버에 보낸 뒤
@@ -189,7 +193,16 @@ export const LibraryManagement = ({ userId }: { userId: string }) => {
             ),
         },
       });
-    await refreshOtherViews();
+    await refreshViews();
+    // 마지막 페이지의 기록이 모두 필터에서 빠졌을 때만 한 페이지 돌아간다.
+    if (
+      filters.page > 0 &&
+      queryClient.getQueryData<ManageData>(queryKey)?.records.length === 0
+    ) {
+      setFilters((current) =>
+        current === filters ? { ...current, page: current.page - 1 } : current
+      );
+    }
   };
   const askDelete = () => {
     bulk.clearError();
@@ -208,10 +221,7 @@ export const LibraryManagement = ({ userId }: { userId: string }) => {
     setSelected(new Set());
     // Always return to a real page even if the last page was deleted.
     setFilters((current) => ({ ...current, page: 0 }));
-    await queryClient.invalidateQueries({
-      queryKey: ['library-management', userId],
-    });
-    await refreshOtherViews();
+    await refreshViews();
     router.refresh();
   };
   const selectedRecords = records.filter((record) => selected.has(record.id));

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { activeNavigation, navigation } from './navigation';
-it('방문자도 모바일 중앙에서 등록을 시작하고 공개 서재를 볼 수 있다', () => {
+it('방문자도 모바일 중앙에서 등록을 시작하고 공식 서재를 볼 수 있다', () => {
   expect(navigation(false, 'ignored', true).map((item) => item.href)).toEqual([
     '/blog',
     '/books/all',
@@ -38,9 +38,10 @@ it('상세 화면은 해당 메뉴만 강조한다', () => {
   expect(activeNavigation('/blog/book', '/blog')).toBe(true);
   expect(activeNavigation('/books/info/1', '/books/all')).toBe(true);
   expect(activeNavigation('/books/discover', '/books/all')).toBe(false);
+  expect(activeNavigation('/reader/quotes', '/reader')).toBe(true);
   expect(activeNavigation('/reader2', '/reader')).toBe(false);
 });
-it('모바일 책 이야기, 전체 도서, 공개 서재, 내 서재 아이콘을 구분한다', () => {
+it('모바일 책 이야기, 전체 도서, 공식 서재, 내 서재 아이콘을 구분한다', () => {
   const guest = navigation(false, null, true);
   const member = navigation(true, 'reader', true);
   expect(
