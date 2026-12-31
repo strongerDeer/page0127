@@ -248,11 +248,10 @@
   min-width: 0;
 }
 .lead h3 {
-  font:
-    700 clamp(18px, 5vw, 24px)/1.4 Georgia,
-    "AppleMyungjo",
-    "Batang",
-    serif;
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
   letter-spacing: -0.04em;
   text-wrap: balance;
   margin: 9px 0;

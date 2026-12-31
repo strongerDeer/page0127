@@ -173,10 +173,19 @@ const Shelf = ({
   );
 };
 
+// 4:5 카드의 object-fit: cover는 가로로 긴 원본을 높이에 맞춰 확대한 뒤 자른다.
+// 실제 필요한 원본 너비(모바일 본문 안쪽의 34%, PC 최대 150px)에 이 배율을 반영한다.
+const leadImageSizes = (width: number, height: number) => {
+  const scale = height > 0 ? Math.max(1, (width / height) * 1.25) : 1;
+  return `(max-width: 759px) calc(${Math.ceil(34 * scale)}vw - ${Math.floor(27 * scale)}px), ${Math.ceil(150 * scale)}px`;
+};
+
 const StoryThumb = ({
+  lead = false,
   story,
   covers,
 }: {
+  lead?: boolean;
   story: StorySummary;
   covers: ShelfBook[];
 }) => {
@@ -191,7 +200,11 @@ const StoryThumb = ({
       width={image.width}
       height={image.height}
       alt=''
-      sizes='(max-width:640px) 112px, 168px'
+      sizes={
+        lead
+          ? leadImageSizes(image.width, image.height)
+          : '(max-width:640px) 112px, 168px'
+      }
       style={{ objectPosition: story.coverPosition }}
     />
   ) : story.bookId && covers.some((book) => book.id === story.bookId) ? (
@@ -231,7 +244,7 @@ const Stories = ({
                 글 읽기 <ArrowRight size={16} />
               </strong>
             </div>
-            <StoryThumb story={lead} covers={covers} />
+            <StoryThumb lead story={lead} covers={covers} />
           </Link>
           {more.length > 0 && (
             <div className={s.list}>

@@ -4,6 +4,8 @@ import { expect, it } from 'vitest';
 
 import { HomeJournal } from './HomeJournal';
 
+import type { StorySummary } from '@/entities/story';
+
 const home = (username: string | null, demo = false) =>
   renderToStaticMarkup(
     <HomeJournal
@@ -28,3 +30,45 @@ it('비회원은 개인 노트를 보지 않고 체험 계정과 공식 계정�
   expect(home('reader', true)).not.toContain('내 책으로 빙고');
   expect(home('page0127')).not.toContain('?year=wishlist');
 });
+
+it.each([
+  [1200, 630, 'calc(81vw - 64px), 358px'],
+  [1200, 1500, 'calc(34vw - 27px), 150px'],
+])(
+  '대표 이미지 %i×%i는 잘리기 전 너비를 요청하고 목록 크기는 유지한다',
+  (width, height, sizes) => {
+    const story: StorySummary = {
+      id: '1',
+      slug: 'year',
+      kind: 'info',
+      bookId: null,
+      bookIsbn: null,
+      characterNames: [],
+      bookTitle: '',
+      author: '',
+      title: '올해의 독서',
+      description: '기록',
+      rating: 0,
+      mapImage: null,
+      mapCards: [],
+      shareImage: null,
+      coverImage: { src: '/images/stories/year.webp', width, height, alt: '' },
+      coverPosition: '50% 50%',
+      leadStat: null,
+      publishedAt: '2026-12-31T00:00:00Z',
+      updatedAt: '2026-12-31T00:00:00Z',
+    };
+    const html = renderToStaticMarkup(
+      <HomeJournal
+        username={null}
+        demo={false}
+        events={[]}
+        covers={[]}
+        stories={[story, { ...story, id: '2', slug: 'month' }]}
+        shelf={null}
+      />
+    );
+    expect(html).toContain(`sizes="(max-width: 759px) ${sizes}"`);
+    expect(html).toContain('sizes="(max-width:640px) 112px, 168px"');
+  }
+);
