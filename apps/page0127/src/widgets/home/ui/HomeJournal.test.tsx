@@ -1,22 +1,81 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
+
+import { BookCalendarMonth } from '@/features/book-calendar';
 
 import { HomeJournal } from './HomeJournal';
 
+import type { BookEventRow } from '@/entities/book-calendar';
 import type { StorySummary } from '@/entities/story';
 
-const home = (username: string | null, demo = false) =>
+const home = (
+  username: string | null,
+  demo = false,
+  events: BookEventRow[] = []
+) =>
   renderToStaticMarkup(
     <HomeJournal
       username={username}
       demo={demo}
-      events={[]}
+      events={events}
       covers={[]}
       stories={[]}
       shelf={null}
     />
   );
+
+it('홈의 각 일정은 다가오는 일정의 해당 행으로, 전체 일정은 월 달력으로 연결한다', () => {
+  vi.setSystemTime(new Date('2026-12-31T08:00:00Z'));
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const exhibition: BookEventRow = {
+    id: 'winter-exhibition',
+    kind: 'exhibition',
+    title: '겨울 전시',
+    summary: '',
+    place: null,
+    link_url: null,
+    starts_on: '2026-12-20',
+    ends_on: '2027-01-10',
+    repeats_yearly: false,
+    early_bird_starts_on: null,
+    early_bird_ends_on: null,
+    ticket_starts_on: null,
+    ticket_ends_on: null,
+    ticket_url: null,
+    price_note: null,
+    is_published: true,
+    poster_url: null,
+  };
+  const events = [
+    exhibition,
+    { ...exhibition, id: 'same-day-exhibition', title: '같은 날 다른 전시' },
+  ];
+  const markup = home(null, false, events);
+  const links = [...markup.matchAll(/href="\/book-calendar\?v=list#([^"]+)"/g)];
+  expect(links.map(([, id]) => id).sort()).toEqual([
+    'event-same-day-exhibition-period-2026-12-20',
+    'event-winter-exhibition-period-2026-12-20',
+  ]);
+  expect(markup).toMatch(/href="\/book-calendar">전체 일정/);
+
+  const list = renderToStaticMarkup(
+    <BookCalendarMonth
+      events={events}
+      reviews={{}}
+      month='2026-12'
+      today='2026-12-31'
+      filter='all'
+      view='list'
+      holidays={{}}
+    />
+  );
+  for (const [, id] of links) {
+    expect(list).toContain(`id="${id}"`);
+  }
+});
 
 it('회원의 문장 노트와 빙고판으로 연결하고 오늘의 햇살은 노출하지 않는다', () => {
   const markup = home('reader');
