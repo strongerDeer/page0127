@@ -26,6 +26,12 @@ type FetchWindow = (options: {
   signal: AbortSignal;
 }) => Promise<ProviderSearchResult>;
 
+type PagerOptions = {
+  mergeCatalog?: boolean;
+  excludeIsbns?: ReadonlySet<string>;
+  lookAhead?: boolean;
+};
+
 export type BookSearchPage = {
   page: number;
   books: ProviderBook[];
@@ -38,9 +44,13 @@ export type BookSearchPage = {
 export const createBookSearchPager = (
   fetchWindow: FetchWindow,
   pageSize: number,
-  includeCatalog: boolean
+  includeCatalog: boolean,
+  { mergeCatalog = false, excludeIsbns, lookAhead = true }: PagerOptions = {}
 ) => {
-  const windowSize = pageSize + 5;
+  const merged = mergeCatalog && includeCatalog;
+  // In the combined picker, keep the storefront-before-catalog order of each
+  // original window while filling a single list.
+  const windowSize = merged ? pageSize : pageSize + 5;
   const newSource = (name: BookSearchSource): Source => ({
     name,
     books: [],
@@ -52,43 +62,85 @@ export const createBookSearchPager = (
   const bookstore = newSource('bookstore');
   const catalog = includeCatalog ? newSource('catalog') : null;
   const sources = catalog ? [bookstore, catalog] : [bookstore];
+  const buffered = new Map<BookSearchSource, ProviderBook[]>();
+  const mergedBooks: ProviderBook[] = [];
+  const mergedIsbns = new Set<string>();
+  let mergeWindow = 1;
 
   const neededSources = (end: number) => {
+    if (merged) {
+      if (mergedBooks.length >= end + Number(lookAhead)) return [];
+      return sources.filter(
+        ({ exhausted, nextWindow }) => !exhausted && nextWindow === mergeWindow
+      );
+    }
     const hasLookahead = sources.some(({ books }) => books.length > end);
     return sources.filter(
       ({ books, exhausted }) =>
-        !exhausted && (hasLookahead ? books.length < end : books.length <= end)
+        !exhausted && books.length < end + Number(lookAhead && !hasLookahead)
     );
   };
 
   const readPage = (page: number): BookSearchPage => {
     const end = pageSize * page;
     const needsCheck = neededSources(end).length > 0;
+    const books = merged ? mergedBooks : bookstore.books;
+    const catalogBooks = merged ? [] : (catalog?.books ?? []);
     return {
       page,
-      books: bookstore.books.slice(end - pageSize, end),
-      catalogBooks: catalog?.books.slice(end - pageSize, end) ?? [],
-      hasNext: !needsCheck && sources.some(({ books }) => books.length > end),
+      books: books.slice(end - pageSize, end),
+      catalogBooks: catalogBooks.slice(end - pageSize, end),
+      hasNext:
+        lookAhead &&
+        !needsCheck &&
+        (books.length > end || catalogBooks.length > end),
       needsCheck,
       failed: false,
     };
   };
 
+  const mergeReadyWindow = () => {
+    // Keep successful responses while the other source retries the same window.
+    // The next window waits until ordering in this one is settled.
+    if (
+      buffered.size === 0 ||
+      sources.some(
+        ({ exhausted, nextWindow }) => !exhausted && nextWindow === mergeWindow
+      )
+    )
+      return;
+
+    for (const { name } of sources) {
+      for (const book of buffered.get(name) ?? []) {
+        const key = book.isbn.trim();
+        if (mergedIsbns.has(key)) continue;
+        mergedIsbns.add(key);
+        mergedBooks.push(book);
+      }
+    }
+    buffered.clear();
+    mergeWindow += 1;
+  };
+
   const append = (source: Source, response: ProviderSearchResult) => {
     const isBookstore = source.name === 'bookstore';
     const books = isBookstore ? response.items : (response.catalogItems ?? []);
+    const accepted: ProviderBook[] = [];
     for (const book of books) {
       const key = book.isbn.trim();
       if (
         !key ||
         source.seen.has(key) ||
+        excludeIsbns?.has(key) ||
         (isBookstore && !isValidIsbn13(key))
       ) {
         continue;
       }
       source.seen.add(key);
-      source.books.push(book);
+      accepted.push(book);
     }
+    if (merged) buffered.set(source.name, accepted);
+    else source.books.push(...accepted);
     const rawTotal = isBookstore
       ? response.totalResults
       : (response.catalogTotalResults ?? 0);
@@ -130,6 +182,7 @@ export const createBookSearchPager = (
             append(source, response);
           }
         }
+        if (merged) mergeReadyWindow();
       } catch {
         searchSignal.throwIfAborted();
         for (const { name } of batch) failed.add(name);
