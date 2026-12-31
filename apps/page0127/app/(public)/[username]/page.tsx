@@ -32,7 +32,7 @@ import {
 } from '@/entities/daily-sentence';
 import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
 import { lookupProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
-import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
+import { getReadingGoalHistory } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
@@ -358,7 +358,9 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
     url: `${siteUrl}/${encodeURIComponent(username)}`,
     image: profile.photo_url,
   });
-  const currentYear = getCurrentLibraryYear();
+  const now = new Date();
+  const currentYear = getCurrentLibraryYear(now);
+  const today = getSeoulToday(now);
   const books = getLibraryBooksOrNull(
     profile.id,
     currentUser?.id !== profile.id
@@ -393,6 +395,7 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
           username={username}
           searchParams={searchParams}
           currentYear={currentYear}
+          today={today}
           headerData={headerData}
           bookList={books}
         />
@@ -407,6 +410,7 @@ type LibraryContentProps = {
   username: string;
   searchParams: PageProps['searchParams'];
   currentYear: number;
+  today: string;
   headerData: LibraryHeaderData;
   bookList: ReturnType<typeof getLibraryBooksOrNull>;
 };
@@ -421,12 +425,10 @@ const renderLibraryContent = async ({
   username,
   searchParams,
   currentYear,
+  today,
   headerData,
   bookList,
 }: LibraryContentProps) => {
-  // 속도 계산의 "오늘" — 서버에서 한 번 정해 내려야 SSR/CSR 결과가 같다
-  const today = getSeoulToday();
-
   const isOwnProfile = currentUser?.id === profile.id;
   const isOfficialLibrary = isOfficialUsername(username);
   const privateCompleted = isOwnProfile
@@ -514,7 +516,9 @@ const renderLibraryContent = async ({
   const sentenceMonthCounts = isOwnProfile
     ? undefined
     : getSentenceMonthCounts(profile.id);
-  const readingGoals = isOwnProfile ? getReadingGoals(profile.id) : undefined;
+  const readingGoals = isOwnProfile
+    ? getReadingGoalHistory(profile.id)
+    : undefined;
   const readingMaps =
     isOwnProfile &&
     shelfBooks.some((book) => book.status === 'reading' && book.isbn)
@@ -596,6 +600,7 @@ const renderLibraryContent = async ({
 
   return (
     <PublicLibraryContent
+      key={profile.id + ':' + (currentUser?.id ?? '')}
       profile={profile}
       username={username}
       recommendations={recommendations}

@@ -26,6 +26,10 @@ import {
 } from '@/features/growing-library/model/roomPath';
 import { RoomPreviewCard } from '@/features/growing-library/ui/RoomPreviewCard';
 import {
+  isJanuaryReadingGoalVisit,
+  needsJanuaryReadingGoal,
+} from '@/features/profile/model/januaryReadingGoal';
+import {
   pickUnratedCompleted,
   toRatingNudge,
 } from '@/features/rating-nudge/model/ratingNudge';
@@ -82,6 +86,11 @@ const RatingNudgeCard = dynamic(() =>
 );
 const CoachTipHost = dynamic(() =>
   import('@/features/onboarding/ui/CoachTip').then((m) => m.CoachTipHost)
+);
+const JanuaryReadingGoalPrompt = dynamic(() =>
+  import('@/features/profile/ui/JanuaryReadingGoalPrompt').then(
+    (m) => m.JanuaryReadingGoalPrompt
+  )
 );
 const BadgeSummary = dynamic(() =>
   import('@/features/badge/ui/BadgeSummary').then((m) => m.BadgeSummary)
@@ -161,7 +170,7 @@ type PublicLibraryContentProps = {
   calendarFooterSlot?: ReactNode;
   calendarSummaryLinks?: ReactNode;
   sentenceMonthCounts?: Promise<SentenceMonthCounts>;
-  readingGoals?: Promise<ReadingGoal[]>;
+  readingGoals?: Promise<ReadingGoal[] | null>;
 };
 
 const recommendationPending = <p role='status'>추천 도서를 불러오는 중…</p>;
@@ -354,6 +363,30 @@ export const PublicLibraryContent = ({
     window.history.pushState(null, '', `${pathname}?${params.toString()}`);
   };
 
+  const isJanuary = isJanuaryReadingGoalVisit(today, currentYear);
+  const ownerId = isOwnProfile ? currentUserId : undefined;
+  const coachTip =
+    ownerId && goalDialog !== 'open' ? (
+      <DeferredLibrarySection data={profileDetails}>
+        {({ analyzableBookCount, analysisHistory }) => (
+          <CoachTipHost
+            userId={ownerId}
+            hideGoalTip={isJanuary}
+            facts={{
+              isOwner: true,
+              bookCount: books.length,
+              hasReadingGoal: readingGoal?.year === currentYear,
+              analyzableBookCount,
+              hasTasteAnalysis: analysisHistory.length > 0,
+            }}
+            actions={{
+              'set-goal': { label: '목표 정하기', onClick: handleGoalOpen },
+            }}
+          />
+        )}
+      </DeferredLibrarySection>
+    ) : null;
+
   return (
     <>
       {/* 머리 띠는 페이지 여백 밖 — 화면 끝까지 꽉 채운다 */}
@@ -533,25 +566,28 @@ export const PublicLibraryContent = ({
           />
         )}
 
-        {/* 첫 사용 가이드 — 지금 남은 일 하나만 말풍선으로 짚어 준다 */}
-        {isOwnProfile && currentUserId && (
-          <DeferredLibrarySection data={profileDetails}>
-            {({ analyzableBookCount, analysisHistory }) => (
-              <CoachTipHost
-                userId={currentUserId}
-                facts={{
-                  isOwner: isOwnProfile,
-                  bookCount: books.length,
-                  hasReadingGoal: readingGoal?.year === currentYear,
-                  analyzableBookCount,
-                  hasTasteAnalysis: analysisHistory.length > 0,
-                }}
-                actions={{
-                  'set-goal': { label: '목표 정하기', onClick: handleGoalOpen },
-                }}
-              />
-            )}
+        {isJanuary &&
+        ownerId &&
+        goalDialog === 'idle' &&
+        readingGoal?.year !== currentYear &&
+        readingGoals ? (
+          <DeferredLibrarySection data={readingGoals} failed={coachTip}>
+            {(history) =>
+              needsJanuaryReadingGoal(currentYear, readingGoal, history) ? (
+                <JanuaryReadingGoalPrompt
+                  key={ownerId + ':' + currentYear}
+                  userId={ownerId}
+                  year={currentYear}
+                  fallback={coachTip}
+                  onSetGoal={handleGoalOpen}
+                />
+              ) : (
+                coachTip
+              )
+            }
           </DeferredLibrarySection>
+        ) : (
+          coachTip
         )}
       </PageContainer>
     </>
