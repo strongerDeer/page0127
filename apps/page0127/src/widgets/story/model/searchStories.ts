@@ -3,7 +3,8 @@ import { storyKindLabel } from '@/entities/story/model/paths';
 
 import type { StorySummary } from '@/entities/story';
 
-const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
+const normalize = (text: string) =>
+  text.normalize('NFKC').toLowerCase().replaceAll('·', '');
 
 export const matchingCharacter = (story: StorySummary, query: string) => {
   if (!query.trim()) return;

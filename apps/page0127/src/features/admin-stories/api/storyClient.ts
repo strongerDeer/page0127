@@ -1,5 +1,6 @@
 import type { StoryInput } from '../model/storyForm';
 import type { StoryActionResult } from './storyActions';
+import type { StoryKind } from '@/entities/story';
 
 // 오래 열어 놓은 편집기에서도 배포마다 바뀌는 Server Action ID에 의존하지 않는다(PAGE0127-3T).
 const ENDPOINT = '/api/admin/stories';
@@ -46,6 +47,21 @@ export const saveStory = (input: StoryInput): Promise<StoryActionResult> =>
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
+    },
+    'id'
+  );
+
+export const changeStoryKind = (
+  id: string,
+  previousKind: StoryKind,
+  kind: StoryKind
+): Promise<StoryActionResult> =>
+  send(
+    ENDPOINT,
+    {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, previousKind, kind }),
     },
     'id'
   );

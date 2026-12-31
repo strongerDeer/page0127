@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  changeStoryKind,
   deleteStory,
   saveStory,
   uploadStoryImage,
 } from '@/features/admin-stories/api/storyClient';
 
-import { DELETE, POST, PUT } from './route';
+import { DELETE, PATCH, POST, PUT } from './route';
 
 import type { StoryInput } from '@/features/admin-stories/model/storyForm';
 
@@ -55,7 +56,7 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (path: string, init: RequestInit) => {
       const req = new Request(new URL(path, url), init);
-      const handlers = { POST, DELETE, PUT };
+      const handlers = { POST, PATCH, DELETE, PUT };
       return handlers[req.method as keyof typeof handlers](req);
     })
   );
@@ -118,6 +119,87 @@ describe('책 이야기 편집기', () => {
     expect(await deleteStory(id)).toEqual({ ok: true, id });
     expect(query.eq).toHaveBeenCalledWith('id', id);
     expect(admin).toHaveBeenCalledTimes(2);
+  });
+
+  it('책 없이 전시 글을 저장하고 다시 편집할 수 있다', async () => {
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { slug: draft.slug, published_at: null },
+      }),
+      insert: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({ data: { id } }),
+    };
+    database.mockReturnValue({ from: () => query });
+    expect(
+      await saveStory({ ...draft, id: undefined, kind: 'exhibition' })
+    ).toEqual({
+      ok: true,
+      id,
+    });
+    expect(await saveStory({ ...draft, kind: 'exhibition' })).toEqual({
+      ok: true,
+      id,
+    });
+    const fields = expect.objectContaining({
+      kind: 'exhibition',
+      book_id: null,
+      is_review: false,
+    });
+    expect(query.insert).toHaveBeenCalledWith(fields);
+    expect(query.update).toHaveBeenCalledWith(fields);
+  });
+
+  it('분류만 저장하면 대상과 기존 분류를 대조하고 공개 캐시를 갱신한다', async () => {
+    const query = {
+      update: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { id } }),
+    };
+    database.mockReturnValue({ from: () => query });
+    expect(await changeStoryKind(id, 'info', 'exhibition')).toEqual({
+      ok: true,
+      id,
+    });
+    expect(admin).toHaveBeenCalledOnce();
+    expect(query.update).toHaveBeenCalledWith({
+      kind: 'exhibition',
+      is_review: false,
+    });
+    expect(query.eq.mock.calls).toEqual([
+      ['id', id],
+      ['kind', 'info'],
+    ]);
+    expect(revalidate).toHaveBeenCalledOnce();
+
+    query.maybeSingle.mockResolvedValue({ data: null });
+    expect((await changeStoryKind(id, 'info', 'exhibition')).ok).toBe(false);
+    expect(revalidate).toHaveBeenCalledOnce();
+  });
+
+  it('분류만 저장하는 요청도 출처·분류 값·관리자 권한을 확인한다', async () => {
+    const headers = { 'x-story-editor': '1' };
+    const body = { id, previousKind: 'info', kind: 'exhibition' };
+    const foreign = new Request(url, {
+      method: 'PATCH',
+      headers: { ...headers, 'sec-fetch-site': 'cross-site' },
+      body: JSON.stringify(body),
+    });
+    expect((await PATCH(foreign)).status).toBe(404);
+    const invalid = new Request(url, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ ...body, kind: 'unknown' }),
+    });
+    expect((await PATCH(invalid)).status).toBe(400);
+    expect(admin).not.toHaveBeenCalled();
+
+    admin.mockRejectedValue(new Error('not found'));
+    expect((await changeStoryKind(id, 'info', 'exhibition')).ok).toBe(false);
+    expect(database).not.toHaveBeenCalled();
   });
 
   it('다른 출처에서 보낸 요청과 잘못된 본문을 거절한다', async () => {

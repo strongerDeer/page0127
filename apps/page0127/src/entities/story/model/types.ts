@@ -6,8 +6,8 @@
  *
  * 어드민(/admin/stories)에서 쓰고 저장하면 바로 /blog 에 보인다(HJ 2026-11-23 C안).
  */
-/** 책 후기 / 독서 정보 / 만든 이야기 — stories.kind(20261207050000) */
-export type StoryKind = 'review' | 'info' | 'making';
+/** 책 후기 / 독서 정보 / 만든 이야기 / 전시·공간 — stories.kind */
+export type StoryKind = 'review' | 'info' | 'making' | 'exhibition';
 
 export type StoryImage = {
   /** story-images 버킷 공개 URL 또는 public/ 기준 경로(/images/stories/...). 업로드 때 미리 줄인 WEBP */
@@ -74,7 +74,7 @@ export type StorySummary = {
   coverPosition: string;
   /**
    * 글 종류(HJ 2026-12-07) — 목록 꼬리표, "독후감" 제목(책 후기만).
-   * 책 후기는 늘 책이 있다(DB CHECK). 독서 정보·만든 이야기는 책이 있어도 책 카드만 두고 "독후감" 제목은 없다
+   * 책 후기는 늘 책이 있다(DB CHECK). 다른 분류는 책을 연결해도 "독후감" 제목 없이 책 카드만 보여준다.
    */
   kind: StoryKind;
   /**

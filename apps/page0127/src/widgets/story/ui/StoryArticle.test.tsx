@@ -1,12 +1,20 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { storySection } from '@/entities/story';
+import { toStory } from '@/entities/story/model/toStory';
 
 import { BRAHMS_POLL, getStoryPoll } from '@/features/story-poll/model';
 
+import { HomeJournal } from '@/widgets/home/ui/HomeJournal';
+
 import { StoryArticle } from './StoryArticle';
+import { StoryList } from './StoryList';
+
+vi.mock('@/entities/user', () => ({
+  useCurrentUserContext: () => ({ currentUser: null }),
+}));
 
 const title = '줄거리와 인물관계도';
 const story = {
@@ -14,6 +22,7 @@ const story = {
   title: '글 제목',
   bookTitle: '책 제목',
   publishedAt: '2026-12-21',
+  kind: 'review' as const,
   body: [
     '도입 문단',
     '## ' + title,
@@ -29,6 +38,45 @@ const story = {
   mapCards: [],
   characters: [],
 };
+
+it('전시 분류가 홈 카드·목록·상세에 표시되고 목록 보기 버튼은 유지된다', () => {
+  const exhibition = toStory({
+    id: 'test',
+    slug: 'exhibition-test',
+    title: '전시 글 제목',
+    book_id: null,
+    book_title: null,
+    book_author: null,
+    description: '',
+    rating: null,
+    map_image: null,
+    published_at: '2026-12-24T01:00:00Z',
+    updated_at: '2026-12-24T01:00:00Z',
+    kind: 'exhibition',
+    body: '전시 글 본문',
+  });
+  const home = renderToStaticMarkup(
+    <HomeJournal
+      username={null}
+      demo={false}
+      shelf={null}
+      stories={[exhibition]}
+      events={[]}
+      covers={[]}
+    />
+  );
+  expect(home).toContain('전시·공간');
+  expect(home).toContain('/blog/exhibition-test');
+  const list = renderToStaticMarkup(<StoryList stories={[exhibition]} />);
+  expect(list).toContain('전시·공간');
+  expect(list.match(/<button\b[^>]*aria-pressed=/g)).toHaveLength(2);
+  const article = renderToStaticMarkup(
+    <StoryArticle story={exhibition} isReview={false} />
+  );
+  expect(article).toContain('전시·공간');
+  expect(article).toContain('전시 글 본문');
+  expect(article).not.toContain('독후감');
+});
 
 it.each([false, true])(
   '브람스는 목차와 본문 제목만 일치하고 관계도·투표·접힌 감상 순서를 유지한다 (preview=%s)',

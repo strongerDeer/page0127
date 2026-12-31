@@ -11,6 +11,7 @@ import { storyPath } from '@/entities/story';
 import { STORY_IMAGE_BUCKET, validateStoryInput } from '../model/storyForm';
 
 import type { StoryInput } from '../model/storyForm';
+import type { StoryKind } from '@/entities/story';
 
 import 'server-only';
 
@@ -168,6 +169,34 @@ export async function saveStory(
       ...(previous ? [previous] : []),
     ]);
   }
+  return { ok: true, id: data.id as string };
+}
+
+export async function changeStoryKind(
+  id: string,
+  previousKind: StoryKind,
+  kind: StoryKind
+): Promise<StoryActionResult> {
+  await assertAdmin();
+  if (!UUID.test(id) || previousKind === kind)
+    return fail('바꿀 글과 분류를 확인해 주세요.');
+
+  const { data, error } = await createAdminClient()
+    .from('stories')
+    .update({ kind, is_review: kind === 'review' })
+    .eq('id', id)
+    .eq('kind', previousKind)
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    if (kind === 'review' && error.code === '23514')
+      return fail('책 후기는 먼저 연결할 책을 저장해야 해요.');
+    return fail('분류를 저장하지 못했어요. 다시 시도해 주세요.');
+  }
+  if (!data)
+    return fail('글이나 분류가 바뀌었어요. 새로고침하고 확인해 주세요.');
+  revalidateStoryPages();
   return { ok: true, id: data.id as string };
 }
 

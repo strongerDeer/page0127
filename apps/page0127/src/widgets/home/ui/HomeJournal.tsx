@@ -240,7 +240,10 @@ const Stories = ({
                   <Link href={storyPath(story.slug)} prefetch={false}>
                     <StoryThumb story={story} covers={covers} />
                     <div>
-                      <small>{story.bookTitle || storyKindLabel(story)}</small>
+                      <small>
+                        {(story.kind !== 'exhibition' && story.bookTitle) ||
+                          storyKindLabel(story)}
+                      </small>
                       <h3>{story.title}</h3>
                     </div>
                   </Link>

@@ -46,7 +46,7 @@ import {
 import { BookPicker } from '@/features/admin-sentences/ui/BookPicker';
 import { getStoryPoll } from '@/features/story-poll/model';
 
-import { deleteStory, saveStory } from '../api/storyClient';
+import { changeStoryKind, deleteStory, saveStory } from '../api/storyClient';
 import { focusMarkdownOffset } from '../model/focusMarkdownOffset';
 import {
   DESCRIPTION_MAX,
@@ -209,7 +209,7 @@ export const StoryEditor = ({
   const [coverPosition, setCoverPosition] = useState(
     story?.coverPosition ?? DEFAULT_COVER_POSITION
   );
-  // 새 글은 책 후기부터 — 책을 안 고르면 저장할 때 독서 정보·만든 이야기를 골라야 한다
+  // 새 글은 책 후기부터 — 책 없는 글은 다른 분류를 고른다.
   const [kind, setKind] = useState<StoryKind>(story?.kind ?? 'review');
 
   // 공개 페이지(toStory)와 같은 이름 — 미리보기·그림 설명이 다르게 보이지 않게
@@ -455,6 +455,20 @@ export const StoryEditor = ({
       // The editor document allows the local video used to capture a poster.
       if (!story) window.location.replace(`/admin/stories/${result.id}`);
       else router.refresh();
+    });
+  };
+
+  const onSaveKind = () => {
+    if (!story || kind === story.kind) return;
+    setMessage(null);
+    startTransition(async () => {
+      const result = await changeStoryKind(story.id, story.kind, kind);
+      if (!result.ok) {
+        setMessage({ ok: false, text: result.message });
+        return;
+      }
+      setMessage({ ok: true, text: '분류만 저장했어요.' });
+      router.refresh();
     });
   };
 
@@ -1112,6 +1126,17 @@ export const StoryEditor = ({
         >
           {isPending ? '저장 중…' : '저장'}
         </button>
+        {story && story.kind !== kind && (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={onSaveKind}
+            disabled={busy || (kind === 'review' && !story.bookId)}
+          >
+            분류만 저장
+          </Button>
+        )}
         {story?.isPublished && (
           <Link
             href={storyPath(story.slug)}
