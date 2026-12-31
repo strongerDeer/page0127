@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { describe, expect, it } from 'vitest';
 
+import { storyVideoPosterReference } from '../model/bodyVideo';
 import { StoryMarkdown } from './StoryMarkdown';
 
 const SOURCE = 'source: 문화체육관광부 「2025 국민 독서실태 조사」';
@@ -418,4 +419,41 @@ it.each([
   expect(render(body.replace('image/webp', 'text/html'))).not.toContain(
     'poster='
   );
+});
+
+it('공개 결산 영상의 예전 표시에만 포스터를 보완하고 원고에 저장된 포스터를 우선한다', () => {
+  const storyId = '41f4a246-48f7-4851-a1e6-0b22840d621c';
+  const videoId = 'b053504b-0e25-4777-bfa6-fa6cfa684d0b';
+  const marker = `[[영상 ${storyId}/${videoId}]]`;
+  const html = render(marker);
+  expect(html).toContain(
+    'poster="/images/blog/2026-growing-library-poster.webp"'
+  );
+  expect(html).toContain('width="720" height="1280"');
+  expect(html).toContain('preload="none"');
+  expect(html).toContain(`src="/api/story-videos/${storyId}/${videoId}"`);
+
+  const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  const reference = storyVideoPosterReference(videoId, {
+    src: jpeg,
+    width: 720,
+    height: 1280,
+  });
+  const withSavedPoster = render(`${marker}\n\n${reference}`);
+  expect(withSavedPoster).toContain(`poster="${jpeg}"`);
+  expect(withSavedPoster).not.toContain('[video-');
+  expect(render(marker.replace(storyId, videoId))).not.toContain('poster=');
+});
+
+it('본문에 저장하는 포스터의 종류와 크기를 제한한다', () => {
+  const videoId = '2aa18c50-c173-4ecb-a652-23823be445a5';
+  for (const src of [
+    'data:image/jpeg;base64,AAAA',
+    'data:image/jpeg;base64,/9j/' + 'A'.repeat(7991),
+    'data:image/svg+xml;base64,/9j/4AAQSkZJRg==',
+  ]) {
+    expect(
+      storyVideoPosterReference(videoId, { src, width: 80, height: 80 })
+    ).toBeNull();
+  }
 });

@@ -394,15 +394,17 @@ export const StoryEditor = ({
     setUploading(true);
     setMessage(null);
     try {
-      const marker = await uploadStoryVideoFile(story.id, file);
+      const { marker, poster } = await uploadStoryVideoFile(story.id, file);
       setBody((current) => {
         const before = current.slice(0, at).trimEnd();
         const after = current.slice(at).trimStart();
-        return [before, marker, after].filter(Boolean).join('\n\n');
+        return [before, marker, after, poster].filter(Boolean).join('\n\n');
       });
       setMessage({
         ok: true,
-        text: '영상을 넣었어요. 저장하면 글에 반영돼요.',
+        text: poster
+          ? '영상과 썸네일을 넣었어요. 저장하면 글에 반영돼요.'
+          : '영상을 넣었어요. 이 브라우저에서는 썸네일을 만들지 못했어요.',
       });
     } catch (error) {
       setMessage({

@@ -9,6 +9,8 @@ import {
   storyVideoPath,
 } from '@/entities/story/model/bodyVideo';
 
+import { captureStoryVideoPoster } from './captureStoryVideoPoster';
+
 export async function uploadStoryVideoFile(storyId: string, file: File) {
   const type =
     !file.type && /\.mp4$/i.test(file.name) ? STORY_VIDEO_TYPE : file.type;
@@ -32,18 +34,15 @@ export async function uploadStoryVideoFile(storyId: string, file: File) {
     throw new Error(data?.message ?? '영상 업로드를 시작하지 못했어요.');
   }
 
+  const videoId = data.videoId;
+  const poster = captureStoryVideoPoster(file, videoId).catch(() => null);
   const { error } = await createClient()
     .storage.from(STORY_VIDEO_BUCKET)
-    .uploadToSignedUrl(
-      storyVideoPath(storyId, data.videoId),
-      data.token,
-      file,
-      {
-        contentType: type,
-        cacheControl: '0',
-        upsert: false,
-      }
-    );
+    .uploadToSignedUrl(storyVideoPath(storyId, videoId), data.token, file, {
+      contentType: type,
+      cacheControl: '0',
+      upsert: false,
+    });
   if (error) throw new Error('영상을 올리지 못했어요. 다시 시도해 주세요.');
-  return storyVideoMarker(storyId, data.videoId);
+  return { marker: storyVideoMarker(storyId, videoId), poster: await poster };
 }

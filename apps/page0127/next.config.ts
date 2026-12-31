@@ -288,6 +288,7 @@ const nextConfig: NextConfig = {
       // 스크립트(ssl.pstatic.net/melona/…)는 일부러 열지 않는다 — NaverAnalytics.tsx 참고
       'https://wcs.pstatic.net',
     ].join(' ');
+    const mediaSource = `media-src 'self' ${supabaseOrigin}`;
     const contentSecurityPolicy = [
       "default-src 'self'",
       `script-src ${scriptSrc}`,
@@ -302,7 +303,7 @@ const nextConfig: NextConfig = {
       // Pretendard woff 폰트(jsdelivr)
       "font-src 'self' https://cdn.jsdelivr.net",
       // 비공개 영상 API는 권한을 확인한 뒤 Supabase 서명 URL로 리다이렉트한다.
-      `media-src 'self' ${supabaseOrigin}`,
+      mediaSource,
       // API(self) + Supabase REST/realtime(wss) + GA 비콘
       // + Sentry 전송 주소(sentryIngestOrigin): 2026-11-29 터널(/monitoring)을 끄고 브라우저가
       //   Sentry 로 바로 보낸다. 이 출처가 빠지면 브라우저 오류가 조용히 하나도 안 온다.
@@ -383,6 +384,19 @@ const nextConfig: NextConfig = {
             //    다시 'Content-Security-Policy-Report-Only'로 바꿔 되돌릴 수 있다.
             key: 'Content-Security-Policy',
             value: contentSecurityPolicy,
+          },
+        ],
+      },
+      {
+        // Only the story editor needs to decode locally selected videos for posters.
+        source: '/admin/stories/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: contentSecurityPolicy.replace(
+              mediaSource,
+              `${mediaSource} blob:`
+            ),
           },
         ],
       },
