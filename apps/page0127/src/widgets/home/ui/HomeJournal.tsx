@@ -30,6 +30,7 @@ import {
   BOOK_EVENT_KIND_LABEL,
   type BookEventRow,
 } from '@/entities/book-calendar/model/types';
+import { COMPATIBILITY_MIN_BOOKS } from '@/entities/compatibility/model/analysisGate';
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 import { mapThumb } from '@/entities/story/model/mapThumb';
 import {
@@ -41,7 +42,12 @@ import {
 import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 import { getPersonalityImage } from '@/entities/taste-analysis/model/personalityImages';
 
-import { nextStep, type ReaderShelf, type ShelfBook } from '../model/reader';
+import {
+  nextStep,
+  type ReaderShelf,
+  type ShelfBook,
+  signupPath,
+} from '../model/reader';
 import { TypingMenu } from './TypingMenu';
 
 import type { StorySummary } from '@/entities/story';
@@ -173,10 +179,19 @@ const Shelf = ({
   );
 };
 
+// 4:5 카드의 object-fit: cover는 가로로 긴 원본을 높이에 맞춰 확대한 뒤 자른다.
+// 실제 필요한 원본 너비(모바일 본문 안쪽의 34%, PC 최대 150px)에 이 배율을 반영한다.
+const leadImageSizes = (width: number, height: number) => {
+  const scale = height > 0 ? Math.max(1, (width / height) * 1.25) : 1;
+  return `(max-width: 759px) calc(${Math.ceil(34 * scale)}vw - ${Math.floor(27 * scale)}px), ${Math.ceil(150 * scale)}px`;
+};
+
 const StoryThumb = ({
+  lead = false,
   story,
   covers,
 }: {
+  lead?: boolean;
   story: StorySummary;
   covers: ShelfBook[];
 }) => {
@@ -191,7 +206,11 @@ const StoryThumb = ({
       width={image.width}
       height={image.height}
       alt=''
-      sizes='(max-width:640px) 112px, 168px'
+      sizes={
+        lead
+          ? leadImageSizes(image.width, image.height)
+          : '(max-width:640px) 112px, 168px'
+      }
       style={{ objectPosition: story.coverPosition }}
     />
   ) : story.bookId && covers.some((book) => book.id === story.bookId) ? (
@@ -231,7 +250,7 @@ const Stories = ({
                 글 읽기 <ArrowRight size={16} />
               </strong>
             </div>
-            <StoryThumb story={lead} covers={covers} />
+            <StoryThumb lead story={lead} covers={covers} />
           </Link>
           {more.length > 0 && (
             <div className={s.list}>
@@ -302,16 +321,69 @@ const Stories = ({
   );
 };
 
-const Bingo = ({ books = false }: { books?: boolean }) => {
-  return (
-    <span aria-hidden className={books ? s.bingo : s.mini}>
-      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-        <i key={i}>{books && i % 2 === 0 && <Cover src={samples[i / 2]} />}</i>
-      ))}
-      {books && <b>BINGO!</b>}
+const bingoCovers = [
+  samples[4],
+  samples[0],
+  null,
+  null,
+  samples[1],
+  null,
+  samples[3],
+  null,
+  samples[2],
+];
+
+const Bingo = ({ books = false }: { books?: boolean }) => (
+  <span aria-hidden className={books ? s.bingo : s.mini}>
+    {bingoCovers.map((src, i) => (
+      <i key={i}>{books && src && <Cover src={src} />}</i>
+    ))}
+    {books && (
+      <span className={s.stamp}>
+        <svg viewBox='0 0 105 24' fill='currentColor' fillRule='evenodd'>
+          <title>BINGO!</title>
+          <path d='M0 0H15L18 3V10L16 12 18 14V21L15 24H0V20H2V4H0Z M8 5V10H12V5Z M8 14V19H12V14Z' />
+          <path d='M20 0H32V4H29V20H32V24H20V20H23V4H20Z' />
+          <path d='M34 0H42L49 13V4H47V0H57V4H55V24H49L42 11V20H44V24H34V20H36V4H34Z' />
+          <path d='M62 0H73L76 3V8H70V5H65V19H70V15H67V11H76V21L73 24H62L59 21V3Z' />
+          <path d='M82 0H92L96 4V20L92 24H82L78 20V4Z M84 5V19H90V5Z' />
+          <path d='M98 0H105L104 16H99Z M98.5 18H104.5V24H98.5Z' />
+        </svg>
+      </span>
+    )}
+  </span>
+);
+
+const Chemistry = ({ guest }: { guest: boolean }) => (
+  <span className={s.pair} aria-hidden>
+    <Cover src={samples[0]} />
+    <Cover src={samples[4]} />
+    <span className={s.score}>
+      {guest && (
+        <svg
+          className={s.arc}
+          viewBox='0 0 50 50'
+          fill='none'
+          strokeWidth='3.5'
+        >
+          <circle cx='25' cy='25' r='22' stroke='#fbe1e6' />
+          <circle
+            cx='25'
+            cy='25'
+            r='22'
+            stroke='currentColor'
+            strokeLinecap='round'
+            pathLength='100'
+            strokeDasharray='87 100'
+            transform='rotate(-90 25 25)'
+          />
+        </svg>
+      )}
+      <Heart className={s.heart} />
+      {guest && <b>87점</b>}
     </span>
-  );
-};
+  </span>
+);
 
 const Playground = () => {
   return (
@@ -375,10 +447,11 @@ const Calendar = ({ events }: { events: BookEventRow[] }) => {
           return (
             <Link
               key={row.id}
+              data-kind={row.kind}
               href={'/book-calendar#' + calendarEntryId(entry)}
               prefetch={false}
             >
-              <time dateTime={date} data-kind={row.kind}>
+              <time dateTime={date}>
                 <b>{Number(date.slice(5, 7))}월</b>
                 <strong>{Number(date.slice(8))}</strong>
                 <span>
@@ -387,24 +460,24 @@ const Calendar = ({ events }: { events: BookEventRow[] }) => {
                 </span>
               </time>
               <div>
-                <small>
-                  {BOOK_EVENT_KIND_LABEL[row.kind]} ·{' '}
-                  {entry.type !== 'period'
-                    ? TICKET_ENTRY_LABEL[entry.type]
-                    : (active ? '진행 중' : '예정') +
-                      '　' +
-                      formatPeriodDate(
-                        entry.occurrence.start,
-                        entry.occurrence.end
-                      ) +
-                      (entry.occurrence.end === entry.occurrence.start
-                        ? ''
-                        : ' – ' +
-                          formatPeriodDate(
-                            entry.occurrence.end,
-                            entry.occurrence.start
-                          ))}
-                </small>
+                <div className={s.eventMeta}>
+                  <b>
+                    {BOOK_EVENT_KIND_LABEL[row.kind]} ·{' '}
+                    {entry.type !== 'period'
+                      ? TICKET_ENTRY_LABEL[entry.type]
+                      : active
+                        ? '진행 중'
+                        : '예정'}
+                  </b>
+                  {period && (
+                    <small>
+                      {formatPeriodDate(period.start, period.end)}
+                      {period.end !== period.start && (
+                        <> – {formatPeriodDate(period.end, period.start)}</>
+                      )}
+                    </small>
+                  )}
+                </div>
                 <h3>{row.title}</h3>
                 {row.place && <p>{row.place}</p>}
               </div>
@@ -430,39 +503,55 @@ const Activities = ({
   return (
     <>
       {!ownOfficial && !demo && (
-        <section>
+        <section className={s.activities}>
           <h2>내 책으로 즐기기</h2>
           <div className={s.rows}>
             <Link
-              href={login(
-                username ? '/' + username + '?year=wishlist' : '/dashboard'
-              )}
+              href={
+                username
+                  ? '/' + username + '?year=wishlist'
+                  : login('/dashboard')
+              }
               prefetch={false}
             >
               <Bingo books />
               <div>
                 <h3>내 책으로 빙고</h3>
                 <p>
-                  서재의 ‘읽고 싶어요’에서 빙고판을 만들고 한 권씩 완성해요.
+                  {username
+                    ? '내 서재의 ‘읽고 싶어요’에서 빙고판을 채워 보세요.'
+                    : '읽고 싶은 책으로 빙고판을 만들고 한 권씩 완성해요.'}
                 </p>
+                <span className={s.playAction}>
+                  {username ? '내 서재에서 빙고 찾기' : '내 서재에서 시작하기'}
+                  <ChevronRight />
+                </span>
               </div>
-              <ChevronRight />
             </Link>
             <Link href={official + '/compatibility'} prefetch={false}>
-              <span className={s.pair}>
-                <Cover src={samples[0]} />
-                <Cover src={samples[4]} />
-                <Heart />
-              </span>
+              <Chemistry guest={!username} />
               <div>
-                <h3>독서 케미</h3>
+                <h3>
+                  독서 케미
+                  {!username && <span className={s.example}>점수 예시</span>}
+                </h3>
                 <p>
-                  각자 평가한 완독 책이 5권 이상이면 서로의 취향을 비교해요.
+                  각자 완독한 책 {COMPATIBILITY_MIN_BOOKS}권을 공개하고 평가하면
+                  취향을 비교해요.
                 </p>
+                <span className={s.playAction}>
+                  공식 서재와 케미 보기
+                  <ChevronRight />
+                </span>
               </div>
-              <ChevronRight />
             </Link>
           </div>
+          {!username && (
+            <Link href={signupPath} prefetch={false} className={s.primary}>
+              내 서재 만들기
+              <ArrowRight size={19} />
+            </Link>
+          )}
         </section>
       )}
       <section>
