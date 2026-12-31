@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { BookCover, Button } from '@repo/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { searchBooks } from '@/shared/api/book';
 import { BookLoading } from '@/shared/ui/BookLoading';
@@ -15,9 +15,25 @@ import { createBookSearchPager } from '@/features/book/api/bookSearchPager';
 import { rememberBookstoreSelection } from '@/features/book/lib/bookstoreSelection';
 
 import type { ProviderBook } from '@/entities/book';
+import type { ProviderSearchResult } from '@/shared/api/book-provider/types';
 
 /** 전체 도서 검색 밑에 보여 줄 서점 결과 수 — 더 필요하면 /books/add 에서 이어서 찾는다 */
 const SHOWN_COUNT = 5;
+const WINDOW_CACHE_MS = 30_000;
+
+const waitForWindow = (
+  request: Promise<ProviderSearchResult>,
+  signal: AbortSignal
+) =>
+  new Promise<ProviderSearchResult>((resolve, reject) => {
+    // Cancelling a preview stops its scan without cancelling the shared fetch.
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    void request.then(resolve, reject).finally(() => {
+      signal.removeEventListener('abort', abort);
+    });
+    if (signal.aborted) abort();
+  });
 
 type BookstoreSearchSectionProps = {
   /** 전체 도서에서 찾던 검색어 */
@@ -39,11 +55,36 @@ export const BookstoreSearchSection = ({
   query,
   excludeIsbns,
 }: BookstoreSearchSectionProps) => {
+  const queryClient = useQueryClient();
   const exclusionKey = JSON.stringify([...new Set(excludeIsbns)].sort());
   const pager = useMemo(
     () =>
       createBookSearchPager(
-        (options) => searchBooks(query, options),
+        ({ signal, ...options }) => {
+          signal.throwIfAborted();
+          const window = queryClient.fetchQuery({
+            queryKey: [
+              'bookstore-search-window',
+              query,
+              options.page,
+              options.maxResults,
+            ],
+            queryFn: async () => {
+              const result = await searchBooks(query, {
+                ...options,
+                signal: AbortSignal.timeout(4000),
+              });
+              if (result.failedSources?.includes('bookstore')) {
+                throw new Error('서점 검색 요청에 실패했어요.');
+              }
+              return result;
+            },
+            staleTime: WINDOW_CACHE_MS,
+            gcTime: WINDOW_CACHE_MS,
+            retry: false,
+          });
+          return waitForWindow(window, signal);
+        },
         SHOWN_COUNT,
         false,
         {
@@ -51,12 +92,12 @@ export const BookstoreSearchSection = ({
           lookAhead: false,
         }
       ),
-    [exclusionKey, query]
+    [exclusionKey, query, queryClient]
   );
   const { data, isFetching, isPending, isError, refetch } = useQuery({
     queryKey: ['bookstore-search', query, exclusionKey],
     queryFn: ({ signal }) => pager.loadPage(1, signal),
-    staleTime: 30_000,
+    staleTime: WINDOW_CACHE_MS,
     retry: false,
     refetchOnWindowFocus: false,
   });
