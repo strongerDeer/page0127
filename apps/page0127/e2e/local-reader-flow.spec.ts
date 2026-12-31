@@ -516,6 +516,12 @@ shareTest(
     await expect(
       dialog.getByRole('button', { name: '이미지 공유하기' })
     ).toHaveCount(0);
+    // 공유창이 확대되는 중에 두 버튼을 서로 다른 프레임에서 재지 않는다.
+    await dialog.evaluate(async (element) => {
+      await Promise.all(
+        element.getAnimations().map((animation) => animation.finished)
+      );
+    });
     const imageButton = await saveImage.boundingBox();
     const linkButton = await sendLink.boundingBox();
     expect(imageButton).toMatchObject({
@@ -655,14 +661,16 @@ test('검색·등록·수정한 기록은 새로고침 후 유지되고 보관�
   browser,
   baseURL,
 }) => {
+  // 서점 검색 결과를 재현하므로 검수 대기 중인 직접 등록 도서는 제외한다.
   const sample = await reader.admin
     .from('global_books')
     .select('*')
+    .eq('review_status', 'approved')
+    .eq('source', 'yes24')
     .limit(1)
-    .maybeSingle();
+    .single();
   if (sample.error) throw sample.error;
-  test.skip(!sample.data, '로컬에 등록할 도서 표본이 없습니다.');
-  const book = sample.data!;
+  const book = sample.data;
   // 외부 공급자만 고정한다. 등록·수정·공개 여부는 실제 로컬 앱/DB를 통과한다.
   const providerBook = {
     isbn: book.isbn,
@@ -900,13 +908,22 @@ test('일괄 서재 관리: 회독별 선택·비공개 복구·선택 삭제와
   reader,
 }) => {
   test.setTimeout(90_000);
-  const isbn = randomUUID();
+  // 미승인 도서는 DB에서 비공개로 고정된다. 동일한 승인 도서의 회독만 구분한다.
+  const catalog = await reader.admin
+    .from('global_books')
+    .select('isbn,title')
+    .eq('review_status', 'approved')
+    .eq('source', 'yes24')
+    .order('isbn')
+    .limit(2);
+  if (catalog.error) throw catalog.error;
+  expect(catalog.data).toHaveLength(2);
+  const [book, wishlist] = catalog.data;
   const records = [
     {
       id: randomUUID(),
       user_id: reader.id,
-      isbn,
-      title: '같은 책 첫 번째 기록',
+      ...book,
       status: 'completed',
       read_count: 1,
       is_public: true,
@@ -915,8 +932,7 @@ test('일괄 서재 관리: 회독별 선택·비공개 복구·선택 삭제와
     {
       id: randomUUID(),
       user_id: reader.id,
-      isbn,
-      title: '같은 책 두 번째 기록',
+      ...book,
       status: 'completed',
       read_count: 2,
       is_public: true,
@@ -925,8 +941,7 @@ test('일괄 서재 관리: 회독별 선택·비공개 복구·선택 삭제와
     {
       id: randomUUID(),
       user_id: reader.id,
-      isbn: randomUUID(),
-      title: '읽고 싶은 비공개 책',
+      ...wishlist,
       status: 'want_to_read',
       read_count: 1,
       is_public: false,
@@ -938,20 +953,29 @@ test('일괄 서재 관리: 회독별 선택·비공개 복구·선택 삭제와
   await page.goto(`/${reader.username}`);
   await page.getByRole('link', { name: '서재 관리', exact: true }).click();
   await expect(page.getByRole('heading', { name: '서재 관리' })).toBeVisible();
-  await expect(
-    page.getByRole('list', { name: '독서 기록' }).getByRole('checkbox')
-  ).toHaveCount(3);
-  await page
-    .getByRole('checkbox', { name: '같은 책 첫 번째 기록 1회독 선택' })
-    .check();
-  await page
-    .getByRole('button', { name: '비공개로 변경', exact: true })
-    .click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: '비공개로 변경', exact: true })
-    .click();
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  const rows = page
+    .getByRole('list', { name: '독서 기록' })
+    .getByRole('checkbox');
+  const reading = (n: number) =>
+    page.getByRole('checkbox', {
+      name: `${book.title} ${n}회독 선택`,
+      exact: true,
+    });
+  const filterBy = async (name: string, option: string) => {
+    await page.getByRole('combobox', { name, exact: true }).click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+  };
+  const changeVisibility = async (name: string) => {
+    await page.getByRole('button', { name, exact: true }).click();
+    // 저장이 성공하면 선택이 해제된다. 확인창은 삭제에만 뜬다.
+    await expect(
+      page.getByText('0개 기록 선택', { exact: true })
+    ).toBeVisible();
+  };
+
+  await expect(rows).toHaveCount(3);
+  await reading(1).check();
+  await changeVisibility('비공개로 변경');
   const privacy = await reader.admin
     .from('books')
     .select('id,is_public')
@@ -959,47 +983,28 @@ test('일괄 서재 관리: 회독별 선택·비공개 복구·선택 삭제와
       'id',
       records.map((row) => row.id)
     );
-  expect(privacy.data?.find((row) => row.id === records[0].id)?.is_public).toBe(
+  if (privacy.error) throw privacy.error;
+  expect(privacy.data.find((row) => row.id === records[0].id)?.is_public).toBe(
     false
   );
-  expect(privacy.data?.find((row) => row.id === records[1].id)?.is_public).toBe(
+  expect(privacy.data.find((row) => row.id === records[1].id)?.is_public).toBe(
     true
   );
-  await page
-    .getByRole('combobox', { name: '공개 범위', exact: true })
-    .selectOption('private');
-  await expect(
-    page.getByRole('list', { name: '독서 기록' }).getByRole('checkbox')
-  ).toHaveCount(2);
-  await page
-    .getByRole('checkbox', { name: '같은 책 첫 번째 기록 1회독 선택' })
-    .check();
-  await page.getByRole('button', { name: '공개로 변경', exact: true }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: '공개로 변경', exact: true })
-    .click();
-  await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  await expect(
-    page.getByRole('list', { name: '독서 기록' }).getByRole('checkbox')
-  ).toHaveCount(1);
-  await page
-    .getByRole('combobox', { name: '공개 범위', exact: true })
-    .selectOption('all');
-  await expect(
-    page.getByRole('list', { name: '독서 기록' }).getByRole('checkbox')
-  ).toHaveCount(3);
-  await page
-    .getByRole('checkbox', { name: '같은 책 두 번째 기록 2회독 선택' })
-    .check();
-  // Changing a filter deliberately clears selection.
-  await page
-    .getByRole('combobox', { name: '독서 상태', exact: true })
-    .selectOption('completed');
+
+  await filterBy('공개 범위', '비공개');
+  await expect(rows).toHaveCount(2);
+  await reading(1).check();
+  await changeVisibility('공개로 변경');
+  await expect(rows).toHaveCount(1);
+  await expect(reading(1)).toHaveCount(0);
+  await expect(page.getByText('총 1개 기록 · 1페이지')).toBeVisible();
+  await filterBy('공개 범위', '전체 범위');
+  await expect(rows).toHaveCount(3);
+  await reading(2).check();
+  await filterBy('독서 상태', '완독');
+  await expect(rows).toHaveCount(2);
   await expect(page.getByText('0개 기록 선택', { exact: true })).toBeVisible();
-  await page
-    .getByRole('checkbox', { name: '같은 책 두 번째 기록 2회독 선택' })
-    .check();
+  await reading(2).check();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, {
     timeout: 10000,
