@@ -9,9 +9,9 @@ import {
 } from '@/shared/lib/og/StageCard';
 import { OG_COLORS, OG_SIZE } from '@/shared/lib/og/theme';
 
-import { moments } from '@/entities/reader-bingo/moments';
+import { moments, momentsTitle } from '@/entities/reader-bingo/moments';
 
-export const alt = '독서인 양심고백 빙고 | page0127.';
+export const alt = momentsTitle + ' | page0127.';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 

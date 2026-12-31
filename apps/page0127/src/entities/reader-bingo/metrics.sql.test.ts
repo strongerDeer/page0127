@@ -18,6 +18,8 @@ const sql = readFileSync(
   'utf8'
 );
 const pg = new PGlite();
+// The immutable initial migration still seeds the historical title.
+const initialTitle = '독서인 양심고백 빙고';
 const visit = (
   id: string,
   selection: number | null,
@@ -70,7 +72,7 @@ it('초기 16칸과 PNG 기본 문구가 일치하고 빈칸, 중복, 줄 넘침
   const labels = moments.map((m) => m.text);
   expect(
     (await pg.query('select title,labels from public.bingo_editions')).rows[0]
-  ).toEqual({ title: momentsTitle, labels });
+  ).toEqual({ title: initialTitle, labels });
   expect(validateLabels(labels)).toBeNull();
   for (const bad of [
     '',
@@ -88,7 +90,7 @@ it('익명과 일반 회원은 원본이나 집계 RPC에 접근할 수 없다',
       await expect(
         pg.query('select * from public.bingo_responses')
       ).rejects.toThrow(/permission denied/);
-      await expect(publish(momentsTitle, '새 제목')).rejects.toThrow(
+      await expect(publish(initialTitle, '새 제목')).rejects.toThrow(
         /permission denied/
       );
       await expect(
@@ -153,17 +155,17 @@ it('브라우저와 버전별 중복, 순서 역전, 체크 해제, 저장 재�
       .slice(0, 4)
       .map((r) => r.rank)
   ).toEqual([1, 1, 1, 4]);
-  expect(await publish(momentsTitle, momentsTitle)).toBe('unchanged');
-  expect(await publish(momentsTitle, '바뀐 제목')).toBe('saved');
-  expect(await publish(momentsTitle, '늦은 수정')).toBe('conflict');
+  expect(await publish(initialTitle, initialTitle)).toBe('unchanged');
+  expect(await publish(initialTitle, momentsTitle)).toBe('saved');
+  expect(await publish(initialTitle, '늦은 수정')).toBe('conflict');
   expect(await summary()).toEqual(stats);
   const labels = moments.map((m) => m.text);
   labels[1] = '새 문항';
   await expect(
-    publish('바뀐 제목', '틀린 판', labels.slice(1))
+    publish(momentsTitle, '틀린 판', labels.slice(1))
   ).rejects.toThrow();
-  expect(await publish('바뀐 제목', '새 제목', labels)).toBe('saved');
-  expect(await publish('바뀐 제목', '늦은 수정')).toBe('conflict');
+  expect(await publish(momentsTitle, '새 제목', labels)).toBe('saved');
+  expect(await publish(momentsTitle, '늦은 수정')).toBe('conflict');
   expect(
     (
       await pg.query(
@@ -171,7 +173,7 @@ it('브라우저와 버전별 중복, 순서 역전, 체크 해제, 저장 재�
       )
     ).rows
   ).toEqual([
-    { version: 1, title: '바뀐 제목' },
+    { version: 1, title: momentsTitle },
     { version: 2, title: '새 제목' },
   ]);
   expect(await summary(2)).toMatchObject({
