@@ -5,6 +5,7 @@ import { type CSSProperties, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { isPreOptimizedImageSrc } from '@repo/ui';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 
 import { MyShelfIcon } from '@/shared/ui/BookMenuIcons';
@@ -24,6 +25,8 @@ import type { HomeMember } from '@/widgets/about/model/member';
 
 import s from './HomeCover.module.css';
 import details from '@/shared/ui/BookCoverDetails.module.css';
+
+const appIcon = '/brand/app-icon-96.webp';
 
 type Props = {
   member: HomeMember | null;
@@ -108,8 +111,8 @@ export const HomeCover = ({ member, cover, belts, start }: Props) => {
                     ))}
                 </h1>
                 <Image
-                  unoptimized
-                  src='/brand/app-icon-96.webp'
+                  unoptimized={isPreOptimizedImageSrc(appIcon)}
+                  src={appIcon}
                   alt='page0127.'
                   width={36}
                   height={36}

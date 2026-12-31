@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { isPreOptimizedImageSrc } from '@repo/ui';
 import {
   ArrowRight,
   BookOpen,
@@ -63,7 +64,7 @@ const Cover = ({ src, title = '' }: { src: string; title?: string }) => {
       alt={title}
       width={95}
       height={142}
-      unoptimized
+      unoptimized={isPreOptimizedImageSrc(src)}
       loading='lazy'
     />
   );
@@ -126,7 +127,13 @@ const Shelf = ({
             href={username ? '/dashboard/taste-analysis' : official + '/taste'}
           >
             {art && (
-              <Image unoptimized alt='' src={art} width={78} height={78} />
+              <Image
+                unoptimized={isPreOptimizedImageSrc(art)}
+                alt=''
+                src={art}
+                width={78}
+                height={78}
+              />
             )}
             <div>
               <small>
