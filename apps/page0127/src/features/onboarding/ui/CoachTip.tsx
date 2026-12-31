@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { Button, Popover, PopoverAnchor, PopoverContent } from '@repo/ui';
 
@@ -73,6 +73,7 @@ type CoachTipAction = { label: string; onClick: () => void };
 type CoachTipHostProps = {
   userId: string;
   facts: CoachTipFacts;
+  hideGoalTip?: boolean;
   /**
    * 말풍선 안에서 바로 할 수 있는 일 (선택).
    * 목표 버튼은 연도 탭에만 있어서, 기본 화면(전체 탭)에서는 가리킬 버튼이 없다 —
@@ -90,8 +91,23 @@ type CoachTipHostProps = {
  * 화면을 막지 않는다: 어두운 덮개 없이 말풍선만 띄우고(비모달), 포커스도
  * 가져가지 않는다. 바깥을 누르면 이번 방문에만 숨고, "알겠어요"면 다시 안 뜬다.
  */
-export const CoachTipHost = ({ userId, facts, actions }: CoachTipHostProps) => {
-  const { tip, hide, dismiss } = useCoachTip(userId, facts, hasVisibleTarget);
+export const CoachTipHost = ({
+  userId,
+  facts,
+  actions,
+  hideGoalTip = false,
+}: CoachTipHostProps) => {
+  const targetAvailable = useCallback(
+    (id: CoachTipId) =>
+      !(hideGoalTip && id === 'set-goal') && hasVisibleTarget(id),
+    [hideGoalTip]
+  );
+  const {
+    tip: picked,
+    hide,
+    dismiss,
+  } = useCoachTip(userId, facts, targetAvailable);
+  const tip = hideGoalTip && picked === 'set-goal' ? null : picked;
 
   // tip 은 마운트 뒤에만 정해지므로(서버·하이드레이션 때는 늘 null)
   // 렌더 중에 document 를 읽어도 서버 HTML 과 어긋나지 않는다.

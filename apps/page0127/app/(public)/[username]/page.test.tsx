@@ -101,7 +101,7 @@ vi.mock('@/entities/follow/api/getFollowSnapshot', () => ({
   getFollowSnapshot: async () => null,
 }));
 vi.mock('@/entities/profile/api/getReadingGoals', () => ({
-  getReadingGoals: async () => [],
+  getReadingGoalHistory: async () => [],
 }));
 vi.mock('@/features/badge/api/getBadgeActivity', () => ({
   getBadgeActivity: badgeActivity,
