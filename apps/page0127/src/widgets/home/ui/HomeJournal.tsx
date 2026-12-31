@@ -451,7 +451,7 @@ const Calendar = ({ events }: { events: BookEventRow[] }) => {
             <Link
               key={row.id}
               data-kind={row.kind}
-              href={'/book-calendar#' + calendarEntryId(entry)}
+              href={'/book-calendar?v=list#' + calendarEntryId(entry)}
               prefetch={false}
             >
               <time dateTime={date}>
