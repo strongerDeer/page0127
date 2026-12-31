@@ -13,8 +13,9 @@ import { getSupabaseClient } from '../../_helpers/auth';
  */
 export async function GET(request: NextRequest) {
   const isbn = request.nextUrl.searchParams.get('isbn');
+  const coverOnly = request.nextUrl.searchParams.get('view') === 'cover';
 
-  if (!isbn) {
+  if (!isbn || (coverOnly && !/^\d{13}$/.test(isbn))) {
     return NextResponse.json(
       { error: 'ISBN을 입력해주세요.' },
       { status: 400 }
@@ -25,16 +26,32 @@ export async function GET(request: NextRequest) {
     const client = await getSupabaseClient();
     const { data: catalog, error } = await client
       .from('global_books')
-      .select('isbn,title,author,publisher,source_url,cover_image')
+      .select(
+        'isbn,title,author,publisher,source_url,cover_image,provider_item_id'
+      )
       .eq('isbn', isbn)
-      .eq('source', 'manual')
+      .eq('source', coverOnly ? 'yes24' : 'manual')
       .eq('review_status', 'approved')
       .maybeSingle();
     if (error) throw error;
-    if (catalog) return NextResponse.json(toManualProviderBook(catalog));
+    if (catalog) {
+      const book = toManualProviderBook(catalog);
+      return NextResponse.json(
+        coverOnly
+          ? {
+              ...book,
+              source: 'yes24',
+              providerItemId: catalog.provider_item_id,
+            }
+          : book
+      );
+    }
     if (isbn.startsWith('manual:'))
       return new NextResponse(null, { status: 204 });
-    const book = await getBookProvider().getByIsbn(isbn);
+    const book = await getBookProvider().getByIsbn(
+      isbn,
+      coverOnly ? AbortSignal.timeout(3500) : undefined
+    );
 
     // 없는 ISBN 은 오류가 아니다 — 호출 측이 기본 정보로 진행할 수 있게 204 로 답한다
     if (!book) {

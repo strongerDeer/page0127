@@ -49,11 +49,13 @@ import {
   available,
   type Board,
   candidates,
+  type Cover,
   draw,
   type Game,
   manualTile,
   normalized,
   score,
+  shareableCatalogIsbns,
   shareTiles,
   sizes,
   type Tile,
@@ -62,6 +64,7 @@ import { BoardFeedback } from './BoardFeedback';
 import { ChallengeCellEditor } from './ChallengeCellEditor';
 import { ChallengeResult } from './ChallengeResult';
 import { bingoColors } from './progress';
+import { loadShareCatalog } from './shareCatalog';
 
 import styles from './bingo.module.css';
 
@@ -266,11 +269,13 @@ const Play = ({
   const tracking = status !== 'conflict' && !!game.auto;
   const queue = game.auto?.queues[boardKey(game)];
   const preparing = !queue;
+  const challengeLocked = challenge && !preparing;
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
   const reached = !preparing && wins.length >= size;
   const [editing, setEditing] = useState(false);
-  const editMode = editing && challenge && !reached;
+  const canEditChallenge = challenge && preparing;
+  const editMode = editing && canEditChallenge;
   const canAdvance = reached && !final;
   const ready = status === 'saved' || status === 'demo';
   const mission = game.missions?.[boardKey(game)];
@@ -290,6 +295,7 @@ const Play = ({
       ? undo.board
       : null;
   const shufflable =
+    !challengeLocked &&
     !reached &&
     pool.length > 0 &&
     board.some((t) => !t?.pinned && !t?.read) &&
@@ -339,6 +345,7 @@ const Play = ({
       );
   }
   function update(next: Board) {
+    if (challengeLocked || (challenge && !ready)) return;
     setUndo(null);
     const edited = challenge
       ? { ...game, challenge: next }
@@ -347,6 +354,7 @@ const Play = ({
   }
   // Pinned and read tiles stay where they are; only the rest is redrawn.
   function reshuffle() {
+    if (!shufflable || !ready) return;
     const previous = board;
     update(draw(size, pool, board));
     setUndo({ key: boardKey(game) + ':' + size, read, board: previous });
@@ -393,7 +401,7 @@ const Play = ({
         owner={owner}
         onCancel={() => changePanel(null)}
         onSave={(next) => {
-          if (!ready || next === board) return;
+          if (!canEditChallenge || !ready || next === board) return;
           setUndo(null);
           save({ ...game, challenge: next });
           changePanel(null);
@@ -401,7 +409,7 @@ const Play = ({
       />
     );
   }
-  if (selected !== null && !board[selected]) {
+  if (!challengeLocked && selected !== null && !board[selected]) {
     return (
       <AddBook
         pool={pool}
@@ -422,7 +430,9 @@ const Play = ({
       (reached
         ? '빙고 완료!'
         : queue?.length
-          ? '기다리는 완독이 있어요. 핀을 풀면 채워져요.'
+          ? challengeLocked
+            ? '지금은 넣을 자리가 없는 완독 기록이 있어요.'
+            : '기다리는 완독이 있어요. 핀을 풀면 채워져요.'
           : '서재에 완독을 기록하면 자동으로 채워져요.');
   const selector = challenge ? (
     <Popover.Root>
@@ -532,6 +542,9 @@ const Play = ({
       <div
         ref={grid}
         className={styles.grid}
+        role='group'
+        aria-label='독서 빙고판'
+        tabIndex={-1}
         data-started={read > 0}
         style={{ gridTemplateColumns: 'repeat(' + size + ',minmax(0,1fr))' }}
       >
@@ -563,12 +576,21 @@ const Play = ({
                 (tile
                   ? tile.title +
                     (tile.read ? ' 완독' : '') +
-                    (editMode ? ' 편집' : ' 위치 고정')
-                  : '책 추가')
+                    (editMode ? ' 편집' : challengeLocked ? '' : ' 위치 고정')
+                  : challengeLocked
+                    ? '빈칸'
+                    : '책 추가')
               }
-              aria-pressed={tile && !editMode ? tile.pinned : undefined}
-              disabled={editMode && (!ready || !!tile?.read)}
+              aria-pressed={
+                tile && !editMode && !challengeLocked ? tile.pinned : undefined
+              }
+              disabled={
+                challengeLocked ||
+                (challenge && !ready) ||
+                (editMode && !!tile?.read)
+              }
               onClick={() => {
+                if (challengeLocked || (challenge && !ready)) return;
                 if (!tile || editMode) changePanel(i);
                 else
                   update(
@@ -581,15 +603,15 @@ const Play = ({
               {tile ? (
                 <>
                   <BookFace tile={tile} index={i} />
-                  {tile.pinned && (
+                  {!challengeLocked && tile.pinned && (
                     <span className={styles.pin}>
                       <Pin size={12} fill='currentColor' />
                     </span>
                   )}
                 </>
-              ) : (
+              ) : !challengeLocked ? (
                 <Plus size={18} />
-              )}
+              ) : null}
             </button>
           );
         })}
@@ -608,9 +630,9 @@ const Play = ({
       <p role='status' className={styles.hint} data-completed={reached}>
         {editMode ? '교체하거나 옮길 미완독 칸을 눌러 주세요.' : hint}
       </p>
-      {((challenge && !reached) || shufflable || undoBoard || !preparing) && (
+      {(canEditChallenge || shufflable || undoBoard || !preparing) && (
         <div className={styles.tools}>
-          {challenge && !reached && (
+          {canEditChallenge && (
             <button
               disabled={!ready}
               aria-pressed={editMode}
@@ -620,7 +642,7 @@ const Play = ({
               {editMode ? '편집 끝내기' : '판 편집'}
             </button>
           )}
-          {!editMode && undoBoard && (
+          {!editMode && !challengeLocked && undoBoard && (
             <button
               disabled={!ready}
               onClick={() => {
@@ -655,12 +677,18 @@ const Play = ({
               onClick={() => {
                 setUndo(null);
                 save(startMission(game, library, owner));
-                startFocus.current?.focus({ preventScroll: true });
+                (challenge ? grid.current : startFocus.current)?.focus({
+                  preventScroll: true,
+                });
               }}
             >
               빙고 시작하기 <ArrowRight size={16} aria-hidden />
             </button>
-            <p>시작한 날부터 완독한 책이 자동으로 채워져요.</p>
+            <p>
+              {challenge
+                ? '시작하면 배치가 확정돼요. 이후에는 완독 기록으로 채워져요.'
+                : '시작한 날부터 완독한 책이 자동으로 채워져요.'}
+            </p>
           </>
         ) : (
           <div className={styles.actions}>
@@ -1006,7 +1034,37 @@ const Preview = ({
   stamp?: string;
   close: () => void;
 }) => {
-  const tiles = shareTiles(board, library, owner);
+  const catalogKey = shareableCatalogIsbns(board, library, owner).join(',');
+  const [catalog, setCatalog] = useState<{
+    key: string;
+    covers: Map<string, Cover>;
+  }>();
+  useEffect(() => {
+    if (!catalogKey) return;
+    const request = new AbortController();
+    void loadShareCatalog(catalogKey.split(','), request.signal).then(
+      (covers) => {
+        if (!request.signal.aborted) setCatalog({ key: catalogKey, covers });
+      }
+    );
+    return () => request.abort();
+  }, [catalogKey]);
+  if (catalogKey && catalog?.key !== catalogKey)
+    return (
+      <>
+        <b data-panel-start tabIndex={-1}>
+          공유 미리보기
+        </b>
+        <p role='status'>공개 표지를 확인하고 있어요…</p>
+        <button onClick={close}>판으로 돌아가기</button>
+      </>
+    );
+  const tiles = shareTiles(
+    board,
+    library,
+    owner,
+    catalogKey ? catalog?.covers : undefined
+  );
   const hidden = tiles.filter((t) => t && !t.book).length;
   return (
     <Poster

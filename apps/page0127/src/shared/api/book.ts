@@ -51,9 +51,11 @@ export const searchBooks = async (
  */
 export const getBookDetail = async (
   isbn: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  view?: 'cover'
 ): Promise<ProviderBook | null> => {
-  const response = await fetch(`/api/books/detail?isbn=${isbn}`, { signal });
+  const params = new URLSearchParams({ isbn, ...(view && { view }) });
+  const response = await fetch(`/api/books/detail?${params}`, { signal });
 
   if (response.status === 204) return null;
 
