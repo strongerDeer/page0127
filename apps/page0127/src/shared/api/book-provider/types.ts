@@ -78,10 +78,15 @@ export type ProviderBook = {
   sourceUrl?: string | null;
 };
 
+export type BookSearchSource = 'bookstore' | 'catalog';
+export type BookSearchScope = BookSearchSource | 'both';
+
 export type ProviderSearchResult = {
   /** 승인된 직접 등록 도서는 공급자 결과와 별도로 표시한다. */
   catalogItems?: ProviderBook[];
   catalogTotalResults?: number;
+  /** Paginated clients retry these sources at the same offset. */
+  failedSources?: BookSearchSource[];
   items: ProviderBook[];
   totalResults: number;
   page: number;

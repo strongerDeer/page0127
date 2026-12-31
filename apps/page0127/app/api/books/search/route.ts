@@ -7,6 +7,8 @@ import { quotePostgrestValue } from '@/shared/lib/postgrestFilter';
 
 import { getSupabaseClient } from '../../_helpers/auth';
 
+import type { BookSearchSource } from '@/shared/api/book-provider/types';
+
 /**
  * 도서 검색 API Route
  *
@@ -20,6 +22,9 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const query = searchParams.get('query');
   const includeCatalog = searchParams.get('catalog') === 'all';
+  const scope = searchParams.get('scope');
+  const paged =
+    scope === 'both' || scope === 'bookstore' || scope === 'catalog';
   const page = Math.max(
     1,
     Math.min(10000, Number.parseInt(searchParams.get('page') ?? '', 10) || 1)
@@ -40,26 +45,29 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const providerResult = getBookProvider()
-      .search(query, {
-        page,
-        maxResults,
-        ...(includeCatalog && { signal: AbortSignal.timeout(3500) }),
-      })
-      .then(
-        (value) => ({ value, error: null }),
-        (error: unknown) => ({ value: null, error })
-      );
-    const catalog = await searchApprovedCatalog(
-      query,
-      page,
-      maxResults,
-      includeCatalog
-    );
+    const signal =
+      includeCatalog || paged ? AbortSignal.timeout(3500) : undefined;
+    const providerResult =
+      scope === 'catalog'
+        ? Promise.resolve({ value: null, error: null })
+        : getBookProvider()
+            .search(query, {
+              page,
+              maxResults,
+              ...(signal && { signal }),
+            })
+            .then(
+              (value) => ({ value, error: null }),
+              (error: unknown) => ({ value: null, error })
+            );
+    const catalog =
+      scope === 'bookstore'
+        ? { items: [], count: 0, error: null }
+        : await searchApprovedCatalog(query, page, maxResults, includeCatalog);
     const provider = await providerResult;
     // 서점이 실패했고 보여 줄 직접 등록 도서도 없을 때만 검색 실패다.
     // 한쪽만 실패하면 남은 쪽 결과를 보여 준다.
-    if (provider.error && !catalog.count) throw provider.error;
+    if (provider.error && !catalog.count && !paged) throw provider.error;
     if (provider.error)
       console.error(
         '서점 검색 실패, 공개 카탈로그 결과만 표시:',
@@ -70,10 +78,14 @@ export async function GET(request: NextRequest) {
         '직접 등록 도서 검색 실패, 서점 결과만 표시:',
         catalog.error
       );
+    const failedSources: BookSearchSource[] = [];
+    if (provider.error) failedSources.push('bookstore');
+    if (catalog.error) failedSources.push('catalog');
     return NextResponse.json({
       ...(provider.value ?? { items: [], totalResults: 0, page }),
       catalogTotalResults: catalog.count,
       catalogItems: catalog.items,
+      ...(paged && { failedSources }),
     });
   } catch (error) {
     // 키 누락·공급자 장애·응답 형식 변경이 모두 여기로 모인다. 사용자에게는

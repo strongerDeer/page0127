@@ -81,16 +81,21 @@ export const BookEditPageClient = ({
     null
   );
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [searchDraft, setSearchDraft] = useState('');
   const {
     books: searchResults,
     isLoading: isSearching,
     error: searchError,
     search,
     goToPage,
+    checkMore,
     currentPage,
-    totalResults,
-    itemsPerPage,
-  } = useBookSearch();
+    hasNext,
+    needsCheck,
+    resultQuery,
+  } = useBookSearch({ includeCatalog: false });
+  const searchPending =
+    isSearching || (!!searchDraft.trim() && searchDraft.trim() !== resultQuery);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -350,18 +355,21 @@ export const BookEditPageClient = ({
               <BookSearchInput
                 ref={searchInputRef}
                 onSearch={search}
-                isLoading={isSearching}
+                onQueryChange={setSearchDraft}
+                initialQuery={searchDraft}
+                isLoading={searchPending}
               />
 
-              {isSearching && (
-                <p className='text-center text-muted-foreground'>검색 중...</p>
+              {searchPending && (
+                <p role='status' className='text-center text-muted-foreground'>
+                  검색 중...
+                </p>
               )}
 
-              {!isSearching && searchResults.length > 0 && (
+              {!searchPending && searchResults.length > 0 && (
                 <div className='space-y-3'>
                   <p className='text-sm text-text-subtle'>
-                    총 {totalResults.toLocaleString()}권 중{' '}
-                    {searchResults.length}권
+                    서점 검색 결과 {searchResults.length}권
                   </p>
                   <div className='divide-y divide-line-soft border-t border-line'>
                     {searchResults.map((result, index) => (
@@ -372,19 +380,10 @@ export const BookEditPageClient = ({
                       />
                     ))}
                   </div>
-
-                  {totalResults > itemsPerPage && (
-                    <BookSearchPagination
-                      currentPage={currentPage}
-                      totalResults={totalResults}
-                      itemsPerPage={itemsPerPage}
-                      onPageChange={goToPage}
-                    />
-                  )}
                 </div>
               )}
 
-              {!isSearching && searchError && (
+              {!searchPending && searchError && (
                 <p
                   role='alert'
                   className='text-center text-sm text-destructive'
@@ -393,11 +392,27 @@ export const BookEditPageClient = ({
                 </p>
               )}
 
-              {!isSearching && searchResults.length === 0 && (
-                <p className='text-center text-muted-foreground'>
-                  도서 제목을 검색해주세요
-                </p>
+              {!searchPending && (currentPage > 1 || hasNext || needsCheck) && (
+                <BookSearchPagination
+                  currentPage={currentPage}
+                  hasNext={hasNext}
+                  needsCheck={needsCheck}
+                  failed={!!searchError}
+                  onPageChange={goToPage}
+                  onCheckMore={checkMore}
+                />
               )}
+
+              {!searchPending &&
+                !needsCheck &&
+                !searchError &&
+                searchResults.length === 0 && (
+                  <p className='text-center text-muted-foreground'>
+                    {resultQuery
+                      ? '찾은 책이 없어요'
+                      : '도서 제목을 검색해주세요'}
+                  </p>
+                )}
 
               <Button
                 type='button'

@@ -22,7 +22,8 @@ import { mapThumb } from '@/entities/story/model/mapThumb';
 import { storyMapPath } from '@/entities/story/model/paths';
 import { useCurrentUserContext } from '@/entities/user';
 
-import { parseIsbn } from '@/features/book/lib/parseIsbn';
+import { useBookSearch } from '@/features/book/api/useBookSearch';
+import { BookSearchPagination } from '@/features/book/ui/BookSearchPagination';
 
 import { SITE_INFO } from '@/widgets/landing/model/siteInfo';
 
@@ -34,15 +35,6 @@ const PushPromptCard = dynamic(() =>
 );
 
 const PAGE_SIZE = 5;
-const findBooks = async (query: string, page: number) => {
-  const isbn = parseIsbn(query);
-  if (isbn) {
-    const book = await getBookDetail(isbn);
-    if (book && book.source !== 'manual')
-      return { items: [book], totalResults: 1 };
-  }
-  return searchBooks(query, { page, maxResults: PAGE_SIZE });
-};
 
 const BookSummary = ({ book }: { book: ProviderBook }) => (
   <div className='flex min-w-0 flex-1 items-center gap-3'>
@@ -87,7 +79,6 @@ export const MapRequest = ({
   const { currentUser, isLoading } = useCurrentUserContext();
   const section = useRef<HTMLElement>(null);
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
   const [picked, setPicked] = useState<ProviderBook | null>(null);
   // 로그인 복귀 경로는 검색어가 아니라 이미 고른 판본이다. 주소만으로 신청하지 않는다.
   const isbn = isValidIsbn13(returnIsbn) ? returnIsbn?.trim() : undefined;
@@ -98,7 +89,12 @@ export const MapRequest = ({
     queryKey: ['map-request-return', isbn],
     queryFn: async () => {
       if (!isbn) return null;
-      const result = await findBooks(isbn, 1);
+      const book = await getBookDetail(isbn);
+      if (book && book.source !== 'manual') return book;
+      const result = await searchBooks(isbn, {
+        maxResults: PAGE_SIZE,
+        scope: 'bookstore',
+      });
       return (
         result.items.find(
           (book) => book.isbn === isbn && book.source !== 'manual'
@@ -114,16 +110,25 @@ export const MapRequest = ({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const term = useDebounce(query.trim(), 400);
-  const searching = term !== query.trim();
-  const results = useQuery({
-    queryKey: ['map-request-books', term, page],
-    queryFn: () => findBooks(term, page),
-    enabled: !!term && !searching && !selected,
-    retry: false,
-    staleTime: 60000,
+  const results = useBookSearch({
+    pageSize: PAGE_SIZE,
+    includeCatalog: false,
+    allowManualDetail: false,
+    reportSearch: false,
   });
-  const books = results.data?.items ?? [];
-  const pages = Math.ceil((results.data?.totalResults ?? 0) / PAGE_SIZE);
+  const { search, books } = results;
+  const searching =
+    term !== query.trim() || results.isLoading || results.resultQuery !== term;
+  useEffect(() => {
+    if (
+      term &&
+      term === query.trim() &&
+      !selected &&
+      results.resultQuery !== term
+    ) {
+      void search(term);
+    }
+  }, [query, results.resultQuery, search, selected, term]);
 
   const loadingSelection = restoring && restored.isPending;
   useEffect(() => {
@@ -155,7 +160,7 @@ export const MapRequest = ({
       });
       clearSelection();
       setQuery('');
-      setPage(1);
+      results.resetSearch();
       setMessage(
         data.duplicate
           ? '이미 신청하신 책이에요.'
@@ -233,30 +238,28 @@ export const MapRequest = ({
               onChange={(event) => {
                 setMessage('');
                 setQuery(event.target.value);
-                setPage(1);
               }}
             />
           </div>
           {!!query.trim() &&
-            (searching || results.isPending ? (
+            (searching ? (
               <p role='status' className='mt-3 text-sm text-text-subtle'>
                 책을 찾고 있어요…
               </p>
-            ) : results.isError ? (
-              <button
-                type='button'
-                onClick={() => void results.refetch()}
-                className='mt-3 text-sm text-primary'
-              >
-                검색하지 못했어요. 다시 시도하기
-              </button>
             ) : (
               <>
-                {books.length === 0 && (
-                  <p role='status' className='mt-3 text-sm text-text-subtle'>
-                    검색 결과가 없어요. 다른 제목이나 저자로 찾아보세요.
+                {results.error && (
+                  <p role='alert' className='mt-3 text-sm text-destructive'>
+                    {results.error}
                   </p>
                 )}
+                {!results.needsCheck &&
+                  !results.error &&
+                  books.length === 0 && (
+                    <p role='status' className='mt-3 text-sm text-text-subtle'>
+                      검색 결과가 없어요. 다른 제목이나 저자로 찾아보세요.
+                    </p>
+                  )}
                 <ul className='mt-3 divide-y divide-line-soft rounded-xl bg-card px-3'>
                   {books.map((book) => {
                     const existing = stories.find(
@@ -292,26 +295,17 @@ export const MapRequest = ({
                     );
                   })}
                 </ul>
-                {pages > 1 && (
-                  <div className='mt-3 flex items-center justify-center gap-3 text-sm'>
-                    <Button
-                      variant='ghost'
-                      disabled={page <= 1}
-                      onClick={() => setPage(page - 1)}
-                    >
-                      이전
-                    </Button>
-                    <span>
-                      {page} / {pages}
-                    </span>
-                    <Button
-                      variant='ghost'
-                      disabled={page >= pages}
-                      onClick={() => setPage(page + 1)}
-                    >
-                      다음
-                    </Button>
-                  </div>
+                {(results.currentPage > 1 ||
+                  results.hasNext ||
+                  results.needsCheck) && (
+                  <BookSearchPagination
+                    currentPage={results.currentPage}
+                    hasNext={results.hasNext}
+                    needsCheck={results.needsCheck}
+                    failed={!!results.error}
+                    onPageChange={results.goToPage}
+                    onCheckMore={results.checkMore}
+                  />
                 )}
               </>
             ))}
