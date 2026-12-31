@@ -48,7 +48,7 @@
   margin-top: 4px;
   letter-spacing: -0.045em;
 }
-.paper :is(button, a, input):not([data-slot="select-trigger"]) {
+.paper :is(button, a, input):where(:not([data-slot="select-trigger"])) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1002,4 +1002,76 @@
   .feedbackOverlay {
     display: none;
   }
+}
+
+.editSources {
+  display: flex;
+  gap: 5px;
+}
+
+.editSources button[aria-pressed="true"],
+.paper .tools button[aria-pressed="true"] {
+  color: var(--blue-700);
+  background: #edf4ff;
+  border-color: #b9d4fb;
+}
+
+.moveField {
+  display: grid;
+  gap: 5px;
+}
+
+.editSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+
+.paper .editQuery {
+  font-size: 16px;
+}
+
+.paper .editSearch button {
+  min-width: 58px;
+}
+
+.editOptions {
+  display: grid;
+  gap: 6px;
+  max-height: min(38dvh, 286px);
+  overflow-y: auto;
+}
+
+.editOptions label {
+  grid-template-columns: 16px 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 5px 6px;
+  border: 1px solid #d9e3f1;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.editOptions label:has(:checked) {
+  border-color: var(--blue-600);
+  background: #edf4ff;
+}
+
+.paper .editOptions input {
+  appearance: auto;
+  display: block;
+  min-height: 0;
+}
+
+.editOptions img {
+  max-height: 44px;
+  width: 100%;
+  object-fit: contain;
+}
+
+.editOptions small {
+  display: block;
+  margin-top: 2px;
+  color: #506783;
 }

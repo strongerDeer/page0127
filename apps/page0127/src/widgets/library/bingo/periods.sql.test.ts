@@ -201,3 +201,35 @@ it('연도와 상관없이 고정된 한 칸(2027)에만 저장한다', async ()
     await db.exec('rollback');
   }
 });
+
+it('현재 DB가 전체 도서에서 고른 판본을 ISBN으로만 완독 확인한다', async () => {
+  await db.exec('begin');
+  try {
+    const isbn = '9788932474272';
+    const game = {
+      size: 3,
+      boards: { 3: board(titles, []) },
+      challenge: board(['판본 제목'], [0]),
+      missions: { challenge: { startedOn: '2026-12-25' } },
+    };
+    game.challenge[0] = {
+      ...game.challenge[0],
+      id: 'catalog:' + isbn,
+      isbn,
+    };
+    await db.query(
+      'insert into public.books(user_id,isbn,title,status,completed_date) values ($1,$2,$3,$4,$5)',
+      [me, '9788932474258', '판본 제목', 'completed', '2026-12-30']
+    );
+    await db.exec('savepoint other_edition');
+    await expect(save(game)).rejects.toMatchObject({ code: '23514' });
+    await db.exec('rollback to other_edition');
+    await db.query(
+      'insert into public.books(user_id,isbn,title,status,completed_date) values ($1,$2,$3,$4,$5)',
+      [me, isbn, '표기 수정된 판본 제목', 'completed', '2026-12-30']
+    );
+    await save(game);
+  } finally {
+    await db.exec('rollback');
+  }
+});
