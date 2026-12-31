@@ -7,6 +7,7 @@ import {
   formatStoryDate,
   hasMapMarker,
   mapThumb,
+  storyKindLabel,
   StoryMarkdown,
   storySection,
 } from '@/entities/story';
@@ -29,6 +30,7 @@ type StoryArticleProps = {
     | 'title'
     | 'bookTitle'
     | 'publishedAt'
+    | 'kind'
     | 'body'
     | 'firstHeading'
     | 'mapImage'
@@ -166,6 +168,11 @@ export const StoryArticle = ({
           {story.title}
         </h1>
         <p className='text-sm text-text-subtle'>
+          {story.kind === 'exhibition' && (
+            <>
+              {storyKindLabel(story)} <span aria-hidden='true'>·</span>{' '}
+            </>
+          )}
           <time dateTime={story.publishedAt}>
             {formatStoryDate(story.publishedAt)}
           </time>

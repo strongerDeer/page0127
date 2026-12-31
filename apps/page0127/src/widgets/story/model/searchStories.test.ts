@@ -60,6 +60,20 @@ describe('책 이야기 검색', () => {
   it('책 없는 글도 종류와 제목으로 찾는다', () => {
     expect(searchStories(stories, '독서정보 한국인')).toEqual([info]);
   });
+  it.each(['전시·공간', '전시공간', '전시 공간'])(
+    '전시 분류명 %s으로 책 없는 글을 검색한다',
+    (query) => {
+      const exhibition: StorySummary = {
+        ...info,
+        slug: 'exhibition-test',
+        title: '글자를 그리는 사람들',
+        kind: 'exhibition',
+      };
+      expect(searchStories([...stories, exhibition], query)).toEqual([
+        exhibition,
+      ]);
+    }
+  );
   it('소개에 적지 않은 카드형·전체 그림형 관계도도 검색한다', () => {
     const full = { ...info, mapImage: image };
     expect(searchStories([...stories, full], '인물 관계도')).toEqual([

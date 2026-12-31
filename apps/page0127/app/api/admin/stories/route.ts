@@ -1,4 +1,7 @@
+import { STORY_KINDS } from '@/entities/story/model/paths';
+
 import {
+  changeStoryKind,
   deleteStory,
   saveStory,
   uploadStoryImage,
@@ -68,6 +71,17 @@ export async function POST(request: Request) {
   const input: unknown = await request.json().catch(() => null);
   if (!isStoryInput(input)) return invalid();
   return Response.json(await saveStory(input, sendPendingMapPushes));
+}
+
+export async function PATCH(request: Request) {
+  if (!isEditorRequest(request)) return new Response(null, { status: 404 });
+  const input: unknown = await request.json().catch(() => null);
+  if (!input || typeof input !== 'object') return invalid();
+  const { id, previousKind, kind } = input as Record<string, unknown>;
+  const previous = STORY_KINDS.find((value) => value === previousKind);
+  const next = STORY_KINDS.find((value) => value === kind);
+  if (typeof id !== 'string' || !previous || !next) return invalid();
+  return Response.json(await changeStoryKind(id, previous, next));
 }
 
 export async function DELETE(request: Request) {

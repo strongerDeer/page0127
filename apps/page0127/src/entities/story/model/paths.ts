@@ -66,6 +66,7 @@ export const STORY_KIND_LABEL: Record<StoryKind, string> = {
   review: '책 후기',
   info: '독서 정보',
   making: '만든 이야기',
+  exhibition: '전시·공간',
 };
 
 export const STORY_KINDS = Object.keys(STORY_KIND_LABEL) as StoryKind[];
