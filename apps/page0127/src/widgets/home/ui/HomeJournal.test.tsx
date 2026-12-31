@@ -72,3 +72,24 @@ it.each([
     expect(html).toContain('sizes="(max-width:640px) 112px, 168px"');
   }
 );
+
+it('비회원에게만 내 서재 만들기와 케미 점수 예시를 보여 준다', () => {
+  const activities = (user: string | null) =>
+    home(user).split('내 책으로 즐기기')[1].split('</section>')[0];
+  const guest = activities(null);
+  expect(guest).toContain('href="/login?redirect=%2Fdashboard"');
+  expect(guest).toContain('내 서재에서 시작하기');
+  expect(guest).toContain('href="/login?redirect=%2Fbooks%2Fadd"');
+  expect(guest).toContain('내 서재 만들기');
+  expect(guest).toContain('점수 예시');
+  expect(guest).toContain('87점');
+  const reader = activities('reader');
+  expect(reader).toContain('href="/reader?year=wishlist"');
+  expect(reader).toContain('내 서재에서 빙고 찾기');
+  expect(reader).not.toMatch(/점수 예시|87점|내 서재 만들기|href="\/login/);
+  for (const block of [guest, reader]) {
+    expect(block).toContain('href="/page0127/compatibility"');
+    expect(block).toContain('공식 서재와 케미 보기');
+    expect(block).toContain('BINGO!');
+  }
+});
