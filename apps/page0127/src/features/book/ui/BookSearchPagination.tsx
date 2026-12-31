@@ -8,6 +8,8 @@ type BookSearchPaginationProps = {
   hasNext: boolean;
   needsCheck: boolean;
   failed?: boolean;
+  compact?: boolean;
+  loading?: boolean;
   onPageChange: (page: number) => void;
   onCheckMore: () => void;
 };
@@ -17,16 +19,24 @@ export const BookSearchPagination = ({
   hasNext,
   needsCheck,
   failed,
+  compact = false,
+  loading = false,
   onPageChange,
   onCheckMore,
 }: BookSearchPaginationProps) => (
-  <div className='flex flex-col items-center gap-2 pt-6'>
+  <div
+    className={`flex flex-col items-center gap-2 ${compact ? 'pt-4' : 'pt-6'}`}
+  >
     {(currentPage > 1 || hasNext) && (
-      <nav aria-label='책 검색 페이지' className='flex items-center gap-2'>
+      <nav
+        aria-label={compact ? '도서 검색 결과 페이지' : '책 검색 페이지'}
+        className='flex items-center gap-2'
+      >
         <Button
           type='button'
-          variant='ghost'
-          disabled={currentPage === 1}
+          variant={compact ? 'outline' : 'ghost'}
+          size={compact ? 'sm' : undefined}
+          disabled={loading || currentPage === 1}
           onClick={() => onPageChange(currentPage - 1)}
         >
           <ChevronLeft aria-hidden />
@@ -37,8 +47,9 @@ export const BookSearchPagination = ({
         </span>
         <Button
           type='button'
-          variant='ghost'
-          disabled={!hasNext}
+          variant={compact ? 'outline' : 'ghost'}
+          size={compact ? 'sm' : undefined}
+          disabled={loading || !hasNext}
           onClick={() => onPageChange(currentPage + 1)}
         >
           다음
@@ -47,7 +58,13 @@ export const BookSearchPagination = ({
       </nav>
     )}
     {needsCheck && (
-      <Button type='button' variant='outline' onClick={onCheckMore}>
+      <Button
+        type='button'
+        variant='outline'
+        size={compact ? 'sm' : undefined}
+        disabled={loading}
+        onClick={onCheckMore}
+      >
         {failed ? '검색 다시 시도' : '검색 결과 더 확인'}
       </Button>
     )}

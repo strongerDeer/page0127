@@ -41,7 +41,7 @@ const mockProvider = (raw: ProviderBook[]) =>
   );
 
 describe('등록 가능한 도서 기준 페이징', () => {
-  it.each([0, 10, 11])(
+  it.each([0, 1, 10, 11])(
     '%i건의 끝에서 다음 쪽을 정확히 확인한다',
     async (size) => {
       const fetchWindow = mockProvider(books(size));
@@ -62,6 +62,139 @@ describe('등록 가능한 도서 기준 페이징', () => {
       expect(fetchWindow).toHaveBeenCalledTimes(1);
     }
   );
+
+  it.each([8, 9])('책 고르기의 8권 경계에서 %i권을 처리한다', async (size) => {
+    const fetchWindow = mockProvider(books(size));
+    const pager = createBookSearchPager(fetchWindow, 8, false);
+    const first = await pager.loadPage(1, controller.signal);
+    expect(first).toMatchObject({ books: books(8), hasNext: size === 9 });
+    if (size === 9) {
+      expect(pager.readPage(2)).toMatchObject({
+        books: [book(9)],
+        hasNext: false,
+      });
+    }
+    expect(pager.readPage(1)).toEqual(first);
+    expect(fetchWindow).toHaveBeenCalledTimes(1);
+  });
+
+  it('서점과 공용 도서를 8권씩 섞으면서 같은 ISBN은 한 번만 보여 준다', async () => {
+    const catalogBook = { ...book(9), title: '다른 판본' };
+    const duplicate = { ...book(2), title: '공용 목록의 같은 판본' };
+    const fetchWindow = vi
+      .fn()
+      .mockResolvedValueOnce({
+        items: books(8),
+        totalResults: 10,
+        catalogItems: [duplicate, catalogBook],
+        catalogTotalResults: 2,
+        page: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [book(9), book(10)],
+        totalResults: 10,
+        page: 2,
+      });
+    const pager = createBookSearchPager(fetchWindow, 8, true, {
+      mergeCatalog: true,
+    });
+    const first = await pager.loadPage(1, controller.signal);
+    expect(first).toMatchObject({
+      books: books(8),
+      catalogBooks: [],
+      hasNext: true,
+    });
+    expect(await pager.loadPage(2, controller.signal)).toMatchObject({
+      books: [catalogBook, book(10)],
+      needsCheck: false,
+      hasNext: false,
+    });
+    expect(pager.readPage(1)).toEqual(first);
+    expect(fetchWindow.mock.calls.map(([options]) => options.scope)).toEqual([
+      'both',
+      'bookstore',
+    ]);
+  });
+
+  it('합친 목록에서 한쪽이 실패하면 그 출처만 같은 위치에서 재시도한다', async () => {
+    const manual = {
+      ...book(31),
+      isbn: 'manual:31',
+      source: 'manual',
+    } as const;
+    const fetchWindow = vi
+      .fn()
+      .mockResolvedValueOnce({
+        items: books(8),
+        totalResults: 8,
+        page: 1,
+        failedSources: ['catalog'],
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        totalResults: 0,
+        catalogItems: [manual],
+        catalogTotalResults: 1,
+        page: 1,
+      });
+    const pager = createBookSearchPager(fetchWindow, 8, true, {
+      mergeCatalog: true,
+    });
+    expect(await pager.loadPage(1, controller.signal)).toMatchObject({
+      needsCheck: true,
+      failed: true,
+      hasNext: false,
+    });
+    expect(await pager.loadPage(1, controller.signal)).toMatchObject({
+      books: books(8),
+      needsCheck: false,
+      hasNext: true,
+    });
+    expect(pager.readPage(2)).toMatchObject({
+      books: [manual],
+      hasNext: false,
+    });
+    expect(
+      fetchWindow.mock.calls.map(([options]) => [options.scope, options.page])
+    ).toEqual([
+      ['both', 1],
+      ['catalog', 1],
+    ]);
+  });
+
+  it('미리보기 첫 묶음이 전부 제외되면 뒤에서 5권을 채우고 멈춘다', async () => {
+    const fetchWindow = mockProvider([...books(10), book(1), ...books(20, 11)]);
+    const pager = createBookSearchPager(fetchWindow, 5, false, {
+      excludeIsbns: new Set(books(10).map(({ isbn }) => isbn)),
+      lookAhead: false,
+    });
+    expect(await pager.loadPage(1, controller.signal)).toMatchObject({
+      books: books(5, 11),
+      needsCheck: false,
+      hasNext: false,
+    });
+    expect(fetchWindow).toHaveBeenCalledTimes(2);
+  });
+
+  it('미리보기 조회 상한에 걸리면 빈 결과 대신 다음 묶음부터 확인한다', async () => {
+    const fetchWindow = mockProvider(books(35));
+    const pager = createBookSearchPager(fetchWindow, 5, false, {
+      excludeIsbns: new Set(books(30).map(({ isbn }) => isbn)),
+      lookAhead: false,
+    });
+    expect(await pager.loadPage(1, controller.signal)).toMatchObject({
+      books: [],
+      needsCheck: true,
+    });
+    expect(fetchWindow).toHaveBeenCalledTimes(3);
+    expect(await pager.loadPage(1, controller.signal)).toMatchObject({
+      books: books(5, 31),
+      needsCheck: false,
+    });
+    expect(fetchWindow.mock.calls.map(([options]) => options.page)).toEqual([
+      1, 2, 3, 4,
+    ]);
+  });
 
   it('원본 82건을 순서대로 고유 ISBN 54권과 6쪽으로 보여 준다', async () => {
     const raw = [

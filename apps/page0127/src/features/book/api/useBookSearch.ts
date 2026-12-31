@@ -32,6 +32,8 @@ const initialPage: BookSearchPage = {
 export const useBookSearch = ({
   pageSize = 10,
   includeCatalog = true,
+  mergeCatalog = false,
+  lookupIsbn = true,
   allowManualDetail = true,
   reportSearch = true,
 } = {}) => {
@@ -108,9 +110,11 @@ export const useBookSearch = ({
         query,
         controller: new AbortController(),
         pager: createBookSearchPager(
-          (options) => searchBooks(query, options),
+          (options) =>
+            searchBooks(query, { ...options, includeCatalog: mergeCatalog }),
           pageSize,
-          includeCatalog
+          includeCatalog,
+          { mergeCatalog }
         ),
         page: null,
         pending: true,
@@ -119,7 +123,7 @@ export const useBookSearch = ({
       active.current = session;
       setState((previous) => ({ ...previous, isLoading: true, failed: false }));
 
-      const isbn = parseIsbn(query);
+      const isbn = lookupIsbn ? parseIsbn(query) : null;
       const book = isbn
         ? await getBookDetail(isbn, session.controller.signal).catch(() => null)
         : null;
@@ -131,7 +135,15 @@ export const useBookSearch = ({
       }
       await load(session, 1, true);
     },
-    [allowManualDetail, finish, includeCatalog, load, pageSize]
+    [
+      allowManualDetail,
+      finish,
+      includeCatalog,
+      load,
+      lookupIsbn,
+      mergeCatalog,
+      pageSize,
+    ]
   );
 
   const goToPage = useCallback(

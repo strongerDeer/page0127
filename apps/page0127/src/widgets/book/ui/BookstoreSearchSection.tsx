@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useTransition } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { searchBooks } from '@/shared/api/book';
 import { BookLoading } from '@/shared/ui/BookLoading';
 
+import { createBookSearchPager } from '@/features/book/api/bookSearchPager';
 import { rememberBookstoreSelection } from '@/features/book/lib/bookstoreSelection';
 
 import type { ProviderBook } from '@/entities/book';
@@ -38,9 +39,23 @@ export const BookstoreSearchSection = ({
   query,
   excludeIsbns,
 }: BookstoreSearchSectionProps) => {
-  const { data, isPending, isError, isSuccess } = useQuery({
-    queryKey: ['bookstore-search', query],
-    queryFn: () => searchBooks(query, { maxResults: SHOWN_COUNT + 5 }),
+  const exclusionKey = JSON.stringify([...new Set(excludeIsbns)].sort());
+  const pager = useMemo(
+    () =>
+      createBookSearchPager(
+        (options) => searchBooks(query, options),
+        SHOWN_COUNT,
+        false,
+        {
+          excludeIsbns: new Set<string>(JSON.parse(exclusionKey)),
+          lookAhead: false,
+        }
+      ),
+    [exclusionKey, query]
+  );
+  const { data, isFetching, isPending, isError, refetch } = useQuery({
+    queryKey: ['bookstore-search', query, exclusionKey],
+    queryFn: ({ signal }) => pager.loadPage(1, signal),
     staleTime: 30_000,
     retry: false,
     refetchOnWindowFocus: false,
@@ -53,10 +68,10 @@ export const BookstoreSearchSection = ({
     if (!isNavigating) navigationStarted.current = false;
   }, [isNavigating]);
 
-  const exclude = new Set(excludeIsbns);
-  const shown = (data?.items ?? [])
-    .filter((book) => book.isbn && !exclude.has(book.isbn))
-    .slice(0, SHOWN_COUNT);
+  const shown = data?.books ?? [];
+  const failed = isError || !!data?.failed;
+  const needsCheck = !!data?.needsCheck || isError;
+  const checking = isPending || (isFetching && needsCheck);
 
   const addHref = (book: ProviderBook) =>
     `/books/add?${new URLSearchParams({ isbn: book.isbn, title: book.title })}`;
@@ -78,7 +93,7 @@ export const BookstoreSearchSection = ({
         </p>
       </div>
 
-      {isPending && (
+      {checking && (
         <BookLoading
           label='서점에서 찾는 중…'
           className='border-t border-line py-6'
@@ -86,16 +101,7 @@ export const BookstoreSearchSection = ({
         />
       )}
 
-      {isError && (
-        <p className='border-t border-line py-6 text-center text-sm text-text-subtle'>
-          서점 검색을 불러오지 못했어요.{' '}
-          <Link href={moreHref} className='underline'>
-            책 추가 화면에서 다시 찾기
-          </Link>
-        </p>
-      )}
-
-      {isSuccess && shown.length > 0 && (
+      {shown.length > 0 && (
         <ul className='divide-y divide-line-soft border-y border-line'>
           {shown.map((book) => (
             <li key={book.isbn} className='flex items-center gap-4 py-3.5'>
@@ -138,15 +144,36 @@ export const BookstoreSearchSection = ({
         </ul>
       )}
 
-      {isSuccess && shown.length === 0 && (
+      {data && !checking && !needsCheck && shown.length === 0 && (
         <p className='border-t border-line py-6 text-center text-sm text-text-subtle [overflow-wrap:anywhere]'>
           서점에서도 &lsquo;{query}&rsquo;를 찾지 못했어요.
         </p>
       )}
 
-      {!isPending && (
+      {needsCheck && !checking && (
+        <div className='space-y-2 text-center'>
+          <p
+            role={failed ? 'alert' : 'status'}
+            className='text-sm text-text-subtle'
+          >
+            {failed
+              ? '서점 검색 결과를 모두 불러오지 못했어요.'
+              : '뒤에 있는 검색 결과를 더 확인할 수 있어요.'}
+          </p>
+          <Button
+            type='button'
+            size='sm'
+            variant='outline'
+            onClick={() => void refetch()}
+          >
+            {failed ? '다시 시도' : '검색 결과 더 확인'}
+          </Button>
+        </div>
+      )}
+
+      {!checking && (
         <p className='text-center text-sm text-text-subtle'>
-          {shown.length > 0 && (
+          {(shown.length > 0 || needsCheck) && (
             <>
               <Link href={moreHref} className='font-medium underline'>
                 서점에서 더 찾아보기
