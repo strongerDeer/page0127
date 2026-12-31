@@ -7,6 +7,7 @@ import {
   manualTile,
   parseGame,
   sameBook,
+  shareableCatalogIsbns,
   shareTiles,
   tilesFor,
 } from './board';
@@ -71,7 +72,7 @@ describe('도전판 편집', () => {
     );
     expect(replaceUnreadTile(initial, 0, tile)).toBe(initial);
   });
-  it('같은 판본의 완독만 연결하며 외부 표지는 공유에서 가린다', () => {
+  it('같은 판본의 완독만 연결하며 확인되지 않은 표지는 공유에서 가린다', () => {
     const tile = catalogBingoTile(edition);
     const library = [
       createTestBook({
@@ -106,5 +107,81 @@ describe('도전판 편집', () => {
       auto: { seen: ['read'], queues: { challenge: [] } },
     };
     expect(parseGame(JSON.parse(JSON.stringify(game)))).toEqual(game);
+  });
+  it('저장된 전체 도서 칸은 공개 표지로만 그리며 비공개 기록과 직접 입력을 보호한다', () => {
+    const second = { ...edition, isbn: '9788932474258', providerItemId: '456' };
+    const verified = new Map([
+      [
+        edition.isbn,
+        {
+          title: '공개 제목 1',
+          cover_image: '/public-1.png',
+          provider_item_id: '123',
+        },
+      ],
+      [
+        second.isbn,
+        {
+          title: '공개 제목 2',
+          cover_image: '/public-2.png',
+          provider_item_id: '456',
+        },
+      ],
+    ]);
+    const draft: Board = [
+      catalogBingoTile(edition),
+      catalogBingoTile(second),
+      { ...catalogBingoTile(edition), id: 'private-row' },
+      manualTile('숨긴 직접 입력'),
+      ...Array(5).fill(null),
+    ];
+    const board = parseGame(
+      JSON.parse(JSON.stringify({ size: 3, boards: { 3: draft } }))
+    )!.boards[3];
+    const otherUser = createTestBook({
+      isbn: second.isbn,
+      user_id: 'other',
+      is_public: false,
+    });
+    expect(shareableCatalogIsbns(board, [otherUser], owner)).toEqual([
+      edition.isbn,
+      second.isbn,
+    ]);
+    expect(
+      shareTiles(board, [otherUser], owner, verified)
+        .slice(0, 4)
+        .map((tile) => tile?.book)
+    ).toEqual([
+      verified.get(edition.isbn),
+      verified.get(second.isbn),
+      null,
+      null,
+    ]);
+    const privateRow = createTestBook({
+      id: 'private-row',
+      isbn: edition.isbn,
+      user_id: owner,
+      is_public: false,
+    });
+    const maskedAlias = createTestBook({
+      isbn: 'another-isbn',
+      provider_item_id: second.providerItemId,
+      user_id: owner,
+      is_masked: true,
+    });
+    expect(
+      shareableCatalogIsbns(board, [privateRow, maskedAlias], owner)
+    ).toEqual([]);
+    expect(
+      shareTiles(board, [privateRow, maskedAlias], owner, verified)
+        .slice(0, 4)
+        .map((tile) => tile?.book)
+    ).toEqual([null, null, null, null]);
+    const withoutProviderId = [
+      { ...catalogBingoTile(second), provider_item_id: null },
+    ];
+    expect(
+      shareTiles(withoutProviderId, [maskedAlias], owner, verified)[0]?.book
+    ).toBeNull();
   });
 });

@@ -4,7 +4,15 @@ import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
-import { parseGame } from '@/widgets/library/bingo/board';
+import { getMyBooks } from '@/entities/book/api/getMyBooks';
+
+import { syncCompletions, verifyMarks } from '@/widgets/library/bingo/autoFill';
+import {
+  type Board,
+  type Game,
+  parseGame,
+  score,
+} from '@/widgets/library/bingo/board';
 import { bingoSlot } from '@/widgets/library/bingo/edition';
 
 const reply = (data: unknown, status = 200) =>
@@ -21,6 +29,56 @@ async function reader(request: Request) {
 }
 
 const HISTORY_LIMIT = 30;
+
+function samePlacement(before: Board, after: Board) {
+  const placement = (board: Board) =>
+    board.map((tile) => tile && { ...tile, read: false });
+  return isDeepStrictEqual(placement(before), placement(after));
+}
+
+async function allowsChallengeUpdate(
+  previous: Game | null,
+  game: Game,
+  owner: string
+) {
+  const before = previous?.challenge;
+  const started = previous?.missions?.challenge?.startedOn;
+  if (!before || !started || !previous?.auto?.queues.challenge) return true;
+  const after = game.challenge;
+  if (!after) return false;
+  const nextMission = game.missions?.challenge;
+  if (!game.auto?.queues.challenge) {
+    if (game.mode !== 'challenge') return false;
+    // Starting over reopens an ordinary first-stage draft.
+    if (
+      !nextMission &&
+      after.length === 9 &&
+      after.every((tile) => !tile || (!tile.read && !tile.pinned))
+    )
+      return true;
+    // Completing the goal opens the next stage as an editable draft.
+    const size = Math.sqrt(before.length);
+    return (
+      after.length === (size + 1) ** 2 && score(before).wins.length >= size
+    );
+  }
+  if (
+    nextMission?.startedOn !== started ||
+    nextMission?.countsFrom !== previous.missions?.challenge?.countsFrom ||
+    after.length !== before.length
+  )
+    return false;
+  if (samePlacement(before, after)) return true;
+  // A stale editor must not replace books or change pins. The only placement
+  // changes on the same started stage are reconciled from real completions.
+  const library = await getMyBooks(owner);
+  const expected = syncCompletions(
+    verifyMarks(previous, library, owner),
+    library,
+    owner
+  );
+  return samePlacement(expected.challenge!, after);
+}
 
 export async function GET(request: Request) {
   const user = await reader(request);
@@ -70,6 +128,26 @@ export async function PUT(request: Request) {
     return reply(null, 400);
   const db = await createClient();
   const table = db.from('reading_bingo_games');
+  if (base > 0) {
+    const { data: previous, error } = await table
+      .select('revision,game')
+      .eq('user_id', user.id)
+      .eq('edition', edition)
+      .maybeSingle();
+    if (error) return reply(null, 503);
+    if (!previous || previous.revision !== base) {
+      if (
+        game.auto &&
+        previous &&
+        previous.revision > base &&
+        isDeepStrictEqual(parseGame(previous.game), game)
+      )
+        return reply({ revision: previous.revision });
+      return reply(null, 409);
+    }
+    if (!(await allowsChallengeUpdate(parseGame(previous.game), game, user.id)))
+      return reply(null, 409);
+  }
   const changes = { game, revision: base + 1 };
   const query =
     base === 0

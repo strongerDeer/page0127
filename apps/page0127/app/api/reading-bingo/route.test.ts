@@ -1,9 +1,20 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { createTestBook } from '@/entities/book/model/createTestBook';
+
+import {
+  nextMission,
+  restartBoard,
+  startMission,
+  syncCompletions,
+} from '@/widgets/library/bingo/autoFill';
+import { type Game, tilesFor } from '@/widgets/library/bingo/board';
+
 import { GET, PUT } from './route';
 
-const { user, table } = vi.hoisted(() => ({
+const { user, table, getMyBooks } = vi.hoisted(() => ({
   user: vi.fn(),
+  getMyBooks: vi.fn(),
   table: {
     insert: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
@@ -15,6 +26,7 @@ const { user, table } = vi.hoisted(() => ({
   },
 }));
 vi.mock('@/shared/lib/auth/getCurrentUser', () => ({ getCurrentUser: user }));
+vi.mock('@/entities/book/api/getMyBooks', () => ({ getMyBooks }));
 vi.mock('@/shared/config/supabase/server', () => ({
   createClient: () => ({ from: () => table }),
 }));
@@ -30,9 +42,11 @@ function req(body?: unknown) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  table.maybeSingle.mockReset();
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2027-12-31T14:59:59Z'));
   user.mockResolvedValue({ id: 'me' });
+  getMyBooks.mockResolvedValue([]);
   table.limit.mockResolvedValue({ data: [], error: null });
 });
 afterEach(() => {
@@ -67,7 +81,9 @@ it('빈 계정과 조회 오류를 구별하고 잘못된 게임을 거절한다
 it('초기 저장 충돌과 동시 수정에 409로 응답하고 소유자와 이전 버전을 검사한다', async () => {
   table.maybeSingle
     .mockResolvedValueOnce({ error: { code: '23505' } })
+    .mockResolvedValueOnce({ data: { revision: 1, game } })
     .mockResolvedValueOnce({ data: null })
+    .mockResolvedValueOnce({ data: { revision: 2, game } })
     .mockResolvedValueOnce({ data: { revision: 3 } });
   expect((await PUT(req({ revision: 0, game }))).status).toBe(409);
   expect(table.insert).toHaveBeenCalledWith({
@@ -125,16 +141,82 @@ it('예전 탭이 다른 연도 칸에 저장하려 하면 새로 고치도록 4
   }
   expect(table.insert).not.toHaveBeenCalled();
   vi.setSystemTime(new Date('2030-01-01T00:00:00Z'));
-  table.maybeSingle.mockResolvedValueOnce({ data: { revision: 5 } });
+  table.maybeSingle
+    .mockResolvedValueOnce({ data: { revision: 4, game } })
+    .mockResolvedValueOnce({ data: { revision: 5 } });
   expect((await PUT(req({ revision: 4, game }))).status).toBe(200);
   expect(table.eq).toHaveBeenCalledWith('edition', 2027);
 });
 it('열어둔 판에 같은 완독이 동시에 반영되면 서버에서 저장한 버전을 돌려준다', async () => {
   const same = { ...game, auto: { seen: [], queues: { 3: [] } } };
   table.maybeSingle
+    .mockResolvedValueOnce({ data: { revision: 2, game } })
     .mockResolvedValueOnce({ data: null })
     .mockResolvedValueOnce({ data: { revision: 3, game: same } });
   const res = await PUT(req({ revision: 2, game: same }));
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ revision: 3 });
+});
+
+const books = Array.from({ length: 9 }, (_, index) =>
+  createTestBook({
+    id: 'book-' + index,
+    isbn: 'edition-' + index,
+    user_id: 'me',
+    title: '책 ' + index,
+    status: 'completed',
+    completed_date: '2027-12-31',
+  })
+);
+const tiles = tilesFor(books, 'me');
+const draft: Game = {
+  ...game,
+  mode: 'challenge',
+  challenge: [tiles[0], ...Array(8).fill(null)],
+};
+
+function putFrom(before: Game, after: Game) {
+  table.maybeSingle.mockResolvedValueOnce({
+    data: { revision: 1, game: before },
+  });
+  return PUT(req({ revision: 1, game: after }));
+}
+
+it('시작 전에는 편집할 수 있고 시작 후 0권이어도 고정, 위치 이동과 빈칸 수동 추가를 거절한다', async () => {
+  const active = startMission(draft, [], 'me');
+  const changes = [
+    [{ ...tiles[0], pinned: true }, ...Array(8).fill(null)],
+    [null, tiles[0], ...Array(7).fill(null)],
+    [tiles[0], tiles[1], ...Array(7).fill(null)],
+  ];
+  for (const challenge of changes) {
+    const response = await putFrom(active, { ...active, challenge });
+    expect(response.status).toBe(409);
+  }
+  expect(table.update).not.toHaveBeenCalled();
+  table.maybeSingle
+    .mockResolvedValueOnce({ data: { revision: 1, game: draft } })
+    .mockResolvedValueOnce({ data: { revision: 2 } });
+  expect(
+    (await PUT(req({ revision: 1, game: { ...draft, challenge: changes[0] } })))
+      .status
+  ).toBe(200);
+});
+
+it('서재 완독 자동 채우기, 단계 전환 및 새로 시작은 저장한다', async () => {
+  const active = startMission(draft, [], 'me');
+  getMyBooks.mockResolvedValue(books);
+  const completed = syncCompletions(active, books, 'me');
+  const next = nextMission(completed, []);
+  expect(next.challenge).toHaveLength(16);
+  for (const [before, after] of [
+    [active, completed],
+    [completed, next],
+    [active, restartBoard(active, [])],
+  ]) {
+    table.maybeSingle
+      .mockResolvedValueOnce({ data: { revision: 1, game: before } })
+      .mockResolvedValueOnce({ data: { revision: 2 } });
+    expect((await PUT(req({ revision: 1, game: after }))).status).toBe(200);
+  }
 });

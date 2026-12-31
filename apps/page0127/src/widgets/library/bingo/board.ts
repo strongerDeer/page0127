@@ -367,12 +367,43 @@ export function restore(
   return initialize ? initialize(game) : game;
 }
 
-// Build the export from current public rows only. No title or URL from local storage.
+// ISBN identifies a catalog selection, not permission to share a personal row.
+// Exclude catalog editions that overlap an owner's hidden record before lookup.
+export function shareableCatalogIsbns(
+  board: Board,
+  library: Book[],
+  owner: string
+) {
+  const hidden = library.filter(
+    (book) =>
+      book.user_id === owner && (book.is_public !== true || book.is_masked)
+  );
+  const hiddenIsbns = new Set(hidden.map((book) => book.isbn));
+  const hiddenProviderIds = new Set(
+    hidden.map((book) => book.provider_item_id)
+  );
+  return [
+    ...new Set(
+      board.flatMap((tile) =>
+        tile &&
+        /^\d{13}$/.test(tile.isbn) &&
+        tile.id === 'catalog:' + tile.isbn &&
+        !hiddenIsbns.has(tile.isbn) &&
+        !(tile.provider_item_id && hiddenProviderIds.has(tile.provider_item_id))
+          ? [tile.isbn]
+          : []
+      )
+    ),
+  ];
+}
+
+// Use fresh public metadata only. No title or URL from the saved tile.
 export type ShareTile = { book: Cover | null; read: boolean } | null;
 export function shareTiles(
   board: Board,
   library: Book[],
-  owner: string
+  owner: string,
+  catalog?: ReadonlyMap<string, Cover>
 ): ShareTile[] {
   const visible = new Map(
     library
@@ -381,9 +412,33 @@ export function shareTiles(
       )
       .map((b) => [b.id, b])
   );
+  const catalogIsbns =
+    catalog && new Set(shareableCatalogIsbns(board, library, owner));
+  const hiddenProviderIds = new Set(
+    library.flatMap((book) =>
+      book.user_id === owner &&
+      (book.is_public !== true || book.is_masked) &&
+      book.provider_item_id
+        ? [book.provider_item_id]
+        : []
+    )
+  );
   return board.map((tile) => {
     if (!tile) return null;
     const row = tile.id && visible.get(tile.id);
-    return { read: tile.read, book: row ? cover(row) : null };
+    const publicEdition =
+      tile.id === 'catalog:' + tile.isbn && catalogIsbns?.has(tile.isbn)
+        ? catalog?.get(tile.isbn)
+        : null;
+    const book =
+      row ||
+      (publicEdition &&
+      !(
+        publicEdition.provider_item_id &&
+        hiddenProviderIds.has(publicEdition.provider_item_id)
+      )
+        ? publicEdition
+        : null);
+    return { read: tile.read, book: book ? cover(book) : null };
   });
 }
