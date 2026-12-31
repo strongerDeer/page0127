@@ -389,7 +389,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Only the story editor needs to decode locally selected videos for posters.
-        source: '/admin/stories/:path*',
+        source: '/admin/stories/:id',
         headers: [
           {
             key: 'Content-Security-Policy',

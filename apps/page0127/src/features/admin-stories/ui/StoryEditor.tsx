@@ -452,7 +452,8 @@ export const StoryEditor = ({
           ? '저장했어요. 공개 페이지에 바로 반영돼요.'
           : '초안으로 저장했어요.',
       });
-      if (!story) router.replace(`/admin/stories/${result.id}`);
+      // The editor document allows the local video used to capture a poster.
+      if (!story) window.location.replace(`/admin/stories/${result.id}`);
       else router.refresh();
     });
   };
