@@ -133,9 +133,10 @@ const AddBookPage = () => {
     error: searchError,
     search,
     goToPage,
+    checkMore,
     currentPage,
-    totalResults,
-    itemsPerPage,
+    hasNext,
+    needsCheck,
   } = useBookSearch();
   const {
     createBook,
@@ -1079,18 +1080,21 @@ const AddBookPage = () => {
             </p>
           )}
 
-          {showResults && totalResults > itemsPerPage && (
+          {showResults && (currentPage > 1 || hasNext || needsCheck) && (
             <BookSearchPagination
               currentPage={currentPage}
-              totalResults={totalResults}
-              itemsPerPage={itemsPerPage}
+              hasNext={hasNext}
+              needsCheck={needsCheck}
+              failed={!!searchError}
               onPageChange={goToPage}
+              onCheckMore={checkMore}
             />
           )}
 
           {/* 검색 결과 없음 */}
           {!searchPending &&
             !searchError &&
+            !needsCheck &&
             books.length === 0 &&
             catalogBooks.length === 0 && (
               <p className='text-center text-muted-foreground'>

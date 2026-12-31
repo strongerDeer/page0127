@@ -41,6 +41,29 @@ beforeEach(() => {
   });
 });
 describe('승인된 직접 등록 도서 검색', () => {
+  it('페이지 조회에서 선택한 출처만 호출하고 실패한 출처를 명시한다', async () => {
+    mocks.search.mockRejectedValue(new Error('provider down'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const bookstore = await GET(
+      new NextRequest(
+        'http://localhost/api/books/search?query=책&scope=bookstore'
+      )
+    );
+    expect(bookstore.status).toBe(200);
+    expect((await bookstore.json()).failedSources).toEqual(['bookstore']);
+    expect(mocks.from).not.toHaveBeenCalled();
+
+    mocks.search.mockClear();
+    const catalog = await GET(
+      new NextRequest(
+        'http://localhost/api/books/search?query=책&scope=catalog'
+      )
+    );
+    expect((await catalog.json()).catalogItems).toHaveLength(1);
+    expect(mocks.search).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
   it('승인된 수동 도서만 별도 결과와 건수로 돌려준다', async () => {
     const response = await GET(
       new NextRequest('http://localhost/api/books/search?query=책')

@@ -1,4 +1,8 @@
-import type { ProviderBook, ProviderSearchResult } from '@/shared/api/book-provider';
+import type {
+  ProviderBook,
+  ProviderSearchResult,
+} from '@/shared/api/book-provider';
+import type { BookSearchScope } from '@/shared/api/book-provider/types';
 
 /**
  * 도서 검색·상세 조회 (클라이언트에서 호출)
@@ -10,7 +14,13 @@ import type { ProviderBook, ProviderSearchResult } from '@/shared/api/book-provi
 
 export const searchBooks = async (
   query: string,
-  options?: { page?: number; maxResults?: number; includeCatalog?: boolean }
+  options?: {
+    page?: number;
+    maxResults?: number;
+    includeCatalog?: boolean;
+    scope?: BookSearchScope;
+    signal?: AbortSignal;
+  }
 ): Promise<ProviderSearchResult> => {
   const { page = 1, maxResults = 10 } = options || {};
 
@@ -19,9 +29,12 @@ export const searchBooks = async (
     page: String(page),
     maxResults: String(maxResults),
     ...(options?.includeCatalog && { catalog: 'all' }),
+    ...(options?.scope && { scope: options.scope }),
   });
 
-  const response = await fetch(`/api/books/search?${params.toString()}`);
+  const response = await fetch(`/api/books/search?${params.toString()}`, {
+    signal: options?.signal,
+  });
 
   if (!response.ok) {
     throw new Error(`API 오류: ${response.status}`);
@@ -37,9 +50,10 @@ export const searchBooks = async (
  * 204에 `response.json()`을 걸면 파싱 에러가 난다.
  */
 export const getBookDetail = async (
-  isbn: string
+  isbn: string,
+  signal?: AbortSignal
 ): Promise<ProviderBook | null> => {
-  const response = await fetch(`/api/books/detail?isbn=${isbn}`);
+  const response = await fetch(`/api/books/detail?isbn=${isbn}`, { signal });
 
   if (response.status === 204) return null;
 
