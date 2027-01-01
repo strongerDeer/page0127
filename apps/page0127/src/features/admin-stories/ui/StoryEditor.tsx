@@ -903,7 +903,11 @@ export const StoryEditor = ({
                 <dd className='mt-2'>
                   순위와 표지를 함께 보이려면 <code>ranking</code>을 쓰세요.
                   확인된 순위를 최대 5위까지 적고, <code>isbn-1</code>처럼
-                  순위별로 기존 공개 도서의 ISBN 13자리를 연결해요.
+                  순위별로 기존 공개 도서의 ISBN 13자리를 연결해요. 숫자를
+                  비교하려면 <code>value-1: 35.1</code>처럼 각 순위에 값을 적고,{' '}
+                  <code>unit: %</code>와 <code>max: 40</code>으로 단위와 막대
+                  끝을 설정해요. 책등으로 권수를 보여 주는 차트는{' '}
+                  <code>shelf</code>를 써요.
                   <button
                     type='button'
                     onClick={() =>

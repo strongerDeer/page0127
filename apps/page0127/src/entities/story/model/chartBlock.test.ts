@@ -359,7 +359,38 @@ describe('도서 순위 차트', () => {
     expect(findLeadStat(body)).toBeNull();
   });
 
+  it('TOP 3에 구매 비율을 붙이면서 ISBN과 순위 순서를 보존한다', () => {
+    const text = [
+      block,
+      'unit: %',
+      'max: 40',
+      '- 세 번째 책: 3',
+      'value-3: 30.9',
+      '- 첫째: 1',
+      'value-1: 35.1',
+      '- 둘째: 2',
+      'value-2: 34.4',
+      `isbn-2: ${isbn}`,
+    ].join('\n');
+    expect(parseChartBlock(text)).toMatchObject({
+      ok: true,
+      spec: {
+        scale: { max: 40, unit: '%' },
+        books: [
+          { rank: 1, value: 35.1, isbn: null },
+          { rank: 2, value: 34.4, isbn },
+          { rank: 3, value: 30.9, isbn: null },
+        ],
+      },
+    });
+  });
+
   it.each([
+    '- 책: 1\nvalue-2: 35.1',
+    '- 책: 1\nvalue-1: 35.1% ',
+    '- 책: 1\n- 다른 책: 2\nvalue-1: 35.1',
+    '- 책: 1\nvalue-1: 35.1\nmax: 20',
+    '- 책: 1\nvalue-1: 110\nunit: %',
     '- 책: 6',
     '- 책: 1위',
     '- 책: 1\n- 다른 책: 1',
