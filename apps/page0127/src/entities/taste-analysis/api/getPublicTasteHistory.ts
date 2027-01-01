@@ -6,22 +6,28 @@ import { fillEvidenceProviderIds } from '../model/fillEvidenceProviderIds';
 
 import type { PublicTasteHistoryItem } from '../types';
 
-// 서재와 메타데이터는 근거 책을 표시하지 않는다. 표지 상품번호 보충 조회도 생략한다.
+// 서재는 이미 읽은 책 목록에서 최신 표지를 찾는다. 홈은 근거 없이 요약만 받는다.
 export const getLibraryTasteHistory = cache(
   async (
-    userId: string
-  ): Promise<Omit<PublicTasteHistoryItem, 'evidence'>[]> => {
+    userId: string,
+    withEvidence = false
+  ): Promise<PublicTasteHistoryItem[]> => {
     const supabase = await createClient();
-    const { data, error } = await supabase
-      .rpc('get_public_taste_history', { p_user_id: userId }, { get: true })
-      .select(
-        'id,personality_type,created_at,analyzed_books_count,liked_topics,headline'
-      );
+    const columns =
+      'id,personality_type,created_at,analyzed_books_count,liked_topics,headline';
+    const query = supabase.rpc(
+      'get_public_taste_history',
+      { p_user_id: userId },
+      { get: true }
+    );
+    const { data, error } = await (withEvidence
+      ? query.select(`${columns},evidence`)
+      : query.select(columns));
     if (error) {
       console.error('서재 취향 이력 조회 실패:', error.message);
       return [];
     }
-    return (data ?? []) as Omit<PublicTasteHistoryItem, 'evidence'>[];
+    return (data ?? []) as PublicTasteHistoryItem[];
   }
 );
 
@@ -32,7 +38,7 @@ export const getLibraryTasteHistory = cache(
  * get_public_taste_history(SECURITY DEFINER) 를 부른다.
  * 실패하면 빈 배열: 취향 카드만 사라지고 서재는 그대로 보인다.
  *
- * 근거 책이 필요 없는 서재 머리말과 메타데이터는 getLibraryTasteHistory를 공유한다.
+ * 서재 머리말과 메타데이터는 getLibraryTasteHistory를 공유한다.
  *
  * `{ get: true }` — rpc 기본 POST 는 db-timeout 재시도(GET·HEAD만)에서 빠진다.
  * 함수가 STABLE 이라 GET 으로 보내 재시도를 받는다(getBadgeActivity 와 같은 이유).

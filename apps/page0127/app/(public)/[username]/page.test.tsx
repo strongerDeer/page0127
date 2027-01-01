@@ -12,6 +12,7 @@ import type { ComponentProps, ReactElement } from 'react';
 const {
   read,
   bookList,
+  tasteHistory,
   currentUser,
   privateBooks,
   publicTaste,
@@ -20,6 +21,7 @@ const {
 } = vi.hoisted(() => ({
   read: vi.fn(),
   bookList: vi.fn(),
+  tasteHistory: vi.fn(async () => [] as unknown[]),
   currentUser: vi.fn(),
   privateBooks: vi.fn(),
   publicTaste: vi.fn(),
@@ -72,7 +74,7 @@ vi.mock('@/entities/book/api/getPublicShelfSummary', () => ({
   }),
 }));
 vi.mock('@/entities/taste-analysis/api/getPublicTasteHistory', () => ({
-  getLibraryTasteHistory: async () => [],
+  getLibraryTasteHistory: tasteHistory,
 }));
 vi.mock('@/widgets/public-library/api/getLibraryBooks', () => ({
   getLibraryBooksOrNull: bookList,
@@ -197,6 +199,47 @@ const renderShelf = async () => {
 };
 
 describe('서재 본문 조회', () => {
+  it.each([true, false])(
+    '프로필은 최신 분석의 공개 완독 책만 전달한다 (본인 %s)',
+    async (owner) => {
+      read.mockResolvedValue({
+        data: { id: 'reader-id', username: 'reader' },
+        error: null,
+      });
+      currentUser.mockResolvedValue(owner ? { id: 'reader-id' } : null);
+      dailySentences.mockResolvedValue([]);
+      privateBooks.mockResolvedValue([]);
+      publicTaste.mockResolvedValue(null);
+      const book = createTestBook({ user_id: 'reader-id', title: '현재 제목' });
+      const hidden = createTestBook({ user_id: 'reader-id', is_public: false });
+      bookList.mockResolvedValue(owner ? [book, hidden] : [book]);
+      tasteHistory.mockResolvedValueOnce([
+        {
+          id: 'latest',
+          personality_type: '유형',
+          headline: '나의 취향',
+          liked_topics: ['소설'],
+          evidence: [hidden, book].map((b) => ({
+            book_id: b.id,
+            title: '이전 제목',
+            reason: '분석 원문',
+            topics: ['소설'],
+          })),
+        },
+        { id: 'old', headline: '지난 분석' },
+      ]);
+      const shelf = await renderShelf();
+      const details = await shelf.props.profileDetails;
+      expect(tasteHistory).toHaveBeenCalledWith('reader-id', true);
+      expect(details.taste?.books).toMatchObject([
+        { id: book.id, title: '현재 제목', topic: '소설' },
+      ]);
+      const payload = JSON.stringify(details);
+      for (const text of [hidden.id, '이전 제목', '분석 원문', '지난 분석'])
+        expect(payload).not.toContain(text);
+    }
+  );
+
   it('목록 실패 안내를 비공개 권수보다 먼저 반환하고 다음 요청에서 복구한다', async () => {
     read.mockResolvedValue({
       data: { id: 'reader-id', username: 'reader' },
