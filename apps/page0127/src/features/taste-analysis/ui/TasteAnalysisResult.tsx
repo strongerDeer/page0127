@@ -108,7 +108,7 @@ export const TasteAnalysisResult = ({
     const content = (
       <article className='mx-auto max-w-5xl'>
         <header className='rounded-2xl bg-accent p-5 sm:p-7'>
-          <div className='mb-4 flex items-center justify-between gap-2 text-sm text-text-subtle'>
+          <div className='mb-4 flex items-center justify-between gap-2 text-sm text-text-body'>
             <time dateTime={analysis.created_at}>
               {toKstDateKey(new Date(analysis.created_at)).replaceAll(
                 '-',
