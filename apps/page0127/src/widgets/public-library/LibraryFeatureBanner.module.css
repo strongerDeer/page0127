@@ -64,9 +64,14 @@
 }
 
 .actions > :is(a, button) {
-  height: 40px;
   padding-inline: 10px;
   font-size: 0.8125rem;
+}
+
+@media (width < 1024px) {
+  .actions > :is(a, button) {
+    height: 40px;
+  }
 }
 
 @media (max-width: 359px) {
@@ -97,7 +102,7 @@
     /* 왼쪽에서 취향 근거를 펼쳐도 버튼이 아래로 밀려나지 않게 한다. */
     min-height: min-content;
     max-height: 10rem;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: 1fr auto auto;
     padding: 0 0 0 24px;
     border: 0;
     border-left: 1px solid var(--line-soft);
@@ -105,11 +110,11 @@
     background: transparent;
   }
 
-  .actions {
-    align-self: end;
+  .title {
+    margin-top: 12px;
   }
 
-  .actions > :is(a, button) {
-    height: 36px;
+  .sub {
+    margin-top: 2px;
   }
 }

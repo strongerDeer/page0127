@@ -96,13 +96,15 @@ export const Calendar: StoryObj<typeof ShelfPreview> = {
             completed_date: '2026-12-25',
             status: 'completed',
             title: '눈이 오는 날',
+            one_line_review: '마지막 장이 오래 남는다',
           }),
         ]}
         isOwner
         today='2026-12-31'
         bookHref={() => '/reader/b1'}
         notesPath='/reader?section=notes'
-        savedCounts={{ '2026-12-25': 3 }}
+        todaySlot={<p>오늘의 문장 펼치기</p>}
+        savedCounts={{ '2026-12-25': 3, '2026-12-24': 2 }}
         sentenceDraws={[
           {
             draw_date: '2026-12-25',
@@ -121,8 +123,26 @@ export const Calendar: StoryObj<typeof ShelfPreview> = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const today = canvas.getByRole('button', { name: /12월 31 일/ });
+    await expect(today).toHaveAttribute('aria-current', 'date');
+    await expect(today).toHaveAttribute('aria-pressed', 'false');
+    await expect(
+      canvas.queryByRole('button', { name: '날짜 상세 닫기' })
+    ).toBeNull();
+    await userEvent.click(today);
+    await expect(canvas.getByText('오늘의 문장 펼치기')).toBeVisible();
+    await userEvent.click(today);
+    await expect(canvas.queryByText('오늘의 문장 펼치기')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: /12월 24 일/ }));
+    await expect(
+      canvas.getByRole('link', { name: '모은 문장 2개' })
+    ).toHaveAttribute(
+      'href',
+      '/reader?section=notes&date=2026-12-24#library-tabs'
+    );
     const day = canvas.getByRole('button', { name: /12월 25 일/ });
     await userEvent.click(day);
+    await expect(canvas.getByText(/마지막 장이 오래 남는다/)).toBeVisible();
     await expect(
       canvas.getByRole('link', { name: /모은 문장 3개/ })
     ).toHaveAttribute(

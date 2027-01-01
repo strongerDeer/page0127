@@ -138,23 +138,13 @@ export const ReadingCalendar = ({
       ownDispatch(action);
     }
   };
-  // 고른 날짜(YYYY-MM-DD).
-  // 주인은 처음엔 오늘 — 서재에 들어오면 오늘 칸(오늘의 문장 펼치기)이 바로 열려 있다.
-  // 방문자는 아무 날도 안 고른 채 "이 달 한눈에"부터 — 남의 서재에서 "오늘은 아직 기록이 없어요"는
-  // 주인에게 하는 말이고, 빈 패널이 첫인상이 된다(HJ, 2026-11-24)
-  const [selectedDate, setSelectedDate] = useState<string | null>(
-    isOwner ? today : null
-  );
-
+  // 오늘 표시는 선택과 독립적이다. 날짜를 누르기 전에는 PC만 월 요약을 보여 준다.
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const month = buildCalendarMonth(books, view.year, view.month);
   const days = month.weeks.flat().filter((d): d is CalendarDay => !!d);
-  // 달을 넘기면: 고른 날이 이 달에 없으면 (주인은) 오늘(이 달이면), 그것도 아니면 아무 날도 안 고른 상태
-  const selected =
-    days.find((d) => d.date === selectedDate) ??
-    (isOwner && selectedDate !== null
-      ? days.find((d) => d.date === today)
-      : undefined) ??
-    null;
+  const selected = days.find((d) => d.date === selectedDate) ?? null;
+  // 월별 차트 등 외부에서 달을 바꿔도 이전 달의 선택을 남기지 않는다.
+  if (selectedDate && !selected) setSelectedDate(null);
   const monthKey = `${view.year}-${String(view.month).padStart(2, '0')}`;
   // 날짜 → 그날 펼친 문장. 하루 한 줄이라 Map 하나로 찾는다
   const sentenceByDate = new Map(
@@ -521,11 +511,7 @@ type DayPanelProps = {
   isOwner: boolean;
 };
 
-/**
- * 고른 날의 패널 — 예전엔 날짜를 누르면 팝업(Dialog)이 떴는데, 캘린더를 서재의 "오늘 허브"로
- * 키우면서(HJ B안, 2026-11-10) 옆(폰은 아래)에 늘 펼쳐 두는 칸이 됐다.
- * 오늘이면 펼치기 카드(todaySlot), 지난날이면 그날 펼친 문장을 보여 준다.
- */
+/* 날짜를 선택하면 PC는 월 요약 자리에, 모바일은 달력 아래에 상세를 표시한다. */
 const DayPanel = ({
   noteLinks,
   close,
@@ -674,7 +660,7 @@ const MonthOverview = ({ days, bookHref, isOwner }: MonthOverviewProps) => {
           <BookOpen className='size-5' />
         </span>
         <p className='mt-1 text-sm font-bold text-text-strong'>
-          이 달엔 아직 기록이 없어요
+          이 달에 완독한 책이 없어요
         </p>
         {/* 기록하는 법은 주인에게만 — 방문자에겐 할 일이 아니다 */}
         {isOwner && (

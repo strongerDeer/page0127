@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 
 import { BookCover } from '@repo/ui';
 import {
+  Bookmark,
   ChevronDown,
   ChevronRight,
   NotebookPen,
@@ -273,7 +274,7 @@ export const Notebook = ({
       submit(form);
     };
     return (
-      <div key={key} className='min-w-0 py-4'>
+      <div key={key} className={d ? 'min-w-0 pt-2' : 'min-w-0 py-3.5 md:py-4'}>
         <button
           id={'line-' + key}
           aria-expanded={active === key}
@@ -290,7 +291,7 @@ export const Notebook = ({
               {!commonDay && q && dateOf(q).replaceAll('-', '.') + ' 저장'}
             </span>
           )}
-          {item.page != null && (
+          {!d && item.page != null && (
             <span className='mr-2 text-xs font-semibold text-text-subtle md:mr-3 md:text-[13px]'>
               {item.page}쪽
             </span>
@@ -316,7 +317,9 @@ export const Notebook = ({
         )}
         {active === key && (
           <>
-            <div className='mt-3 flex flex-wrap gap-2 [&>button]:bg-muted [&>button]:px-2.5 [&>button]:text-[13px] [&>button]:text-text-body [&>button:hover]:text-primary'>
+            <div
+              className={`mt-3 flex flex-wrap gap-2 [&>button]:bg-muted [&>button]:px-2.5 [&>button]:text-[13px] [&>button]:text-text-body [&>button:hover]:text-primary ${d ? 'max-md:-ml-[58px] max-md:gap-1.5 max-md:[&>button]:grow max-md:[&>button]:px-1.5' : ''}`}
+            >
               {d &&
                 (q ? (
                   <button className={action} onClick={() => reveal(q)}>
@@ -328,7 +331,7 @@ export const Notebook = ({
                     disabled={busy}
                     onClick={() => write('collect')}
                   >
-                    <Plus size={15} />내 문장에 담기
+                    <Bookmark size={15} aria-hidden />내 문장에 담기
                   </button>
                 ))}
               <button
@@ -430,32 +433,40 @@ export const Notebook = ({
       {sun && !date && (
         <button
           onClick={() => reveal(sun.q)}
-          className='grid w-full grid-cols-[32px_minmax(0,1fr)_16px] items-center gap-x-3 gap-y-2 rounded-2xl bg-amber-50 p-4 text-left text-slate-900 md:grid-cols-[44px_minmax(0,1fr)_20px] md:gap-x-5 md:p-5'
+          className='grid w-full grid-cols-[32px_minmax(0,1fr)_16px] items-center gap-x-3 gap-y-[9px] rounded-[15px] bg-[linear-gradient(117deg,#fff0cc,#fff8e8_28%,#fffaf0_78%,#fff3d9)] p-4 text-left text-[#342d25] break-keep [overflow-wrap:anywhere] md:grid-cols-[86px_minmax(0,1fr)_18px] md:gap-x-6 md:rounded-[18px] md:p-6'
         >
-          <span className='col-span-2 flex items-center gap-1.5 text-[13px] font-bold text-amber-900 md:col-start-2 md:col-end-3 md:text-sm'>
-            <Sun size={17} aria-hidden />
-            오늘의 햇살 {sun.anniversary && ' · 1년 전 오늘'}
-          </span>
-          <ChevronRight
-            aria-hidden
-            className='col-start-3 row-start-1 size-4 text-amber-900 md:row-span-3'
-          />
-          <span className='col-span-full row-start-2 line-clamp-3 text-base leading-relaxed md:col-start-2 md:col-end-3 md:text-lg'>
-            <span className={ink(meta(sun.q)?.underline_days?.length ?? 0)}>
-              {sun.q.text}
-            </span>
-          </span>
           <BookCover
             title={title(sun.g)}
             src={sun.g.book?.cover_image ?? null}
             size='full'
-            sizes='44px'
+            sizes='(min-width: 768px) 80px, 32px'
             decorative
-            className='col-start-1 row-start-3 md:row-span-3 md:row-start-1'
+            className='col-start-1 row-start-3 justify-self-center md:row-start-1 md:w-20'
           />
-          <span className='col-start-2 col-end-4 row-start-3 text-xs text-amber-900 md:col-end-3 md:text-[13px]'>
-            {title(sun.g)} · {dateOf(sun.q).replaceAll('-', '.')}
+          <span className='contents md:grid md:min-w-0 md:gap-[9px]'>
+            <span className='col-span-2 row-start-1 flex items-center gap-1.5 text-[13px] font-bold text-amber-900 md:col-auto md:row-auto md:text-sm'>
+              <Sun size={20} className='text-amber-600' aria-hidden />
+              오늘의 햇살
+              <span className='ml-0.5 border-l border-[#d9bf8c] pl-2 text-xs font-semibold text-[#805d34] md:text-[13px]'>
+                {sun.anniversary
+                  ? '1년 전 오늘'
+                  : dateOf(sun.q).replaceAll('-', '.') + ' 저장'}
+              </span>
+            </span>
+            <span className='col-span-full row-start-2 line-clamp-3 text-base leading-[1.68] font-semibold tracking-[-.022em] whitespace-pre-wrap md:col-auto md:row-auto md:text-lg md:leading-[1.72]'>
+              <span className={ink(meta(sun.q)?.underline_days?.length ?? 0)}>
+                {sun.q.text}
+              </span>
+            </span>
+            <span className='col-start-2 col-end-4 row-start-3 line-clamp-2 text-xs font-medium text-[#795e40] md:col-auto md:row-auto md:text-[13px]'>
+              {title(sun.g)}
+              {sun.q.page != null && ' · ' + sun.q.page + '쪽'}
+            </span>
           </span>
+          <ChevronRight
+            aria-hidden
+            className='col-start-3 row-start-1 size-4 text-amber-900 md:size-[18px]'
+          />
         </button>
       )}
       <div
@@ -518,25 +529,46 @@ export const Notebook = ({
           </select>
         )}
       </div>
+      {daily && days.length > 0 && (
+        <p className='text-xs text-text-subtle md:text-[13px]'>
+          문장을 누르면 내 문장에 담거나 밑줄을 그을 수 있어요.
+        </p>
+      )}
       <div className='mt-1 divide-y divide-line-soft border-b border-line-soft'>
         {daily
           ? days.map((d) => (
-              <article key={d.draw_date} className='flex gap-4 pt-5'>
+              <article
+                key={d.draw_date}
+                className='grid grid-cols-[44px_minmax(0,1fr)] items-start gap-3.5 py-[18px] md:grid-cols-[54px_minmax(0,1fr)] md:gap-[18px] md:py-[22px]'
+              >
                 <BookCover
                   title={d.book_title}
                   src={d.cover_image}
-                  size='xs'
+                  size='full'
+                  sizes='(min-width: 768px) 54px, 44px'
+                  className='[--book-cover-ratio:2/3]'
                   decorative
                 />
-                <div className='min-w-0 flex-1'>
-                  <h3 className='font-bold text-text-strong'>{d.book_title}</h3>
-                  <p className='mt-1 flex items-center gap-2 text-xs text-text-subtle'>
-                    <SentenceDayIcon
-                      kind={special.get(d.draw_date)}
-                      className='size-4'
-                    />
-                    {d.draw_date}
-                  </p>
+                <div className='min-w-0'>
+                  <div className='flex flex-col gap-y-0.5 md:flex-row md:flex-wrap md:items-baseline md:gap-x-3'>
+                    <h3 className='text-[15px] font-bold text-black [overflow-wrap:anywhere] md:text-base dark:text-white'>
+                      {d.book_title}
+                    </h3>
+                    <p className='flex flex-wrap items-center gap-1 text-xs text-text-subtle md:text-[13px]'>
+                      <SentenceDayIcon
+                        kind={special.get(d.draw_date)}
+                        className='size-4'
+                      />
+                      {d.draw_date.replaceAll('-', '.')}
+                      {d.page != null && ' · ' + d.page + '쪽'}
+                      {saved(d) && (
+                        <span className='inline-flex items-center gap-1 text-xs font-semibold text-primary'>
+                          <Bookmark size={13} fill='currentColor' aria-hidden />
+                          담음
+                        </span>
+                      )}
+                    </p>
+                  </div>
                   {line(d)}
                 </div>
               </article>
@@ -558,9 +590,9 @@ export const Notebook = ({
                       title={title(g)}
                       src={g.book?.cover_image ?? origin?.cover_image ?? null}
                       size='full'
-                      sizes='44px'
+                      sizes='(min-width: 768px) 44px, 36px'
                       decorative
-                      className='w-9 shrink-0 md:w-[44px]'
+                      className='h-[54px] w-9 shrink-0 md:h-16 md:w-[44px]'
                     />
                     <button
                       className='min-w-0 flex-1 text-left after:absolute after:inset-0'

@@ -160,7 +160,7 @@ export const PublicLibraryHeader = ({
         title='나는 어떤 사람일까?'
         description='12문항, 1분이면 내 독서 성향이 나와요'
         actions={
-          <Button asChild>
+          <Button asChild size='sm'>
             <IntentPrefetchLink
               href={LIBRARY_TASTE_TEST_PATH}
               onClick={() =>
@@ -184,7 +184,7 @@ export const PublicLibraryHeader = ({
         description='겹치는 책과 취향을 AI가 찾아 줘요'
         actions={
           <>
-            <Button asChild>
+            <Button asChild size='sm'>
               <IntentPrefetchLink
                 href={`/${username}/compatibility`}
                 onClick={() =>
@@ -200,7 +200,7 @@ export const PublicLibraryHeader = ({
             </Button>
             {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조.
               '둘의'·'내'를 붙여 누구 얘기인지 구분(HJ 12/5). cta label 은 지표 이어지게 그대로 */}
-            <Button asChild variant='outline' className='shadow-none'>
+            <Button asChild size='sm' variant='outline' className='shadow-none'>
               <IntentPrefetchLink
                 href={LIBRARY_TASTE_TEST_PATH}
                 onClick={() =>

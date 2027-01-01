@@ -166,7 +166,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     cover_image: null,
   };
 
-  it('처음엔 오늘 칸이 골라져 있고 오늘 자리(todaySlot)와 아래 칸(footerSlot)을 그린다', () => {
+  it('오늘은 표시만 하고 월 요약과 아래 칸(footerSlot)부터 그린다', () => {
     const html = renderToStaticMarkup(
       <ReadingCalendar
         books={[]}
@@ -178,12 +178,12 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
         footerSlot={<p>내가 모은 문장 한 줄</p>}
       />
     );
-    expect(html).toContain('10월 13일 · 오늘');
-    expect(html).toContain('오늘의 문장 펼치기');
+    expect(html).toContain('10월 한눈에');
+    expect(html).not.toContain('오늘의 문장 펼치기');
     expect(html).toContain('내가 모은 문장 한 줄');
     // 책이 없어도 오늘 칸은 누를 수 있다(펼치기 자리). 오늘은 선택과 따로 aria-current로 알린다
     expect(html).toMatch(
-      /<button type="button" aria-pressed="true" aria-current="date" aria-label="10월 13 일, 오늘"/
+      /<button type="button" aria-pressed="false" aria-current="date" aria-label="10월 13 일, 오늘"/
     );
   });
 
@@ -201,7 +201,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(html).toContain('aria-label="10월 12 일, 오늘의 문장"');
   });
 
-  it('오늘 자리가 없는 주인(풀이 빈 서재)에겐 오늘 기록이 없다고 알린다', () => {
+  it('주인의 빈 달도 오늘 상세부터 열리지 않는다', () => {
     const html = renderToStaticMarkup(
       <ReadingCalendar
         books={[]}
@@ -211,7 +211,8 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
         bookHref={href}
       />
     );
-    expect(html).toContain('오늘은 아직 기록이 없어요.');
+    expect(html).toContain('10월 한눈에');
+    expect(html).not.toContain('오늘은 아직 기록이 없어요.');
   });
 
   it('방문자는 오늘 칸 대신 "이 달 한눈에"부터 — 기록하는 법 안내도 없다', () => {
@@ -226,7 +227,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     );
     expect(html).not.toContain('오늘은 아직 기록이 없어요.');
     expect(html).toContain('10월 한눈에');
-    expect(html).toContain('이 달엔 아직 기록이 없어요');
+    expect(html).toContain('이 달에 완독한 책이 없어요');
     expect(html).not.toContain('표지가 꽂혀요');
     // 빈 오늘 칸은 방문자에게 눌리지 않는다
     expect(html).toMatch(/disabled=""[^>]*aria-current="date"/);
@@ -252,7 +253,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(await render({ '2026-09': 2 })).not.toContain('모은 문장');
   });
 
-  it('주인이 고른 날의 완독 책엔 한줄평까지 보인다', () => {
+  it('주인의 첫 화면에서 완독 책은 월 목록에, 한줄평은 날짜 선택 뒤에만 보인다', () => {
     const html = renderToStaticMarkup(
       <ReadingCalendar
         books={[
@@ -269,7 +270,8 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
         bookHref={href}
       />
     );
-    expect(html).toContain('“마지막 장이 오래 남는다”');
+    expect(html).toContain('오늘 끝낸 책');
+    expect(html).not.toContain('마지막 장이 오래 남는다');
   });
 
   it('날짜를 안 고른 달은 "이 달 요약" — 완독·읽기 시작 권수와 완독한 책', () => {
@@ -299,7 +301,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(html).toContain('이 달 완독한 책');
     expect(html).toContain('첫 책');
     expect(html).toContain('5일 · 4점');
-    expect(html).not.toContain('이 달엔 아직 기록이 없어요');
+    expect(html).not.toContain('이 달에 완독한 책이 없어요');
   });
 
   it('기록이 없는 달은 패널 가운데에 빈 상태', () => {
@@ -314,11 +316,11 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
       />
     );
     expect(html).toContain('2월 한눈에');
-    expect(html).toContain('이 달엔 아직 기록이 없어요');
+    expect(html).toContain('이 달에 완독한 책이 없어요');
   });
 });
 
-it('모은 문장만 있는 날에도 내 문장으로 이어지고 방문자에게는 표시하지 않는다', () => {
+it('모은 문장만 있는 날은 선택 전 주인에게만 개수를 알린다', () => {
   const render = (isOwner: boolean) =>
     renderToStaticMarkup(
       <ReadingCalendar
@@ -331,7 +333,7 @@ it('모은 문장만 있는 날에도 내 문장으로 이어지고 방문자에
         notesPath='/reader?section=notes'
       />
     );
-  expect(render(true)).toContain(
+  expect(render(true)).not.toContain(
     'section=notes&amp;date=2026-10-13#library-tabs'
   );
   expect(render(true)).toContain('모은 문장 2개');

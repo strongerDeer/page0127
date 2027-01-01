@@ -78,6 +78,9 @@ export default meta;
 export const MyNotes: StoryObj<typeof meta> = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
+    await expect(
+      c.getByRole('button', { name: /오늘의 햇살/ })
+    ).toHaveTextContent('작은 정원 · 24쪽');
     const group = c.getByRole('button', { name: /문장 3개/ });
     await expect(group).toHaveAttribute('aria-expanded', 'true');
     await userEvent.click(group);
@@ -93,7 +96,7 @@ export const MyNotes: StoryObj<typeof meta> = {
     await userEvent.selectOptions(sort, 'page');
     await expect(firstLine()).toHaveTextContent('12쪽');
     await userEvent.selectOptions(sort, 'date');
-    await userEvent.click(c.getByRole('button', { name: /24쪽/ }));
+    await userEvent.click(firstLine());
     await expect(c.getByText('밑줄 긋기')).toBeVisible();
   },
 };
