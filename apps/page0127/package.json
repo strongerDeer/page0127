@@ -90,7 +90,7 @@
     "@vitest/browser": "^4.1.12",
     "@vitest/browser-playwright": "^4.1.10",
     "babel-plugin-react-compiler": "^1.0.0",
-    "chromatic": "^18.16.0",
+    "chromatic": "^19.0.3",
     "eslint": "^9.39.1",
     "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "^10.2.0",
