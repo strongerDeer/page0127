@@ -770,7 +770,10 @@ export const StoryEditor = ({
                 </button>
               ))}
             </div>
-            <StoryPreviewButton getDraft={getPreviewDraft} />
+            <StoryPreviewButton
+              getDraft={getPreviewDraft}
+              rankingBooks={rankingBooks}
+            />
           </div>
         </div>
         <div className='flex flex-wrap items-start gap-2'>
