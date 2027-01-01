@@ -35,8 +35,12 @@ describe('serviceIntro', () => {
     expect(calendar?.description).not.toContain('여덟 분야');
   });
 
-  it('공지 맨 위 세 줄은 12/27 큰 기능 3개다', () => {
-    expect(CHANGELOG.slice(0, 3).map((e) => e.date)).toEqual([
+  it('1월 1일 AI 처리 변경을 공지하고 12월 업데이트를 유지한다', () => {
+    expect(CHANGELOG[0]).toMatchObject({
+      date: '2027.01.01',
+      href: '/privacy',
+    });
+    expect(CHANGELOG.slice(1, 4).map((e) => e.date)).toEqual([
       '2026.12.27',
       '2026.12.27',
       '2026.12.27',

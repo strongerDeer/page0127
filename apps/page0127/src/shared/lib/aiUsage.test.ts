@@ -1,7 +1,13 @@
 import { APIError } from '@anthropic-ai/sdk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { OpenAIRequestError } from './ai/openai';
 import { isUnbilledAiFailure } from './aiUsage';
+vi.mock('server-only', () => ({}));
+it('OpenAI 요청 반려만 환불한다', () => {
+  expect(isUnbilledAiFailure(new OpenAIRequestError(429))).toBe(true);
+  expect(isUnbilledAiFailure(new OpenAIRequestError(503))).toBe(false);
+});
 
 /** Claude SDK가 실제로 던지는 형태의 에러를 만든다 */
 const apiError = (status: number | undefined) =>

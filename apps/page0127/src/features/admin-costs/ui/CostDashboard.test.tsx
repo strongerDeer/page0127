@@ -30,15 +30,15 @@ const actual = (totalCents: number): AiCostsResult => ({
 });
 
 describe('CostDashboard', () => {
-  it('실제 청구액을 읽었으면 그걸 큰 숫자로 — 로컬·테스트에서 쓴 돈도 빠지지 않게', () => {
+  it('예산은 앱 기록 기준이고 Claude 조직 청구는 별도로 표시한다', () => {
     const html = renderToStaticMarkup(
       <CostDashboard summary={summary} actual={actual(7)} />
     );
     expect(html).toContain('실제 청구 (로컬·운영·테스트 합산)');
     expect(html).toContain('$0.07');
-    // 앱 기록과 차이를 나눠 보여 준다
-    expect(html).toContain('운영 앱 기록 $0.04');
-    expect(html).toContain('그 밖(로컬·테스트 등) $0.03');
+    expect(html).toContain('$0.04');
+    expect(html).toContain('OpenAI 사용량 확인');
+    expect(html).not.toContain('그 밖(로컬·테스트 등)');
     // 일별은 둘을 나란히 — 10/18 로컬 테스트일(실제 청구만)과 10/05 운영 기록이 함께 보인다
     expect(html).toContain('2026-10-18');
     expect(html).toContain('운영 앱 기록</th>');
@@ -66,7 +66,7 @@ describe('CostDashboard', () => {
     );
     expect(html).toContain('운영 앱 기록');
     expect(html).toContain('$0.04');
-    expect(html).toContain('로컬·테스트까지 합친 실제 청구액은');
+    expect(html).toContain('로컬·테스트까지 합친 Claude 실제 청구액은');
     expect(html).toContain('https://platform.claude.com/cost?range=mtd');
     // 개인 계정은 관리자 키를 못 만든다 — 설정이 빠진 것처럼 읽히면 안 된다
     expect(html).not.toContain('ANTHROPIC_ADMIN_KEY');
@@ -80,7 +80,7 @@ describe('CostDashboard', () => {
         actual={{ ok: false, failure: { kind: 'forbidden' } }}
       />
     );
-    expect(html).toContain('로컬·테스트까지 합친 실제 청구액은');
+    expect(html).toContain('로컬·테스트까지 합친 Claude 실제 청구액은');
     expect(html).not.toContain('sk-ant-admin');
   });
 });

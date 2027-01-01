@@ -54,9 +54,14 @@ const QuotesPage = async ({ params, searchParams }: PageProps) => {
   if (user?.id !== profile.id) redirect(`/${username}`);
 
   const supabase = await createClient();
-  const [groups, draws] = await Promise.all([
+  const [groups, draws, connection] = await Promise.all([
     getQuoteShelf(supabase, profile.id),
     getDailySentences(supabase, profile.id),
+    supabase
+      .from('quote_connections')
+      .select('version,first_id,second_id,reason')
+      .eq('user_id', user.id)
+      .maybeSingle(),
   ]);
 
   const current: QuoteShelfTab = tab === 'daily' ? 'daily' : 'mine';
@@ -91,7 +96,11 @@ const QuotesPage = async ({ params, searchParams }: PageProps) => {
       />
 
       {current === 'mine' ? (
-        <MyQuotesList username={username} groups={groups} />
+        <MyQuotesList
+          username={username}
+          groups={groups}
+          saved={connection.data}
+        />
       ) : (
         <DailySentenceHistory draws={draws} />
       )}

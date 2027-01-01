@@ -7,8 +7,8 @@ import { streamAnalysis } from '@/shared/lib/ai/analysisStream';
 import {
   AiIncompleteError,
   calculateAiCostCents,
-  streamClaudeJson,
-} from '@/shared/lib/ai/claude';
+  requestReadingJson,
+} from '@/shared/lib/ai/openai';
 import {
   COMPATIBILITY_PROGRESS,
   COMPATIBILITY_SCHEMA,
@@ -246,7 +246,8 @@ export async function POST(request: NextRequest) {
         data: aiResponse,
         usage,
         model,
-      } = await streamClaudeJson<CompatibilityResponse>({
+      } = await requestReadingJson<CompatibilityResponse>({
+        model: 'gpt-6.2-sol',
         system: COMPATIBILITY_SYSTEM,
         prompt,
         schema: COMPATIBILITY_SCHEMA,

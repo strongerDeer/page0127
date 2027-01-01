@@ -6,7 +6,6 @@ import {
 } from '@/shared/lib/admin/config';
 
 import {
-  budgetBasisCents,
   computeBudgetUsage,
   formatKrw,
   formatUsd,
@@ -32,7 +31,8 @@ type CostDashboardProps = {
  * (2026-11-28 확인, 서비스 계정 키도 forbidden) 앞으로도 이 상태가 기본이다.
  * 그래서 "설정이 빠졌다"가 아니라 "실제 청구는 Console 에서"로 안내한다.
  */
-const CONSOLE_NOTICE = '운영 앱 기록이에요. 로컬·테스트까지 합친 실제 청구액은';
+const CONSOLE_NOTICE =
+  '운영 앱 기록이에요. 로컬·테스트까지 합친 Claude 실제 청구액은';
 const FAILURE_NOTICE: Record<AiCostsFailure['kind'], string> = {
   'no-key': CONSOLE_NOTICE,
   forbidden: CONSOLE_NOTICE,
@@ -44,15 +44,10 @@ const CONSOLE_URL = 'https://platform.claude.com/cost?range=mtd';
 
 export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
   const actualCents = actual.ok ? actual.costs.totalCents : null;
-  const usage = computeBudgetUsage(
-    budgetBasisCents(summary.monthTotalCents, actualCents),
-    { usdToKrw: USD_TO_KRW, budgetKrw: MONTHLY_BUDGET_KRW }
-  );
-  // 실제 청구 − 운영 앱 기록 = 로컬·개발 DB·테스트 등 운영 DB 밖에서 쓴 돈
-  const otherCents =
-    actualCents === null
-      ? 0
-      : Math.max(actualCents - summary.monthTotalCents, 0);
+  const usage = computeBudgetUsage(summary.monthTotalCents, {
+    usdToKrw: USD_TO_KRW,
+    budgetKrw: MONTHLY_BUDGET_KRW,
+  });
   // 일별은 앱 기록과 실제 청구를 나란히 — 실제 청구는 반영이 늦어 오늘 운영 사용이 빠지고,
   // 앱 기록만으로는 운영 밖에서 쓴 날이 안 보인다
   const daily = mergeDailyCosts(
@@ -70,8 +65,7 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
       {/* 예산 게이지 */}
       <section className='rounded border border-line p-4'>
         <div className='text-sm text-text-subtle'>
-          이번 달 AI 비용 ·{' '}
-          {actual.ok ? '실제 청구 (로컬·운영·테스트 합산)' : '운영 앱 기록'}
+          이번 달 AI 비용 · 운영 앱 기록
         </div>
         <div className='mt-1 flex flex-wrap items-baseline gap-x-2'>
           <span className='text-2xl font-bold tabular-nums text-text-strong'>
@@ -126,7 +120,7 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
         </p>
         <p className='mt-2 text-xs text-text-subtle'>
           {actual.ok ? (
-            `운영 앱 기록 ${formatUsd(summary.monthTotalCents / 100)} · 그 밖(로컬·테스트 등) ${formatUsd(otherCents / 100)}. 실제 청구는 반영이 몇 시간 늦을 수 있어 앱 기록보다 작으면 앱 기록으로 계산해요.`
+            `Claude 조직의 실제 청구 (로컬·운영·테스트 합산) ${formatUsd((actualCents ?? 0) / 100)}. 이 금액에는 OpenAI 사용료가 포함되지 않아요.`
           ) : (
             <>
               {FAILURE_NOTICE[actual.failure.kind]}{' '}
@@ -144,13 +138,31 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
         </p>
       </section>
 
+      <p className='text-xs text-text-subtle'>
+        앱 예산은 크레딧 차감 전 기록 기준입니다.{' '}
+        <a
+          className='underline'
+          href='https://platform.openai.com/usage'
+          target='_blank'
+          rel='noreferrer'
+        >
+          OpenAI 사용량 확인
+        </a>
+      </p>
       {/* 기능별 분해 */}
-      <section className='grid gap-4 sm:grid-cols-2'>
-        {(['taste', 'compatibility'] as const).map((f) => {
-          const cents = summary.byFeature[f].cents;
+      <section className='grid gap-4 sm:grid-cols-3'>
+        {(['taste', 'compatibility', 'quote'] as const).map((f) => {
+          const row = summary.byFeature[f];
+          if (!row) return null;
+          const cents = row.cents;
           const share =
             summary.monthTotalCents > 0 ? cents / summary.monthTotalCents : 0;
-          const color = f === 'taste' ? adminInk.primary : adminInk.violet;
+          const color =
+            f === 'taste'
+              ? adminInk.primary
+              : f === 'quote'
+                ? adminInk.mint
+                : adminInk.violet;
           return (
             <div key={f} className='rounded border border-line p-4'>
               <div className='flex items-center gap-2 text-sm font-medium'>
@@ -159,11 +171,15 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
                   className='h-2.5 w-2.5 rounded-sm'
                   style={{ backgroundColor: color }}
                 />
-                {f === 'taste' ? '취향 분석' : '독서 궁합 분석'}
+                {f === 'taste'
+                  ? '취향 분석'
+                  : f === 'quote'
+                    ? '문장 연결'
+                    : '독서 궁합 분석'}
               </div>
               <div className='mt-1 text-sm text-text-subtle tabular-nums'>
-                {summary.byFeature[f].count}회 · {formatUsd(cents / 100)} · 앱
-                기록의 {Math.round(share * 100)}%
+                {row.count}회 · {formatUsd(cents / 100)} · 앱 기록의{' '}
+                {Math.round(share * 100)}%
               </div>
               <div className='mt-2 h-1.5 rounded-full bg-sunken'>
                 <div
@@ -190,7 +206,7 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
                 <th className='text-left font-normal'>날짜</th>
                 <th className='text-right font-normal'>운영 앱 기록</th>
                 {actual.ok && (
-                  <th className='text-right font-normal'>실제 청구</th>
+                  <th className='text-right font-normal'>Claude 청구</th>
                 )}
               </tr>
             </thead>
@@ -225,7 +241,7 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
         )}
         {actual.ok && (
           <p className='mt-2 text-xs text-text-subtle'>
-            실제 청구는 몇 시간~하루 늦게 들어오고 UTC 하루 단위라, 방금 돌린
+            Claude 청구는 몇 시간~하루 늦게 들어오고 UTC 하루 단위라, 방금 돌린
             분석은 운영 앱 기록에 먼저 보여요.
           </p>
         )}

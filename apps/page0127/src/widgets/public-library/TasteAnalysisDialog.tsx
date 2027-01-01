@@ -25,8 +25,9 @@ export const TasteAnalysisDialog = ({
       <AlertDialogHeader>
         <AlertDialogTitle>AI 독서 취향 분석</AlertDialogTitle>
         <AlertDialogDescription>
-          분석에 최대 1분 정도 소요될 수 있어요. 완료될 때까지 이 화면을
-          유지해주세요. 시작할까요?
+          분석을 시작하면 책장에 담긴 책 정보와 별점, 인생책과 메모 여부를
+          OpenAI에 보내요. 메모 내용은 보내지 않아요. 완료까지 최대 1분간 이
+          화면을 열어 두세요.
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

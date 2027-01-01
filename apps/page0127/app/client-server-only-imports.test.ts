@@ -23,6 +23,7 @@ const SERVER_ONLY_IMPORTS = [
   "from 'openai'",
   "from '@anthropic-ai/sdk'",
   "from '@/shared/lib/ai/claude'",
+  "from '@/shared/lib/ai/openai'",
   "from '@/shared/lib/ai/analysisStream'",
   "from '@/shared/lib/aiUsage'",
 ];

@@ -8,8 +8,8 @@ import { streamAnalysis } from '@/shared/lib/ai/analysisStream';
 import {
   AiIncompleteError,
   calculateAiCostCents,
-  streamClaudeJson,
-} from '@/shared/lib/ai/claude';
+  requestReadingJson,
+} from '@/shared/lib/ai/openai';
 import {
   createTasteAnalysisPrompt,
   createTasteAnalysisSchema,
@@ -83,7 +83,7 @@ type TasteAnalysisResponse = {
  * 독서 취향 분석 API
  *
  * 학습 포인트:
- * - Claude API 로 완독한 책 목록을 분석한다
+ * - OpenAI API 로 완독한 책 목록을 분석한다
  * - 미리 알 수 있는 실패(로그인·책 수·월 한도)는 스트림을 열기 전에 평소 JSON(4xx)으로 돌려준다
  * - 그다음부터는 NDJSON 스트림으로 단계·진행률을 보내고, 끝나면 { type: 'done' } 한 줄을 보낸다
  * - 분석 결과를 DB에 저장 (캐싱)
@@ -207,7 +207,8 @@ export async function POST(request: NextRequest) {
         data: aiResponse,
         usage,
         model,
-      } = await streamClaudeJson<TasteAnalysisResponse>({
+      } = await requestReadingJson<TasteAnalysisResponse>({
+        model: 'gpt-6.2-sol',
         system: TASTE_ANALYSIS_SYSTEM,
         prompt,
         schema: createTasteAnalysisSchema(

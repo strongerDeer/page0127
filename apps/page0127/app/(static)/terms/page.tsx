@@ -19,6 +19,18 @@ const TermsPage = () => {
       description='page0127.을 쓰기 전에 알아 두셨으면 하는 것들입니다.'
       showUpdatedAt
     >
+      <DocSection title='AI 분석 변경 안내 · 2027년 1월 1일 시행'>
+        <p>
+          이번 변경은 7일 전에 알리지 못해 시행일에 안내드립니다. 새로 요청하는
+          독서 취향과 궁합 분석은 Anthropic에서 OpenAI로 옮겼습니다. 독서
+          자서전은 계속 Anthropic이 처리합니다.
+        </p>
+        <p>
+          기존 분석은 자동으로 다시 처리하지 않습니다. 문장 연결에 동의하면 최근
+          문장 최대 50개를 OpenAI에 보냅니다. 문장을 저장할 때는 전송하지
+          않습니다.
+        </p>
+      </DocSection>
       <DocSection title='1. 어떤 서비스인가요'>
         <p>
           page0127.은 읽은 책을 기록하고, 쌓인 책장에서 독서 취향을 발견하는
@@ -72,9 +84,11 @@ const TermsPage = () => {
           않는 책을 추천하는 일이 드물게 생길 수 있습니다.
         </p>
         <p className='text-sm text-text-subtle'>
-          분석을 위해 완독한 책의 정보(제목·저자·분류·책 소개·목차)와 별점이
-          Anthropic(Claude)으로 전달됩니다. 이름이나 이메일, 직접 쓴 메모는
-          보내지 않습니다. 자세한 내용은{' '}
+          취향·궁합 분석을 위해 책 정보와 별점, 인생책과 메모 유무를 OpenAI에
+          보냅니다. 문장 연결에 동의하면 최근에 모은 문장 최대 50개의 본문도
+          OpenAI에 보냅니다. 독서 자서전은 책 정보와 한줄평 등을 Anthropic에
+          보냅니다. 이름·이메일·메모 본문은 분석 자료에서 제외합니다. 자세한
+          내용은{' '}
           <Link
             href='/privacy'
             className='underline underline-offset-2 hover:text-text-strong'
