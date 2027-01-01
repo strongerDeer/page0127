@@ -71,7 +71,10 @@ export const MapRequest = ({
   onShowRequests,
 }: {
   onShowRequests: () => void;
-  stories: StorySummary[];
+  stories: Pick<
+    StorySummary,
+    'slug' | 'bookIsbn' | 'bookTitle' | 'title' | 'mapImage' | 'mapCards'
+  >[];
   returnIsbn: string | null;
   onClearRequest: () => void;
 }) => {

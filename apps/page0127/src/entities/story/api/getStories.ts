@@ -4,6 +4,7 @@ import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { STORIES_CACHE_TAG } from '@/shared/lib/cache/cacheTags';
 
+import { replacePublishedBodyImageSources } from '../model/publishedBodyImages';
 import {
   STORY_COLUMNS,
   STORY_SUMMARY_COLUMNS,
@@ -99,8 +100,13 @@ const cachedPublishedStory = unstable_cache(
 );
 
 /** 공개 글 한 편(본문 포함). 없으면 null, DB 오류는 던진다 */
-export const getPublishedStory = async (slug: string): Promise<Story | null> =>
-  hasSupabaseEnv() ? cachedPublishedStory(slug) : null;
+export const getPublishedStory = async (slug: string): Promise<Story | null> => {
+  if (!hasSupabaseEnv()) return null;
+  const story = await cachedPublishedStory(slug);
+  if (!story) return null;
+  const body = replacePublishedBodyImageSources(story.slug, story.body);
+  return body === story.body ? story : { ...story, body };
+};
 
 /**
  * 책 정보 페이지 카드용 — 그 책의 최신 공개 글. 실패해도 책 정보 페이지는 그려져야 하므로 null.
