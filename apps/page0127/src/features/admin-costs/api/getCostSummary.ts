@@ -7,6 +7,7 @@ export type CostSummary = {
   monthTotalCents: number;
   daily: { date: string; cents: number }[];
   byFeature: {
+    quote?: { cents: number; count: number };
     taste: { cents: number; count: number };
     compatibility: { cents: number; count: number };
   };
@@ -53,7 +54,7 @@ export async function getCostSummary(): Promise<CostSummary> {
       .gte('created_at', since),
     supabase
       .from('ai_usage_logs')
-      .select('user_id, feature, created_at')
+      .select('user_id, feature, created_at, quote_cost_cents')
       .gte('created_at', since),
   ]);
 
@@ -78,12 +79,26 @@ export async function getCostSummary(): Promise<CostSummary> {
   const autobiographyRows = autobiography.data ?? [];
   const usageRows = usage.data ?? [];
 
+  const quoteRows = usageRows
+    .filter((u) => u.feature === 'quote_link')
+    .map((u) => ({
+      created_at: u.created_at,
+      cost_in_cents: Number(u.quote_cost_cents ?? 0),
+    }));
   const monthTotalCents =
-    sumCents(tasteRows) + sumCents(compatRows) + sumCents(autobiographyRows);
+    sumCents(quoteRows) +
+    sumCents(tasteRows) +
+    sumCents(compatRows) +
+    sumCents(autobiographyRows);
 
   // 일별 비용 합산
   const dailyMap = new Map<string, number>();
-  for (const r of [...tasteRows, ...compatRows, ...autobiographyRows]) {
+  for (const r of [
+    ...tasteRows,
+    ...compatRows,
+    ...autobiographyRows,
+    ...quoteRows,
+  ]) {
     const k = dayKey(r.created_at);
     dailyMap.set(k, (dailyMap.get(k) ?? 0) + (r.cost_in_cents ?? 0));
   }
@@ -94,6 +109,7 @@ export async function getCostSummary(): Promise<CostSummary> {
   // 기능별 건수 (ai_usage_logs), 비용은 각 분석 테이블 합
   const count = (f: string) => usageRows.filter((u) => u.feature === f).length;
   const byFeature = {
+    quote: { cents: sumCents(quoteRows), count: quoteRows.length },
     taste: { cents: sumCents(tasteRows), count: count('taste_analysis') },
     compatibility: {
       cents: sumCents(compatRows),

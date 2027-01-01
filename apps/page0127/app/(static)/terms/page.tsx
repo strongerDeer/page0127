@@ -72,9 +72,11 @@ const TermsPage = () => {
           않는 책을 추천하는 일이 드물게 생길 수 있습니다.
         </p>
         <p className='text-sm text-text-subtle'>
-          분석을 위해 완독한 책의 정보(제목·저자·분류·책 소개·목차)와 별점이
-          Anthropic(Claude)으로 전달됩니다. 이름이나 이메일, 직접 쓴 메모는
-          보내지 않습니다. 자세한 내용은{' '}
+          취향·궁합 분석을 위해 책 정보와 별점, 인생책과 메모 유무를 OpenAI에
+          보냅니다. 문장 연결에 동의하면 최근에 모은 문장 최대 50개의 본문도
+          OpenAI에 보냅니다. 독서 자서전은 책 정보와 한줄평 등을 Anthropic에
+          보냅니다. 이름·이메일·메모 본문은 분석 자료에서 제외합니다. 자세한
+          내용은{' '}
           <Link
             href='/privacy'
             className='underline underline-offset-2 hover:text-text-strong'

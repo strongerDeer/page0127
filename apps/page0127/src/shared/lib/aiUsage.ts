@@ -2,6 +2,7 @@ import { APIError } from '@anthropic-ai/sdk';
 
 import { MONTHLY_BUDGET_CENTS } from '@/shared/lib/admin/config';
 
+import { OpenAIRequestError } from './ai/openai';
 import { MONTHLY_LIMIT } from './aiUsageMessages';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -17,7 +18,7 @@ export {
 } from './aiUsageMessages';
 
 export type AiUsageFeature =
-  'taste_analysis' | 'compatibility' | 'autobiography';
+  'taste_analysis' | 'compatibility' | 'autobiography' | 'quote_link';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
@@ -106,7 +107,7 @@ export async function getMonthlySpentCents(
 ): Promise<number> {
   const since = getStartOfMonthKst().toISOString();
 
-  const [taste, compat, autobiography] = await Promise.all([
+  const [taste, compat, autobiography, links] = await Promise.all([
     supabase
       .from('taste_analyses')
       .select('cost_in_cents')
@@ -119,14 +120,20 @@ export async function getMonthlySpentCents(
       .from('reading_autobiographies')
       .select('cost_in_cents')
       .gte('created_at', since),
+    supabase
+      .from('ai_usage_logs')
+      .select('quote_cost_cents')
+      .eq('feature', 'quote_link')
+      .gte('created_at', since),
   ]);
 
-  if (taste.error || compat.error || autobiography.error) {
+  if (links.error || taste.error || compat.error || autobiography.error) {
     console.error(
       'AI 사용액 조회 실패:',
       taste.error?.message ??
         compat.error?.message ??
-        autobiography.error?.message
+        autobiography.error?.message ??
+        links.error?.message
     );
     return 0;
   }
@@ -134,7 +141,12 @@ export async function getMonthlySpentCents(
   const sum = (rows: { cost_in_cents: number | null }[] | null) =>
     (rows ?? []).reduce((acc, r) => acc + (r.cost_in_cents ?? 0), 0);
 
-  return sum(taste.data) + sum(compat.data) + sum(autobiography.data);
+  return (
+    sum(taste.data) +
+    sum(compat.data) +
+    sum(autobiography.data) +
+    (links.data ?? []).reduce((n, r) => n + Number(r.quote_cost_cents ?? 0), 0)
+  );
 }
 
 export async function reserveUsage(
@@ -187,7 +199,7 @@ export async function reserveUsage(
 }
 
 /**
- * AI 제공자(Claude)가 "과금 없이" 요청을 반려했는지 판정한다.
+ * AI 제공자가 "과금 없이" 요청을 반려했는지 판정한다.
  *
  * 4xx는 요청이 모델에 닿기 전에 반려된 것이라 토큰 비용이 발생하지 않는다.
  * (잘못된 API 키 401, 크레딧 부족·요청 한도 429, 잘못된 파라미터 400 등)
@@ -199,7 +211,8 @@ export async function reserveUsage(
  * 한도 없이 반복할 수 있기 때문이다.
  */
 export function isUnbilledAiFailure(error: unknown): boolean {
-  if (!(error instanceof APIError)) return false;
+  if (!(error instanceof APIError || error instanceof OpenAIRequestError))
+    return false;
 
   const { status } = error;
   if (typeof status !== 'number') return false;

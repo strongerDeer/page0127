@@ -35,7 +35,7 @@ const ExternalLink = ({ href }: { href: string }) => (
  *    app/auth/callback/route.ts, entities/profile/model/identityDefaults.ts)
  * - 저장: Supabase(Postgres, Storage)
  * - 호스팅: Vercel
- * - AI 분석: Anthropic Claude API (2026-11-27 OpenAI 에서 옮김 — shared/lib/ai/claude.ts)
+ * - AI 분석: OpenAI 및 Anthropic API
  * - 도서 정보: YES24 Open API
  * - 사용 통계: Google Analytics 4 (NEXT_PUBLIC_GA_ID 설정 시)
  * - 화면 이용 기록(히트맵·세션 녹화): Microsoft Clarity (NEXT_PUBLIC_CLARITY_ID 설정 시,
@@ -118,7 +118,7 @@ const PrivacyPage = () => {
             '독서 기록을 저장하고 책장·통계로 보여 주기',
             '같은 계정으로 여러 기기에서 독서 빙고 이어 하기',
             '독서 빙고 배지와 첫 빙고·크기별 빙고 목표 달성일을 서재에 표시하기 (빙고판과 책 목록은 공개하지 않습니다)',
-            'AI 독서 취향 분석과 독서 궁합 분석',
+            'AI 독서 취향·궁합 분석, 독서 자서전, 선택한 문장 연결과 결과 재사용',
             '알림 보내기 — 팔로우·좋아요·댓글, 오래 읽고 있는 책, 주간 회상 (알림을 켜면 기기 푸시로도)',
             '공개로 설정한 책장을 다른 사람에게 보여 주기',
             '신고된 댓글을 확인하고 조치하기',
@@ -158,10 +158,16 @@ const PrivacyPage = () => {
               </tr>
               <tr className='border-b border-line-soft'>
                 <td className='py-2.5 pr-4'>Anthropic</td>
-                <td className='py-2.5 pr-4'>독서 취향·궁합 분석</td>
+                <td className='py-2.5 pr-4'>독서 자서전</td>
+                <td className='py-2.5'>책 정보와 독서 기록, 한줄평</td>
+              </tr>
+              <tr className='border-b border-line-soft'>
+                <td className='py-2.5 pr-4'>OpenAI</td>
+                <td className='py-2.5 pr-4'>독서 취향·궁합 분석, 문장 연결</td>
                 <td className='py-2.5'>
-                  완독한 책의 제목·저자·분류·책 소개·목차와 별점
-                  (이름·닉네임·이메일·메모는 보내지 않습니다)
+                  책장의 제목·저자, 분석 대상 도서의 분류·책
+                  소개·목차·별점·인생책과 메모 유무, 연결에 동의한 경우 최근
+                  문장 최대 50개의 본문 (이름·닉네임·이메일·메모 본문 제외)
                 </td>
               </tr>
               <tr className='border-b border-line-soft'>
@@ -245,9 +251,19 @@ const PrivacyPage = () => {
             </thead>
             <tbody className='text-text-body'>
               <tr className='border-b border-line-soft'>
+                <td className='py-2.5 pr-4'>OpenAI (미국)</td>
+                <td className='py-2.5 pr-4'>
+                  책 정보와 별점, 인생책·메모 유무, 연결에 동의한 문장 본문
+                </td>
+                <td className='py-2.5 pr-4'>독서 취향·궁합 분석, 문장 연결</td>
+                <td className='py-2.5'>
+                  <ExternalLink href='https://openai.com/policies/privacy-policy/' />
+                </td>
+              </tr>
+              <tr className='border-b border-line-soft'>
                 <td className='py-2.5 pr-4'>Anthropic (미국)</td>
-                <td className='py-2.5 pr-4'>완독한 책의 정보와 별점</td>
-                <td className='py-2.5 pr-4'>독서 취향·궁합 분석</td>
+                <td className='py-2.5 pr-4'>책 정보와 독서 기록, 한줄평</td>
+                <td className='py-2.5 pr-4'>독서 자서전</td>
                 <td className='py-2.5'>
                   <ExternalLink href='https://www.anthropic.com/legal/privacy' />
                 </td>
@@ -308,8 +324,8 @@ const PrivacyPage = () => {
         <DocList
           items={[
             '언제, 어떻게 — 서비스를 이용할 때마다 암호화된 인터넷 통신으로 전송됩니다.',
-            '얼마나 보관 — 각 회사의 보관 정책에 따른 기간 동안 보관된 뒤 삭제됩니다. Anthropic은 API로 받은 내용을 학습에 쓰지 않고, 30일 안에 지웁니다(이용 정책 위반으로 확인된 내용은 더 오래 보관될 수 있습니다).',
-            '거부하려면 — AI 분석을 쓰지 않으면 Anthropic으로는, 알림을 끄면 푸시 서비스로는 아무것도 전송되지 않습니다. 나머지는 서비스 운영에 꼭 필요한 처리라 거부하려면 서비스 이용을 멈추고 탈퇴해야 합니다. 브라우저 설정으로 통계 쿠키는 막을 수 있습니다.',
+            '얼마나 보관 — 각 회사의 보관 정책에 따른 기간 동안 보관된 뒤 삭제됩니다. OpenAI는 기본적으로 API 입력과 출력을 학습에 쓰지 않으며, 오남용 감시 기록을 원칙적으로 최대 30일 보관합니다. 법령상 의무 등 예외가 있습니다. Anthropic은 API로 받은 내용을 학습에 쓰지 않고, 30일 안에 지웁니다(이용 정책 위반으로 확인된 내용은 더 오래 보관될 수 있습니다).',
+            '거부하려면 — 문장 연결을 거절하면 문장 본문이 전송되지 않으며 문장 저장은 그대로 이용할 수 있습니다. AI 분석 및 문장 연결을 이용하지 않으면 OpenAI와 Anthropic으로는, 알림을 끄면 푸시 서비스로는 아무것도 전송되지 않습니다. 나머지는 서비스 운영에 꼭 필요한 처리라 거부하려면 서비스 이용을 멈추고 탈퇴해야 합니다. 브라우저 설정으로 통계 쿠키는 막을 수 있습니다.',
           ]}
         />
       </DocSection>
