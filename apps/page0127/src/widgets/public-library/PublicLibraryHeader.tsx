@@ -10,13 +10,11 @@ import { Button, isPreOptimizedImageSrc } from '@repo/ui';
 import {
   ArrowRight,
   BookOpen,
-  ChevronRight,
   Download,
   LibraryBig,
   Loader2,
   Quote,
   Settings,
-  Sparkles,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,7 +25,6 @@ import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
-import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import {
   TASTE_ANALYSIS_BOOK_LABEL,
   TASTE_ANALYSIS_MIN_BOOKS,
@@ -46,11 +43,11 @@ import {
   resolveLibraryFeatureBanner,
   toTasteBannerDescription,
 } from './model/featureBanner';
-import { type ReaderCard, toIdentityLabel } from './model/readerCard';
+import { type ReaderCard } from './model/readerCard';
 import { TasteEvidenceStrip } from './TasteEvidenceStrip';
 
+import type { LibraryTaste } from './model/libraryTaste';
 import type { FollowSnapshot } from '@/entities/follow';
-import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { RatingNudge } from '@/features/rating-nudge/model/ratingNudge';
 import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
@@ -91,8 +88,8 @@ type PublicLibraryHeaderProps = {
   analyzableBookCount: number;
   /** 마지막 분석 이후 새로 추가된 분석 가능 책 권수 — 분석 이력이 없으면 null */
   newBooksSinceLastAnalysis: number | null;
-  /** 취향 분석 이력 (최신순 최대 10건) — 공개 칸만, 방문자에게도 채워진다 */
-  analysisHistory: PublicTasteHistoryItem[];
+  /** 최신 분석의 공개용 요약과 현재 공개된 완독 책 */
+  taste: LibraryTaste | null;
   /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
   publicTasteTest: PublicTasteTestBadge | null;
   showVisitorTasteTest: boolean;
@@ -116,7 +113,7 @@ export const PublicLibraryHeader = ({
   currentUserId,
   analyzableBookCount,
   newBooksSinceLastAnalysis,
-  analysisHistory,
+  taste,
   publicTasteTest,
   showVisitorTasteTest,
   tasteAnalysisRemaining,
@@ -139,7 +136,7 @@ export const PublicLibraryHeader = ({
     analyzableBookCount >= TASTE_ANALYSIS_MIN_BOOKS;
   // 다시 분석까지 새 책이 모자라면 버튼부터 낮춰 보인다 — 눌러야 거절을 알게 하지 않는다
   const reanalyzeLocked = isReanalyzeLocked({
-    hasHistory: analysisHistory.length > 0,
+    hasHistory: Boolean(taste),
     newBooksSinceLastAnalysis,
     minNewBooks: TASTE_REANALYZE_MIN_NEW_BOOKS,
   });
@@ -223,7 +220,7 @@ export const PublicLibraryHeader = ({
         ? '분석 중…'
         : isTasteAnalysisUnlocked
           ? // 남은 횟수는 배너 설명 줄("이번 달 n번 남음")로 옮겼다
-            analysisHistory.length > 0
+            Boolean(taste)
             ? reanalyzeLocked
               ? // 분석 전 "(3/5권)"과 같은 모양 — 새 책이 몇 권 모였는지
                 `다시 분석 (${newBooksSinceLastAnalysis ?? 0}/${TASTE_REANALYZE_MIN_NEW_BOOKS}권)`
@@ -237,21 +234,8 @@ export const PublicLibraryHeader = ({
     </Button>
   ) : undefined;
 
-  // 주인이 보는 AI 성향 이름은 상세(근거·추천)로 가는 입구다 — 예전 카드의 "자세히 ›" 자리
-  const latestAnalysisId = analysisHistory[0]?.id;
+  const latestAnalysisId = taste?.id;
   const { identity } = readerCard;
-  /*
-    성향 이름을 누르면 가는 곳 — 주인은 자기 분석 상세, 공식 서재(/page0127)는 방문자도 전체 분석 페이지로
-    (HJ 12/5 A안). 다른 사람 서재는 설명 전문에 숨긴 책 제목이 섞일 수 있어 링크 없이 이름만.
-  */
-  const identityHref =
-    identity?.source !== 'analysis'
-      ? null
-      : isOwnProfile && latestAnalysisId
-        ? `/dashboard/taste-analysis/${latestAnalysisId}`
-        : isOfficialUsername(username)
-          ? `/${username}/taste`
-          : null;
   const banner = resolveLibraryFeatureBanner({
     isOwnProfile,
     isSignedIn: Boolean(currentUserId),
@@ -277,7 +261,7 @@ export const PublicLibraryHeader = ({
         description={toTasteBannerDescription({
           unlocked: isTasteAnalysisUnlocked,
           booksToUnlock: TASTE_ANALYSIS_MIN_BOOKS - analyzableBookCount,
-          lastAnalyzedAt: analysisHistory[0]?.created_at ?? null,
+          lastAnalyzedAt: taste?.createdAt ?? null,
           remaining: tasteAnalysisRemaining,
           bookLabel: TASTE_ANALYSIS_BOOK_LABEL,
         })}
@@ -446,27 +430,7 @@ export const PublicLibraryHeader = ({
 
             {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다(긴 nowrap 줄이 생기면 폰에서 옆으로 넘친다) */}
             <div className='w-full min-w-0'>
-              {/*
-              독서 명함 — 주인공은 "어떤 독자인가"(성향), 이름과 숫자는 그 아래 한 줄.
-              h1 은 이름 그대로 둔다: 성향은 분석할 때마다 바뀌고, 페이지 제목·검색 노출도 이름이다.
-              이름은 자르지 않고 줄을 바꾼다 — truncate 였을 때 모바일에서 'stronger_khj…' 만 남고
-              '님의 서재' 까지 잘렸다. 밑줄 섞인 아이디는 단어 경계가 없어 anywhere 로 꺾는다.
-            */}
-              {/*
-                2026-12-03 HJ B안: 군더더기를 빼고 아이콘으로 읽기 쉽게.
-                - "AI 독서 성향 ›" 라벨 줄을 뺐다 — 주인은 성향 이름 자체가 결과로 가는 링크(›)가 된다.
-                  첫인상/AI 구분은 title·스크린리더 글로만 남긴다.
-                - @아이디는 닉네임과 다를 때만(같으면 같은 글자가 두 번 보였다).
-                - 숫자 줄: 책 아이콘 + 전체 완독 권수, 사람 아이콘 + 팔로워·팔로잉.
-              */}
-              {/* 순서: 누구의 서재 → 어떤 독자(성향) → 키워드 (2026-12-04 HJ A안) */}
-              <h1
-                className={
-                  identity
-                    ? 'mb-1.5 text-base font-bold text-text-strong [overflow-wrap:anywhere] md:text-lg'
-                    : 'heading-1 [overflow-wrap:anywhere]'
-                }
-              >
+              <h1 className='heading-1 [overflow-wrap:anywhere]'>
                 {displayName}님의 서재
                 {profile.nickname && profile.nickname !== username && (
                   <span className='ml-2 text-sm font-normal text-text-body'>
@@ -474,65 +438,11 @@ export const PublicLibraryHeader = ({
                   </span>
                 )}
               </h1>
-              {identity ? (
-                identityHref ? (
-                  <IntentPrefetchLink
-                    href={identityHref}
-                    title={toIdentityLabel(identity)}
-                    className='heading-1 group flex w-fit items-start gap-1.5 break-keep text-balance hover:text-primary'
-                  >
-                    <span className='sr-only'>
-                      {toIdentityLabel(identity)}:{' '}
-                    </span>
-                    {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
-                    <Sparkles
-                      aria-hidden
-                      className={`mt-[0.15em] size-6 shrink-0 md:size-7 ${styles.spark}`}
-                    />
-                    {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
-                    <span className='min-w-0'>
-                      <span className={styles.mark}>{identity.name}</span>
-                      {/* › 는 마지막 글자 바로 뒤 — 따로 두면 두 줄일 때 오른쪽 끝으로 밀려났다(HJ) */}
-                      <ChevronRight
-                        aria-hidden
-                        className='ml-0.5 inline-block size-6 align-[-0.15em] text-primary transition-transform group-hover:translate-x-0.5'
-                      />
-                    </span>
-                  </IntentPrefetchLink>
-                ) : (
-                  <p
-                    className='heading-1 flex w-fit items-start gap-1.5 break-keep text-balance'
-                    title={toIdentityLabel(identity)}
-                  >
-                    <span className='sr-only'>
-                      {toIdentityLabel(identity)}:{' '}
-                    </span>
-                    {/* 성향 이름 앞 반짝임 — 'AI 독서 성향' 라벨 줄을 뺀 자리를 아이콘이 대신 말한다 */}
-                    <Sparkles
-                      aria-hidden
-                      className={`mt-[0.15em] size-6 shrink-0 md:size-7 ${styles.spark}`}
-                    />
-                    {/* 바깥 span 은 flex 아이템(블록)이라 밑줄을 안쪽 inline span 에 둔다 — 두 줄로 꺾여도 줄마다 글자 아래에만 그어진다 */}
-                    <span className='min-w-0'>
-                      <span className={styles.mark}>{identity.name}</span>
-                    </span>
-                  </p>
-                )
-              ) : null}
-              {/* 왜 이 이름인지 — 한 줄 요약 + 좋아하는 주제 키워드(2026-12-04 HJ). AI 분석 이름일 때만(첫인상엔 둘 다 없다).
-                  요약은 책 제목 없이 쓰게 해서 방문자에게도 보인다(AI 설명 전문은 숨긴 책이 섞일 수 있어 안 보인다) */}
-              {identity?.source === 'analysis' &&
-                analysisHistory[0]?.headline && (
-                  <p className='mt-2 text-[0.95rem] font-medium break-keep text-text-strong'>
-                    “{analysisHistory[0].headline}”
-                  </p>
-                )}
               <TasteEvidenceStrip
-                topics={
-                  identity?.source === 'analysis'
-                    ? (analysisHistory[0]?.liked_topics ?? [])
-                    : []
-                }
+                identity={identity}
+                taste={taste}
+                username={username}
+                isOwnProfile={isOwnProfile}
                 testResult={publicTasteTest}
               />
               <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
