@@ -2,9 +2,13 @@ import { useState } from 'react';
 
 import { expect, userEvent, within } from 'storybook/test';
 
+import { calculateBookStats } from '@/entities/book';
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
+import { BadgeSummary } from '@/features/badge/ui/BadgeSummary';
+
 import { BingoEntry } from './bingo/BingoEntry';
+import { LibraryView } from './LibraryView';
 import { ReadingCalendar } from './ReadingCalendar';
 import { Picker, type Shelf, ShelfBrowser } from './ShelfBrowser';
 import { YearGoalStrip } from './YearGoalStrip';
@@ -130,5 +134,122 @@ export const Calendar: StoryObj<typeof ShelfPreview> = {
     );
     await expect(day).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(day);
+  },
+};
+
+const StatisticsPreview = () => {
+  const yearlyTrend = [4, 6, 8, 24].map((count, i) => ({
+    year: 2023 + i,
+    count,
+  }));
+  const books = yearlyTrend.flatMap(({ year, count }) =>
+    Array.from({ length: count }, (_, i) => {
+      const month =
+        year === 2026
+          ? [
+              1, 1, 2, 3, 3, 3, 5, 5, 6, 6, 7, 7, 7, 8, 9, 10, 10, 11, 11, 12,
+              12, 12, 12, 12,
+            ][i]
+          : i + 1;
+      const date = [
+        year,
+        String(month).padStart(2, '0'),
+        String((i % 5) * 5 + 3).padStart(2, '0'),
+      ].join('-');
+      return createTestBook({
+        id: date,
+        isbn: date,
+        title: ['바다', '겨울', '하루', '기록', '길'][(i + year - 2023) % 5],
+        category: ['소설', '에세이', '인문학', '경제/경영', '소설'][i % 5],
+        page_count: 190 + i * 10,
+        rating: ([5, 4, 4, 3, 5, 4, 2] as const)[i % 7],
+        is_life_book: i === 0,
+        completed_date: date,
+        completed_year: year,
+      });
+    })
+  );
+  const stats = calculateBookStats(books, null, 2026);
+  const getYearStats = (year: number) => calculateBookStats(books, year, 2026);
+  const estimatedHours = Math.round(stats.totalPages / 60);
+  return (
+    <div className='mx-auto max-w-[1080px] space-y-6 px-5 py-5 md:px-7'>
+      <LibraryView
+        section='stats'
+        username='reader'
+        isOwner
+        isAllView
+        books={books}
+        allBooks={books}
+        calendarBooks={books}
+        currentYear={2026}
+        selectedYear={2026}
+        today='2026-12-31'
+        availableYears={[2026, 2025, 2024, 2023]}
+        stats={stats}
+        getYearStats={getYearStats}
+        currentYearStats={getYearStats(2026)}
+        goalTarget={24}
+        currentGoalTarget={24}
+        onViewChange={() => {}}
+        overallStats={{
+          yearlyTrend,
+          ratingDistribution: stats.ratingReading.map((r) => ({
+            ...r,
+            percentage: (100 * r.count) / books.length,
+          })),
+          journey: {
+            totalBooks: books.length,
+            totalPages: stats.totalPages,
+            lifeBookCount: stats.lifeBookCount,
+            lifeBookRate: (100 * stats.lifeBookCount) / books.length,
+            readingSince: '2023-01-03',
+            readingYears: 3,
+            averagePagesPerDay: stats.totalPages / 1458,
+            estimatedHours,
+            estimatedDays: Math.round(estimatedHours / 24),
+          },
+        }}
+        badgeSlot={
+          <BadgeSummary
+            username='reader'
+            isOwner
+            books={books}
+            readingGoal={null}
+            firstTasteAnalysisAt={null}
+          />
+        }
+      />
+    </div>
+  );
+};
+
+export const Statistics: StoryObj<typeof ShelfPreview> = {
+  parameters: { nextjs: { appDirectory: true } },
+  render: () => <StatisticsPreview />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    for (const name of [
+      '연도별 완독 추이',
+      '2026년 월별 완독',
+      '독서 캘린더',
+      '지금까지 독서 균형',
+      '평점 분포',
+    ]) {
+      await expect(
+        await c.findByRole('heading', { name }, { timeout: 5000 })
+      ).toBeVisible();
+    }
+    await expect(
+      c.getByRole('list', { name: '획득한 배지 책장' })
+    ).toBeVisible();
+    for (const month of [3, 12]) {
+      const bar = c.getByRole('button', {
+        name: new RegExp('^' + month + '\\s*월, .*캘린더에서 보기'),
+      });
+      await userEvent.click(bar);
+      await expect(bar).toHaveAttribute('aria-pressed', 'true');
+      await expect(c.getByText('2026년 ' + month + '월')).toBeVisible();
+    }
   },
 };

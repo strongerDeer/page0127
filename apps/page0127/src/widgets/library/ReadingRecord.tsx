@@ -20,19 +20,16 @@ type ReadingRecordProps = {
    * 전체 보기에서 연도별 추이 막대로 고른 해를 보여 줄 때 캘린더(올해)와 달라진다
    */
   monthlyYear?: number;
-  /**
-   * 월별 완독 대신 왼쪽 칸에 그릴 것 — 전체 보기의 연도별 추이(HJ, 2026-12-05).
-   * 주면 월별 막대는 그리지 않는다
-   */
+  /** 전체 기간에는 월별 막대 앞에 연도별 추이를 함께 보여 준다. */
   leftCard?: ReactNode;
   /** 두 칸 위에 붙는 줄 — 전체 보기에서 고른 해를 보고 있을 때 '← 연도별' 버튼 */
   pairHeader?: ReactNode;
-  /** 월별 완독 옆 칸 — 평점 분포 카드 */
+  /** 달력 아래 독서 균형과 평점 분포 */
   ratingCard: ReactNode;
 };
 
 /**
- * 기록 묶음 — 독서 캘린더 + [월별 완독 | 평점 분포].
+ * 기록 묶음 — 연도별·월별 완독 → 독서 캘린더 → 독서 균형·평점 분포.
  *
  * 캘린더와 월별 막대는 서로 형제라 "지금 보는 달"을 한쪽이 혼자 들고 있으면 다른 쪽이 바꿀 수 없다.
  * 그래서 그 상태를 둘의 가장 가까운 부모인 여기로 끌어올렸다(lifting state up).
@@ -61,7 +58,7 @@ export const ReadingRecord = ({
   const handleSelectMonth = (month: number) => {
     // 막대의 해가 캘린더와 달라도(전체 보기에서 고른 지난해) 캘린더는 그 해 그 달로 간다
     setView({ year: barYear, month });
-    // 막대는 캘린더 아래에 있다 → 캘린더 머리가 화면 위로 지나갔으면 끌어올려 바뀐 달을 보여 준다
+    // 달력 머리가 화면 위로 지나갔으면 바뀐 달을 보여 준다
     const target = document.getElementById('reading-calendar');
     if (target && target.getBoundingClientRect().top < 0) {
       const reduce = window.matchMedia(

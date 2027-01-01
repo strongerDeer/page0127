@@ -20,18 +20,22 @@ export const LibraryBalance = ({
   year,
   currentYear,
 }: LibraryBalanceProps) => {
-  if (aggregate) return <ReadingBalanceCard balance={aggregate} year={year} />;
+  if (aggregate)
+    return <ReadingBalanceCard compact balance={aggregate} year={year} />;
 
   // 방문자에게 가린 책은 분야를 모른다. 주인의 비공개 책은 그대로 센다.
   const source = books.filter((book) => !book.is_masked);
   if (year === undefined) {
-    return <ReadingBalanceCard balance={calculateReadingBalance(source)} />;
+    return (
+      <ReadingBalanceCard compact balance={calculateReadingBalance(source)} />
+    );
   }
 
   const forYear = (target: number) =>
     dedupeReadings(filterBooksByLibraryYear(source, target, currentYear));
   return (
     <ReadingBalanceCard
+      compact
       year={year}
       balance={calculateReadingBalance(forYear(year), forYear(year - 1))}
     />

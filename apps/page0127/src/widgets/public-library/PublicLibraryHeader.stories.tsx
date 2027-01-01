@@ -163,6 +163,19 @@ export const MemberVisitor: Story = {
     analyzableBookCount: 0,
     tasteAnalysisRemaining: 0,
   },
+  play: async ({ canvasElement }) => {
+    const banner = within(
+      within(canvasElement).getByRole('region', { name: '독서 궁합' })
+    );
+    const question = banner.getByRole('heading', {
+      name: '나와 이 서재, 얼마나 닮았을까?',
+    });
+    await expect(question).toBeVisible();
+    await expect(question.querySelector('br')).toBeNull();
+    await expect(
+      banner.getByRole('link', { name: '둘의 궁합 보기' })
+    ).toHaveAttribute('href', '/stronger_khj/compatibility');
+  },
 };
 
 export const NoPublicEvidence: Story = {

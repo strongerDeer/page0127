@@ -16,7 +16,9 @@ describe('MonthlyReadingCard', () => {
       />
     );
     expect((html.match(/data-month-bar/g) ?? []).length).toBe(12);
-    expect(html).toContain('aria-label="3월, 4권 — 캘린더에서 보기"');
+    expect(html.replace(/<[^>]+>/g, '')).toContain(
+      '3월, 4권 — 캘린더에서 보기'
+    );
     expect(html).toContain('height:100%');
     expect(html).toContain('2026년 7권');
   });

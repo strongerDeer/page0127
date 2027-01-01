@@ -74,6 +74,12 @@ test('모바일의 책장과 통계 탭, 방문자 공개 범위', async ({ page
   const nav = page.getByRole('navigation', { name: '서재 메뉴' });
   await nav.getByRole('link', { name: '독서 통계' }).click();
   await expect(
+    page.getByRole('heading', { name: '연도별 완독 추이' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /년 월별 완독$/ })
+  ).toBeVisible();
+  await expect(
     page.getByRole('heading', { name: '독서 캘린더' })
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: '평점 분포' })).toBeVisible();

@@ -505,20 +505,22 @@ export const LibraryView = ({
               )
             }
             ratingCard={
-              <div className='grid items-start gap-5 lg:grid-cols-2'>
-                {isAllView ? (
-                  <LibraryBalance
-                    books={books}
-                    aggregate={visitorRecordStats?.balance}
-                  />
-                ) : (
-                  <LibraryBalance
-                    books={allBooks}
-                    aggregate={visitorYear?.balance}
-                    year={selectedYear}
-                    currentYear={currentYear}
-                  />
-                )}
+              <div className='grid grid-cols-1 items-start gap-5 lg:grid-cols-2'>
+                <div className='min-w-0 rounded-2xl border border-line-soft bg-card p-5'>
+                  {isAllView ? (
+                    <LibraryBalance
+                      books={books}
+                      aggregate={visitorRecordStats?.balance}
+                    />
+                  ) : (
+                    <LibraryBalance
+                      books={allBooks}
+                      aggregate={visitorYear?.balance}
+                      year={selectedYear}
+                      currentYear={currentYear}
+                    />
+                  )}
+                </div>
                 <div className='space-y-4'>
                   <RatingSummaryCard
                     key={isAllView ? 'all' : selectedYear}

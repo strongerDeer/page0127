@@ -1,139 +1,115 @@
-/*
- * 서재 상단 배너(독서 케미 · AI 취향 분석) — 띠와 한 몸인 글자 배너
- *
- * 2026-11-24 HJ: 버튼 두 개(독서 케미·취향 분석)가 약해 보이고 상단이 허전함 →
- * 하늘색 띠 오른쪽(모바일은 프로필 아래)에 배너 한 장.
- * 2026-12-03 HJ: 흰 카드·그림을 빼고 띠와 한 몸으로 — 가는 선으로만 프로필과 나눈다.
- */
-
 .card {
-  min-width: 0;
-  /* 폰: 칩·제목 | 그림 이 한 줄, 설명·버튼은 아래 전체 폭. 그림은 위쪽 맞춤(HJ: 가운데 말고 위로) */
   display: grid;
+  min-width: 0;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 16px;
-  align-items: start;
-  /* 2026-12-03 HJ A안: 흰 종이 카드 → 띠와 한 몸. 폰은 위 가는 선, PC 는 왼쪽 가는 선으로만 나눈다 */
-  padding-top: 20px;
-  border-top: 1px solid rgb(20 41 78 / 0.12);
+  column-gap: 10px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 48%, var(--card)),
+    var(--accent)
+  );
   color: var(--text-strong);
+  word-break: keep-all;
 }
 
-@media (min-width: 1024px) {
-  /* 폰과 같은 grid 를 그대로 쓴다 — flex 로 바꾸면 버튼 줄이 글 칸에 갇혀 그림 아래 빈 자리를 못 썼다(12/7 HJ A안) */
-  .card {
-    column-gap: 12px;
-    padding: 4px 0 4px 24px;
-    border-top: 0;
-    border-left: 1px solid rgb(20 41 78 / 0.12);
-  }
-}
-
-@media (min-width: 1280px) {
-  .card {
-    padding-left: 24px;
-  }
-}
-
-/* 글자 묶음 — 폰에선 풀어서(contents) 제목 묶음만 그림 옆, 설명·버튼은 아래 한 줄 전체 */
 .text {
   display: contents;
 }
 
-/* 성향 그림 — 글자 오른쪽 위. 그림마다 여백이 달라 contain 으로 칸 안에 맞춘다 */
 .art {
   grid-column: 2;
-  /* 제목 줄과 설명 줄 두 칸에 걸친다 — 1칸이면 제목이 한 줄일 때 그림 높이만큼 제목 아래가 비었다(12/5 HJ) */
   grid-row: 1 / span 2;
-  flex: none;
-  width: clamp(72px, 22vw, 96px);
+  width: clamp(50px, 15vw, 72px);
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
-  filter: drop-shadow(0 10px 14px rgb(20 41 78 / 0.16));
-}
-
-@media (min-width: 1024px) {
-  .art {
-    width: 80px;
-  }
 }
 
 .chip {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0;
-  border-radius: 9999px;
-  /* 하늘색 띠 위라 흰 라벨로 띄운다(2026-12-03 HJ) */
-  background: #fff;
-  color: #2457d6;
+  gap: 5px;
+  color: var(--primary);
   font-size: 0.8125rem;
+  line-height: 1.5;
   font-weight: 700;
 }
 
 .title {
-  margin-top: 10px;
-  /* 폰에서도 두 줄 그대로 — 글자와 그림 칸이 화면 폭에 맞춰 함께 줄어든다(320px: 15px·72px) */
-  font-size: 1.0625rem;
-  line-height: 1.36;
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.4;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
+  letter-spacing: -0.025em;
+}
+
+.sub {
+  grid-column: 1;
+  margin-top: 5px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.actions > :is(a, button) {
+  height: 40px;
+  padding-inline: 10px;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 359px) {
+  .card {
+    padding: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .art {
+    display: none;
+  }
 }
 
 @media (min-width: 640px) {
   .title {
     font-size: 1.125rem;
   }
-}
 
-.sub {
-  /* 그림 왼쪽 칸 — 그림이 제목·설명 두 줄에 걸쳐 있다 */
-  grid-column: 1;
-  margin-top: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.55;
-  color: var(--text-body);
-  word-break: keep-all;
-}
-
-.actions {
-  grid-column: 1 / -1;
-  display: flex;
-  /* 버튼 두 개(결과 보기·다시 분석 (1/5권))는 한 줄로(HJ 12/4 "버튼 한 줄로").
-     예전엔 줄을 바꿨는데 PC 좁은 글 칸에서 두 줄로 쌓여 어색했다. 대신 버튼이 좁아질 수 있게
-     좌우 여백을 줄이고(min-width:0), 정말 좁은 폰(360px 미만)에서만 줄을 바꾼다 —
-     버튼 폭이 열 전체를 밀어 화면이 옆으로 넘쳤던 2026-12-03 사고를 다시 내지 않게 */
-  flex-wrap: nowrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.actions > a,
-.actions > button {
-  /* 요소 이름까지 붙여 우선순위를 Button 의 px-4 보다 높인다 */
-  flex: 0 1 auto;
-  min-width: 0;
-  padding-inline: 12px;
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
-@media (max-width: 359px) {
-  .actions {
-    flex-wrap: wrap;
+  .actions > :is(a, button) {
+    padding-inline: 12px;
+    font-size: 0.875rem;
   }
 }
 
-@media (prefers-color-scheme: dark) {
+@media (min-width: 1024px) {
   .card {
-    border-color: rgb(255 255 255 / 0.12);
+    align-self: stretch;
+    /* 왼쪽에서 취향 근거를 펼쳐도 버튼이 아래로 밀려나지 않게 한다. */
+    min-height: min-content;
+    max-height: 10rem;
+    grid-template-rows: auto auto 1fr;
+    padding: 0 0 0 24px;
+    border: 0;
+    border-left: 1px solid var(--line-soft);
+    border-radius: 0;
+    background: transparent;
   }
 
-  .chip {
-    background: rgb(91 140 255 / 0.18);
-    color: #b9ccff;
+  .actions {
+    align-self: end;
+  }
+
+  .actions > :is(a, button) {
+    height: 36px;
   }
 }

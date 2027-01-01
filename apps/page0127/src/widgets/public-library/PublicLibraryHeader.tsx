@@ -180,13 +180,7 @@ export const PublicLibraryHeader = ({
       <LibraryFeatureBanner
         kind='chemistry'
         image={banner.image}
-        title={
-          <>
-            나와 이 서재,
-            <br />
-            얼마나 닮았을까?
-          </>
-        }
+        title='나와 이 서재, 얼마나 닮았을까?'
         description='겹치는 책과 취향을 AI가 찾아 줘요'
         actions={
           <>

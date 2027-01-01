@@ -18,7 +18,7 @@ type MonthlyReadingCardProps = {
  * 막대는 그대로 버튼이라 누르면 위 캘린더가 그 달로 넘어간다(상태는 ReadingRecord 가 들고 있다).
  * 막대 높이는 그 해 가장 많이 읽은 달을 100% 로 둔 비율이다.
  *
- * 카드는 평점 분포 옆 그리드 칸이라 그 높이만큼 늘어난다(grid 기본 align-items: stretch).
+ * 카드는 연도별 완독 옆 그리드 칸이라 그 높이만큼 늘어난다(grid 기본 align-items: stretch).
  * 막대만 두면 아래가 비어서, 막대를 키우고 남는 아래에 한 해 요약 숫자 3칸을 붙였다(HJ B안, 2026-11-16).
  * 요약 칸은 mt-auto 로 카드 바닥에 붙어 옆 카드의 인생책 칸과 높이가 맞는다.
  */
@@ -44,7 +44,7 @@ export const MonthlyReadingCard = ({
         </span>
       </div>
 
-      <div className='grid grid-cols-12 gap-0.5'>
+      <div className='grid grow grid-cols-12 gap-0.5'>
         {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
           const count = counts[m - 1] ?? 0;
           const isOn = m === selectedMonth;
@@ -60,20 +60,22 @@ export const MonthlyReadingCard = ({
               data-month-bar
               onClick={() => onSelect(m)}
               aria-pressed={isOn}
-              aria-label={`${m}월, ${count}권 — 캘린더에서 보기`}
-              className={`flex flex-col items-center gap-1 rounded-md px-0.5 pb-1 pt-1.5 ${
+              className={`flex min-w-0 flex-col items-center gap-1 rounded-md px-0.5 pb-1 pt-1.5 ${
                 isOn ? 'bg-sunken' : 'hover:bg-sunken'
               }`}
             >
               <span
-                aria-hidden
-                className='h-3 text-[10px] leading-3 tabular-nums text-text-subtle'
+                className={`order-last text-xs ${isOn ? 'font-bold text-text-strong' : 'text-text-subtle'}`}
               >
-                {count > 0 ? count : ''}
+                {m}
+                <span className='sr-only'>월, </span>
+              </span>
+              <span className='h-3 text-[10px] leading-3 tabular-nums text-text-subtle'>
+                {count > 0 ? count : <span className='sr-only'>0</span>}
               </span>
               <span
                 aria-hidden
-                className='flex h-24 w-full items-end justify-center sm:h-28'
+                className='flex min-h-24 w-full grow items-end justify-center sm:min-h-28'
               >
                 <span
                   className={`w-full max-w-4 rounded-t-sm ${count > 0 ? barColor : 'bg-line-soft'}`}
@@ -83,12 +85,7 @@ export const MonthlyReadingCard = ({
                   }}
                 />
               </span>
-              <span
-                aria-hidden
-                className={`text-xs ${isOn ? 'font-bold text-text-strong' : 'text-text-subtle'}`}
-              >
-                {m}
-              </span>
+              <span className='sr-only'>권 — 캘린더에서 보기</span>
             </button>
           );
         })}
@@ -96,7 +93,7 @@ export const MonthlyReadingCard = ({
 
       <dl className='mt-auto grid grid-cols-3 gap-2'>
         <SummaryTile
-          label='가장 많이 읽은 달'
+          label='최다 완독'
           value={summary.peak}
           unit={summary.peakUnit}
         />

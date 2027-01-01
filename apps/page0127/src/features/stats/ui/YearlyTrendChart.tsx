@@ -295,7 +295,7 @@ export const YearlyTrendChart = ({
         )}
         {onYearClick && (
           <p className='mb-1 text-xs'>
-            막대를 누르면 그 해 월별·평점을 볼 수 있어요
+            막대를 누르면 해당 연도의 월별 완독을 볼 수 있어요
           </p>
         )}
         <p>
