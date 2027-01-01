@@ -2,7 +2,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
-import { startMission, syncCompletions } from './autoFill';
+import {
+  playingKeys,
+  restartBoard,
+  showBoard,
+  startMission,
+  syncCompletions,
+  verifyMarks,
+} from './autoFill';
 import {
   draw,
   expandStage,
@@ -97,14 +104,16 @@ describe('서재 완독 자동 채우기', () => {
     expect(next.auto?.queues.challenge).toEqual([]);
     expect(score(next.boards[3]).read).toBe(0);
   });
-  it('크기별로 시작한 시점부터 완독이 쌓인다', () => {
+  it('다른 크기의 자유판을 준비해도 기존 판에만 완독이 쌓인다', () => {
     const game = active();
     game.boards[4] = draw(4, []);
     game.size = 4;
     const both = startMission(game, books.slice(0, 1), owner);
+    expect(both).toBe(game);
     const updated = syncCompletions(reload(both), books.slice(0, 3), owner);
     expect(score(updated.boards[3]).read).toBe(3);
-    expect(score(updated.boards[4]).read).toBe(2);
+    expect(score(updated.boards[4]).read).toBe(0);
+    expect(showBoard(updated, playingKeys(updated)[0]).size).toBe(3);
   });
   it('가려진 책과 다른 회원의 책을 제외하고 비공개 책은 이미지에서 숨긴다', () => {
     const library = [
@@ -175,10 +184,14 @@ describe('도전 준비와 시작', () => {
     const pending = reload(syncCompletions(prepared, [books[0]], owner));
     expect(score(pending.boards[3]).read).toBe(1);
     expect(pending.challenge).toEqual(prepared.challenge);
-    const started = reload(startMission(pending, books.slice(0, 2), owner));
+    expect(startMission(pending, books.slice(0, 2), owner)).toBe(pending);
+    const reset = restartBoard(showBoard(pending, '3'), []);
+    const started = reload(
+      startMission(showBoard(reset, 'challenge'), books.slice(0, 2), owner)
+    );
     expect(started.challengeDraft).toBeUndefined();
     expect(started.challenge).toEqual(prepared.challenge);
-    expect(score(started.boards[3]).read).toBe(2);
+    expect(score(started.boards[3]).read).toBe(0);
     expect(startMission(started, [], owner)).toBe(started);
     const next = syncCompletions(started, books.slice(0, 3), owner);
     expect(score(next.challenge!).read).toBe(1);
@@ -186,9 +199,14 @@ describe('도전 준비와 시작', () => {
     expect(next.challenge![0]).toEqual(prepared.challenge![0]);
   });
   it('기존 수동 준비판도 시작하면 완독 기록을 사용한다', () => {
-    const manual = reload({ ...draft(), challengeDraft: 'manual' });
+    const manual = reload({
+      ...draft(),
+      auto: undefined,
+      missions: undefined,
+      challengeDraft: 'manual',
+    });
     const started = reload(startMission(manual, [], owner));
-    expect(started.auto?.queues).toEqual({ '3': [], challenge: [] });
+    expect(started.auto?.queues).toEqual({ challenge: [] });
     expect(score(syncCompletions(started, books, owner).challenge!).read).toBe(
       9
     );
@@ -201,4 +219,53 @@ describe('도전 준비와 시작', () => {
       reload({ ...draft(), challenge: draw(4, []) }).challengeDraft
     ).toBeUndefined();
   });
+});
+
+it('목표를 달성하면 다른 모드를 시작할 수 있고 새 완독은 새 판에만 들어간다', () => {
+  const initial = startMission(
+    { ...empty(), mode: 'challenge', challenge: draw(3, []) },
+    [],
+    owner
+  );
+  const won = syncCompletions(initial, books.slice(0, 9), owner);
+  expect(playingKeys(won)).toEqual([]);
+  const next = startMission(showBoard(won, '3'), books.slice(0, 9), owner);
+  expect(playingKeys(next)).toEqual(['3']);
+  const updated = syncCompletions(
+    reload(next),
+    [books[9]],
+    owner,
+    'registration'
+  );
+  expect(score(updated.boards[3]).read).toBe(1);
+  expect(updated.auto?.queues.challenge).toEqual([]);
+  expect(updated.challenge).toEqual(won.challenge);
+  const corrected = verifyMarks(updated, [books[9]], owner);
+  expect(playingKeys(corrected)).toEqual(['3']);
+  expect(corrected.boards[3]).toEqual(updated.boards[3]);
+});
+
+it('과거 복수 진행판은 잠긴 도전을 유지하고, 도전이 없으면 보고 있던 자유판을 유지한다', () => {
+  const old: Game = {
+    ...active(),
+    size: 4,
+    boards: { 3: draw(3, []), 4: draw(4, []) },
+    auto: { seen: [], queues: { 3: [], 4: [] } },
+  };
+  const one = syncCompletions(old, [books[0]], owner, 'registration');
+  expect(playingKeys(one)).toEqual(['4']);
+  expect(score(one.boards[4]).read).toBe(1);
+  expect(score(one.boards[3]).read).toBe(0);
+  const other = syncCompletions(
+    {
+      ...old,
+      challenge: draw(3, []),
+      auto: { seen: [], queues: { 3: [], 4: [], challenge: [] } },
+    },
+    [],
+    owner
+  );
+  expect(playingKeys(other)).toEqual(['challenge']);
+  expect(other.mode).toBe('challenge');
+  expect(other.missions?.['3']).toBeUndefined();
 });

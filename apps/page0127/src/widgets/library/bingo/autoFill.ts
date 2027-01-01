@@ -23,6 +23,38 @@ export type CompletionRow = ShelfBook &
 export const boardKey = (game: Game) =>
   game.mode === 'challenge' ? 'challenge' : String(game.size);
 
+// Finished boards keep their queues for stage expansion. Only boards below
+// their line goal are in progress, regardless of which draft is on screen.
+export function playingKeys(game: Game) {
+  return Object.keys(game.auto?.queues ?? {}).filter((key) => {
+    const board =
+      key === 'challenge' ? game.challenge : game.boards[Number(key)];
+    return board && score(board).wins.length < Math.sqrt(board.length);
+  });
+}
+
+export function showBoard(game: Game, key: string): Game {
+  return key === 'challenge'
+    ? { ...game, mode: 'challenge' }
+    : { ...game, mode: 'free', size: Number(key) };
+}
+
+// Old clients allowed simultaneous starts. Keep the locked challenge first,
+// otherwise the selected free board. Only redundant unfinished boards reset.
+function singleBoard(game: Game, preferred?: string): Game {
+  const keys = playingKeys(game);
+  if (keys.length < 2) return game;
+  const keep =
+    [preferred, 'challenge', String(game.size)].find(
+      (key) => key && keys.includes(key)
+    ) ?? keys[0];
+  let next = game;
+  for (const key of keys) {
+    if (key !== keep) next = restartBoard(showBoard(next, key), []);
+  }
+  return showBoard(next, keep);
+}
+
 // Boards have no year. A completion counts from the day its board started
 // (2026-12-24 HJ). Year-only records count only when registered in that year,
 // i.e. "I finished it this year but not sure of the day".
@@ -56,13 +88,17 @@ export function startMission(
   now = new Date()
 ): Game {
   const key = boardKey(game);
-  if (game.auto?.queues[key]) return game;
+  if (game.auto?.queues[key] || playingKeys(game).length) return game;
   const from = game.missions?.[key]?.countsFrom;
   const next = syncCompletions(game, library, owner, 'library', now);
   const started = { ...next };
   if (key === 'challenge') delete started.challengeDraft;
-  const seen =
-    started.auto?.seen ?? completions(library, owner).map((b) => b.id);
+  const seen = [
+    ...new Set([
+      ...(started.auto?.seen ?? []),
+      ...completions(library, owner).map((b) => b.id),
+    ]),
+  ];
   const queues = {
     ...started.auto?.queues,
     [key]: [...(next.missions?.[key]?.waiting ?? [])],
@@ -83,6 +119,7 @@ export function startMission(
 
 export function nextMission(game: Game, pool: Tile[]): Game {
   const key = boardKey(game);
+  if (playingKeys(game).length) return game;
   const challenge = key === 'challenge';
   const board = challenge ? game.challenge! : game.boards[game.size];
   const size = Math.sqrt(board.length) + 1;
@@ -161,7 +198,10 @@ export function verifyMarks(
       seen: result.auto.seen.filter((id) => ids.has(id)),
     };
   }
-  return result;
+  // Correcting an old winning record must not displace a newer active board.
+  if (result === game) return game;
+  const previous = playingKeys(game);
+  return singleBoard(result, previous.length === 1 ? previous[0] : undefined);
 }
 
 // One-way import. Only new registrations in the board's completion year are eligible.
@@ -190,53 +230,57 @@ export function syncCompletions(
   source: 'library' | 'registration' = 'library',
   now = new Date()
 ): Game {
+  game = singleBoard(game);
   if (!game.auto) return game;
   const { seen, queues } = game.auto;
+  // A single board may still fill beyond its line goal. Once another starts,
+  // never send a new completion to both the old board and the new one.
+  const keys = Object.keys(queues);
+  const key = keys.length === 1 ? keys[0] : playingKeys(game)[0];
+  if (!key) return game;
   const rows = completions(library, owner);
   const known = new Set(seen);
   const added = rows
     .filter((b) => !known.has(b.id))
     .sort((a, b) => compareCompleted(a, b, 'asc'));
   const changed = added.length > 0;
-  if (!changed && !Object.values(queues).some((ids) => ids.length)) return game;
+  if (!changed && !queues[key].length) return game;
   const byId = new Map(rows.map((b) => [b.id, b]));
   const next = { ...game, boards: { ...game.boards } };
   const pending = { ...queues };
   let dirty = changed;
-  for (const [key, ids] of Object.entries(queues)) {
-    const board =
-      key === 'challenge' ? game.challenge : game.boards[Number(key)];
-    if (!board) continue;
-    // Each board only takes completions from its own start day.
-    const since = countsFrom(game, key);
-    const inPeriod = (b: CompletionRow) => !since || completionDay(b)! >= since;
-    const waiting =
-      source === 'registration' ? [] : ids.flatMap((id) => byId.get(id) ?? []);
-    const result = fill(board, [...waiting, ...added].filter(inPeriod), owner);
-    if (key === 'challenge') next.challenge = result.board;
-    else next.boards[Number(key)] = result.board;
-    const mission = next.missions?.[key];
-    if (
-      mission?.startedOn &&
-      !mission.finishedOn &&
-      score(result.board).wins.length >= Math.sqrt(board.length)
-    ) {
-      const today = toKstDateKey(now);
-      next.missions = {
-        ...next.missions,
-        [key]: {
-          ...mission,
-          finishedOn: today < mission.startedOn ? mission.startedOn : today,
-        },
-      };
-      dirty = true;
-    }
-    // A registration only contains newly saved rows. Missing IDs are still waiting.
-    pending[key] =
-      source === 'registration' ? [...ids, ...result.wait] : result.wait;
-    if (board !== result.board || pending[key].length !== ids.length)
-      dirty = true;
+  const ids = queues[key];
+  const board = key === 'challenge' ? game.challenge : game.boards[Number(key)];
+  if (!board) return game;
+  // Each board only takes completions from its own start day.
+  const since = countsFrom(game, key);
+  const inPeriod = (b: CompletionRow) => !since || completionDay(b)! >= since;
+  const waiting =
+    source === 'registration' ? [] : ids.flatMap((id) => byId.get(id) ?? []);
+  const result = fill(board, [...waiting, ...added].filter(inPeriod), owner);
+  if (key === 'challenge') next.challenge = result.board;
+  else next.boards[Number(key)] = result.board;
+  const mission = next.missions?.[key];
+  if (
+    mission?.startedOn &&
+    !mission.finishedOn &&
+    score(result.board).wins.length >= Math.sqrt(board.length)
+  ) {
+    const today = toKstDateKey(now);
+    next.missions = {
+      ...next.missions,
+      [key]: {
+        ...mission,
+        finishedOn: today < mission.startedOn ? mission.startedOn : today,
+      },
+    };
+    dirty = true;
   }
+  // A registration only contains newly saved rows. Missing IDs are still waiting.
+  pending[key] =
+    source === 'registration' ? [...ids, ...result.wait] : result.wait;
+  if (board !== result.board || pending[key].length !== ids.length)
+    dirty = true;
   return dirty
     ? {
         ...next,

@@ -7,6 +7,7 @@ import {
   restartBoard,
   startMission,
   syncCompletions,
+  verifyMarks,
 } from '@/widgets/library/bingo/autoFill';
 import { type Game, tilesFor } from '@/widgets/library/bingo/board';
 
@@ -219,4 +220,34 @@ it('서재 완독 자동 채우기, 단계 전환 및 새로 시작은 저장한
       .mockResolvedValueOnce({ data: { revision: 2 } });
     expect((await PUT(req({ revision: 1, game: after }))).status).toBe(200);
   }
+});
+
+it('오래된 화면에서 다른 모드나 크기를 동시에 시작하는 저장 요청은 거절한다', async () => {
+  for (const key of ['4', 'challenge']) {
+    const duplicate = {
+      ...draft,
+      boards: { ...draft.boards, 4: Array(16).fill(null) },
+      auto: { seen: [], queues: { 3: [], [key]: [] } },
+    };
+    for (const revision of [0, 1])
+      expect((await PUT(req({ revision, game: duplicate }))).status).toBe(409);
+  }
+  expect(table.insert).not.toHaveBeenCalled();
+  expect(table.update).not.toHaveBeenCalled();
+});
+
+it('지난 도전 기록이 정정되면 진행 중인 자유판은 유지하고 도전판은 빈 준비판으로 돌린다', async () => {
+  const won = syncCompletions(startMission(draft, [], 'me'), books, 'me');
+  const free = startMission({ ...won, mode: 'free' }, books, 'me');
+  const reset = verifyMarks(free, [], 'me');
+  expect(reset.mode).toBe('free');
+  expect(reset.auto?.queues).toEqual({ 3: [] });
+  expect(reset.challenge).toEqual(Array(9).fill(null));
+  table.maybeSingle
+    .mockResolvedValueOnce({ data: { revision: 1, game: free } })
+    .mockResolvedValueOnce({ data: { revision: 2 } });
+  expect((await PUT(req({ revision: 1, game: reset }))).status).toBe(200);
+  expect(
+    (await putFrom(free, { ...reset, challenge: draft.challenge })).status
+  ).toBe(409);
 });
