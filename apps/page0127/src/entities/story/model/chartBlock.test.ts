@@ -4,6 +4,7 @@ import {
   extractChartBlocks,
   findLeadStat,
   formatChartValue,
+  getRankingIsbns,
   niceMax,
   parseChartBlock,
   splitLabel,
@@ -330,5 +331,42 @@ describe('splitLabel', () => {
       sub: '초등 4학년~고등 3학년',
     });
     expect(splitLabel('성인 전체')).toEqual({ label: '성인 전체', sub: '' });
+  });
+});
+
+describe('도서 순위 차트', () => {
+  const block = 'type: ranking\ntitle: 대출 순위\nsource: 합성 자료';
+  const isbn = '9780306406157';
+
+  it('공개된 순위만 순서대로 보여 주고 표지 조회를 위한 ISBN을 중복 제거한다', () => {
+    const ranking = [
+      block,
+      '- 세 번째 책: 3',
+      '- 첫째: 개정판: 1',
+      `isbn-1: ${isbn}`,
+    ].join('\n');
+    expect(parseChartBlock(ranking)).toMatchObject({
+      ok: true,
+      spec: {
+        books: [
+          { rank: 1, title: '첫째: 개정판', isbn },
+          { rank: 3, title: '세 번째 책', isbn: null },
+        ],
+      },
+    });
+    const body = ['```chart', ranking, '```'].join('\n');
+    expect(getRankingIsbns(`${body}\n\n${body}`)).toEqual([isbn]);
+    expect(findLeadStat(body)).toBeNull();
+  });
+
+  it.each([
+    '- 책: 6',
+    '- 책: 1위',
+    '- 책: 1\n- 다른 책: 1',
+    '- 책: 1\nisbn-3: 9780306406157',
+    '- 책: 1\nisbn-1: 9780306406158',
+    '- 책: 1\nisbn-1: https://example.org/cover.jpg',
+  ])('잘못된 순위나 표지 참조를 거절한다 (%s)', (item) => {
+    expect(parseChartBlock(`${block}\n${item}`).ok).toBe(false);
   });
 });

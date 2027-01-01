@@ -7,18 +7,26 @@ import {
   uploadStoryImage,
 } from '@/features/admin-stories/api/storyClient';
 
-import { DELETE, PATCH, POST, PUT } from './route';
+import { DELETE, GET, PATCH, POST, PUT } from './route';
 
 import type { StoryInput } from '@/features/admin-stories/model/storyForm';
 
-const { admin, database, revalidate } = vi.hoisted(() => ({
+const { admin, adminUser, catalog, database, revalidate } = vi.hoisted(() => ({
   admin: vi.fn(),
+  adminUser: vi.fn(),
+  catalog: vi.fn(),
   database: vi.fn(),
   revalidate: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/shared/lib/admin/assertAdmin', () => ({ assertAdmin: admin }));
+vi.mock('@/shared/lib/admin/assertAdmin', () => ({
+  assertAdmin: admin,
+  getAdminUser: adminUser,
+}));
+vi.mock('@/entities/story/api/getRankingBooks', () => ({
+  getRankingBooks: catalog,
+}));
 vi.mock('@/shared/config/supabase/admin', () => ({
   createAdminClient: database,
 }));
@@ -231,4 +239,20 @@ describe('책 이야기 편집기', () => {
     });
     expect(fetch).toHaveBeenCalledOnce();
   });
+});
+
+it('관리자만 순위의 ISBN을 유효한 값으로 묶어서 읽을 수 있다', async () => {
+  const isbn = '9780306406157';
+  const request = (value: string) =>
+    new Request(`${url}?rank-isbn=${value}`, {
+      headers: { 'x-story-editor': '1', 'sec-fetch-site': 'same-origin' },
+    });
+  adminUser.mockResolvedValueOnce(null).mockResolvedValue({ id });
+  catalog.mockResolvedValue([{ id, isbn, cover_image: null }]);
+  expect((await GET(request(isbn))).status).toBe(404);
+  expect((await GET(request('unknown'))).status).toBe(400);
+  expect(catalog).not.toHaveBeenCalled();
+  const response = await GET(request(`${isbn},${isbn}`));
+  expect(await response.json()).toEqual([{ id, isbn, cover_image: null }]);
+  expect(catalog).toHaveBeenCalledExactlyOnceWith([isbn]);
 });

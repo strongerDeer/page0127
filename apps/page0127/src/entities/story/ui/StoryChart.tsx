@@ -1,7 +1,13 @@
+import Link from 'next/link';
+
+import { CoverImage } from '@repo/ui';
+
 import { formatChartValue } from '../model/chartBlock';
 
 import type {
   AgeTableChart as AgeTableSpec,
+  RankingBook,
+  RankingChart as RankingSpec,
   SeriesChart,
   ShelfChart,
   ShelfGroup,
@@ -55,6 +61,72 @@ const Figure = ({
       </figcaption>
     )}
   </figure>
+);
+
+export const BookRankingChart = ({
+  spec,
+  catalog,
+  preview,
+}: {
+  spec: RankingSpec;
+  catalog?: RankingBook[];
+  preview?: boolean;
+}) => (
+  <Figure title={spec.title} note={spec.note} source={spec.source}>
+    <div className='@container'>
+      <ol
+        aria-label={spec.title}
+        role='list'
+        className='grid grid-cols-2 gap-x-3 gap-y-5 @min-[18rem]:grid-cols-3 @min-[32rem]:grid-cols-5'
+      >
+        {spec.books.map((book) => {
+          const entry = catalog?.find(({ isbn }) => isbn === book.isbn);
+          return (
+            <li
+              key={book.rank}
+              className='flex min-w-0 flex-col items-start gap-2'
+            >
+              <span className='text-xs font-semibold text-primary'>
+                {book.rank}위
+              </span>
+              {entry?.cover_image && (
+                <div className='aspect-[2/3] w-full max-w-24'>
+                  <CoverImage
+                    src={entry.cover_image}
+                    alt=''
+                    width={96}
+                    height={144}
+                    sizes='96px'
+                    loading='lazy'
+                    small
+                    className='h-full w-full rounded-sm object-contain'
+                  />
+                </div>
+              )}
+              <span className='text-sm leading-snug font-semibold break-keep [overflow-wrap:anywhere] text-text-strong'>
+                {entry && !preview ? (
+                  <Link
+                    href={`/books/info/${entry.id}`}
+                    prefetch={false}
+                    className='underline-offset-2 hover:underline focus-visible:underline'
+                  >
+                    {book.title}
+                  </Link>
+                ) : (
+                  book.title
+                )}
+              </span>
+              {preview && catalog && book.isbn && !entry?.cover_image && (
+                <span className='text-xs text-text-subtle'>
+                  공개 목록에서 표지를 찾지 못했어요.
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  </Figure>
 );
 
 /** 사람 한 명 — 머리 + 몸. 채운 비율만큼 진하게(SVG 안의 SVG 는 자기 너비로 잘린다 → id 없이 부분 채우기) */
