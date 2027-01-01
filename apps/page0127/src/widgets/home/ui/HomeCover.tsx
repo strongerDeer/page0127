@@ -30,12 +30,19 @@ const appIcon = '/brand/app-icon-96.webp';
 
 type Props = {
   member: HomeMember | null;
+  profileUnavailable?: boolean;
   cover: HeroCover | null;
   belts: HeroSlide[];
   start: number;
 };
 
-export const HomeCover = ({ member, cover, belts, start }: Props) => {
+export const HomeCover = ({
+  member,
+  profileUnavailable = false,
+  cover,
+  belts,
+  start,
+}: Props) => {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
@@ -167,18 +174,27 @@ export const HomeCover = ({ member, cover, belts, start }: Props) => {
         />
       )}
       <div className={s.doors}>
-        <Link
-          prefetch={false}
-          href={member ? '/' + member.username : signupPath}
-        >
-          <strong>
-            <MyShelfIcon size={19} />
-            {member ? '내 서재 가기' : '내 서재 만들기'}
-          </strong>
-          <span>
-            {member ? '읽는 책과 문장 기록하기' : '읽은 책과 문장을 한곳에'}
-          </span>
-        </Link>
+        {profileUnavailable ? (
+          <button type='button' onClick={() => window.location.reload()}>
+            <strong>
+              <MyShelfIcon size={19} />내 서재 다시 불러오기
+            </strong>
+            <span>프로필을 잠시 불러오지 못했어요.</span>
+          </button>
+        ) : (
+          <Link
+            prefetch={false}
+            href={member ? '/' + member.username : signupPath}
+          >
+            <strong>
+              <MyShelfIcon size={19} />
+              {member ? '내 서재 가기' : '내 서재 만들기'}
+            </strong>
+            <span>
+              {member ? '읽는 책과 문장 기록하기' : '읽은 책과 문장을 한곳에'}
+            </span>
+          </Link>
+        )}
         <Link prefetch={false} href='/taste-test'>
           <strong>
             <Sparkles size={19} />

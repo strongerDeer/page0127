@@ -11,12 +11,14 @@ import type { Profile } from '../types';
 /** Postgres 유니크 제약 위반. 같은 username 을 동시에 고른 가입자를 구분한다 */
 const UNIQUE_VIOLATION = '23505';
 
+type ProfileLookup =
+  { ok: true; profile: Profile | null } | { ok: false; profile: null };
+
 /**
  * 사용자 프로필 조회 (Server Component용)
  *
  * 학습 포인트:
  * - Server Component에서 직접 Supabase 호출
- * - profiles 테이블이 없으면 자동 생성
  * - reading_goal은 JSONB 타입
  *
  * - React cache(): 레이아웃(사이드바 셸·온보딩 확인)과 페이지가 같은 요청 안에서
@@ -26,8 +28,8 @@ const UNIQUE_VIOLATION = '23505';
  * @param userId - 사용자 ID
  * @returns 프로필 정보
  */
-export const getProfile = cache(
-  async (userId: string): Promise<Profile | null> => {
+export const getProfileResult = cache(
+  async (userId: string): Promise<ProfileLookup> => {
     const supabase = await createClient();
 
     // 1. 프로필 조회
@@ -39,14 +41,16 @@ export const getProfile = cache(
       .maybeSingle();
 
     if (error) {
-      // 프로필이 없으면 null 반환 (에러 로그만 출력)
       console.error('프로필 조회 실패:', error.message);
-      return null;
+      return { ok: false, profile: null };
     }
 
-    return profile;
+    return { ok: true, profile };
   }
 );
+
+export const getProfile = async (userId: string): Promise<Profile | null> =>
+  (await getProfileResult(userId)).profile;
 
 /** 접미사를 붙여도 20자를 넘지 않도록 앞부분을 자른다 */
 const withSuffix = (base: string, suffix: string): string =>

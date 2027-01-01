@@ -18,7 +18,7 @@ import {
 } from '@/entities/banner/lib/pickHomeBanner';
 import { getStoryBooks } from '@/entities/book/api/getStoryBooks';
 import { getPublishedBookEvents } from '@/entities/book-calendar/api/getBookEvents';
-import { getProfile } from '@/entities/profile/api/getProfile';
+import { getProfileResult } from '@/entities/profile/api/getProfile';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 
 import { SERVICE_TAGLINE } from '@/widgets/about/model/serviceIntro';
@@ -58,10 +58,12 @@ const organizationJsonLd = buildOrganizationJsonLd({
 
 export default async function Home() {
   const user = await getCurrentUser();
-  const profile = user ? await getProfile(user.id) : null;
+  const lookup = user ? await getProfileResult(user.id) : null;
+  const profile = lookup?.profile;
+  const profileUnavailable = lookup?.ok === false;
 
   // 온보딩을 안 마친 사람은 아직 서재 주소가 없다 — 홈 버튼이 갈 곳이 없으니 온보딩부터
-  if (user && (!profile?.username || !profile.onboarded_at)) {
+  if (lookup?.ok && (!profile?.username || !profile.onboarded_at)) {
     redirect(
       toPostLoginPath({
         username: profile?.username ?? null,
@@ -78,10 +80,12 @@ export default async function Home() {
   const [slides, cover, shelf, stories, entries, events] = await Promise.all([
     getActiveHeroSlides([], Boolean(user)),
     getActiveCover(),
-    getReaderShelf(user?.id ?? null).catch((error) => {
-      console.error('[home] 서재 조회 실패', error.message);
-      return null;
-    }),
+    profileUnavailable
+      ? null
+      : getReaderShelf(user?.id ?? null).catch((error) => {
+          console.error('[home] 서재 조회 실패', error.message);
+          return null;
+        }),
     getHomeStories().catch((error) => {
       console.error('[home] 책 이야기 조회 실패', error.message);
       return [];
@@ -107,6 +111,7 @@ export default async function Home() {
       <JsonLd data={organizationJsonLd} />
       <HomeCover
         member={member}
+        profileUnavailable={profileUnavailable}
         belts={belts}
         start={pickBeltStart(belts.length)}
         cover={cover}
@@ -114,6 +119,7 @@ export default async function Home() {
       <div className='page-width !px-0'>
         <HomeJournal
           username={member?.username ?? null}
+          profileUnavailable={profileUnavailable}
           shelf={shelf}
           stories={stories}
           covers={covers}
