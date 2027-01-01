@@ -8,3 +8,6 @@ export const BOOKS_ALL_CACHE_TAG = 'books-all-catalog';
 
 /** 책 이야기(/blog) 공개 글 목록·본문. 어드민에서 글을 저장·삭제하면 revalidateStoryPages() 가 버린다 */
 export const STORIES_CACHE_TAG = 'stories';
+
+/** 공식 서재의 비회원 홈 카드. 공식 서재가 비공개로 바뀌거나 삭제되면 바로 버린다. */
+export const OFFICIAL_HOME_SHELF_CACHE_TAG = 'official-home-shelf';
