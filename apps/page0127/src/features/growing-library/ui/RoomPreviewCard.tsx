@@ -1,15 +1,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { ChevronRight } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 
 import { ShareButton } from '@/features/share/ui/ShareButton';
 
-import {
-  roomPreviewAction,
-  roomPreviewCopy,
-  roomPreviewImage,
-} from '../model/roomPreviewCard';
+import { roomPreviewCopy, roomPreviewImage } from '../model/roomPreviewCard';
 
 import type { RoomSnapshotUrls } from '../model/roomSnapshot';
 import type { RoomStyle } from '../model/roomStyle';
@@ -29,9 +25,7 @@ type Props = {
 };
 
 /**
- * 서재 맨 위 자라는 서재 입구. 카드 전체가 링크(누를 곳을 찾지 않게).
- * - 폰: 왼쪽 작은 인물 그림 + 글자 카드
- * - PC(md~): 방 그림을 가로로 깐 넓은 배너, 글자는 왼쪽 위에 얹는다(HJ 12/24 B안)
+ * 서재 맨 위 자라는 서재 입구. 전체 화면으로 연결한다.
  * 그림은 주인 방 사진(Storage, 미리 줄여 올림) 또는 로컬 대표 WebP — 둘 다 이미 작아서 unoptimized.
  * 장식이라 alt="" — 같은 내용을 제목 글자가 말한다.
  */
@@ -47,53 +41,25 @@ export const RoomPreviewCard = ({
 }: Props) => {
   const { title, detail } = roomPreviewCopy({ isOwner, ownerName, bookCount });
   const image = roomPreviewImage(style, snapshot, bookCount);
-  const action = roomPreviewAction({ isOwner, started });
   return (
-    // 공유 버튼은 링크 안에 둘 수 없어서(a 안 button 금지) 카드 위에 따로 얹는다
-    <div className='relative'>
+    <div data-room className='relative overflow-hidden md:rounded-t-3xl'>
       <Link
         href={href}
         prefetch={false}
-        className='group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-line bg-card pr-4 transition hover:border-primary/50 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:h-56 md:items-end md:border-0 md:p-7'
+        aria-label={title + ' · ' + detail + ' · 방 크게 보기'}
+        className='group relative block h-[clamp(215px,62vw,320px)] overflow-hidden focus-visible:outline-offset-[-3px]'
       >
-        {/* 폰: 작은 그림 */}
-        <span className='relative h-24 w-28 shrink-0 overflow-hidden md:hidden'>
-          <Image
-            src={image.thumb}
-            alt=''
-            fill
-            unoptimized
-            className='object-cover object-center'
-          />
-        </span>
-        {/* PC: 넓은 방 배너 — 머리가 가운데 오도록(HJ 12/24) */}
-        <span className='absolute inset-0 hidden md:block'>
-          <Image
-            src={image.wide}
-            alt=''
-            fill
-            unoptimized
-            // 대표 그림도 내 방 사진과 같은 구도로 찍었다(12/24) — 머리를 가운데 둔다
-            className='object-cover object-[50%_52%] transition duration-500 group-hover:scale-[1.02]'
-          />
-          {/* 글자 대비용 왼쪽 그늘 */}
-          <span className='absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent' />
-        </span>
-        <span className='relative min-w-0 flex-1 break-keep py-3 md:py-0'>
-          <span className='block font-semibold text-text-strong md:text-xl md:text-white'>
-            {title}
-          </span>
-          <span className='mt-0.5 block text-sm text-text-subtle md:mt-1 md:text-white/85'>
-            {detail}
-          </span>
-        </span>
-        <span className='relative flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary md:rounded-full md:bg-white md:px-4 md:py-2 md:text-primary'>
-          <span
-            className={action === '시작하기' ? undefined : 'hidden md:inline'}
-          >
-            {action}
-          </span>
-          <ChevronRight aria-hidden className='size-4' />
+        <Image
+          src={image.wide}
+          alt=''
+          fill
+          unoptimized
+          priority
+          className='object-cover object-[50%_52%] transition-transform duration-500 motion-safe:group-hover:scale-[1.015]'
+        />
+        <span className='absolute right-4 bottom-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900/85 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm md:right-6 md:bottom-12 md:text-sm'>
+          <Maximize2 aria-hidden size={15} />
+          {isOwner && !started ? '방 꾸미기' : '방 크게 보기'}
         </span>
       </Link>
       {sharePath && (
@@ -102,7 +68,7 @@ export const RoomPreviewCard = ({
           title='내 자라는 서재 주소 공유'
           location='growing_room'
           variant='outline'
-          className='absolute left-2 top-2 size-8 rounded-full border-0 bg-white/90 md:left-auto md:right-4 md:top-4 md:size-9'
+          className='absolute top-4 right-4 size-9 rounded-full'
         />
       )}
     </div>

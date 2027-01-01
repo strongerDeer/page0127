@@ -76,21 +76,23 @@ export const ReadingRecord = ({
 
   return (
     <>
-      <ReadingCalendar {...calendar} view={view} onViewChange={setView} />
       {pairHeader}
-      <div className='grid grid-cols-1 gap-6 lg:grid-cols-2'>
-        {leftCard ?? (
-          <MonthlyReadingCard
-            year={barYear}
-            counts={monthlyCounts}
-            // 캘린더가 ◀ ▶ 로 다른 해에 가 있으면 이 해 막대는 아무것도 고르지 않은 상태
-            selectedMonth={view.year === barYear ? view.month : undefined}
-            thisMonth={thisMonth}
-            onSelect={handleSelectMonth}
-          />
-        )}
-        {ratingCard}
+      <div
+        className={
+          leftCard ? 'grid items-stretch gap-5 lg:grid-cols-2' : 'grid gap-5'
+        }
+      >
+        {leftCard}
+        <MonthlyReadingCard
+          year={barYear}
+          counts={monthlyCounts}
+          selectedMonth={view.year === barYear ? view.month : undefined}
+          thisMonth={thisMonth}
+          onSelect={handleSelectMonth}
+        />
       </div>
+      <ReadingCalendar {...calendar} view={view} onViewChange={setView} />
+      {ratingCard}
     </>
   );
 };

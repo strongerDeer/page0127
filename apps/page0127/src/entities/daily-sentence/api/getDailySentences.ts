@@ -1,3 +1,5 @@
+import { fetchAll } from '@/shared/api/fetchAll';
+
 import type { DailySentence } from '../model/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -111,26 +113,23 @@ export const getDailySentences = async (
   userId: string,
   range?: { from: string; to: string }
 ): Promise<DailySentence[]> => {
-  const query = client
-    .from('sentence_draws')
-    .select(
-      'draw_date, sentence:daily_sentences(id, text, book_title, author, translator, page, isbn, cover_image, theme), quote:book_quotes(id, text, page, isbn, created_at)'
+  const rows = await fetchAll<DrawRow>((from, to) => {
+    const query = client
+      .from('sentence_draws')
+      .select(
+        'draw_date, sentence:daily_sentences(id, text, book_title, author, translator, page, isbn, cover_image, theme), quote:book_quotes(id, text, page, isbn, created_at)'
+      )
+      .eq('user_id', userId);
+    return (
+      range
+        ? query.gte('draw_date', range.from).lte('draw_date', range.to)
+        : query
     )
-    .eq('user_id', userId);
-  const { data, error } = await (
-    range
-      ? query.gte('draw_date', range.from).lte('draw_date', range.to)
-      : query
-  )
-    .order('draw_date', { ascending: false })
-    .returns<DrawRow[]>();
-
-  if (error) {
-    console.error('오늘의 문장 기록 조회 실패:', error.message);
-    return [];
-  }
-
-  const rows = data ?? [];
+      .order('draw_date', { ascending: false })
+      .range(from, to)
+      .returns<DrawRow[]>();
+  }, '오늘의 문장 기록');
+  if (!rows) return [];
   const quoteIsbns = [
     ...new Set(rows.flatMap((r) => (r.quote ? [r.quote.isbn] : []))),
   ];

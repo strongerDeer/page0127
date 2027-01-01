@@ -5,6 +5,9 @@ export type BookQuote = {
   text: string;
   page: number | null;
   created_at: string;
+  source_draw_date?: string | null;
+  note_memo?: string;
+  underline_days?: string[];
 };
 
 /** 서재(프로필)에 띄우는 무작위 문장 — 책 기록을 모두 지웠으면 book_id·title 이 없다 */

@@ -36,7 +36,9 @@ export const MonthlyReadingCard = ({
   return (
     <section className='flex flex-col gap-4 rounded-2xl border border-line-soft bg-card p-5'>
       <div className='flex items-baseline justify-between'>
-        <h2 className='text-base font-bold text-text-strong'>월별 완독</h2>
+        <h2 className='text-base font-bold text-text-strong'>
+          {year}년 월별 완독
+        </h2>
         <span className='text-xs text-text-subtle'>
           {year}년 {total}권
         </span>
@@ -47,10 +49,10 @@ export const MonthlyReadingCard = ({
           const count = counts[m - 1] ?? 0;
           const isOn = m === selectedMonth;
           const barColor = isOn
-            ? 'bg-primary'
+            ? 'bg-teal-600'
             : m === thisMonth
               ? 'bg-[var(--teal-500)]'
-              : 'bg-primary/30';
+              : 'bg-teal-300';
           return (
             <button
               key={m}

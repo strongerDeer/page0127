@@ -27,7 +27,7 @@ describe('ReadingCalendar', () => {
     );
     expect(html).toContain('2026년 10월');
     expect((html.match(/data-month-chip/g) ?? []).length).toBe(12);
-    expect(html).toContain('aria-label="10월 13일, 오늘, 1권 완독"');
+    expect(html).toContain('aria-label="10월 13 일, 오늘, 1권 완독"');
     // 요약은 "10월 <b>1권</b> 완독 · 300쪽" — 굵은 글씨 태그 때문에 나눠서 본다
     expect(html).toContain('>1권</b> 완독 · 300쪽');
   });
@@ -55,7 +55,7 @@ describe('ReadingCalendar', () => {
     );
 
     expect(html).toContain('>1권</b> 완독 · 240쪽');
-    expect(html).toContain('aria-label="10월 13일, 오늘, 1권 완독"');
+    expect(html).toContain('aria-label="10월 13 일, 오늘, 1권 완독"');
     expect(html).toContain('비공개 도서');
     expect(html).not.toContain('/me/private-0');
     expect(html).not.toContain('숨긴 제목');
@@ -75,7 +75,7 @@ describe('ReadingCalendar', () => {
       />
     );
     expect(html).toContain('2026년 3월');
-    expect(html).toContain('aria-label="3월, 완독 있음"');
+    expect(html).toContain('aria-label="3 월, 완독 있음"');
   });
 
   it('initialMonth 가 오면 그 달로 연다', () => {
@@ -136,7 +136,7 @@ describe('ReadingCalendar', () => {
 });
 
 describe('ReadingCalendar · 읽는 중', () => {
-  it('시작일 칸에 표지를 점선으로 놓고 읽기 시작으로 읽어 준다', () => {
+  it('시작일 표지와 읽기 시작 문구를 통계에서 제외한다', () => {
     const html = renderToStaticMarkup(
       <ReadingCalendar
         books={[
@@ -148,8 +148,8 @@ describe('ReadingCalendar · 읽는 중', () => {
         bookHref={href}
       />
     );
-    expect(html).toContain('aria-label="10월 8일, 1권 읽기 시작"');
-    expect(html).toContain('dashed');
+    expect(html).not.toContain('aria-label="10월 8 일, 1권 읽기 시작"');
+    expect(html).not.toContain('dashed');
   });
 });
 
@@ -183,7 +183,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(html).toContain('내가 모은 문장 한 줄');
     // 책이 없어도 오늘 칸은 누를 수 있다(펼치기 자리). 오늘은 선택과 따로 aria-current로 알린다
     expect(html).toMatch(
-      /<button type="button" aria-pressed="true" aria-current="date" aria-label="10월 13일, 오늘"/
+      /<button type="button" aria-pressed="true" aria-current="date" aria-label="10월 13 일, 오늘"/
     );
   });
 
@@ -198,7 +198,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
         sentenceDraws={[sentence]}
       />
     );
-    expect(html).toContain('aria-label="10월 12일, 오늘의 문장"');
+    expect(html).toContain('aria-label="10월 12 일, 오늘의 문장"');
   });
 
   it('오늘 자리가 없는 주인(풀이 빈 서재)에겐 오늘 기록이 없다고 알린다', () => {
@@ -316,4 +316,24 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(html).toContain('2월 한눈에');
     expect(html).toContain('이 달엔 아직 기록이 없어요');
   });
+});
+
+it('모은 문장만 있는 날에도 내 문장으로 이어지고 방문자에게는 표시하지 않는다', () => {
+  const render = (isOwner: boolean) =>
+    renderToStaticMarkup(
+      <ReadingCalendar
+        books={[]}
+        year={2026}
+        today='2026-10-13'
+        isOwner={isOwner}
+        bookHref={href}
+        savedCounts={{ '2026-10-13': 2 }}
+        notesPath='/reader?section=notes'
+      />
+    );
+  expect(render(true)).toContain(
+    'section=notes&amp;date=2026-10-13#library-tabs'
+  );
+  expect(render(true)).toContain('모은 문장 2개');
+  expect(render(false)).not.toContain('모은 문장 2개');
 });

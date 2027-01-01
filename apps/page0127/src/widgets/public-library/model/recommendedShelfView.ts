@@ -8,14 +8,13 @@ export const RECOMMENDATIONS_OG_PATH = `/${OFFICIAL_USERNAME}/recommendations-og
 
 export const resolveLibrarySpecialTabs = ({
   isOfficialLibrary,
-  isOwnProfile,
   year,
 }: {
   isOfficialLibrary: boolean;
   isOwnProfile: boolean;
   year?: string | null;
 }) => {
-  const showWishlist = isOwnProfile && !isOfficialLibrary;
+  const showWishlist = !isOfficialLibrary;
 
   return {
     showWishlist,

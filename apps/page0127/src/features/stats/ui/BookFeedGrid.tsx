@@ -88,7 +88,7 @@ export const BookFeedGrid = <T extends FeedBook>({
 
     const target = card.matches('a[href]')
       ? card
-      : card.querySelector<HTMLElement>('a[href]') ?? card;
+      : (card.querySelector<HTMLElement>('a[href]') ?? card);
     if (target === card && !card.matches('a[href]')) {
       card.tabIndex = -1;
     }
@@ -119,12 +119,7 @@ export const BookFeedGrid = <T extends FeedBook>({
 
         if (book.is_masked) {
           return (
-            <div
-              key={book.id}
-              data-masked
-              title={PRIVATE_BOOK_TITLE}
-              className={cardClassName}
-            >
+            <div key={book.id} data-masked className={cardClassName}>
               {numberPlate}
               <div className='flex min-h-0 flex-1 items-center justify-center px-6 py-2'>
                 <div className='flex aspect-[20/29] h-full items-center justify-center rounded-sm bg-[#2d78db] shadow-md'>
@@ -146,7 +141,7 @@ export const BookFeedGrid = <T extends FeedBook>({
         const editions = getEditions?.(book);
         if (editions?.length) {
           return (
-            <div key={book.id} title={book.title} className={cardClassName}>
+            <div key={book.id} className={cardClassName}>
               {numberPlate}
               <div className='flex min-h-0 flex-1 gap-1 px-2 pt-1'>
                 {editions.map((edition) => {
@@ -167,7 +162,6 @@ export const BookFeedGrid = <T extends FeedBook>({
                       href={edition.href}
                       prefetch={false}
                       aria-label={edition.title}
-                      title={edition.title}
                       className={`${className} ${linkClassName}`}
                     >
                       <span className='relative min-h-0 flex-1'>
@@ -188,7 +182,7 @@ export const BookFeedGrid = <T extends FeedBook>({
         const href = bookHref(book);
         if (!href) {
           return (
-            <div key={book.id} title={book.title} className={cardClassName}>
+            <div key={book.id} className={cardClassName}>
               {numberPlate}
               <p className='grid flex-1 place-items-center px-3 text-center text-sm wrap-anywhere break-keep text-text-strong'>
                 {book.title}
@@ -203,7 +197,6 @@ export const BookFeedGrid = <T extends FeedBook>({
             prefetch={false}
             key={book.id}
             href={href}
-            title={book.title}
             className={`${cardClassName} ${linkClassName}`}
           >
             {book.is_life_book && (

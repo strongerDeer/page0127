@@ -39,7 +39,9 @@ const GROUPS: Omit<Group, 'books'>[] = [
   },
 ];
 
-type RecommendationGroupsProps = Record<Group['key'], RecommendedBook[]>;
+type RecommendationGroupsProps = Record<Group['key'], RecommendedBook[]> & {
+  actions?: Record<string, React.ReactNode>;
+};
 
 /**
  * 다음에 읽을 책 — 맞춤·확장·챌린지를 소제목으로 나눠 모두 펼친다.
@@ -65,7 +67,11 @@ export const RecommendationGroups = (props: RecommendationGroupsProps) => {
           </p>
           <ul className='mt-3 space-y-5'>
             {group.books.map((book) => (
-              <RecommendedBookItem key={book.id} book={book} />
+              <RecommendedBookItem
+                key={book.id}
+                book={book}
+                actions={props.actions?.[book.id]}
+              />
             ))}
           </ul>
         </section>
@@ -74,7 +80,13 @@ export const RecommendationGroups = (props: RecommendationGroupsProps) => {
   );
 };
 
-const RecommendedBookItem = ({ book }: { book: RecommendedBook }) => (
+const RecommendedBookItem = ({
+  book,
+  actions,
+}: {
+  book: RecommendedBook;
+  actions?: React.ReactNode;
+}) => (
   <li className='flex gap-4'>
     {/* 표지가 없으면 빈 상자를 세우지 않는다 */}
     {book.cover_image &&
@@ -112,6 +124,7 @@ const RecommendedBookItem = ({ book }: { book: RecommendedBook }) => (
       <p className='mt-1.5 text-sm leading-relaxed break-keep text-text-body'>
         {book.reason}
       </p>
+      {actions}
     </div>
   </li>
 );

@@ -49,12 +49,13 @@ test('방문자는 전체 서재부터 보고, 연도를 고르면 독서 캘린
   test.skip(!path, '이 DB 에는 공개 서재가 없다');
   await page.goto(path!);
 
-  // 기본 탭 = 전체 — 방문자(HJ, 2026-11-24)·주인(HJ, 2026-12-01) 같다
-  const allTab = page.getByRole('button', { name: '전체', exact: true });
-  await expect(allTab).toHaveAttribute('aria-pressed', 'true');
-
-  // 연도로 들어가면 캘린더 — 연도 탭은 폰에선 셀렉트라 주소로 바로 연다
-  await page.goto(`${path!}?year=${new Date().getFullYear()}`);
+  const nav = page.getByRole('navigation', { name: '서재 메뉴' });
+  await expect(nav.getByRole('link', { name: '책장' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+  await expect(nav.getByRole('link', { name: '문장 노트' })).toHaveCount(0);
+  await page.goto(path + '?section=stats&year=' + new Date().getFullYear());
   await expect(
     page.getByRole('heading', { name: '독서 캘린더' })
   ).toBeVisible();
@@ -65,35 +66,27 @@ test('방문자는 전체 서재부터 보고, 연도를 고르면 독서 캘린
   await expect(page.getByText('나만 보는 비공개 책')).toHaveCount(0);
 });
 
-test('모바일 전체 보기에서 기록과 취향 바로가기로 화면 밖 내용을 불러온다', async ({
-  page,
-}) => {
+test('모바일의 책장과 통계 탭, 방문자 공개 범위', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   const path = await findLibraryPath(page);
-  test.skip(!path, '이 DB 에는 공개 서재가 없다');
+  test.skip(!path, '이 DB에는 공개 서재가 없다');
   await page.goto(path!);
-  await page.getByRole('region', { name: '나도 내 책장 만들기' }).waitFor();
-  test.skip(
-    await page.getByText('아직 꽂힌 책이 없어요').isVisible(),
-    '빈 서재'
-  );
-  const nav = page.getByRole('navigation', { name: '서재 바로가기' });
-  await expect(nav).toBeVisible();
-
-  const calendar = page.getByRole('heading', { name: '독서 캘린더' });
-  const balance = page.getByRole('heading', { name: '지금까지 독서 균형' });
-  await expect(balance).toHaveCount(0);
-  await nav.getByRole('link', { name: '취향' }).click();
-  await expect(balance).toBeVisible();
-  await expect(page.locator('#library-taste-heading')).toBeInViewport();
-  await nav.getByRole('link', { name: '기록' }).click();
-  await expect(calendar).toBeInViewport();
+  const nav = page.getByRole('navigation', { name: '서재 메뉴' });
+  await nav.getByRole('link', { name: '독서 통계' }).click();
+  await expect(
+    page.getByRole('heading', { name: '독서 캘린더' })
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: '평점 분포' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: '지금까지 독서 균형' })
+  ).toBeVisible();
   await page.getByRole('button', { name: '이전 달' }).click();
   await expect(page.getByText(/^\d+월 \d+권 완독/)).toBeVisible();
-
-  // 바로가기로 아래를 먼저 봤더라도 책장으로 돌아오면 검색과 보기가 동작한다.
-  await nav.getByRole('link', { name: '서재' }).click();
-  const list = page.locator('#library-shelf');
-  await list.locator('section').last().scrollIntoViewIfNeeded();
-  await expect(list.locator('[aria-label="책장 보기"]')).toBeVisible();
+  await nav.getByRole('link', { name: '책장' }).click();
+  await page.getByRole('button', { name: '목록 보기', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: '목록 보기', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(nav.getByRole('link', { name: '취향 분석' })).toHaveCount(0);
+  await expect(page.getByText('독서 빙고')).toHaveCount(0);
 });

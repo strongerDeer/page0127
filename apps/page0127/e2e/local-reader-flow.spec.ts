@@ -121,7 +121,7 @@ test('디자인 점검: 페이지 공통 폭과 흰색 면 및 모바일 보기 
   for (const width of [1920, 1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     for (const [name, path, heading] of [
-      ['library', `/${reader.username}`, '님의 서재'],
+      ['library', `/${reader.username}`, '의 서재'],
       ['notifications', '/notifications', '알림'],
       ['feed', '/feed', '라운지'],
       ['search', '/search', '리더 찾기'],
@@ -197,18 +197,19 @@ test('디자인 점검: 페이지 공통 폭과 흰색 면 및 모바일 보기 
           .click();
       }
       if (name === 'library') {
-        const periods = page.getByRole('group', { name: '통계 기간' });
-        if (width === 1440) {
+        const nav = page.getByRole('navigation', { name: '서재 메뉴' });
+        await expect(nav.getByRole('link', { name: '책장' })).toHaveAttribute(
+          'aria-current',
+          'page'
+        );
+        if (width === 1440)
           await expect(
-            page.getByLabel('연도 선택', { exact: true })
-          ).toBeHidden();
-        }
-        await periods
-          .getByRole('button', { name: '전체', exact: true })
-          .click();
-        await expect(
-          periods.getByRole('button', { name: '전체', exact: true })
-        ).toHaveAttribute('aria-pressed', 'true');
+            page.getByRole('combobox', { name: '기간 선택' })
+          ).toHaveValue('all');
+        else if (width < 768)
+          await expect(
+            page.getByRole('button', { name: '기간 선택 전체 기간' })
+          ).toBeVisible();
       }
       if (name === 'feed') {
         await expect(

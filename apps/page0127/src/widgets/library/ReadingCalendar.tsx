@@ -5,13 +5,12 @@ import { type ReactNode, Suspense, use, useReducer, useState } from 'react';
 import Link from 'next/link';
 
 import { BookCover, Button } from '@repo/ui';
-import { Bookmark, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bookmark, BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 import {
   buildCalendarMonth,
   getInitialCalendarMonth,
   isRated,
-  readingDayCount,
   toCoverSource,
 } from '@/entities/book';
 import {
@@ -50,6 +49,8 @@ type ReadingCalendarProps = {
    * 완독 집계(completions)와는 다른 배열이라 권수·쪽수에 섞이지 않는다.
    */
   sentenceDraws?: DailySentence[];
+  savedCounts?: Record<string, number>;
+  notesPath?: string;
   /**
    * 오늘 칸을 골랐을 때 패널에 그릴 것 — 주인 서재가 "오늘의 문장" 펼치기 카드를 넣는다.
    * 펼치기·애니메이션·서버 액션은 그 카드(features/daily-sentence)가 맡는다.
@@ -116,6 +117,8 @@ export const ReadingCalendar = ({
   view: controlledView,
   onViewChange,
   sentenceDraws = [],
+  savedCounts = {},
+  notesPath,
   todaySlot,
   footerSlot,
   summaryLinks,
@@ -212,7 +215,7 @@ export const ReadingCalendar = ({
                   data-month-chip
                   onClick={() => dispatch({ type: 'GO', month: m })}
                   aria-pressed={isOn}
-                  aria-label={`${m}월${hasBooks ? ', 완독 있음' : ''}`}
+                  aria-label={`${m} 월${hasBooks ? ', 완독 있음' : ''}`}
                   className={`relative rounded-md py-1 text-xs ${
                     isOn
                       ? 'bg-primary text-primary-foreground'
@@ -258,8 +261,6 @@ export const ReadingCalendar = ({
                 );
               }
               const count = day.completions.length;
-              const startCount = day.readingStarts.length;
-              // 완독 표지 뒤에 읽기 시작한 책 표지를 이어 쌓는다(점선 테두리로 구분)
               const covers = [
                 ...day.completions.map(({ book, colorIndex }) => ({
                   book,
@@ -268,16 +269,13 @@ export const ReadingCalendar = ({
                       ? `1.5px solid ${CHART_COLORS[colorIndex]}`
                       : undefined,
                 })),
-                ...day.readingStarts.map((book) => ({
-                  book,
-                  outline: '1.5px dashed var(--primary)',
-                })),
               ];
+              const saved = isOwner ? (savedCounts[day.date] ?? 0) : 0;
               const sentence = sentenceByDate.get(day.date);
               const specialDraw = specialDraws.get(day.date);
               const label = [
+                saved > 0 && `모은 문장 ${saved}개`,
                 count > 0 && `${count}권 완독`,
-                startCount > 0 && `${startCount}권 읽기 시작`,
                 sentence && specialDrawTitle(specialDraw, day.date),
               ]
                 .filter(Boolean)
@@ -291,14 +289,17 @@ export const ReadingCalendar = ({
                   // 책이 없어도 문장을 펼친 날·오늘(펼치기 자리)은 누를 수 있다 — 펼치기는 주인 것이라
                   // 방문자에게 빈 오늘 칸은 눌러도 "기록 없음"뿐이다
                   disabled={
-                    covers.length === 0 && !sentence && !(isToday && isOwner)
+                    covers.length === 0 &&
+                    !saved &&
+                    !sentence &&
+                    !(isToday && isOwner)
                   }
                   // 고른 날을 다시 누르면 선택을 풀고 "이 달 한눈에"로 돌아간다
                   onClick={() => setSelectedDate(isSelected ? null : day.date)}
                   aria-pressed={isSelected}
                   // 오늘은 '선택'과 다른 상태 — 스크린리더엔 aria-current로, 눈엔 날짜 숫자 파란 원으로 알린다
                   aria-current={isToday ? 'date' : undefined}
-                  aria-label={`${view.month}월 ${day.day}일${isToday ? ', 오늘' : ''}${label ? `, ${label}` : ''}`}
+                  aria-label={`${view.month}월 ${day.day} 일${isToday ? ', 오늘' : ''}${label ? `, ${label}` : ''}`}
                   className={`relative flex h-14 flex-col items-start justify-start border-t border-line-soft px-1 pt-0.5 text-left text-xs text-text-subtle enabled:hover:bg-sunken sm:h-16 lg:h-20 ${
                     // 고른 날 — 오늘 파란 원·기간 막대와 겹치지 않게 테두리 없이 옅은 tint 면만
                     isSelected ? 'tint-blue z-10 rounded-md' : ''
@@ -314,12 +315,18 @@ export const ReadingCalendar = ({
                     {day.day}
                   </span>
 
+                  {saved > 0 && (
+                    <span
+                      aria-hidden
+                      className='absolute right-1 top-1.5 size-1.5 rounded-full bg-primary'
+                    />
+                  )}
                   {/* 오늘의 문장을 뽑은 날 — 날짜 바로 옆에 당근 윗부분이 쏙(HJ, 2026-11-26 — 민트 책갈피 대신).
                       칸 오른쪽 끝에 두면 다음 날 숫자 옆처럼 읽혀서 날짜 쪽에 붙였다. 폰은 칸이 좁아 숫자 아래 */}
                   {sentence && (
                     <SentenceDayIcon
                       kind={specialDraw}
-                      className='absolute left-1 top-6 h-3.5 w-[19px] sm:left-7 sm:top-1.5 sm:h-4 sm:w-[22px]'
+                      className='absolute left-0 bottom-1 z-10 h-3 w-3 rounded-sm bg-card sm:bottom-auto sm:left-6 sm:top-1 sm:h-3.5 sm:w-4 lg:w-5'
                     />
                   )}
 
@@ -344,30 +351,39 @@ export const ReadingCalendar = ({
                     </span>
                   )}
 
-                  {/* 완독·읽기 시작 표지 — 같은 날 여러 권이면 겹쳐 쌓고 +N.
+                  {/* 완독 표지 — 같은 날 여러 권이면 겹쳐 쌓고 +N.
                       모바일(칸 높이 56px)은 20×30 — 26×38 이면 표지 윗변이 날짜 숫자 줄까지 올라와
                       좁은 폰에서 숫자를 덮었다(2026-11-24 모바일 점검) */}
                   {covers.length > 0 && (
-                    <span className='absolute bottom-1.5 right-1 flex'>
+                    <span
+                      aria-hidden
+                      className='absolute bottom-1.5 right-0.5 flex sm:right-1'
+                    >
                       {covers
                         .slice(0, MAX_COVERS)
                         .map(({ book, outline }, i) => (
                           <span
                             key={book.id}
-                            className={`relative block h-[30px] w-[20px] sm:h-[38px] sm:w-[26px] lg:h-[50px] lg:w-[34px] ${i > 0 ? '-ml-3 sm:-ml-4 lg:-ml-5' : ''} ${
+                            className={`relative block h-[28px] w-[18px] sm:h-[38px] sm:w-[26px] lg:h-[50px] lg:w-[34px] ${i > 0 ? '-ml-3 sm:-ml-4 lg:-ml-5' : ''} ${
                               book.is_public ? '' : 'opacity-50'
                             }`}
                             style={{ outline }}
                           >
-                            <BookCover
-                              {...toCoverSource(book)}
-                              title={book.title}
-                              decorative
-                              size='fill'
-                              sizes='34px'
-                              // 작은 칸에 겹쳐 쌓는 표지 — 칸 모양이 그림이라 꽉 채운다
-                              fit='cover'
-                            />
+                            {book.cover_image && !book.is_masked ? (
+                              <BookCover
+                                {...toCoverSource(book)}
+                                title={book.title}
+                                decorative
+                                size='fill'
+                                sizes='34px'
+                                // 작은 칸에 겹쳐 쌓는 표지 — 칸 모양이 그림이라 꽉 채운다
+                                fit='cover'
+                              />
+                            ) : (
+                              <span className='grid h-full place-items-center rounded-sm bg-blue-100 text-blue-800'>
+                                <BookOpen aria-hidden className='w-3/4' />
+                              </span>
+                            )}
                           </span>
                         ))}
                       {covers.length > MAX_COVERS && (
@@ -397,6 +413,46 @@ export const ReadingCalendar = ({
         </div>
 
         <DayPanel
+          noteLinks={
+            selected &&
+            notesPath &&
+            isOwner &&
+            (!!savedCounts[selected.date] || selectedSentence) && (
+              <div className='flex flex-wrap gap-x-4 text-xs font-semibold text-primary'>
+                {!!savedCounts[selected.date] && (
+                  <Link
+                    className='inline-flex min-h-8 items-center'
+                    href={
+                      notesPath + '&date=' + selected.date + '#library-tabs'
+                    }
+                  >
+                    모은 문장 {savedCounts[selected.date]}개
+                    <ChevronRight size={14} />
+                  </Link>
+                )}
+                {selectedSentence && (
+                  <Link
+                    className='inline-flex min-h-8 items-center'
+                    href={
+                      notesPath +
+                      '&tab=daily&date=' +
+                      selected.date +
+                      '#library-tabs'
+                    }
+                  >
+                    오늘의 문장 기록
+                    <ChevronRight size={14} />
+                  </Link>
+                )}
+              </div>
+            )
+          }
+          close={() => setSelectedDate(null)}
+          latest={
+            sentenceDraws
+              .filter((d) => d.draw_date.startsWith(monthKey))
+              .sort((a, b) => b.draw_date.localeCompare(a.draw_date))[0]
+          }
           day={selected}
           month={view.month}
           monthDays={days}
@@ -448,6 +504,9 @@ const MonthSentenceFooter = ({
 };
 
 type DayPanelProps = {
+  noteLinks?: ReactNode;
+  close: () => void;
+  latest?: DailySentence;
   day: CalendarDay | null;
   month: number;
   /** 날짜를 안 골랐을 때 "이 달 요약"을 그릴 그 달의 날들 */
@@ -468,6 +527,9 @@ type DayPanelProps = {
  * 오늘이면 펼치기 카드(todaySlot), 지난날이면 그날 펼친 문장을 보여 준다.
  */
 const DayPanel = ({
+  noteLinks,
+  close,
+  latest,
   day,
   month,
   monthDays,
@@ -480,20 +542,45 @@ const DayPanel = ({
   isOwner,
 }: DayPanelProps) => {
   const isToday = day?.date === today;
-  const hasBooks =
-    !!day && (day.completions.length > 0 || day.readingStarts.length > 0);
+  const hasBooks = !!day && day.completions.length > 0;
   const showTodaySlot = isToday && !!todaySlot;
 
   return (
     <aside
       aria-live='polite'
-      className='flex min-w-0 flex-col gap-4 rounded-xl bg-sunken p-4'
+      className={`min-w-0 flex-col gap-4 rounded-xl bg-sunken p-4 ${day ? 'flex' : 'hidden lg:flex'}`}
     >
-      <h3 className='text-sm font-bold text-text-strong'>
-        {day
-          ? `${month}월 ${day.day}일${isToday ? ' · 오늘' : ''}`
-          : `${month}월 한눈에`}
-      </h3>
+      <div className='flex items-center justify-between'>
+        <h3 className='text-sm font-bold text-text-strong'>
+          {day
+            ? `${month}월 ${day.day}일${isToday ? ' · 오늘' : ''}`
+            : `${month}월 한눈에`}
+        </h3>
+        {day && (
+          <button
+            aria-label='날짜 상세 닫기'
+            onClick={close}
+            className='rounded-lg p-2 hover:bg-card'
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
+      {noteLinks}
+      {!day && latest && (
+        <div className='border-b border-line-soft pb-4'>
+          <p className='mb-2 text-xs text-text-subtle'>
+            {Number(latest.draw_date.slice(-2))}일 · 오늘의 문장
+          </p>
+          <blockquote className='line-clamp-4 text-sm leading-relaxed'>
+            {latest.text}
+          </blockquote>
+          <p className='mt-1 text-xs text-text-subtle'>
+            {latest.book_title}
+            {latest.page ? ' · ' + latest.page + '쪽' : ''}
+          </p>
+        </div>
+      )}
 
       {!day && (
         <MonthOverview days={monthDays} bookHref={bookHref} isOwner={isOwner} />
@@ -548,17 +635,7 @@ const DayPanel = ({
           }
         />
       )}
-      {day && day.readingStarts.length > 0 && (
-        <CalendarBookList
-          heading='읽기 시작한 책'
-          books={day.readingStarts}
-          bookHref={bookHref}
-          // 기간은 막대 대신 글로 — 오래 읽는 책이 달력을 덮지 않게
-          trailing={() => `읽는 중 · ${readingDayCount(day.date, today)}일째`}
-        />
-      )}
-
-      {day && !hasBooks && !sentence && !showTodaySlot && (
+      {day && !hasBooks && !sentence && !showTodaySlot && !noteLinks && (
         <p className='text-sm text-text-subtle'>
           {isToday ? '오늘은 아직 기록이 없어요.' : '이날은 기록이 없어요.'}
         </p>
@@ -585,10 +662,9 @@ const MonthOverview = ({ days, bookHref, isOwner }: MonthOverviewProps) => {
   const completions = days.flatMap((d) =>
     d.completions.map(({ book }) => ({ book, day: d.day }))
   );
-  const startCount = days.reduce((sum, d) => sum + d.readingStarts.length, 0);
-
+  completions.sort((a, b) => b.day - a.day);
   // 빈 달 — 안내를 패널 가운데로. 문장 칸(footerSlot)은 mt-auto 로 그대로 바닥에 남는다
-  if (completions.length === 0 && startCount === 0) {
+  if (completions.length === 0) {
     return (
       <div className='flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center'>
         <span
@@ -620,26 +696,6 @@ const MonthOverview = ({ days, bookHref, isOwner }: MonthOverviewProps) => {
 
   return (
     <>
-      <dl className='grid grid-cols-2 gap-2'>
-        {[
-          ['완독', completions.length],
-          ['읽기 시작', startCount],
-        ].map(([label, count]) => (
-          <div
-            key={label}
-            className='rounded-xl border border-line-soft bg-card px-3 py-2.5'
-          >
-            <dt className='text-xs text-text-subtle'>{label}</dt>
-            <dd className='mt-0.5 text-lg font-bold tabular-nums text-text-strong'>
-              {count}
-              <span className='ml-1 text-xs font-normal text-text-subtle'>
-                권
-              </span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-
       {shown.length > 0 && (
         <CalendarBookList
           heading='이 달 완독한 책'
@@ -689,9 +745,16 @@ const CalendarBookList = ({
         const right = trailing(book);
         if (book.is_masked) {
           return (
-            <li key={book.id} className='flex items-center justify-between gap-3 py-3'>
-              <span className='text-sm font-medium text-text-strong'>{book.title}</span>
-              {right && <span className='text-xs text-text-subtle'>{right}</span>}
+            <li
+              key={book.id}
+              className='flex items-center justify-between gap-3 py-3'
+            >
+              <span className='text-sm font-medium text-text-strong'>
+                {book.title}
+              </span>
+              {right && (
+                <span className='text-xs text-text-subtle'>{right}</span>
+              )}
             </li>
           );
         }

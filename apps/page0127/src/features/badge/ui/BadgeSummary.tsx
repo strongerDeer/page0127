@@ -72,7 +72,7 @@ export const BadgeSummary = ({
       </div>
       {earned.length ? (
         <ul className={styles.summaryShelf} aria-label='획득한 배지 책장'>
-          {earned.map((badge) => (
+          {earned.slice(0, 8).map((badge) => (
             <li key={`${badge.id}-${badge.level}`} className={styles.shelfItem}>
               <BadgeTile
                 evidence={getBadgeEvidence(badge, { books, readingGoal })}
