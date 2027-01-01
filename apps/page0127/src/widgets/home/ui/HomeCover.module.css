@@ -320,7 +320,7 @@
   gap: 10px;
   width: min(100% - 40px, 450px);
 }
-.doors a {
+.doors :is(a, button) {
   display: grid;
   place-content: center;
   gap: 3px;
@@ -333,7 +333,7 @@
   padding: 12px 2px;
   transition: box-shadow 0.2s;
 }
-.doors a:first-child {
+.doors :is(a, button):first-child {
   background: #1967cb;
   color: white;
   border-color: #1967cb;
@@ -345,7 +345,7 @@
   gap: 6px;
   font-size: clamp(13px, 3.8vw, 16px);
 }
-.doors a:hover {
+.doors :is(a, button):hover {
   box-shadow: 0 3px 12px #1559b530;
 }
 @media (min-width: 640px) {
@@ -362,7 +362,7 @@
   .hero {
     padding-bottom: 32px;
   }
-  .doors a {
+  .doors :is(a, button) {
     padding-block: 14px;
   }
   .corner {

@@ -590,6 +590,7 @@ const Activities = ({
 
 type Props = {
   username: string | null;
+  profileUnavailable?: boolean;
   shelf: ReaderShelf | null;
   stories: StorySummary[];
   covers: ShelfBook[];
@@ -598,6 +599,7 @@ type Props = {
 };
 export const HomeJournal = ({
   username,
+  profileUnavailable = false,
   shelf,
   stories,
   covers,
@@ -606,7 +608,7 @@ export const HomeJournal = ({
 }: Props) => {
   return (
     <div className={s.journal}>
-      <Shelf username={username} shelf={shelf} />
+      {!profileUnavailable && <Shelf username={username} shelf={shelf} />}
       <Stories
         stories={stories}
         covers={covers}
@@ -614,7 +616,7 @@ export const HomeJournal = ({
       />
       <Playground />
       <Calendar events={events} />
-      <Activities username={username} demo={demo} />
+      {!profileUnavailable && <Activities username={username} demo={demo} />}
     </div>
   );
 };
