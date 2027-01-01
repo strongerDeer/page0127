@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { POST } from './route';
 
@@ -51,7 +51,12 @@ const quotes = [
 ];
 const filter = vi.fn().mockReturnThis();
 const cached = vi.fn();
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2027-01-09T00:00:00+09:00'));
   vi.clearAllMocks();
   mocks.user.mockResolvedValue({ data: { user: { id: 'me' } } });
   mocks.read.mockReturnValue({
@@ -101,4 +106,11 @@ it('서버가 읽은 본인 문장만 보내고 과금 전 반려는 환불한�
   );
   expect(mocks.refund).toHaveBeenCalledWith(expect.anything(), 'id');
   expect(mocks.explain).not.toHaveBeenCalled();
+});
+
+it('공지 기간에는 일반 계정이 동의해도 문장을 읽거나 전송하지 않는다', async () => {
+  vi.setSystemTime(new Date('2027-01-08T23:59:59+09:00'));
+  expect((await run()).status).toBe(403);
+  expect(mocks.read).not.toHaveBeenCalled();
+  expect(mocks.embed).not.toHaveBeenCalled();
 });

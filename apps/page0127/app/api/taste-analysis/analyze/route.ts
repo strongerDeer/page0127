@@ -6,16 +6,15 @@ import { createClient } from '@/shared/config/supabase/server';
 import { estimateJsonProgress } from '@/shared/lib/ai/analysisEvents';
 import { streamAnalysis } from '@/shared/lib/ai/analysisStream';
 import {
-  AiIncompleteError,
-  calculateAiCostCents,
-  requestReadingJson,
-} from '@/shared/lib/ai/openai';
-import {
   createTasteAnalysisPrompt,
   createTasteAnalysisSchema,
   TASTE_ANALYSIS_PROGRESS,
   TASTE_ANALYSIS_SYSTEM,
 } from '@/shared/lib/ai/prompts/taste-analysis';
+import {
+  analyzeReading,
+  isReadingRefusal,
+} from '@/shared/lib/ai/readingAnalysis';
 import {
   BUDGET_EXCEEDED_ERROR,
   isUnbilledAiFailure,
@@ -205,10 +204,9 @@ export async function POST(request: NextRequest) {
       aiRequestStarted = true;
       const {
         data: aiResponse,
-        usage,
+        costInCents,
         model,
-      } = await requestReadingJson<TasteAnalysisResponse>({
-        model: 'gpt-6.2-sol',
+      } = await analyzeReading<TasteAnalysisResponse>('taste', user.email, {
         system: TASTE_ANALYSIS_SYSTEM,
         prompt,
         schema: createTasteAnalysisSchema(
@@ -278,7 +276,7 @@ export async function POST(request: NextRequest) {
         : aiResponse.preference_profile;
 
       // 5. 분석 결과 저장
-      const costInCents = calculateAiCostCents(usage);
+
       const { data: analysis, error: analysisError } = await supabase
         .from('taste_analyses')
         .insert({
@@ -377,7 +375,7 @@ export async function POST(request: NextRequest) {
 
 /** 실패 종류 → 사용자 문구 */
 function toAnalysisErrorMessage(error: unknown): string {
-  if (error instanceof AiIncompleteError && error.reason === 'refusal') {
+  if (isReadingRefusal(error)) {
     return '이 책장으로는 분석을 마치지 못했어요. 잠시 후 다시 시도해주세요.';
   }
   return ANALYSIS_ERROR_MESSAGE;

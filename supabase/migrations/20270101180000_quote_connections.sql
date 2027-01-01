@@ -22,6 +22,20 @@ grant select on public.quote_connections to authenticated;
 create policy "own quote connection" on public.quote_connections for select to authenticated
 using (user_id = (select auth.uid()));
 
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['quote_vectors', 'quote_connections'] loop
+    execute format(
+      'create trigger zz_block_demo_writes
+       before insert or update or delete on public.%I
+       for each statement execute function public.block_demo_writes()', t
+    );
+  end loop;
+end;
+$$;
+
 create function public.invalidate_quote_connection() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin

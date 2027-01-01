@@ -10,6 +10,11 @@ it('문장 연결은 소유자만 보고 수정하면 폐기한다. 예산과 �
   try {
     await db.exec(`
  create role anon;create role authenticated;create role service_role;
+ create function public.block_demo_writes() returns trigger language plpgsql as $$
+ begin
+   if current_setting('test.demo',true) = 'true' then raise exception 'demo_read_only'; end if;
+   return null;
+ end; $$;
  create schema auth;
  create table auth.users(id uuid primary key);
  insert into auth.users values ('${me}');
@@ -31,6 +36,13 @@ it('문장 연결은 소유자만 보고 수정하면 폐기한다. 예산과 �
         'utf8'
       )
     );
+    await db.exec("set test.demo='true'");
+    for (const table of ['quote_vectors', 'quote_connections']) {
+      await expect(db.exec(`delete from ${table}`)).rejects.toThrow(
+        'demo_read_only'
+      );
+    }
+    await db.exec("set test.demo='false'");
     await db.exec(`insert into quote_vectors values ('${a}','${me}','v',array_fill(0::real,array[256]));
  insert into quote_connections values ('${me}','v','${a}','${b}','설명');
  set role authenticated;set test.uid='${me}';`);

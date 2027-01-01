@@ -7,14 +7,14 @@
 export const SITE_INFO = {
   name: 'page0127.',
   since: '2025년 11월',
-  lastUpdated: '2026년 10월 27일',
+  lastUpdated: '2027년 1월 1일',
   /**
    * 개인정보처리방침만 따로 바뀐 날(적용일). 약관은 그대로라 lastUpdated 와 나눈다.
    * 2026-11-22: Microsoft Clarity(화면 이용 기록) 추가. 처리방침 13조는 큰 변경을 7일 전에
    * 알린다고 약속하지만, 가입자가 거의 없는 베타라 배포일에 바로 적용하고 /updates 에 알렸다.
    * 2026-11-29: 네이버 애널리틱스(이용 통계) 추가.
    */
-  privacyLastUpdated: '2026년 12월 29일',
+  privacyLastUpdated: '2027년 1월 1일',
   contact: {
     // 카카오톡 1:1 오픈채팅 — 방문자가 링크로 들어와 1:1 대화, 운영자는 카카오톡 알림으로 수신
     kakaoOpenChatUrl: 'https://open.kakao.com/o/scK1DkFi',
@@ -52,6 +52,13 @@ export type ChangelogEntry = {
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2027.01.01',
+    title: '1월 9일부터 독서 취향과 궁합을 GPT가 분석해요',
+    description:
+      '개인정보처리방침과 이용약관이 바뀌어요. 취향·궁합 분석을 요청하면 책 정보와 평가를 OpenAI에 보내요. 문장 노트에서 연결에 동의하면 최근 문장 최대 50개를 분석해요. 문장 저장만 할 때는 보내지 않아요.',
+    href: '/privacy',
+  },
   {
     date: '2026.12.27',
     title: '자라는 서재가 모두에게 열렸어요',

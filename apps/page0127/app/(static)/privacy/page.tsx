@@ -59,6 +59,18 @@ const PrivacyPage = () => {
       showUpdatedAt
       updatedAt={SITE_INFO.privacyLastUpdated}
     >
+      <DocSection title='AI 분석 변경 안내 · 2027년 1월 9일 시행'>
+        <p>
+          일반 회원의 독서 취향 분석과 모든 독서 궁합 분석을 1월 9일 0시(한국
+          시간)부터 Anthropic에서 OpenAI로 옮깁니다. 그전까지는 기존처럼
+          Anthropic이 처리합니다. 독서 자서전은 계속 Anthropic이 처리합니다.
+        </p>
+        <p>
+          문장 연결은 1월 9일부터 신청할 수 있습니다. 동의한 경우에만 OpenAI에
+          최근 문장 최대 50개를 보내며, 메모 본문은 보내지 않습니다. 운영자는
+          본인의 취향 분석과 문장 연결만 1월 1일부터 먼저 사용합니다.
+        </p>
+      </DocSection>
       <DocSection title='1. 수집하는 정보'>
         <p className='font-medium text-text-strong'>
           소셜 계정으로 로그인할 때
@@ -467,7 +479,7 @@ const PrivacyPage = () => {
 
       <DocSection title='13. 처리방침이 바뀌면'>
         <p>
-          이 방침은 {SITE_INFO.privacyLastUpdated}부터 적용됩니다. 내용이 바뀌면
+          AI 분석 변경 사항은 위에 안내한 일정에 따라 적용됩니다. 내용이 바뀌면
           이 페이지를 고치고 최종 수정일을 갱신합니다. 수집하는 정보나 맡기는
           곳이 늘어나는 것처럼 중요한 변경은 적용 7일 전부터 서비스 안에서 알려
           드립니다.

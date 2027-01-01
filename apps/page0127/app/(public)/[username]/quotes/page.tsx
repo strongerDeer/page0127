@@ -5,6 +5,7 @@ import { PageContainer, PageHeader } from '@repo/ui';
 import { ChevronLeft, Lock } from 'lucide-react';
 
 import { createClient } from '@/shared/config/supabase/server';
+import { isReadingGptEnabled } from '@/shared/lib/ai/readingRollout';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 
@@ -54,14 +55,17 @@ const QuotesPage = async ({ params, searchParams }: PageProps) => {
   if (user?.id !== profile.id) redirect(`/${username}`);
 
   const supabase = await createClient();
+  const showConnections = isReadingGptEnabled('quotes', user.email);
   const [groups, draws, connection] = await Promise.all([
     getQuoteShelf(supabase, profile.id),
     getDailySentences(supabase, profile.id),
-    supabase
-      .from('quote_connections')
-      .select('version,first_id,second_id,reason')
-      .eq('user_id', user.id)
-      .maybeSingle(),
+    showConnections
+      ? supabase
+          .from('quote_connections')
+          .select('version,first_id,second_id,reason')
+          .eq('user_id', user.id)
+          .maybeSingle()
+      : null,
   ]);
 
   const current: QuoteShelfTab = tab === 'daily' ? 'daily' : 'mine';
@@ -99,7 +103,8 @@ const QuotesPage = async ({ params, searchParams }: PageProps) => {
         <MyQuotesList
           username={username}
           groups={groups}
-          saved={connection.data}
+          showConnections={showConnections}
+          saved={connection?.data}
         />
       ) : (
         <DailySentenceHistory draws={draws} />
