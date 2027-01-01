@@ -9,6 +9,7 @@ import { BRAHMS_POLL, getStoryPoll } from '@/features/story-poll/model';
 
 import { HomeJournal } from '@/widgets/home/ui/HomeJournal';
 
+import { toStoryListEntry } from '../model/storyListEntry';
 import { StoryArticle } from './StoryArticle';
 import { StoryList } from './StoryList';
 
@@ -67,7 +68,9 @@ it('전시 분류가 홈 카드·목록·상세에 표시되고 목록 보기 �
   );
   expect(home).toContain('전시·공간');
   expect(home).toContain('/blog/exhibition-test');
-  const list = renderToStaticMarkup(<StoryList stories={[exhibition]} />);
+  const list = renderToStaticMarkup(
+    <StoryList stories={[toStoryListEntry(exhibition)]} />
+  );
   expect(list).toContain('전시·공간');
   expect(list.match(/<button\b[^>]*aria-pressed=/g)).toHaveLength(2);
   const article = renderToStaticMarkup(
@@ -76,6 +79,39 @@ it('전시 분류가 홈 카드·목록·상세에 표시되고 목록 보기 �
   expect(article).toContain('전시·공간');
   expect(article).toContain('전시 글 본문');
   expect(article).not.toContain('독후감');
+});
+
+it('목록은 갤러리의 카드 수와 첫 그림만 전달하고 나머지 카드와 공유 원본은 전달하지 않는다', () => {
+  const first = {
+    src: '/images/stories/first.webp',
+    width: 400,
+    height: 500,
+    alt: '',
+  };
+  const story = toStory({
+    id: 'test',
+    slug: 'test',
+    title: '테스트',
+    book_id: null,
+    book_title: null,
+    book_author: null,
+    description: '',
+    rating: null,
+    map_image: null,
+    map_cards: [first, { ...first, src: '/images/stories/next.webp' }],
+    cover_image: {
+      ...first,
+      src: '/images/stories/cover.webp',
+      share: { ...first, src: '/images/stories/share.webp' },
+    },
+    published_at: '2026-12-24T01:00:00Z',
+    updated_at: '2026-12-24T01:00:00Z',
+  });
+  const entry = toStoryListEntry(story);
+  expect(entry.mapCardCount).toBe(2);
+  expect(entry.mapCards).toEqual([first]);
+  expect(entry.coverImage?.src).toBe('/images/stories/cover.webp');
+  expect(JSON.stringify(entry)).not.toMatch(/next\.webp|share\.webp/);
 });
 
 it.each([false, true])(
