@@ -10,7 +10,6 @@ const db = new PGlite();
 const me = '10000000-0000-0000-0000-000000000001';
 const other = '10000000-0000-0000-0000-000000000002';
 const plain = '20000000-0000-0000-0000-000000000001';
-const ny = '30000000-0000-0000-0000-000000000001';
 
 const TODAY = '2027-03-10';
 const OLD = '2026-10-01T00:00:00Z'; // TODAY 기준 30일 넘음
@@ -78,13 +77,13 @@ beforeAll(async () => {
 afterAll(() => db.close());
 beforeEach(async () => {
   await asAdmin();
+  // 새해 문장의 우선 선택은 newYearSentence.sql.test.ts에서 별도로 검증한다.
   await db.exec(`
     DELETE FROM public.sentence_draws; DELETE FROM public.book_quotes; DELETE FROM public.daily_sentences;
     DELETE FROM public.books; DELETE FROM public.global_books; DELETE FROM auth.users;
     INSERT INTO auth.users VALUES ('${me}'), ('${other}');
-    INSERT INTO public.daily_sentences(id,text,book_title,theme) VALUES
-      ('${plain}','평소 문장','평소 책',NULL),
-      ('${ny}','새해 문장','새해 책','newyear');
+    INSERT INTO public.daily_sentences(id,text,book_title,theme)
+      VALUES ('${plain}','평소 문장','평소 책',NULL);
   `);
 });
 

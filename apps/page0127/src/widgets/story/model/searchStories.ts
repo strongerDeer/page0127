@@ -6,7 +6,10 @@ import type { StorySummary } from '@/entities/story';
 const normalize = (text: string) =>
   text.normalize('NFKC').toLowerCase().replaceAll('·', '');
 
-export const matchingCharacter = (story: StorySummary, query: string) => {
+export const matchingCharacter = (
+  story: Pick<StorySummary, 'characterNames'>,
+  query: string
+) => {
   if (!query.trim()) return;
   const terms = normalize(query).trim().split(/\s+/);
   return story.characterNames.find((name) =>
@@ -14,7 +17,22 @@ export const matchingCharacter = (story: StorySummary, query: string) => {
   );
 };
 
-export const searchStories = (stories: StorySummary[], query: string) => {
+type SearchableStory = Pick<
+  StorySummary,
+  | 'bookTitle'
+  | 'author'
+  | 'characterNames'
+  | 'title'
+  | 'description'
+  | 'kind'
+  | 'mapImage'
+  | 'mapCards'
+>;
+
+export const searchStories = <T extends SearchableStory>(
+  stories: T[],
+  query: string
+) => {
   const terms = normalize(query).trim().split(/\s+/);
   if (!terms[0]) return stories;
 

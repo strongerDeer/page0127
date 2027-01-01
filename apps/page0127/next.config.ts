@@ -328,6 +328,16 @@ const nextConfig: NextConfig = {
 
     return [
       {
+        // 공개 기사 경량 사본은 내용 해시를 파일명에 써 기사 갱신과 별개로 캐시된다.
+        source: '/images/stories/ways-of-reading/optimized/:file*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=604800, immutable',
+          },
+        ],
+      },
+      {
         // 서비스워커 — 브라우저는 sw.js 가 바뀌었는지 매번 확인해야 새 버전이 퍼진다.
         // CDN·브라우저 캐시에 오래 남으면 고친 워커가 며칠씩 늦게 깔린다.
         source: '/sw.js',
