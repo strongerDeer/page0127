@@ -3,7 +3,6 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createClient } from '@/shared/config/supabase/server';
 import { embedQuotes, requestReadingJson } from '@/shared/lib/ai/openai';
-import { isReadingGptEnabled } from '@/shared/lib/ai/readingRollout';
 import {
   BUDGET_EXCEEDED_ERROR,
   isUnbilledAiFailure,
@@ -40,8 +39,6 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await db.auth.getUser();
   if (!user) return fail('로그인이 필요해요.', 401);
-  if (!isReadingGptEnabled('quotes', user.email))
-    return fail('문장 연결은 1월 9일부터 이용할 수 있어요.', 403);
   const { data: quotes, error } = await db
     .from('book_quotes')
     .select('id,isbn,text')

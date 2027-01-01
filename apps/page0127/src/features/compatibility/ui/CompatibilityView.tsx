@@ -207,8 +207,8 @@ export const CompatibilityView = ({
           <AlertDialogHeader>
             <AlertDialogTitle>독서 궁합 분석</AlertDialogTitle>
             <AlertDialogDescription>
-              AI가 두 분의 책장을 나란히 읽고 독서 궁합을 분석해요. 약 30초 정도
-              걸려요. 시작할까요?
+              분석을 시작하면 두 분이 읽은 책의 제목, 저자, 분야와 별점을
+              OpenAI에 보내요. 결과가 나오기까지 약 30초 걸려요.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

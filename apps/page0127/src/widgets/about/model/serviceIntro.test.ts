@@ -35,7 +35,7 @@ describe('serviceIntro', () => {
     expect(calendar?.description).not.toContain('여덟 분야');
   });
 
-  it('1월 9일 AI 처리 변경을 공지하고 12월 업데이트를 유지한다', () => {
+  it('1월 1일 AI 처리 변경을 공지하고 12월 업데이트를 유지한다', () => {
     expect(CHANGELOG[0]).toMatchObject({
       date: '2027.01.01',
       href: '/privacy',

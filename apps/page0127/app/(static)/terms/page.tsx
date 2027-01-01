@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { SITE_INFO } from '@/widgets/landing/model/siteInfo';
 import { DocList, DocPage, DocSection } from '@/widgets/landing/ui/DocPage';
 
 import type { Metadata } from 'next';
@@ -18,16 +19,16 @@ const TermsPage = () => {
       description='page0127.을 쓰기 전에 알아 두셨으면 하는 것들입니다.'
       showUpdatedAt
     >
-      <DocSection title='AI 분석 변경 안내 · 2027년 1월 9일 시행'>
+      <DocSection title='AI 분석 변경 안내 · 2027년 1월 1일 시행'>
         <p>
-          일반 회원의 독서 취향 분석과 모든 독서 궁합 분석을 1월 9일 0시(한국
-          시간)부터 Anthropic에서 OpenAI로 옮깁니다. 그전까지는 기존처럼
-          Anthropic이 처리합니다. 독서 자서전은 계속 Anthropic이 처리합니다.
+          이번 변경은 7일 전에 알리지 못해 시행일에 안내드립니다. 새로 요청하는
+          독서 취향과 궁합 분석은 Anthropic에서 OpenAI로 옮겼습니다. 독서
+          자서전은 계속 Anthropic이 처리합니다.
         </p>
         <p>
-          문장 연결은 1월 9일부터 신청할 수 있습니다. 동의한 경우에만 OpenAI에
-          최근 문장 최대 50개를 보내며, 메모 본문은 보내지 않습니다. 운영자는
-          본인의 취향 분석과 문장 연결만 1월 1일부터 먼저 사용합니다.
+          기존 분석은 자동으로 다시 처리하지 않습니다. 문장 연결에 동의하면 최근
+          문장 최대 50개를 OpenAI에 보냅니다. 문장을 저장할 때는 전송하지
+          않습니다.
         </p>
       </DocSection>
       <DocSection title='1. 어떤 서비스인가요'>
@@ -118,8 +119,8 @@ const TermsPage = () => {
 
       <DocSection title='8. 약관이 바뀌면'>
         <p>
-          AI 분석 변경 사항은 위에 안내한 일정에 따라 적용됩니다. 약관이 바뀌면
-          이 페이지를 고치고 최종 수정일을 갱신합니다. 중요한 변경은 적용 7일
+          이 약관은 {SITE_INFO.lastUpdated}부터 적용됩니다. 약관이 바뀌면 이
+          페이지를 고치고 최종 수정일을 갱신합니다. 중요한 변경은 적용 7일
           전부터 서비스 안에서 따로 알려 드릴게요.
         </p>
       </DocSection>

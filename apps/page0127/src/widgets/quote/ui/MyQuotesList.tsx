@@ -16,7 +16,6 @@ import type { QuoteShelfGroup } from '@/entities/quote';
 type MyQuotesListProps = {
   username: string;
   groups: QuoteShelfGroup[];
-  showConnections?: boolean;
   saved?: (QuoteConnection & { version: string }) | null;
 };
 
@@ -33,7 +32,6 @@ type MyQuotesListProps = {
 export const MyQuotesList = ({
   username,
   groups,
-  showConnections,
   saved,
 }: MyQuotesListProps) => {
   if (groups.length === 0) {
@@ -70,14 +68,12 @@ export const MyQuotesList = ({
 
   return (
     <div className='flex flex-col gap-5'>
-      {showConnections && (
-        <QuoteConnectionPanel
-          key={version}
-          items={items}
-          username={username}
-          saved={saved?.version === version ? saved : null}
-        />
-      )}
+      <QuoteConnectionPanel
+        key={version}
+        items={items}
+        username={username}
+        saved={saved?.version === version ? saved : null}
+      />
       <p className='text-sm text-text-subtle'>
         책 {groups.length}권에서 문장 {quoteCount}개를 모았어요
       </p>
