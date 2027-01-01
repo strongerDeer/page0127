@@ -86,7 +86,6 @@ export const OwnerSection = async ({
         todaySlot={records?.todaySlot}
         annotations={annotation}
         owner={owner}
-        username={username}
         today={today}
         books={options}
         key={String(daily) + (date ?? '')}

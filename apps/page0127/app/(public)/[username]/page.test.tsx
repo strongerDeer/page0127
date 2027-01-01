@@ -289,7 +289,7 @@ describe('서재 본문 조회', () => {
     expect(bookList).toHaveBeenCalledTimes(2);
   });
 
-  it('공개 성향·문장·배지 조회가 끝나기 전에도 소유자의 책장을 반환한다', async () => {
+  it('문장·배지 조회가 끝나기 전에도 소유자의 책장을 반환한다', async () => {
     read.mockResolvedValue({
       data: { id: 'reader-id', username: 'reader' },
       error: null,
@@ -297,10 +297,8 @@ describe('서재 본문 조회', () => {
     currentUser.mockResolvedValue({ id: 'reader-id' });
     const book = createTestBook({ title: '시험용 책', status: 'completed' });
     bookList.mockResolvedValue([book]);
-    const taste = Promise.withResolvers<null>();
     const sentences = Promise.withResolvers<[]>();
     const badges = Promise.withResolvers<undefined>();
-    publicTaste.mockReturnValue(taste.promise);
     dailySentences.mockReturnValue(sentences.promise);
     badgeActivity.mockReturnValue(badges.promise);
 
@@ -311,7 +309,7 @@ describe('서재 본문 조회', () => {
     expect(dailySentences).toHaveBeenCalledTimes(1);
     expect(privateBooks).not.toHaveBeenCalled();
 
-    taste.resolve(null);
+    expect(publicTaste).not.toHaveBeenCalled();
     sentences.resolve([]);
     badges.resolve(undefined);
     await expect(shelf.props.sentenceData).resolves.toMatchObject({
@@ -319,7 +317,7 @@ describe('서재 본문 조회', () => {
       todaySlot: null,
     });
     await expect(shelf.props.profileDetails).resolves.toMatchObject({
-      publicTasteTest: null,
+      analyzableBookCount: expect.any(Number),
     });
   });
 });

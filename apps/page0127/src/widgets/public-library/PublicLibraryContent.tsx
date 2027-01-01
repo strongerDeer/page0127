@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, use, useCallback, useMemo, useState } from 'react';
+import { Suspense, use, useCallback, useMemo, useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -67,7 +67,6 @@ import type { OverallStats } from '@/entities/book';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { Profile, ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
-import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { Badge, BadgeActivity } from '@/features/badge/model/badges';
 import type { RoomSnapshotUrls } from '@/features/growing-library/model/roomSnapshot';
 import type { RoomStyle } from '@/features/growing-library/model/roomStyle';
@@ -128,7 +127,6 @@ type LibraryProfileDetails = {
   newBooksSinceLastAnalysis: number | null;
   readerCard: ReaderCard;
   taste: LibraryTaste | null;
-  publicTasteTest: PublicTasteTestBadge | null;
   showVisitorTasteTest: boolean;
   tasteAnalysisRemaining: number;
   followSnapshot: FollowSnapshot | null;
@@ -258,6 +256,7 @@ export const PublicLibraryContent = ({
     !isAllView && Number.isInteger(parsedYear) ? parsedYear : defaultYear;
   const selectedPeriod = isAllView ? null : selectedYear;
 
+  const bingoTrigger = useRef<HTMLButtonElement>(null);
   const handleGoalOpen = () => setGoalDialog('open');
   const handleGoalClose = useCallback(() => setGoalDialog('closed'), []);
   const handleGoalSuccess = useCallback(() => router.refresh(), [router]);
@@ -434,11 +433,10 @@ export const PublicLibraryContent = ({
               currentUserId={currentUserId}
               {...details}
               ratingNudge={ratingNudgeFor(details.analyzableBookCount)}
-              hasShareableBooks={books.some(
-                (book) =>
-                  book.is_public &&
-                  (book.status === 'completed' || book.status === 'reading')
-              )}
+              onSetGoal={handleGoalOpen}
+              onOpenBingo={
+                bingoOwnerId ? () => bingoTrigger.current?.click() : undefined
+              }
             />
           )}
         </DeferredLibrarySection>
@@ -561,6 +559,7 @@ export const PublicLibraryContent = ({
           }
           showWishlist={showWishlist}
           bingoOwnerId={bingoOwnerId}
+          bingoTrigger={bingoTrigger}
           canCheckLibrary={canCheckLibrary}
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}

@@ -1,20 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { Button, isPreOptimizedImageSrc } from '@repo/ui';
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  isPreOptimizedImageSrc,
+} from '@repo/ui';
 import {
   ArrowRight,
   BookOpen,
-  Download,
+  ChevronRight,
+  Grid3X3,
   LibraryBig,
   Loader2,
+  NotebookPen,
+  Palette,
   Quote,
   Settings,
+  Trophy,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -33,9 +45,9 @@ import {
 
 import { FollowButton } from '@/features/follow/ui/FollowButton';
 import { FollowStats } from '@/features/follow/ui/FollowStats';
+import { MY_ROOM_PATH } from '@/features/growing-library/model/roomPath';
 import { coachTarget } from '@/features/onboarding/model/coachTips';
 import { toLockedAnalysisMessage } from '@/features/rating-nudge/model/ratingNudge';
-import { ShareSheetButton } from '@/features/share';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
 import {
@@ -48,7 +60,6 @@ import { TasteEvidenceStrip } from './TasteEvidenceStrip';
 
 import type { LibraryTaste } from './model/libraryTaste';
 import type { FollowSnapshot } from '@/entities/follow';
-import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { RatingNudge } from '@/features/rating-nudge/model/ratingNudge';
 import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
 
@@ -90,8 +101,6 @@ type PublicLibraryHeaderProps = {
   newBooksSinceLastAnalysis: number | null;
   /** 최신 분석의 공개용 요약과 현재 공개된 완독 책 */
   taste: LibraryTaste | null;
-  /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
-  publicTasteTest: PublicTasteTestBadge | null;
   showVisitorTasteTest: boolean;
   /** 이번 달 취향분석 남은 횟수 (0~3) — 방문자는 항상 0 */
   tasteAnalysisRemaining: number;
@@ -101,8 +110,8 @@ type PublicLibraryHeaderProps = {
   readerCard: ReaderCard;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
   followSnapshot: FollowSnapshot | null;
-  /** 공유 이미지에 담을 공개 완독·읽는 중 책이 하나라도 있는지 */
-  hasShareableBooks: boolean;
+  onSetGoal?: () => void;
+  onOpenBingo?: () => void;
 };
 
 export const PublicLibraryHeader = ({
@@ -112,11 +121,11 @@ export const PublicLibraryHeader = ({
   compatibilityBookCount,
   currentUserId,
   taste,
-  publicTasteTest,
   showVisitorTasteTest,
   readerCard,
   followSnapshot,
-  hasShareableBooks,
+  onSetGoal,
+  onOpenBingo,
 }: PublicLibraryHeaderProps) => {
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
@@ -215,15 +224,87 @@ export const PublicLibraryHeader = ({
       />
     ) : null;
 
+  const settingsTitle = useRef<HTMLHeadingElement>(null);
+  const settings = isOwnProfile && (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type='button'
+          aria-label='서재 설정'
+          className='grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-text-body hover:bg-accent hover:text-primary'
+        >
+          <Settings aria-hidden size={20} />
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          settingsTitle.current?.focus();
+        }}
+        className='max-h-[88dvh] overflow-y-auto rounded-2xl border-line-soft bg-card p-5 sm:max-w-md'
+      >
+        <DialogTitle
+          ref={settingsTitle}
+          tabIndex={-1}
+          className='text-lg font-bold outline-none'
+        >
+          내 서재 관리
+        </DialogTitle>
+        <nav aria-label='서재 관리' className='divide-y divide-line-soft'>
+          {[
+            { label: '책장 관리', icon: LibraryBig, href: '/library/manage' },
+            { label: '서재 꾸미기', icon: Palette, href: MY_ROOM_PATH },
+            { label: '독서 목표', icon: Trophy, run: onSetGoal },
+            {
+              label: '문장 노트',
+              icon: NotebookPen,
+              href: '/' + username + '?section=notes#library-tabs',
+            },
+            { label: '독서 빙고', icon: Grid3X3, run: onOpenBingo },
+            { label: '프로필 설정', icon: Settings, href: '/settings' },
+          ].map(({ label, icon: Icon, href, run }) => {
+            if (!href && !run) return null;
+            const content = (
+              <>
+                <Icon size={19} aria-hidden className='text-primary' />
+                {label}
+                <ChevronRight
+                  size={16}
+                  aria-hidden
+                  className='ml-auto text-text-subtle'
+                />
+              </>
+            );
+            const row =
+              'flex w-full items-center gap-3 py-4 text-sm font-semibold text-text-strong hover:text-primary';
+            return (
+              <DialogClose asChild key={label}>
+                {href ? (
+                  <IntentPrefetchLink href={href} className={row}>
+                    {content}
+                  </IntentPrefetchLink>
+                ) : (
+                  <button type='button' onClick={run} className={row}>
+                    {content}
+                  </button>
+                )}
+              </DialogClose>
+            );
+          })}
+        </nav>
+      </DialogContent>
+    </Dialog>
+  );
   return (
     <>
       <header className={styles.band}>
-        <div className='px-5 pb-5 md:px-7'>
+        <div className='px-5 pb-4 md:px-7 md:pb-5'>
           {/* 사진 위, 정보 아래. 한줄 소개는 사진 옆 말풍선으로 — 주인이 직접 건네는 말처럼 읽힌다 */}
-          <div className='flex min-w-0 flex-col items-start gap-4'>
+          <div className={styles.layout}>
             <div className={styles.greeting}>
               {profile.photo_url ? (
-                <div className='relative size-16 shrink-0 overflow-hidden rounded-[1.25rem] border-4 border-card bg-muted md:size-21'>
+                <div className='relative size-[68px] shrink-0 overflow-hidden rounded-[1.25rem] border-4 border-card bg-muted md:size-21'>
                   <Image
                     src={profile.photo_url}
                     alt={`${displayName} 프로필`}
@@ -239,17 +320,14 @@ export const PublicLibraryHeader = ({
                 </div>
               ) : (
                 // 띠 배경이 bg-accent 라 같은 색이면 원이 사라진다 → 말풍선·버튼처럼 흰 카드 + 옅은 테두리로 띄운다
-                <div className='flex size-16 shrink-0 items-center justify-center rounded-[1.25rem] md:size-21 border border-line-soft bg-card text-2xl font-bold text-primary'>
+                <div className='flex size-[68px] shrink-0 items-center justify-center rounded-[1.25rem] md:size-21 border border-line-soft bg-card text-2xl font-bold text-primary'>
                   {displayName.charAt(0).toUpperCase()}
                 </div>
               )}
               {profile.bio && (
                 <p className={styles.bubble}>
                   {/* 말풍선 꼬리 — 사진 쪽을 가리킨다 */}
-                  <span
-                    aria-hidden
-                    className='absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 border-b border-l border-line-soft bg-card'
-                  />
+                  <span aria-hidden className={styles.tail} />
                   <span className='relative flex gap-1.5'>
                     {/* 주인이 건네는 한 마디 — 따옴표 아이콘(2026-12-03 HJ) */}
                     <Quote
@@ -263,23 +341,25 @@ export const PublicLibraryHeader = ({
             </div>
 
             {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다(긴 nowrap 줄이 생기면 폰에서 옆으로 넘친다) */}
-            <div className='w-full min-w-0'>
-              <h1 className='heading-1 [overflow-wrap:anywhere]'>
-                {displayName}의 서재
-                {profile.nickname && profile.nickname !== username && (
-                  <span className='ml-2 text-sm font-normal text-text-body'>
-                    @{username}
-                  </span>
-                )}
-              </h1>
+            <div className='min-w-0'>
+              <div className='flex items-center justify-between gap-3'>
+                <h1 className='heading-1 [overflow-wrap:anywhere]'>
+                  {displayName}의 서재
+                  {profile.nickname && profile.nickname !== username && (
+                    <span className='ml-2 text-sm font-normal text-text-body'>
+                      @{username}
+                    </span>
+                  )}
+                </h1>
+                {settings}
+              </div>
               <TasteEvidenceStrip
                 identity={identity}
                 taste={taste}
                 username={username}
                 isOwnProfile={isOwnProfile}
-                testResult={publicTasteTest}
               />
-              <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
+              <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 md:gap-x-4'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (
                   <span className='inline-flex items-center gap-1.5 text-sm text-text-body'>
@@ -329,64 +409,9 @@ export const PublicLibraryHeader = ({
                     </Button>
                   ))}
               </div>
-
-              {isOwnProfile && (
-                <div
-                  className={`${styles.ownerActions} mt-4 flex flex-wrap items-center gap-2`}
-                >
-                  {hasShareableBooks && (
-                    <ShareSheetButton
-                      location='library'
-                      path={`/${username}`}
-                      imagePath={`/${username}/story-image`}
-                      versionPath={`/${username}/story-image/version`}
-                      // 처음 그리기 9~10초 — 주인이 서재를 보는 동안 미리 그려 둔다
-                      prefetchOnIdle
-                      fileName={`page0127-${username}.png`}
-                      title={`${displayName}님의 서재`}
-                      sheetTitle='서재 이미지 저장'
-                      downloadOnly
-                      renderTrigger={(openShare) => (
-                        <Button
-                          type='button'
-                          aria-haspopup='dialog'
-                          onClick={openShare}
-                        >
-                          <Download aria-hidden />
-                          <span className='sr-only sm:not-sr-only'>
-                            서재 이미지 저장
-                          </span>
-                        </Button>
-                      )}
-                    />
-                  )}
-                  <div className='flex items-center gap-2'>
-                    <Button asChild variant='outline'>
-                      <IntentPrefetchLink href='/library/manage'>
-                        <LibraryBig aria-hidden className='h-4 w-4' />
-                        서재 관리
-                      </IntentPrefetchLink>
-                    </Button>
-                    <Button
-                      asChild
-                      variant='outline'
-                      size='icon-md'
-                      className={styles.settingsButton}
-                    >
-                      <IntentPrefetchLink
-                        href='/settings'
-                        aria-label='설정'
-                        title='설정'
-                      >
-                        <Settings aria-hidden />
-                      </IntentPrefetchLink>
-                    </Button>
-                  </div>
-                </div>
-              )}
             </div>
+            {featureBanner}
           </div>
-          {featureBanner && <div className='mt-5'>{featureBanner}</div>}
         </div>
       </header>
 

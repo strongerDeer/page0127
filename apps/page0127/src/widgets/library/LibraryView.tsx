@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -181,6 +181,7 @@ type LibraryViewProps = {
   /** '읽고 싶어요' 탭 노출 여부 (내 서재에서만 true) */
   showWishlist?: boolean;
   bingoOwnerId?: string;
+  bingoTrigger?: Ref<HTMLButtonElement>;
   canCheckLibrary?: boolean;
 
   /** 지금 위시리스트 뷰를 보고 있는지 (탭 상태는 상위가 URL로 소유) */
@@ -237,6 +238,7 @@ export const LibraryView = ({
   badgeSlot,
   showWishlist = false,
   bingoOwnerId,
+  bingoTrigger,
   canCheckLibrary,
   isWishlistView = false,
   wishlistBooks = [],
@@ -379,6 +381,7 @@ export const LibraryView = ({
             <ReadingBingo
               key={bingoOwnerId}
               summary
+              triggerRef={bingoTrigger}
               owner={bingoOwnerId}
               books={wishlistBooks}
               library={calendarBooks}

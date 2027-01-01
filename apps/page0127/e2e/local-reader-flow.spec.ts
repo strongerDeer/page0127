@@ -552,7 +552,7 @@ shareTest(
 );
 
 shareTest(
-  '서재 이미지 생성이 실패하면 같은 창에서 재시도하고 다운로드한다',
+  '서재 설정을 열고 책 기록 이미지 생성이 실패하면 재시도하고 다운로드한다',
   async ({ page, shareableReader: reader }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'share', {
@@ -560,37 +560,34 @@ shareTest(
         value: async () => {},
       });
     });
-    // 서재는 화면이 한가할 때 이미지를 미리 받고(prefetchOnIdle), ?v= 를 붙여 부른다(versionPath).
-    // 그래서 "몇 번째 요청" 대신 실패 스위치로 — 오류를 본 뒤에 켜서 다시 시도가 성공하게
+    const bookPath = `/${reader.username}/${reader.bookId}`;
     let failing = true;
-    await page.route(
-      new RegExp(`/${reader.username}/story-image(\\?|$)`),
-      (route) =>
-        failing
-          ? route.fulfill({ status: 500, body: 'test failure' })
-          : route.fulfill({ contentType: 'image/png', body: shareImagePng })
+    await page.route(`**${bookPath}/story-image`, (route) =>
+      failing
+        ? route.fulfill({ status: 500, body: 'test failure' })
+        : route.fulfill({ contentType: 'image/png', body: shareImagePng })
     );
     await page.goto(`/${reader.username}`);
     await expect(
-      page.getByRole('main').getByRole('link', { name: '설정', exact: true })
+      page.getByRole('button', { name: '서재 이미지 저장' })
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: '서재 설정' }).click();
+    await expect(
+      page.getByRole('dialog').getByRole('link', { name: '프로필 설정' })
     ).toHaveAttribute('href', '/settings');
-    await page
-      .getByRole('button', { name: '서재 이미지 저장', exact: true })
-      .click();
+    await page.goto(bookPath);
+    await page.getByRole('button', { name: '기록 공유', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('이미지를 만들지 못했어요.')).toBeVisible();
     failing = false;
     await dialog.getByRole('button', { name: '다시 시도' }).click();
     await expect(
-      dialog.getByRole('img', { name: '오픈점검님의 서재 미리보기' })
-    ).toBeVisible();
-    await expect(
-      dialog.getByRole('button', { name: /이미지 공유하기|링크 보내기/ })
-    ).toHaveCount(0);
+      dialog.getByRole('button', { name: '이미지 다운로드' })
+    ).toBeEnabled();
     const download = page.waitForEvent('download');
     await dialog.getByRole('button', { name: '이미지 다운로드' }).click();
     expect((await download).suggestedFilename()).toBe(
-      `page0127-${reader.username}.png`
+      `page0127-${reader.username}-book.png`
     );
   }
 );
@@ -952,7 +949,11 @@ test('일괄 서재 관리: 회독별 선택·비공개 복구·선택 삭제와
   const inserted = await reader.admin.from('books').insert(records);
   if (inserted.error) throw inserted.error;
   await page.goto(`/${reader.username}`);
-  await page.getByRole('link', { name: '서재 관리', exact: true }).click();
+  await page.getByRole('button', { name: '서재 설정' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: '책장 관리', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: '서재 관리' })).toBeVisible();
   const rows = page
     .getByRole('list', { name: '독서 기록' })

@@ -81,10 +81,6 @@ const meta = {
     analyzableBookCount: 12,
     newBooksSinceLastAnalysis: 1,
     taste,
-    publicTasteTest: {
-      slug: 'habit',
-      name: '읽기가 습관이 된 사람',
-    },
     tasteAnalysisRemaining: 3,
     ratingNudge: null,
     readerCard: {
@@ -100,7 +96,8 @@ const meta = {
       stats: { followers_count: 5, following_count: 4 },
       isFollowing: false,
     },
-    hasShareableBooks: true,
+    onSetGoal: () => {},
+    onOpenBingo: () => {},
   },
 } satisfies Meta<typeof PublicLibraryHeader>;
 
@@ -111,12 +108,19 @@ export const Owner: Story = {
   name: '주인(나)',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(canvas.queryByText('서재 이미지 저장')).toBeNull();
+    await userEvent.click(canvas.getByRole('button', { name: '서재 설정' }));
+    const dialog = within(document.body).getByRole('dialog');
+    await expect(
+      within(dialog).getByRole('link', { name: '책장 관리' })
+    ).toHaveAttribute('href', '/library/manage');
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(
-      canvas.getByRole('button', { name: /취향이 드러나는 책/ })
+      await canvas.findByRole('button', { name: /취향이 드러나는 책/ })
     );
     await expect(
       canvas.getByRole('link', { name: '취향 분석 전체 보기' })
-    ).toHaveAttribute('href', '/dashboard/taste-analysis/a1');
+    ).toHaveAttribute('href', '/stronger_khj?section=taste#library-tabs');
     await expect(
       canvas.getByRole('link', { name: /돈의 심리학/ })
     ).toHaveAttribute('href', '/stronger_khj/b2');
@@ -148,14 +152,14 @@ export const Guest: Story = {
   },
 };
 
-/** 로그인한 방문자 — 케미 배너(주) + 성향 테스트(보조), 주인이 공개한 테스트 결과 칩 */
+/** 로그인한 방문자 — 케미 배너(주) + 성향 테스트(보조) */
 export const MemberVisitor: Story = {
   name: '로그인 방문자',
   args: {
     isOwnProfile: false,
     currentUserId: 'u2',
     compatibilityBookCount: 8,
-    taste: null,
+    taste,
     analyzableBookCount: 0,
     tasteAnalysisRemaining: 0,
   },

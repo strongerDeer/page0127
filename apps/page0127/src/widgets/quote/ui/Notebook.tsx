@@ -2,12 +2,12 @@
 
 import { type ReactNode, useState, useTransition } from 'react';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { BookCover } from '@repo/ui';
 import {
   ChevronDown,
+  ChevronRight,
   NotebookPen,
   Pencil,
   Plus,
@@ -41,7 +41,6 @@ type Props = {
   addQuoteAction: typeof addQuoteAction;
   updateQuoteAction: typeof updateQuoteAction;
   owner: string;
-  username: string;
   today: string;
   groups: QuoteShelfGroup[];
   draws: DailySentence[];
@@ -83,7 +82,6 @@ export const Notebook = ({
   addQuoteAction,
   updateQuoteAction,
   owner,
-  username,
   today,
   groups,
   draws,
@@ -96,7 +94,7 @@ export const Notebook = ({
   const [date, setDate] = useState(initialDate);
   const [daily, setDaily] = useState(initialDaily);
   const [search, setSearch] = useState('');
-  const [pageOrder, setPageOrder] = useState(false);
+  const [sort, setSort] = useState('date');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState('');
   const [editor, setEditor] = useState('');
@@ -137,14 +135,28 @@ export const Notebook = ({
           (q) =>
             (!date || dateOf(q) === date) &&
             (matches(title(g)) ||
+              matches(g.book?.author ?? '') ||
+              (q.page != null && matches(q.page + '쪽')) ||
               matches(q.text) ||
               matches(meta(q)?.note_memo ?? ''))
         )
         .sort((a, b) =>
-          pageOrder ? (a.page ?? Infinity) - (b.page ?? Infinity) : 0
+          sort === 'page'
+            ? (a.page ?? Infinity) - (b.page ?? Infinity)
+            : (sort === 'latest' ? -1 : 1) *
+              (Date.parse(a.created_at) - Date.parse(b.created_at))
         ),
     }))
     .filter((g) => g.quotes.length);
+  const ink = (count: number) =>
+    count
+      ? 'box-decoration-clone underline decoration-[.23em] underline-offset-[.12em] ' +
+        (count === 1
+          ? 'decoration-[#ffedac]'
+          : count === 2
+            ? 'decoration-[#ffdab0]'
+            : 'decoration-[#ffc6c1]')
+      : '';
   function select(key: string) {
     setActive(key === active ? '' : key);
     setEditor('');
@@ -244,7 +256,7 @@ export const Notebook = ({
       </form>
     );
   }
-  function line(item: BookQuote | DailySentence) {
+  function line(item: BookQuote | DailySentence, commonDay?: string) {
     const d = 'draw_date' in item ? item : null;
     const q = 'id' in item ? item : saved(item);
     const key = d ? 'daily-' + d.draw_date : q!.id;
@@ -266,32 +278,45 @@ export const Notebook = ({
           id={'line-' + key}
           aria-expanded={active === key}
           onClick={() => select(key)}
-          className='block w-full scroll-mt-32 text-left leading-[1.85] break-keep whitespace-pre-wrap [overflow-wrap:anywhere] focus-visible:outline-primary'
+          className='block w-full scroll-mt-32 text-left text-[15px] leading-[1.75] font-medium text-text-body [overflow-wrap:anywhere] hover:text-primary focus-visible:outline-primary aria-expanded:text-primary md:text-base md:leading-[1.82]'
         >
+          {!d && (draw || !commonDay) && (
+            <span className='mb-1 block text-xs text-text-subtle'>
+              {draw && (
+                <span className='mr-2 font-semibold text-primary'>
+                  오늘의 문장에서 담음
+                </span>
+              )}
+              {!commonDay && q && dateOf(q).replaceAll('-', '.') + ' 저장'}
+            </span>
+          )}
+          {item.page != null && (
+            <span className='mr-2 text-xs font-semibold text-text-subtle md:mr-3 md:text-[13px]'>
+              {item.page}쪽
+            </span>
+          )}
           <span
-            className={
-              marks.length
-                ? 'underline decoration-teal-300 decoration-4 underline-offset-4'
-                : ''
-            }
+            className={'whitespace-pre-wrap select-text ' + ink(marks.length)}
           >
             {item.text}
           </span>
-          <span className='mt-2 flex flex-wrap gap-3 text-xs text-text-subtle'>
-            {item.page && <span>{item.page}쪽</span>}
-            {!d && q && <span>{dateOf(q).replaceAll('-', '.')} 저장</span>}
-            {!d && draw && <span>오늘의 문장에서 담음</span>}
-            {marks.length > 0 && <span>밑줄 {marks.length}회</span>}
-          </span>
+          {marks.length > 0 && (
+            <span className='ml-2 inline-block text-xs text-text-subtle'>
+              밑줄 {marks.length}회
+            </span>
+          )}
         </button>
         {info?.note_memo && (
-          <p className='mt-2 border-l-2 border-teal-300 pl-3 text-sm leading-relaxed whitespace-pre-wrap text-text-body [overflow-wrap:anywhere]'>
-            {info.note_memo}
+          <p className='mt-2 border-l-2 border-[#d8caba] pl-3 text-sm leading-relaxed whitespace-pre-wrap text-text-body [overflow-wrap:anywhere]'>
+            <b className='mr-2 text-xs text-[#75624a] dark:text-amber-200'>
+              메모
+            </b>
+            <span>{info.note_memo}</span>
           </p>
         )}
         {active === key && (
           <>
-            <div className='mt-2 flex flex-wrap gap-1'>
+            <div className='mt-3 flex flex-wrap gap-2 [&>button]:bg-muted [&>button]:px-2.5 [&>button]:text-[13px] [&>button]:text-text-body [&>button:hover]:text-primary'>
               {d &&
                 (q ? (
                   <button className={action} onClick={() => reveal(q)}>
@@ -324,7 +349,7 @@ export const Notebook = ({
               {!d && (
                 <button className={action} onClick={() => setEditor('edit')}>
                   <Pencil size={14} />
-                  수정
+                  문장 수정
                 </button>
               )}
             </div>
@@ -384,61 +409,78 @@ export const Notebook = ({
         ))
   );
   return (
-    <section className='space-y-5'>
-      {sun && !date && (
-        <button
-          onClick={() => reveal(sun.q)}
-          className='block w-full rounded-2xl bg-amber-50 p-5 text-left text-slate-900'
-        >
-          <span className='flex items-center gap-1.5 text-sm font-bold text-amber-900'>
-            <Sun size={17} />
-            오늘의 햇살 {sun.anniversary && ' · 1년 전 오늘'}
-          </span>
-          <span
-            className={
-              'mt-3 line-clamp-3 leading-relaxed ' +
-              (meta(sun.q)?.underline_days?.length
-                ? 'underline decoration-teal-300 decoration-4'
-                : '')
-            }
-          >
-            {sun.q.text}
-          </span>
-          <span className='mt-2 block text-xs'>
-            {title(sun.g)} · {dateOf(sun.q)}
-          </span>
-        </button>
-      )}
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div className='flex gap-4'>
-          {[false, true].map((k) => (
-            <button
-              className='min-h-10 text-sm font-semibold aria-pressed:text-primary'
-              key={String(k)}
-              aria-pressed={daily === k}
-              onClick={() => {
-                setDate(undefined);
-                setDaily(k);
-                select('');
-                setSearch('');
-              }}
-            >
-              {k ? '오늘의 문장 ' + draws.length : '내 문장 ' + lines.length}
-            </button>
-          ))}
-        </div>
-        {!daily && books.length > 0 && (
+    <section className='space-y-4'>
+      <div className='flex items-center justify-between gap-2'>
+        <h2 className='text-lg font-bold text-text-strong md:text-xl'>
+          문장 노트
+        </h2>
+        {books.length > 0 && (
           <button
-            className={action}
+            className='inline-flex min-h-10 items-center gap-1 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground'
             onClick={() => {
               setActive('');
               setEditor('add');
             }}
           >
-            <Plus size={16} />
+            <Plus size={16} aria-hidden />
             문장 남기기
           </button>
         )}
+      </div>
+      {sun && !date && (
+        <button
+          onClick={() => reveal(sun.q)}
+          className='grid w-full grid-cols-[32px_minmax(0,1fr)_16px] items-center gap-x-3 gap-y-2 rounded-2xl bg-amber-50 p-4 text-left text-slate-900 md:grid-cols-[44px_minmax(0,1fr)_20px] md:gap-x-5 md:p-5'
+        >
+          <span className='col-span-2 flex items-center gap-1.5 text-[13px] font-bold text-amber-900 md:col-start-2 md:col-end-3 md:text-sm'>
+            <Sun size={17} aria-hidden />
+            오늘의 햇살 {sun.anniversary && ' · 1년 전 오늘'}
+          </span>
+          <ChevronRight
+            aria-hidden
+            className='col-start-3 row-start-1 size-4 text-amber-900 md:row-span-3'
+          />
+          <span className='col-span-full row-start-2 line-clamp-3 text-base leading-relaxed md:col-start-2 md:col-end-3 md:text-lg'>
+            <span className={ink(meta(sun.q)?.underline_days?.length ?? 0)}>
+              {sun.q.text}
+            </span>
+          </span>
+          <BookCover
+            title={title(sun.g)}
+            src={sun.g.book?.cover_image ?? null}
+            size='full'
+            sizes='44px'
+            decorative
+            className='col-start-1 row-start-3 md:row-span-3 md:row-start-1'
+          />
+          <span className='col-start-2 col-end-4 row-start-3 text-xs text-amber-900 md:col-end-3 md:text-[13px]'>
+            {title(sun.g)} · {dateOf(sun.q).replaceAll('-', '.')}
+          </span>
+        </button>
+      )}
+      <div
+        className='flex gap-4 border-b border-line-soft md:gap-6'
+        role='group'
+        aria-label='문장 종류'
+      >
+        {[false, true].map((k) => (
+          <button
+            className='group -mb-px flex min-h-11 items-center gap-1.5 border-b-[3px] border-transparent pb-1.5 text-sm font-semibold text-text-body aria-pressed:border-primary aria-pressed:font-bold aria-pressed:text-primary md:text-[15px]'
+            key={String(k)}
+            aria-pressed={daily === k}
+            onClick={() => {
+              setDaily(k);
+              select('');
+              setSearch('');
+              setExpanded({});
+            }}
+          >
+            {k ? '오늘의 문장' : '내 문장'}{' '}
+            <span className='rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums group-aria-pressed:bg-accent'>
+              {k ? draws.length : lines.length}
+            </span>
+          </button>
+        ))}
       </div>
       {date && (
         <div className='flex items-center justify-between text-sm'>
@@ -451,7 +493,7 @@ export const Notebook = ({
       {daily && !date && !draws.some((d) => d.draw_date === today) && todaySlot}
       {editor === 'add' && editForm()}
       {error && <p role='alert'>{error}</p>}
-      <div className='flex gap-3'>
+      <div className='flex gap-2 md:gap-2.5'>
         <input
           type='search'
           className={field + ' min-w-0'}
@@ -465,17 +507,18 @@ export const Notebook = ({
         />
         {!daily && (
           <select
-            className='rounded-xl border border-line bg-card px-2 text-sm'
+            className='w-[122px] shrink-0 rounded-xl border border-line bg-card px-2 text-sm md:w-[142px]'
             aria-label='문장 정렬'
-            value={pageOrder ? 'page' : 'date'}
-            onChange={(e) => setPageOrder(e.target.value === 'page')}
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
           >
             <option value='date'>등록순</option>
+            <option value='latest'>최근 등록순</option>
             <option value='page'>쪽수순</option>
           </select>
         )}
       </div>
-      <div className='divide-y divide-line-soft'>
+      <div className='mt-1 divide-y divide-line-soft border-b border-line-soft'>
         {daily
           ? days.map((d) => (
               <article key={d.draw_date} className='flex gap-4 pt-5'>
@@ -498,65 +541,75 @@ export const Notebook = ({
                 </div>
               </article>
             ))
-          : list.map((g) => {
-              const open = expanded[g.isbn] ?? (!!term || !!date);
+          : list.map((g, index) => {
+              const open =
+                expanded[g.isbn] ?? (!!term || !!date || index === 0);
+              const firstDay = dateOf(g.quotes[0]);
+              const commonDay = g.quotes.every((q) => dateOf(q) === firstDay)
+                ? firstDay
+                : undefined;
               const origin = sources.get(
                 g.quotes.find((q) => q.source_draw_date)?.source_draw_date ?? ''
               );
               return (
                 <article key={g.isbn}>
-                  <button
-                    className='flex w-full items-center gap-4 py-5 text-left'
-                    aria-expanded={open}
-                    onClick={() =>
-                      setExpanded({ ...expanded, [g.isbn]: !open })
-                    }
-                  >
+                  <div className='relative flex min-h-[86px] items-center gap-2.5 py-4 md:min-h-[104px] md:gap-4 md:py-5'>
                     <BookCover
                       title={title(g)}
                       src={g.book?.cover_image ?? origin?.cover_image ?? null}
-                      size='xs'
+                      size='full'
+                      sizes='44px'
                       decorative
+                      className='w-9 shrink-0 md:w-[44px]'
                     />
-                    <span className='min-w-0 flex-1'>
-                      <b className='block break-keep text-black [overflow-wrap:anywhere] dark:text-white'>
+                    <button
+                      className='min-w-0 flex-1 text-left after:absolute after:inset-0'
+                      aria-expanded={open}
+                      onClick={() =>
+                        setExpanded({ ...expanded, [g.isbn]: !open })
+                      }
+                    >
+                      <b className='block text-[15px] leading-snug font-bold break-keep text-black [overflow-wrap:anywhere] md:text-[17px] dark:text-white'>
                         {title(g)}
                       </b>
-                      <span className='mt-1 inline-block text-xs text-text-subtle'>
-                        {g.book?.author ?? origin?.author}
+                      <span className='mt-1 block text-xs text-text-subtle md:text-[13px]'>
+                        {(g.book?.author ?? origin?.author) && (
+                          <>{g.book?.author ?? origin?.author} · </>
+                        )}
+                        <strong className='font-extrabold whitespace-nowrap text-primary md:text-sm'>
+                          문장 {g.quotes.length}개
+                        </strong>
+                        {commonDay && (
+                          <span className='mt-1 block text-xs md:mt-0 md:ml-3 md:inline-block md:border-l md:border-line md:pl-3'>
+                            {commonDay.replaceAll('-', '.')} 저장
+                          </span>
+                        )}
                       </span>
-                      <strong className='ml-2 text-sm font-bold text-primary'>
-                        문장 {g.quotes.length}개
-                      </strong>
-                    </span>
+                    </button>
+                    {open && g.book && (
+                      <button
+                        className='relative inline-flex min-h-10 shrink-0 items-center gap-1 text-xs font-bold text-primary md:text-sm'
+                        onClick={() => {
+                          setEditor('add' + g.isbn);
+                          setActive('');
+                        }}
+                      >
+                        <Plus size={15} aria-hidden />
+                        문장 추가
+                      </button>
+                    )}
                     <ChevronDown
-                      className={'size-4 ' + (open ? 'rotate-180' : '')}
+                      aria-hidden
+                      className={
+                        'pointer-events-none size-5 shrink-0 text-text-body ' +
+                        (open ? 'rotate-180' : '')
+                      }
                     />
-                  </button>
+                  </div>
                   {open && (
-                    <div className='divide-y divide-line-soft pb-4 md:ml-16'>
-                      {g.book && (
-                        <div className='flex justify-between'>
-                          <Link
-                            href={'/' + username + '/' + g.book.id}
-                            className={action}
-                          >
-                            책 상세
-                          </Link>
-                          <button
-                            className={action}
-                            onClick={() => {
-                              setEditor('add' + g.isbn);
-                              setActive('');
-                            }}
-                          >
-                            <Plus size={15} />
-                            문장 추가
-                          </button>
-                        </div>
-                      )}
+                    <div className='divide-y divide-line-soft border-t border-line-soft pb-3'>
                       {editor === 'add' + g.isbn && editForm(undefined, g)}
-                      {g.quotes.map(line)}
+                      {g.quotes.map((q) => line(q, commonDay))}
                     </div>
                   )}
                 </article>

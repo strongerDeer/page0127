@@ -22,7 +22,7 @@
 @media (min-width: 1024px) {
   /* 폰과 같은 grid 를 그대로 쓴다 — flex 로 바꾸면 버튼 줄이 글 칸에 갇혀 그림 아래 빈 자리를 못 썼다(12/7 HJ A안) */
   .card {
-    column-gap: 24px;
+    column-gap: 12px;
     padding: 4px 0 4px 24px;
     border-top: 0;
     border-left: 1px solid rgb(20 41 78 / 0.12);
@@ -31,7 +31,7 @@
 
 @media (min-width: 1280px) {
   .card {
-    padding-left: 40px;
+    padding-left: 24px;
   }
 }
 
@@ -55,7 +55,7 @@
 
 @media (min-width: 1024px) {
   .art {
-    width: 104px;
+    width: 80px;
   }
 }
 
@@ -64,7 +64,7 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  padding: 0 12px;
+  padding: 0;
   border-radius: 9999px;
   /* 하늘색 띠 위라 흰 라벨로 띄운다(2026-12-03 HJ) */
   background: #fff;

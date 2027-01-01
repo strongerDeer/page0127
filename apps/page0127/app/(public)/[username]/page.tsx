@@ -41,7 +41,6 @@ import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublishedStories } from '@/entities/story/server';
 import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
-import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { getSealedBadges } from '@/features/badge/api/getSealedBadges';
@@ -460,7 +459,6 @@ const renderLibraryContent = async ({
   const profileDetails = Promise.all([
     headerData,
     follow,
-    getPublicTasteTestResult(profile.id),
     isOwnProfile && currentUser
       ? supabase.then((client) =>
           Promise.all([
@@ -485,7 +483,7 @@ const renderLibraryContent = async ({
           ])
         )
       : null,
-  ]).then(([header, followSnapshot, publicTasteTest, ownerTaste]) => {
+  ]).then(([header, followSnapshot, ownerTaste]) => {
     const [{ count }, { remaining }, { data: latestSelection }] =
       ownerTaste ?? [{ count: null }, { remaining: 0 }, { data: null }];
     const analyzableBookCount = count ?? 0;
@@ -496,7 +494,6 @@ const renderLibraryContent = async ({
         header.readerCard ??
         libraryReaderCard(shelfBooks, currentYear, undefined),
       taste: libraryTaste(header.tasteHistory[0], profile.id, shelfBooks),
-      publicTasteTest,
       followSnapshot,
       showVisitorTasteTest: header.showVisitorTasteTest,
       analyzableBookCount,
