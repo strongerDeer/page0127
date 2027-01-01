@@ -7,7 +7,6 @@ export type CostSummary = {
   monthTotalCents: number;
   daily: { date: string; cents: number }[];
   byFeature: {
-    quote?: { cents: number; count: number };
     taste: { cents: number; count: number };
     compatibility: { cents: number; count: number };
   };
@@ -79,6 +78,7 @@ export async function getCostSummary(): Promise<CostSummary> {
   const autobiographyRows = autobiography.data ?? [];
   const usageRows = usage.data ?? [];
 
+  // 과거 사용료는 월별·일별 합계에만 반영한다.
   const quoteRows = usageRows
     .filter((u) => u.feature === 'quote_link')
     .map((u) => ({
@@ -109,7 +109,6 @@ export async function getCostSummary(): Promise<CostSummary> {
   // 기능별 건수 (ai_usage_logs), 비용은 각 분석 테이블 합
   const count = (f: string) => usageRows.filter((u) => u.feature === f).length;
   const byFeature = {
-    quote: { cents: sumCents(quoteRows), count: quoteRows.length },
     taste: { cents: sumCents(tasteRows), count: count('taste_analysis') },
     compatibility: {
       cents: sumCents(compatRows),

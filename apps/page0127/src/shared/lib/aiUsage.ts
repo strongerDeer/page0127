@@ -18,7 +18,7 @@ export {
 } from './aiUsageMessages';
 
 export type AiUsageFeature =
-  'taste_analysis' | 'compatibility' | 'autobiography' | 'quote_link';
+  'taste_analysis' | 'compatibility' | 'autobiography';
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 
@@ -107,6 +107,7 @@ export async function getMonthlySpentCents(
 ): Promise<number> {
   const since = getStartOfMonthKst().toISOString();
 
+  // 종료된 기능의 이번 달 사용료도 예산에 포함한다.
   const [taste, compat, autobiography, links] = await Promise.all([
     supabase
       .from('taste_analyses')

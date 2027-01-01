@@ -3,20 +3,11 @@ import Link from 'next/link';
 import { BookCover, StatePanel } from '@repo/ui';
 import { Quote } from 'lucide-react';
 
-import {
-  CONNECTION_LIMIT,
-  type QuoteConnection,
-} from '@/entities/quote/model/connection';
-import { quoteVersions } from '@/entities/quote/model/connectionVersion';
-
-import { QuoteConnectionPanel } from './QuoteConnectionPanel';
-
 import type { QuoteShelfGroup } from '@/entities/quote';
 
 type MyQuotesListProps = {
   username: string;
   groups: QuoteShelfGroup[];
-  saved?: (QuoteConnection & { version: string }) | null;
 };
 
 /**
@@ -29,11 +20,7 @@ type MyQuotesListProps = {
  *
  * 책 기록을 모두 지운 책은 갈 상세가 없어 링크 없이 표지만 그린다.
  */
-export const MyQuotesList = ({
-  username,
-  groups,
-  saved,
-}: MyQuotesListProps) => {
+export const MyQuotesList = ({ username, groups }: MyQuotesListProps) => {
   if (groups.length === 0) {
     return (
       <StatePanel
@@ -49,31 +36,10 @@ export const MyQuotesList = ({
     );
   }
 
-  const items = groups
-    .flatMap(({ quotes, book }) =>
-      quotes.map((q) => ({
-        ...q,
-        bookId: book?.id,
-        title: book?.title ?? '지운 책',
-        cover: book?.cover_image,
-      }))
-    )
-    .sort(
-      (a, b) =>
-        b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id)
-    )
-    .slice(0, CONNECTION_LIMIT);
-  const { version } = quoteVersions(items);
   const quoteCount = groups.reduce((sum, g) => sum + g.quotes.length, 0);
 
   return (
     <div className='flex flex-col gap-5'>
-      <QuoteConnectionPanel
-        key={version}
-        items={items}
-        username={username}
-        saved={saved?.version === version ? saved : null}
-      />
       <p className='text-sm text-text-subtle'>
         책 {groups.length}권에서 문장 {quoteCount}개를 모았어요
       </p>

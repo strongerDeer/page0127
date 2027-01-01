@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   calculateAiCostCents,
   costInCents,
-  embedQuotes,
   requestReadingJson,
 } from './openai';
 
@@ -94,24 +93,6 @@ describe('OpenAI 독서 분석', () => {
   });
   it('캐시 쓰기 토큰을 입력에 중복 합산하지 않고 센트로 올린다', () => {
     expect(calculateAiCostCents(usage)).toBe(8);
-    expect(costInCents(usage, settings.model)).toBeCloseTo(7.90985);
-    expect(
-      costInCents({ input_tokens: 500, output_tokens: 80 }, 'gpt-6-luna')
-    ).toBeCloseTo(0.009);
-  });
-  it('임베딩 응답 순서를 복원하고 잘못된 차원은 거절한다', async () => {
-    const data = [1, 0].map((index) => ({
-      index,
-      embedding: Array(256).fill(index),
-    }));
-    const call = () => embedQuotes(['a', 'b'], new AbortController().signal);
-    send.mockResolvedValueOnce(
-      Response.json({ data, usage: { total_tokens: 4 } })
-    );
-    expect((await call()).vectors[0][0]).toBe(0);
-    send.mockResolvedValueOnce(
-      Response.json({ data: [data[0]], usage: { total_tokens: 4 } })
-    );
-    await expect(call()).rejects.toMatchObject({ reason: 'empty' });
+    expect(costInCents(usage)).toBeCloseTo(7.90985);
   });
 });

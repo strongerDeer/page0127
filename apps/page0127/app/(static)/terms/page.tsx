@@ -26,9 +26,8 @@ const TermsPage = () => {
           자서전은 계속 Anthropic이 처리합니다.
         </p>
         <p>
-          기존 분석은 자동으로 다시 처리하지 않습니다. 문장 연결에 동의하면 최근
-          문장 최대 50개를 OpenAI에 보냅니다. 문장을 저장할 때는 전송하지
-          않습니다.
+          기존 분석은 자동으로 다시 처리하지 않습니다. 문장 노트에 저장한 문장
+          본문은 AI 분석에 사용하지 않습니다.
         </p>
       </DocSection>
       <DocSection title='1. 어떤 서비스인가요'>
@@ -85,10 +84,9 @@ const TermsPage = () => {
         </p>
         <p className='text-sm text-text-subtle'>
           취향·궁합 분석을 위해 책 정보와 별점, 인생책과 메모 유무를 OpenAI에
-          보냅니다. 문장 연결에 동의하면 최근에 모은 문장 최대 50개의 본문도
-          OpenAI에 보냅니다. 독서 자서전은 책 정보와 한줄평 등을 Anthropic에
-          보냅니다. 이름·이메일·메모 본문은 분석 자료에서 제외합니다. 자세한
-          내용은{' '}
+          보냅니다. 독서 자서전은 책 정보와 한줄평 등을 Anthropic에 보냅니다.
+          이름·이메일·메모 본문과 문장 노트에 저장한 문장은 분석 자료에서
+          제외합니다. 자세한 내용은{' '}
           <Link
             href='/privacy'
             className='underline underline-offset-2 hover:text-text-strong'
