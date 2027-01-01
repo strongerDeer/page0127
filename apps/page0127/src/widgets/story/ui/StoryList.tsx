@@ -13,7 +13,7 @@ import { MapRequest } from './MapRequest';
 import { MyMapRequests } from './MyMapRequests';
 import { StoryListItem, StoryMapCard } from './StoryListItem';
 
-import type { StorySummary } from '@/entities/story';
+import type { StoryListEntry } from '../model/storyListEntry';
 
 // 정적 HTML에는 전체 목록을 남기고, 공유 링크·뒤로 가기에서는 주소의 조건을 복원한다.
 // replaceState 자체는 popstate를 보내지 않는다.
@@ -54,7 +54,7 @@ const updateFilters = (query: string, mapsOnly: boolean) => {
 const FILTER_CLASS =
   'inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-card px-3 text-[13px] font-semibold text-text-body max-[355px]:px-2 hover:bg-sunken aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
-export const StoryList = ({ stories }: { stories: StorySummary[] }) => {
+export const StoryList = ({ stories }: { stories: StoryListEntry[] }) => {
   const { currentUser } = useCurrentUserContext();
   const [requestsOpen, setRequestsOpen] = useState(false);
   const requestButton = useRef<HTMLButtonElement>(null);

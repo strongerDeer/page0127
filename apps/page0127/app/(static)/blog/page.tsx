@@ -10,6 +10,7 @@ import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 import { getPublishedStories } from '@/entities/story/server';
 
 import { StoryList } from '@/widgets/story';
+import { toStoryListEntry } from '@/widgets/story/model/storyListEntry';
 
 import type { Metadata } from 'next';
 
@@ -76,7 +77,7 @@ export default async function StoriesPage() {
             </Link>
           </Button>
         </header>
-        <StoryList stories={stories} />
+        <StoryList stories={stories.map(toStoryListEntry)} />
       </div>
     </PageContainer>
   );

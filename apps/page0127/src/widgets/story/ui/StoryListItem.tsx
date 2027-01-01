@@ -14,6 +14,7 @@ import { StoryPreviewImage } from '@/entities/story/ui/StoryPreviewImage';
 
 import { StoryListThumbnail } from './StoryListThumbnail';
 
+import type { StoryListEntry } from '../model/storyListEntry';
 import type { StorySummary } from '@/entities/story';
 
 /**
@@ -70,7 +71,7 @@ export const StoryListItem = ({
   headingLevel = 'h2',
   matchedName,
 }: {
-  story: StorySummary;
+  story: Omit<StoryListEntry, 'mapCardCount' | 'characterNames' | 'id'>;
   matchedName?: string;
   /** 목록 페이지는 h2, 글 아래 "다른 이야기"는 h3 */
   headingLevel?: 'h2' | 'h3';
@@ -157,7 +158,7 @@ export const StoryMapCard = ({
   story,
   matchedName,
 }: {
-  story: StorySummary;
+  story: StoryListEntry;
   matchedName?: string;
 }) => {
   // 세로형 갤러리에서는 전체 그림보다 4:5 카드가 먼저다.
@@ -186,9 +187,9 @@ export const StoryMapCard = ({
           {title}
           <span className='sr-only'> 인물관계도</span>
         </h2>
-        {story.mapCards.length > 0 && (
+        {story.mapCardCount > 0 && (
           <span className='shrink-0 rounded-md bg-sunken px-1.5 py-0.5 text-xs font-medium text-text-subtle'>
-            카드 {story.mapCards.length}장
+            카드 {story.mapCardCount}장
           </span>
         )}
       </div>
