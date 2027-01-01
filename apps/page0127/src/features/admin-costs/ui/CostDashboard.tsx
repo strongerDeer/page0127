@@ -150,19 +150,12 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
         </a>
       </p>
       {/* 기능별 분해 */}
-      <section className='grid gap-4 sm:grid-cols-3'>
-        {(['taste', 'compatibility', 'quote'] as const).map((f) => {
-          const row = summary.byFeature[f];
-          if (!row) return null;
-          const cents = row.cents;
+      <section className='grid gap-4 sm:grid-cols-2'>
+        {(['taste', 'compatibility'] as const).map((f) => {
+          const cents = summary.byFeature[f].cents;
           const share =
             summary.monthTotalCents > 0 ? cents / summary.monthTotalCents : 0;
-          const color =
-            f === 'taste'
-              ? adminInk.primary
-              : f === 'quote'
-                ? adminInk.mint
-                : adminInk.violet;
+          const color = f === 'taste' ? adminInk.primary : adminInk.violet;
           return (
             <div key={f} className='rounded border border-line p-4'>
               <div className='flex items-center gap-2 text-sm font-medium'>
@@ -171,15 +164,11 @@ export const CostDashboard = ({ summary, actual }: CostDashboardProps) => {
                   className='h-2.5 w-2.5 rounded-sm'
                   style={{ backgroundColor: color }}
                 />
-                {f === 'taste'
-                  ? '취향 분석'
-                  : f === 'quote'
-                    ? '문장 연결'
-                    : '독서 궁합 분석'}
+                {f === 'taste' ? '취향 분석' : '독서 궁합 분석'}
               </div>
               <div className='mt-1 text-sm text-text-subtle tabular-nums'>
-                {row.count}회 · {formatUsd(cents / 100)} · 앱 기록의{' '}
-                {Math.round(share * 100)}%
+                {summary.byFeature[f].count}회 · {formatUsd(cents / 100)} · 앱
+                기록의 {Math.round(share * 100)}%
               </div>
               <div className='mt-2 h-1.5 rounded-full bg-sunken'>
                 <div

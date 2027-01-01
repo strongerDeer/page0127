@@ -8,7 +8,6 @@ import type { AuthUser } from '@/shared/lib/auth/getVerifiedUser';
 const STRICT_PATHS = [
   '/api/taste-analysis/analyze',
   '/api/compatibility/analyze',
-  '/api/quotes/connect',
 ];
 
 // 도서 공급자 API(일일 호출 한도 있음)를 호출하지만, 검색창 입력마다(debounce 400ms) 자동 호출되는

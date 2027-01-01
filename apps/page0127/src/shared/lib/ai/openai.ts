@@ -13,7 +13,7 @@ export class AiIncompleteError extends Error {
   }
 }
 
-type Model = 'gpt-6.2-sol' | 'gpt-6-luna';
+type Model = 'gpt-6.2-sol';
 type Usage = {
   input_tokens: number;
   output_tokens: number;
@@ -25,7 +25,7 @@ type Usage = {
 };
 
 // USD per million tokens, short context. Cache writes are part of input_tokens.
-export function costInCents(usage: Usage, model: Model) {
+export function costInCents(usage: Usage) {
   const details = usage.input_tokens_details;
   const cached = details?.cached_tokens ?? 0;
   const writes = details?.cache_write_tokens ?? 0;
@@ -37,19 +37,15 @@ export function costInCents(usage: Usage, model: Model) {
     (writes - longWrites) * 1.25 +
     longWrites * 2.5 +
     usage.output_tokens * 5;
-  return (weighted * (model === 'gpt-6.2-sol' ? 2 : 0.1)) / 10000;
+  return (weighted * 2) / 10000;
 }
 export const calculateAiCostCents = (usage: Usage) =>
-  Math.ceil(costInCents(usage, 'gpt-6.2-sol'));
+  Math.ceil(costInCents(usage));
 
-async function post(
-  path: 'responses' | 'embeddings',
-  body: object,
-  signal: AbortSignal
-) {
+async function post(body: object, signal: AbortSignal) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new OpenAIRequestError(401);
-  const response = await fetch('https://api.openai.com/v1/' + path, {
+  const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     redirect: 'error',
     cache: 'no-store',
@@ -135,17 +131,15 @@ export async function requestReadingJson<T>({
   onText?: (snapshot: string) => void;
   signal?: AbortSignal;
 }) {
-  const analysis = model === 'gpt-6.2-sol';
   const response = await post(
-    'responses',
     {
       model,
       instructions: system,
       input: prompt,
       store: false,
       stream: !!onText,
-      max_output_tokens: analysis ? 8000 : 320,
-      reasoning: { effort: analysis ? 'low' : 'none' },
+      max_output_tokens: 8000,
+      reasoning: { effort: 'low' },
       text: {
         format: {
           type: 'json_schema',
@@ -191,40 +185,5 @@ export async function requestReadingJson<T>({
     data,
     usage: result.usage,
     model: result.model,
-    cents: costInCents(result.usage, model),
-  };
-}
-
-export const EMBEDDING_DIMENSIONS = 256;
-export async function embedQuotes(input: string[], signal: AbortSignal) {
-  const response = await post(
-    'embeddings',
-    {
-      model: 'text-embedding-3-small',
-      input,
-      dimensions: EMBEDDING_DIMENSIONS,
-      encoding_format: 'float',
-    },
-    signal
-  );
-  const result: {
-    data: { index: number; embedding: number[] }[];
-    usage: { total_tokens: number };
-  } = await response.json();
-  const rows = result.data.sort((a, b) => a.index - b.index);
-  if (
-    rows.length !== input.length ||
-    rows.some(
-      (row, i) =>
-        row.index !== i ||
-        row.embedding.length !== EMBEDDING_DIMENSIONS ||
-        !row.embedding.every(Number.isFinite)
-    ) ||
-    !Number.isFinite(result.usage.total_tokens)
-  )
-    throw new AiIncompleteError('empty');
-  return {
-    vectors: rows.map((row) => row.embedding),
-    cents: (result.usage.total_tokens * 0.02) / 10000,
   };
 }
