@@ -77,7 +77,7 @@ beforeAll(async () => {
     alter table taste_test_results enable row level security;
     create policy books_select on books for select using (is_public or auth.uid() = user_id);
     create policy activities_select on activities for select using (true);
-    create policy reading_goals_select on reading_goals for select using (true);
+    create policy "Anyone can read reading goals" on reading_goals for select using (true);
     create policy guestbook_select on library_guestbook_entries for select using (true);
     create policy follow_select on follows for select using (auth.uid() in (follower_id, following_id));
     create policy follow_insert on follows for insert with check (auth.uid() = follower_id);
@@ -93,7 +93,9 @@ beforeAll(async () => {
       liked_topics text[], evidence jsonb, headline text) language sql stable as $$
         select $1, 'type', now(), 1, '{}'::text[], '[]'::jsonb, 'headline'
       $$;
-    create function get_public_badge_activity(uuid) returns jsonb language sql stable as $$select '{"badge":1}'::jsonb$$;
+    create function get_public_badge_activity(uuid) returns jsonb language sql stable as $$
+      select '{"badge":1,"firstBingoOn":"2027-01-01","bingoMilestones":[{"size":3}]}'::jsonb
+    $$;
     create function get_follow_counts(uuid[])
       returns table (user_id uuid, followers_count bigint, following_count bigint)
       language sql stable as $$select id, 3::bigint, 2::bigint from unnest($1) id$$;
@@ -206,5 +208,102 @@ describe('library access', () => {
       expect((await db.query('select reading_goal from profiles where id = $1', [owner])).rows).toEqual([{ reading_goal: { year: 2027, target: 41 } }]);
     });
     expect((await db.query('select public from storage.buckets order by id')).rows).toEqual([{ public: true }, { public: false }]);
+  });
+});
+
+describe('opt-in progress on top of the library access policy', () => {
+  let year: number;
+  const progress = async () => (
+    await db.query<{ value: unknown }>('select get_library_progress($1) as value', [owner])
+  ).rows[0].value;
+  const toggle = (kind: string, enabled: boolean) => db.query(
+    'select set_my_library_progress_visibility($1, $2) as ok', [kind, enabled]
+  );
+
+  beforeAll(async () => {
+    await db.exec(`
+      alter table books add column id bigint generated always as identity,
+        add column isbn text, add column status text default 'completed',
+        add column completed_date date, add column completed_year int;
+      create table reading_bingo_games (user_id uuid, edition int, game jsonb);
+    `);
+    const scoring = readFileSync(
+      new URL('../../../../../../supabase/migrations/20261217061000_reading_bingo_size_goals.sql', import.meta.url),
+      'utf8'
+    ).split('create or replace function public.reading_bingo_stamp()')[0];
+    await db.exec(scoring);
+    year = (await db.query<{ year: number }>(
+      "select extract(year from now() at time zone 'Asia/Seoul')::int as year"
+    )).rows[0].year;
+    await db.query("update profiles set reading_goal = jsonb_build_object('year', $2::int, 'target', 5) where id = $1", [owner, year]);
+    await db.query("insert into reading_goals (user_id, year, target) values ($1, $2, 5), ($1, $2 - 1, 11) on conflict (user_id, year) do update set target = excluded.target", [owner, year]);
+    await db.query("update books set completed_year = $2, isbn = title where user_id = $1", [owner, year]);
+    await db.query("insert into books (user_id, is_public, title, isbn, completed_year) values ($1, true, 'second reading', 'public book', $2)", [owner, year]);
+    const board = Array.from({ length: 9 }, (_, i) => ({
+      title: i === 1 ? 'private fixture title' : 'fixture book',
+      cover_image: 'private-cover-path',
+      read: i < 3,
+    }));
+    await db.query('insert into reading_bingo_games values ($1, 2027, $2)', [owner, JSON.stringify({
+      mode: 'challenge', size: 3, challenge: board,
+      missions: { challenge: { startedOn: year + '-01-01' } },
+      auto: { queues: { challenge: [] } },
+    })]);
+    await db.exec(readFileSync(
+      new URL('../../../../../../supabase/migrations/20270103001000_library_progress_visibility.sql', import.meta.url),
+      'utf8'
+    ));
+  });
+
+  it('defaults both off, protects targets and independently returns only each selected summary', async () => {
+    await runAs(null, async () => {
+      expect(await progress()).toBeNull();
+      await expect(db.query('select reading_goal from profiles')).rejects.toThrow();
+      await expect(db.query('select * from reading_goals')).rejects.toThrow();
+      await expect(toggle('goal', true)).rejects.toThrow();
+    });
+    await runAs(owner, async () => {
+      expect((await db.query('select get_my_library_progress_visibility() as opt')).rows).toEqual([
+        { opt: { goal: false, bingo: false } },
+      ]);
+      expect((await db.query('select get_private_library_goal($1) as goal', [owner])).rows).toEqual([
+        { goal: { year, target: 5 } },
+      ]);
+      expect((await db.query('select year from reading_goals where user_id = $1', [owner])).rows.length).toBeGreaterThan(1);
+      expect((await toggle('goal', true)).rows).toEqual([{ ok: true }]);
+    });
+    await runAs(null, async () => expect(await progress()).toEqual({ goalPercent: 20 }));
+    await runAs(stranger, async () => {
+      expect((await db.query('select year from reading_goals where user_id = $1', [owner])).rows).toEqual([]);
+      expect((await db.query('select get_private_library_goal($1) as goal', [owner])).rows).toEqual([{ goal: null }]);
+      expect((await db.query('select get_public_badge_activity($1) as badge', [owner])).rows).toEqual([{ badge: { badge: 1 } }]);
+      await toggle('bingo', true); // A request from another member changes their own setting.
+      expect(await progress()).toEqual({ goalPercent: 20 });
+    });
+    await runAs(owner, async () => {
+      await toggle('bingo', true);
+      await toggle('goal', false);
+    });
+    await runAs(null, async () => expect(await progress()).toEqual({ bingo: { size: 3, lines: 1 } }));
+  });
+
+  it('checks approved followers on each lookup and keeps the raw goal owner-only', async () => {
+    await runAs(owner, () => toggle('goal', true));
+    await changePrivacy(true);
+    for (const viewer of [null, applicant, stranger]) {
+      await runAs(viewer, async () => expect(await progress()).toBeNull());
+    }
+    await runAs(existing, async () => {
+      expect(await progress()).toEqual({ goalPercent: 20, bingo: { size: 3, lines: 1 } });
+      expect((await db.query('select get_private_library_goal($1) as goal', [owner])).rows).toEqual([{ goal: null }]);
+    });
+    await runAs(owner, () => db.query('delete from follows where follower_id = $1 and following_id = $2', [existing, owner]));
+    await runAs(existing, async () => expect(await progress()).toBeNull());
+    await runAs(owner, async () => {
+      await toggle('goal', false);
+      await toggle('bingo', false);
+    });
+    await changePrivacy(false);
+    await runAs(null, async () => expect(await progress()).toBeNull());
   });
 });

@@ -1220,13 +1220,15 @@ export const GrowingLibraryPreview = ({
     realCount === 0 &&
     !timelapseActive;
   const readingGoal =
-    goalTarget > 0 && source === 'mine' && !timelapseActive
+    goalTarget > 0 && source === 'mine' && !visitorView && !exportKind && !timelapseActive
       ? {
           target: goalTarget,
-          completed: exportKind ? yearSummary(roomBooks, card.year).yearCount : card.yearCount,
+          completed: card.yearCount,
         }
       : undefined;
-  const boardBadges = publicScene ? exportBadges : deskBadges;
+  const boardBadges = publicScene
+    ? exportBadges?.filter(({ id }) => id !== 'goal-kept' && id !== 'bingo')
+    : deskBadges;
   const shownBadges =
     source !== 'mine' ? undefined
       : timelapseStep === null || timelapseStep === 12 ? boardBadges

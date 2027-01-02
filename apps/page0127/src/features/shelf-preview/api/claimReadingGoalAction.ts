@@ -28,20 +28,13 @@ export const claimReadingGoalAction = async (
   // 체험 계정은 읽기만 된다 — 맛보기 목표를 옮기지 않는다
   if (isDemoUser(user)) return false;
 
-  const { data: profile, error: readError } = await supabase
-    .from('profiles')
-    .select('reading_goal, library_is_private')
-    .eq('id', user.id)
-    .single();
+  const { data: currentGoal, error: readError } = await supabase.rpc(
+    'get_private_library_goal',
+    { p_owner: user.id }
+  );
   if (readError) {
     console.error('맛보기 목표 조회 실패:', readError.message);
     return false;
-  }
-  let currentGoal = profile?.reading_goal;
-  if (profile?.library_is_private) {
-    const { data, error } = await supabase.rpc('get_private_library_goal', { p_owner: user.id });
-    if (error) return false;
-    currentGoal = data;
   }
   if (!shouldClaimGoal(currentGoal, goal.year)) return false;
 

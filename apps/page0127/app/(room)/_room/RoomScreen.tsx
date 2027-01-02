@@ -202,7 +202,7 @@ export const RoomScreen = async ({
       : null;
   const ownerName = toDisplayName(profile);
   const badgeInput = {
-    readingGoal: profile.reading_goal,
+    readingGoal: isOwner ? profile.reading_goal : null,
     firstTasteAnalysisAt: tasteHistory.at(-1)?.created_at ?? null,
     activity: badgeActivity,
   };
@@ -280,7 +280,7 @@ export const RoomScreen = async ({
             }
           : null,
         goal:
-          profile.reading_goal?.year === year
+          isOwner && profile.reading_goal?.year === year
             ? profile.reading_goal.target
             : null,
       },

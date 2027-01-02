@@ -5,6 +5,7 @@ import { PageContainer } from '@repo/ui';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
+import { getMyLibraryProgressVisibility } from '@/entities/profile/api/getLibraryAccess';
 import { getProfile } from '@/entities/profile/api/getProfile';
 import { isLibraryPrivacyEnabled } from '@/entities/profile/api/libraryPrivacyEnabled';
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
@@ -13,6 +14,7 @@ import { isSearchIndexable } from '@/entities/profile/model/searchIndexable';
 import { LinkedAccountsSection } from '@/features/auth/ui/LinkedAccountsSection';
 import { ExportRecordsSection } from '@/features/book-export';
 import { LibraryPrivacySetting } from '@/features/profile/ui/LibraryPrivacySetting';
+import { LibraryProgressSetting } from '@/features/profile/ui/LibraryProgressSetting';
 import { ProfileSettingsForm } from '@/features/profile/ui/ProfileSettingsForm';
 import { SearchVisibilitySetting } from '@/features/profile/ui/SearchVisibilitySetting';
 import { PushNotificationSection } from '@/features/push';
@@ -35,7 +37,10 @@ export default async function SettingsPage() {
   }
 
   // 2. 프로필 정보 불러오기
-  const profile = await getProfile(user.id);
+  const [profile, progressVisibility] = await Promise.all([
+    getProfile(user.id),
+    isDemoUser(user) ? null : getMyLibraryProgressVisibility(),
+  ]);
 
   if (!profile) {
     return (
@@ -65,6 +70,7 @@ export default async function SettingsPage() {
           (isLibraryPrivacyEnabled() || profile.library_is_private) && (
           <LibraryPrivacySetting initialValue={profile.library_is_private === true} />
         )}
+        {progressVisibility && <LibraryProgressSetting initial={progressVisibility} />}
         {/* 공개 서재를 검색 결과에 올릴지 — 기본 켜짐, 끄면 noindex·sitemap 제외 */}
         <SearchVisibilitySetting initialValue={isSearchIndexable(profile)} />
         {/* 계정 삭제 바로 위 — 지우기 전에 받아 둘 수 있게 */}

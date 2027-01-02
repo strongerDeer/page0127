@@ -2,6 +2,7 @@ import { cache } from 'react';
 
 import { createClient } from '@/shared/config/supabase/server';
 
+import type { LibraryProgressVisibility } from '../model/libraryProgress';
 import type { ReadingGoal } from '../types';
 
 import 'server-only';
@@ -24,8 +25,15 @@ export const getLibraryFollowRequest = cache(async (ownerId: string, viewerId: s
   return Boolean(data);
 });
 
-export const getPrivateLibraryGoal = cache(async (ownerId: string) => {
+export const getOwnReadingGoal = cache(async (ownerId: string) => {
   const supabase = await createClient();
   const { data } = await supabase.rpc('get_private_library_goal', { p_owner: ownerId });
   return data as ReadingGoal | null;
 });
+
+export async function getMyLibraryProgressVisibility(): Promise<LibraryProgressVisibility | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('get_my_library_progress_visibility');
+  if (error || !data) return null;
+  return { goal: data.goal === true, bingo: data.bingo === true };
+}

@@ -39,6 +39,6 @@ describe('room snapshot access', () => {
     const response = await GET(new Request(url('1798081200000')), context);
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    expect(download).toHaveBeenCalledWith(`${ownerId}/wide.webp`, { cacheNonce: '1798081200000' });
+    expect(download).toHaveBeenCalledWith(`${ownerId}/progress-safe/wide.webp`, { cacheNonce: '1798081200000' });
   });
 });

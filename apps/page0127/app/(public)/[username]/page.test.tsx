@@ -120,7 +120,7 @@ vi.mock('@/entities/profile/api/getReadingGoals', () => ({
 vi.mock('@/entities/profile/api/getLibraryAccess', () => ({
   canReadPrivateLibrary: privateAccess,
   getLibraryFollowRequest: pendingRequest,
-  getPrivateLibraryGoal: async () => null,
+  getOwnReadingGoal: async () => null,
 }));
 vi.mock('@/features/badge/api/getBadgeActivity', () => ({
   getBadgeActivity: badgeActivity,

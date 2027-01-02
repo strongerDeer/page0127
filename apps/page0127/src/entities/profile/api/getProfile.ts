@@ -4,7 +4,7 @@ import { createClient } from '@/shared/config/supabase/server';
 
 import { toIdentityDefaults } from '../model/identityDefaults';
 import { generateUsernameSeed, USERNAME_MAX_LENGTH } from '../model/username';
-import { getPrivateLibraryGoal } from './getLibraryAccess';
+import { getOwnReadingGoal } from './getLibraryAccess';
 import { PROFILE_PUBLIC_COLUMNS } from './profileColumns';
 
 import type { Profile } from '../types';
@@ -46,10 +46,10 @@ export const getProfileResult = cache(
       return { ok: false, profile: null };
     }
 
-    if (profile?.library_is_private) {
-      profile.reading_goal = await getPrivateLibraryGoal(userId);
-    }
-    return { ok: true, profile };
+    return {
+      ok: true,
+      profile: profile ? { ...profile, reading_goal: await getOwnReadingGoal(userId) } : null,
+    };
   }
 );
 
@@ -191,7 +191,9 @@ export const upsertProfile = async (
     return {
       ok: true,
       savedRows: data?.length ?? 0,
-      profile: data?.[0] ?? null,
+      profile: data?.[0]
+        ? { ...data[0], reading_goal: existingProfile?.reading_goal ?? null }
+        : null,
     };
 
   // username 을 만들지 않은 호출(이미 있는 프로필)이면 재시도해도 결과가 같다
@@ -217,7 +219,9 @@ export const upsertProfile = async (
   return {
     ok: true,
     savedRows: retryData?.length ?? 0,
-    profile: retryData?.[0] ?? null,
+    profile: retryData?.[0]
+      ? { ...retryData[0], reading_goal: existingProfile?.reading_goal ?? null }
+      : null,
   };
 };
 

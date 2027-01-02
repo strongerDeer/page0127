@@ -34,7 +34,7 @@ import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
 import {
   canReadPrivateLibrary,
   getLibraryFollowRequest,
-  getPrivateLibraryGoal,
+  getOwnReadingGoal,
 } from '@/entities/profile/api/getLibraryAccess';
 import { lookupProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getReadingGoalHistory } from '@/entities/profile/api/getReadingGoals';
@@ -434,8 +434,8 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
       <JsonLd data={profileJsonLd} />
       <Suspense fallback={<PublicLibrarySkeleton />}>
         <LibraryContent
-          profile={profile.library_is_private
-            ? { ...profile, reading_goal: await getPrivateLibraryGoal(profile.id) }
+          profile={currentUser?.id === profile.id
+            ? { ...profile, reading_goal: await getOwnReadingGoal(profile.id) }
             : profile}
           currentUser={currentUser}
           username={username}

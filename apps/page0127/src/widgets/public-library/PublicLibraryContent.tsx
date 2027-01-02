@@ -50,6 +50,7 @@ import {
   LibraryView,
 } from '@/widgets/library/LibraryView';
 
+import { LibraryProgressSummary } from './LibraryProgressSummary';
 import { pickFanCovers } from './model/fanCovers';
 import {
   RECOMMENDATIONS_PATH,
@@ -464,6 +465,7 @@ export const PublicLibraryContent = ({
         </DeferredLibrarySection>
       </div>
       <div className='mx-auto max-w-[1080px] space-y-6 px-5 pb-12 md:px-7'>
+        {!isOwnProfile && <LibraryProgressSummary key={profile.id} ownerId={profile.id} />}
         <LibraryView
           viewerId={currentUserId}
           sectionSlot={

@@ -10,6 +10,8 @@ describe('PROFILE_PUBLIC_COLUMNS', () => {
     expect(columns).not.toContain('email');
     expect(columns).not.toContain('status');
     expect(columns).not.toContain('suspended_until');
+    expect(columns).not.toContain('reading_goal');
+    expect(columns).not.toContain('library_private_goal');
   });
 
   it('화면이 쓰는 핵심 컬럼은 담는다', () => {
