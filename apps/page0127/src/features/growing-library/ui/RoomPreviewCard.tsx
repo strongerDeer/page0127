@@ -57,7 +57,7 @@ export const RoomPreviewCard = ({
           priority
           className='object-cover object-[50%_52%] transition-transform duration-500 motion-safe:group-hover:scale-[1.015]'
         />
-        <span className='absolute right-4 bottom-11 inline-flex items-center gap-1.5 rounded-full bg-slate-900/85 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm md:right-6 md:bottom-12 md:text-sm'>
+        <span className='absolute right-4 bottom-[58px] inline-flex items-center gap-1.5 rounded-full bg-slate-900/85 px-3 py-2 text-xs font-semibold text-white backdrop-blur-sm md:right-6 md:bottom-12 md:text-sm'>
           <Maximize2 aria-hidden size={15} />
           {isOwner && !started ? '방 꾸미기' : '방 크게 보기'}
         </span>

@@ -10,6 +10,7 @@ import { dedupeReadings } from '@/entities/book';
 
 import { ReadingJourneyCard } from '@/features/stats/ui/ReadingJourneyCard';
 
+import { AnnualRecord } from './AnnualRecord';
 import { DeferredLibrarySection } from './DeferredLibrarySection';
 import { Picker, Rows, type Shelf, ShelfBrowser } from './ShelfBrowser';
 import { YearGoalStrip } from './YearGoalStrip';
@@ -430,7 +431,7 @@ export const LibraryView = ({
           </div>
           <section className='space-y-5 rounded-2xl border border-line-soft bg-card p-5'>
             <h3 className='font-bold'>
-              {isAllView ? '지금까지의 기록' : selectedYear + '년의 기록'}
+              {isAllView ? '지금까지의 기록' : selectedYear + '년 독서 기록'}
             </h3>
             {isAllView ? (
               <ReadingJourneyCard
@@ -438,27 +439,14 @@ export const LibraryView = ({
                 completedTotal={stats.totalCompletedBooks}
               />
             ) : (
-              <dl className='grid grid-cols-2 gap-5 sm:grid-cols-4'>
-                {[
-                  ['완독', stats.totalCompletedBooks + '권'],
-                  [
-                    '읽은 쪽수',
-                    (
-                      visitorYear?.totalPages ?? stats.totalPages
-                    ).toLocaleString() + '쪽',
-                  ],
-                  ['평균 별점', average ? average.toFixed(1) + '점' : '—'],
-                  [
-                    '인생책',
-                    completed.filter((b) => b.is_life_book).length + '권',
-                  ],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <dt className='text-sm text-text-subtle'>{k}</dt>
-                    <dd className='mt-2 text-xl font-bold'>{v}</dd>
-                  </div>
-                ))}
-              </dl>
+              <AnnualRecord
+                key={selectedYear}
+                year={selectedYear}
+                completed={completed}
+                total={stats.totalCompletedBooks}
+                pages={visitorYear?.totalPages ?? stats.totalPages}
+                bookHref={bookHref}
+              />
             )}
             {visitorRecordStats && (
               <p className='text-xs text-text-subtle'>

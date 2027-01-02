@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { RoomPreviewCard } from '@/features/growing-library/ui/RoomPreviewCard';
+
 import { PublicLibraryHeader } from './PublicLibraryHeader';
 
 import type { LibraryTaste } from './model/libraryTaste';
@@ -58,9 +60,15 @@ const meta = {
   component: PublicLibraryHeader,
   parameters: { nextjs: { appDirectory: true }, layout: 'fullscreen' },
   decorators: [
-    (Story) => (
+    (Story, { args }) => (
       <Provider>
-        <div>
+        <div className='mx-auto max-w-[1080px]'>
+          <RoomPreviewCard
+            href='/stronger_khj/room'
+            isOwner={args.isOwnProfile}
+            ownerName={args.username}
+            bookCount={42}
+          />
           <Story />
         </div>
       </Provider>
@@ -108,6 +116,14 @@ export const Owner: Story = {
   name: '주인(나)',
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const header = canvas.getByRole('banner');
+    const avatar = canvas.getByText('S');
+    const overlap =
+      header.getBoundingClientRect().top - avatar.getBoundingClientRect().top;
+    await expect(overlap).toBeCloseTo(
+      window.matchMedia('(min-width: 48rem)').matches ? 62 : 30,
+      0
+    );
     await expect(canvas.queryByText('서재 이미지 저장')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: '서재 설정' }));
     const dialog = within(document.body).getByRole('dialog');

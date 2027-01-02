@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { calculateBookStats } from '@/entities/book';
 import { createTestBook } from '@/entities/book/model/createTestBook';
+import { maskPrivateBooks } from '@/entities/book/model/maskPrivateBook';
 
 import { BadgeSummary } from '@/features/badge/ui/BadgeSummary';
 
@@ -157,7 +158,7 @@ export const Calendar: StoryObj<typeof ShelfPreview> = {
   },
 };
 
-const StatisticsPreview = () => {
+const StatisticsPreview = ({ annual = false }: { annual?: boolean }) => {
   const yearlyTrend = [4, 6, 8, 24].map((count, i) => ({
     year: 2023 + i,
     count,
@@ -198,15 +199,15 @@ const StatisticsPreview = () => {
         section='stats'
         username='reader'
         isOwner
-        isAllView
-        books={books}
+        isAllView={!annual}
+        books={annual ? books.filter((b) => b.completed_year === 2026) : books}
         allBooks={books}
         calendarBooks={books}
         currentYear={2026}
         selectedYear={2026}
         today='2026-12-31'
         availableYears={[2026, 2025, 2024, 2023]}
-        stats={stats}
+        stats={annual ? getYearStats(2026) : stats}
         getYearStats={getYearStats}
         currentYearStats={getYearStats(2026)}
         goalTarget={24}
@@ -271,5 +272,87 @@ export const Statistics: StoryObj<typeof ShelfPreview> = {
       await expect(bar).toHaveAttribute('aria-pressed', 'true');
       await expect(c.getByText('2026년 ' + month + '월')).toBeVisible();
     }
+    await userEvent.click(c.getByRole('button', { name: '전체 5권 보기' }));
+    const page = within(document.body);
+    const dialog = await page.findByRole('dialog', {
+      name: '2026년 12월 완독 5권',
+    });
+    await expect(within(dialog).getAllByRole('link')).toHaveLength(5);
+    await expect(within(dialog).getAllByRole('link')[0]).toHaveAttribute(
+      'href',
+      '/reader/2026-12-23'
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+  },
+};
+
+export const Annual: StoryObj<typeof ShelfPreview> = {
+  parameters: { nextjs: { appDirectory: true } },
+  render: () => <StatisticsPreview annual />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement),
+      page = within(document.body);
+    const summary = within(
+      c.getByRole('heading', { name: '2026년 독서 기록' }).closest('section')!
+    );
+    await expect(summary.getByText('예상 독서 시간')).toBeVisible();
+    await expect(summary.getByText('122')).toBeVisible();
+    await expect(summary.getByText('쌓으면 48cm')).toBeVisible();
+    for (const [label, heading, count] of [
+      ['완독', '2026년 완독 24권', 24],
+      ['인생책', '2026년 인생책 1권', 1],
+      ['읽은 쪽수', '독서량 계산 기준', 0],
+    ] as const) {
+      await userEvent.click(summary.getByRole('button', { name: label }));
+      const dialog = within(await page.findByRole('dialog', { name: heading }));
+      if (count) await expect(dialog.getAllByRole('link')).toHaveLength(count);
+      else
+        await waitFor(() => expect(dialog.getByText(/7,320쪽/)).toBeVisible());
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+    }
+  },
+};
+
+export const BusyDay: StoryObj<typeof ShelfPreview> = {
+  render: () => {
+    const date = '2026-12-25';
+    const books = Array.from({ length: 4 }, (_, i) =>
+      createTestBook({ title: '책 ' + (i + 1), completed_date: date })
+    );
+    const masked = maskPrivateBooks(
+      [
+        createTestBook({
+          title: '가린 제목',
+          completed_date: date,
+          is_public: false,
+        }),
+      ],
+      'reader'
+    );
+    return (
+      <ReadingCalendar
+        year={2026}
+        books={[...books, ...masked]}
+        today={date}
+        isOwner={false}
+        bookHref={(book) => '/reader/' + book.id}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByRole('button', { name: /12월 25 일/ }));
+    const day = within(c.getByRole('complementary'));
+    await userEvent.click(day.getByRole('button', { name: '전체 5권 보기' }));
+    const dialog = within(
+      await within(document.body).findByRole('dialog', {
+        name: '2026년 12월 25일 완독 5권',
+      })
+    );
+    await expect(dialog.getAllByRole('link')).toHaveLength(4);
+    await waitFor(() => expect(dialog.getByText('비공개 도서')).toBeVisible());
+    await expect(dialog.queryByText('가린 제목')).toBeNull();
   },
 };

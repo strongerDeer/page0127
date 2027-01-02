@@ -19,13 +19,16 @@
 }
 :global([data-room]) + .band {
   margin-top: -20px;
+  padding-top: 0;
 }
 :global([data-room]) + .band .greeting {
-  margin-top: -29px;
+  /* 방이 있을 때는 띠의 위쪽 여백 없이 사진을 경계선에 걸친다. */
+  margin-top: -30px;
   align-items: flex-start;
 }
 .bubble {
   position: relative;
+  align-self: center;
   max-width: 32rem;
   margin: 0;
   padding: 8px 11px;
@@ -49,15 +52,12 @@
   border-left: inherit;
   border-bottom: inherit;
 }
-:global([data-room]) + .band .bubble {
-  margin-top: 21px;
-}
 @media (min-width: 48rem) {
   .greeting {
     gap: 18px;
   }
   :global([data-room]) + .band .greeting {
-    margin-top: -82px;
+    margin-top: -62px;
     padding-right: 160px;
   }
   .bubble {

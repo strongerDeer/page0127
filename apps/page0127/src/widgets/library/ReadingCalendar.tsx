@@ -4,13 +4,12 @@ import { type ReactNode, Suspense, use, useReducer, useState } from 'react';
 
 import Link from 'next/link';
 
-import { BookCover, Button } from '@repo/ui';
+import { BookCover, Button, Dialog, DialogTrigger } from '@repo/ui';
 import { Bookmark, BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 import {
   buildCalendarMonth,
   getInitialCalendarMonth,
-  isRated,
   toCoverSource,
 } from '@/entities/book';
 import {
@@ -21,6 +20,8 @@ import {
 
 import { SentenceDayIcon } from '@/features/daily-sentence';
 import { CHART_COLORS } from '@/features/stats/model/balanceCopy';
+
+import { RecordBooks, RecordDialogContent } from './RecordBooks';
 
 import type { Book, CalendarDay } from '@/entities/book';
 import type { DailySentence, SpecialDrawKind } from '@/entities/daily-sentence';
@@ -96,8 +97,7 @@ const monthReducer = (
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 /** 표지 겹쳐 쌓기 — 이보다 많으면 +N */
 const MAX_COVERS = 2;
-/** 날짜를 안 골랐을 때 패널의 "이 달 완독한 책" — 이보다 많으면 "외 N권" */
-const MAX_MONTH_BOOKS = 4;
+const PREVIEW_LIMIT = 4;
 
 /**
  * ⑥ 독서 달력 — 이미 받은 책 목록으로 그린다(네트워크 요청 없음).
@@ -156,6 +156,12 @@ export const ReadingCalendar = ({
     ? sentenceByDate.get(selected.date)
     : undefined;
   const { summary } = month;
+  // 달력은 재독을 포함해 완독한 날짜별로 센다. 같은 날 안에서는 원래 순서를 유지한다.
+  const monthBooks = days
+    .slice()
+    .reverse()
+    .flatMap((day) => day.completions.map(({ book }) => book));
+  const monthTitle = `${view.year}년 ${view.month}월`;
   const pages = pagesByMonth?.[monthKey] ?? summary.pages;
 
   return (
@@ -398,6 +404,15 @@ export const ReadingCalendar = ({
                 summary.privateCount > 0 &&
                 ` · 그중 나만 보기 ${summary.privateCount}권`}
             </p>
+            {monthBooks.length > PREVIEW_LIMIT && (
+              <div className='lg:hidden'>
+                <AllCompletions
+                  period={monthTitle}
+                  books={monthBooks}
+                  bookHref={bookHref}
+                />
+              </div>
+            )}
             {summaryLinks}
           </div>
         </div>
@@ -445,7 +460,8 @@ export const ReadingCalendar = ({
           }
           day={selected}
           month={view.month}
-          monthDays={days}
+          monthBooks={monthBooks}
+          monthTitle={monthTitle}
           today={today}
           sentence={selectedSentence}
           sentenceKind={selected ? specialDraws.get(selected.date) : undefined}
@@ -500,7 +516,8 @@ type DayPanelProps = {
   day: CalendarDay | null;
   month: number;
   /** 날짜를 안 골랐을 때 "이 달 요약"을 그릴 그 달의 날들 */
-  monthDays: CalendarDay[];
+  monthBooks: Book[];
+  monthTitle: string;
   today: string;
   sentence: DailySentence | undefined;
   /** 그날이 특별한 날이면 문장 칸 제목·아이콘이 바뀐다 */
@@ -518,7 +535,8 @@ const DayPanel = ({
   latest,
   day,
   month,
-  monthDays,
+  monthBooks,
+  monthTitle,
   today,
   sentence,
   sentenceKind,
@@ -569,7 +587,12 @@ const DayPanel = ({
       )}
 
       {!day && (
-        <MonthOverview days={monthDays} bookHref={bookHref} isOwner={isOwner} />
+        <MonthOverview
+          books={monthBooks}
+          period={monthTitle}
+          bookHref={bookHref}
+          isOwner={isOwner}
+        />
       )}
 
       {showTodaySlot && todaySlot}
@@ -606,19 +629,11 @@ const DayPanel = ({
       )}
 
       {day && day.completions.length > 0 && (
-        <CalendarBookList
-          heading='완독한 책'
+        <CompletionPreview
+          period={monthTitle + ' ' + day.day + '일'}
           books={day.completions.map(({ book }) => book)}
           bookHref={bookHref}
-          // 그날 고른 책은 한 권씩 크게 본다 — 한줄평까지(HJ, 2026-11-24)
-          showReview
-          trailing={(book) =>
-            isRated(book.rating)
-              ? book.is_life_book
-                ? '인생책'
-                : `${book.rating}점`
-              : null
-          }
+          day
         />
       )}
       {day && !hasBooks && !sentence && !showTodaySlot && !noteLinks && (
@@ -632,25 +647,54 @@ const DayPanel = ({
   );
 };
 
-type MonthOverviewProps = {
-  days: CalendarDay[];
+type RecordProps = {
+  period: string;
+  books: Book[];
   bookHref: (book: Book) => string;
-  isOwner: boolean;
 };
 
-/**
- * 날짜를 안 고른 패널 — 예전엔 안내 한 줄만 있어서, 캘린더 높이만큼 늘어난 패널이 통째로 비었다.
- * 그 자리에 "이 달 요약"(완독·읽기 시작 권수 + 완독한 책)을 둔다(HJ A안, 2026-11-16).
- * 한 해 흐름은 아래 월별 완독 카드가, 한 달은 여기가 맡는다 — 같은 정보를 두 번 그리지 않는다.
- * 숫자는 이미 계산된 날(CalendarDay)들에서 다시 모은다 → 추가 조회 없음.
- */
-const MonthOverview = ({ days, bookHref, isOwner }: MonthOverviewProps) => {
-  const completions = days.flatMap((d) =>
-    d.completions.map(({ book }) => ({ book, day: d.day }))
-  );
-  completions.sort((a, b) => b.day - a.day);
+const AllCompletions = ({ period, books, bookHref }: RecordProps) => (
+  <Dialog>
+    <DialogTrigger asChild>
+      <button
+        type='button'
+        className='inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs font-bold text-primary hover:underline'
+      >
+        전체 {books.length}권 보기
+        <ChevronRight aria-hidden size={14} />
+      </button>
+    </DialogTrigger>
+    <RecordDialogContent title={period + ' 완독 ' + books.length + '권'}>
+      <RecordBooks books={books} bookHref={bookHref} />
+    </RecordDialogContent>
+  </Dialog>
+);
+
+const CompletionPreview = ({
+  day,
+  ...props
+}: RecordProps & { day?: boolean }) => (
+  <div>
+    <div className='flex flex-wrap items-center justify-between gap-x-2'>
+      <h4 className='text-xs font-medium text-text-subtle'>
+        {day ? '완독한 책' : '이 달 완독한 책'}
+      </h4>
+      {props.books.length > PREVIEW_LIMIT && <AllCompletions {...props} />}
+    </div>
+    <RecordBooks
+      books={props.books.slice(0, PREVIEW_LIMIT)}
+      bookHref={props.bookHref}
+      preview={day ? 'day' : 'month'}
+    />
+  </div>
+);
+
+const MonthOverview = ({
+  isOwner,
+  ...props
+}: RecordProps & { isOwner: boolean }) => {
   // 빈 달 — 안내를 패널 가운데로. 문장 칸(footerSlot)은 mt-auto 로 그대로 바닥에 남는다
-  if (completions.length === 0) {
+  if (props.books.length === 0) {
     return (
       <div className='flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center'>
         <span
@@ -672,118 +716,12 @@ const MonthOverview = ({ days, bookHref, isOwner }: MonthOverviewProps) => {
     );
   }
 
-  const shown = completions.slice(0, MAX_MONTH_BOOKS);
-  const ratingOf = (book: Book) =>
-    isRated(book.rating)
-      ? book.is_life_book
-        ? '인생책'
-        : `${book.rating}점`
-      : null;
-
   return (
     <>
-      {shown.length > 0 && (
-        <CalendarBookList
-          heading='이 달 완독한 책'
-          books={shown.map(({ book }) => book)}
-          bookHref={bookHref}
-          trailing={(book) => {
-            const day = shown.find((c) => c.book.id === book.id)?.day;
-            const rating = ratingOf(book);
-            return [day && `${day}일`, rating].filter(Boolean).join(' · ');
-          }}
-        />
-      )}
-      {completions.length > MAX_MONTH_BOOKS && (
-        <p className='-mt-2 text-xs text-text-subtle'>
-          외 {completions.length - MAX_MONTH_BOOKS}권
-        </p>
-      )}
-
+      <CompletionPreview {...props} />
       <p className='text-xs text-text-subtle'>
         날짜를 누르면 그날 기록만 보여요.
       </p>
     </>
   );
 };
-
-type CalendarBookListProps = {
-  heading: string;
-  books: Book[];
-  bookHref: (book: Book) => string;
-  /** 줄 오른쪽 끝 — 점수·'N일째' 등 */
-  trailing: (book: Book) => string | null;
-  /** 저자 아래에 한줄평 — 그날 고른 책 목록에서만 */
-  showReview?: boolean;
-};
-
-const CalendarBookList = ({
-  heading,
-  books,
-  bookHref,
-  trailing,
-  showReview = false,
-}: CalendarBookListProps) => (
-  <div>
-    <h4 className='text-xs font-medium text-text-subtle'>{heading}</h4>
-    <ul className='divide-y divide-line-soft'>
-      {books.map((book) => {
-        const right = trailing(book);
-        if (book.is_masked) {
-          return (
-            <li
-              key={book.id}
-              className='flex items-center justify-between gap-3 py-3'
-            >
-              <span className='text-sm font-medium text-text-strong'>
-                {book.title}
-              </span>
-              {right && (
-                <span className='text-xs text-text-subtle'>{right}</span>
-              )}
-            </li>
-          );
-        }
-        return (
-          <li key={book.id}>
-            <Link
-              // 목록 링크는 미리 불러오지 않는다 (Vercel CPU — 00_docs 남은 작업 참고)
-              prefetch={false}
-              href={bookHref(book)}
-              className='flex items-center gap-3 py-3 hover:text-primary'
-            >
-              <BookCover
-                {...toCoverSource(book)}
-                title={book.title}
-                decorative
-                size='xs'
-                small
-              />
-              <span className='min-w-0 flex-1'>
-                <span className='block truncate text-sm font-medium text-text-strong'>
-                  {book.title}
-                </span>
-                <span className='block truncate text-sm text-text-subtle'>
-                  {book.author}
-                </span>
-                {showReview && book.one_line_review && (
-                  <span className='mt-1 line-clamp-2 block break-keep text-sm text-text-body'>
-                    “{book.one_line_review}”
-                  </span>
-                )}
-              </span>
-              {!book.is_public && (
-                <span className='text-xs text-text-subtle'>비공개</span>
-              )}
-              {right && (
-                <span className='text-sm font-medium text-text-body'>
-                  {right}
-                </span>
-              )}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  </div>
-);

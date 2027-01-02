@@ -304,6 +304,31 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(html).not.toContain('이 달에 완독한 책이 없어요');
   });
 
+  it('완독이 네 권까지만 있으면 모두 표시하고, 다섯 권부터 전체 목록을 연다', () => {
+    const render = (count: number) =>
+      renderToStaticMarkup(
+        <ReadingCalendar
+          books={Array.from({ length: count }, (_, i) =>
+            createTestBook({
+              id: 'b' + i,
+              title: '책 ' + i,
+              completed_date: '2026-03-0' + (i + 1),
+            })
+          )}
+          year={2026}
+          today='2026-03-31'
+          isOwner
+          bookHref={href}
+        />
+      );
+    expect(render(4)).not.toContain('전체 4권 보기');
+    expect(render(4)).toContain('href="/me/b0"');
+    const five = render(5);
+    expect(five).toContain('전체 5권 보기');
+    expect(five).not.toContain('href="/me/b0"');
+    expect(five).toContain('href="/me/b4"');
+  });
+
   it('기록이 없는 달은 패널 가운데에 빈 상태', () => {
     const html = renderToStaticMarkup(
       <ReadingCalendar

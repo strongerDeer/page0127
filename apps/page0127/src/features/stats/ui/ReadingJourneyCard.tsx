@@ -1,4 +1,11 @@
-import { BookCheck, CalendarDays, Clock3, FileText, Star } from 'lucide-react';
+import {
+  BookCheck,
+  CalendarDays,
+  ChevronRight,
+  Clock3,
+  FileText,
+  Star,
+} from 'lucide-react';
 
 import {
   journeyDurationCopy,
@@ -10,11 +17,17 @@ import {
 } from '@/entities/book';
 
 type Props = {
-  data: ReadingJourney;
   completedTotal?: number;
   compact?: boolean;
   showIcons?: boolean;
-};
+} & (
+  | { annual?: false; data: ReadingJourney }
+  | {
+      annual: true;
+      data: Pick<ReadingJourney, 'totalBooks' | 'totalPages' | 'lifeBookCount'>;
+      onSelect: (view: 'books' | 'facts' | 'life') => void;
+    }
+);
 
 /**
  * 숫자 한 칸 — 이름 · 큰 숫자(+단위) · 보조 설명.
@@ -28,6 +41,7 @@ const JourneyStat = ({
   description,
   compact,
   showIcons,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -36,8 +50,9 @@ const JourneyStat = ({
   description: string;
   compact: boolean;
   showIcons: boolean;
+  onClick?: () => void;
 }) => (
-  <div className='min-w-0' title={compact ? description : undefined}>
+  <div className='relative min-w-0' title={compact ? description : undefined}>
     <p
       className={
         compact
@@ -46,7 +61,18 @@ const JourneyStat = ({
       }
     >
       {showIcons && icon}
-      {label}
+      {onClick ? (
+        <button
+          type='button'
+          onClick={onClick}
+          className='inline-flex items-center gap-0.5 after:absolute after:inset-0 hover:text-primary'
+        >
+          {label}
+          <ChevronRight size={14} aria-hidden />
+        </button>
+      ) : (
+        label
+      )}
     </p>
     <p
       className={
@@ -62,8 +88,8 @@ const JourneyStat = ({
         {unit}
       </span>
     </p>
-    {!compact && (
-      <p className='mt-1 truncate text-xs text-text-subtle'>{description}</p>
+    {!compact && description && (
+      <p className='mt-1 break-keep text-xs text-text-subtle'>{description}</p>
     )}
   </div>
 );
@@ -76,16 +102,18 @@ const JourneyStat = ({
  * 묶음으로 나누면서(#499) 이 카드가 전체 폭이 되자, 이름은 왼쪽 끝·숫자는 오른쪽 끝으로
  * 멀어져 읽기 어려웠다 → 이름과 숫자를 한 칸 안에 붙인다.
  */
-export const ReadingJourneyCard = ({
-  data,
-  completedTotal = data.totalBooks,
-  compact = false,
-  showIcons = !compact,
-}: Props) => {
+export const ReadingJourneyCard = (props: Props) => {
+  const {
+    data,
+    completedTotal = data.totalBooks,
+    compact = false,
+    showIcons = !compact,
+  } = props;
+  const journey = props.annual ? null : props.data;
   const hasOnlyPrivateCompletions = completedTotal > 0 && data.totalBooks === 0;
   const readingSince =
-    !hasOnlyPrivateCompletions && data.readingSince
-      ? new Date(data.readingSince).toLocaleDateString('ko-KR', {
+    !hasOnlyPrivateCompletions && journey?.readingSince
+      ? new Date(journey.readingSince).toLocaleDateString('ko-KR', {
           year: 'numeric',
           month: 'long',
         })
@@ -105,17 +133,26 @@ export const ReadingJourneyCard = ({
           compact={compact}
           showIcons={showIcons}
           icon={<BookCheck className='size-4' />}
-          label='누적 완독'
+          label={props.annual ? '완독' : '누적 완독'}
+          onClick={
+            props.annual && completedTotal
+              ? () => props.onSelect('books')
+              : undefined
+          }
           value={completedTotal.toLocaleString()}
           unit='권'
           // 첫 완독 전엔 "기록 시작 전부터"처럼 어색해지므로 날짜가 있을 때만
           description={
             stackHeightCopy(completedTotal) ??
-            (hasOnlyPrivateCompletions
-              ? '비공개 완독 포함'
-              : readingSince
-                ? `${readingSince}부터`
-                : '기록 시작 전')
+            (props.annual
+              ? completedTotal
+                ? `쌓으면 ${completedTotal * 2}cm`
+                : ''
+              : hasOnlyPrivateCompletions
+                ? '비공개 완독 포함'
+                : readingSince
+                  ? `${readingSince}부터`
+                  : '기록 시작 전')
           }
         />
         <JourneyStat
@@ -123,11 +160,16 @@ export const ReadingJourneyCard = ({
           showIcons={showIcons}
           icon={<FileText className='size-4' />}
           label='읽은 쪽수'
+          onClick={
+            props.annual && data.totalPages
+              ? () => props.onSelect('facts')
+              : undefined
+          }
           value={data.totalPages.toLocaleString()}
           unit='쪽'
           description={
             pageLengthCopy(data.totalPages) ??
-            `하루 평균 ${data.averagePagesPerDay}쪽`
+            (journey ? `하루 평균 ${journey.averagePagesPerDay}쪽` : '')
           }
         />
         <JourneyStat
@@ -135,11 +177,16 @@ export const ReadingJourneyCard = ({
           showIcons={showIcons}
           icon={<Star className='size-4' />}
           label='인생책'
+          onClick={
+            props.annual && data.lifeBookCount
+              ? () => props.onSelect('life')
+              : undefined
+          }
           value={data.lifeBookCount.toLocaleString()}
           unit='권'
           description={
             lifeBookCopy(data.totalBooks, data.lifeBookCount) ??
-            `전체 기록의 ${data.lifeBookRate}%`
+            (journey ? `전체 기록의 ${journey.lifeBookRate}%` : '')
           }
         />
         <JourneyStat
@@ -147,23 +194,29 @@ export const ReadingJourneyCard = ({
           showIcons={showIcons}
           icon={<Clock3 className='size-4' />}
           label='예상 독서 시간'
-          value={data.estimatedHours.toLocaleString()}
+          value={(
+            journey?.estimatedHours ?? Math.round(data.totalPages / 60)
+          ).toLocaleString()}
           unit='시간'
           description={
             readingSpanCopy(data.totalPages) ??
-            `약 ${data.estimatedDays}일의 독서`
+            (journey
+              ? `약 ${journey.estimatedDays}일의 독서`
+              : data.totalPages
+                ? '한 쪽에 1분 기준'
+                : '')
           }
         />
       </div>
 
-      {!hasOnlyPrivateCompletions && (
+      {journey && !hasOnlyPrivateCompletions && (
         <p
           className={`flex items-center gap-2 border-t border-line-soft text-xs text-text-subtle ${compact ? 'mt-3 pt-2.5' : 'mt-6 pt-4'}`}
         >
           <CalendarDays className='size-3.5' />
           {journeyDurationCopy({
-            readingSince: data.readingSince,
-            readingYears: data.readingYears,
+            readingSince: journey.readingSince,
+            readingYears: journey.readingYears,
           })}
         </p>
       )}
