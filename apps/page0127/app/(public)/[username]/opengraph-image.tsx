@@ -1,6 +1,6 @@
 import { balancedWrap, balanceLines } from '@/shared/lib/og/balanceLines';
 import { loadCoverSource } from '@/shared/lib/og/coverFit';
-import { renderOg } from '@/shared/lib/og/render';
+import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
   CoverRow,
@@ -63,7 +63,9 @@ const Image = async ({ params }: Props) => {
   // 책은 있는데 표지가 없는 경우도 같다(수기 등록 책만 있는 책장).
   if (covers.length === 0) {
     return renderOg(
-      <BrandStage cta={found ? '막 시작한 책장 구경하기' : '내 책장 만들기'} />
+      <BrandStage cta={found ? '막 시작한 책장 구경하기' : '내 책장 만들기'} />,
+      OG_SIZE,
+      PRIVATE_IMAGE_CACHE_CONTROL
     );
   }
 
@@ -81,7 +83,9 @@ const Image = async ({ params }: Props) => {
         covers={await Promise.all(covers.slice(0, 3).map(loadCoverSource))}
         coverSize={covers.length === 1 ? SINGLE_COVER : SHELF_COVER}
       />
-    </StageCard>
+    </StageCard>,
+    OG_SIZE,
+    PRIVATE_IMAGE_CACHE_CONTROL
   );
 };
 

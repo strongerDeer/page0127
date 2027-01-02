@@ -2,6 +2,7 @@
 import { Button } from '@repo/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { toastApiError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
@@ -21,7 +22,11 @@ export const FollowToCompareButton = ({
   const cache = useQueryClient();
   const mutation = useMutation({
     mutationFn: () => followApi.followUser({ following_id: userId }),
-    onSuccess: async () => {
+    onSuccess: async (result) => {
+      if (result.status === 'requested') {
+        toast.success('팔로우 요청을 보냈어요.');
+        return;
+      }
       cache.setQueryData(followKeys.isFollowing(userId), true);
       followBroadcast.sendFollowEvent('follow', userId);
       trackEvent('follow_add', { from: 'league' });

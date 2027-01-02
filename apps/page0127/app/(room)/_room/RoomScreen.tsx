@@ -88,7 +88,7 @@ const loadRoomShelf = async (
 ) => {
   const [books, privateRows] = await Promise.all([
     getLibraryBooks(profile.id, !isOwner),
-    isOwner ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
+    isOwner || profile.library_is_private ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
   ]);
   if (books === null) return null;
 

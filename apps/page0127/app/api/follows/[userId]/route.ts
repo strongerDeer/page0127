@@ -26,11 +26,7 @@ export async function DELETE(
     if (authError) return authError;
 
     // 언팔로우
-    const { error } = await supabase
-      .from('follows')
-      .delete()
-      .eq('follower_id', user!.id)
-      .eq('following_id', userId);
+    const { error } = await supabase.rpc('cancel_library_follow', { p_owner: userId });
 
     if (error) return errorResponse(error.message);
 

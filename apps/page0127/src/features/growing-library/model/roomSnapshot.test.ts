@@ -57,15 +57,15 @@ describe('방 사진 주소', () => {
     expect(roomSnapshotPath('u1', 'thumb')).toBe('u1/thumb.webp');
     expect(roomSnapshotPath('u1', 'wide')).toBe('u1/wide.webp');
     expect(
-      roomSnapshotUrls('https://x.supabase.co', 'u1', '2026-12-24T03:00:00.000Z')
+      roomSnapshotUrls('u1', '2026-12-24T03:00:00.000Z')
     ).toEqual({
-      thumb: 'https://x.supabase.co/storage/v1/object/public/room-snapshots/u1/thumb.webp?v=1798081200000',
-      wide: 'https://x.supabase.co/storage/v1/object/public/room-snapshots/u1/wide.webp?v=1798081200000',
+      thumb: '/api/room-snapshot/u1/thumb?v=1798081200000',
+      wide: '/api/room-snapshot/u1/wide?v=1798081200000',
     });
   });
 
   it('저장한 적 없으면 주소도 없다', () => {
-    expect(roomSnapshotUrls('https://x.supabase.co', 'u1', null)).toBeNull();
+    expect(roomSnapshotUrls('u1', null)).toBeNull();
   });
 });
 

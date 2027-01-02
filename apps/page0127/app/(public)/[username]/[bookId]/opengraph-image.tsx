@@ -1,7 +1,7 @@
 import { balancedWrap } from '@/shared/lib/og/balanceLines';
 import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
 import { RatingStars } from '@/shared/lib/og/RatingStars';
-import { renderOg } from '@/shared/lib/og/render';
+import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
   FEATURE_COLUMN_WIDTH,
@@ -60,7 +60,7 @@ const Image = async ({ params }: Props) => {
 
   // 비공개이거나 없는 기록 — 내용을 한 글자도 흘리지 않고 브랜드 카드로 떨어진다
   if (!book || !name) {
-    return renderOg(<BrandStage cta='책장 구경하기' />);
+    return renderOg(<BrandStage cta='책장 구경하기' />, OG_SIZE, PRIVATE_IMAGE_CACHE_CONTROL);
   }
 
   // 변수에 담으면 타입 좁히기가 풀리므로 점수 자체를 null 여부로 들고 다닌다
@@ -138,7 +138,9 @@ const Image = async ({ params }: Props) => {
           />
         )}
       </FeatureStage>
-    </StageCard>
+    </StageCard>,
+    OG_SIZE,
+    PRIVATE_IMAGE_CACHE_CONTROL
   );
 };
 

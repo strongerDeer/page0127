@@ -63,6 +63,7 @@ export type Profile = {
 
   /** 연간 독서 목표 */
   reading_goal: ReadingGoal | null;
+  library_is_private?: boolean;
 
   /** 생성일 */
   created_at: string;

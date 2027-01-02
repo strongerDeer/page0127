@@ -101,7 +101,7 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
     badgeActivity,
   ] = await Promise.all([
     sample ? Promise.resolve([]) : getLibraryBooks(profile.id, !isOwnLibrary),
-    isOwnLibrary
+    isOwnLibrary || profile.library_is_private
       ? Promise.resolve([])
       : getPrivateCompletedBookRows(profile.id),
     sample ? Promise.resolve([]) : getPublicTasteHistory(profile.id),

@@ -1,7 +1,9 @@
 import { apiClient } from '@/shared/api/client';
 import { API_ENDPOINTS } from '@/shared/config/endpoints';
 
-import type { Follow, FollowInput, FollowStats, UserWithFollowInfo } from '../types';
+import type { FollowInput, FollowStats, UserWithFollowInfo } from '../types';
+
+type FollowResult = { status: 'following' | 'requested' };
 
 /**
  * 팔로우 관련 API 함수 모음
@@ -16,8 +18,8 @@ export const followApi = {
    * 팔로우하기
    * POST /api/follows
    */
-  followUser: async (followInput: FollowInput): Promise<Follow> => {
-    const response = await apiClient.post<Follow>(
+  followUser: async (followInput: FollowInput): Promise<FollowResult> => {
+    const response = await apiClient.post<FollowResult>(
       API_ENDPOINTS.follows.follow,
       followInput
     );

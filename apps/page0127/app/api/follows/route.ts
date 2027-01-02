@@ -25,26 +25,16 @@ export async function POST(request: NextRequest) {
     const { user, error: authError } = await getCurrentUser();
     if (authError) return authError;
 
-    // 팔로우 추가
-    const { data, error } = await supabase
-      .from('follows')
-      .insert({
-        follower_id: user!.id,
-        following_id,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      // 중복 팔로우 시도 또는 자기 자신 팔로우 시도
-      if (error.code === '23505') {
-        return errorResponse('이미 팔로우 중이에요.', 400);
-      }
-      if (error.code === '23514') {
-        return errorResponse('자기 자신을 팔로우할 수 없어요.', 400);
-      }
-      return errorResponse(error.message);
+    if (typeof following_id !== 'string' || following_id === user!.id) {
+      return errorResponse('팔로우할 회원을 확인해 주세요.', 400);
     }
+    const { data: status, error } = await supabase.rpc('request_library_follow', {
+      p_owner: following_id,
+    });
+    if (error) return errorResponse('팔로우를 처리하지 못했어요.', 400);
+    if (status === 'requested') return successResponse({ status }, 202);
+    if (status === 'following') return successResponse({ status });
+    if (status !== 'followed') return errorResponse('팔로우를 처리하지 못했어요.');
 
     // 알림 생성 (팔로우 알림)
     const notification = {
@@ -60,7 +50,7 @@ export async function POST(request: NextRequest) {
     // 종 아이콘에 들어간 알림만 푸시로도 보낸다 (응답 뒤에 돈다)
     if (!notifyError) schedulePush([notification]);
 
-    return successResponse(data, 201);
+    return successResponse({ status: 'following' }, 201);
   } catch {
     return errorResponse('팔로우에 실패했어요.');
   }

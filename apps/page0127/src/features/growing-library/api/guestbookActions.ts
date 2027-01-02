@@ -83,6 +83,8 @@ export const loadGuestbookAction = async (
   const {
     data: { user },
   } = await client.auth.getUser();
+  const access = await client.rpc('can_view_library', { p_owner: roomId });
+  if (access.error || access.data !== true) return failed(readFailed);
   // 공개하면 비로그인도 남의 방 공개 쪽지는 읽는다(/아이디/room). 잠겨 있으면 관리자만.
   if (!user || !(await canAccessGrowingLibrary(user))) {
     if (!(await canViewGrowingLibrary(user))) return failed(ROOM_ACCESS_MESSAGE);
@@ -141,6 +143,8 @@ export const leaveGuestbookNoteAction = async (
   if (isDemoUser(user)) return failed(DEMO_READ_ONLY_MESSAGE);
   if (roomId === user.id)
     return failed('다른 사람의 서재에 쪽지를 남길 수 있어요.');
+  const access = await client.rpc('can_view_library', { p_owner: roomId });
+  if (access.error || access.data !== true) return failed(readFailed);
 
   const { error } = await createAdminClient().rpc('submit_library_guestbook_note', {
     p_author_id: user.id,

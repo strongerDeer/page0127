@@ -46,12 +46,7 @@ const meta = {
     apiClient.defaults.adapter = async (config) => {
       request(config.method, config.url, config.data);
       return {
-        data: {
-          id: 'follow',
-          follower_id: 'me',
-          following_id: 'jisu',
-          created_at: '2026-10-26T00:00:00Z',
-        },
+        data: { status: 'following' },
         status: 200,
         statusText: 'OK',
         headers: {},
