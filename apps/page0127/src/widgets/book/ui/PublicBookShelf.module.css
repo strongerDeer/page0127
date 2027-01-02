@@ -633,6 +633,7 @@
 
 /* 겹쳐 보이는 표지는 마우스를 가로채지 않아 옆 책으로 곧바로 옮겨 갈 수 있다. */
 .previewTarget {
+  --preview-shift: 0px;
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -663,8 +664,8 @@
 @media (hover: hover) and (pointer: fine) {
   .books li:hover .previewFace[data-ready] {
     opacity: 1;
-    transform: translateX(calc(-50% + var(--preview-shift, 0px)))
-      perspective(640px) rotateY(0);
+    transform: translateX(calc(-50% + var(--preview-shift))) perspective(640px)
+      rotateY(0);
     transition:
       transform 0.32s cubic-bezier(0.2, 0.7, 0.3, 1),
       opacity 0.14s;

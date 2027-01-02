@@ -382,7 +382,6 @@
     width: clamp(276px, calc((100svh - 340px) * 0.7), 370px);
     /* 중심에서 왼쪽 끝까지 한 장 반과 넘김 여백 24px을 확보한다. */
     max-width: calc((100% - 48px) / 3);
-    min-height: 350px;
   }
   .stage {
     padding: 76px 0 30px;
