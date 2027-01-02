@@ -1,0 +1,67 @@
+.field {
+  position: relative;
+  cursor: text;
+  border-radius: 4px;
+}
+
+.field:hover,
+.field:focus-within {
+  background: #f3f7fc;
+}
+
+.trigger {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #c2d5ed;
+  border-radius: 6px;
+  background: white;
+  color: #1e64bc;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.field:hover .trigger,
+.trigger:focus-visible {
+  opacity: 1;
+}
+
+.trigger:focus-visible,
+.input:focus-visible {
+  outline: 2px solid #1e64bc;
+  outline-offset: 3px;
+}
+
+.input {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 1lh;
+  field-sizing: content;
+  resize: vertical;
+  font: inherit;
+  letter-spacing: inherit;
+  word-break: inherit;
+  overflow-wrap: inherit;
+  color: inherit;
+  border-radius: 4px;
+}
+
+.empty {
+  color: #647493;
+}
+
+@media (max-width: 745px) {
+  .input {
+    font-size: max(16px, 1em);
+  }
+}
+
+:global(#ending) > .field:not(:last-child) p:last-child {
+  margin-top: 14px;
+}
