@@ -6,7 +6,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 
@@ -272,7 +271,6 @@ export const PublicLibraryContent = ({
     !isAllView && Number.isInteger(parsedYear) ? parsedYear : defaultYear;
   const selectedPeriod = isAllView ? null : selectedYear;
 
-  const bingoTrigger = useRef<HTMLButtonElement>(null);
   const handleGoalOpen = () => setGoalDialog('open');
   const handleGoalClose = useCallback(() => setGoalDialog('closed'), []);
   const handleGoalSuccess = useCallback(() => router.refresh(), [router]);
@@ -449,9 +447,14 @@ export const PublicLibraryContent = ({
               currentUserId={currentUserId}
               {...details}
               ratingNudge={ratingNudgeFor(details.analyzableBookCount)}
-              onSetGoal={handleGoalOpen}
-              onOpenBingo={
-                bingoOwnerId ? () => bingoTrigger.current?.click() : undefined
+              goalSettings={
+                isOwnProfile
+                  ? {
+                      currentYear,
+                      currentGoal: readingGoal ?? null,
+                      onSuccess: handleGoalSuccess,
+                    }
+                  : undefined
               }
             />
           )}
@@ -575,7 +578,6 @@ export const PublicLibraryContent = ({
           }
           showWishlist={showWishlist}
           bingoOwnerId={bingoOwnerId}
-          bingoTrigger={bingoTrigger}
           canCheckLibrary={canCheckLibrary}
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}

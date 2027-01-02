@@ -1,4 +1,4 @@
-import { expect, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
@@ -51,6 +51,7 @@ const meta = {
       }),
       createTestBook({
         title: '공개 책등',
+        cover_image: fakeCover('공개 책등', '#c6edfc', '#5da3e1'),
         rating: 3,
         is_public: true,
         spine_image: null,
@@ -70,7 +71,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** 주인 책장 — 비공개 책의 원본에 잠금 표시를 붙인다 */
-export const OwnerWithPrivateBooks: Story = { args: { isOwner: true } };
+export const OwnerWithPrivateBooks: Story = {
+  args: { isOwner: true },
+  play: async ({ canvasElement }) => {
+    const spine = canvasElement.querySelector<HTMLElement>(
+      '[data-preview-width]'
+    )!;
+    const width = spine.offsetWidth;
+    await expect(spine.querySelector('img')).toBeNull();
+    await userEvent.hover(spine);
+    await waitFor(() =>
+      expect(spine.querySelector('[data-ready] img')).not.toBeNull()
+    );
+    await expect(spine.offsetWidth).toBe(width);
+    await userEvent.unhover(spine);
+  },
+};
 
 /** 방문자가 보는 남의 책장 — 비공개 완독 책은 제목 없이 "비공개 도서" 북커버로만 꽂힌다 */
 export const VisitorWithMaskedBooks: Story = {
@@ -80,6 +96,7 @@ export const VisitorWithMaskedBooks: Story = {
       createTestBook({
         id: 'pub-1',
         title: '공개 책등',
+        cover_image: fakeCover('공개 책등', '#c6edfc', '#5da3e1'),
         rating: 3,
         is_public: true,
         spine_image: null,

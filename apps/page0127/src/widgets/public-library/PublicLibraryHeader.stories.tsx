@@ -78,8 +78,11 @@ const meta = {
       stats: { followers_count: 5, following_count: 4 },
       isFollowing: false,
     },
-    onSetGoal: () => {},
-    onOpenBingo: () => {},
+    goalSettings: {
+      currentYear: 2027,
+      currentGoal: { year: 2027, target: 24 },
+      onSuccess: () => {},
+    },
   },
 } satisfies Meta<typeof PublicLibraryHeader>;
 
@@ -117,6 +120,17 @@ export const Owner: Story = {
     await expect(
       within(dialog).getByRole('link', { name: '책장 관리' })
     ).toHaveAttribute('href', '/library/manage');
+    const menu = within(dialog);
+    await expect(
+      menu.getByRole('link', { name: '서재 꾸미기' })
+    ).toHaveAttribute('href', '/library/room?decor=1');
+    await expect(menu.queryByText('문장 노트')).toBeNull();
+    await expect(menu.queryByText('독서 빙고')).toBeNull();
+    const url = location.href;
+    await userEvent.click(menu.getByRole('button', { name: '독서 목표' }));
+    await expect(within(document.body).getByRole('dialog')).toBe(dialog);
+    await expect(menu.getByRole('spinbutton')).toHaveValue(24);
+    await expect(location.href).toBe(url);
     await userEvent.keyboard('{Escape}');
     await expect(canvas.getByText(taste.headline)).toBeVisible();
     await expect(canvas.queryByText('취향이 드러나는 책')).toBeNull();

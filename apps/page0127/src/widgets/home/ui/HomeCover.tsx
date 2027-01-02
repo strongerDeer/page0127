@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
@@ -65,11 +65,36 @@ export const HomeCover = ({
 }: Props) => {
   const [open, setOpen] = useState(false);
   const [sentence, setSentence] = useState<TodaySentenceState | null>(null);
+  const [returning, setReturning] = useState(false);
+  const reading = !!sentence && !returning;
+  const noteOrigin = reading ? (open ? 'room' : 'cover') : undefined;
+  const roomLeaf = useRef<HTMLDivElement>(null);
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const hero = useRef<HTMLElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  // 닫는 동안에도 종이 뒷면과 하단 버튼이 남아 있어야 전환이 끊기지 않는다.
+  useEffect(() => {
+    if (!returning) return;
+    let cancelled = false;
+    const turns = roomLeaf.current?.getAnimations() ?? [];
+    void Promise.allSettled(turns.map((turn) => turn.finished)).then(() => {
+      if (cancelled) return;
+      setSentence(null);
+      setReturning(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [returning]);
+
   async function showSentence() {
+    if (returning) {
+      setReturning(false);
+      requestAnimationFrame(() => back.current?.focus({ preventScroll: true }));
+      return;
+    }
     setLoading(true);
     setFailed(false);
     try {
@@ -86,7 +111,7 @@ export const HomeCover = ({
     }
   }
   function closeSentence() {
-    setSentence(null);
+    setReturning(true);
     requestAnimationFrame(() => {
       hero.current
         ?.querySelector<HTMLElement>('[data-sentence-start]')
@@ -111,41 +136,22 @@ export const HomeCover = ({
       className={s.hero}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.defaultPrevented) return;
-        if (sentence) closeSentence();
+        if (!e.currentTarget.contains(e.target as Node)) return;
+        if (reading) closeSentence();
         else if (open) toggle(false);
       }}
     >
-      {sentence && (
-        <div className='relative' aria-label='오늘의 문장' role='region'>
-          <button
-            type='button'
-            ref={back}
-            onClick={closeSentence}
-            className='my-2 ml-4 inline-flex min-h-10 items-center gap-1 rounded-full bg-card px-3 text-sm font-semibold text-text-strong shadow-sm'
-          >
-            <ArrowLeft size={16} aria-hidden /> 표지로 돌아가기
-          </button>
-          <SentenceBook
-            {...sentence}
-            autoStart
-            variant='page'
-            theme={resolveSentenceTheme(toKstDateKey(new Date()))}
-          />
-        </div>
-      )}
       {failed && (
         <p role='alert' className='pt-3 text-center text-sm'>
           문장을 열지 못했어요. 당근을 다시 눌러 주세요.
         </p>
       )}
-      <div
-        className={s.stage}
-        style={sentence ? { display: 'none' } : undefined}
-      >
+      <div className={s.stage}>
         <div
           data-cover-book=''
           className={s.book + ' ' + details.defaults}
-          data-open={open}
+          data-open={open || reading}
+          data-note={noteOrigin}
           style={
             theme
               ? ({ '--cover': theme.bg, '--ink': theme.fg } as CSSProperties)
@@ -154,33 +160,61 @@ export const HomeCover = ({
         >
           <div className={details.pageEdges} />
           <CarrotBookmark
-            onOpen={showSentence}
+            onOpen={reading ? closeSentence : showSentence}
+            expanded={reading}
             loading={loading}
             label='오늘의 문장 뽑기'
             className={s.carrot}
           />
-          <div className={s.room} inert={!open}>
-            <button
-              type='button'
-              className={s.close}
-              ref={closer}
-              onClick={() => toggle(false)}
-              aria-label='표지로 돌아가기'
+          {sentence && (
+            <div
+              className={s.note}
+              aria-label='오늘의 문장'
+              role='region'
+              aria-hidden={returning}
+              inert={returning}
             >
-              <ArrowLeft size={20} />
-            </button>
-            <Link prefetch={false} href={roomHref} className={s.visit}>
-              <span className={s.view}>
-                <span />
-              </span>
-              <strong>
-                {member ? '내 서재 둘러보기' : '공식 서재 둘러보기'}
-                <ArrowRight size={18} />
-              </strong>
-            </Link>
+              <SentenceBook
+                {...sentence}
+                autoStart={reading}
+                variant='home'
+                actionSlot={actionSlot}
+                theme={resolveSentenceTheme(toKstDateKey(new Date()))}
+              />
+              <button type='button' ref={back} onClick={closeSentence}>
+                <ArrowLeft size={16} aria-hidden />
+                {open ? '서재로 돌아가기' : '표지로 돌아가기'}
+              </button>
+            </div>
+          )}
+          <div ref={roomLeaf} className={s.roomLeaf}>
+            <div className={s.room} inert={!open || reading}>
+              <button
+                type='button'
+                className={s.close}
+                hidden={reading}
+                ref={closer}
+                onClick={() => toggle(false)}
+                aria-label='표지로 돌아가기'
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <Link prefetch={false} href={roomHref} className={s.visit}>
+                <span className={s.view}>
+                  <span />
+                </span>
+                <strong>
+                  {member ? '내 서재 둘러보기' : '공식 서재 둘러보기'}
+                  <ArrowRight size={18} />
+                </strong>
+              </Link>
+            </div>
+            <div className={s.verso} aria-hidden>
+              <span>page0127.</span>
+            </div>
           </div>
           <div className={s.lid}>
-            <div className={s.front} inert={open}>
+            <div className={s.front} inert={open || reading}>
               <div className={s.cloth} data-custom={!!theme}>
                 {theme?.art && <CoverArt art={theme.art} />}
                 {theme?.showNumber && (
@@ -239,7 +273,7 @@ export const HomeCover = ({
             </div>
             <button
               className={s.paper}
-              inert={!open}
+              inert={!open || reading}
               onClick={() => toggle(false)}
               type='button'
               aria-label='앞표지 덮기'
@@ -253,39 +287,45 @@ export const HomeCover = ({
         <div
           {...{ [BELT_CONTROLS_SLOT]: '' }}
           className={s.controls}
-          inert={open || !!sentence}
-          style={sentence ? { display: 'none' } : undefined}
+          inert={open || reading}
         />
       )}
-      <div className={s.doors}>
-        {profileUnavailable ? (
-          <button type='button' onClick={() => window.location.reload()}>
+      <div className={s.actionBar} data-note={noteOrigin}>
+        <div
+          ref={setActionSlot}
+          className={s.sentenceActions}
+          inert={!reading}
+        />
+        <div className={s.doors} inert={reading}>
+          {profileUnavailable ? (
+            <button type='button' onClick={() => window.location.reload()}>
+              <strong>
+                <MyShelfIcon size={19} />내 서재 다시 불러오기
+              </strong>
+              <span>프로필을 잠시 불러오지 못했어요.</span>
+            </button>
+          ) : (
+            <Link
+              prefetch={false}
+              href={member ? '/' + member.username : signupPath}
+            >
+              <strong>
+                <MyShelfIcon size={19} />
+                {member ? '내 서재 가기' : '내 서재 만들기'}
+              </strong>
+              <span>
+                {member ? '읽는 책과 문장 기록하기' : '읽은 책과 문장을 한곳에'}
+              </span>
+            </Link>
+          )}
+          <Link prefetch={false} href='/taste-test'>
             <strong>
-              <MyShelfIcon size={19} />내 서재 다시 불러오기
+              <Sparkles size={19} />
+              독서 성향 테스트
             </strong>
-            <span>프로필을 잠시 불러오지 못했어요.</span>
-          </button>
-        ) : (
-          <Link
-            prefetch={false}
-            href={member ? '/' + member.username : signupPath}
-          >
-            <strong>
-              <MyShelfIcon size={19} />
-              {member ? '내 서재 가기' : '내 서재 만들기'}
-            </strong>
-            <span>
-              {member ? '읽는 책과 문장 기록하기' : '읽은 책과 문장을 한곳에'}
-            </span>
+            <span>1분 만에 내 유형 찾기</span>
           </Link>
-        )}
-        <Link prefetch={false} href='/taste-test'>
-          <strong>
-            <Sparkles size={19} />
-            독서 성향 테스트
-          </strong>
-          <span>1분 만에 내 유형 찾기</span>
-        </Link>
+        </div>
       </div>
     </section>
   );

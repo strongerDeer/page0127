@@ -19,10 +19,8 @@ import {
   ArrowRight,
   BookOpen,
   ChevronRight,
-  Grid3X3,
   LibraryBig,
   Loader2,
-  NotebookPen,
   Palette,
   Quote,
   Settings,
@@ -46,6 +44,7 @@ import { FollowButton } from '@/features/follow/ui/FollowButton';
 import { FollowStats } from '@/features/follow/ui/FollowStats';
 import { MY_ROOM_PATH } from '@/features/growing-library/model/roomPath';
 import { coachTarget } from '@/features/onboarding/model/coachTips';
+import { ReadingGoalForm } from '@/features/profile/ui/ReadingGoalDialog';
 import { toLockedAnalysisMessage } from '@/features/rating-nudge/model/ratingNudge';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
@@ -109,8 +108,7 @@ type PublicLibraryHeaderProps = {
   readerCard: ReaderCard;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
   followSnapshot: FollowSnapshot | null;
-  onSetGoal?: () => void;
-  onOpenBingo?: () => void;
+  goalSettings?: Omit<React.ComponentProps<typeof ReadingGoalForm>, 'onClose'>;
 };
 
 export const PublicLibraryHeader = ({
@@ -123,8 +121,7 @@ export const PublicLibraryHeader = ({
   showVisitorTasteTest,
   readerCard,
   followSnapshot,
-  onSetGoal,
-  onOpenBingo,
+  goalSettings,
 }: PublicLibraryHeaderProps) => {
   const [followersModalOpen, setFollowersModalOpen] = useState(false);
   const [followingModalOpen, setFollowingModalOpen] = useState(false);
@@ -218,8 +215,16 @@ export const PublicLibraryHeader = ({
     ) : null;
 
   const settingsTitle = useRef<HTMLHeadingElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState(false);
   const settings = isOwnProfile && (
-    <Dialog>
+    <Dialog
+      open={settingsOpen}
+      onOpenChange={(next) => {
+        if (next) setEditingGoal(false);
+        setSettingsOpen(next);
+      }}
+    >
       <DialogTrigger asChild>
         <button
           type='button'
@@ -237,55 +242,73 @@ export const PublicLibraryHeader = ({
         }}
         className='max-h-[88dvh] overflow-y-auto rounded-2xl border-line-soft bg-card p-5 sm:max-w-md'
       >
-        <DialogTitle
-          ref={settingsTitle}
-          tabIndex={-1}
-          className='text-lg font-bold outline-none'
-        >
-          내 서재 관리
-        </DialogTitle>
-        <nav aria-label='서재 관리' className='divide-y divide-line-soft'>
-          {[
-            { label: '책장 관리', icon: LibraryBig, href: '/library/manage' },
-            { label: '서재 꾸미기', icon: Palette, href: MY_ROOM_PATH },
-            { label: '독서 목표', icon: Trophy, run: onSetGoal },
-            {
-              label: '문장 노트',
-              icon: NotebookPen,
-              href: '/' + username + '?section=notes#library-tabs',
-            },
-            { label: '독서 빙고', icon: Grid3X3, run: onOpenBingo },
-            { label: '프로필 설정', icon: Settings, href: '/settings' },
-          ].map(({ label, icon: Icon, href, run }) => {
-            if (!href && !run) return null;
-            const content = (
-              <>
-                <Icon size={19} aria-hidden className='text-primary' />
-                {label}
-                <ChevronRight
-                  size={16}
-                  aria-hidden
-                  className='ml-auto text-text-subtle'
-                />
-              </>
-            );
-            const row =
-              'flex w-full items-center gap-3 py-4 text-sm font-semibold text-text-strong hover:text-primary';
-            return (
-              <DialogClose asChild key={label}>
-                {href ? (
-                  <IntentPrefetchLink href={href} className={row}>
-                    {content}
-                  </IntentPrefetchLink>
+        {editingGoal && goalSettings ? (
+          <ReadingGoalForm
+            {...goalSettings}
+            onClose={() => setSettingsOpen(false)}
+          />
+        ) : (
+          <>
+            <DialogTitle
+              ref={settingsTitle}
+              tabIndex={-1}
+              className='text-lg font-bold outline-none'
+            >
+              내 서재 관리
+            </DialogTitle>
+            <nav aria-label='서재 관리' className='divide-y divide-line-soft'>
+              {[
+                {
+                  label: '책장 관리',
+                  icon: LibraryBig,
+                  href: '/library/manage',
+                },
+                {
+                  label: '서재 꾸미기',
+                  icon: Palette,
+                  href: `${MY_ROOM_PATH}?decor=1`,
+                },
+                {
+                  label: '독서 목표',
+                  icon: Trophy,
+                  run: goalSettings ? () => setEditingGoal(true) : undefined,
+                },
+                { label: '프로필 설정', icon: Settings, href: '/settings' },
+              ].map(({ label, icon: Icon, href, run }) => {
+                if (!href && !run) return null;
+                const content = (
+                  <>
+                    <Icon size={19} aria-hidden className='text-primary' />
+                    {label}
+                    <ChevronRight
+                      size={16}
+                      aria-hidden
+                      className='ml-auto text-text-subtle'
+                    />
+                  </>
+                );
+                const row =
+                  'flex w-full items-center gap-3 py-4 text-sm font-semibold text-text-strong hover:text-primary';
+                return href ? (
+                  <DialogClose asChild key={label}>
+                    <IntentPrefetchLink href={href} className={row}>
+                      {content}
+                    </IntentPrefetchLink>
+                  </DialogClose>
                 ) : (
-                  <button type='button' onClick={run} className={row}>
+                  <button
+                    key={label}
+                    type='button'
+                    onClick={run}
+                    className={row}
+                  >
                     {content}
                   </button>
-                )}
-              </DialogClose>
-            );
-          })}
-        </nav>
+                );
+              })}
+            </nav>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -346,10 +369,7 @@ export const PublicLibraryHeader = ({
                 </h1>
                 {settings}
               </div>
-              <TasteEvidenceStrip
-                identity={identity}
-                taste={taste}
-              />
+              <TasteEvidenceStrip identity={identity} taste={taste} />
               <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 md:gap-x-4'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (

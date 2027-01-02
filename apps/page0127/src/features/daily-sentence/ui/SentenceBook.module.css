@@ -9,7 +9,7 @@
  *   pulled  — 당근이 쏙(뽑힌 당근은 portal 로 body 맨 앞 층에서 날아간다 — 모달·머리글에 잘리지 않게)
  *   open    — 책이 가운데로 오며 표지가 왼쪽으로 넘어가고, 책장 12장이 점점 빨라지며 후루룩
  *   zoom    — 펼친 면 오른쪽 쪽으로 들어간다
- *   result  — 종이 한 쪽: 문장·출처·독서운·복사·이 책·이번 주 내 기록·가입
+ *   result  — 종이 한 쪽: 문장·출처·독서운·복사·이 책·가입
  */
 
 .root {
@@ -980,103 +980,11 @@
   transform: rotate(45deg);
 }
 
-/* ---------- 3) 이번 주 내 기록 — 같은 쪽 아래 작은 카드 ---------- */
-.rec {
-  width: min(520px, 100%);
-  margin-top: 6px;
-  padding: 14px 16px 12px;
-  border-radius: 14px;
-  background: var(--chip);
-  box-shadow: 0 0 0 1px var(--line);
-  display: grid;
-  gap: 10px;
-  text-align: left;
-}
-
-.recHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.recHead span {
-  color: var(--sub);
-  font-size: 12.5px;
-}
-
-.week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.day {
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  padding: 8px 0 7px;
-  border-radius: 10px;
-  background: var(--desk-1);
-  font-size: 11.5px;
-  color: var(--sub);
-}
-
-.day b {
+.calendarLink {
+  color: var(--blue);
   font-size: 14px;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.day i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-.day i[data-tone="best"] {
-  background: var(--blue-500, #2d78db);
-}
-.day i[data-tone="good"] {
-  background: var(--teal-500, #14b8a6);
-}
-.day i[data-tone="okay"] {
-  background: var(--violet-500, #7a5cf0);
-}
-
-.day[data-today] {
-  background: var(--chip);
-  box-shadow: 0 0 0 1.5px var(--blue);
-}
-
-.leaf[data-enter] .day[data-today] i {
-  animation: pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) 1.6s both;
-}
-
-.day[data-future] {
-  opacity: 0.5;
-}
-
-@keyframes pop {
-  from {
-    transform: scale(0);
-  }
-}
-
-/* 가입 — 이 카드 안에서 가장 센 버튼(HJ 11/24 "가입 버튼 좀 더 강조") */
-.join {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 2px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line);
+  font-weight: 600;
+  padding: 10px;
 }
 
 .guestJoin {
@@ -1090,18 +998,6 @@
   margin: 0;
   font-size: 13px;
   color: var(--sub);
-}
-
-.join p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--sub);
-}
-
-.join p b {
-  color: var(--ink);
-  font-weight: 600;
 }
 
 .joinBtn {
@@ -1248,32 +1144,6 @@
   .pill {
     font-size: 15px;
     padding: 11px 18px;
-  }
-
-  .recHead {
-    font-size: 15px;
-  }
-
-  .recHead span {
-    font-size: 13px;
-  }
-
-  /* 모바일은 쪽이 길어서 7칸은 빼고 "n번 뽑았어요" 한 줄 + 가입 버튼만(HJ 11/24) */
-  .week {
-    display: none;
-  }
-
-  .rec {
-    padding: 12px 12px 10px;
-  }
-
-  .join {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .join p {
-    font-size: 13.5px;
   }
 
   .joinBtn {
@@ -1522,5 +1392,187 @@
   .fly {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* 메인에서는 바깥 책이 페이지 회전과 크기를 맡는다. */
+.root[data-variant="home"] {
+  --ink: #14294e;
+  --sub: #586985;
+  --line: #dbe3ee;
+  --chip: #fff;
+  min-height: 0;
+}
+.root[data-variant="home"] .desk {
+  height: 100%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+.root[data-variant="home"] .desk::after {
+  opacity: 0.045;
+}
+.root[data-variant="home"] .leaf {
+  grid-template-rows: auto 1fr;
+  background: transparent;
+  padding: 8cqw 9cqw 0;
+  overflow-wrap: anywhere;
+}
+.root[data-variant="home"] .leaf::before {
+  display: none;
+}
+.noteTitle {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-weight: 700;
+  font-size: clamp(15px, 3.8cqw, 19px);
+  color: #1262c9;
+}
+.noteTitle::before {
+  content: "";
+  order: 1;
+  flex: 1;
+  border-top: 1px solid #d9d6ca;
+}
+.noteTitle span {
+  order: 2;
+  color: var(--sub);
+  font-size: clamp(13px, 3.1cqw, 16px);
+  font-weight: 500;
+}
+.root[data-variant="home"] .body {
+  gap: 2.8cqw;
+  padding-block: 11cqw 2cqw;
+}
+.root[data-variant="home"] .quote {
+  position: relative;
+  font: 600 clamp(18px, 6.8cqw, 34px)/1.65 var(--serif);
+  letter-spacing: -0.045em;
+}
+.root[data-variant="home"] .quote::before {
+  position: absolute;
+  content: "“";
+  font:
+    700 13cqw/1 Georgia,
+    serif;
+  bottom: 82%;
+  left: 0;
+  right: 0;
+  color: #92b6e3;
+}
+.root[data-variant="home"] .src {
+  line-height: 1.5;
+  font-size: clamp(12px, 2.9cqw, 15px);
+}
+.root[data-variant="home"] .fortune {
+  margin-top: 3.7cqw;
+  padding: 4.6cqw 0 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  border-top: 1px solid #dfddd2;
+}
+.root[data-variant="home"] .ring {
+  width: clamp(41px, 11.5cqw, 58px);
+  height: auto;
+}
+.root[data-variant="home"] .ring svg {
+  width: 100%;
+  height: auto;
+}
+.root[data-variant="home"] .ring b {
+  font-size: clamp(15px, 3.7cqw, 19px);
+}
+.root[data-variant="home"] .fortune span {
+  font-size: clamp(13px, 3.25cqw, 17px);
+}
+.root[data-variant="home"] .fortune small {
+  font-size: clamp(12px, 2.8cqw, 14px);
+}
+@media (max-width: 639px) {
+  .root[data-variant="home"] .leaf {
+    padding: 8cqw 7cqw 0;
+  }
+  .noteTitle {
+    justify-content: center;
+    color: #a44f1b;
+  }
+  .noteTitle::before,
+  .noteTitle span,
+  .root[data-variant="home"] .quote::before {
+    display: none;
+  }
+  .root[data-variant="home"] .body {
+    padding-block: 4cqw;
+  }
+  .root[data-variant="home"] .fortune {
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: white;
+    padding: 3cqw;
+    gap: 3cqw;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .root[data-variant="page"] .leaf:not([data-enter]) {
+    transform-origin: left;
+    animation: reopen-page 0.72s cubic-bezier(0.25, 0.65, 0.25, 1) both;
+  }
+}
+@keyframes reopen-page {
+  from {
+    transform: rotateY(-88deg);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+
+.homeActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.homeActions .acts {
+  gap: 10px;
+}
+.homeActions .pill,
+.homeActions .calendarLink {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+.homeActions .calendarLink {
+  background: var(--btn);
+  color: white;
+}
+.homeActions .calendarLink:hover {
+  background: #154fae;
+}
+@media (max-width: 639px) {
+  .homeActions {
+    max-width: 380px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .homeActions .acts {
+    flex-wrap: nowrap;
+  }
+  .homeActions .pill {
+    flex: 1;
+    padding-inline: 4px;
+    font-size: 13px;
   }
 }

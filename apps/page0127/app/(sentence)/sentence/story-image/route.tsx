@@ -1,11 +1,14 @@
 import { createAdminClient } from '@/shared/config/supabase/admin';
-import { renderOg } from '@/shared/lib/og/render';
+import { createClient } from '@/shared/config/supabase/server';
+import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { SentenceStoryCard } from '@/shared/lib/og/SentenceStoryCard';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
 import {
   commentFor,
   formatSentenceSource,
+  getDailySentences,
   isDailyScoreTotal,
   resolveSentenceTheme,
 } from '@/entities/daily-sentence';
@@ -28,18 +31,52 @@ import type { DailySentence } from '@/entities/daily-sentence';
 // 표를 열거나 새 공개 함수를 만들지 않고(마이그레이션 X), 이 라우트가 "켜진 문장 한 줄의 공개 칸"만 꺼낸다.
 // rights_note 같은 운영 칸은 읽지 않는다.
 //
-// 캐시: 같은 주소면 늘 같은 그림이라 공개 캐시(renderOg 기본 1시간)에 올린다.
+// 위 공개 조회와 캐시는 공용 문장만 해당한다. 내 문장은 로그인한 본인에게만 보낸다.
 // runtime 을 지정하지 않는다 = Node.js 런타임 (next/og 번들이 Edge 한도를 넘는다 — theme.ts).
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-const notFound = () => new Response('없는 문장', { status: 404 });
+const notFound = () =>
+  new Response('없는 문장', {
+    status: 404,
+    headers: { 'Cache-Control': PRIVATE_IMAGE_CACHE_CONTROL },
+  });
+
+const ownDraw = async (date: string, id: string) => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const draws = await getDailySentences(await createClient(), user.id, {
+    from: date,
+    to: date,
+  });
+  return draws.find(
+    (draw) =>
+      draw.source === 'mine' &&
+      draw.draw_date === date &&
+      draw.sentence_id === id
+  );
+};
 
 /** 'YYYY-MM-DD' → '11월 27일' */
 const toDateLabel = (dateKey: string) =>
   `${Number(dateKey.slice(5, 7))}월 ${Number(dateKey.slice(8, 10))}일`;
+
+const publicSentence = async (id: string) => {
+  const { data: sentence } = await createAdminClient()
+    .from('daily_sentences')
+    .select('text, book_title, author, translator, page')
+    .eq('id', id)
+    .eq('is_active', true)
+    .maybeSingle<
+      Pick<
+        DailySentence,
+        'text' | 'book_title' | 'author' | 'translator' | 'page'
+      >
+    >();
+  return sentence;
+};
 
 export const GET = async (request: Request) => {
   const params = new URL(request.url).searchParams;
@@ -56,17 +93,8 @@ export const GET = async (request: Request) => {
   }
 
   try {
-    const { data: sentence } = await createAdminClient()
-      .from('daily_sentences')
-      .select('text, book_title, author, translator, page')
-      .eq('id', id)
-      .eq('is_active', true)
-      .maybeSingle<
-        Pick<
-          DailySentence,
-          'text' | 'book_title' | 'author' | 'translator' | 'page'
-        >
-      >();
+    const mine = params.get('mine') === '1';
+    const sentence = mine ? await ownDraw(date, id) : await publicSentence(id);
     if (!sentence) return notFound();
 
     // 특별한 날 — 뽑은 날짜(d)가 크리스마스면 그 옷으로(HJ 12/01). 주소의 theme 은 미리 보기에서만 받는다
@@ -81,7 +109,8 @@ export const GET = async (request: Request) => {
         score={score}
         comment={commentFor(score)}
       />,
-      STORY_SIZE
+      STORY_SIZE,
+      mine ? PRIVATE_IMAGE_CACHE_CONTROL : undefined
     );
   } catch (error) {
     console.error('오늘의 문장 스토리 이미지 조회 실패:', error);

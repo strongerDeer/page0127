@@ -221,8 +221,10 @@ export const TasteAnalysisResult = ({
             <Fold title='내 독서 성향 더 알아보기'>
               <ResultChecks checks={typeCopy.checks} />
               <blockquote className='my-4'>{typeCopy.scene}</blockquote>
-              <PairCard label='잘 맞는 책장' {...typeCopy.match} />
-              <PairCard label='서로 넓혀 주는 책장' {...typeCopy.swap} />
+              <div className='grid gap-3'>
+                <PairCard label='잘 맞는 책장' {...typeCopy.match} />
+                <PairCard label='서로 넓혀 주는 책장' {...typeCopy.swap} />
+              </div>
               {roomPreviewHref && (
                 <Link className='text-primary' href={roomPreviewHref}>
                   서재에서 성향 미리보기

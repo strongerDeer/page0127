@@ -22,7 +22,6 @@ import {
 import { withAuthEntry } from '@/shared/lib/attribution/authEntry';
 
 import {
-  dailyScore,
   formatSentenceSource,
   myQuoteNote,
   type SentenceTheme,
@@ -58,8 +57,9 @@ const PULL_DISTANCE = 110;
 type Phase = 'closed' | 'pulled' | 'open' | 'zoom' | 'result';
 
 type SentenceBookProps = TodaySentenceState & {
-  /** page: /sentence 전체 화면 · modal: 서재 배너에서 연 모달 */
-  variant: 'page' | 'modal';
+  /** home: 메인 책 안쪽 · page: /sentence 전체 화면 · modal: 서재에서 연 모달 */
+  variant: 'page' | 'modal' | 'home';
+  actionSlot?: HTMLElement | null;
   /** 모달 닫기 — 회원이 뽑은 뒤 "닫기" 버튼 */
   onClose?: () => void;
   /**
@@ -118,19 +118,6 @@ const flipDelays = Array.from({ length: FLIPS }, (_, i) => {
   return delay;
 });
 
-const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
-
-/** 오늘(KST 'YYYY-MM-DD')이 든 주의 월~일 날짜 */
-const weekOf = (todayKey: string) => {
-  const today = new Date(`${todayKey}T00:00:00Z`);
-  const mondayOffset = (today.getUTCDay() + 6) % 7;
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today);
-    d.setUTCDate(today.getUTCDate() - mondayOffset + i);
-    return d.toISOString().slice(0, 10);
-  });
-};
-
 /** 다음 문장(한국 시간 자정)까지 — 시·분만(HJ 11/24 "초는 과하다") */
 const untilNextSentence = () => {
   const kstNow = Date.now() + 9 * 3_600_000;
@@ -143,6 +130,7 @@ const untilNextSentence = () => {
   return h ? `${h}시간 ${m}분` : `${m}분`;
 };
 
+const skipTimer = () => () => {};
 const subscribeTimer = (onChange: () => void) => {
   const id = setInterval(onChange, 30_000);
   return () => clearInterval(id);
@@ -159,26 +147,26 @@ export const SentenceBook = ({
   memberId,
   today,
   todayBookHref,
-  drawDates,
   libraryHref,
   variant,
+  actionSlot,
   onClose,
   autoStart = false,
   theme = null,
 }: SentenceBookProps) => {
+  const inCover = variant === 'home';
   const themeCopy = theme ? THEME_COPY[theme] : null;
   const place = variant === 'modal' ? 'modal' : 'landing';
-  const { result, score, seed, todayKey, guestDays, fetchDraw, commit } =
-    useDailySentenceDraw({
-      memberId,
-      today,
-      todayBookHref,
-      place,
-    });
+  const { result, score, todayKey, fetchDraw, commit } = useDailySentenceDraw({
+    memberId,
+    today,
+    todayBookHref,
+    place,
+  });
   const [, startTransition] = useTransition();
 
   const [phase, setPhase] = useState<Phase>('closed');
-  // 막 뽑았는지 — 막 뽑았을 때만 결과가 하나씩 떠오른다(다시 열면 바로)
+  const [drawError, setDrawError] = useState<string | null>(null);
   const [justDrawn, setJustDrawn] = useState(false);
   // 펼친 면 첫 쪽에 비칠 문장(응답이 연출보다 빨리 오면 보인다)
   const [peek, setPeek] = useState<string | null>(null);
@@ -188,7 +176,7 @@ export const SentenceBook = ({
   const [swipeKey, setSwipeKey] = useState(0);
   // 새 문장까지 남은 시간 — 30초마다 다시 읽는다. 서버 HTML 엔 없다(시각이 다르므로)
   const timer = useSyncExternalStore(
-    subscribeTimer,
+    inCover ? skipTimer : subscribeTimer,
     untilNextSentence,
     () => null
   );
@@ -200,7 +188,7 @@ export const SentenceBook = ({
   );
   const skipClick = useRef(false);
 
-  // 결과가 있으면(오늘 이미 뽑음) 표지 없이 바로 결과 쪽
+  // 오늘 결과가 있으면 다시 뽑지 않고 메인 표지 또는 결과 페이지의 펼침만 재생한다.
   const shown: Phase = result && phase === 'closed' ? 'result' : phase;
   // 새해 묶음에서 나온 문장 — DB 가 회원은 1월 첫 뽑기, 비회원은 1월에만 새해 묶음에서 준다(20261205000000).
   // 비회원은 1월 내내 새해 문장이라 '첫 문장'이라 하지 않는다
@@ -264,8 +252,10 @@ export const SentenceBook = ({
   }, [autoStart]);
 
   const open = () => {
-    if (phase !== 'closed') return;
-    const reduced = prefersReducedMotion();
+    if (phase !== 'closed' || result) return;
+    // 메인은 HomeCover가 표지를 직접 넘긴다.
+    const reduced = inCover || prefersReducedMotion();
+    setDrawError(null);
     if (!reduced) launchCarrot();
     setPhase('pulled');
     startTransition(async () => {
@@ -282,7 +272,8 @@ export const SentenceBook = ({
         wait(reduced ? 0 : ZOOM_AT - OPEN_AT),
       ]);
       if (!outcome.ok) {
-        toast.error(outcome.message);
+        if (inCover) setDrawError(outcome.message);
+        else toast.error(outcome.message);
         setPhase('closed');
         return;
       }
@@ -360,29 +351,87 @@ export const SentenceBook = ({
   const dateLabel = `${Number(todayKey.slice(5, 7))}월 ${Number(todayKey.slice(8, 10))}일`;
   const shortDate = `${todayKey.slice(5, 7)}.${todayKey.slice(8, 10)}`;
 
-  // 이번 주 내 기록 — 회원은 DB, 비회원은 이 브라우저
-  const drawnSet = new Set(memberId ? drawDates : guestDays);
-  if (result) drawnSet.add(todayKey);
-  const week = weekOf(todayKey).map((date, i) => ({
-    date,
-    label: WEEKDAYS[i],
-    day: Number(date.slice(8, 10)),
-    tone:
-      drawnSet.has(date) && seed
-        ? scoreTone(dailyScore(date, seed).total)
-        : null,
-    isToday: date === todayKey,
-    isFuture: date > todayKey,
-  }));
-  const drawnWeek = week.filter((d) => d.tone && seed);
-  const average = drawnWeek.length
-    ? Math.round(
-        drawnWeek.reduce((sum, d) => sum + dailyScore(d.date, seed!).total, 0) /
-          drawnWeek.length
-      )
-    : null;
-
   const ringLength = 2 * Math.PI * 24;
+  const actions = result && (
+    <>
+      <div className={styles.acts}>
+        <button
+          type='button'
+          className={styles.pill}
+          data-done={copied === 'done' ? '' : undefined}
+          onClick={copy}
+        >
+          <span className={styles.copyIcon} aria-hidden />
+          {copied === 'done'
+            ? '복사했어요'
+            : copied === 'blocked'
+              ? '복사가 막혔어요'
+              : '문장 복사'}
+        </button>
+        {/* 공유 — 이미지 주소는 문장 번호 + 점수 + 날짜(HJ A안). 글자는 서버가 번호로 읽는다.
+                    링크는 /sentence — 받은 사람이 자기 문장을 뽑는다(내 결과 화면이 아니다) */}
+        {score && (
+          <ShareSheetButton
+            location='sentence'
+            path='/sentence'
+            imagePath={`/sentence/story-image?id=${result.sentence.sentence_id}&score=${score.total}&d=${todayKey}${mine ? '&mine=1' : ''}${theme ? `&theme=${theme}` : ''}`}
+            fileName={`page0127-sentence-${todayKey}.png`}
+            title='오늘의 문장'
+            sheetTitle='오늘의 문장 공유하기'
+            loadingMessages={SENTENCE_LOADING}
+            description='이미지는 스토리에, 링크는 친구가 자기 문장을 뽑아 보기 좋아요.'
+            renderTrigger={(openSheet) => (
+              <button
+                type='button'
+                aria-haspopup='dialog'
+                className={`${styles.pill} max-sm:h-11`}
+                onClick={openSheet}
+              >
+                <Share2 aria-hidden className='size-3.5' />
+                문장 카드 공유
+              </button>
+            )}
+          />
+        )}
+        {!inCover && result.bookHref && (
+          <Link
+            className={styles.pill}
+            href={result.bookHref}
+            onClick={() => trackCta('sentence_book')}
+          >
+            {mine ? '이 책 다시 보기' : '이 책 보러 가기'}
+          </Link>
+        )}
+      </div>
+      {memberId &&
+        (variant === 'modal' && onClose ? (
+          <button type='button' className={styles.joinBtn} onClick={onClose}>
+            닫기
+          </button>
+        ) : libraryHref ? (
+          <Link
+            className={styles.calendarLink}
+            href={libraryHref}
+            onClick={() => trackCta('sentence_calendar')}
+          >
+            내 서재 캘린더 보기 <span aria-hidden>→</span>
+          </Link>
+        ) : null)}
+      {/* 비회원 — 기록 상자 대신 가입 버튼과 이유 한 줄만(HJ 12/01 "버튼 + 아래 한 줄") */}
+      {!memberId && !inCover && (
+        <div className={styles.guestJoin}>
+          <Link
+            className={styles.joinBtn}
+            href={withAuthEntry('/login?next=/sentence', 'sentence_join')}
+            onClick={() => trackCta('sentence_join')}
+          >
+            가입하고 문장 모으기 <span aria-hidden>→</span>
+          </Link>
+          <p>가입하면 뽑은 문장이 캘린더에 모여요</p>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div
@@ -403,9 +452,23 @@ export const SentenceBook = ({
             <i />
           </div>
         )}
-        {shown !== 'result' && (
+        {inCover &&
+          !result &&
+          (drawError ? (
+            <div role='alert'>
+              {drawError}{' '}
+              <button type='button' onClick={open}>
+                다시 시도
+              </button>
+            </div>
+          ) : (
+            <p role='status'>문장을 여는 중이에요</p>
+          ))}
+        {!inCover && shown !== 'result' && (
           <section className={styles.coverScene} aria-label='오늘의 문장 표지'>
-            {variant === 'page' && <FirstSentenceTap className={styles.firstTap} />}
+            {variant === 'page' && (
+              <FirstSentenceTap className={styles.firstTap} />
+            )}
             <div className={styles.book}>
               {/* 책 뒤 리스(HJ E2) — 책이 펼쳐지면 사라진다 */}
               {theme === 'christmas' && (
@@ -524,18 +587,26 @@ export const SentenceBook = ({
             aria-labelledby='sentence-quote'
             aria-live='polite'
           >
-            <div className={styles.runhead}>
-              <span>{runhead}</span>
-              <span>{dateLabel} · 오늘의 독서운</span>
-            </div>
-            <div className={styles.body}>
-              <div className={styles.chap}>
-                {newYearSentence
-                  ? THEME_COPY.newyear.chap
-                  : mine
-                    ? '다시 펼친 내 문장'
-                    : (themeCopy?.chap ?? '오늘의 한 줄')}
+            {inCover ? (
+              <h2 className={styles.noteTitle}>
+                오늘의 문장<span>{dateLabel}</span>
+              </h2>
+            ) : (
+              <div className={styles.runhead}>
+                <span>{runhead}</span>
+                <span>{dateLabel} · 오늘의 독서운</span>
               </div>
+            )}
+            <div className={styles.body}>
+              {!inCover && (
+                <div className={styles.chap}>
+                  {newYearSentence
+                    ? THEME_COPY.newyear.chap
+                    : mine
+                      ? '다시 펼친 내 문장'
+                      : (themeCopy?.chap ?? '오늘의 한 줄')}
+                </div>
+              )}
               <p
                 id='sentence-quote'
                 key={swipeKey}
@@ -600,125 +671,9 @@ export const SentenceBook = ({
                   </div>
                 </div>
               )}
-              <div className={styles.acts}>
-                <button
-                  type='button'
-                  className={styles.pill}
-                  data-done={copied === 'done' ? '' : undefined}
-                  onClick={copy}
-                >
-                  <span className={styles.copyIcon} aria-hidden />
-                  {copied === 'done'
-                    ? '복사했어요'
-                    : copied === 'blocked'
-                      ? '복사가 막혔어요'
-                      : '문장 복사'}
-                </button>
-                {/* 공유 — 이미지 주소는 문장 번호 + 점수 + 날짜(HJ A안). 글자는 서버가 번호로 읽는다.
-                    링크는 /sentence — 받은 사람이 자기 문장을 뽑는다(내 결과 화면이 아니다) */}
-                {score && (
-                  <ShareSheetButton
-                    location='sentence'
-                    path='/sentence'
-                    imagePath={`/sentence/story-image?id=${result.sentence.sentence_id}&score=${score.total}&d=${todayKey}${theme ? `&theme=${theme}` : ''}`}
-                    fileName={`page0127-sentence-${todayKey}.png`}
-                    title='오늘의 문장'
-                    sheetTitle='오늘의 문장 공유하기'
-                    loadingMessages={SENTENCE_LOADING}
-                    description='이미지는 스토리에, 링크는 친구가 자기 문장을 뽑아 보기 좋아요.'
-                    renderTrigger={(openSheet) => (
-                      <button
-                        type='button'
-                        aria-haspopup='dialog'
-                        className={`${styles.pill} max-sm:h-11`}
-                        onClick={openSheet}
-                      >
-                        <Share2 aria-hidden className='size-3.5' />
-                        문장 카드 공유
-                      </button>
-                    )}
-                  />
-                )}
-                {result.bookHref && (
-                  <Link
-                    className={styles.pill}
-                    href={result.bookHref}
-                    onClick={() => trackCta('sentence_book')}
-                  >
-                    {mine ? '이 책 다시 보기' : '이 책 보러 가기'}
-                  </Link>
-                )}
-              </div>
-              {memberId && (
-                <section
-                  id='rec'
-                  className={styles.rec}
-                  aria-label='이번 주 내 기록'
-                >
-                  <div className={styles.recHead}>
-                    <b>이번 주 내 기록</b>
-                    <span>
-                      {drawnWeek.length}번 뽑았어요
-                      {average !== null && ` · 평균 ${average}점`}
-                    </span>
-                  </div>
-                  <ol className={styles.week}>
-                    {week.map((d) => (
-                      <li
-                        key={d.date}
-                        className={styles.day}
-                        data-today={d.isToday ? '' : undefined}
-                        data-future={d.isFuture ? '' : undefined}
-                        aria-label={`${d.label}요일 ${d.day}일${d.tone ? ' 뽑음' : ''}`}
-                      >
-                        <span>{d.label}</span>
-                        <b>{d.day}</b>
-                        <i data-tone={d.tone ?? undefined} />
-                      </li>
-                    ))}
-                  </ol>
-                  <div className={styles.join}>
-                    <p>
-                      <b>펼친 문장은 내 서재 캘린더에 남아요.</b>
-                    </p>
-                    {variant === 'modal' && onClose ? (
-                      <button
-                        type='button'
-                        className={styles.joinBtn}
-                        onClick={onClose}
-                      >
-                        닫기
-                      </button>
-                    ) : libraryHref ? (
-                      <Link
-                        className={styles.joinBtn}
-                        href={libraryHref}
-                        onClick={() => trackCta('sentence_calendar')}
-                      >
-                        내 서재 캘린더 보기 <span aria-hidden>→</span>
-                      </Link>
-                    ) : null}
-                  </div>
-                </section>
-              )}
-              {/* 비회원 — 기록 상자 대신 가입 버튼과 이유 한 줄만(HJ 12/01 "버튼 + 아래 한 줄") */}
-              {!memberId && (
-                <div className={styles.guestJoin}>
-                  <Link
-                    className={styles.joinBtn}
-                    href={withAuthEntry(
-                      '/login?next=/sentence',
-                      'sentence_join'
-                    )}
-                    onClick={() => trackCta('sentence_join')}
-                  >
-                    가입하고 문장 모으기 <span aria-hidden>→</span>
-                  </Link>
-                  <p>가입하면 뽑은 문장이 캘린더에 모여요</p>
-                </div>
-              )}
+              {!inCover && actions}
             </div>
-            {timer && (
+            {!inCover && timer && (
               <div className={styles.foot}>
                 <span>
                   새 문장까지 <b>{timer}</b>
@@ -729,6 +684,15 @@ export const SentenceBook = ({
         )}
       </div>
 
+      {inCover &&
+        actionSlot &&
+        actions &&
+        createPortal(
+          <div className={`${styles.root} ${styles.homeActions}`}>
+            {actions}
+          </div>,
+          actionSlot
+        )}
       {fly &&
         createPortal(
           <div className={styles.fly} style={fly} aria-hidden>
