@@ -26,9 +26,10 @@ test('홈 표지에서 첫 책 등록과 독서 성향 테스트를 시작한다
     cover.getByRole('link', { name: /내 서재 만들기/ })
   ).toHaveAttribute('href', '/login?redirect=%2Fbooks%2Fadd');
   const coverTest = cover.getByRole('link', { name: /독서 성향 테스트/ });
-  const playgroundTest = page.getByRole('link', {
-    name: /독서 성향 테스트.*내 유형 찾기/,
-  });
+  const playgroundTest = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: '독서 놀이터' }) })
+    .getByRole('link', { name: /독서 성향 테스트/ });
   await expect(coverTest).toHaveAttribute(
     'href',
     '/taste-test?from=home_cover_taste'
