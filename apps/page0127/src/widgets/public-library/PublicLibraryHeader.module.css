@@ -59,6 +59,11 @@
   :global([data-room]) + .band .greeting {
     margin-top: -62px;
     padding-right: 160px;
+    /* 방 위에 겹친 빈 공간은 뒤쪽 링크로 클릭을 통과시킨다. */
+    pointer-events: none;
+  }
+  :global([data-room]) + .band .greeting > * {
+    pointer-events: auto;
   }
   .bubble {
     font-size: 0.9375rem;
