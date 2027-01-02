@@ -18,17 +18,20 @@ const book = {
 const Preview = () => {
   const [hidden, hide] = useState(false);
   return (
-    <RecommendationGroups
-      match={hidden ? [] : [book]}
-      expand={[{ ...book, id: 'b', title: '온실의 풍경' }]}
-      challenge={[]}
-      exclusions={hidden ? [{ ...book, id: 'excluded' }] : []}
-      onExclude={async (id, exclude) => {
-        if (id !== (exclude ? 'a' : 'excluded')) return false;
-        hide(exclude);
-        return true;
-      }}
-    />
+    <section>
+      <h2>다음에 읽을 책</h2>
+      <RecommendationGroups
+        match={hidden ? [] : [book]}
+        expand={[{ ...book, id: 'b', title: '온실의 풍경' }]}
+        challenge={[]}
+        exclusions={hidden ? [{ ...book, id: 'excluded' }] : []}
+        onExclude={async (id, exclude) => {
+          if (id !== (exclude ? 'a' : 'excluded')) return false;
+          hide(exclude);
+          return true;
+        }}
+      />
+    </section>
   );
 };
 export default { title: '서재/추천 관리', component: Preview } satisfies Meta<

@@ -378,7 +378,7 @@ export const TasteAnalysisResult = ({
           </>
         )}
 
-        {/* 5. 다음에 읽을 책 — 맞춤·확장·챌린지 소제목으로 모두 펼침(HJ 12/4 탭 대신) */}
+        {/* 5. 공식 서재는 유형별 추천만 보여 주고 소유자의 제외 내역은 넘기지 않는다. */}
         {hasRecommendations && (
           <section className='mt-10'>
             <ChapterTitle>다음에 읽을 책</ChapterTitle>

@@ -146,20 +146,20 @@ export const RecommendationGroups = (props: RecommendationGroupsProps) => {
                       </DialogTrigger>
                       <DialogContent
                         aria-describedby={undefined}
-                        className='max-w-sm p-6'
+                        className='gap-3 rounded-2xl p-5 sm:max-w-sm sm:p-6'
                       >
                         <DialogTitle className='pr-7 font-bold'>
                           다시 추천하지 않기
                         </DialogTitle>
-                        <p className='mt-4 font-semibold break-keep'>
+                        <p className='mt-2 font-semibold break-keep'>
                           {book.title}
                         </p>
-                        <p className='my-3 text-sm leading-relaxed text-text-body'>
+                        <p className='text-sm leading-relaxed break-keep text-text-body'>
                           이 책을 앞으로도 추천에서 제외할까요? 서재의 독서
                           기록은 그대로 유지돼요.
                         </p>
                         {error}
-                        <div className='mt-5 flex justify-end gap-2'>
+                        <div className='mt-2 flex flex-wrap justify-end gap-2'>
                           <Button
                             variant='ghost'
                             disabled={pending}
@@ -248,7 +248,7 @@ const RecommendedBookItem = ({
         />
       ))}
     <div className='min-w-0 flex-1'>
-      <h4 className='font-semibold break-keep text-text-strong'>
+      <h3 className='font-semibold break-keep text-text-strong'>
         {book.href ? (
           <Link
             href={book.href}
@@ -259,7 +259,7 @@ const RecommendedBookItem = ({
         ) : (
           book.title
         )}
-      </h4>
+      </h3>
       {book.author && <p className='text-sm text-text-subtle'>{book.author}</p>}
       <p className='mt-1.5 text-sm leading-relaxed break-keep text-text-body'>
         {book.reason}
