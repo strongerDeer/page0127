@@ -220,9 +220,18 @@ describe('비회원 공개 화면 재사용', () => {
   });
 
   it.each([
-    { path: '/', headers: { cookie: 'sb-test-auth-token.0=fixture' } },
-    { path: '/book-calendar', headers: { authorization: 'Bearer fixture' } },
-    { path: '/', headers: { cookie: '__prerender_bypass=fixture' } },
+    {
+      path: '/',
+      headers: new Headers({ cookie: 'sb-test-auth-token.0=fixture' }),
+    },
+    {
+      path: '/book-calendar',
+      headers: new Headers({ authorization: 'Bearer fixture' }),
+    },
+    {
+      path: '/',
+      headers: new Headers({ cookie: '__prerender_bypass=fixture' }),
+    },
     { path: '/books/add' },
     { path: '/admin/book-calendar' },
     { path: '/api/books', method: 'GET' },
@@ -236,7 +245,7 @@ describe('비회원 공개 화면 재사용', () => {
       });
       const response = await proxy(
         new NextRequest(`https://page0127.com${path}`, {
-          headers: headers as HeadersInit,
+          headers,
           method,
         })
       );
