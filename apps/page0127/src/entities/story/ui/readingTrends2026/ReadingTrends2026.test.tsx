@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { ReadingTrends2026 } from './ReadingTrends2026';
-import { readReadingTrendsDraft } from './readingTrendsDraft';
+import {
+  readReadingTrendsDraft,
+  updateReadingTrendsParagraph,
+} from './readingTrendsDraft';
 
 describe('2026 독서 트렌드 1편', () => {
   it('uses the special layout only for the 2026 report and its explicit body marker', () => {
@@ -61,5 +64,77 @@ describe('2026 독서 트렌드 1편', () => {
     expect(report).not.toContain('<script');
     expect(report).not.toContain('javascript:');
     expect(report).toContain('id="waffle14"');
+  });
+
+  it('offers the title and all 36 prose positions to the inline editor only', () => {
+    const fields: (string | number)[] = [];
+    const report = renderToStaticMarkup(
+      <ReadingTrends2026
+        title='2026 독서 트렌드'
+        prose={{ 1: '', 8: '고친 **강조**', 24: '고친 링크 대상' }}
+        renderTextField={({ field, display }) => {
+          fields.push(field);
+          return <div data-edit-field={field}>{display}</div>;
+        }}
+      />
+    );
+    expect(fields).toEqual([
+      'title',
+      ...Array.from({ length: 36 }, (_, i) => i + 1),
+    ]);
+    expect(report).not.toContain('[[문단:');
+    expect(report).toContain('<strong>강조</strong>');
+    expect(report).toContain('id="goethe"');
+    expect(report).toContain('id="sources"');
+  });
+
+  it('round-trips paragraph changes without rewriting neighboring prose or deleting empty positions', () => {
+    const slug = 'reading-trends-2026';
+    const first =
+      '[[독서트렌드2026-v23]]\r\n\r\n[[문단:1]]\r\n원래 문장\r\n\r\n';
+    const middle =
+      '[[문단:2]]\r\n[출처](#sources)와 **강조**  \r\n줄바꿈\r\n\r\n';
+    const last = '[[문단:3]]\r\n마지막 문단';
+    const body = first + middle + last;
+    expect(
+      updateReadingTrendsParagraph(
+        body,
+        2,
+        '[출처](#sources)와 **강조**  \n줄바꿈'
+      )
+    ).toBe(body);
+    const edited = updateReadingTrendsParagraph(
+      body,
+      2,
+      '새 [출처](#sources)와 **강조**  \n줄바꿈'
+    );
+    expect(edited).toBe(
+      first +
+        '[[문단:2]]\r\n새 [출처](#sources)와 **강조**  \r\n줄바꿈\r\n\r\n' +
+        last
+    );
+    const emptied = updateReadingTrendsParagraph(edited, 2, '');
+    expect(emptied).toBe(first + '[[문단:2]]\r\n\r\n\r\n' + last);
+    expect(readReadingTrendsDraft(slug, emptied)).toEqual({
+      1: '원래 문장',
+      2: '',
+      3: '마지막 문단',
+    });
+    const pasted = updateReadingTrendsParagraph(
+      emptied,
+      2,
+      '고친 문장\n[[문단:3]]\n고친 끝'
+    );
+    expect(readReadingTrendsDraft(slug, pasted)).toEqual({
+      1: '원래 문장',
+      2: '고친 문장\n\\[[문단:3]]\n고친 끝',
+      3: '마지막 문단',
+    });
+    expect(
+      readReadingTrendsDraft(
+        slug,
+        updateReadingTrendsParagraph(body, 4, '추가 글')
+      )?.[4]
+    ).toBe('추가 글');
   });
 });

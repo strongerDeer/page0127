@@ -116,9 +116,18 @@ const fromHash = (hash: string): Shop | undefined =>
 type Props = {
   title: string;
   prose: ReadingTrendsProse;
+  renderTextField?: (field: ReadingTrendsTextField) => ReactNode;
 };
 
-export const ReadingTrends2026 = ({ title, prose }: Props) => {
+export type ReadingTrendsTextField = {
+  field: 'title' | number;
+  value: string;
+  paragraphId?: string;
+  className?: string;
+  display: ReactNode;
+};
+
+export const ReadingTrends2026 = ({ title, prose, renderTextField }: Props) => {
   const root = useRef<HTMLElement>(null);
   const [shop, setShop] = useState<Shop>();
   const [announcement, setAnnouncement] = useState('');
@@ -220,24 +229,59 @@ export const ReadingTrends2026 = ({ title, prose }: Props) => {
     const props: Record<string, unknown> = { ...original, key };
     let content: ReactNode = node.children?.map(render);
 
-    if (node.tag === 'h1') content = title;
-    const editedParagraph =
-      node.paragraph === undefined ? undefined : prose[node.paragraph];
-    if (editedParagraph !== undefined && editedParagraph !== node.draftText) {
+    if (node.tag === 'h1') {
+      const display = <h1 {...original}>{title}</h1>;
       return (
         <Fragment key={key}>
+          {renderTextField
+            ? renderTextField({ field: 'title', value: title, display })
+            : display}
+        </Fragment>
+      );
+    }
+    if (node.paragraph !== undefined) {
+      const editedParagraph = prose[node.paragraph];
+      const markdown =
+        editedParagraph !== undefined && editedParagraph !== node.draftText ? (
           <ReactMarkdown
             skipHtml
             allowedElements={['p', 'a', 'em', 'strong', 'br']}
             unwrapDisallowed
             components={{
               p: ({ children }) => (
-                <p className={className || undefined}>{children}</p>
+                <p
+                  className={['report-prose', className]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {children}
+                </p>
               ),
             }}
           >
             {editedParagraph}
           </ReactMarkdown>
+        ) : null;
+      const display = markdown ? (
+        id ? (
+          <div id={id}>{markdown}</div>
+        ) : (
+          markdown
+        )
+      ) : (
+        createElement(node.tag, original, content)
+      );
+      return (
+        <Fragment key={key}>
+          {renderTextField
+            ? renderTextField({
+                field: node.paragraph,
+                value: editedParagraph ?? node.draftText ?? '',
+                paragraphId: id || undefined,
+                className: className || undefined,
+                display,
+              })
+            : display}
         </Fragment>
       );
     }

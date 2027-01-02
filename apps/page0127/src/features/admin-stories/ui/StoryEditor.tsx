@@ -50,8 +50,8 @@ import {
   READING_TRENDS_MARKER,
   READING_TRENDS_SLUG,
   readReadingTrendsDraft,
+  updateReadingTrendsParagraph,
 } from '@/entities/story/ui/readingTrends2026/readingTrendsDraft';
-import { ReadingTrendsPreview } from '@/entities/story/ui/readingTrends2026/ReadingTrendsPreview';
 
 import { BookPicker } from '@/features/admin-sentences/ui/BookPicker';
 import { getStoryPoll } from '@/features/story-poll/model';
@@ -66,6 +66,7 @@ import {
   validateSlug,
 } from '../model/storyForm';
 import { CoverImageField } from './CoverImageField';
+import { ReadingTrendsEditor } from './ReadingTrendsEditor';
 import { StoryPollEditor } from './StoryPollEditor';
 import { StoryPreviewButton } from './StoryPreviewButton';
 import { uploadStoryImageFile } from './uploadStoryImageFile';
@@ -616,7 +617,7 @@ export const StoryEditor = ({
 
       {/* 기본 정보 */}
       <section className='grid gap-4 sm:grid-cols-2'>
-        <label className={`${LABEL} sm:col-span-2`}>
+        <label className={reportPreview ? 'hidden' : `${LABEL} sm:col-span-2`}>
           제목
           <input
             value={title}
@@ -632,7 +633,11 @@ export const StoryEditor = ({
             <span className='shrink-0 text-xs text-text-subtle'>/blog/</span>
             <input
               value={slug}
-              readOnly={locked || !!(story && getStoryPoll(story.slug))}
+              readOnly={
+                !!reportPreview ||
+                locked ||
+                !!(story && getStoryPoll(story.slug))
+              }
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
               placeholder='daeonsil-repair-report'
               className={INPUT}
@@ -642,7 +647,9 @@ export const StoryEditor = ({
             <span className='text-xs text-destructive'>{slugError}</span>
           ) : (
             <span className={HINT}>
-              공개 후 주소를 바꾸면 기존 링크가 끊겨요.
+              {reportPreview
+                ? '이 리포트의 공개 주소예요.'
+                : '공개 후 주소를 바꾸면 기존 링크가 끊겨요.'}
             </span>
           )}
         </label>
@@ -674,7 +681,14 @@ export const StoryEditor = ({
             className={INPUT}
           />
         </label>
-        <fieldset className='flex min-w-0 flex-col gap-2 sm:col-span-2'>
+        <fieldset
+          disabled={!!reportPreview}
+          className={
+            reportPreview
+              ? 'hidden'
+              : 'flex min-w-0 flex-col gap-2 sm:col-span-2'
+          }
+        >
           <legend className='mb-2 text-sm font-semibold'>본문 첫 제목</legend>
           <div className='flex flex-wrap items-center gap-x-5 gap-y-2 text-sm'>
             {(['default', 'custom', 'hidden'] as const).map((mode) => (
@@ -753,7 +767,11 @@ export const StoryEditor = ({
           <h2 className='text-lg font-semibold tracking-tight'>본문</h2>
           <div className='flex flex-wrap items-center gap-2'>
             <div
-              className='hidden gap-0.5 rounded-md border border-line p-0.5 lg:flex'
+              className={
+                reportPreview
+                  ? 'hidden'
+                  : 'hidden gap-0.5 rounded-md border border-line p-0.5 lg:flex'
+              }
               role='group'
               aria-label='본문 편집 방식'
             >
@@ -796,7 +814,26 @@ export const StoryEditor = ({
             />
           </div>
         </div>
-        <div className='flex flex-wrap items-start gap-2'>
+        {reportPreview && (
+          <>
+            <p className={HINT}>제목이나 문단을 눌러 수정하세요.</p>
+            <ReadingTrendsEditor
+              title={title}
+              prose={reportPreview}
+              onTitleChange={setTitle}
+              onParagraphChange={(paragraph, value) =>
+                setBody((current) =>
+                  updateReadingTrendsParagraph(current, paragraph, value)
+                )
+              }
+            />
+          </>
+        )}
+        <div
+          className={
+            reportPreview ? 'hidden' : 'flex flex-wrap items-start gap-2'
+          }
+        >
           <label className={BODY_TOOL}>
             <ImagePlus className='size-4' aria-hidden />
             그림 넣기
@@ -947,30 +984,34 @@ export const StoryEditor = ({
           </details>
         </div>
         <div
-          className={`grid min-w-0 gap-3 ${tab === 'split' ? 'lg:grid-cols-2' : ''}`}
+          className={
+            reportPreview
+              ? 'hidden'
+              : `grid min-w-0 gap-3 ${tab === 'split' ? 'lg:grid-cols-2' : ''}`
+          }
         >
-          <textarea
-            ref={bodyRef}
-            aria-label='마크다운 원문'
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            onSelect={(event) =>
-              alignPreview(event.currentTarget.selectionStart)
-            }
-            rows={20}
-            placeholder='여기에 글을 써 주세요.'
-            className={`${INPUT} min-w-0 font-mono leading-relaxed ${tab === 'split' ? 'lg:h-[min(65dvh,38rem)] lg:resize-none' : ''}`}
-          />
-          {tab === 'split' && (
+          {!reportPreview && (
+            <textarea
+              ref={bodyRef}
+              aria-label='마크다운 원문'
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              onSelect={(event) =>
+                alignPreview(event.currentTarget.selectionStart)
+              }
+              rows={20}
+              placeholder='여기에 글을 써 주세요.'
+              className={`${INPUT} min-w-0 font-mono leading-relaxed ${tab === 'split' ? 'lg:h-[min(65dvh,38rem)] lg:resize-none' : ''}`}
+            />
+          )}
+          {!reportPreview && tab === 'split' && (
             <div
               ref={previewRef}
               aria-label='본문 미리보기'
               tabIndex={0}
               className='hidden min-w-0 rounded-md border border-line p-4 lg:block lg:h-[min(65dvh,38rem)] lg:overflow-y-auto'
             >
-              {reportPreview ? (
-                <ReadingTrendsPreview title={title} prose={reportPreview} />
-              ) : body.trim() ? (
+              {body.trim() ? (
                 <>
                   {previewSection.heading && (
                     <h2 className='heading-2 mb-5 [overflow-wrap:anywhere]'>
