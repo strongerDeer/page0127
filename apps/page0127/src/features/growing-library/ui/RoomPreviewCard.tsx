@@ -18,7 +18,8 @@ type Props = {
   ownerName: string;
   bookCount: number;
   style?: RoomStyle;
-  /** 저장해 둔 내 방 사진. 없거나 책장이 비면 대표 그림 + (주인에게) 시작하기 */
+  /** 0권일 땐 빈 방에서 새로 만든 사진만 보여 준다. */
+  emptyRoomPhoto?: boolean;
   snapshot?: RoomSnapshotUrls | null;
   /** 아바타를 고른 적 있는가 — 없으면 주인에게 시작하기 */
   started?: boolean;
@@ -38,11 +39,12 @@ export const RoomPreviewCard = ({
   bookCount,
   style,
   snapshot = null,
+  emptyRoomPhoto,
   started = true,
   sharePath,
 }: Props) => {
   const { title, detail } = roomPreviewCopy({ isOwner, ownerName, bookCount });
-  const image = roomPreviewImage(style, snapshot, bookCount);
+  const image = roomPreviewImage(style, snapshot, bookCount, emptyRoomPhoto);
   return (
     <div data-room className='relative overflow-hidden md:rounded-t-3xl'>
       <Link

@@ -52,6 +52,7 @@ import {
   canAccessGrowingLibrary,
   canViewGrowingLibrary,
 } from '@/features/growing-library/api/roomAccess';
+import { isEmptyRoomPhoto } from '@/features/growing-library/model/roomSnapshot';
 
 import { bingoOwnerId } from '@/widgets/library/bingo/visibility';
 import { readingMapLinks } from '@/widgets/library/readingMaps';
@@ -600,6 +601,7 @@ const renderLibraryContent = async ({
     return {
       style: appearance.style,
       snapshot: snapshot.urls,
+      emptyRoomPhoto: isEmptyRoomPhoto(snapshot.key),
       started: appearance.avatar !== null,
     };
   });

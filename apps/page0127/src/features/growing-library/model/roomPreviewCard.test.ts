@@ -50,6 +50,7 @@ describe('서재 위 자라는 서재 미리보기 카드', () => {
     const snapshot = { thumb: 't', wide: 'w' };
     expect(roomPreviewImage('blue', null, 5).thumb).toContain('room-card-blue');
     expect(roomPreviewImage('blue', snapshot, 0).thumb).toContain('room-card-blue');
+    expect(roomPreviewImage('blue', snapshot, 0, true)).toEqual(snapshot);
   });
 
   it('아바타를 고르기 전(시작 전)인 주인에게만 시작하기 (HJ 12/24)', () => {

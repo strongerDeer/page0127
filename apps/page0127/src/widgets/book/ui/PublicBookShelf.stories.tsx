@@ -201,3 +201,35 @@ export const ManyBooksPaginated: Story = {
     ),
   ],
 };
+
+export const PrivateSpinePhotos: Story = {
+  args: {
+    isOwner: true,
+    physicalSpines: true,
+    naturalSpines: true,
+    deferOffscreenImages: true,
+    books: [42, 29, 37, 34].map((width, i) =>
+      createTestBook({
+        id: 'private-' + i,
+        title: '비공개 책등 ' + i,
+        rating: 3,
+        is_public: false,
+        is_life_book: false,
+        spine_image: fakeSpine(width),
+      })
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const spines = canvasElement.querySelectorAll<HTMLImageElement>('li[data-clarity-mask] a > img');
+      expect(spines.length).toBe(4);
+      for (const spine of spines) {
+        const link = spine.parentElement!;
+        const {width, height} = link.getBoundingClientRect();
+        expect(width).toBeCloseTo(height * spine.naturalWidth / spine.naturalHeight, 1);
+        expect(getComputedStyle(link).boxShadow).toBe('none');
+        expect(link.querySelector('[data-private-lock="owner"]')).not.toBeNull();
+      }
+    });
+  },
+};

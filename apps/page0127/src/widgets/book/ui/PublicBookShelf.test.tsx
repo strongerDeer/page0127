@@ -266,11 +266,14 @@ describe('PublicBookShelf 나만 보기 커버', () => {
       spine_image: 'https://example.com/secret-spine.jpg',
     });
     const owner = renderToStaticMarkup(<PublicBookShelf isOwner books={[book]} username='me' />);
+    expect(owner).toContain('data-private-books');
+    expect(owner).toContain('data-clarity-mask="true"');
     expect(owner).toContain('secret-spine.jpg');
     expect(owner).toContain('나만 보기');
     expect(owner).toContain('data-private-lock="owner"');
     expect(owner).toContain('href=');
     const guest = renderToStaticMarkup(<PublicBookShelf books={[book]} username='me' />);
+    expect(guest).not.toContain('data-private-books');
     expect(guest).toContain('data-private-lock="masked"');
     expect(guest).not.toMatch(/비밀 기록|secret-id|secret-spine|href=|3점/);
   });

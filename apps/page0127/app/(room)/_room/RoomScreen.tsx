@@ -226,7 +226,7 @@ export const RoomScreen = async ({
     verifyExport: isOwner ? verifyRoomExport.bind(null, profile.id) : undefined,
     // 서재 카드용 내 방 사진 — 주인이 들어왔을 때만 찍는다(HJ 12/24)
     roomSnapshot: snapshot
-      ? { key: snapshot.key, save: saveRoomSnapshotAction }
+      ? { ownerId: profile.id, key: snapshot.key, save: saveRoomSnapshotAction }
       : undefined,
     ownerName,
     books: toRoomShelfBooks(completed, dimensions),

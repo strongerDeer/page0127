@@ -7,6 +7,8 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -42,8 +44,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { PrivateBookRecordingGuard } from '@/shared/lib/analytics/PrivateBookRecordingGuard';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 
 import { bookApi, type BookCompletionNotes } from '@/entities/book';
 
@@ -289,6 +293,7 @@ export type GrowingLibraryPreviewProps = {
   openDecorOnLoad?: boolean;
   canPreviewGrowth?: boolean;
   roomSettingsFooter?: ReactNode;
+  photoRef?: RefObject<(() => Promise<boolean | 'stale'>) | null>;
   roomSettingsPending?: boolean;
   onCloseRoomSettings?: () => void;
   guestbook?: GuestbookRoom;
@@ -316,8 +321,9 @@ export type GrowingLibraryPreviewProps = {
    * key: 마지막으로 올린 방의 열쇠 — 지금 방과 같으면 다시 찍지 않는다.
    */
   roomSnapshot?: {
+    ownerId: string;
     key: string | null;
-    save: (form: FormData) => Promise<{ ok: boolean }>;
+    save: (form: FormData) => Promise<{ ok: boolean; stale?: boolean }>;
   };
   /** 읽는 중(먼저 시작한 책부터)·읽고 싶어요 책 — 책상 위·옆 더미 */
   deskBooks: { reading: ShelfBook[]; wanted: ShelfBook[] };
@@ -428,6 +434,7 @@ export const GrowingLibraryPreview = ({
   openDecorOnLoad,
   canPreviewGrowth = false,
   roomSettingsFooter,
+  photoRef,
   roomSettingsPending,
   onCloseRoomSettings,
   guestbook,
@@ -1750,63 +1757,104 @@ export const GrowingLibraryPreview = ({
     }
   };
 
-  // 내 방 사진: 방이 바뀌었으면(열쇠가 다르면) 방이 자리 잡은 뒤 조용히 한 번 찍어 올린다.
-  // 방문자용 장면(비공개 책 가림)으로 바꿔 SVG 를 복제하고 같은 작업 안에서 되돌려 화면은 깜빡이지 않는다.
-  const snapshotDone = useRef(false);
+  const sharedDesk = useMemo(() => {
+    const visible = (book: ShelfBook) => book.is_public === true && !book.is_masked;
+    return {
+      reading: deskBooks.reading.filter(visible),
+      wanted: deskBooks.wanted.filter(visible),
+    };
+  }, [deskBooks]);
   const snapshotKey = useMemo(
-    () =>
-      roomSnapshotKey({
-        books: exportBooks,
-        style: roomStyle,
-        avatar: roomAvatar,
-        look: roomAvatarLook,
-        decor: roomDecor,
-      }),
-    [exportBooks, roomStyle, roomAvatar, roomAvatarLook, roomDecor]
+    () => roomSnapshotKey({
+      books: exportBooks,
+      desk: {
+        reading: sharedDesk.reading.map((book) => book.id),
+        wanted: sharedDesk.wanted.map((book) => book.id),
+      },
+      style: roomStyle,
+      avatar: roomAvatar,
+      look: roomAvatarLook,
+      decor: roomDecor,
+    }),
+    [exportBooks, sharedDesk, roomStyle, roomAvatar, roomAvatarLook, roomDecor]
   );
-  const snapshotIdle =
-    Boolean(roomSnapshot) && !roomSettingsPending &&
-    canTakeRoomSnapshot({
-      visitorView,
-      source,
-      view,
-      panelOpen: roomPanel !== null,
-      exporting: Boolean(exportKind),
-      timelapse: timelapseActive,
-    });
-  useEffect(() => {
-    if (!roomSnapshot || !snapshotIdle || snapshotDone.current) return;
-    if (snapshotKey === roomSnapshot.key) return;
-    const timer = window.setTimeout(async () => {
-      if (exportInProgress.current || snapshotDone.current) return;
-      snapshotDone.current = true;
+  const snapshotReady = Boolean(roomSnapshot) && canTakeRoomSnapshot({
+    visitorView,
+    source,
+    view,
+    panelOpen: roomPanel !== null && roomPanel !== 'settings',
+    exporting: Boolean(exportKind),
+    timelapse: timelapseActive,
+  });
+  const snapshotIdle = snapshotReady && !roomSettingsPending && !roomPanel &&
+    Boolean(books.length || roomAvatar || roomSnapshot?.key);
+  const savedPhoto = useRef(roomSnapshot?.key);
+  const attemptedPhoto = useRef<string | null>(null);
+  const currentPhoto = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    currentPhoto.current = snapshotKey;
+    return () => { currentPhoto.current = null; };
+  }, [snapshotKey]);
+  const updatePhoto = async () => {
+    if (!roomSnapshot || !snapshotReady) return false;
+    attemptedPhoto.current = snapshotKey;
+    const capture = async () => {
+      if (currentPhoto.current !== snapshotKey) return false;
+      if (savedPhoto.current === snapshotKey) return true;
+      const { startRoomSnapshot } = await import('../lib/roomSnapshotImage');
+      if (exportInProgress.current || currentPhoto.current !== snapshotKey) return false;
+      // 같은 작업에서 공개 장면으로 바꾸고 SVG를 복제한 직후 본인 화면으로 되돌린다.
+      exportInProgress.current = true;
+      let pending: ReturnType<typeof startRoomSnapshot>;
       try {
-        const { startRoomSnapshot } = await import('../lib/roomSnapshotImage');
-        exportInProgress.current = true;
-        let pending: ReturnType<typeof startRoomSnapshot> | null = null;
-        try {
-          flushSync(() => setExportKind('image'));
-          const svg = exportSvg('image');
-          if (svg) pending = startRoomSnapshot(svg);
-        } finally {
-          flushSync(() => setExportKind(null));
-          exportInProgress.current = false;
-        }
-        if (!pending) return;
-        const files = await pending;
-        const form = new FormData();
-        form.set('key', snapshotKey);
-        form.set('thumb', files.thumb);
-        form.set('wide', files.wide);
-        await roomSnapshot.save(form);
-      } catch (error) {
-        // 사진은 카드 장식이라 실패해도 방 이용에는 영향이 없다. 다음 방문 때 다시 찍는다.
-        // 조용히 넘기면 안 찍히는 걸 아무도 모른다(12/24) — 콘솔에는 남긴다.
-        console.warn('[room-snapshot] 방 사진 저장 실패', error);
+        flushSync(() => setExportKind('image'));
+        const svg = exportSvg('image');
+        if (!svg || svg.querySelector('[data-private-lock="owner"]')) return false;
+        pending = startRoomSnapshot(svg);
+      } finally {
+        flushSync(() => setExportKind(null));
+        exportInProgress.current = false;
       }
-    }, 4000);
+      const files = await pending;
+      if (currentPhoto.current !== snapshotKey) return false;
+      const form = new FormData();
+      form.set('ownerId', roomSnapshot.ownerId);
+      form.set('key', snapshotKey);
+      form.set('style', roomStyle);
+      form.set('avatar', roomAvatar ?? '');
+      form.set('previous', savedPhoto.current ?? '');
+      const visible = [...exportBooks, ...sharedDesk.reading, ...sharedDesk.wanted]
+        .filter((book) => book.is_public === true && !book.is_masked);
+      form.set('ids', JSON.stringify(visible.map((book) => book.id)));
+      form.set('thumb', files.thumb);
+      form.set('wide', files.wide);
+      const result = await roomSnapshot.save(form);
+      if (result.stale) return 'stale' as const;
+      if (result.ok) {
+        savedPhoto.current = snapshotKey;
+        markLibraryChanged();
+      }
+      return result.ok;
+    };
+    try {
+      // 같은 계정의 두 창에서 작은 사진과 큰 사진이 서로 섞이지 않도록 직렬화한다.
+      return await (navigator.locks
+        ? navigator.locks.request('room-photo:' + roomSnapshot.ownerId, capture)
+        : capture());
+    } catch {
+      return false;
+    }
+  };
+  useImperativeHandle(photoRef, () => updatePhoto);
+  // 저장 버튼은 직접 기다린다. 입장·책 변경 시에만 유휴 시간에 보충한다.
+  const fillMissingPhoto = useEffectEvent(() => {
+    if (snapshotIdle && attemptedPhoto.current !== snapshotKey) void updatePhoto();
+  });
+  useEffect(() => {
+    if (!snapshotIdle || savedPhoto.current === snapshotKey) return;
+    const timer = window.setTimeout(() => fillMissingPhoto(), 800);
     return () => window.clearTimeout(timer);
-  }, [roomSnapshot, snapshotIdle, snapshotKey]);
+  }, [snapshotIdle, snapshotKey]);
 
   const mobileSettings = Boolean(
     presentation && !desktopRecords && roomSettings && roomPanel === 'settings'
@@ -1975,7 +2023,9 @@ export const GrowingLibraryPreview = ({
           : undefined
       }
     >
+      {!visitorView && ownerRoom && <PrivateBookRecordingGuard />}
       <figure
+        data-clarity-mask={!visitorView && ownerRoom ? true : undefined}
         ref={figureRef}
         data-export-kind={exportKind ?? undefined}
         id={presentation ? 'library-room' : undefined}
@@ -2257,12 +2307,7 @@ export const GrowingLibraryPreview = ({
             insertingBookId={insertingBookId}
             deskBooks={
               showDeskBooks && source === 'mine' && !timelapseActive
-                ? exportKind
-                  ? {
-                      reading: deskBooks.reading.filter((book) => book.is_public === true),
-                      wanted: deskBooks.wanted.filter((book) => book.is_public === true),
-                    }
-                  : deskBooks
+                ? exportKind ? sharedDesk : deskBooks
                 : undefined
             }
             onDeskStackClick={presentation ? selectStack : undefined}

@@ -56,7 +56,8 @@ export const MicrosoftClarity = () => {
         var isAdminPage = function (path) {
           return path === '/admin' || path.indexOf('/admin/') === 0;
         };
-        if (${ANALYTICS_ORIGIN_JS} && !isAdminDevice && !isHeadlessCheck && !isAdminPage(location.pathname)) {
+        var privateBooks = window.privateBooksVisible || document.querySelector('[data-private-books]');
+        if (!privateBooks && ${ANALYTICS_ORIGIN_JS} && !isAdminDevice && !isHeadlessCheck && !isAdminPage(location.pathname)) {
           (function(c,l,a,r,i,t,y){
             c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
             t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";

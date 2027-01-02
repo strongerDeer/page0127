@@ -9,6 +9,7 @@ import { getYes24BookExtras } from '@/shared/api/book-provider/yes24';
 import { createAnonClient } from '@/shared/config/supabase/anon';
 import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
+import { PrivateBookRecordingGuard } from '@/shared/lib/analytics/PrivateBookRecordingGuard';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';
 import { getBookReadings } from '@/entities/book/api/getBookReadings';
@@ -233,6 +234,7 @@ const renderBookDetailPage = async ({ params }: PageProps) => {
 
   return (
     <PageContainer>
+      {isOwner && <PrivateBookRecordingGuard />}
       <div className='mb-6'>
         <BookDetailBackLink href={`/${encodeURIComponent(username)}`}>
           {isOwner ? '내 서재' : `${recordOwnerName}님의 서재`}

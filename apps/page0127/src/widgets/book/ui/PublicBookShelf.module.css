@@ -275,6 +275,13 @@
 }
 
 /* 얇은 책등은 그림과 그 음영을 넓어진 링크의 가운데에 둔다. */
+.books li .item.spineItem.privatePhoto {
+  --spine-background: transparent;
+  --spine-shadow: none;
+  background-color: transparent;
+}
+
+.books li .item.privatePhoto.spineHitTarget,
 .physicalSpines .books li .item.spineHitTarget {
   background-color: transparent;
   box-shadow: none;
