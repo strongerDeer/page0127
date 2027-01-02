@@ -89,10 +89,11 @@ test('모바일의 책장과 통계 탭, 방문자 공개 범위', async ({ page
   await page.getByRole('button', { name: '이전 달' }).click();
   await expect(page.getByText(/^\d+월 \d+[권회] 완독/)).toBeVisible();
   await nav.getByRole('link', { name: '책장' }).click();
-  await page.getByRole('button', { name: '목록 보기', exact: true }).click();
-  await expect(
-    page.getByRole('button', { name: '목록 보기', exact: true })
-  ).toHaveAttribute('aria-pressed', 'true');
+  const list = page.getByRole('button', { name: '목록 보기', exact: true });
+  await list.click();
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
   await expect(nav.getByRole('link', { name: '취향 분석' })).toHaveCount(0);
   await expect(page.getByText('독서 빙고')).toHaveCount(0);
 });

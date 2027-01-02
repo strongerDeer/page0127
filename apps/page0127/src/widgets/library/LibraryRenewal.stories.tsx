@@ -41,6 +41,7 @@ const ShelfPreview = () => {
         </button>
       </YearGoalStrip>
       <ShelfBrowser
+        viewerId='story-shelf'
         collections={{ completed: [], reading: [reading], want_to_read: [] }}
         shelf={shelf}
         onShelf={setShelf}
@@ -66,15 +67,25 @@ export default {
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof ShelfPreview>;
 export const ShelfAndGoal: StoryObj<typeof ShelfPreview> = {
+  beforeEach: () => {
+    const clear = () => {
+      for (const tab of ['completed', 'reading', 'want_to_read']) {
+        localStorage.removeItem('page0127:shelf-mode:story-shelf:' + tab);
+      }
+    };
+    clear();
+    return clear;
+  },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     await expect(c.getByText('120%')).toBeVisible();
     await expect(c.getByText('문장 남기기')).toBeVisible();
     await userEvent.click(c.getByRole('button', { name: /^읽고 싶은 책/ }));
-    await expect(c.getByRole('button', { name: '표지 보기' })).toHaveAttribute(
+    await expect(c.getByRole('button', { name: '책등 보기' })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
+    await userEvent.click(c.getByRole('button', { name: '표지 보기' }));
     await userEvent.click(c.getByRole('button', { name: /완독 0/ }));
     await expect(c.getByRole('button', { name: '책등 보기' })).toHaveAttribute(
       'aria-pressed',
@@ -85,6 +96,12 @@ export const ShelfAndGoal: StoryObj<typeof ShelfPreview> = {
       'aria-pressed',
       'true'
     );
+    await userEvent.click(c.getByRole('button', { name: /^읽고 싶은 책/ }));
+    await expect(c.getByRole('button', { name: '표지 보기' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    await userEvent.click(c.getByRole('button', { name: /읽는 중/ }));
   },
 };
 

@@ -34,6 +34,8 @@ import { BookFeedGrid } from '@/features/stats/ui/BookFeedGrid';
 
 import { PublicBookShelf } from '@/widgets/book/ui/PublicBookShelf';
 
+import { type Mode, type Shelf, useShelfMode } from './useShelfMode';
+
 import type { ReadingMapLinks } from './readingMaps';
 
 type Options = Record<string, string>;
@@ -119,13 +121,12 @@ const labels = {
   reading: '읽는 중',
   want_to_read: '읽고 싶은 책',
 };
-export type Shelf = keyof typeof labels;
+export type { Shelf } from './useShelfMode';
 const modes = {
   spine: ['책등', LibraryBig],
   feed: ['표지', LayoutGrid],
   list: ['목록', List],
 } as const;
-type Mode = keyof typeof modes;
 
 export function sortShelf(books: Book[], shelf: Shelf, order: string) {
   if (order === 'series')
@@ -155,6 +156,7 @@ export function sortShelf(books: Book[], shelf: Shelf, order: string) {
 }
 
 type Props = {
+  viewerId?: string;
   collection?: string | null;
   clearCollection?: () => void;
   collections: Record<Shelf, Book[]>;
@@ -172,6 +174,7 @@ type Props = {
   empty?: ReactNode;
 };
 export const ShelfBrowser = ({
+  viewerId,
   collection,
   clearCollection,
   collections,
@@ -188,20 +191,14 @@ export const ShelfBrowser = ({
   extra,
   empty,
 }: Props) => {
-  const [views, setViews] = useState<Record<Shelf, Mode>>({
-    completed:
-      collection === 'life' || collection === 'books' ? 'list' : 'spine',
-    reading: 'list',
-    want_to_read: 'feed',
-  });
+  const [mode, selectMode] = useShelfMode(viewerId, shelf, collection);
   const [orders, setOrders] = useState<Record<Shelf, string>>({
     completed: 'recent',
     reading: 'recent',
     want_to_read: 'recent',
   });
   const [search, setSearch] = useState<string | null>(null);
-  const mode = views[shelf],
-    order = orders[shelf];
+  const order = orders[shelf];
   const source = collections[shelf];
   const filtered = sortShelf(
     collection === 'life'
@@ -273,7 +270,7 @@ export const ShelfBrowser = ({
                   aria-label={name + ' 보기'}
                   aria-pressed={mode === k}
                   className='grid size-8 place-items-center rounded-lg text-text-subtle aria-pressed:bg-card aria-pressed:text-primary sm:size-10 md:aria-pressed:bg-accent'
-                  onClick={() => setViews({ ...views, [shelf]: k })}
+                  onClick={() => selectMode(k)}
                 >
                   <Icon size={18} />
                 </button>
