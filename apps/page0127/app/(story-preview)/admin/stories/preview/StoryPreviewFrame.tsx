@@ -51,6 +51,7 @@ export const StoryPreviewFrame = () => {
     <PageContainer>
       <StoryArticle
         story={draft}
+        rankingBooks={draft.rankingBooks}
         poll={getStoryPoll(draft.slug, draft.poll)}
         isReview={draft.kind === 'review' && Boolean(draft.book)}
         beforeBody={bookProps && <StoryBookCard {...bookProps} />}

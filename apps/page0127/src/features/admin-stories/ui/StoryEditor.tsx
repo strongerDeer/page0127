@@ -39,6 +39,10 @@ import {
 } from '@/entities/story';
 import { withImageSize } from '@/entities/story/model/bodyImage';
 import {
+  getRankingIsbns,
+  MAX_RANKING_ISBNS,
+} from '@/entities/story/model/chartBlock';
+import {
   parseStoryPoll,
   type StoryPollConfig,
 } from '@/entities/story/model/poll';
@@ -68,6 +72,7 @@ import type {
   StoryPreviewDraft,
 } from '../model/storyPreview';
 import type { StoryImage, StoryKind } from '@/entities/story';
+import type { RankingBook } from '@/entities/story/model/chartBlock';
 import type { PickedBook } from '@/features/admin-sentences/ui/BookPicker';
 
 const INPUT =
@@ -87,6 +92,14 @@ unit: %
 label: 1년에 책을 1권 이상 읽은 성인
 note: 종합독서율 — 1년 동안 일반 도서를 1권 이상 읽거나 들은 사람의 비율
 source: 문화체육관광부 「2025 국민 독서실태 조사」 · 2026.3.6
+\`\`\``;
+
+const RANKING_EXAMPLE = `\`\`\`chart
+type: ranking
+title: 출처별로 많이 읽은 책
+source: 조사 이름 · 집계 기간
+- 책 제목: 1
+isbn-1:
 \`\`\``;
 
 /** 어드민 미리보기의 내 기록 자리 — 로그인한 HJ 의 숫자 대신 자리만 보여 준다 */
@@ -184,6 +197,41 @@ export const StoryEditor = ({
   const [title, setTitle] = useState(story?.title ?? '');
   const [description, setDescription] = useState(story?.description ?? '');
   const [body, setBody] = useState(story?.body ?? '');
+  const rankingIsbns = getRankingIsbns(body)
+    .slice(0, MAX_RANKING_ISBNS)
+    .join(',');
+  const [rankingResult, setRankingResult] = useState<{
+    query: string;
+    books: RankingBook[];
+    error?: boolean;
+  }>();
+  const rankingBooks =
+    rankingResult?.query === rankingIsbns ? rankingResult.books : undefined;
+
+  useEffect(() => {
+    if (!rankingIsbns) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const query = new URLSearchParams({ 'rank-isbn': rankingIsbns });
+      try {
+        const response = await fetch(`/api/admin/stories?${query}`, {
+          headers: { 'x-story-editor': '1' },
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('catalog lookup failed');
+        const books: RankingBook[] = await response.json();
+        if (!controller.signal.aborted)
+          setRankingResult({ query: rankingIsbns, books });
+      } catch {
+        if (!controller.signal.aborted)
+          setRankingResult({ query: rankingIsbns, books: [], error: true });
+      }
+    }, 500);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [rankingIsbns]);
   const [rating, setRating] = useState(story?.rating ?? 0);
   const [mapImage, setMapImage] = useState<StoryImage | null>(
     story?.mapImage ?? null
@@ -252,6 +300,7 @@ export const StoryEditor = ({
     kind,
     publishedAt: story?.publishedAt || new Date().toISOString(),
     body,
+    rankingBooks,
     mapImage,
     mapCards: cardImages,
     characters: parseCharactersText(charactersText),
@@ -721,7 +770,10 @@ export const StoryEditor = ({
                 </button>
               ))}
             </div>
-            <StoryPreviewButton getDraft={getPreviewDraft} />
+            <StoryPreviewButton
+              getDraft={getPreviewDraft}
+              rankingBooks={rankingBooks}
+            />
           </div>
         </div>
         <div className='flex flex-wrap items-start gap-2'>
@@ -848,6 +900,28 @@ export const StoryEditor = ({
                     본문 끝에 차트 예시 넣기
                   </button>
                 </dd>
+                <dd className='mt-2'>
+                  순위와 표지를 함께 보이려면 <code>ranking</code>을 쓰세요.
+                  확인된 순위를 최대 5위까지 적고, <code>isbn-1</code>처럼
+                  순위별로 기존 공개 도서의 ISBN 13자리를 연결해요. 숫자를
+                  비교하려면 <code>value-1: 35.1</code>처럼 각 순위에 값을 적고,{' '}
+                  <code>unit: %</code>와 <code>max: 40</code>으로 단위와 막대
+                  끝을 설정해요. 책등으로 권수를 보여 주는 차트는{' '}
+                  <code>shelf</code>를 써요.
+                  <button
+                    type='button'
+                    onClick={() =>
+                      setBody((current) =>
+                        current.trim()
+                          ? `${current.trimEnd()}\n\n${RANKING_EXAMPLE}\n`
+                          : `${RANKING_EXAMPLE}\n`
+                      )
+                    }
+                    className='block mt-1 font-medium text-primary underline underline-offset-2'
+                  >
+                    본문 끝에 표지 순위 예시 넣기
+                  </button>
+                </dd>
               </div>
             </dl>
           </details>
@@ -881,7 +955,20 @@ export const StoryEditor = ({
                       {previewSection.heading}
                     </h2>
                   )}
+                  {rankingIsbns && rankingBooks === undefined && (
+                    <p role='status' className={HINT}>
+                      표지를 찾고 있어요.
+                    </p>
+                  )}
+                  {rankingResult?.query === rankingIsbns &&
+                    rankingResult?.error && (
+                      <p role='status' className={HINT}>
+                        표지를 조회하지 못했어요. 실제 공개 목록에서 다시 확인해
+                        주세요.
+                      </p>
+                    )}
                   <StoryMarkdown
+                    rankingBooks={rankingBooks}
                     body={previewSection.body}
                     preview
                     headingLevel={previewSection.heading ? 3 : 2}

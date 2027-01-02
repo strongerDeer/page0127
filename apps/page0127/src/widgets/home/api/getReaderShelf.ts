@@ -1,16 +1,10 @@
 import { createClient } from '@/shared/config/supabase/server';
 
-import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
-import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
-import {
-  getLibraryTasteHistory,
-  getPublicTasteHistory,
-} from '@/entities/taste-analysis/api/getPublicTasteHistory';
+import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 import { TASTE_ANALYSIS_MIN_BOOKS as goal } from '@/entities/taste-analysis/model/analysisGate';
 
 import { pickCovers, type ReaderShelf } from '../model/reader';
-
-import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
+import { getOfficialReaderShelf } from './getOfficialReaderShelf';
 
 import 'server-only';
 
@@ -18,58 +12,45 @@ import 'server-only';
 export async function getReaderShelf(
   memberId: string | null
 ): Promise<ReaderShelf | null> {
-  const id = memberId ?? (await getProfileByUsername(OFFICIAL_USERNAME))?.id;
-  if (!id) return null;
+  if (!memberId) return getOfficialReaderShelf();
+
   const db = await createClient();
-  const columns = 'id,title,cover_image';
-  const books = () => {
-    const query = db.from('books').select(columns).eq('user_id', id);
-    return memberId ? query : query.eq('is_public', true);
-  };
+  const books = () =>
+    db.from('books').select('id,title,cover_image').eq('user_id', memberId);
   const [history, rated, reading, toRate, latest] = await Promise.all([
-    memberId ? getLibraryTasteHistory(id) : getPublicTasteHistory(id),
+    getLibraryTasteHistory(memberId),
     books()
       .eq('status', 'completed')
       .not('rating', 'is', null)
       .order('completed_date', { ascending: false, nullsFirst: false })
       .limit(goal),
-    memberId
-      ? books()
-          .eq('status', 'reading')
-          .order('created_at', { ascending: false })
-          .limit(goal)
-      : null,
-    memberId
-      ? books()
-          .eq('status', 'completed')
-          .is('rating', null)
-          .order('created_at', { ascending: false })
-          .limit(goal)
-      : null,
-    memberId
-      ? books().order('created_at', { ascending: false }).limit(goal)
-      : null,
+    books()
+      .eq('status', 'reading')
+      .order('created_at', { ascending: false })
+      .limit(goal),
+    books()
+      .eq('status', 'completed')
+      .is('rating', null)
+      .order('created_at', { ascending: false })
+      .limit(goal),
+    books().order('created_at', { ascending: false }).limit(goal),
   ]);
-  if ([rated, reading, toRate, latest].some((r) => r?.error)) return null;
-  const result: PublicTasteHistoryItem | null = history[0] ?? null;
-  const evidence = (result?.evidence ?? []).map((b) => ({
-    id: b.book_id,
-    title: b.title,
-    cover_image: b.cover_image,
-  }));
+  if ([rated, reading, toRate, latest].some(({ error }) => error)) return null;
   const completed = rated.data ?? [];
-  const covers = pickCovers(memberId ? [] : evidence, [
-    ...completed,
-    ...(toRate?.data ?? []),
-    ...(reading?.data ?? []),
-    ...(latest?.data ?? []),
-  ]);
   return {
-    books: covers,
+    books: pickCovers(
+      [],
+      [
+        ...completed,
+        ...(toRate.data ?? []),
+        ...(reading.data ?? []),
+        ...(latest.data ?? []),
+      ]
+    ),
     rated: completed.length,
-    hasBooks: !!latest?.data?.length,
-    reading: reading?.data?.[0] ?? null,
-    toRate: toRate?.data?.[0] ?? null,
-    result,
+    hasBooks: !!latest.data?.length,
+    reading: reading.data?.[0] ?? null,
+    toRate: toRate.data?.[0] ?? null,
+    result: history[0] ?? null,
   };
 }

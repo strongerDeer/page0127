@@ -1,3 +1,5 @@
+import { isValidIsbn13 } from '@/shared/lib/isbn';
+
 import type { StoryLeadStat } from './types';
 
 /**
@@ -27,6 +29,8 @@ import type { StoryLeadStat } from './types';
  *   bar       가로 막대(항목 비교)    - 항목: 값 (1~12개)
  *   column    세로 막대(연도 비교)    - 항목: 값 (2~10개)
  *   slope     두 시점을 잇는 선       - 항목: 값 (꼭 2개)
+ *   ranking   도서 순위            - 제목: 순위 (1~5위), isbn-1: 판본 ISBN(선택)
+ *             값 비교(선택)         value-1: 값, unit: 단위, max: 막대 끝
  *   my-record 로그인한 사람의 올해 완독 수   rate(선택) · label(선택)
  *   shelf     무리별 사람 10명 + 책장(책등 1권씩)  - 이름(설명): 읽은 비율 / 전체 평균 / 읽은 사람 평균(선택) (1~2개)
  *   age-table 나이(무리)별 한 줄씩: 사람 10명 + 권수 막대  - 이름: 읽은 비율 / 권수(모르면 -) (1~10개)
@@ -111,8 +115,32 @@ export type AgeTableChart = Common & {
   rows: AgeTableRow[];
 };
 
+export type RankingChart = Common & {
+  type: 'ranking';
+  books: {
+    rank: number;
+    title: string;
+    isbn: string | null;
+    value: number | null;
+  }[];
+  scale: { unit: string; max: number } | null;
+};
+
+export type RankingBook = {
+  id: string;
+  isbn: string;
+  cover_image: string | null;
+};
+
+export const MAX_RANKING_ISBNS = 50;
+
 export type ChartSpec =
-  SingleChart | SeriesChart | MyRecordChart | ShelfChart | AgeTableChart;
+  | SingleChart
+  | SeriesChart
+  | MyRecordChart
+  | ShelfChart
+  | AgeTableChart
+  | RankingChart;
 
 export type ChartParseResult =
   { ok: true; spec: ChartSpec } | { ok: false; error: string };
@@ -126,6 +154,7 @@ export const CHART_TYPES = [
   'my-record',
   'shelf',
   'age-table',
+  'ranking',
 ] as const;
 
 /** 책장 한 무리에 그릴 수 있는 책등 수 — 넘으면 책장이 끝없이 길어진다 */
@@ -182,7 +211,7 @@ export const parseChartBlock = (text: string): ChartParseResult => {
       continue;
     }
 
-    const match = /^([a-zA-Z-]+)\s*[:：](.*)$/.exec(line);
+    const match = /^([a-zA-Z-]+\d*)\s*[:：](.*)$/.exec(line);
     if (!match)
       return { ok: false, error: `"이름: 값" 모양이 아니에요: ${line}` };
     fields.set(match[1].toLowerCase(), match[2].trim());
@@ -218,6 +247,7 @@ export const parseChartBlock = (text: string): ChartParseResult => {
     return { ok: false, error: 'source: 에 출처를 적어 주세요.' };
 
   if (type === 'shelf') return parseShelf(common, rawItems);
+  if (type === 'ranking') return parseRanking(common, fields, rawItems);
 
   const unit = fields.get('unit') ?? '';
 
@@ -286,6 +316,72 @@ export const parseChartBlock = (text: string): ChartParseResult => {
     },
   };
 };
+
+const parseRanking = (
+  common: Common,
+  fields: Map<string, string>,
+  rawItems: { label: string; raw: string }[]
+): ChartParseResult => {
+  if (!common.title)
+    return { ok: false, error: 'title: 에 순위 제목을 적어 주세요.' };
+  if (rawItems.length < 1 || rawItems.length > 5)
+    return { ok: false, error: 'ranking 은 도서를 1~5권 적어 주세요.' };
+
+  const books: RankingChart['books'] = [];
+  const ranks = new Set<number>();
+  const compare = [...fields.keys()].some((key) => key.startsWith('value-'));
+  const unit = fields.get('unit') ?? '';
+  for (const item of rawItems) {
+    const rank = Number(item.raw);
+    if (!/^[1-5]$/.test(item.raw) || ranks.has(rank))
+      return { ok: false, error: '순위는 중복 없이 1~5위로 적어 주세요.' };
+    ranks.add(rank);
+
+    const isbn = fields.get(`isbn-${rank}`) || null;
+    if (isbn && !isValidIsbn13(isbn))
+      return {
+        ok: false,
+        error: `isbn-${rank}: 에 올바른 ISBN 13자리를 적어 주세요.`,
+      };
+    const value = readRankingValue(fields.get(`value-${rank}`));
+    if (compare && (value === null || (unit === '%' && value > 100)))
+      return {
+        ok: false,
+        error: `value-${rank}: 에 ${unit === '%' ? '0~100 사이의 ' : '0 이상의 '}값을 적어 주세요.`,
+      };
+    books.push({ rank, title: item.label, isbn, value });
+  }
+
+  for (const key of fields.keys()) {
+    if (!key.startsWith('isbn-') && !key.startsWith('value-')) continue;
+    const match = /^(?:isbn|value)-([1-5])$/.exec(key);
+    if (!match || !ranks.has(Number(match[1])))
+      return { ok: false, error: `${key}: 에 해당하는 순위가 없어요.` };
+  }
+
+  books.sort((a, b) => a.rank - b.rank);
+  const rawMax = fields.get('max');
+  const largest = Math.max(...books.map(({ value }) => value ?? 0));
+  const max =
+    rawMax === undefined
+      ? unit === '%'
+        ? 100
+        : niceMax(largest)
+      : readRankingValue(rawMax);
+  if (
+    compare &&
+    (max === null || max <= 0 || max < largest || (unit === '%' && max > 100))
+  )
+    return {
+      ok: false,
+      error: `max: 에 가장 큰 값(${largest}) 이상의 양수를 적어 주세요${unit === '%' ? '(최대 100)' : ''}.`,
+    };
+  const scale = compare && max !== null ? { unit, max } : null;
+  return { ok: true, spec: { ...common, type: 'ranking', books, scale } };
+};
+
+const readRankingValue = (raw: string | undefined) =>
+  raw && /^\d+(?:\.\d)?$/.test(raw) ? toNumber(raw) : null;
 
 /** "38.5 / 2.4 / 6" → [38.5, 2.4, 6]. "-" 나 빈칸은 null(모르는 값) */
 const splitValues = (raw: string): (number | null)[] =>
@@ -401,6 +497,18 @@ export const extractChartBlocks = (body: string): string[] =>
   [...body.matchAll(/^```chart[^\S\n]*\n([\s\S]*?)^```[^\S\n]*$/gm)].map(
     (match) => match[1]
   );
+
+export const getRankingIsbns = (body: string): string[] => {
+  const isbns = new Set<string>();
+  for (const block of extractChartBlocks(body)) {
+    const result = parseChartBlock(block);
+    if (!result.ok || result.spec.type !== 'ranking') continue;
+    for (const book of result.spec.books) {
+      if (book.isbn) isbns.add(book.isbn);
+    }
+  }
+  return [...isbns].sort();
+};
 
 /**
  * 목록·공유 이미지에 쓸 첫 숫자 — 본문의 첫 number·people·shelf 차트.

@@ -6,6 +6,8 @@ import {
 import {
   extractChartBlocks,
   findLeadStat,
+  getRankingIsbns,
+  MAX_RANKING_ISBNS,
   parseChartBlock,
 } from '@/entities/story/model/chartBlock';
 import { STORY_KINDS } from '@/entities/story/model/paths';
@@ -252,6 +254,11 @@ export const validateStoryInput = (
     return { ok: false, message: '본문이 너무 길어요.' };
   const chartError = validateChartBlocks(body);
   if (chartError) return { ok: false, message: chartError };
+  if (getRankingIsbns(body).length > MAX_RANKING_ISBNS)
+    return {
+      ok: false,
+      message: `순위에 연결할 ISBN은 글 한 편에 최대 ${MAX_RANKING_ISBNS}개예요.`,
+    };
   // 본문 그림은 "그림 넣기"로 올린 것만 — 공개 페이지는 다른 주소를 그리지 않으므로 저장 때 알려 준다
   if (
     findBodyImageSrcs(body).some((src) => !isAllowedImageSrc(src, supabaseUrl))

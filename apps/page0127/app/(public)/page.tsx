@@ -24,6 +24,7 @@ import { toDisplayName } from '@/entities/profile/model/displayName';
 import { SERVICE_TAGLINE } from '@/widgets/about/model/serviceIntro';
 import { getHomeStories } from '@/widgets/home/api/getHomeStories';
 import { getReaderShelf } from '@/widgets/home/api/getReaderShelf';
+import { withHomeCoverBudget } from '@/widgets/home/api/withHomeCoverBudget';
 import { pickCovers } from '@/widgets/home/model/reader';
 import { HomeCover } from '@/widgets/home/ui/HomeCover';
 import { HomeJournal } from '@/widgets/home/ui/HomeJournal';
@@ -56,6 +57,33 @@ const organizationJsonLd = buildOrganizationJsonLd({
   sameAs: OFFICIAL_SOCIAL_URLS,
 });
 
+function readJournal(memberId: string | null, profileUnavailable: boolean) {
+  const shelf = profileUnavailable
+    ? Promise.resolve(null)
+    : getReaderShelf(memberId).catch((error) => {
+        console.error('[home] 서재 조회 실패', error.message);
+        return null;
+      });
+  const stories = Promise.all([
+    getHomeStories().catch((error) => {
+      console.error('[home] 책 이야기 조회 실패', error.message);
+      return [];
+    }),
+    getStoryBooks().catch((error) => {
+      console.error('[home] 관련 도서 조회 실패', error.message);
+      return [];
+    }),
+  ]).then(([stories, entries]) => ({
+    stories,
+    covers: pickCovers(
+      [],
+      entries.map(({ book }) => book),
+      3
+    ),
+  }));
+  return { shelf, stories, events: getPublishedBookEvents() };
+}
+
 export default async function Home() {
   const user = await getCurrentUser();
   const lookup = user ? await getProfileResult(user.id) : null;
@@ -77,34 +105,20 @@ export default async function Home() {
     ? { username: profile.username, displayName: toDisplayName(profile) }
     : null;
 
-  const [slides, cover, shelf, stories, entries, events] = await Promise.all([
-    getActiveHeroSlides([], Boolean(user)),
-    getActiveCover(),
-    profileUnavailable
-      ? null
-      : getReaderShelf(user?.id ?? null).catch((error) => {
-          console.error('[home] 서재 조회 실패', error.message);
-          return null;
-        }),
-    getHomeStories().catch((error) => {
-      console.error('[home] 책 이야기 조회 실패', error.message);
-      return [];
-    }),
-    getStoryBooks().catch((error) => {
-      console.error('[home] 관련 도서 조회 실패', error.message);
-      return [];
-    }),
-    getPublishedBookEvents(),
+  const journal = readJournal(user?.id ?? null, profileUnavailable);
+  const [slides, cover] = await Promise.all([
+    withHomeCoverBudget(getActiveHeroSlides([], Boolean(user)), []),
+    withHomeCoverBudget(getActiveCover(), { style: 'default' }),
   ]);
   // 작성 중인 관리자 기본 문구는 노출하지 않는다.
   const belts = pickHomeBelts(slides).filter(
     ({ lines }) => lines?.join(' ') !== '새 배너 문구를 입력하세요'
   );
-  const covers = pickCovers(
-    [],
-    entries.map(({ book }) => book),
-    3
-  );
+  const journalViewer = {
+    username: member?.username ?? null,
+    profileUnavailable,
+    demo: isDemoUser(user),
+  };
   return (
     <div className='break-keep bg-background'>
       <JsonLd data={webSiteJsonLd} />
@@ -117,15 +131,7 @@ export default async function Home() {
         cover={cover}
       />
       <div className='page-width !px-0'>
-        <HomeJournal
-          username={member?.username ?? null}
-          profileUnavailable={profileUnavailable}
-          shelf={shelf}
-          stories={stories}
-          covers={covers}
-          events={events}
-          demo={isDemoUser(user)}
-        />
+        <HomeJournal {...journalViewer} pending={journal} />
       </div>
     </div>
   );

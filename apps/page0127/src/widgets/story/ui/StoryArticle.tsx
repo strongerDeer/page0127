@@ -44,6 +44,7 @@ type StoryArticleProps = {
   afterParagraph?: ComponentProps<typeof StoryMarkdown>['afterParagraph'];
   renderMyRecord?: () => ReactNode;
   linkCards?: ComponentProps<typeof StoryMarkdown>['linkCards'];
+  rankingBooks?: ComponentProps<typeof StoryMarkdown>['rankingBooks'];
   preview?: boolean;
 };
 
@@ -56,6 +57,7 @@ export const StoryArticle = ({
   afterParagraph,
   renderMyRecord,
   linkCards,
+  rankingBooks,
   preview,
 }: StoryArticleProps) => {
   const renderPoll = (headingLevel: 2 | 3) =>
@@ -207,6 +209,7 @@ export const StoryArticle = ({
           preview={preview}
           renderMyRecord={renderMyRecord}
           linkCards={linkCards}
+          rankingBooks={rankingBooks}
           // 관계도 그림이 없으면 표시 줄은 비우고(맨 끝 규칙만 따른다) 두 번 그리지 않는다
           renderCharacterMap={
             mapInBody

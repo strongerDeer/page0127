@@ -10,10 +10,14 @@ import {
   type StoryPreviewDraft,
 } from '../model/storyPreview';
 
+import type { RankingBook } from '@/entities/story/model/chartBlock';
+
 export const StoryPreviewButton = ({
   getDraft,
+  rankingBooks,
 }: {
   getDraft: () => StoryPreviewDraft;
+  rankingBooks?: RankingBook[];
 }) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -43,6 +47,17 @@ export const StoryPreviewButton = ({
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [sendDraft]);
+
+  useEffect(() => {
+    if (
+      !open ||
+      !snapshot.current ||
+      snapshot.current.rankingBooks === rankingBooks
+    )
+      return;
+    snapshot.current = { ...snapshot.current, rankingBooks };
+    sendDraft();
+  }, [open, rankingBooks, sendDraft]);
 
   return (
     <>

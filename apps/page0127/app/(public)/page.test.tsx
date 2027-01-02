@@ -4,16 +4,21 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import Home from './page';
 
-const { currentUser, lookup, readerShelf, redirect } = vi.hoisted(() => ({
-  currentUser: vi.fn(),
-  lookup: vi.fn(),
-  readerShelf: vi.fn(),
-  redirect: vi.fn((path: string): never => {
-    throw new Error(path);
-  }),
-}));
+const { after, cover, currentUser, lookup, readerShelf, redirect } = vi.hoisted(
+  () => ({
+    after: vi.fn(),
+    cover: vi.fn(),
+    currentUser: vi.fn(),
+    lookup: vi.fn(),
+    readerShelf: vi.fn(),
+    redirect: vi.fn((path: string): never => {
+      throw new Error(path);
+    }),
+  })
+);
 
 vi.mock('next/navigation', () => ({ redirect }));
+vi.mock('next/server', () => ({ after }));
 vi.mock('@/shared/lib/auth/getCurrentUser', () => ({
   getCurrentUser: currentUser,
 }));
@@ -29,7 +34,7 @@ vi.mock('@/shared/config/supabase/server', () => ({
   },
 }));
 vi.mock('@/entities/banner/api/getActiveCoverTheme', () => ({
-  getActiveCover: async () => null,
+  getActiveCover: async () => cover(),
 }));
 vi.mock('@/entities/banner/api/getActiveHeroSlides', () => ({
   getActiveHeroSlides: async () => [],
@@ -57,6 +62,7 @@ const login = () => currentUser.mockResolvedValue({ id: 'reader-id' });
 const renderHome = async () => renderToStaticMarkup(await Home());
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.resetAllMocks();
   vi.restoreAllMocks();
 });
@@ -109,4 +115,16 @@ it('비회원은 프로필을 조회하지 않고 공개 홈을 본다', async (
   expect(lookup).not.toHaveBeenCalled();
   expect(readerShelf).toHaveBeenCalledExactlyOnceWith(null);
   expect(redirect).not.toHaveBeenCalled();
+});
+
+it('표지와 공식 서재 조회가 끝나기 전에 기본 앞표지와 홈 링크를 렌더링한다', async () => {
+  vi.useFakeTimers();
+  currentUser.mockResolvedValue(null);
+  cover.mockImplementation(() => new Promise(() => {}));
+  readerShelf.mockImplementation(() => new Promise(() => {}));
+  const html = renderHome();
+  await vi.advanceTimersByTimeAsync(500);
+  await expect(html).resolves.toContain('내 서재 만들기');
+  expect(after).toHaveBeenCalledOnce();
+  expect(readerShelf).toHaveBeenCalledExactlyOnceWith(null);
 });

@@ -3,6 +3,7 @@ import { after, NextResponse } from 'next/server';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { createClient } from '@/shared/config/supabase/server';
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
+import { revalidateOfficialHomeShelf } from '@/shared/lib/cache/revalidateOfficialHomeShelf';
 import {
   extractOwnedProfileImagePath,
   PROFILE_STORAGE_BUCKET,
@@ -81,6 +82,8 @@ export async function DELETE(request: Request) {
         { status: 500 }
       );
     }
+
+    revalidateOfficialHomeShelf();
 
     // 5. 탈퇴 기록 (best-effort) — 누구인지 알 수 있는 값은 남기지 않고 통계용 값만.
     //    삭제가 성공한 뒤에 남겨야 "실패했는데 탈퇴로 집계"되는 일이 없다.

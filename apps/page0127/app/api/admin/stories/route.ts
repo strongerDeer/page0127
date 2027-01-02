@@ -1,3 +1,8 @@
+import { getAdminUser } from '@/shared/lib/admin/assertAdmin';
+import { isValidIsbn13 } from '@/shared/lib/isbn';
+
+import { getRankingBooks } from '@/entities/story/api/getRankingBooks';
+import { MAX_RANKING_ISBNS } from '@/entities/story/model/chartBlock';
 import { STORY_KINDS } from '@/entities/story/model/paths';
 
 import {
@@ -64,6 +69,17 @@ function isStoryInput(value: unknown): value is StoryInput {
     Array.isArray(input.mapCards) &&
     input.mapCards.every(isImage)
   );
+}
+
+export async function GET(request: Request) {
+  if (!isEditorRequest(request) || !(await getAdminUser()))
+    return new Response(null, { status: 404 });
+  const input = new URL(request.url).searchParams.get('rank-isbn');
+  if (!input || input.length > MAX_RANKING_ISBNS * 14) return invalid();
+  const isbns = [...new Set(input.split(','))].sort();
+  if (isbns.length > MAX_RANKING_ISBNS || !isbns.every(isValidIsbn13))
+    return invalid();
+  return Response.json(await getRankingBooks(isbns));
 }
 
 export async function POST(request: Request) {

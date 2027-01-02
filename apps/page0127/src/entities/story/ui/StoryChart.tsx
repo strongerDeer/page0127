@@ -1,7 +1,14 @@
+import Link from 'next/link';
+
+import { CoverImage } from '@repo/ui';
+import { BookOpen } from 'lucide-react';
+
 import { formatChartValue } from '../model/chartBlock';
 
 import type {
   AgeTableChart as AgeTableSpec,
+  RankingBook,
+  RankingChart as RankingSpec,
   SeriesChart,
   ShelfChart,
   ShelfGroup,
@@ -56,6 +63,108 @@ const Figure = ({
     )}
   </figure>
 );
+
+const RankingCoverFallback = () => (
+  <span
+    aria-hidden
+    className='grid size-full place-items-center rounded-sm bg-muted text-text-subtle'
+  >
+    <BookOpen size={14} />
+  </span>
+);
+
+export const BookRankingChart = ({
+  spec,
+  catalog,
+  preview,
+}: {
+  spec: RankingSpec;
+  catalog?: RankingBook[];
+  preview?: boolean;
+}) => {
+  const { scale } = spec;
+  const decimals = spec.books.some(
+    ({ value }) => value !== null && !Number.isInteger(value)
+  );
+  const note = scale
+    ? [spec.note, `막대 기준 0~${formatChartValue(scale.max)}${scale.unit}`]
+        .filter(Boolean)
+        .join(' · ')
+    : spec.note;
+  return (
+    <Figure title={spec.title} note={note} source={spec.source}>
+      <ol
+        aria-label={spec.title}
+        role='list'
+        className='divide-y divide-line-soft'
+      >
+        {spec.books.map((book) => {
+          const entry = catalog?.find(({ isbn }) => isbn === book.isbn);
+          const measurement =
+            scale && book.value !== null
+              ? {
+                  text: `${formatChartValue(book.value, decimals)}${scale.unit}`,
+                  width: (book.value / scale.max) * 100,
+                }
+              : null;
+          return (
+            <li
+              key={book.rank}
+              className='flex min-w-0 items-center gap-3 py-2.5 first:pt-0 last:pb-0'
+            >
+              <div className='h-11 w-8 shrink-0' aria-hidden>
+                <CoverImage
+                  src={entry?.cover_image}
+                  fallback={<RankingCoverFallback />}
+                  alt=''
+                  width={32}
+                  height={44}
+                  sizes='32px'
+                  loading='lazy'
+                  small
+                  className='size-full rounded-sm object-contain'
+                />
+              </div>
+              <div className='min-w-0 flex-1 space-y-1.5'>
+                <div className='flex items-baseline gap-2.5'>
+                  <span className='min-w-0 flex-1 text-sm leading-snug font-semibold break-keep [overflow-wrap:anywhere] text-text-strong'>
+                    {entry && !preview ? (
+                      <Link
+                        href={`/books/info/${entry.id}`}
+                        prefetch={false}
+                        className='underline-offset-2 hover:underline focus-visible:underline'
+                      >
+                        {book.title}
+                      </Link>
+                    ) : (
+                      book.title
+                    )}
+                  </span>
+                  <span className='shrink-0 text-sm font-semibold text-primary tabular-nums'>
+                    {measurement?.text ?? `${book.rank}위`}
+                  </span>
+                </div>
+                {measurement && (
+                  <div className='h-1.5 rounded-full bg-muted' aria-hidden>
+                    <div
+                      className='h-full rounded-full bg-primary'
+                      style={{ width: `${measurement.width}%` }}
+                    />
+                  </div>
+                )}
+                {preview && catalog && book.isbn && !entry?.cover_image && (
+                  <p className='text-xs text-text-subtle'>
+                    공개 목록에서 표지를 찾지 못했어요.
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </Figure>
+  );
+};
 
 /** 사람 한 명 — 머리 + 몸. 채운 비율만큼 진하게(SVG 안의 SVG 는 자기 너비로 잘린다 → id 없이 부분 채우기) */
 const PERSON = 'M30 8a14 14 0 1 1 -0.01 0Z M8 98V62a22 22 0 0 1 44 0v36Z';
