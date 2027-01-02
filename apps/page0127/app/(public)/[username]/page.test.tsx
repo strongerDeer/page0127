@@ -240,6 +240,60 @@ describe('서재 본문 조회', () => {
     expect(tasteHistory).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['reader-id', true],
+    ['visitor-id', true],
+    [undefined, true],
+    [undefined, false],
+  ])(
+    '공개 결과를 별도 슬롯에 표시한다 (보는 사람 %s, 공개 %s)',
+    async (viewer, isPublic) => {
+      read.mockResolvedValue({
+        data: { id: 'reader-id', username: 'reader' },
+        error: null,
+      });
+      currentUser.mockResolvedValue(viewer ? { id: viewer } : null);
+      bookList.mockResolvedValue([]);
+      dailySentences.mockResolvedValue([]);
+      privateBooks.mockResolvedValue([]);
+      const result = { slug: 'habit', name: '읽기가 습관이 된 사람' };
+      publicTaste.mockResolvedValue(isPublic ? result : null);
+
+      const page = await renderShelf();
+      await page.props.profileDetails;
+      expect(publicTaste).not.toHaveBeenCalled();
+      const slot = (
+        page.props.tasteTestBadge as ReactElement<{
+          children: ReactElement<{ ownerId: string }>;
+        }>
+      ).props.children;
+      const render = slot.type as (
+        props: typeof slot.props
+      ) => Promise<ReactElement | null>;
+      const badge = await render(slot.props);
+      expect(publicTaste).toHaveBeenCalledWith('reader-id');
+      expect(badge?.props ?? null).toEqual(isPublic ? { result } : null);
+    }
+  );
+
+  it('승인된 팔로워의 배지는 승인 세션으로 공개 유형만 요청한다', async () => {
+    read.mockResolvedValue({
+      data: { id: 'reader-id', username: 'reader', library_is_private: true },
+      error: null,
+    });
+    currentUser.mockResolvedValue({ id: 'approved' });
+    privateAccess.mockResolvedValue(true);
+    bookList.mockResolvedValue([]);
+    const result = { slug: 'collector', name: '테스트 유형' };
+    publicTaste.mockResolvedValue(result);
+    const page = await renderShelf();
+    const slot = (page.props.tasteTestBadge as ReactElement<{ children: ReactElement }>).props.children;
+    const render = slot.type as (props: unknown) => Promise<ReactElement | null>;
+    expect((await render(slot.props))?.props).toEqual({ result });
+    expect(publicTaste).toHaveBeenCalledWith('reader-id', true);
+    expect(privateBooks).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])(
     '프로필은 최신 분석의 요약만 전달한다 (본인 %s)',
     async (owner) => {
