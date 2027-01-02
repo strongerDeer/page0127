@@ -62,6 +62,7 @@ import {
   countNewBooksSinceAnalysis,
   resolveLibraryFeatureBanner,
 } from '@/widgets/public-library/model/featureBanner';
+import { libraryTaste } from '@/widgets/public-library/model/libraryTaste';
 import {
   libraryReaderCard,
   toReaderCard,
@@ -195,7 +196,7 @@ const renderMetadata = async ({
 
   const [counts, tasteHistory] = await Promise.all([
     getPublicShelfCounts(profile.id),
-    getLibraryTasteHistory(profile.id),
+    getLibraryTasteHistory(profile.id, true),
   ]);
   const { totalBooks } = counts;
   const { identity } = toReaderCard({
@@ -252,7 +253,7 @@ const loadLibraryHeaderData = async (
       : null;
   const [shelfBooks, tasteHistory, visitorResult] = await Promise.all([
     books,
-    getLibraryTasteHistory(ownerId),
+    getLibraryTasteHistory(ownerId, true),
     visitorTasteTest,
   ]);
   const readerCard = shelfBooks
@@ -488,7 +489,7 @@ const renderLibraryContent = async ({
       readerCard:
         header.readerCard ??
         libraryReaderCard(shelfBooks, currentYear, undefined),
-      analysisHistory: header.tasteHistory.slice(0, 1),
+      taste: libraryTaste(header.tasteHistory[0], profile.id, shelfBooks),
       publicTasteTest,
       followSnapshot,
       showVisitorTasteTest: header.showVisitorTasteTest,

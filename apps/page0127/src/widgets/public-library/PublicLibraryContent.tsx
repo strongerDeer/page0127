@@ -59,6 +59,7 @@ import { PublicLibraryHeaderSkeleton } from './PublicLibrarySkeleton';
 import { VisitorSignupBanner } from './VisitorCta';
 
 import type { VisitorRecordStats } from './api/getLibraryRecordStats';
+import type { LibraryTaste } from './model/libraryTaste';
 import type { ReaderCard } from './model/readerCard';
 import type { RecommendedEntry } from './model/recommendedShelf';
 import type { Book } from '@/entities/book';
@@ -66,7 +67,6 @@ import type { OverallStats } from '@/entities/book';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { Profile, ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
-import type { PublicTasteHistoryItem } from '@/entities/taste-analysis/types';
 import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { Badge, BadgeActivity } from '@/features/badge/model/badges';
 import type { RoomSnapshotUrls } from '@/features/growing-library/model/roomSnapshot';
@@ -127,7 +127,7 @@ type LibraryProfileDetails = {
   analyzableBookCount: number;
   newBooksSinceLastAnalysis: number | null;
   readerCard: ReaderCard;
-  analysisHistory: PublicTasteHistoryItem[];
+  taste: LibraryTaste | null;
   publicTasteTest: PublicTasteTestBadge | null;
   showVisitorTasteTest: boolean;
   tasteAnalysisRemaining: number;
@@ -368,7 +368,7 @@ export const PublicLibraryContent = ({
   const coachTip =
     ownerId && goalDialog !== 'open' ? (
       <DeferredLibrarySection data={profileDetails}>
-        {({ analyzableBookCount, analysisHistory }) => (
+        {({ analyzableBookCount, taste }) => (
           <CoachTipHost
             userId={ownerId}
             hideGoalTip={isJanuary}
@@ -377,7 +377,7 @@ export const PublicLibraryContent = ({
               bookCount: books.length,
               hasReadingGoal: readingGoal?.year === currentYear,
               analyzableBookCount,
-              hasTasteAnalysis: analysisHistory.length > 0,
+              hasTasteAnalysis: Boolean(taste),
             }}
             actions={{
               'set-goal': { label: '목표 정하기', onClick: handleGoalOpen },
