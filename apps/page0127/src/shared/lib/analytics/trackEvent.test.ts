@@ -24,6 +24,25 @@ afterEach(() => {
 });
 
 describe('trackEvent', () => {
+  it('예전 그룹 쿠키가 있어도 클릭과 가입 이벤트만 전송한다', () => {
+    const gtag = vi.fn();
+    const clarity = vi.fn();
+    vi.stubGlobal('document', { cookie: 'hero_variant=b' });
+    vi.stubGlobal('window', { gtag, clarity });
+
+    trackEvent('cta_click', { location: 'cover_belt' });
+    trackEvent('sign_up', { method: 'kakao' });
+
+    expect(gtag.mock.calls).toEqual([
+      ['event', 'cta_click', { location: 'cover_belt' }],
+      ['event', 'sign_up', { method: 'kakao' }],
+    ]);
+    expect(clarity.mock.calls).toEqual([
+      ['event', 'cta_click:cover_belt'],
+      ['event', 'sign_up'],
+    ]);
+  });
+
   it('GA 로 보내고, 깔때기 갈림길 이벤트는 Clarity 에도 표시한다', () => {
     const gtag = vi.fn();
     const clarity = vi.fn();

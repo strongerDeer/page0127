@@ -22,7 +22,6 @@ afterEach(() => {
 
 describe('proxy에서 다른 응답을 반환할 때의 세션', () => {
   it('레이트 리밋 응답에도 갱신 쿠키와 캐시 금지 헤더를 유지한다', async () => {
-    vi.stubEnv('HERO_AB', 'off');
     const response = NextResponse.next();
     response.cookies.set('sb-test-auth-token', 'rotated', {
       path: '/',
@@ -58,7 +57,6 @@ describe('proxy 체험 계정 읽기 전용', () => {
   const demoUser = { id: 'demo', app_metadata: { demo: true } };
 
   it('체험 계정의 /api 쓰기는 라우트에 닿기 전에 403 으로 돌려보낸다', async () => {
-    vi.stubEnv('HERO_AB', 'off');
     mocks.updateSession.mockResolvedValue({
       response: NextResponse.next(),
       user: demoUser,
@@ -72,7 +70,6 @@ describe('proxy 체험 계정 읽기 전용', () => {
   });
 
   it('체험 계정의 읽기 요청은 그대로 통과한다', async () => {
-    vi.stubEnv('HERO_AB', 'off');
     mocks.updateSession.mockResolvedValue({
       response: NextResponse.next(),
       user: demoUser,
@@ -85,7 +82,6 @@ describe('proxy 체험 계정 읽기 전용', () => {
   });
 
   it('일반 사용자의 쓰기는 막지 않는다', async () => {
-    vi.stubEnv('HERO_AB', 'off');
     mocks.updateSession.mockResolvedValue({
       response: NextResponse.next(),
       user: { id: 'reader', app_metadata: {} },
@@ -144,7 +140,6 @@ describe('proxy matcher — 정적 파일에는 proxy(세션 확인)를 태우�
 
 describe('비회원 공개 화면 재사용', () => {
   it('홈 주소와 첫 방문 유입을 유지하며 공용 렌더로 보낸다', async () => {
-    vi.stubEnv('HERO_AB', 'off');
     const response = await proxy(
       new NextRequest('https://page0127.com/?utm_source=fixture', {
         headers: { 'user-agent': 'Mozilla/5.0' },
@@ -182,6 +177,8 @@ describe('비회원 공개 화면 재사용', () => {
 
   it.each([
     '/?from=share',
+    '/?from=library_taste#book-ch-pick',
+    '/?from=taste_test#book-ch-pick',
     '/book-calendar?m=2027-02',
     '/book-calendar?k=exhibition',
     '/blog/fixture',
@@ -206,23 +203,29 @@ describe('비회원 공개 화면 재사용', () => {
     expect(mocks.updateSession).not.toHaveBeenCalled();
   });
 
-  it('홈 실험 활성화 중에는 공용 렌더를 사용하지 않는다', async () => {
-    vi.stubEnv('HERO_AB', 'on');
-    const request = new NextRequest('https://page0127.com/');
-    mocks.updateSession.mockResolvedValue({
-      response: NextResponse.next(),
-      user: null,
-    });
-    const response = await proxy(request);
-    expect(mocks.updateSession).toHaveBeenCalledWith(request);
-    expect(request.cookies.get('hero_variant')?.value).toMatch(/^[ab]$/);
-    expect(response.headers.has('x-middleware-rewrite')).toBe(false);
-  });
+  it.each(['', 'hero_variant=a', 'hero_variant=b'])(
+    '이전 실험 설정과 쿠키(%s)에 상관없이 비회원 홈을 재사용한다',
+    async (cookie) => {
+      vi.stubEnv('HERO_AB', 'on');
+      const response = await proxy(
+        new NextRequest('https://page0127.com/', {
+          headers: { cookie },
+        })
+      );
+      expect(response.headers.get('x-middleware-rewrite')).toMatch(
+        /^https:\/\/page0127\.com\/public-render\/home\/\d+$/
+      );
+      expect(mocks.updateSession).not.toHaveBeenCalled();
+      expect(response.cookies.has('hero_variant')).toBe(false);
+    }
+  );
 
   it.each([
     {
       path: '/',
-      headers: new Headers({ cookie: 'sb-test-auth-token.0=fixture' }),
+      headers: new Headers({
+        cookie: 'sb-test-auth-token.0=fixture; hero_variant=b',
+      }),
     },
     {
       path: '/book-calendar',

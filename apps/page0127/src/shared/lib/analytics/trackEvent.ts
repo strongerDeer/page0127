@@ -1,7 +1,5 @@
 // GA4 커스텀 이벤트 추적 유틸
 // - window.gtag 를 타입 안전하게 감싼다 (GA 미로드/서버 환경이면 조용히 무시)
-import { readHeroVariantFromCookieString } from '@/shared/lib/experiment/heroVariant';
-
 import { isAnalyticsOrigin } from './analyticsOrigin';
 import { markClarityEvent } from './clarity';
 import { isAdminDevice } from './MarkAdminDevice';
@@ -346,26 +344,6 @@ const CLARITY_EVENTS: ReadonlySet<AnalyticsEvent> = new Set<AnalyticsEvent>([
   'book_complete',
 ]);
 
-// 사용자 속성은 페이지(문서)마다 한 번만 설정하면 이후 이벤트에 붙는다
-let experimentPropertiesSet = false;
-
-/**
- * 실험 그룹을 GA 사용자 속성으로 남긴다 — 첫 이벤트를 보내기 **직전에**.
- *
- * 레이아웃의 컴포넌트에서 따로 설정하면 늦는다: React 는 자식 effect 를 부모보다 먼저
- * 돌려서, 페이지 안의 shelf_preview_view 가 그룹 없이("(not set)") 먼저 나간다.
- * 그룹을 비교할 이벤트 대부분(login_start·sign_up·shelf_preview_claim)이 홈이 아닌
- * 로그인·온보딩·서재에서 나므로, 이벤트 파라미터가 아니라 사용자 속성으로 둔다.
- */
-const setExperimentProperties = (gtag: GtagFn) => {
-  if (experimentPropertiesSet) return;
-  experimentPropertiesSet = true;
-  const heroVariant = readHeroVariantFromCookieString(document.cookie);
-  if (heroVariant) {
-    gtag('set', 'user_properties', { hero_variant: heroVariant });
-  }
-};
-
 /**
  * Clarity 녹화에 이벤트 표시를 단다. 이름만 간다(파라미터는 못 붙인다).
  * cta_click 은 어디서 눌렀는지가 중요해서 'cta_click:cover_belt' 처럼 location 을 붙인다.
@@ -412,6 +390,5 @@ export function trackEvent(
   sendClarityEvent(event, params);
   // GA 미로드 시 no-op
   if (typeof window.gtag !== 'function') return;
-  setExperimentProperties(window.gtag);
   window.gtag('event', event, params);
 }

@@ -21,14 +21,6 @@ import {
   isDemoBlockedRequest,
   isDemoUser,
 } from '@/shared/lib/demo/demoAccount';
-import {
-  HERO_VARIANT_COOKIE,
-  HERO_VARIANT_MAX_AGE_SEC,
-  HOME_ENTRY_PARAM,
-  isHeroAbOn,
-  pickHeroVariant,
-  shouldAssignHeroVariant,
-} from '@/shared/lib/experiment/heroVariant';
 import { checkApiRateLimit } from '@/shared/lib/rate-limit';
 
 /**
@@ -54,27 +46,8 @@ export async function proxy(request: NextRequest) {
     return new NextResponse(null, { status: 404 });
 
   const cookieNames = request.cookies.getAll().map(({ name }) => name);
-  // 홈 히어로 A/B — 홈에 처음 온 비로그인 방문자에게 그룹을 정한다(shared/lib/experiment/heroVariant)
-  const abOn = isHeroAbOn(process.env.HERO_AB);
-  const currentVariant = request.cookies.get(HERO_VARIANT_COOKIE)?.value;
-  const assignedVariant = shouldAssignHeroVariant({
-    abOn,
-    pathname: request.nextUrl.pathname,
-    entry: request.nextUrl.searchParams.get(HOME_ENTRY_PARAM),
-    cookieNames,
-    current: currentVariant,
-  })
-    ? pickHeroVariant()
-    : null;
-  // updateSession 이 응답을 만들 때 요청 쿠키를 그대로 넘긴다 → 그 전에 요청에도 넣어야
-  // 같은 요청의 홈이 이 그룹으로 그려진다(응답 쿠키만 심으면 다음 요청부터 보인다)
-  if (assignedVariant) {
-    request.cookies.set(HERO_VARIANT_COOKIE, assignedVariant);
-  }
-
   const anonymousRead =
     (request.method === 'GET' || request.method === 'HEAD') &&
-    !assignedVariant &&
     !request.headers.has('authorization') &&
     !hasAuthCookie(cookieNames) &&
     !request.cookies.has('__prerender_bypass') &&
@@ -86,7 +59,7 @@ export async function proxy(request: NextRequest) {
   // 그 결과를 재사용할 수 있다. 문서 요청만 공용 렌더를 쓴다.
   if (anonymousRead && !isPrefetch) {
     const now = new Date();
-    if (pathname === '/' && !abOn && !searchParams.has(HOME_ENTRY_PARAM))
+    if (pathname === '/' && !searchParams.has('from'))
       renderPath = publicHomeRenderPath(now);
     if (
       pathname === '/book-calendar' &&
@@ -113,20 +86,6 @@ export async function proxy(request: NextRequest) {
         user: null,
       }
     : await updateSession(request);
-
-  if (assignedVariant) {
-    response.cookies.set(HERO_VARIANT_COOKIE, assignedVariant, {
-      path: '/',
-      maxAge: HERO_VARIANT_MAX_AGE_SEC,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      // GA 사용자 속성으로 보내려면 브라우저가 읽어야 한다 — 그룹 이름 외엔 아무것도 담지 않는다
-      httpOnly: false,
-    });
-  } else if (!abOn && currentVariant) {
-    // 스위치를 끄면 남은 그룹을 지운다 — 그래야 GA 사용자 속성도 더 이상 보내지 않는다
-    response.cookies.delete(HERO_VARIANT_COOKIE);
-  }
 
   if (response.status === 503) return response;
 
