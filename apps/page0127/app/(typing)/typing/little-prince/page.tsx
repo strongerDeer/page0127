@@ -7,7 +7,6 @@ import { buildFaqPageJsonLd } from '@/shared/lib/seo/structuredData';
 import { LITTLE_PRINCE_BOOK, LITTLE_PRINCE_FAQ } from '@/entities/typing';
 import { getTypingWork } from '@/entities/typing/content/works';
 
-import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import { getTypingState } from '@/features/typing/api/getTypingState';
 import { readTypingResume } from '@/features/typing/model/typingResume';
 import {
@@ -122,11 +121,6 @@ async function Practice({
 
   return (
     <>
-      {initialResume && state.memberId && (
-        <Suspense fallback={null}>
-          <SignupTracker location='typing_result_login' />
-        </Suspense>
-      )}
       {/* 치기 전에 1~3위를 먼저 보여 준다(HJ 2026-11-26 A안). 표지 단추는 띠부터 보이게 여기로 내린다 */}
       <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
         <TypingRankStrip rows={state.rankings.speed} />

@@ -1,5 +1,3 @@
-import { Suspense } from 'react';
-
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 import { buildFaqPageJsonLd } from '@/shared/lib/seo/structuredData';
@@ -11,7 +9,6 @@ import {
   getTypingWork,
 } from '@/entities/typing/content/works';
 
-import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import {
   TypingBookIntro,
   TypingHero,
@@ -176,11 +173,6 @@ const TypingChristmasCarolPage = async ({
 
           <div id='typing-start' className='flex scroll-mt-6 flex-col gap-3'>
             <TypingRankStrip rows={state.rankings.speed} />
-            {initialResume && state.memberId && (
-              <Suspense fallback={null}>
-                <SignupTracker location='typing_result_login' />
-              </Suspense>
-            )}
             <TypingRoom
               // 언어를 바꾸면 쪽 목록이 통째로 바뀐다 — 치던 상태를 새로 시작한다
               key={`${work.id}-${initialResume?.mode ?? 'start'}-${sheet ?? ''}`}

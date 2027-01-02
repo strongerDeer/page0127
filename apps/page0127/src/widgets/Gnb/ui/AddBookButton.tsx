@@ -3,6 +3,7 @@
 import { Button } from '@repo/ui';
 import { Plus } from 'lucide-react';
 
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { requestNewBookEntry } from '@/features/book/lib/newBookEntry';
@@ -20,7 +21,10 @@ export const AddBookButton = () => (
   <Button asChild size='sm' className='md:ml-1'>
     <IntentPrefetchLink
       href='/books/add'
-      onClick={requestNewBookEntry}
+      onClick={() => {
+        requestNewBookEntry();
+        trackEvent('cta_click', { location: 'desktop_add' });
+      }}
       {...coachTarget('add-book')}
     >
       <Plus aria-hidden='true' />책 등록

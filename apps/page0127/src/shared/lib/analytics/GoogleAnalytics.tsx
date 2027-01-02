@@ -4,6 +4,7 @@ import { AUTH_COOKIE_NAME_PATTERN } from '@/shared/lib/auth/hasAuthCookie';
 import { APP_PATTERNS } from '@/shared/lib/auth/inAppBrowser';
 
 import { ANALYTICS_ORIGIN_JS } from './analyticsOrigin';
+import { GA_PAGE_CONTEXT_JS } from './gaPageContext';
 import {
   SHARE_CAMPAIGN_PREFIX,
   SHARE_MEDIUM,
@@ -103,9 +104,8 @@ export const GoogleAnalytics = () => {
             }
           } catch (e) {}
           gtag('set', 'user_properties', { ${VISITOR_TYPE_PROPERTY}: visitorType });
-          var pageLocation = null;
+          var url = new URL(location.href);
           try {
-            var url = new URL(location.href);
             if (url.searchParams.get('${SHARE_PARAM}') === '${SHARE_PARAM_VALUE}') {
               url.searchParams.delete('${SHARE_PARAM}');
               try {
@@ -123,20 +123,30 @@ export const GoogleAnalytics = () => {
                       ? 'book'
                       : 'library')
               );
-              pageLocation = url.toString();
             }
             if (url.searchParams.get('utm_source') === '${SHARE_SOURCE}') {
               var apps = ${SHARE_APP_PATTERNS_JS};
               for (var i = 0; i < apps.length; i++) {
                 if (apps[i][1].test(navigator.userAgent)) {
                   url.searchParams.set('utm_source', apps[i][0]);
-                  pageLocation = url.toString();
                   break;
                 }
               }
             }
           } catch (e) {}
-          gtag('config', '${gaId}', pageLocation ? { page_location: pageLocation } : {});
+          ${GA_PAGE_CONTEXT_JS}
+          gtag('config', '${gaId}');
+          window.addEventListener('page0127:route', function () {
+            if (lastPath === location.pathname) return;
+            lastPath = location.pathname;
+            var next = pageContext(new URL(location.href), current.page_location);
+            current = next;
+            gtag('set', next);
+            // GA 관리에서 방문 기록 자동 측정을 끈 뒤에만 명시적으로 전환한다.
+            if (${process.env.NEXT_PUBLIC_GA_MANUAL_NAVIGATION === 'true'}) {
+              gtag('event', 'page_view', next);
+            }
+          });
           window.dispatchEvent(new Event('page0127:ga-ready'));
           try {
             var standalone =

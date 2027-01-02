@@ -9,6 +9,7 @@ import { BookCover, Button } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { searchBooks } from '@/shared/api/book';
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { BookLoading } from '@/shared/ui/BookLoading';
 
 import { createBookSearchPager } from '@/features/book/api/bookSearchPager';
@@ -114,6 +115,21 @@ export const BookstoreSearchSection = ({
   const needsCheck = !!data?.needsCheck || isError;
   const checking = isPending || (isFetching && needsCheck);
 
+  // 서점 추가 검색은 자체 목록과 분리한다. 진행 중이거나 더 확인할 결과를 0건으로 세지 않는다.
+  const reported = useRef(new Set<string>());
+  useEffect(() => {
+    if (isFetching || isPending || (!failed && needsCheck && !shown.length))
+      return;
+    const event = failed
+      ? 'catalog_search_failed'
+      : shown.length
+        ? 'catalog_search'
+        : 'catalog_search_empty';
+    if (reported.current.has(event)) return;
+    reported.current.add(event);
+    trackEvent(event, { location: 'bookstore' });
+  }, [failed, isFetching, isPending, needsCheck, shown.length]);
+
   const addHref = (book: ProviderBook) =>
     `/books/add?${new URLSearchParams({ isbn: book.isbn, title: book.title })}`;
   const moreHref = `/books/add?${new URLSearchParams({ q: query })}`;
@@ -173,6 +189,9 @@ export const BookstoreSearchSection = ({
                     event.preventDefault();
                     if (navigationStarted.current) return;
                     navigationStarted.current = true;
+                    trackEvent('catalog_search_select', {
+                      location: 'bookstore',
+                    });
                     rememberBookstoreSelection(book);
                     startNavigation(() => router.push(addHref(book)));
                   }}

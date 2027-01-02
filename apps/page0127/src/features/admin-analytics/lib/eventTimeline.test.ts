@@ -201,3 +201,27 @@ describe('eventTimeline', () => {
     expect(req.dimensionFilter.andGroup.expressions).toHaveLength(2);
   });
 });
+
+it('같은 위치의 노출·클릭, 회원 등록·가입, 이전 홈·현재 띠지를 분리한다', () => {
+  const events = [
+    ['home_cta_view', 'home_cover_join'],
+    ['cta_click', 'home_cover_join'],
+    ['cta_click', 'taste_test_join'],
+    ['cta_click', 'taste_test_add'],
+    ['cta_click', 'hero_banner'],
+    ['cta_click', 'cover_belt'],
+  ] as const;
+  const groups = parseDailyEvents(
+    events.map(([name, location], i) =>
+      row([name, '20270103', location], i + 1)
+    ),
+    ['2027-01-03']
+  );
+  const rows = groups.flatMap((group) => group.rows);
+  events.forEach(([name, location], i) => {
+    expect(rows.find((item) => item.id === name + ':' + location)?.total).toBe(
+      i + 1
+    );
+  });
+  expect(rows.find((item) => item.id === 'cta_click:rest')?.total).toBe(0);
+});

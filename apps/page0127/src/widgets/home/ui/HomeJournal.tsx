@@ -20,6 +20,7 @@ import {
   UserRound,
 } from 'lucide-react';
 
+import { CtaLink } from '@/shared/lib/analytics/CtaLink';
 import { toKstDateKey } from '@/shared/lib/date';
 
 import {
@@ -95,9 +96,13 @@ const Shelf = ({
         <h2>한 권씩, 내 서재가 자라요</h2>
         <p>{action.description}</p>
         {empty ? (
-          <Link className={s.first} href='/books/add'>
+          <CtaLink
+            location='home_first_book'
+            className={s.first}
+            href='/books/add'
+          >
             <Plus size={24} />첫 책 꽂기
-          </Link>
+          </CtaLink>
         ) : shelf?.books.length ? (
           <div
             className={s.shelf}
@@ -157,10 +162,16 @@ const Shelf = ({
           </Link>
         )}
         {(!result || !username) && (
-          <Link className={s.primary} href={action.href} prefetch={false}>
+          <CtaLink
+            observeHome
+            location={username ? 'home_journal_next' : 'home_journal_join'}
+            className={s.primary}
+            href={action.href}
+            prefetch={false}
+          >
             {action.label}
             <ArrowRight size={18} />
-          </Link>
+          </CtaLink>
         )}
         {username && (
           <Link
@@ -234,14 +245,19 @@ const Stories = ({
     <section>
       <div className={s.heading}>
         <h2>책 이야기</h2>
-        <Link href='/blog' prefetch={false}>
+        <CtaLink location='home_story_list' href='/blog' prefetch={false}>
           전체 보기
           <ChevronRight />
-        </Link>
+        </CtaLink>
       </div>
       {lead && (
         <div className={s.stories}>
-          <Link href={storyPath(lead.slug)} className={s.lead} prefetch={false}>
+          <CtaLink
+            location='home_story'
+            href={storyPath(lead.slug)}
+            className={s.lead}
+            prefetch={false}
+          >
             <div>
               <small>
                 {storyKindLabel(lead)}　{formatStoryShortDate(lead.publishedAt)}
@@ -253,12 +269,16 @@ const Stories = ({
               </strong>
             </div>
             <StoryThumb lead story={lead} covers={covers} />
-          </Link>
+          </CtaLink>
           {more.length > 0 && (
             <div className={s.list}>
               {more.map((story) => (
                 <article key={story.id}>
-                  <Link href={storyPath(story.slug)} prefetch={false}>
+                  <CtaLink
+                    location='home_story'
+                    href={storyPath(story.slug)}
+                    prefetch={false}
+                  >
                     <StoryThumb story={story} covers={covers} />
                     <div>
                       <small>
@@ -267,7 +287,7 @@ const Stories = ({
                       </small>
                       <h3>{story.title}</h3>
                     </div>
-                  </Link>
+                  </CtaLink>
                   {mapThumb(story) && (
                     <Link
                       className={s.map}
@@ -284,7 +304,12 @@ const Stories = ({
           )}
         </div>
       )}
-      <Link href={official} prefetch={false} className={s.banner}>
+      <CtaLink
+        location='home_official'
+        href={official}
+        prefetch={false}
+        className={s.banner}
+      >
         {!!covers.length && (
           <span className={s.fan}>
             {covers.map((book) => (
@@ -321,7 +346,7 @@ const Stories = ({
         <strong>
           공식 서재 구경하기 <ArrowRight size={17} />
         </strong>
-      </Link>
+      </CtaLink>
     </section>
   );
 };
@@ -396,18 +421,28 @@ const Playground = () => {
       <h2>독서 놀이터</h2>
       <div className={s.tiles}>
         <TypingMenu />
-        <Link href='/taste-test' prefetch={false}>
+        <CtaLink
+          observeHome
+          location='home_journal_taste'
+          href='/taste-test?from=home_journal_taste'
+          prefetch={false}
+        >
           <Sparkles />
           <span>
             독서 성향 테스트<small>내 유형 찾기</small>
           </span>
-        </Link>
-        <Link href='/book-bingo' prefetch={false}>
+        </CtaLink>
+        <CtaLink
+          observeHome
+          location='home_bingo'
+          href='/book-bingo'
+          prefetch={false}
+        >
           <Bingo />
           <span>
             독서 습관 빙고<small>내 습관 체크하기</small>
           </span>
-        </Link>
+        </CtaLink>
       </div>
     </section>
   );
@@ -435,10 +470,14 @@ const Calendar = ({ events }: { events: BookEventRow[] }) => {
     <section>
       <div className={s.heading}>
         <h2>전시·도서전 일정</h2>
-        <Link href='/book-calendar' prefetch={false}>
+        <CtaLink
+          location='home_calendar'
+          href='/book-calendar'
+          prefetch={false}
+        >
           전체 일정
           <ChevronRight />
-        </Link>
+        </CtaLink>
       </div>
       <div className={s.events}>
         {items.map((entry) => {
@@ -511,7 +550,8 @@ const Activities = ({
         <section className={s.activities}>
           <h2>내 책으로 즐기기</h2>
           <div className={s.rows}>
-            <Link
+            <CtaLink
+              location='home_wishlist_bingo'
               href={
                 username
                   ? '/' + username + '?year=wishlist'
@@ -532,7 +572,7 @@ const Activities = ({
                   <ChevronRight />
                 </span>
               </div>
-            </Link>
+            </CtaLink>
             <Link href={official + '/compatibility'} prefetch={false}>
               <Chemistry guest={!username} />
               <div>
@@ -552,10 +592,16 @@ const Activities = ({
             </Link>
           </div>
           {!username && (
-            <Link href={signupPath} prefetch={false} className={s.primary}>
+            <CtaLink
+              observeHome
+              location='home_activities_join'
+              href={signupPath}
+              prefetch={false}
+              className={s.primary}
+            >
               내 서재 만들기
               <ArrowRight size={19} />
-            </Link>
+            </CtaLink>
           )}
         </section>
       )}

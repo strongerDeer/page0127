@@ -1,7 +1,10 @@
+import { Suspense } from 'react';
+
 import { Toaster } from '@repo/ui';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 
+import { GaRouteTracker } from '@/shared/lib/analytics/GaRouteTracker';
 import { GoogleAnalytics } from '@/shared/lib/analytics/GoogleAnalytics';
 import { LoginOutcomeTracker } from '@/shared/lib/analytics/LoginOutcomeTracker';
 import { MicrosoftClarity } from '@/shared/lib/analytics/MicrosoftClarity';
@@ -15,6 +18,7 @@ import { QueryProvider } from '@/shared/providers/QueryProvider';
 import { CurrentUserProvider } from '@/entities/user/providers/CurrentUserProvider';
 
 import { SentenceOriginTracker } from '@/features/daily-sentence/ui/SentenceOriginTracker';
+import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 
 import { RecordingExclusionReporter } from '@/widgets/visit/RecordingExclusionReporter';
 import { VisitReporter } from '@/widgets/visit/VisitReporter';
@@ -222,7 +226,11 @@ const RootLayout = ({
         </QueryProvider>
         {/* GA4 — 측정 ID(NEXT_PUBLIC_GA_ID) 설정 시에만 로드 */}
         <GoogleAnalytics />
+        <GaRouteTracker />
         <LoginOutcomeTracker />
+        <Suspense fallback={null}>
+          <SignupTracker />
+        </Suspense>
         {/* Microsoft Clarity — 히트맵·세션 녹화. 프로젝트 ID(NEXT_PUBLIC_CLARITY_ID) 설정 시에만 로드.
             GA 가 "어디서 나갔나"를 세면, Clarity 는 "왜 나갔나"를 장면으로 보여 준다 */}
         <MicrosoftClarity />

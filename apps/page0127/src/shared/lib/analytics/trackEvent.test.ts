@@ -132,3 +132,25 @@ it('인증 복귀가 초기화보다 빠르면 준비 후 GA만 한 번 전송�
   ]);
   expect(clarity).toHaveBeenCalledOnce();
 });
+
+it('공유 원문·임의 성향 출처를 제외하고 초기 노출을 준비 후 한 번만 보낸다', () => {
+  const win = new EventTarget();
+  vi.stubGlobal('window', win);
+  trackEvent('home_cta_view', { location: 'home_cover_join' });
+  const gtag = vi.fn();
+  Object.assign(win, { gtag });
+  win.dispatchEvent(new Event('page0127:ga-ready'));
+  win.dispatchEvent(new Event('page0127:ga-ready'));
+  const share = {
+    method: 'copy',
+    location: 'library',
+    path: '/private',
+  } as const;
+  trackEvent('share_click', share);
+  trackEvent('taste_test_save', { location: 'private', a: 'private' });
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'home_cta_view', { location: 'home_cover_join' }],
+    ['event', 'share_click', { method: 'copy', location: 'library' }],
+    ['event', 'taste_test_save', { location: 'direct' }],
+  ]);
+});

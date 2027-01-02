@@ -94,7 +94,7 @@ export const BookEditPageClient = ({
     hasNext,
     needsCheck,
     resultQuery,
-  } = useBookSearch({ includeCatalog: false });
+  } = useBookSearch({ includeCatalog: false, searchLocation: 'book_edit' });
   const searchPending =
     isSearching || (!!searchDraft.trim() && searchDraft.trim() !== resultQuery);
 
@@ -241,6 +241,7 @@ export const BookEditPageClient = ({
 
   // 검색 결과에서 책을 고르면 쪽수 등 상세 정보를 보강해 미리보기로 전환
   const handleSelectBook = async (selected: ProviderBook) => {
+    trackEvent('book_search_select', { location: 'book_edit' });
     setIsLoadingDetail(true);
     try {
       const detailed = await getBookDetail(selected.isbn);

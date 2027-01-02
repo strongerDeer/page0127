@@ -24,7 +24,11 @@ import {
 } from '@/entities/reader-bingo/analytics';
 import { BINGO_COOKIE } from '@/entities/reader-bingo/moments';
 
-import { toPostOnboardingPath } from '../model/signupWelcome';
+import {
+  readSignupMethod,
+  SIGNUP_RECEIPT,
+  toPostOnboardingPath,
+} from '../model/signupWelcome';
 
 /**
  * 첫 로그인 온보딩 완료 — 아이디와 닉네임을 확정한다.
@@ -156,6 +160,18 @@ export const completeOnboardingAction = async (
     };
   }
   const jar = await cookies();
+  // 복사한 welcome 주소나 뒤로 가기가 새 가입으로 집계되지 않도록 첫 저장 성공 때만
+  // 짧은 표시를 둔다. 사용자 식별자나 인증 정보는 담지 않는다.
+  jar.set(
+    SIGNUP_RECEIPT,
+    readSignupMethod(user.app_metadata.provider ?? 'other') ?? 'other',
+    {
+      path: '/',
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 180,
+    }
+  );
   const pending = jar.get(AUTH_ENTRY_COOKIE);
   // 첫 온보딩을 실제로 저장한 브라우저만 집계한다. 사용자 ID는 전달하지 않는다.
   const visitor = visitorHash(jar.get(BINGO_COOKIE)?.value);

@@ -18,6 +18,7 @@ type SearchSession = {
   page: BookSearchPage | null;
   pending: boolean;
   tracked: boolean;
+  failureReported: boolean;
 };
 
 const initialPage: BookSearchPage = {
@@ -36,6 +37,7 @@ export const useBookSearch = ({
   lookupIsbn = true,
   allowManualDetail = true,
   reportSearch = true,
+  searchLocation = 'book_add',
 } = {}) => {
   const [state, setState] = useState({
     ...initialPage,
@@ -49,6 +51,11 @@ export const useBookSearch = ({
       if (active.current !== session) return;
       session.pending = false;
       session.page = result;
+      // 일부 공급처 실패도 0권과 다르다. 재시도 성공은 별도 정상 결과로 센다.
+      if (reportSearch && result.failed && !session.failureReported) {
+        session.failureReported = true;
+        trackEvent('book_search_failed', { location: searchLocation });
+      }
       if (
         reportSearch &&
         !session.tracked &&
@@ -58,13 +65,17 @@ export const useBookSearch = ({
           result.catalogBooks.length)
       ) {
         session.tracked = true;
+        const hasResults = result.books.length + result.catalogBooks.length > 0;
         trackEvent('book_search', {
-          has_results: result.books.length + result.catalogBooks.length > 0,
+          has_results: hasResults,
+          location: searchLocation,
         });
+        if (!hasResults)
+          trackEvent('book_search_empty', { location: searchLocation });
       }
       setState({ ...result, resultQuery: session.query, isLoading: false });
     },
-    [reportSearch]
+    [reportSearch, searchLocation]
   );
 
   const load = useCallback(
@@ -119,6 +130,7 @@ export const useBookSearch = ({
         page: null,
         pending: true,
         tracked: false,
+        failureReported: false,
       };
       active.current = session;
       setState((previous) => ({ ...previous, isLoading: true, failed: false }));

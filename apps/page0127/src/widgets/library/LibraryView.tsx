@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+
 import { dedupeReadings } from '@/entities/book';
 
 import { AnnualRecord, YearAction } from './AnnualRecord';
@@ -411,7 +413,20 @@ export const LibraryView = ({
       >
         {tabs.map(([k, label]) => (
           <a
-            onClick={selectLibraryTab}
+            onClick={(event) => {
+              selectLibraryTab(event);
+              if (
+                event.defaultPrevented &&
+                (k !== section || additionalView?.active)
+              ) {
+                if (k === 'shelf' || k === 'stats')
+                  trackEvent('cta_click', {
+                    location: `${isOwner ? 'own' : 'public'}_${k}`,
+                  });
+                else if (isOwner && (k === 'notes' || k === 'taste'))
+                  trackEvent('cta_click', { location: `own_${k}` });
+              }
+            }}
             key={k}
             href={root + '?section=' + k + '#library-tabs'}
             aria-current={
@@ -424,7 +439,15 @@ export const LibraryView = ({
         ))}
         {additionalView && (
           <a
-            onClick={selectLibraryTab}
+            onClick={(event) => {
+              selectLibraryTab(event);
+              if (event.defaultPrevented && !additionalView.active)
+                trackEvent('cta_click', {
+                  location: isOwner
+                    ? 'own_recommendations'
+                    : 'public_recommendations',
+                });
+            }}
             href={root + '?year=recommendations#library-tabs'}
             className='relative flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
             aria-current={additionalView.active ? 'page' : undefined}

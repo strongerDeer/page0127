@@ -79,7 +79,6 @@ import {
   ManualBookFields,
 } from '@/features/book-review/ui/ManualBookForm';
 import { SelectionBar } from '@/features/bulk-management/ui/SelectionBar';
-import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 
 import type { Book, ProviderBook } from '@/entities/book';
 import type { QuoteDraftInput } from '@/features/book-quote';
@@ -319,6 +318,7 @@ const AddBookPage = () => {
 
   const handleSelectBook = (book: ProviderBook) =>
     runSelection(async () => {
+      trackEvent('book_search_select', { location: 'book_add' });
       setSelectionTitle(book.title);
       await openBook(book);
     });
@@ -824,9 +824,6 @@ const AddBookPage = () => {
 
   return (
     <ErrorBoundary>
-      <SignupTracker
-        location={fromReadingStats ? 'blog_reading_stats_record' : undefined}
-      />
       <PageContainer>
         <div className='mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2'>
           <h1 className='heading-1'>책 추가</h1>

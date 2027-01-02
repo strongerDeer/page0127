@@ -64,6 +64,14 @@ declare global {
  */
 export type AnalyticsEvent =
   | 'cta_click'
+  | 'home_cta_view'
+  | 'book_search_failed'
+  | 'book_search_empty'
+  | 'book_search_select'
+  | 'catalog_search'
+  | 'catalog_search_failed'
+  | 'catalog_search_empty'
+  | 'catalog_search_select'
   /**
    * 오늘의 문장을 펼쳤다(SentenceBook). member: 회원인지, place: 'modal'(서재에서 연 창) | 'landing'(/sentence 랜딩, 11/24부터) | 'page'(11/24 이전 /sentence)
    */
@@ -227,7 +235,7 @@ export type AnalyticsEvent =
   | 'taste_analysis_run'
   /**
    * 공유를 마쳤다(링크 공유·복사, 이미지 저장). method: 'native' | 'copy' | 'image_download' | 'image_share',
-   * path: 공유한 경로, location: 어느 공유 버튼인지(ShareLocation, 2026-11-30~ — 그 전 기록엔 없다)
+   * 주소는 보내지 않는다. location: 어느 공유 버튼인지(ShareLocation, 2026-11-30~ — 그 전 기록엔 없다)
    */
   | 'share_click'
   /**
@@ -260,7 +268,50 @@ export const STORY_BOOK_CTA_LOCATION = 'story_book_record';
  * cta_click 의 location — 로그인·가입·다른 화면으로 데려가는 버튼이 놓인 곳.
  * 어드민 '이벤트 현황'은 이 값으로 줄을 나눈다(가입 유도 / 배너 / 기능 안 버튼).
  */
+export const RENEWAL_LOCATIONS = [
+  'home_cover_join',
+  'home_cover_library',
+  'home_cover_room',
+  'home_cover_official',
+  'home_cover_taste',
+  'home_cover_open',
+  'home_sentence',
+  'home_about',
+  'home_journal_join',
+  'home_journal_next',
+  'home_activities_join',
+  'home_journal_taste',
+  'home_story_list',
+  'home_story',
+  'home_official',
+  'home_bingo',
+  'home_wishlist_bingo',
+  'home_calendar',
+  'home_first_book',
+  'taste_test_add',
+  'desktop_discover',
+  'desktop_official',
+  'desktop_library',
+  'desktop_add',
+  'desktop_blog',
+  'desktop_catalog',
+  'mobile_discover',
+  'mobile_official',
+  'mobile_library',
+  'mobile_add',
+  'mobile_blog',
+  'mobile_catalog',
+  'own_shelf',
+  'own_stats',
+  'own_taste',
+  'own_notes',
+  'public_shelf',
+  'public_stats',
+  'public_recommendations',
+  'own_recommendations',
+] as const;
 export const CTA_LOCATIONS = [
+  ...RENEWAL_LOCATIONS,
   // 가입·로그인으로 데려가는 곳
   'library_bottom', // 남의 서재 맨 아래 "내 책장 만들기"
   'typing_result_login', // 어린 왕자 첫 필사 결과에서 이어 쓰기
@@ -328,6 +379,19 @@ export type ShareLocation = (typeof SHARE_LOCATIONS)[number];
  * (예: cta_click 은 있는데 sign_up 은 없는 녹화 = 버튼 누르고 가입 전에 떠난 사람)
  * 전부 보내면 필터 목록만 길어져서 가입·첫 책 깔때기의 갈림길만 고른다.
  */
+const TASTE_ENTRIES = new Set([
+  'direct',
+  'toc',
+  'library_taste',
+  'taste_copy_top',
+  'taste_share_top',
+  'taste_copy',
+  'taste_share',
+  'taste_test_join',
+  'home_cover_taste',
+  'home_journal_taste',
+]);
+
 const CLARITY_EVENTS: ReadonlySet<AnalyticsEvent> = new Set<AnalyticsEvent>([
   'cta_click',
   'shelf_preview_save',
@@ -376,7 +440,10 @@ export function trackEvent(
 /** share_click 도 location 을 ShareLocation 에서만 고른다 */
 export function trackEvent(
   event: 'share_click',
-  params: { location: ShareLocation } & Record<string, unknown>
+  params: {
+    location: ShareLocation;
+    method: 'native' | 'copy' | 'image_download';
+  }
 ): void;
 export function trackEvent(
   event: Exclude<AnalyticsEvent, 'cta_click' | 'share_click'>,
@@ -392,15 +459,30 @@ export function trackEvent(
   // 같은 세션 중에 운영자로 판정된 경우(테스트 계정 로그인)를 여기서 한 번 더 막는다
   if (isAdminDevice()) return;
   sendClarityEvent(event, params);
+  // 공유할 주소는 시스템 공유 창에만 쓴다. 런타임 호출도 고정 필드만 허용한다.
+  if (event === 'share_click')
+    params = { location: params?.location, method: params?.method };
+  if (
+    event === 'taste_test_start' ||
+    event === 'taste_test_complete' ||
+    event === 'taste_test_save'
+  ) {
+    const entry = params?.location;
+    params = {
+      location:
+        typeof entry === 'string' && TASTE_ENTRIES.has(entry)
+          ? entry
+          : 'direct',
+      ...(params?.type ? { type: params.type } : {}),
+    };
+  }
   // 인증 복귀 직후에는 effect가 ga-init보다 먼저 실행될 수 있다.
   // Clarity는 이미 보냈으므로 GA만 초기화 직후 한 번 전달한다.
   if (typeof window.gtag !== 'function') {
     if (
       process.env.NEXT_PUBLIC_GA_ID &&
-      (event.startsWith('login_') ||
-        event === 'social_auth_start' ||
-        event === 'sign_up' ||
-        event === 'onboarding_start')
+      process.env.NODE_ENV !== 'development' &&
+      typeof window.addEventListener === 'function'
     ) {
       window.addEventListener(
         'page0127:ga-ready',

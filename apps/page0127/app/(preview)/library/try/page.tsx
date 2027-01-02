@@ -1,5 +1,3 @@
-import { Suspense } from 'react';
-
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
@@ -7,7 +5,6 @@ import { getProfile } from '@/entities/profile/api/getProfile';
 import { getRoomTrialPick } from '@/features/growing-library/api/getRoomTrialPick';
 import { seoulYear } from '@/features/growing-library/model/shareCard';
 import { RoomBookTrial } from '@/features/growing-library/ui/RoomBookTrial';
-import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 
 import type { Metadata } from 'next';
 
@@ -32,9 +29,6 @@ export default async function RoomTrialPage({ searchParams }: Props) {
   const profile = await getProfile(user.id);
   return (
     <>
-      <Suspense fallback={null}>
-        <SignupTracker />
-      </Suspense>
       <RoomBookTrial
         initialPick={pick}
         isbn={typeof book === 'string' ? book : null}
