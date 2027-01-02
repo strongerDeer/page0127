@@ -94,6 +94,7 @@ const LibraryReadingRecord = ({
 };
 
 type LibraryViewProps = {
+  viewerId?: string;
   section?: string;
   sectionSlot?: ReactNode;
   recapSlot?: ReactNode;
@@ -208,6 +209,7 @@ type LibraryViewProps = {
 };
 
 export const LibraryView = ({
+  viewerId,
   overallStats,
   visitorRecordStats,
   stats,
@@ -329,6 +331,7 @@ export const LibraryView = ({
     counts: Record<string, number>;
   }) => (
     <ShelfBrowser
+      viewerId={viewerId}
       collection={shelf === 'completed' ? query.get('collection') : null}
       clearCollection={() => selectShelf('completed')}
       collections={{ completed, reading, want_to_read: wishlistBooks }}

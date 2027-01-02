@@ -462,6 +462,7 @@ export const PublicLibraryContent = ({
       </div>
       <div className='mx-auto max-w-[1080px] space-y-6 px-5 pb-12 md:px-7'>
         <LibraryView
+          viewerId={currentUserId}
           sectionSlot={
             section === 'taste' && isOwnProfile ? (
               <div className='space-y-4'>
