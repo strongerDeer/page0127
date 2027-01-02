@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 
 import { formatCompletedOn } from './bookDetailFormat';
-import { RoomBookCover } from './LibraryRoomProfile';
+import { RoomBookCover } from './RoomBookCover';
 
 import type { ShelfBook } from '../model/shelfLayout';
 

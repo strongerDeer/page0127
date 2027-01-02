@@ -6,13 +6,10 @@ import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
 import { getPrivateCompletedBookRows } from '@/entities/book/api/getMaskedPrivateBooks';
-import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
 import { getProfile } from '@/entities/profile/api/getProfile';
 import { getProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
-import { getReadingGoals } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
-import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { getCalendarSentence } from '@/features/daily-sentence/api/getCalendarSentence';
@@ -28,7 +25,6 @@ import {
   toShelfBook,
 } from '@/features/growing-library';
 import { getGuestbookPage } from '@/features/growing-library/api/getGuestbookPage';
-import { getRoomPersonalityResult } from '@/features/growing-library/api/getRoomPersonalityResult';
 import { getShelfBookDimensions } from '@/features/growing-library/api/getShelfBookDimensions';
 import { verifyRoomExport } from '@/features/growing-library/api/verifyRoomExport';
 import { exportRoomBadges, recentRoomBadges } from '@/features/growing-library/model/roomBadge';
@@ -99,9 +95,6 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
     books,
     privateRows,
     tasteHistory,
-    test,
-    follows,
-    readingGoals,
     visitor,
     guestbookPage,
     sentence,
@@ -112,17 +105,6 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
       ? Promise.resolve([])
       : getPrivateCompletedBookRows(profile.id),
     sample ? Promise.resolve([]) : getPublicTasteHistory(profile.id),
-    supabase && isOwnLibrary
-      ? getRoomPersonalityResult(supabase, profile.id, 'test')
-      : sample
-        ? Promise.resolve(null)
-        : getPublicTasteTestResult(profile.id),
-    supabase
-      ? getFollowSnapshot(supabase, profile.id, null)
-      : Promise.resolve(null),
-    supabase && isOwnLibrary
-      ? getReadingGoals(profile.id)
-      : Promise.resolve([]),
     isOwnLibrary ? Promise.resolve(null) : getProfile(admin.id),
     supabase ? getGuestbookPage(profile.id, admin.id) : Promise.resolve(null),
     supabase ? getCalendarSentence(supabase, admin.id, now) : null,
@@ -138,14 +120,12 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
     card: shareCard,
     publicCompleted,
     publicShelf,
-    statistics,
   } = roomReadingData({
     books,
     privateRows,
     ownerId: profile.id,
     ownerName,
     audience: isOwnLibrary ? 'owner' : 'visitor',
-    goals: readingGoals,
     year,
   });
   // 책상 위: 읽는 중 — 가장 최근에 시작한 책을 펼쳐 두고 나머지는 쌓는다.
@@ -229,9 +209,6 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
                   analysis?.liked_topics
                     ?.filter((topic) => topic.trim())
                     .slice(0, 3) ?? [],
-                test: test?.name ?? null,
-                followers: follows?.stats.followers_count ?? null,
-                following: follows?.stats.following_count ?? null,
                 analysis: analysis
                   ? {
                       date: new Intl.DateTimeFormat('ko-KR', {
@@ -249,7 +226,6 @@ const GrowingLibraryPreviewPage = async ({ searchParams }: PageProps) => {
                     ? profile.reading_goal.target
                     : null,
               },
-          readingData: sample ? null : statistics,
           visitorName: visitor ? toDisplayName(visitor) : null,
           settingsIntro: (
             <div className='px-5 pb-4'>

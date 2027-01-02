@@ -1,9 +1,23 @@
-import { useId, useRef, useState } from 'react';
+import { useId } from 'react';
 
-import { Button } from '@repo/ui';
-import { ChevronDown, ChevronRight, Film, ImageIcon, Play } from 'lucide-react';
+import { Button, SelectGroup, SelectItem, SelectLabel } from '@repo/ui';
+import { Film, ImageIcon, Play } from 'lucide-react';
 
 import { RoomCloseButton } from './RoomCloseButton';
+import { RoomSelect } from './RoomSelect';
+
+import type { ShelfBook } from '../model/shelfLayout';
+
+export type LibraryRoomIdentity = {
+  title: string | null;
+  headline: string | null;
+  topics: string[];
+  analysis: { date: string; href: string | null } | null;
+  goal: number | null;
+};
+
+export const videoSaveHint = (count: number) =>
+  count > 0 ? `올해 완독한 ${count}권` : '올해 완독한 책이 없어요.';
 
 type Props = {
   year: number;
@@ -16,11 +30,11 @@ type Props = {
   onSaveVideo: () => void;
 };
 
-const RecapIllustration = ({ compact = false }: { compact?: boolean }) => (
+const RecapIllustration = () => (
   <svg
     aria-hidden='true'
     viewBox='0 0 144 100'
-    className={compact ? 'w-[29%] max-w-28 shrink-0' : 'w-[40%] max-w-36 shrink-0'}
+    className='w-[40%] max-w-36 shrink-0'
   >
     <ellipse cx='74' cy='91' rx='64' ry='5' fill='#234578' opacity='.12' />
     <path d='M25 72h99v18H25a9 9 0 0 1 0-18' fill='#3265b2' />
@@ -33,74 +47,34 @@ const RecapIllustration = ({ compact = false }: { compact?: boolean }) => (
     <path d='M33 47h79v13H33a6.5 6.5 0 0 1 0-13' fill='#e7a34c' />
     <path d='M36 49h74v9H36a4.5 4.5 0 0 1 0-9' fill='#fff2cf' />
     <ellipse cx='75' cy='47' rx='39' ry='3.5' fill='#74401c' opacity='.15' />
-    <image href='/images/library-preview/props/cat-sleep-v2.webp' x='34' y='2' width='86' height='46' />
-    <path fill='#e8ad39' d='M21 15q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8M130 33q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6' />
+    <image
+      href='/images/library-preview/props/cat-sleep-v2.webp'
+      x='34'
+      y='2'
+      width='86'
+      height='46'
+    />
+    <path
+      fill='#e8ad39'
+      d='M21 15q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8M130 33q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6'
+    />
   </svg>
 );
 
-export const RoomYearRecapCard = ({
-  onOpenSheet,
-  ...props
-}: Props & { onOpenSheet?: () => void }) => {
-  const [expanded, setExpanded] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const actionsId = useId();
-  const Chevron = onOpenSheet ? ChevronRight : ChevronDown;
-
-  const toggle = () => {
-    setExpanded(!expanded);
-    if (!expanded) {
-      requestAnimationFrame(() => {
-        cardRef.current?.scrollIntoView({ block: 'nearest' });
-      });
-    }
-  };
-
-  return (
-    <div
-      ref={cardRef}
-      className='scroll-m-4 rounded-2xl border border-primary/15 bg-card text-text-strong'
-    >
-      <button
-        type='button'
-        className={`flex w-full cursor-pointer items-center gap-2 bg-gradient-to-br from-[#f5f9ff] to-[#e3eeff] px-4 py-3.5 text-left hover:to-[#d6e6ff] focus-visible:outline-2 focus-visible:outline-primary dark:from-[#192942] dark:to-[#233d60] ${expanded ? 'rounded-t-2xl' : 'rounded-2xl'}`}
-        aria-haspopup={onOpenSheet ? 'dialog' : undefined}
-        aria-expanded={onOpenSheet ? undefined : expanded}
-        aria-controls={expanded ? actionsId : undefined}
-        onClick={onOpenSheet ?? toggle}
-      >
-        <span className='flex-1 break-keep'>
-          <span className='block text-base font-bold'>{props.year}년 독서 결산</span>
-          <span className='mt-1 block text-sm leading-5 text-text-body'>
-            {props.count ? (
-              <>
-                올해 <strong className='text-primary'>{props.count.toLocaleString('ko-KR')}권</strong>을 읽었어요.
-              </>
-            ) : (
-              '올해 첫 완독을 기다리고 있어요.'
-            )}
-          </span>
-        </span>
-        <RecapIllustration compact />
-        <Chevron
-          aria-hidden='true'
-          size={18}
-          className={`shrink-0 text-text-subtle motion-safe:transition-transform ${expanded ? 'rotate-180' : ''}`}
-        />
-      </button>
-      {expanded && (
-        <div id={actionsId}>
-          <RecapActions {...props} />
-        </div>
-      )}
-    </div>
-  );
-};
-
 export const RoomYearRecap = ({
   onClose,
+  yearBooks,
+  yearBook,
+  candidates,
+  onPickYearBook,
   ...props
-}: Props & { onClose: () => void }) => {
+}: Props & {
+  onClose: () => void;
+  yearBooks: ShelfBook[];
+  yearBook: ShelfBook | null;
+  candidates: ShelfBook[];
+  onPickYearBook: (id: string) => void;
+}) => {
   const { year, count } = props;
   return (
     <>
@@ -127,6 +101,51 @@ export const RoomYearRecap = ({
           <RecapIllustration />
         </div>
       </div>
+      {yearBooks.length > 0 && (
+        <details className='px-5 pt-4 text-sm sm:px-6'>
+          <summary className='w-fit cursor-pointer text-text-body underline-offset-4 hover:underline'>
+            {yearBook ? `올해의 책 · ${yearBook.title}` : '올해의 책 고르기'}
+          </summary>
+          <label className='mt-2 grid gap-1.5 text-text-subtle'>
+            {year}년 완독한 책
+            <RoomSelect
+              value={yearBook?.id ?? ''}
+              onValueChange={onPickYearBook}
+              className='min-h-10 w-full'
+              placeholder='책 선택'
+            >
+              {candidates.length > 1 && (
+                <SelectGroup>
+                  <SelectLabel>올해의 책 후보</SelectLabel>
+                  {candidates.map((book) => (
+                    <SelectItem key={book.id} value={book.id}>
+                      {book.title}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+              <SelectGroup>
+                <SelectLabel>
+                  {candidates.length > 1 ? '다른 완독 책' : '완독한 책'}
+                </SelectLabel>
+                {yearBooks
+                  .filter(
+                    (book) =>
+                      candidates.length < 2 || !candidates.includes(book)
+                  )
+                  .map((book) => (
+                    <SelectItem key={book.id} value={book.id}>
+                      {book.title}
+                    </SelectItem>
+                  ))}
+              </SelectGroup>
+            </RoomSelect>
+          </label>
+          <p className='mt-2 text-xs text-text-subtle'>
+            선택은 이 미리보기에 적용돼요.
+          </p>
+        </details>
+      )}
       <RecapActions {...props} />
     </>
   );
@@ -152,8 +171,7 @@ const RecapActions = ({
         onClick={onPlay}
         disabled={!videoCount || busy}
       >
-        <Play fill='currentColor' aria-hidden='true' />
-        한 해 돌려보기
+        <Play fill='currentColor' aria-hidden='true' />한 해 돌려보기
       </Button>
       <div className='grid grid-cols-2 gap-2.5'>
         <Button
@@ -179,13 +197,17 @@ const RecapActions = ({
         </Button>
       </div>
       {!videoCount && (
-        <p id={emptyId} className='pt-1 text-center text-xs leading-5 break-keep text-text-subtle'>
+        <p
+          id={emptyId}
+          className='pt-1 text-center text-xs leading-5 break-keep text-text-subtle'
+        >
           올해 완독한 책이 없어 돌려보기와 영상 저장은 할 수 없어요.
         </p>
       )}
       {(saving === 'failed' || videoFailed) && (
         <p role='alert' className='text-center text-sm'>
-          {saving === 'failed' ? '이미지를' : '영상을'} 만들지 못했어요. 다시 시도해 주세요.
+          {saving === 'failed' ? '이미지를' : '영상을'} 만들지 못했어요. 다시
+          시도해 주세요.
         </p>
       )}
     </div>

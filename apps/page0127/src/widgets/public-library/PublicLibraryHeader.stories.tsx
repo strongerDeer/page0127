@@ -112,9 +112,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// 프로필의 투명한 여백이 방 링크를 덮어도 일반적인 DOM 클릭 검사는 통과한다.
+const checkRoomLink = async (canvasElement: HTMLElement) => {
+  const label = within(canvasElement).getByText('방 크게 보기');
+  label.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const { left, top, width, height } = label.getBoundingClientRect();
+  const hit = canvasElement.ownerDocument.elementFromPoint(
+    left + width / 2,
+    top + height / 2
+  );
+  await expect(hit?.closest('a')).toHaveAttribute('href', '/stronger_khj/room');
+};
+
 export const Owner: Story = {
   name: '주인(나)',
   play: async ({ canvasElement }) => {
+    await checkRoomLink(canvasElement);
     const canvas = within(canvasElement);
     const header = canvas.getByRole('banner');
     const avatar = canvas.getByText('S');
@@ -147,6 +160,7 @@ export const Owner: Story = {
 export const Guest: Story = {
   name: '비로그인 방문자',
   play: async ({ canvasElement }) => {
+    await checkRoomLink(canvasElement);
     const canvas = within(canvasElement);
     const toggle = canvas.getByRole('button', { name: /취향이 드러나는 책/ });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
