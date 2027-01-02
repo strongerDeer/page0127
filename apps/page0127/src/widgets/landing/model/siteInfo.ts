@@ -42,7 +42,10 @@ export const SITE_INFO = {
  */
 export type ChangelogEntry = {
   date: string;
+  /** 기존 새 소식 제목은 읽음 상태와 발송 이력의 식별에도 쓰인다. */
   title: string;
+  /** /updates 화면에 따로 보여줄 제목 */
+  updatesTitle?: string;
   description?: string;
   /**
    * 소식을 직접 써 볼 수 있는 곳 — 서재 새 소식 카드의 "바로 가기"가 여기로 간다.
@@ -51,17 +54,21 @@ export type ChangelogEntry = {
   href?: string;
 };
 
+export const AI_POLICY_NOTICE = {
+  date: '2027.01.01',
+  title: '독서 취향과 궁합을 GPT가 분석해요',
+  updatesTitle: '약관·개인정보처리방침 변경',
+  description:
+    '1월 1일부터 개인정보처리방침과 이용약관이 바뀌었어요. 취향·궁합 분석을 요청하면 책 정보와 평가를 OpenAI에 보내요. 문장 노트에 저장한 문장은 AI 분석에 보내지 않아요.',
+  href: '/privacy',
+} satisfies ChangelogEntry;
+
 export const CHANGELOG: ChangelogEntry[] = [
-  {
-    date: '2027.01.01',
-    title: '독서 취향과 궁합을 GPT가 분석해요',
-    description:
-      '1월 1일부터 개인정보처리방침과 이용약관이 바뀌었어요. 취향·궁합 분석을 요청하면 책 정보와 평가를 OpenAI에 보내요. 문장 노트에 저장한 문장은 AI 분석에 보내지 않아요.',
-    href: '/privacy',
-  },
+  AI_POLICY_NOTICE,
   {
     date: '2026.12.27',
     title: '자라는 서재가 모두에게 열렸어요',
+    updatesTitle: '자라는 서재에서 방을 꾸며요',
     description:
       '내 방을 꾸미고 방명록을 받아요. 주소로 다른 사람의 방도 구경할 수 있어요.',
     href: '/library/room',
@@ -69,6 +76,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     date: '2026.12.27',
     title: '독서 빙고를 회원 누구나 쓸 수 있어요',
+    updatesTitle: '독서 빙고판을 채워요',
     description:
       '읽고 싶어요 책으로 빙고판을 채워 보세요. 빙고를 이룰수록 판이 커지고 서재 배지를 받아요.',
     href: '/book-bingo',
