@@ -69,6 +69,54 @@ test('푸터에서 공지·업데이트로 갈 수 있다', async ({ page }) => 
   );
 });
 
+test('정책 공지와 기능 업데이트를 따로 볼 수 있고 정책 문서로 이어진다', async ({
+  page,
+}) => {
+  await page.goto('/updates#policy-notice-2027-01-01');
+  const notices = page.getByRole('region', { name: '공지사항' });
+  const updates = page.getByRole('region', { name: '기능 업데이트' });
+  const details = notices.locator('details');
+  const summary = details.locator('summary');
+  await expect(summary).toContainText('약관·개인정보처리방침 변경');
+  await expect(notices.locator('time')).toHaveAttribute(
+    'datetime',
+    '2027-01-01'
+  );
+  await expect(
+    notices.getByText(/책 정보와 평가를 OpenAI에 보내요/)
+  ).toBeHidden();
+  await summary.press('Enter');
+  await expect(details).toHaveAttribute('open', '');
+  await expect(notices).toContainText('책 정보와 평가를 OpenAI에 보내요');
+  await expect(notices).toContainText(
+    '문장 노트에 저장한 문장은 AI 분석에 보내지 않아요'
+  );
+  await expect(updates).not.toContainText('약관·개인정보처리방침 변경');
+  await expect(updates).toContainText('자라는 서재에서 방을 꾸며요');
+  await expect(updates).toContainText('방명록을 받아요');
+  await expect(updates).toContainText('독서 빙고판을 채워요');
+  await expect(updates).toContainText('서재 배지를 받아요');
+  await updates.locator('summary').click();
+  await expect(updates.getByText('개인정보처리방침을 고쳤어요')).toBeVisible();
+
+  for (const [name, href] of [
+    ['이용약관', '/terms'],
+    ['개인정보처리방침', '/privacy'],
+  ] as const) {
+    if ((await details.getAttribute('open')) === null) await summary.click();
+    const link = notices.getByRole('link', { name });
+    await expect(link).toHaveAttribute('href', href);
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    await expect(
+      page.getByRole('heading', {
+        name: 'AI 분석 변경 안내 · 2027년 1월 1일 시행',
+      })
+    ).toBeVisible();
+    await page.goBack();
+  }
+});
+
 test('서비스 소개(/about)는 정의 문장과 자주 묻는 질문을 보여 준다', async ({
   page,
 }) => {

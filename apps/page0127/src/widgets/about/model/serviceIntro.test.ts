@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CHANGELOG } from '@/widgets/landing/model/siteInfo';
+import { AI_POLICY_NOTICE, CHANGELOG } from '@/widgets/landing/model/siteInfo';
 
 import {
   SERVICE_DEFINITION,
@@ -35,15 +35,28 @@ describe('serviceIntro', () => {
     expect(calendar?.description).not.toContain('여덟 분야');
   });
 
-  it('1월 1일 AI 처리 변경을 공지하고 12월 업데이트를 유지한다', () => {
-    expect(CHANGELOG[0]).toMatchObject({
+  it('공개 제목만 정리하고 기존 새 소식 제목과 링크를 유지한다', () => {
+    expect(CHANGELOG).toContain(AI_POLICY_NOTICE);
+    expect(AI_POLICY_NOTICE).toMatchObject({
       date: '2027.01.01',
+      title: '독서 취향과 궁합을 GPT가 분석해요',
+      updatesTitle: '약관·개인정보처리방침 변경',
       href: '/privacy',
     });
-    expect(CHANGELOG.slice(1, 4).map((e) => e.date)).toEqual([
-      '2026.12.27',
-      '2026.12.27',
-      '2026.12.27',
-    ]);
+    expect(CHANGELOG.filter(({ date }) => date === '2026.12.27')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: '자라는 서재가 모두에게 열렸어요',
+          updatesTitle: '자라는 서재에서 방을 꾸며요',
+          href: '/library/room',
+        }),
+        expect.objectContaining({
+          title: '독서 빙고를 회원 누구나 쓸 수 있어요',
+          updatesTitle: '독서 빙고판을 채워요',
+          href: '/book-bingo',
+        }),
+        expect.objectContaining({ href: '/taste-test' }),
+      ])
+    );
   });
 });
