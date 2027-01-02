@@ -40,7 +40,9 @@ import {
   boardKey,
   completionLabel,
   nextMission,
+  playingKeys,
   restartBoard,
+  showBoard,
   startMission,
   syncCompletions,
 } from './autoFill';
@@ -269,6 +271,9 @@ const Play = ({
   const tracking = status !== 'conflict' && !!game.auto;
   const queue = game.auto?.queues[boardKey(game)];
   const preparing = !queue;
+  const activeKey = playingKeys(game)[0];
+  const otherBoard =
+    activeKey && activeKey !== boardKey(game) ? activeKey : null;
   const challengeLocked = challenge && !preparing;
   const { wins, read } = score(board);
   const winning = new Set(wins.flat());
@@ -276,7 +281,7 @@ const Play = ({
   const [editing, setEditing] = useState(false);
   const canEditChallenge = challenge && preparing;
   const editMode = editing && canEditChallenge;
-  const canAdvance = reached && !final;
+  const canAdvance = reached && !final && !otherBoard;
   const ready = status === 'saved' || status === 'demo';
   const mission = game.missions?.[boardKey(game)];
   const result = reached ? completionLabel(mission) : '';
@@ -668,7 +673,29 @@ const Play = ({
           )}
         </div>
       )}
+      {!editMode && otherBoard && (
+        <>
+          <button
+            disabled={!ready}
+            className={styles.primary}
+            onClick={() => {
+              setUndo(null);
+              save(showBoard(game, otherBoard));
+              grid.current?.focus({ preventScroll: true });
+            }}
+          >
+            진행 중인 빙고 보기 <ArrowRight size={16} aria-hidden />
+          </button>
+          <p>
+            {otherBoard === 'challenge'
+              ? '도전 모드'
+              : `자유 모드 ${otherBoard}×${otherBoard}`}{' '}
+            진행 중이에요. 이 판을 끝내면 새 판을 시작할 수 있어요.
+          </p>
+        </>
+      )}
       {!editMode &&
+        !(preparing && otherBoard) &&
         (preparing ? (
           <>
             <button

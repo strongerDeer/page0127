@@ -6,7 +6,11 @@ import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
 import { getMyBooks } from '@/entities/book/api/getMyBooks';
 
-import { syncCompletions, verifyMarks } from '@/widgets/library/bingo/autoFill';
+import {
+  playingKeys,
+  syncCompletions,
+  verifyMarks,
+} from '@/widgets/library/bingo/autoFill';
 import {
   type Board,
   type Game,
@@ -48,7 +52,17 @@ async function allowsChallengeUpdate(
   if (!after) return false;
   const nextMission = game.missions?.challenge;
   if (!game.auto?.queues.challenge) {
-    if (game.mode !== 'challenge') return false;
+    if (game.mode !== 'challenge') {
+      // An old win lost a mark while a free board was active. Only allow
+      // the empty draft produced by reconciliation, never an edited stage.
+      return (
+        score(before).wins.length >= Math.sqrt(before.length) &&
+        !nextMission &&
+        after.length === 9 &&
+        after.every((tile) => !tile) &&
+        playingKeys(game).length === 1
+      );
+    }
     // Starting over reopens an ordinary first-stage draft.
     if (
       !nextMission &&
@@ -126,6 +140,8 @@ export async function PUT(request: Request) {
   const game = parseGame(body?.game);
   if (!game || !Number.isSafeInteger(base) || base < 0 || base >= 2147483647)
     return reply(null, 400);
+  // An older tab may still try to enroll another size or mode in parallel.
+  if (playingKeys(game).length > 1) return reply(null, 409);
   const db = await createClient();
   const table = db.from('reading_bingo_games');
   if (base > 0) {

@@ -60,6 +60,7 @@ beforeAll(async () => {
  ${migration('20261221053500_reading_bingo_records')}
  ${migration('20261224050000_reading_bingo_clear_ghost_badges')}
  ${migration('20261224060000_reading_bingo_periods')}
+ ${migration('20270101220000_single_active_reading_bingo')}
  insert into public.books(user_id,title,status,completed_date) values
   ('${me}','책0','completed','2026-12-23'),
   ('${me}','책1','completed','2026-12-24'),
@@ -137,6 +138,11 @@ it('목표를 달성한 판만 완료 기록에 남기고, 같은 판은 한 번
     missions: { 3: { startedOn, finishedOn: '2027-03-02' } },
   };
   await save(done);
+  await save({
+    ...done,
+    challenge: board(titles, []),
+    auto: { seen: [], queues: { 3: [], challenge: [] } },
+  });
   await save(done); // 같은 판을 다시 저장해도 한 번만
   expect(await history()).toEqual([
     {
@@ -231,5 +237,23 @@ it('현재 DB가 전체 도서에서 고른 판본을 ISBN으로만 완독 확�
     await save(game);
   } finally {
     await db.exec('rollback');
+  }
+});
+
+it('자유판 크기나 모드가 달라도 진행 중인 두 판은 함께 저장할 수 없다', async () => {
+  const draft = board(titles, []);
+  for (const key of ['4', 'challenge']) {
+    await expect(
+      save({
+        size: 3,
+        boards: { 3: draft, 4: Array(16).fill(null) },
+        challenge: draft,
+        missions: { 3: { startedOn: '2027-01-01', finishedOn: '2027-01-01' } },
+        auto: { seen: [], queues: { 3: [], [key]: [] } },
+      })
+    ).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'reading_bingo_at_most_one_active',
+    });
   }
 });
