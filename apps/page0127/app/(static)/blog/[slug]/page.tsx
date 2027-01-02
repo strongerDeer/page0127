@@ -25,6 +25,7 @@ import {
   getPublishedStories,
   getPublishedStory,
 } from '@/entities/story/server';
+import { readReadingTrendsDraft } from '@/entities/story/ui/readingTrends2026/readingTrendsDraft';
 import { StoryView } from '@/entities/story/ui/StoryView';
 
 import { MyRecordBlock } from '@/features/story-my-record';
@@ -224,7 +225,11 @@ export default async function StoryPage({ params }: PageProps) {
   });
 
   return (
-    <PageContainer>
+    <PageContainer
+      className={
+        readReadingTrendsDraft(story.slug, story.body) ? 'px-0!' : undefined
+      }
+    >
       <JsonLd data={jsonLd} />
       <StoryView id={story.id} slug={story.slug} />
       <StoryArticle

@@ -46,6 +46,12 @@ import {
   parseStoryPoll,
   type StoryPollConfig,
 } from '@/entities/story/model/poll';
+import {
+  READING_TRENDS_MARKER,
+  READING_TRENDS_SLUG,
+  readReadingTrendsDraft,
+} from '@/entities/story/ui/readingTrends2026/readingTrendsDraft';
+import { ReadingTrendsPreview } from '@/entities/story/ui/readingTrends2026/ReadingTrendsPreview';
 
 import { BookPicker } from '@/features/admin-sentences/ui/BookPicker';
 import { getStoryPoll } from '@/features/story-poll/model';
@@ -288,6 +294,7 @@ export const StoryEditor = ({
         : headingText.trim();
   const headingMissing = headingMode === 'custom' && !firstHeading;
   const previewSection = storySection(body, firstHeading ?? defaultHeading);
+  const reportPreview = readReadingTrendsDraft(slug, body);
 
   const getPreviewDraft = (): StoryPreviewDraft => ({
     slug: slug.trim(),
@@ -773,6 +780,19 @@ export const StoryEditor = ({
             <StoryPreviewButton
               getDraft={getPreviewDraft}
               rankingBooks={rankingBooks}
+              alternate={
+                story?.slug === READING_TRENDS_SLUG &&
+                slug.trim() === READING_TRENDS_SLUG &&
+                !reportPreview
+                  ? {
+                      label: '최종 시안 미리보기',
+                      getDraft: () => ({
+                        ...getPreviewDraft(),
+                        body: READING_TRENDS_MARKER,
+                      }),
+                    }
+                  : undefined
+              }
             />
           </div>
         </div>
@@ -948,7 +968,9 @@ export const StoryEditor = ({
               tabIndex={0}
               className='hidden min-w-0 rounded-md border border-line p-4 lg:block lg:h-[min(65dvh,38rem)] lg:overflow-y-auto'
             >
-              {body.trim() ? (
+              {reportPreview ? (
+                <ReadingTrendsPreview title={title} prose={reportPreview} />
+              ) : body.trim() ? (
                 <>
                   {previewSection.heading && (
                     <h2 className='heading-2 mb-5 [overflow-wrap:anywhere]'>
