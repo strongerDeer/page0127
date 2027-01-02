@@ -1,6 +1,8 @@
 import { hasAuthCookie } from '../auth/hasAuthCookie';
 
 export const LOGIN_OUTCOME = 'p27_login_outcome';
+// 쿠키에는 시도별 결과만 남기고 일회성 키는 통계에 전송하지 않는다.
+export const LOGIN_RETURN_KEY = 'p27_login_return_key';
 export const LOGIN_ATTEMPT_PARAM = 'login_attempt';
 export const LOGIN_ATTEMPT_MAX_AGE = 15 * 60;
 export const LOGIN_RETURNED = 'returned';
@@ -69,33 +71,66 @@ const setObservationCookie = (name: string, value: string) => {
   document.cookie = `${name}=${value}; Path=/; Max-Age=${LOGIN_ATTEMPT_MAX_AGE}; SameSite=Lax${secure}`;
 };
 
+export type LoginDestination = 'login_existing' | 'login_signup_pending';
+
 type LoginObservation = {
+  destination?: LoginDestination;
   event: LoginOutcome | 'login_interrupted';
   method?: LoginMethod;
 };
 
-export const takeLoginObservation = (
+// 회원 판정이 늦게 끝나더라도 그 사이 다른 탭에서 처리한 결과는 다시 보내지 않는다.
+export const readLoginObservation = (
   historyReturn: boolean
-): LoginObservation | null => {
+): { observation: LoginObservation; claim: () => boolean } | null => {
   const attempt = readLoginHandoff();
-  const cookie = loginOutcomeCookie(attempt?.id ?? null);
   try {
     const cookies = document.cookie.split(';').map((item) => item.trim());
-    const outcome = cookies
-      .find((item) => item.startsWith(cookie + '='))
-      ?.slice(cookie.length + 1);
+    const read = (name: string) =>
+      cookies
+        .find((item) => item.startsWith(name + '='))
+        ?.slice(name.length + 1);
+    // 새 탭·저장소 차단 시 콜백이 직접 지정한 결과만 복구한다.
+    // 이 탭에서 재시도 중이면 다른 탭의 결과나 공급자를 섞지 않는다.
+    const returned = read(LOGIN_RETURN_KEY);
+    const id =
+      attempt?.id ??
+      (returned && ATTEMPT_PATTERN.test(returned) ? returned : null);
+    const cookie = loginOutcomeCookie(id);
+    const raw = read(cookie);
+    const destination =
+      raw === 'login_existing' || raw === 'login_signup_pending'
+        ? raw
+        : undefined;
+    const outcome = destination ? 'login_success' : raw;
     if (outcome === LOGIN_REPORTED) {
       clearLoginHandoff();
       return null;
     }
     if (isLoginOutcome(outcome)) {
-      if (attempt) {
-        setObservationCookie(cookie, LOGIN_REPORTED);
-        clearLoginHandoff();
-      } else {
-        document.cookie = cookie + '=; Path=/; Max-Age=0; SameSite=Lax';
-      }
-      return { event: outcome, method: attempt?.method };
+      return {
+        observation: { event: outcome, method: attempt?.method, destination },
+        claim: () => {
+          try {
+            const current = document.cookie
+              .split(';')
+              .map((item) => item.trim());
+            if (!current.includes(cookie + '=' + raw)) return false;
+            if (id) {
+              setObservationCookie(cookie, LOGIN_REPORTED);
+              if (current.includes(LOGIN_RETURN_KEY + '=' + id))
+                document.cookie =
+                  LOGIN_RETURN_KEY + '=; Path=/; Max-Age=0; SameSite=Lax';
+              if (readLoginHandoff()?.id === id) clearLoginHandoff();
+            } else {
+              document.cookie = cookie + '=; Path=/; Max-Age=0; SameSite=Lax';
+            }
+            return true;
+          } catch {
+            return false;
+          }
+        },
+      };
     }
 
     if (attempt && outcome === undefined) {
@@ -106,7 +141,10 @@ export const takeLoginObservation = (
         cookies.map((item) => item.split('=')[0])
       );
       if (historyReturn && !authCookie) {
-        return { event: 'login_interrupted', method: attempt.method };
+        return {
+          observation: { event: 'login_interrupted', method: attempt.method },
+          claim: () => true,
+        };
       }
     }
   } catch {

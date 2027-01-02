@@ -13,9 +13,11 @@ import { getAdminEmails } from './config';
  * 테스트 계정(profiles.is_test)은 운영자가 다른 이메일로 만든 계정이라 ADMIN_EMAILS 에 없다 —
  * 어드민 회원 상세의 토글로 표시한다(20261124000000).
  *
- * 실패하면 빈 배열 — 지표가 조금 부풀 뿐 화면이 죽을 일은 아니다. 로그는 남긴다.
+ * 기본은 실패한 쪽만 빼고 반환한다. strict는 지표 오염을 막기 위해 실패를 전달한다.
  */
-export async function getAdminUserIds(): Promise<string[]> {
+export async function getAdminUserIds(options?: {
+  strict?: boolean;
+}): Promise<string[]> {
   const admin = createAdminClient();
   const emails = getAdminEmails();
 
@@ -28,8 +30,10 @@ export async function getAdminUserIds(): Promise<string[]> {
   ]);
 
   for (const { error } of [admins, flagged]) {
-    if (error)
+    if (error) {
       console.error('[admin] 지표 제외 계정 조회 실패:', error.message);
+      if (options?.strict) throw new Error('지표 제외 계정 조회 실패');
+    }
   }
   // 운영자 계정에 테스트 표시까지 켜 두면 두 번 나온다 — 개수를 셀 때 겹치지 않게 Set 으로 거른다
   return [

@@ -14,6 +14,8 @@ export type RecordingPolicy = {
   excluded: boolean;
   /** 리뷰어용 체험 계정 — 녹화는 하되 demo 태그로 구분한다 */
   demo: boolean;
+  /** 일반 회원임을 확인할 수 있을 때만 가입 분석에 포함한다. */
+  member?: true;
 };
 
 type ClarityFn = (method: string, ...args: unknown[]) => void;

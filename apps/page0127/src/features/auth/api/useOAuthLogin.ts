@@ -75,6 +75,8 @@ export const useOAuthLogin = () => {
     setError(null);
     // 외부 로그인 페이지로 떠나기 전에 보낸다 — 맛보기 저장 뒤 로그인 화면에서 떠난 사람과 가른다
     trackEvent('login_start', { method: provider });
+    // 기존 login_start에는 체험 버튼도 포함되어 별도로 비교한다.
+    trackEvent('social_auth_start', { method: provider });
     // 로그인 뒤 맛보기 보관분을 묻지 않고 담아도 되는지 가르는 데 쓴다(공용 PC 대비)
     markLoginStart();
 

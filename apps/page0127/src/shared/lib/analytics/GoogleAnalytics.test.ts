@@ -47,6 +47,8 @@ const runGaInit = (opts: {
     URL,
     matchMedia: () => ({ matches: opts.standalone === true }),
     sessionStorage: opts.session ?? { getItem: () => null, setItem: () => {} },
+    Event,
+    dispatchEvent: vi.fn(),
     addEventListener: () => {},
     document: {
       cookie: opts.cookie ?? '',

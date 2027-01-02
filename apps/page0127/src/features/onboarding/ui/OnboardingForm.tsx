@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { Button, Input, Label } from '@repo/ui';
 import { toast } from 'sonner';
 
+import { observeOnboarding } from '@/shared/lib/analytics/memberMeasurement';
+
 import {
   normalizeUsername,
   validateUsername,
@@ -53,6 +55,9 @@ export const OnboardingForm = ({
   initialUsername,
   initialNickname,
 }: OnboardingFormProps) => {
+  useEffect(() => {
+    void observeOnboarding();
+  }, []);
   const formId = useId();
   const ids = {
     username: `${formId}-username`,

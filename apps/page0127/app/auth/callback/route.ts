@@ -5,7 +5,9 @@ import {
   LOGIN_ATTEMPT_MAX_AGE,
   LOGIN_ATTEMPT_PARAM,
   LOGIN_OUTCOME,
+  LOGIN_RETURN_KEY,
   LOGIN_RETURNED,
+  type LoginDestination,
   type LoginOutcome,
   loginOutcomeCookie,
 } from '@/shared/lib/analytics/loginOutcome';
@@ -61,7 +63,10 @@ export async function GET(request: NextRequest) {
   // Supabase의 오류 fragment가 브라우저에 의해 다음 문서로 이어지지 않게 한다.
   const redirectFailure = (destination: string | URL) =>
     NextResponse.redirect(destination.toString() + '#');
-  const withOutcome = (response: NextResponse, outcome: LoginOutcome) => {
+  const withOutcome = (
+    response: NextResponse,
+    outcome: LoginOutcome | LoginDestination
+  ) => {
     const previousOutcome = request.cookies.get(outcomeCookie)?.value;
     if (
       !linkFailurePath &&
@@ -70,6 +75,14 @@ export async function GET(request: NextRequest) {
         : outcomeCookie !== LOGIN_OUTCOME) &&
       (!attempt || !previousOutcome || previousOutcome === LOGIN_RETURNED)
     ) {
+      if (attempt) {
+        response.cookies.set(LOGIN_RETURN_KEY, attempt, {
+          path: '/',
+          sameSite: 'lax',
+          secure: origin.startsWith('https:'),
+          maxAge: 60,
+        });
+      }
       response.cookies.set(outcomeCookie, outcome, {
         path: '/',
         sameSite: 'lax',
@@ -152,9 +165,14 @@ export async function GET(request: NextRequest) {
       }
       // 로그인하면 proxy 가 더 심지 않는다 — 쓸 일이 끝난 쿠키는 지운다
       if (canClear) response.cookies.delete(FIRST_TOUCH_COOKIE);
-      return isDemoUser(data.user)
+      return isDemoUser(data.user) || profile.is_demo
         ? response
-        : withOutcome(response, 'login_success');
+        : withOutcome(
+            response,
+            profile.onboarded_at && profile.username
+              ? 'login_existing'
+              : 'login_signup_pending'
+          );
     }
   }
 

@@ -3,10 +3,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   LOGIN_ATTEMPT_MAX_AGE,
   LOGIN_OUTCOME,
+  LOGIN_RETURN_KEY,
   loginOutcomeCookie,
   markLoginHandoff,
-  takeLoginObservation,
+  readLoginObservation,
 } from './loginOutcome';
+
+function takeLoginObservation(historyReturn: boolean) {
+  const result = readLoginObservation(historyReturn);
+  return result?.claim() ? result.observation : null;
+}
 
 const kakao = '837ef279-aea4-4323-8f66-d2829cb93942';
 const google = 'd79913af-cc80-4d01-bb83-88451e347297';
@@ -112,4 +118,41 @@ it('배포 전에 시작한 시도의 기존 쿠키도 한 번만 읽는다', ()
   cookies.set(LOGIN_OUTCOME, 'login_success');
   expect(takeLoginObservation(false)?.event).toBe('login_success');
   expect(takeLoginObservation(false)).toBeNull();
+});
+
+it.each(['login_existing', 'login_signup_pending'] as const)(
+  '시작 탭 저장소가 없어도 콜백이 지정한 %s만 한 번 복구한다',
+  (destination) => {
+    cookies.set(LOGIN_RETURN_KEY, kakao);
+    cookies.set(loginOutcomeCookie(google), 'login_cancelled');
+    cookies.set(loginOutcomeCookie(kakao), destination);
+    expect(takeLoginObservation(false)).toEqual({
+      event: 'login_success',
+      destination,
+    });
+    expect(takeLoginObservation(false)).toBeNull();
+    expect(cookies.has(LOGIN_RETURN_KEY)).toBe(false);
+  }
+);
+
+it('다른 탭의 복귀 키가 있어도 내 시도가 우선이다', () => {
+  markLoginHandoff(google, 'google');
+  cookies.set(LOGIN_RETURN_KEY, kakao);
+  cookies.set(loginOutcomeCookie(kakao), 'login_existing');
+  expect(takeLoginObservation(false)).toBeNull();
+  cookies.set(loginOutcomeCookie(google), 'login_cancelled');
+  expect(takeLoginObservation(false)).toEqual({
+    event: 'login_cancelled',
+    method: 'google',
+  });
+});
+
+it('판정 지연 중 새로고침하면 결과를 복구하고 두 곳에서 동시에 읽어도 한 번만 소비한다', () => {
+  markLoginHandoff(kakao, 'kakao');
+  cookies.set(loginOutcomeCookie(kakao), 'login_signup_pending');
+  const pending = readLoginObservation(false)!;
+  const refreshed = readLoginObservation(false)!;
+  expect(refreshed.claim()).toBe(true);
+  expect(pending.claim()).toBe(false);
+  expect(readLoginObservation(false)).toBeNull();
 });

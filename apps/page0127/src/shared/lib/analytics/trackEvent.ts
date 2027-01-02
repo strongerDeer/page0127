@@ -165,6 +165,10 @@ export type AnalyticsEvent =
   /** 맛보기 0권 [목표 저장하기] — 로그인으로 간다. target: 목표 권수 */
   | 'shelf_preview_goal'
   /** 로그인 화면에서 소셜 로그인 버튼을 눌렀다. method: 공급자(google·kakao) */
+  | 'social_auth_start'
+  | 'login_existing'
+  | 'login_signup_pending'
+  | 'onboarding_start'
   | 'login_start'
   | 'login_success'
   | 'login_failed'
@@ -388,7 +392,26 @@ export function trackEvent(
   // 같은 세션 중에 운영자로 판정된 경우(테스트 계정 로그인)를 여기서 한 번 더 막는다
   if (isAdminDevice()) return;
   sendClarityEvent(event, params);
-  // GA 미로드 시 no-op
-  if (typeof window.gtag !== 'function') return;
+  // 인증 복귀 직후에는 effect가 ga-init보다 먼저 실행될 수 있다.
+  // Clarity는 이미 보냈으므로 GA만 초기화 직후 한 번 전달한다.
+  if (typeof window.gtag !== 'function') {
+    if (
+      process.env.NEXT_PUBLIC_GA_ID &&
+      (event.startsWith('login_') ||
+        event === 'social_auth_start' ||
+        event === 'sign_up' ||
+        event === 'onboarding_start')
+    ) {
+      window.addEventListener(
+        'page0127:ga-ready',
+        () => {
+          if (isAnalyticsOrigin() && !isAdminDevice())
+            window.gtag?.('event', event, params);
+        },
+        { once: true }
+      );
+    }
+    return;
+  }
   window.gtag('event', event, params);
 }

@@ -63,12 +63,13 @@ describe('녹화 제외 판정 API', () => {
   it('일반 회원은 제외하지 않는다', async () => {
     signIn({ id: 'u3', email: 'reader@example.com' });
     mocks.maybeSingle.mockResolvedValue({
-      data: { is_test: false },
+      data: { is_test: false, is_demo: false },
       error: null,
     });
     expect(await (await GET(request())).json()).toEqual({
       excluded: false,
       demo: false,
+      member: true,
     });
   });
 

@@ -110,7 +110,7 @@ async function loadGaEventTimeline(
 // now 대신 오늘 날짜(KST)를 넘긴다 — 시각을 넘기면 키가 매번 달라져 캐시가 안 맞는다
 const cached = cacheGaResult(
   loadGaEventTimeline,
-  'ga-event-timeline-full-range'
+  'ga-event-timeline-full-range-signup-v2'
 );
 
 /** 이벤트 현황 — 관리자만. 실제 조회는 loadGaEventTimeline */
