@@ -8,6 +8,9 @@ create table public.library_progress_visibility (
 
 alter table public.library_progress_visibility enable row level security;
 revoke all on public.library_progress_visibility from public, anon, authenticated;
+create trigger zz_block_demo_writes
+  before insert or update or delete on public.library_progress_visibility
+  for each statement execute function public.block_demo_writes();
 
 -- Raw targets and their history are owner data, even after opting in to a percentage.
 revoke select (reading_goal) on public.profiles from public, anon, authenticated;

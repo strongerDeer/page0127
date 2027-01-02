@@ -48,13 +48,15 @@ export const getProfileResult = cache(
 
     return {
       ok: true,
-      profile: profile ? { ...profile, reading_goal: await getOwnReadingGoal(userId) } : null,
+      profile: profile ? { ...profile, reading_goal: null } : null,
     };
   }
 );
 
-export const getProfile = async (userId: string): Promise<Profile | null> =>
-  (await getProfileResult(userId)).profile;
+export const getProfile = async (userId: string): Promise<Profile | null> => {
+  const { profile } = await getProfileResult(userId);
+  return profile ? { ...profile, reading_goal: await getOwnReadingGoal(userId) } : null;
+};
 
 /** 접미사를 붙여도 20자를 넘지 않도록 앞부분을 자른다 */
 const withSuffix = (base: string, suffix: string): string =>
