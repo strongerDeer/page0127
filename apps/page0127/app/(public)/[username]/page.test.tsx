@@ -205,7 +205,7 @@ const renderShelf = async (section?: string) => {
 
 describe('서재 본문 조회', () => {
   it.each([true, false])(
-    '프로필은 최신 분석의 공개 완독 책만 전달한다 (본인 %s)',
+    '프로필은 최신 분석의 요약만 전달한다 (본인 %s)',
     async (owner) => {
       read.mockResolvedValue({
         data: { id: 'reader-id', username: 'reader' },
@@ -235,10 +235,12 @@ describe('서재 본문 조회', () => {
       ]);
       const shelf = await renderShelf();
       const details = await shelf.props.profileDetails;
-      expect(tasteHistory).toHaveBeenCalledWith('reader-id', true);
-      expect(details.taste?.books).toMatchObject([
-        { id: book.id, title: '현재 제목', topic: '소설' },
-      ]);
+      expect(tasteHistory).toHaveBeenCalledWith('reader-id');
+      expect(details.taste).toMatchObject({
+        headline: '나의 취향',
+        topics: ['소설'],
+      });
+      expect(details.taste).not.toHaveProperty('books');
       const payload = JSON.stringify(details);
       for (const text of [hidden.id, '이전 제목', '분석 원문', '지난 분석'])
         expect(payload).not.toContain(text);

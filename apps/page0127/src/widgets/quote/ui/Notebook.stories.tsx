@@ -109,3 +109,16 @@ export const Daily: StoryObj<typeof meta> = {
     await expect(c.getByText('밑줄 긋기')).toBeVisible();
   },
 };
+
+export const FromCalendar: StoryObj<typeof meta> = {
+  args: { initialDaily: true, initialDate: '2026-12-25' },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByText('전체 날짜 보기')).toBeVisible();
+    await userEvent.click(c.getByRole('button', { name: /내 문장/ }));
+    await expect(c.queryByText('전체 날짜 보기')).toBeNull();
+    await expect(c.getByRole('button', { name: /문장 3개/ })).toBeVisible();
+    await userEvent.click(c.getByRole('button', { name: /오늘의 문장/ }));
+    await expect(c.getByRole('button', { name: /창밖의/ })).toBeVisible();
+  },
+};

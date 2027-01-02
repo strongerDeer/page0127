@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 
-import { createClient } from '@/shared/config/supabase/server';
+import { getStrictCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { buildShareMetadata } from '@/shared/lib/seo/shareMetadata';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
@@ -36,13 +36,10 @@ const PublicRoomPage = async ({ params, searchParams }: Props) => {
   const { window } = await searchParams;
   const windowCity = cityWindowPlace(window);
 
-  const supabase = await createClient();
-  const [
-    {
-      data: { user },
-    },
-    profile,
-  ] = await Promise.all([supabase.auth.getUser(), getProfileByUsername(username)]);
+  const [user, profile] = await Promise.all([
+    getStrictCurrentUser(),
+    getProfileByUsername(username),
+  ]);
   if (!profile?.username || !profile.onboarded_at) notFound();
 
   const viewer = user && !user.is_anonymous ? user : null;
@@ -51,7 +48,7 @@ const PublicRoomPage = async ({ params, searchParams }: Props) => {
   if (viewer?.id === profile.id) {
     redirect(windowCity ? `${MY_ROOM_PATH}?window=${windowCity}` : MY_ROOM_PATH);
   }
-  const viewerProfile = viewer ? await getProfile(viewer.id) : null;
+  const viewerProfile = viewer ? getProfile(viewer.id) : null;
 
   return (
     <RoomScreen
@@ -69,13 +66,10 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   const { username } = await params;
   // 같은 책 목록은 /아이디 서재가 이미 색인된다 — 방은 공유 링크로만
   const robots = { index: false, follow: true };
-  const supabase = await createClient();
-  const [
-    {
-      data: { user },
-    },
-    profile,
-  ] = await Promise.all([supabase.auth.getUser(), getProfileByUsername(decodeURIComponent(username))]);
+  const [user, profile] = await Promise.all([
+    getStrictCurrentUser(),
+    getProfileByUsername(decodeURIComponent(username)),
+  ]);
   // 잠겨 있으면(관리자만) 남에게 주인 이름도 알리지 않는다
   const viewer = user && !user.is_anonymous ? user : null;
   if (!profile?.username || !(await canViewGrowingLibrary(viewer))) {

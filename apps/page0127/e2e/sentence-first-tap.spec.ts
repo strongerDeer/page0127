@@ -64,6 +64,12 @@ for (const path of ['/', '/sentence']) {
       { timeout: 15000 }
     );
     expect(draws).toBe(1);
-    await expect(page.getByRole('dialog')).toHaveCount(path === '/' ? 1 : 0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    if (path === '/') {
+      expect(new URL(page.url()).pathname).toBe('/');
+      await expect(page.locator('#book-cover #sentence-quote')).toBeVisible();
+      await page.getByRole('button', { name: '표지로 돌아가기' }).click();
+      await expect(page.locator('a[data-sentence-start]')).toBeVisible();
+    }
   });
 }

@@ -137,10 +137,16 @@ export const ReadingBingo = ({
     }
   }, [panel]);
   const pool = candidates(books, owner);
-  useEffect(() => {
-    if (summary)
+  // 열린 판의 완독 동기화는 Play가 담당한다. router.refresh()로 새 배열이
+  // 도착할 때 요약을 다시 열면 판이 사라지고 Play가 다시 마운트된다.
+  const preview = useEffectEvent(() => {
+    if (!open)
       void session.open(candidates(books, owner), library, false, true);
-  }, [session, summary, books, owner, library]);
+  });
+  useEffect(() => {
+    if (summary) preview();
+  }, [summary, books, library, owner]);
+
   function load(reload = false) {
     setPanel(null);
     return session.open(pool, library, reload);
@@ -159,8 +165,8 @@ export const ReadingBingo = ({
         }
       }}
     >
-      {visited && !open && game && status === 'saved' && (
-        <RefreshShelfBadges game={game} />
+      {visited && !open && (
+        <RefreshShelfBadges game={status === 'saved' ? game : null} />
       )}
       {summary ? (
         <Dialog.Trigger
@@ -260,20 +266,20 @@ export const ReadingBingo = ({
   );
 };
 
-// Defer the server shelf refresh until the reader closes the dialog and
-// the last save has settled, even if they advance several stages at once.
-const RefreshShelfBadges = ({ game }: { game: Game }) => {
+// 닫은 뒤 한 번만 갱신한다. 요약을 다시 읽는 동안에도 이 컴포넌트를
+// 유지해야 loading → saved 전환 때마다 router.refresh()가 반복되지 않는다.
+const RefreshShelfBadges = ({ game }: { game: Game | null }) => {
   const router = useRouter();
   const refreshed = useRef(false);
   useEffect(() => {
+    if (refreshed.current || !game) return;
+    refreshed.current = true;
     const boards = Object.values(game.boards);
     if (game.challenge) boards.push(game.challenge);
     if (
-      !refreshed.current &&
-      ((game.challenge?.length ?? 0) > 9 ||
-        boards.some((board) => score(board).wins.length > 0))
+      (game.challenge?.length ?? 0) > 9 ||
+      boards.some((board) => score(board).wins.length > 0)
     ) {
-      refreshed.current = true;
       router.refresh();
     }
   }, [game, router]);

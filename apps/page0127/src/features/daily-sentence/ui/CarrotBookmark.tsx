@@ -18,6 +18,8 @@ type CarrotBookmarkProps = {
   /** 뽑기 전 말풍선 문구 */
   label?: string;
   className?: string;
+  onOpen?: () => void;
+  loading?: boolean;
 };
 
 const CarrotHint = ({ label }: { label: string }) => {
@@ -34,7 +36,7 @@ const noopSubscribe = () => () => {};
 /**
  * 책장 사이에 꽂힌 당근 책갈피 — 오늘의 문장 입구 (HJ 2026-11-24 "뽑기니까 당근")
  *
- * /sentence 로 가는 링크 — 사이트 안 이동이면 @modal/(.)sentence 가 가로채 모달을 띄우고,
+ * 홈은 onOpen으로 표지 자리에서 펼친다. 그 외 사이트 안 이동이면 @modal/(.)sentence 가 가로채 모달을 띄우고,
  * 누를 때 남긴 표시(AUTO_DRAW_KEY)를 보고 모달이 뜨자마자 당근이 뽑혀 책이 펼쳐진다
  * (HJ 11/24: 페이지로 넘어가서 한 번 더 뽑는 건 별로).
  * 새 탭·새로고침이면 /sentence 랜딩 전체 화면이 뜬다. scroll={false}: 모달이 뜰 때 뒤 홈이 맨 위로 튀지 않게.
@@ -44,6 +46,8 @@ const noopSubscribe = () => () => {};
  * 하이드레이션 뒤에 맞는 문구로 나타난다(문구가 번쩍 바뀌어 보이지 않게).
  */
 export const CarrotBookmark = ({
+  onOpen,
+  loading,
   label = '당근을 뽑아 보세요!',
   className,
 }: CarrotBookmarkProps) => {
@@ -60,7 +64,20 @@ export const CarrotBookmark = ({
       href='/sentence'
       data-sentence-start=''
       scroll={false}
-      onClick={() => {
+      onClick={(event) => {
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.shiftKey ||
+          event.button !== 0
+        )
+          return;
+        if (onOpen) {
+          event.preventDefault();
+          if (!loading) onOpen();
+          return;
+        }
         if (drawnToday) return;
         try {
           sessionStorage.setItem(AUTO_DRAW_KEY, String(Date.now()));
@@ -69,12 +86,21 @@ export const CarrotBookmark = ({
         }
       }}
       className={`${styles.carrot} ${className ?? ''}`}
+      aria-busy={loading}
       data-drawn={drawnToday ? '' : undefined}
       aria-label={drawnToday ? '오늘의 문장 보기' : '오늘의 문장 뽑기'}
     >
       <FirstSentenceTap className={`${coverDetails.bubble} ${styles.bubble}`} />
       {hydrated && (
-        <CarrotHint label={drawnToday ? '오늘의 문장 보기' : label} />
+        <CarrotHint
+          label={
+            loading
+              ? '문장을 여는 중이에요'
+              : drawnToday
+                ? '오늘의 문장 보기'
+                : label
+          }
+        />
       )}
       <CarrotSvg className={`${styles.svg} ${coverDetails.wiggle}`} />
     </Link>

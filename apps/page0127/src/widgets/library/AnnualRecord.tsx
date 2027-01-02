@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -36,6 +36,8 @@ export const AnnualRecord = ({
 }: Props) => {
   const [facts, setFacts] = useState(false);
   const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [destination, setDestination] = useState<'books' | 'life'>('books');
   const lifeBooks = completed.filter(
     (book) => book.is_life_book && !book.is_masked
   );
@@ -46,7 +48,8 @@ export const AnnualRecord = ({
       year: journey ? 'all' : String(year),
       collection: view,
     });
-    router.push(root + '?' + query + '#library-tabs');
+    setDestination(view);
+    startTransition(() => router.push(root + '?' + query + '#library-tabs'));
   };
   return (
     <>
@@ -54,6 +57,7 @@ export const AnnualRecord = ({
         <ReadingJourneyCard
           data={journey}
           completedTotal={total}
+          pending={pending ? destination : undefined}
           onSelect={select}
         />
       ) : (
@@ -64,6 +68,7 @@ export const AnnualRecord = ({
             totalPages: pages,
             lifeBookCount: lifeBooks.length,
           }}
+          pending={pending ? destination : undefined}
           onSelect={select}
         />
       )}

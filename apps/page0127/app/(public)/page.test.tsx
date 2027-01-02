@@ -45,6 +45,9 @@ vi.mock('@/entities/book/api/getStoryBooks', () => ({
 vi.mock('@/entities/book-calendar/api/getBookEvents', () => ({
   getPublishedBookEvents: async () => [],
 }));
+vi.mock('@/features/daily-sentence/api/getTodaySentenceState', () => ({
+  getTodaySentenceState: vi.fn(),
+}));
 vi.mock('@/features/daily-sentence', () => ({ CarrotBookmark: () => null }));
 vi.mock('@/widgets/home/api/getHomeStories', () => ({
   getHomeStories: async () => [],

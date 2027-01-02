@@ -27,32 +27,6 @@ const taste = {
   createdAt: '2026-11-29T00:00:00Z',
   headline: '책을 내일 바꿀 한 가지로 읽는 사람',
   topics: ['일상과 습관', '돈과 태도', '창업과 협업'],
-  books: [
-    {
-      id: 'b1',
-      title: '아주 작은 습관의 힘',
-      author: '제임스 클리어',
-      cover_image: null,
-      provider_item_id: null,
-      topic: '일상과 습관',
-    },
-    {
-      id: 'b2',
-      title: '돈의 심리학',
-      author: '모건 하우절',
-      cover_image: null,
-      provider_item_id: null,
-      topic: '돈과 태도',
-    },
-    {
-      id: 'b3',
-      title: '유난한 도전',
-      author: '정경화',
-      cover_image: null,
-      provider_item_id: null,
-      topic: '창업과 협업',
-    },
-  ],
 } satisfies LibraryTaste;
 
 const meta = {
@@ -144,35 +118,22 @@ export const Owner: Story = {
       within(dialog).getByRole('link', { name: '책장 관리' })
     ).toHaveAttribute('href', '/library/manage');
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(
-      await canvas.findByRole('button', { name: /취향이 드러나는 책/ })
-    );
-    await expect(
-      canvas.getByRole('link', { name: '취향 분석 전체 보기' })
-    ).toHaveAttribute('href', '/stronger_khj?section=taste#library-tabs');
-    await expect(
-      canvas.getByRole('link', { name: /돈의 심리학/ })
-    ).toHaveAttribute('href', '/stronger_khj/b2');
+    await expect(canvas.getByText(taste.headline)).toBeVisible();
+    await expect(canvas.queryByText('취향이 드러나는 책')).toBeNull();
   },
 };
 
-/** 로그인 안 한 방문자 — 오른쪽은 "나는?" 배너, 이름 아래 공개 근거 책 세 권 */
+/** 로그인 안 한 방문자 — 오른쪽은 "나는?" 배너, 이름 아래 독서 취향 요약 */
 export const Guest: Story = {
   name: '비로그인 방문자',
   play: async ({ canvasElement }) => {
     await checkRoomLink(canvasElement);
     const canvas = within(canvasElement);
-    const toggle = canvas.getByRole('button', { name: /취향이 드러나는 책/ });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(toggle);
+    await expect(canvas.getByText(taste.headline)).toBeVisible();
+    await expect(canvas.getByText('#일상과 습관')).toBeVisible();
     await expect(
-      canvas.getByRole('link', { name: /돈의 심리학/ })
-    ).toHaveAttribute('href', '/stronger_khj/b2/info');
-    await expect(
-      canvas.queryByRole('link', { name: '취향 분석 전체 보기' })
+      canvas.queryByRole('button', { name: /취향이 드러나는 책/ })
     ).toBeNull();
-    await userEvent.click(toggle);
-    await expect(canvas.queryByText('돈의 심리학')).toBeNull();
   },
   args: {
     isOwnProfile: false,
@@ -205,21 +166,5 @@ export const MemberVisitor: Story = {
     await expect(
       banner.getByRole('link', { name: '둘의 궁합 보기' })
     ).toHaveAttribute('href', '/stronger_khj/compatibility');
-  },
-};
-
-export const NoPublicEvidence: Story = {
-  name: '공개 근거 책이 없는 방문자 화면',
-  args: {
-    isOwnProfile: false,
-    currentUserId: undefined,
-    taste: { ...taste, books: [] },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText(taste.headline)).toBeVisible();
-    await expect(
-      canvas.queryByRole('button', { name: /취향이 드러나는 책/ })
-    ).toBeNull();
   },
 };

@@ -349,8 +349,6 @@ export const PublicLibraryHeader = ({
               <TasteEvidenceStrip
                 identity={identity}
                 taste={taste}
-                username={username}
-                isOwnProfile={isOwnProfile}
               />
               <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 md:gap-x-4'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}

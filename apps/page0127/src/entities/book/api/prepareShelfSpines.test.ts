@@ -80,6 +80,10 @@ it('공개 사진만 주소별 한 번 분석한다', async () => {
   ];
   await prepareShelfSpines(list);
   expect(request).toHaveBeenCalledTimes(1);
+  const again = photo();
+  await prepareShelfSpines([again]);
+  expect(again.shelf_spine).toEqual(list[0].shelf_spine);
+  expect(request).toHaveBeenCalledTimes(1);
   expect(list.map((b) => b.shelf_spine?.aspect)).toEqual([
     0.1,
     0.1,
@@ -105,6 +109,7 @@ it('늦게 받은 결과는 이미 결정된 칸을 바꾸지 않는다', async 
       )
   );
   const b = photo();
+  b.spine_image = 'https://image.yes24.com/goods/124/SIDE/L';
   const task = prepareShelfSpines([b]);
   await vi.advanceTimersByTimeAsync(500);
   await task;
@@ -115,7 +120,11 @@ it('늦게 받은 결과는 이미 결정된 칸을 바꾸지 않는다', async 
 it('책등이 없거나 대체 그림인 새 공개 책은 표지 대표색을 가져온다', async () => {
   const cover_image = 'https://image.yes24.com/goods/567/XL';
   const b = createTestBook({ cover_image });
-  const bad = { ...photo(), cover_image };
+  const bad = {
+    ...photo(),
+    spine_image: 'https://image.yes24.com/goods/125/SIDE/L',
+    cover_image,
+  };
   const masked = { ...b, is_masked: true };
   const request = vi.fn(
     async (_url: string) =>
@@ -206,7 +215,7 @@ it('공용 사진은 대규모 첫 조회에도 원본 비율을 알고, 새 주
   await prepareShelfSpines(list);
   expect(list.every((b) => b.shelf_spine?.aspect === 37 / 400)).toBe(true);
   expect(request).not.toHaveBeenCalled();
-  list[0].spine_image = 'https://image.yes24.com/goods/123/SIDE/XL';
+  list[0].spine_image = 'https://image.yes24.com/goods/126/SIDE/XL';
   await prepareShelfSpines(list);
   expect(request).toHaveBeenCalledTimes(1);
   expect(list[0].shelf_spine?.aspect).toBe(0.1);

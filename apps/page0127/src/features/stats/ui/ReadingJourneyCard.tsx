@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Clock3,
   FileText,
+  LoaderCircle,
   Star,
 } from 'lucide-react';
 
@@ -17,6 +18,7 @@ import {
 } from '@/entities/book';
 
 type Props = {
+  pending?: 'books' | 'life';
   completedTotal?: number;
   compact?: boolean;
   showIcons?: boolean;
@@ -42,6 +44,7 @@ const JourneyStat = ({
   compact,
   showIcons,
   onClick,
+  pending,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -51,8 +54,16 @@ const JourneyStat = ({
   compact: boolean;
   showIcons: boolean;
   onClick?: () => void;
+  pending?: boolean;
 }) => (
-  <div className='relative min-w-0' title={compact ? description : undefined}>
+  <div
+    className={
+      onClick
+        ? 'relative min-w-0 hover:[&>p]:text-primary focus-within:[&>p]:text-primary'
+        : 'relative min-w-0'
+    }
+    title={compact ? description : undefined}
+  >
     <p
       className={
         compact
@@ -65,10 +76,25 @@ const JourneyStat = ({
         <button
           type='button'
           onClick={onClick}
-          className='inline-flex items-center gap-0.5 after:absolute after:inset-0 hover:text-primary'
+          aria-busy={pending}
+          disabled={pending}
+          className='inline-flex items-center gap-0.5 after:absolute after:inset-0 after:rounded-lg hover:text-primary focus-visible:after:ring-2 disabled:cursor-progress disabled:text-primary'
         >
           {label}
-          <ChevronRight size={14} aria-hidden />
+          {pending ? (
+            <>
+              <LoaderCircle
+                className='motion-safe:animate-spin'
+                size={14}
+                aria-hidden
+              />
+              <span role='status' className='sr-only'>
+                책장으로 이동 중
+              </span>
+            </>
+          ) : (
+            <ChevronRight size={14} aria-hidden />
+          )}
         </button>
       ) : (
         label
@@ -134,6 +160,7 @@ export const ReadingJourneyCard = (props: Props) => {
           compact={compact}
           showIcons={showIcons}
           icon={<BookCheck className='size-4' />}
+          pending={props.pending === 'books'}
           label={props.annual ? '완독' : '누적 완독'}
           onClick={
             onSelect && completedTotal ? () => onSelect('books') : undefined
@@ -173,6 +200,7 @@ export const ReadingJourneyCard = (props: Props) => {
           compact={compact}
           showIcons={showIcons}
           icon={<Star className='size-4' />}
+          pending={props.pending === 'life'}
           label='인생책'
           onClick={
             onSelect && data.lifeBookCount ? () => onSelect('life') : undefined

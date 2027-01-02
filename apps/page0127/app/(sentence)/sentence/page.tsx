@@ -19,7 +19,7 @@ import type { Metadata } from 'next';
 /**
  * /sentence — 오늘의 문장 랜딩 (HJ, 2026-11-24 시안 v5)
  *
- * 홈 당근(<a>)은 이 페이지로 오고, 서재 배너(Link)는 @modal/(.)sentence 가 가로채 같은 SentenceBook 을 모달로 띄운다.
+ * 홈 당근은 홈에서 바로 펼치고, 직접 접속은 이 페이지로 오고, 서재 배너(Link)는 @modal/(.)sentence 가 가로채 같은 SentenceBook 을 모달로 띄운다.
  *
  * 비회원도 뽑는다. 페이지는 색인하되 문장 본문은 HTML 에 넣지 않는다(펼친 뒤 브라우저가 받아 온다) —
  * 권리자 요청이 오면 문장을 끄기 쉽게, 검색 결과에 문장이 쌓이지 않게.
