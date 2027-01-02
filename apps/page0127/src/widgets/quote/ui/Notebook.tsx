@@ -163,9 +163,18 @@ export const Notebook = ({
     setEditor('');
     setError('');
   }
-  function reveal(q: BookQuote) {
+  function showAll(nextDaily: boolean) {
     setDate(undefined);
-    setDaily(false);
+    setDaily(nextDaily);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('section') !== 'notes') return;
+    url.searchParams.delete('date');
+    if (nextDaily) url.searchParams.set('tab', 'daily');
+    else url.searchParams.delete('tab');
+    window.history.replaceState(null, '', url);
+  }
+  function reveal(q: BookQuote) {
+    showAll(false);
     setSearch('');
     setActive(q.id);
     setExpanded({ ...expanded, [q.isbn]: true });
@@ -194,8 +203,7 @@ export const Notebook = ({
         if (mode === 'add') {
           setExpanded({ ...expanded, [String(form.get('isbn'))]: true });
           setSearch('');
-          setDate(undefined);
-          setDaily(false);
+          showAll(false);
         }
         setEditor('');
         router.refresh();
@@ -480,7 +488,7 @@ export const Notebook = ({
             key={String(k)}
             aria-pressed={daily === k}
             onClick={() => {
-              setDaily(k);
+              showAll(k);
               select('');
               setSearch('');
               setExpanded({});
@@ -501,7 +509,7 @@ export const Notebook = ({
               : date}{' '}
             기록
           </strong>
-          <button onClick={() => setDate(undefined)} className={action}>
+          <button onClick={() => showAll(daily)} className={action}>
             전체 날짜 보기
           </button>
         </div>
@@ -655,7 +663,13 @@ export const Notebook = ({
       </div>
       {!(daily ? days : list).length && (
         <p className='py-8 text-center text-sm text-text-subtle'>
-          {term ? '검색 결과가 없어요.' : '아직 모은 문장이 없어요.'}
+          {term
+            ? '검색 결과가 없어요.'
+            : date
+              ? '이 기간에 기록한 문장이 없어요.'
+              : daily
+                ? '아직 펼친 문장이 없어요.'
+                : '아직 모은 문장이 없어요.'}
         </p>
       )}
     </section>

@@ -201,7 +201,7 @@ const renderMetadata = async ({
 
   const [counts, tasteHistory] = await Promise.all([
     getPublicShelfCounts(profile.id),
-    getLibraryTasteHistory(profile.id, true),
+    getLibraryTasteHistory(profile.id),
   ]);
   const { totalBooks } = counts;
   const { identity } = toReaderCard({
@@ -258,7 +258,7 @@ const loadLibraryHeaderData = async (
       : null;
   const [shelfBooks, tasteHistory, visitorResult] = await Promise.all([
     books,
-    getLibraryTasteHistory(ownerId, true),
+    getLibraryTasteHistory(ownerId),
     visitorTasteTest,
   ]);
   const readerCard = shelfBooks
@@ -493,7 +493,7 @@ const renderLibraryContent = async ({
       readerCard:
         header.readerCard ??
         libraryReaderCard(shelfBooks, currentYear, undefined),
-      taste: libraryTaste(header.tasteHistory[0], profile.id, shelfBooks),
+      taste: libraryTaste(header.tasteHistory[0]),
       followSnapshot,
       showVisitorTasteTest: header.showVisitorTasteTest,
       analyzableBookCount,

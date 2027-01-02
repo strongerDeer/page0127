@@ -65,6 +65,6 @@ export const getTodaySentenceState = async (): Promise<TodaySentenceState> => {
     today,
     todayBookHref,
     drawDates,
-    libraryHref: profile?.username ? `/${profile.username}` : null,
+    libraryHref: profile?.username ? `/${profile.username}?section=stats#reading-calendar` : null,
   };
 };

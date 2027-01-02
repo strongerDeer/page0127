@@ -639,7 +639,7 @@ const DayPanel = ({
   return (
     <aside
       aria-live='polite'
-      className={`min-w-0 flex-col gap-4 rounded-xl bg-sunken p-4 ${day ? 'flex' : 'hidden min-[761px]:flex'}`}
+      className={`min-w-0 flex-col gap-4 rounded-xl bg-sunken p-4 ${day ? 'flex self-start' : 'hidden min-[761px]:flex'}`}
     >
       <div className='flex items-center justify-between'>
         <h3 className='text-sm font-bold text-text-strong'>

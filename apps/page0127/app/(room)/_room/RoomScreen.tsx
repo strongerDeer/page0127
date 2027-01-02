@@ -16,7 +16,7 @@ import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
 import { getPrivateCompletedBookRows } from '@/entities/book/api/getMaskedPrivateBooks';
 import { toDisplayName } from '@/entities/profile/model/displayName';
-import { getPublicTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
+import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { getSealedBadges } from '@/features/badge/api/getSealedBadges';
@@ -70,7 +70,7 @@ import type { User } from '@supabase/supabase-js';
 
 type Props = {
   viewer: User | null;
-  viewerProfile: Profile | null;
+  viewerProfile: Profile | null | Promise<Profile | null>;
   profile: Profile;
   source?: string | string[];
   decor?: string | string[];
@@ -122,7 +122,7 @@ const loadRoomShelf = async (
       ...wanted.slice(0, FLOOR_STACK_MAX),
     ]),
     // 비공개 책으로 받은 배지 — 방문자에게는 책 정보를 지워서 준다
-    isOwner
+    isOwner || !privateRows.length
       ? undefined
       : getSealedBadges(profile.id, books, profile.reading_goal ?? null),
   ]);
@@ -142,7 +142,7 @@ const loadRoomShelf = async (
 
 export const RoomScreen = async ({
   viewer,
-  viewerProfile,
+  viewerProfile: viewerProfileRequest,
   profile,
   source,
   decor,
@@ -156,11 +156,6 @@ export const RoomScreen = async ({
   const isOwner = viewer !== null && profile.id === viewer.id;
   // 비로그인은 읽기만. 체험 계정도 읽기 전용이다.
   const canWrite = viewer !== null && !isDemoUser(viewer);
-  // 방명록 이름·쪽지 쓰기는 아이디까지 만든 회원만
-  const viewerName =
-    viewerProfile?.username && viewerProfile.onboarded_at
-      ? toDisplayName(viewerProfile)
-      : null;
   const now = new Date();
   const year = seoulYear(now);
   const [
@@ -172,6 +167,7 @@ export const RoomScreen = async ({
     badgeActivity,
     unreadGuestbookCount,
     snapshot,
+    viewerProfile,
   ] = await Promise.all([
     loadRoomShelf(supabase, profile, isOwner, year),
     getGuestbookPage(profile.id, viewer?.id ?? null),
@@ -179,10 +175,11 @@ export const RoomScreen = async ({
       ? getCalendarSentence(supabase, viewer.id, now)
       : Promise.resolve(null),
     getPublishedRoomAppearance(profile.id, isOwner ? supabase : undefined),
-    getPublicTasteHistory(profile.id),
+    getLibraryTasteHistory(profile.id),
     getBadgeActivity(profile.id),
     isOwner && canWrite ? getGuestbookUnreadCount(supabase, profile.id) : null,
     isOwner && canWrite ? getRoomSnapshot(profile.id) : null,
+    viewerProfileRequest,
   ]);
   if (!shelf) return <RoomBooksError />;
 
@@ -198,6 +195,11 @@ export const RoomScreen = async ({
     dimensions,
     sealedBadges,
   } = shelf;
+  // 방명록 이름·쪽지 쓰기는 아이디까지 만든 회원만
+  const viewerName =
+    viewerProfile?.username && viewerProfile.onboarded_at
+      ? toDisplayName(viewerProfile)
+      : null;
   const ownerName = toDisplayName(profile);
   const badgeInput = {
     readingGoal: profile.reading_goal,

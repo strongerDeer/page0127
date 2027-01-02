@@ -16,86 +16,92 @@ type DailySentenceCardProps = {
   todayBookHref?: string | null;
 };
 
-/**
- * 독서 캘린더 오늘 칸의 "오늘의 문장" 카드 — 주인에게만.
- *
- * 펼치기 버튼은 /sentence 링크라 @modal/(.)sentence 가 가로채 당근 책 모달을 띄운다.
- * 서재 배너·홈 당근과 같은 SentenceBook 연출로 맞췄다(HJ A안, 2026-11-26 — 예전엔 이 카드 안에서 바로 뽑았다).
- * 모달에서 뽑으면 router.refresh() 로 서버가 다시 그려 today 가 채워지고, 카드는 오늘 문장을 보여 준다.
- */
+// 캘린더와 문장 노트에서 함께 쓰며, 뽑기는 서재의 /sentence 모달로 연다.
 export const DailySentenceCard = ({
   today: sentence,
   todayBookHref: bookHref = null,
 }: DailySentenceCardProps) => {
   return (
-    // 독서 캘린더의 오늘 패널 안에 들어간다(HJ B안, 2026-11-10) — 테두리·큰 제목은 패널이 맡는다
-    <section aria-labelledby='daily-sentence-heading'>
-      <div className='flex items-baseline justify-between gap-3'>
-        <h4
-          id='daily-sentence-heading'
-          className='text-xs font-medium text-text-subtle'
-        >
-          {sentence ? '오늘 펼쳐진 문장' : '오늘의 문장'}
+    <section aria-label='오늘의 문장' className='@container'>
+      <div className='flex items-center justify-between gap-2'>
+        <h4 className='text-base font-bold text-text-strong'>
+          {sentence ? '오늘 펼친 문장' : '오늘의 문장'}
         </h4>
         <span className='inline-flex items-center gap-1 text-xs text-text-subtle'>
           <Lock className='size-3' aria-hidden />
           나만 보여요
         </span>
       </div>
-
-      <div className='mt-3 flex flex-col gap-4 sm:flex-row sm:items-center lg:flex-col lg:items-start'>
-        {sentence ? (
-          // 펼친 뒤에는 빈 책장 그림 대신 그 책의 표지 — 표지가 없으면 BookCover 가 제목을 조판한다
-          <SentenceBookCover sentence={sentence} href={bookHref} />
-        ) : (
-          <div className={styles.stage} aria-hidden>
-            <div className={styles.cover}>
-              <span className={styles.coverTitle}>
-                오늘의
-                <br />
-                문장
-              </span>
-              <span className={styles.ribbon} />
+      {sentence ? (
+        <div className={styles.reveal} aria-live='polite'>
+          <blockquote className='my-4 whitespace-pre-wrap break-keep text-base font-semibold leading-relaxed text-text-strong [overflow-wrap:anywhere]'>
+            {sentence.text}
+          </blockquote>
+          <div className='flex items-center gap-3'>
+            <SentenceBookCover sentence={sentence} href={bookHref} />
+            <div className='min-w-0'>
+              <p className='text-sm text-text-subtle'>
+                {formatSentenceSource(sentence)}
+              </p>
+              {bookHref && (
+                <Link
+                  href={bookHref}
+                  className='mt-1 inline-flex min-h-9 items-center gap-0.5 text-sm font-semibold text-primary hover:underline'
+                >
+                  이 책 보러 가기
+                  <ChevronRight className='size-4' aria-hidden />
+                </Link>
+              )}
             </div>
           </div>
-        )}
-
-        {sentence ? (
-          // 문장이 바뀌는 순간 스크린 리더에도 읽어 준다
-          <div className={`min-w-0 ${styles.reveal}`} aria-live='polite'>
-            <blockquote className='whitespace-pre-wrap break-keep text-base font-bold leading-relaxed text-text-strong'>
-              {sentence.text}
-            </blockquote>
-            <p className='mt-3 text-sm text-text-subtle'>
-              {formatSentenceSource(sentence)}
-            </p>
-            {bookHref && (
-              <Link
-                href={bookHref}
-                className='mt-2 inline-flex items-center gap-0.5 text-sm font-medium text-text-strong underline-offset-4 hover:underline'
-              >
-                이 책 보러 가기
-                <ChevronRight className='size-4' aria-hidden />
-              </Link>
-            )}
+        </div>
+      ) : (
+        <div className='mt-3 flex flex-col gap-4 @lg:flex-row @lg:items-center'>
+          <div className='flex flex-1 items-center gap-4'>
+            <svg
+              aria-hidden
+              viewBox='0 0 88 96'
+              className='w-16 shrink-0 -rotate-6 @xs:w-20 drop-shadow-md'
+            >
+              <rect x='13' y='8' width='65' height='84' rx='6' fill='#b9cae0' />
+              <rect x='11' y='6' width='65' height='84' rx='6' fill='#fffcf0' />
+              <rect x='8' y='3' width='65' height='84' rx='5' fill='#183360' />
+              <path d='M15 3v84' stroke='#476294' />
+              <path d='M51 3h10v22l-5-4-5 4z' fill='#3ad1b4' />
+              <g fill='#ffe5a7'>
+                <path d='M30 20q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5M42 14l1 2 2 1-2 1-1 2-1-2-2-1 2-1z' />
+                <circle cx='59' cy='36' r='1' />
+                <path d='M29 53a14 14 0 0 1 28 0' fill='#ffbd60' />
+              </g>
+              <path
+                d='M22 53h42m-36 6h27m-18 6h21m-19 6h8'
+                fill='none'
+                stroke='#8ee3de'
+                strokeWidth='2'
+                strokeLinecap='round'
+              />
+            </svg>
+            <div className='break-keep text-sm leading-relaxed text-text-body'>
+              <p className='font-semibold text-text-strong'>
+                매일 나를 위한 한 줄
+              </p>
+              <p className='mt-1 text-[13px] text-text-subtle'>
+                펼친 문장은 캘린더에 책갈피로 남아요.
+              </p>
+            </div>
           </div>
-        ) : (
-          <div className='min-w-0'>
-            <p className='break-keep text-base font-bold text-text-strong'>
-              하루에 한 번, 나를 위한 한 페이지.
-            </p>
-            <p className='mt-1 break-keep text-sm text-text-subtle'>
-              펼친 문장은 독서 캘린더에 책갈피로 남아요.
-            </p>
-            <Button asChild className='mt-4'>
-              <Link href='/sentence' scroll={false}>
-                <BookOpen aria-hidden />
-                오늘의 문장 펼치기
-              </Link>
-            </Button>
-          </div>
-        )}
-      </div>
+          <Button asChild className='min-h-11 w-full rounded-xl @lg:w-auto'>
+            <Link
+              href='/sentence'
+              scroll={false}
+              aria-label='오늘의 문장 펼치기'
+            >
+              <BookOpen aria-hidden />
+              문장 펼치기
+            </Link>
+          </Button>
+        </div>
+      )}
     </section>
   );
 };
@@ -112,7 +118,7 @@ const SentenceBookCover = ({ sentence, href }: SentenceBookCoverProps) => {
       src={sentence.cover_image}
       title={sentence.book_title}
       author={sentence.author}
-      size='md'
+      size='xs'
       small
       decorative
     />

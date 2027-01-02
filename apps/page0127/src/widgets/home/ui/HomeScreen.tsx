@@ -14,6 +14,8 @@ import {
 import { getStoryBooks } from '@/entities/book/api/getStoryBooks';
 import { getPublishedBookEvents } from '@/entities/book-calendar/api/getBookEvents';
 
+import { getTodaySentenceState } from '@/features/daily-sentence/api/getTodaySentenceState';
+
 import { SERVICE_TAGLINE } from '@/widgets/about/model/serviceIntro';
 
 import { getHomeStories } from '../api/getHomeStories';
@@ -24,6 +26,11 @@ import { HomeCover } from './HomeCover';
 import { HomeJournal } from './HomeJournal';
 
 import type { HomeMember } from '@/widgets/about/model/member';
+
+async function readSentenceAction() {
+  'use server';
+  return getTodaySentenceState();
+}
 
 const COVER_BUDGET_MS = 500;
 const PUBLIC_JOURNAL_BUDGET_MS = 750;
@@ -131,6 +138,7 @@ export const renderHomeScreen = async ({
       <JsonLd data={webSiteJsonLd} />
       <JsonLd data={organizationJsonLd} />
       <HomeCover
+        readSentenceAction={readSentenceAction}
         member={member}
         profileUnavailable={profileUnavailable}
         belts={belts}

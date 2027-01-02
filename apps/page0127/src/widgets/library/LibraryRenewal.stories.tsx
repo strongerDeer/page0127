@@ -7,6 +7,7 @@ import { createTestBook } from '@/entities/book/model/createTestBook';
 import { maskPrivateBooks } from '@/entities/book/model/maskPrivateBook';
 
 import { BadgeSummary } from '@/features/badge/ui/BadgeSummary';
+import { DailySentenceCard } from '@/features/daily-sentence/ui/DailySentenceCard';
 
 import { BingoEntry } from './bingo/BingoEntry';
 import { LibraryView } from './LibraryView';
@@ -104,7 +105,7 @@ export const Calendar: StoryObj<typeof ShelfPreview> = {
         today='2026-12-31'
         bookHref={() => '/reader/b1'}
         notesPath='/reader?section=notes'
-        todaySlot={<p>오늘의 문장 펼치기</p>}
+        todaySlot={<DailySentenceCard today={null} />}
         savedCounts={{ '2026-12-25': 3, '2026-12-24': 2 }}
         sentenceDraws={[
           {
@@ -164,9 +165,13 @@ export const Calendar: StoryObj<typeof ShelfPreview> = {
       );
     }
     await userEvent.click(canvas.getByRole('button', { name: /12월 31 일/ }));
-    await expect(canvas.getByText('오늘의 문장 펼치기')).toBeVisible();
+    await expect(
+      canvas.getByRole('link', { name: '오늘의 문장 펼치기' })
+    ).toHaveAttribute('href', '/sentence');
     await userEvent.click(canvas.getByRole('button', { name: /12월 31 일/ }));
-    await expect(canvas.queryByText('오늘의 문장 펼치기')).toBeNull();
+    await expect(
+      canvas.queryByRole('link', { name: '오늘의 문장 펼치기' })
+    ).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: /12월 24 일/ }));
     await expect(
       canvas.getByRole('link', { name: '모은 문장 2개' })

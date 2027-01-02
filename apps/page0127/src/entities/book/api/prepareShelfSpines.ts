@@ -7,6 +7,7 @@ import { isMinumSeries } from '../model/shelfDimensions';
 import { allowedSource, smallShelfCover } from '../model/shelfImageSource';
 import { toSpineSource } from '../model/spineSource';
 import { analyzeShelfSpine, coverSpineColor } from './analyzeSpine';
+import { recentShelfMetadata } from './recentShelfMetadata';
 import initialSpines from './shelfSpineProfiles.json';
 
 import type { SpineProfile } from '../model/spinePresentation';
@@ -61,6 +62,11 @@ function coverUrl(book: Candidate) {
   return smallShelfCover(src) ?? null;
 }
 
+const recent = recentShelfMetadata<SpineProfile | string>();
+const fixedImage = (src: string) =>
+  src.startsWith('https://image.yes24.com/') ||
+  /\/provided-spines\/\d+\/[\da-f]{16}\./.test(src);
+
 const tagFor = (src: string) => 'shelf-photo-' + keyOf(src);
 function inspect(url: string, kind: 'spine' | 'cover') {
   return unstable_cache(
@@ -112,7 +118,10 @@ export async function warmSpineProfile(book: WrittenBook, replace = false) {
   if (!book.is_public || !book.spine_image) return;
   const { src } = toSpineSource(book);
   if (!src || !allowedSource(src)) return;
-  if (replace) revalidateTag(tagFor(src), { expire: 0 });
+  if (replace) {
+    recent.delete('spine' + src);
+    revalidateTag(tagFor(src), { expire: 0 });
+  }
   await inspect(src, 'spine').catch(() => null);
 }
 
@@ -160,12 +169,7 @@ export async function prepareShelfSpines(books: readonly Candidate[]) {
           : undefined);
       if (placeholder) applyProfile(book, placeholder);
       // 상품별 서점 사진과 해시 파일은 고정 주소다. 덮어쓸 수 있는 사본은 캐시를 재확인한다.
-      if (
-        !seed ||
-        (!src.startsWith('https://image.yes24.com/') &&
-          !/\/provided-spines\/\d+\/[\da-f]{16}\./.test(src))
-      )
-        enqueue(book, src, 'spine');
+      if (!seed || !fixedImage(src)) enqueue(book, src, 'spine');
     } else enqueue(book, coverUrl(book), 'cover');
   }
   if (!groups.size) return;
@@ -176,7 +180,10 @@ export async function prepareShelfSpines(books: readonly Candidate[]) {
     for (const entry of entries) {
       const { src, kind, books: group } = entry;
       if (expired) break;
-      const profile = await inspect(src, kind).catch(() => null);
+      const key = kind + src;
+      const cached = recent.get(key);
+      const profile = cached ?? (await inspect(src, kind).catch(() => null));
+      if (!cached && profile && fixedImage(src)) recent.set(key, profile);
       if (expired) break;
       if (typeof profile === 'string') entry.color = profile;
       for (const book of group) {

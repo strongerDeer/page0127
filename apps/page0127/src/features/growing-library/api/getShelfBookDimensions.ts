@@ -1,4 +1,5 @@
 import { prepareShelfSpines } from '@/entities/book/api/prepareShelfSpines';
+import { recentShelfMetadata } from '@/entities/book/api/recentShelfMetadata';
 
 import {
   type ShelfSeriesBook,
@@ -22,11 +23,13 @@ export async function getShelfBookDimensions(
   ]);
   return dimensions;
 }
+const recent = recentShelfMetadata<CatalogBookDimensions>();
+
 async function readDimensions(
   supabase: SupabaseClient,
   books: readonly ShelfSeriesBook[]
 ) {
-  const isbns = [
+  const requested = [
     ...new Set(
       books.flatMap(({ isbn }) =>
         isbn && !isbn.startsWith('private-') ? [isbn] : []
@@ -35,19 +38,26 @@ async function readDimensions(
   ];
   const dimensions = new Map<string, CatalogBookDimensions>();
 
+  const isbns = requested.filter((isbn) => {
+    const cached = recent.get(isbn);
+    if (cached) dimensions.set(isbn, cached);
+    return !cached;
+  });
+
   // URL 길이를 제한하고 대형 서재에서도 모든 묶음을 한꺼번에 요청하지 않는다.
   const batchSize = 100;
   const concurrency = 4;
   const fetchBatch = async (batch: string[]) => {
     const { data, error } = await supabase
       .from('global_books')
-      .select('isbn,width_mm,height_mm,thickness_mm')
+      .select('isbn,width_mm,height_mm,thickness_mm,review_status')
       .in('isbn', batch);
     if (error) {
       console.error('서재 판형 조회 실패:', error.message);
       return false;
     }
-    for (const { isbn, ...size } of data ?? []) {
+    for (const { isbn, review_status, ...size } of data ?? []) {
+      if (review_status === 'approved') recent.set(isbn, size);
       dimensions.set(isbn, size);
     }
     return true;

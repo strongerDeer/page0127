@@ -2,14 +2,17 @@
 
 import { type CSSProperties, useRef, useState } from 'react';
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 
 import { isPreOptimizedImageSrc } from '@repo/ui';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 
+import { toKstDateKey } from '@/shared/lib/date';
 import { MyShelfIcon } from '@/shared/ui/BookMenuIcons';
 
+import { resolveSentenceTheme } from '@/entities/daily-sentence';
 import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 
 import { CarrotBookmark } from '@/features/daily-sentence';
@@ -21,14 +24,30 @@ import { CoverArt } from '@/widgets/about/ui/CoverArt';
 import { signupPath } from '../model/reader';
 
 import type { HeroCover, HeroSlide } from '@/entities/banner/types';
+import type { TodaySentenceState } from '@/features/daily-sentence/api/getTodaySentenceState';
 import type { HomeMember } from '@/widgets/about/model/member';
 
 import s from './HomeCover.module.css';
 import details from '@/shared/ui/BookCoverDetails.module.css';
 
+const SentenceBook = dynamic(
+  () =>
+    import('@/features/daily-sentence/ui/SentenceBook').then(
+      (m) => m.SentenceBook
+    ),
+  {
+    loading: () => (
+      <p role='status' className='py-24 text-center'>
+        문장을 여는 중이에요
+      </p>
+    ),
+  }
+);
+
 const appIcon = '/brand/app-icon-96.webp';
 
 type Props = {
+  readSentenceAction: () => Promise<TodaySentenceState>;
   member: HomeMember | null;
   profileUnavailable?: boolean;
   cover: HeroCover | null;
@@ -37,6 +56,7 @@ type Props = {
 };
 
 export const HomeCover = ({
+  readSentenceAction,
   member,
   profileUnavailable = false,
   cover,
@@ -44,6 +64,35 @@ export const HomeCover = ({
   start,
 }: Props) => {
   const [open, setOpen] = useState(false);
+  const [sentence, setSentence] = useState<TodaySentenceState | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const hero = useRef<HTMLElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  async function showSentence() {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const state = await readSentenceAction();
+      setSentence(state);
+      requestAnimationFrame(() => {
+        hero.current?.scrollIntoView({ block: 'start' });
+        back.current?.focus({ preventScroll: true });
+      });
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+  function closeSentence() {
+    setSentence(null);
+    requestAnimationFrame(() => {
+      hero.current
+        ?.querySelector<HTMLElement>('[data-sentence-start]')
+        ?.focus();
+    });
+  }
   const opener = useRef<HTMLButtonElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
   const theme = cover?.style === 'custom' ? cover : null;
@@ -57,13 +106,42 @@ export const HomeCover = ({
   return (
     <section
       id='book-cover'
+      ref={hero}
       aria-label='서재 표지'
       className={s.hero}
       onKeyDown={(e) => {
-        if (open && e.key === 'Escape') toggle(false);
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        if (sentence) closeSentence();
+        else if (open) toggle(false);
       }}
     >
-      <div className={s.stage}>
+      {sentence && (
+        <div className='relative' aria-label='오늘의 문장' role='region'>
+          <button
+            type='button'
+            ref={back}
+            onClick={closeSentence}
+            className='my-2 ml-4 inline-flex min-h-10 items-center gap-1 rounded-full bg-card px-3 text-sm font-semibold text-text-strong shadow-sm'
+          >
+            <ArrowLeft size={16} aria-hidden /> 표지로 돌아가기
+          </button>
+          <SentenceBook
+            {...sentence}
+            autoStart
+            variant='page'
+            theme={resolveSentenceTheme(toKstDateKey(new Date()))}
+          />
+        </div>
+      )}
+      {failed && (
+        <p role='alert' className='pt-3 text-center text-sm'>
+          문장을 열지 못했어요. 당근을 다시 눌러 주세요.
+        </p>
+      )}
+      <div
+        className={s.stage}
+        style={sentence ? { display: 'none' } : undefined}
+      >
         <div
           data-cover-book=''
           className={s.book + ' ' + details.defaults}
@@ -75,7 +153,12 @@ export const HomeCover = ({
           }
         >
           <div className={details.pageEdges} />
-          <CarrotBookmark label='오늘의 문장 뽑기' className={s.carrot} />
+          <CarrotBookmark
+            onOpen={showSentence}
+            loading={loading}
+            label='오늘의 문장 뽑기'
+            className={s.carrot}
+          />
           <div className={s.room} inert={!open}>
             <button
               type='button'
@@ -170,7 +253,8 @@ export const HomeCover = ({
         <div
           {...{ [BELT_CONTROLS_SLOT]: '' }}
           className={s.controls}
-          inert={open}
+          inert={open || !!sentence}
+          style={sentence ? { display: 'none' } : undefined}
         />
       )}
       <div className={s.doors}>
