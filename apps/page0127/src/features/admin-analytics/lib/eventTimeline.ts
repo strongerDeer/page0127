@@ -36,7 +36,6 @@ const SIGNUP_CTA_LOCATIONS = [
   'typing_rank_login',
   'compatibility_guest_login',
   'sentence_join',
-  'in_app_notice',
   'official_library_sticky',
 ] as const satisfies readonly CtaLocation[];
 
@@ -198,13 +197,17 @@ export const EVENT_GROUPS: {
         label: '가입 유도 버튼',
         locations: SIGNUP_CTA_LOCATIONS,
       },
-      { name: 'login_start', label: '로그인 버튼' },
+      { name: 'login_start', label: '로그인 버튼 (체험 포함)' },
+      { name: 'social_auth_start', label: '구글·카카오 로그인 시작' },
       { name: 'login_success', label: '소셜 인증 성공' },
+      { name: 'login_existing', label: '성공 중 기존 회원 로그인' },
+      { name: 'login_signup_pending', label: '성공 중 가입 절차로 이동' },
       { name: 'login_cancelled', label: '인증 취소·동의 거부' },
       { name: 'login_failed', label: '로그인 기술 오류' },
-      { name: 'login_interrupted', label: '중단 추정 · 뒤로가기 복귀' },
-      { name: 'login_outcome_unknown', label: '콜백 도착 · 사유 미분류' },
-      { name: 'sign_up', label: '가입 완료' },
+      { name: 'login_interrupted', label: '결과 미확인 · 뒤로 복귀' },
+      { name: 'login_outcome_unknown', label: '결과 미확인 · 응답 미분류' },
+      { name: 'onboarding_start', label: '가입 화면 진입' },
+      { name: 'sign_up', label: '가입 완료 안내 도착' },
       { name: 'first_books_save', label: '첫 책 고름' },
     ],
   },
@@ -212,6 +215,11 @@ export const EVENT_GROUPS: {
     key: 'cta',
     label: '배너·버튼 클릭',
     events: [
+      {
+        name: 'cta_click',
+        label: '외부 브라우저로 열기',
+        locations: ['in_app_notice'],
+      },
       {
         name: 'cta_click',
         label: '홈 띠지 배너',

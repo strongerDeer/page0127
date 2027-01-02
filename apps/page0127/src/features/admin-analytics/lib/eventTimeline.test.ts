@@ -74,15 +74,19 @@ describe('eventTimeline', () => {
   it('가입 현황에서 로그인 시작과 관측된 결과를 각각 센다', () => {
     const names = [
       'login_start',
+      'social_auth_start',
       'login_success',
+      'login_existing',
+      'login_signup_pending',
       'login_cancelled',
       'login_failed',
       'login_interrupted',
       'login_outcome_unknown',
+      'onboarding_start',
     ];
     const events = parseDailyEvents(
       names.map((name, index) =>
-        row([name, '20261126', '(not set)'], 9 - index)
+        row([name, '20261126', '(not set)'], 12 - index)
       ),
       ['2026-11-26']
     );
@@ -91,7 +95,7 @@ describe('eventTimeline', () => {
       signup.rows
         .filter(({ name }) => names.includes(name))
         .map(({ name, total }) => [name, total])
-    ).toEqual(names.map((name, index) => [name, 9 - index]));
+    ).toEqual(names.map((name, index) => [name, 12 - index]));
   });
 
   it('31일을 넘는 선택 기간도 첫날과 마지막 날을 집계한다', () => {

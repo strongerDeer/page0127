@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import {
   LOGIN_ATTEMPT_PARAM,
   LOGIN_OUTCOME,
+  LOGIN_RETURN_KEY,
   LOGIN_RETURNED,
   loginOutcomeCookie,
 } from '@/shared/lib/analytics/loginOutcome';
@@ -124,7 +125,7 @@ it('도서 기록 인증 성공과 취소를 구별하고 재시도에도 책을
   const next = '/books/add?isbn=1234&title=Alice+%26+Bob';
   const success = await GET(request({ next }));
   expect(success.headers.get('location')).toBe('https://page0127.com' + next);
-  expect(success.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_success');
+  expect(success.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_existing');
   const cancel = await GET(
     request({
       code: '',
@@ -182,6 +183,7 @@ it.each([
       outcome
     );
     expect(response.cookies.has(LOGIN_OUTCOME)).toBe(false);
+    expect(response.cookies.get(LOGIN_RETURN_KEY)?.value).toBe(attempt);
     const redirect = response.headers.get('location')!;
     const url = new URL(redirect);
     expect(url.searchParams.has(LOGIN_ATTEMPT_PARAM)).toBe(false);
@@ -194,7 +196,7 @@ it('콜백 재요청이 아직 소비되지 않은 성공을 실패로 덮어쓰
   const original = request({ [LOGIN_ATTEMPT_PARAM]: attempt });
   const outcome = loginOutcomeCookie(attempt);
   expect((await GET(original)).cookies.get(outcome)?.value).toBe(
-    'login_success'
+    'login_existing'
   );
 
   const replay = new NextRequest(original.url, {
@@ -226,7 +228,7 @@ it('중단 추정 뒤 도착한 콜백은 실제 결과를 전달한다', async 
     headers: { cookie: outcome + '=' + LOGIN_RETURNED },
   });
   expect((await GET(resumed)).cookies.get(outcome)?.value).toBe(
-    'login_success'
+    'login_existing'
   );
 });
 
@@ -235,12 +237,13 @@ it('도서 상세는 인증 성공·온보딩·취소·교환 실패에서 같�
   const params = { next, [AUTH_ENTRY_PARAM]: '' };
   const success = await GET(request(params));
   expect(success.headers.get('location')).toBe('https://page0127.com' + next);
-  expect(success.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_success');
+  expect(success.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_existing');
   mocks.profile.mockResolvedValueOnce({
     username: 'reader',
     onboarded_at: null,
   });
   const signup = await GET(request(params));
+  expect(signup.cookies.get(LOGIN_OUTCOME)?.value).toBe('login_signup_pending');
   expect(signup.headers.get('location')).toBe(
     'https://page0127.com/onboarding?next=' + encodeURIComponent(next)
   );

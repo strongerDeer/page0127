@@ -47,14 +47,18 @@ async function resolvePolicy(): Promise<RecordingPolicy> {
     // 본인 id 한 줄만 읽으므로 다른 사람 정보가 새어 나갈 일은 없다.
     const { data, error } = await createAdminClient()
       .from('profiles')
-      .select('is_test')
+      .select('is_test, is_demo')
       .eq('id', user.id)
       .maybeSingle();
     if (error) {
       console.warn('[recording] 테스트 계정 확인 실패:', error.message);
       return NONE;
     }
-    return { excluded: data?.is_test === true, demo: false };
+    if (data?.is_test) return { excluded: true, demo: false };
+    if (data?.is_demo) return { excluded: false, demo: true };
+    return data?.is_test === false && data.is_demo === false
+      ? { ...NONE, member: true }
+      : NONE;
   } catch {
     return NONE;
   }

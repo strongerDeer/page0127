@@ -2,15 +2,12 @@
 
 import { useEffect } from 'react';
 
-import {
-  type RecordingPolicy,
-  setClarityTag,
-  stopClarity,
-} from '@/shared/lib/analytics/clarity';
+import { setClarityTag, stopClarity } from '@/shared/lib/analytics/clarity';
 import {
   isAdminDevice,
   markAdminDevice,
 } from '@/shared/lib/analytics/MarkAdminDevice';
+import { readRecordingPolicy } from '@/shared/lib/analytics/memberMeasurement';
 
 import { useCurrentUserContext } from '@/entities/user/providers/CurrentUserProvider';
 
@@ -29,8 +26,6 @@ import { useCurrentUserContext } from '@/entities/user/providers/CurrentUserProv
  *
  * 왜 widgets 인가: VisitReporter 와 같다 — entities/user 를 읽어야 하는데 shared 는 entities 를 못 쓴다.
  */
-
-const ENDPOINT = '/api/auth/recording';
 
 // 사용자별 키 — 공유 기기에서 다른 계정으로 바꿔 로그인하면 다시 묻는다
 const checkedKey = (userId: string) => `recording-policy-checked:${userId}`;
@@ -54,8 +49,7 @@ export const RecordingExclusionReporter = () => {
     }
 
     let cancelled = false;
-    fetch(ENDPOINT, { credentials: 'same-origin' })
-      .then((res) => (res.ok ? (res.json() as Promise<RecordingPolicy>) : null))
+    readRecordingPolicy()
       .then((policy) => {
         if (cancelled || !policy) return;
         if (policy.excluded) {

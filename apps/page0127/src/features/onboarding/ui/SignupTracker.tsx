@@ -5,6 +5,10 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 import {
+  canMeasureMember,
+  endOnboardingObservation,
+} from '@/shared/lib/analytics/memberMeasurement';
+import {
   type CtaLocation,
   trackEvent,
 } from '@/shared/lib/analytics/trackEvent';
@@ -29,7 +33,11 @@ export const SignupTracker = ({ location }: { location?: CtaLocation }) => {
     if (method === null || sent.current) return;
     sent.current = true;
 
-    trackEvent('sign_up', { method, ...(location ? { location } : {}) });
+    endOnboardingObservation();
+    void canMeasureMember().then((allowed) => {
+      if (allowed)
+        trackEvent('sign_up', { method, ...(location ? { location } : {}) });
+    });
 
     const params = new URLSearchParams(window.location.search);
     params.delete(SIGNUP_WELCOME_PARAM);

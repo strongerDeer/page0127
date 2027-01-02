@@ -137,6 +137,7 @@ export const GoogleAnalytics = () => {
             }
           } catch (e) {}
           gtag('config', '${gaId}', pageLocation ? { page_location: pageLocation } : {});
+          window.dispatchEvent(new Event('page0127:ga-ready'));
           try {
             var standalone =
               window.matchMedia('(display-mode: standalone)').matches ||

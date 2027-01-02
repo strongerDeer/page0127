@@ -86,7 +86,7 @@ describe('trackEvent', () => {
 });
 
 it('Clarity 초기화 전에도 인증·필사·책 등록 이름만 큐에 남긴다', () => {
-  const win = {} as Window;
+  const win = new EventTarget() as Window;
   vi.stubEnv('NEXT_PUBLIC_CLARITY_ID', 'test');
   vi.stubGlobal('window', win);
   const events = [
@@ -116,4 +116,19 @@ it('저장본에 GA와 Clarity가 이미 있어도 이벤트와 태그를 보내
   setClarityTag('account', 'demo');
   expect(gtag).not.toHaveBeenCalled();
   expect(clarity).not.toHaveBeenCalled();
+});
+
+it('인증 복귀가 초기화보다 빠르면 준비 후 GA만 한 번 전송한다', () => {
+  const clarity = vi.fn();
+  const win = Object.assign(new EventTarget(), { clarity });
+  vi.stubGlobal('window', win);
+  trackEvent('login_cancelled', { method: 'google' });
+  const gtag = vi.fn();
+  Object.assign(win, { gtag });
+  win.dispatchEvent(new Event('page0127:ga-ready'));
+  win.dispatchEvent(new Event('page0127:ga-ready'));
+  expect(gtag.mock.calls).toEqual([
+    ['event', 'login_cancelled', { method: 'google' }],
+  ]);
+  expect(clarity).toHaveBeenCalledOnce();
 });

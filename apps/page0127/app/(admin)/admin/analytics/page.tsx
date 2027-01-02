@@ -519,6 +519,7 @@ const GaEventsBlock = async ({
       excludesToday={range.includesToday && events.comparable}
       events={events.events}
       ctaLocations={events.ctaLocations}
+      progress={events.progress}
       dbSignups={events.dbSignups}
     />
   ) : (
@@ -540,7 +541,7 @@ const SignupHeadline = async ({
     events.status === 'ok' ? events.dbSignups?.current : undefined;
   return signupCount === undefined ? null : (
     <AnalyticsMetric
-      label='비교 기간 신규 가입'
+      label='비교 기간 프로필 생성'
       value={`${count(signupCount)}명`}
     />
   );
