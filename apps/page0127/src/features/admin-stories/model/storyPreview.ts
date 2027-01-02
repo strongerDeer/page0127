@@ -1,4 +1,5 @@
 import type { Story } from '@/entities/story';
+import type { RankingBook } from '@/entities/story/model/chartBlock';
 
 export const STORY_PREVIEW_READY = 'page0127:story-preview-ready';
 export const STORY_PREVIEW_DRAFT = 'page0127:story-preview-draft';
@@ -27,4 +28,5 @@ export type StoryPreviewDraft = Pick<
   | 'characters'
 > & {
   book: StoryPreviewBook | null;
+  rankingBooks?: RankingBook[];
 };

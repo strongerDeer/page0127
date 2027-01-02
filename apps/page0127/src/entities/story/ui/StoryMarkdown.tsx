@@ -31,6 +31,7 @@ import { BodyLinkCard } from './BodyLinkCard';
 import {
   AgeTableChart,
   BarChart,
+  BookRankingChart,
   ChartError,
   ColumnChart,
   ShelfCompareChart,
@@ -39,7 +40,7 @@ import {
 } from './StoryChart';
 import { StoryPreviewImage } from './StoryPreviewImage';
 
-import type { MyRecordChart } from '../model/chartBlock';
+import type { MyRecordChart, RankingBook } from '../model/chartBlock';
 import type { LinkCardData } from '../model/linkCardMarker';
 import type { StoryImage as StoryImageData } from '../model/types';
 import type { ReactNode } from 'react';
@@ -372,6 +373,7 @@ type StoryMarkdownProps = {
    * 정보가 없는 경로는 공개 페이지에서 아무것도 그리지 않고, 미리보기에서는 이유를 알려 준다.
    */
   linkCards?: Record<string, LinkCardData>;
+  rankingBooks?: RankingBook[];
 };
 
 /**
@@ -390,6 +392,7 @@ export const StoryMarkdown = ({
   renderCharacterMap,
   renderImageSlider,
   linkCards,
+  rankingBooks,
   onHeadingNavigate,
 }: StoryMarkdownProps) => {
   const videoPosters = collectStoryVideoPosters(body);
@@ -512,6 +515,14 @@ export const StoryMarkdown = ({
           return <ShelfCompareChart spec={spec} />;
         case 'age-table':
           return <AgeTableChart spec={spec} />;
+        case 'ranking':
+          return (
+            <BookRankingChart
+              spec={spec}
+              catalog={rankingBooks}
+              preview={preview}
+            />
+          );
         case 'my-record':
           return renderMyRecord ? (
             <div className='mt-8'>{renderMyRecord(spec)}</div>

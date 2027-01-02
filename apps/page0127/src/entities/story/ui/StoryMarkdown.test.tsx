@@ -457,3 +457,57 @@ it('본문에 저장하는 포스터의 종류와 크기를 제한한다', () =>
     ).toBeNull();
   }
 });
+
+it('도서 순위는 목록에 책 제목과 연결된 표지를 그리며, 목록에 없는 책은 제목만 남긴다', () => {
+  const body = [
+    '```chart',
+    'type: ranking',
+    'title: 도서 순위',
+    SOURCE,
+    '- 순위만 있는 책: 2',
+    '- 공개 도서: 1',
+    'isbn-1: 9780306406157',
+    'isbn-2: 9780140328721',
+    '```',
+  ].join('\n');
+  const rankingBooks = [
+    {
+      id: 'public-book',
+      isbn: '9780306406157',
+      cover_image: 'https://image.yes24.com/goods/123/M',
+    },
+  ];
+  const publicHtml = render(body, { rankingBooks });
+  expect(publicHtml).toContain('aria-label="도서 순위"');
+  expect(publicHtml).toContain('href="/books/info/public-book"');
+  expect(publicHtml).toContain('loading="lazy"');
+  expect(publicHtml).toMatch(/<img[^>]*alt=""/);
+  expect(publicHtml.indexOf('1위')).toBeLessThan(publicHtml.indexOf('2위'));
+  expect(publicHtml.match(/<img\b/g)).toHaveLength(1);
+  expect(publicHtml).toContain('순위만 있는 책');
+  expect(render(body, { rankingBooks, preview: true })).toContain(
+    '공개 목록에서 표지를 찾지 못했어요.'
+  );
+});
+
+it('책 표지가 없는 행도 같은 폭을 유지하고 비율과 막대의 범위를 표시한다', () => {
+  const body = [
+    '```chart',
+    'type: ranking',
+    'title: 20대 구매자 비율',
+    SOURCE,
+    'unit: %',
+    'max: 40',
+    '- 수족관: 1',
+    'value-1: 35.1',
+    '- 다른 책: 2',
+    'value-2: 34.4',
+    '```',
+  ].join('\n');
+  const html = render(body);
+  expect(html).toContain('35.1%');
+  expect(html).toContain('34.4%');
+  expect(html).toContain('막대 기준 0~40%');
+  expect(html).toContain('width:87.75%');
+  expect(html.match(/h-11 w-8 shrink-0/g)).toHaveLength(2);
+});
