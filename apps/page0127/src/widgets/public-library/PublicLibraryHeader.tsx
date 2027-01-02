@@ -34,7 +34,6 @@ import { toast } from 'sonner';
 import { toastApiError } from '@/shared/api/demoReadOnly';
 import { USAGE_LIMIT_EXCEEDED_MESSAGE } from '@/shared/lib/aiUsageMessages';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
-import { LIBRARY_TASTE_ENTRY } from '@/shared/lib/experiment/heroVariant';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import {
@@ -80,7 +79,7 @@ const TasteAnalysisLoading = dynamic(
 );
 
 /** 서재 '나는?' 버튼 → 독서 성향 테스트. from 은 GA taste_test_start 의 location 이 된다 */
-const LIBRARY_TASTE_TEST_PATH = `/taste-test?from=${LIBRARY_TASTE_ENTRY}`;
+const LIBRARY_TASTE_TEST_PATH = '/taste-test?from=library_taste';
 
 type Profile = {
   id: string;

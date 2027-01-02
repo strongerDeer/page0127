@@ -19,7 +19,6 @@ afterEach(() => {
 it('홈에 띠지가 있어도 이전 배너용 인기 도서 표지는 조회하지 않는다', async () => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
-  vi.stubEnv('HERO_AB', 'off');
   const paths: string[] = [];
   vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
     const path = new URL(input instanceof Request ? input.url : input).pathname;
