@@ -50,7 +50,6 @@ import {
   Section,
 } from '@/features/admin-analytics/ui/GaInsightsView';
 import { GaVisitMetrics } from '@/features/admin-analytics/ui/GaVisitMetrics';
-import { HeroAbPanel } from '@/features/admin-analytics/ui/HeroAbPanel';
 import { RealtimePanel } from '@/features/admin-analytics/ui/RealtimePanel';
 import { SearchQueryTable } from '@/features/admin-analytics/ui/SearchQueryTable';
 import { SearchTrendChart } from '@/features/admin-analytics/ui/SearchTrendChart';
@@ -336,10 +335,7 @@ export default async function AdminAnalyticsPage({
             </Suspense>
           </AnalyticsDisclosure>
 
-          <AnalyticsDisclosure
-            title='운영 기록·지난 실험'
-            icon={<CalendarDays />}
-          >
+          <AnalyticsDisclosure title='운영 기록' icon={<CalendarDays />}>
             <Suspense
               key={`notes-${range.from}-${range.to}`}
               fallback={<Skeleton className='h-24' />}
@@ -349,17 +345,6 @@ export default async function AdminAnalyticsPage({
                 range={range}
                 today={kstToday(now)}
               />
-            </Suspense>
-            <Suspense
-              key={'experiment-' + range.from + range.to}
-              fallback={
-                <span
-                  aria-hidden
-                  className='inline-block h-4 w-24 rounded bg-muted motion-safe:animate-pulse'
-                />
-              }
-            >
-              <PastExperimentBlock promise={eventsPromise} range={range} />
             </Suspense>
           </AnalyticsDisclosure>
         </div>
@@ -543,20 +528,6 @@ const GaEventsBlock = async ({
       error={events.status === 'error' ? events.message : undefined}
     />
   );
-};
-
-const PastExperimentBlock = async ({
-  promise,
-  range,
-}: {
-  promise: ReturnType<typeof getGaEvents>;
-  range: DateRange;
-}) => {
-  const events = await promise;
-  return events.status === 'ok' &&
-    events.heroAb?.some((row) => row.a > 0 || row.b > 0) ? (
-    <HeroAbPanel range={range} rows={events.heroAb} />
-  ) : null;
 };
 
 const SignupHeadline = async ({
