@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Notebook } from './Notebook';
 
@@ -82,20 +82,29 @@ export const MyNotes: StoryObj<typeof meta> = {
       c.getByRole('button', { name: /오늘의 햇살/ })
     ).toHaveTextContent('작은 정원 · 24쪽');
     const group = c.getByRole('button', { name: /문장 3개/ });
-    await expect(group).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(group);
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
     await expect(c.queryByText('올해의 첫 기록')).not.toBeInTheDocument();
     await userEvent.click(group);
     await expect(c.getByText('올해의 첫 기록')).toBeVisible();
     await expect(c.queryByText('밑줄 긋기')).not.toBeInTheDocument();
     const sort = c.getByRole('combobox', { name: '문장 정렬' });
+    const choose = async (name: string) => {
+      await userEvent.click(sort);
+      await userEvent.click(
+        await within(document.body).findByRole('option', { name })
+      );
+      await waitFor(() =>
+        expect(within(document.body).queryByRole('listbox')).toBeNull()
+      );
+      await expect(sort).toHaveTextContent(name);
+    };
     const firstLine = () => c.getAllByRole('button', { name: /저장/ })[0];
     await expect(firstLine()).toHaveTextContent('24쪽');
-    await userEvent.selectOptions(sort, 'latest');
+    await choose('최근 등록순');
     await expect(firstLine()).toHaveTextContent('새 잎');
-    await userEvent.selectOptions(sort, 'page');
+    await choose('쪽수순');
     await expect(firstLine()).toHaveTextContent('12쪽');
-    await userEvent.selectOptions(sort, 'date');
+    await choose('등록순');
     await userEvent.click(firstLine());
     await expect(c.getByText('밑줄 긋기')).toBeVisible();
   },
@@ -120,5 +129,23 @@ export const FromCalendar: StoryObj<typeof meta> = {
     await expect(c.getByRole('button', { name: /문장 3개/ })).toBeVisible();
     await userEvent.click(c.getByRole('button', { name: /오늘의 문장/ }));
     await expect(c.getByRole('button', { name: /창밖의/ })).toBeVisible();
+  },
+};
+
+export const AddNote: StoryObj<typeof meta> = {
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.click(c.getByRole('button', { name: '문장 남기기' }));
+    const book = c.getByRole('combobox', { name: '문장을 남길 책' });
+    const form = book.closest('form')!;
+    await expect(form.checkValidity()).toBe(false);
+    await userEvent.click(book);
+    await userEvent.click(
+      await within(document.body).findByRole('option', { name: '작은 정원' })
+    );
+    await waitFor(() =>
+      expect(within(document.body).queryByRole('listbox')).toBeNull()
+    );
+    await waitFor(() => expect(new FormData(form).get('isbn')).toBe(isbn));
   },
 };

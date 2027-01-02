@@ -20,6 +20,7 @@ import { isDemoReadOnlyError } from '@/shared/api/demoReadOnly';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { toKstDateKey } from '@/shared/lib/date';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 import { resolveSpineImageUrl } from '@/shared/lib/spineImage';
 import { useSubmitLock } from '@/shared/lib/useSubmitLock';
 import { BookLoading } from '@/shared/ui/BookLoading';
@@ -559,8 +560,10 @@ const AddBookPage = () => {
           ok: false as const,
           message: '문장을 저장하지 못했어요.',
         }));
-        if (quoteResult.ok)
+        if (quoteResult.ok) {
+          markLibraryChanged();
           trackEvent('quote_save', { edit: false, from: 'register' });
+        }
         if (!quoteResult.ok)
           toast.error(
             `책은 등록했어요. ${quoteResult.message} 책 상세의 내가 모은 문장에서 다시 적어 주세요.`

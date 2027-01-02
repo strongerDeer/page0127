@@ -23,7 +23,13 @@ export const ROOM_DESK_OPTIONS = [
   { id: 'ebook', label: '전자책' },
 ] as const satisfies readonly { id: DeskSetup; label: string }[];
 
+export type ShelfOrder = 'completed' | 'category' | 'series';
+
+export const isShelfOrder = (value: unknown): value is ShelfOrder =>
+  value === 'completed' || value === 'category' || value === 'series';
+
 export type RoomDecor = {
+  shelfOrder?: ShelfOrder;
   choices: Partial<Record<RoomRewardSlot, string>>;
   /** Kept for compatibility with settings saved before automatic placement. */
   shelf: ShelfTasteId | null;
@@ -62,6 +68,9 @@ export const readRoomDecor = (value: unknown): RoomDecor => {
       : [];
   return {
     choices,
+    ...('shelfOrder' in input && isShelfOrder(input.shelfOrder)
+      ? { shelfOrder: input.shelfOrder }
+      : {}),
     ...(hiddenRewards.length ? { hiddenRewards } : {}),
     ...(hiddenTastes.length ? { hiddenTastes } : {}),
     ...(deskSetup ? { deskSetup } : {}),

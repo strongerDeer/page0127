@@ -37,6 +37,7 @@ import {
 import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 import { RECORD_SURFACE_CLASS } from '@/shared/ui/recordSurface';
 
 import {
@@ -213,6 +214,7 @@ const QuoteItem = ({ quote, imagePath, onEdit }: QuoteItemProps) => {
         return;
       }
       toast.success('문장을 삭제했어요.');
+      markLibraryChanged();
       router.refresh();
     });
 
@@ -339,6 +341,7 @@ const QuoteForm = ({
       });
       toast.success(successMessage);
       onDone();
+      markLibraryChanged();
       router.refresh();
     });
   };

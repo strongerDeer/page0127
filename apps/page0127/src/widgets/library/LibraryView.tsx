@@ -4,12 +4,13 @@ import { type ComponentProps, type ReactNode, type Ref, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
 import { dedupeReadings } from '@/entities/book';
 
 import { AnnualRecord, YearAction } from './AnnualRecord';
 import { DeferredLibrarySection } from './DeferredLibrarySection';
+import { openLibraryTab, selectLibraryTab } from './libraryNavigation';
 import { Picker, Rows, type Shelf, ShelfBrowser } from './ShelfBrowser';
 import { YearGoalStrip } from './YearGoalStrip';
 
@@ -255,8 +256,7 @@ export const LibraryView = ({
     return `/${username}/${book.id}/info`;
   };
 
-  const router = useRouter(),
-    query = useSearchParams();
+  const query = useSearchParams();
   const shelf: Shelf = isWishlistView
     ? 'want_to_read'
     : query.get('shelf') === 'reading'
@@ -387,7 +387,7 @@ export const LibraryView = ({
           target={currentGoalTarget}
           onSetGoal={onSetGoal}
           onOpenYear={() =>
-            router.push(
+            openLibraryTab(
               root + '?section=stats&year=' + currentYear + '#library-tabs'
             )
           }
@@ -410,27 +410,27 @@ export const LibraryView = ({
         className='flex scroll-mt-20 border-b border-line-soft text-sm font-semibold text-text-subtle md:text-base'
       >
         {tabs.map(([k, label]) => (
-          <Link
+          <a
+            onClick={selectLibraryTab}
             key={k}
-            prefetch={false}
             href={root + '?section=' + k + '#library-tabs'}
             aria-current={
               k === section && !additionalView?.active ? 'page' : undefined
             }
-            className='flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
+            className='relative flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
           >
             {label}
-          </Link>
+          </a>
         ))}
         {additionalView && (
-          <Link
+          <a
+            onClick={selectLibraryTab}
             href={root + '?year=recommendations#library-tabs'}
-            prefetch={false}
-            className='flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
+            className='relative flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
             aria-current={additionalView.active ? 'page' : undefined}
           >
             {additionalView.label} {additionalView.countSlot}
-          </Link>
+          </a>
         )}
       </nav>
       {additionalView?.active ? (

@@ -1,7 +1,11 @@
 import { useState } from 'react';
 
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, spyOn, userEvent, within } from 'storybook/test';
 
+import { createTestBook } from '@/entities/book/model/createTestBook';
+
+import { startMission } from './autoFill';
+import { restore } from './board';
 import { bingoSlot } from './edition';
 import { ReadingBingo } from './ReadingBingo';
 
@@ -55,14 +59,60 @@ export const OneBoard: StoryObj<typeof meta> = {
 
 const RefreshPreview = () => {
   const [, refresh] = useState(0);
+  const [finished, finish] = useState(false);
   return (
     <>
       <button type='button' onClick={() => refresh((n) => n + 1)}>
         책 목록 새로고침
       </button>
-      <ReadingBingo summary owner='reader' books={[]} library={[]} />
+      <button onClick={() => finish(true)}>한 권 완독</button>
+      <ReadingBingo
+        summary
+        owner='reader'
+        books={[]}
+        library={
+          finished
+            ? [
+                createTestBook({
+                  user_id: 'reader',
+                  status: 'completed',
+                  completed_date: '2027-01-02',
+                }),
+              ]
+            : []
+        }
+      />
     </>
   );
+};
+
+export const StableSummary: StoryObj<typeof meta> = {
+  name: '목표 옆 작은 판은 재조회 없이 새 완독만 반영',
+  beforeEach() {
+    const game = startMission(
+      restore(null, []),
+      [],
+      'reader',
+      new Date('2027-01-01')
+    );
+    const request = spyOn(window, 'fetch').mockImplementation(async () =>
+      Response.json({ game, revision: 1, edition: bingoSlot, history: [] })
+    );
+    return () => request.mockRestore();
+  },
+  render: () => <RefreshPreview />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const button = await c.findByRole('button', {
+      name: /독서 빙고.*0\/9권 완독/,
+    });
+    for (let i = 0; i < 3; i++)
+      await userEvent.click(c.getByText('책 목록 새로고침'));
+    await userEvent.click(c.getByText('한 권 완독'));
+    await expect(button).toHaveTextContent('1/9권 완독');
+    await expect(button).toHaveAttribute('aria-busy', 'false');
+    await expect(window.fetch).toHaveBeenCalledTimes(1);
+  },
 };
 
 export const RefreshWhilePlaying: StoryObj<typeof meta> = {

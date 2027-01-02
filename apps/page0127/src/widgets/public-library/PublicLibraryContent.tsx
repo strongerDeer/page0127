@@ -1,11 +1,21 @@
 'use client';
 
-import { Suspense, use, useCallback, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { ErrorBoundary, PageContainer } from '@repo/ui';
+
+import { watchLibraryChanges } from '@/shared/lib/libraryRevision';
 
 import {
   calculateBookStats,
@@ -35,6 +45,7 @@ import {
 } from '@/features/rating-nudge/model/ratingNudge';
 
 import { DeferredLibrarySection } from '@/widgets/library/DeferredLibrarySection';
+import { resolveLibrarySection } from '@/widgets/library/libraryNavigation';
 import {
   type LibrarySentenceData,
   LibraryView,
@@ -167,8 +178,7 @@ type PublicLibraryContentProps = {
   /** 비공개 책으로 받은 배지는 책 정보를 지워 방문자에게 전달한다. */
   sealedBadges?: Promise<Badge[]>;
   recapSlot?: ReactNode;
-  sectionSlot?: ReactNode;
-  section?: string;
+  sectionSlot?: { taste: ReactNode; notes: ReactNode } | null;
   sentenceData?: Promise<LibrarySentenceData>;
   calendarSummaryLinks?: ReactNode;
   sentenceMonthCounts?: Promise<SentenceMonthCounts>;
@@ -209,7 +219,6 @@ export const PublicLibraryContent = ({
   sealedBadges,
   recapSlot,
   sectionSlot,
-  section,
   sentenceData,
   calendarSummaryLinks,
   sentenceMonthCounts,
@@ -226,8 +235,15 @@ export const PublicLibraryContent = ({
   // 폰에서 등록하다 책등 확인을 놓친 책을 주인이 서재를 열 때 뒤에서 채운다
   useRepairMissingSpines(books, isOwnProfile);
   const router = useRouter();
+  useEffect(() => {
+    if (isOwnProfile) return watchLibraryChanges(books, () => router.refresh());
+  }, [books, isOwnProfile, router]);
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const section = resolveLibrarySection(
+    searchParams.get('section'),
+    isOwnProfile
+  );
   const [goalDialog, setGoalDialog] = useState<'idle' | 'open' | 'closed'>(
     'idle'
   );
@@ -446,7 +462,7 @@ export const PublicLibraryContent = ({
           sectionSlot={
             section === 'taste' && isOwnProfile ? (
               <div className='space-y-4'>
-                {sectionSlot}
+                {sectionSlot?.taste}
                 <DeferredLibrarySection data={profileDetails}>
                   {(details) => {
                     const nudge = ratingNudgeFor(details.analyzableBookCount);
@@ -466,7 +482,7 @@ export const PublicLibraryContent = ({
                 </DeferredLibrarySection>
               </div>
             ) : (
-              sectionSlot
+              sectionSlot?.notes
             )
           }
           section={section}

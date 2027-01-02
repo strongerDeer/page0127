@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useOptimistic, useState, useTransition } from 'react';
 
 import { Button } from '@repo/ui';
+import { toast } from 'sonner';
 
 import { readRoomAvatarLook } from '../model/roomAvatarLook';
-import { setRoomTasteHidden } from '../model/roomDecor';
+import { setRoomTasteHidden, type ShelfOrder } from '../model/roomDecor';
 import { type RoomStyle } from '../model/roomStyle';
 import {
   GrowingLibraryPreview,
@@ -90,7 +91,27 @@ export const PersonalGrowingLibrary = ({
   const shownAvatar = draft.avatar?.gender ?? currentAvatar;
   const currentLook = saved.avatar?.look ?? room.roomAvatarLook ?? readRoomAvatarLook();
   const look = draft.avatar?.look ?? currentLook;
-  const shownDecor = draft.decor ?? saved.decor ?? room.roomDecor;
+  const decor = draft.decor ?? saved.decor ?? room.roomDecor;
+  const [order, showOrder] = useOptimistic(saved.shelfOrder ?? room.roomDecor?.shelfOrder);
+  const shownDecor = order && order !== decor?.shelfOrder
+    ? { ...(decor ?? { choices: {}, shelf: null }), shelfOrder: order }
+    : decor;
+  const saveOrder = (shelfOrder: ShelfOrder) => {
+    if (pending) return;
+    startSaving(async () => {
+      showOrder(shelfOrder);
+      try {
+        const result = await onSaveSettings({ shelfOrder });
+        if (!result.ok) {
+          toast.error(result.message);
+          return;
+        }
+        setSaved((previous) => ({ ...previous, shelfOrder }));
+      } catch {
+        toast.error('책장 정렬을 저장하지 못했어요. 다시 시도해 주세요.');
+      }
+    });
+  };
   const dirty = Boolean(draft.style || draft.avatar || draft.decor);
   const change = (changes: RoomSettingsChanges) => {
     if (pending) return;
@@ -214,6 +235,7 @@ export const PersonalGrowingLibrary = ({
       roomSettingsPending={pending}
       onCloseRoomSettings={cancelSettings}
       roomDecor={shownDecor}
+      onShelfOrderChange={canEditAvatar ? saveOrder : undefined}
       onHideTaste={hideTaste}
       hidingTaste={pending}
       hideTasteError={hideTasteError}

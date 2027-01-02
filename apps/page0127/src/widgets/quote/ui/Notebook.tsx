@@ -2,9 +2,17 @@
 
 import { type ReactNode, useState, useTransition } from 'react';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
-import { BookCover } from '@repo/ui';
+import {
+  BookCover,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 import {
   Bookmark,
   ChevronDown,
@@ -17,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import { toKstDateKey } from '@/shared/lib/date';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 
 import {
   buildSpecialDraws,
@@ -47,7 +56,7 @@ type Props = {
   draws: DailySentence[];
   annotations: Annotation[];
   books: { isbn: string; title: string }[];
-  initialDaily: boolean;
+  initialDaily?: boolean;
   initialDate?: string;
   todaySlot?: ReactNode;
 };
@@ -88,12 +97,22 @@ export const Notebook = ({
   draws,
   annotations,
   books,
-  initialDaily,
+  initialDaily = false,
   initialDate,
   todaySlot,
 }: Props) => {
-  const [date, setDate] = useState(initialDate);
-  const [daily, setDaily] = useState(initialDaily);
+  const [localDate, setDate] = useState(initialDate);
+  const [localDaily, setDaily] = useState(initialDaily);
+  // 달력에서 들어온 날짜와 뒤로 가기는 현재 주소를 따른다.
+  const query = useSearchParams();
+  const inLibrary = query.get('section') === 'notes';
+  const requested = query.get('date');
+  const date = inLibrary
+    ? requested && /^\d{4}-(0[1-9]|1[0-2])(?:-\d{2})?$/.test(requested)
+      ? requested
+      : undefined
+    : localDate;
+  const daily = inLibrary ? query.get('tab') === 'daily' : localDaily;
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('date');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -164,10 +183,12 @@ export const Notebook = ({
     setError('');
   }
   function showAll(nextDaily: boolean) {
-    setDate(undefined);
-    setDaily(nextDaily);
+    if (!inLibrary) {
+      setDate(undefined);
+      setDaily(nextDaily);
+      return;
+    }
     const url = new URL(window.location.href);
-    if (url.searchParams.get('section') !== 'notes') return;
     url.searchParams.delete('date');
     if (nextDaily) url.searchParams.set('tab', 'daily');
     else url.searchParams.delete('tab');
@@ -206,6 +227,7 @@ export const Notebook = ({
           showAll(false);
         }
         setEditor('');
+        markLibraryChanged();
         router.refresh();
       } catch {
         setError('저장하지 못했어요. 다시 시도해 주세요.');
@@ -226,19 +248,21 @@ export const Notebook = ({
         ) : group ? (
           <input type='hidden' name='isbn' value={group.isbn} />
         ) : (
-          <select
-            className={field}
-            required
-            name='isbn'
-            aria-label='문장을 남길 책'
-          >
-            <option value=''>책 선택</option>
-            {books.map((b) => (
-              <option key={b.isbn} value={b.isbn}>
-                {b.title}
-              </option>
-            ))}
-          </select>
+          <Select required name='isbn'>
+            <SelectTrigger
+              className='w-full rounded-xl border-line bg-card'
+              aria-label='문장을 남길 책'
+            >
+              <SelectValue placeholder='책 선택' />
+            </SelectTrigger>
+            <SelectContent aria-label='문장을 남길 책'>
+              {books.map((b) => (
+                <SelectItem key={b.isbn} value={b.isbn}>
+                  {b.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
         <textarea
           className={field}
@@ -518,9 +542,9 @@ export const Notebook = ({
       {editor === 'add' && editForm()}
       {error && <p role='alert'>{error}</p>}
       <div className='flex gap-2 md:gap-2.5'>
-        <input
+        <Input
           type='search'
-          className={field + ' min-w-0'}
+          className='h-10 rounded-xl border-line bg-card text-sm'
           aria-label='문장, 메모, 책 제목 검색'
           placeholder='문장, 메모, 책 제목 검색'
           value={search}
@@ -530,16 +554,19 @@ export const Notebook = ({
           }}
         />
         {!daily && (
-          <select
-            className='w-[122px] shrink-0 rounded-xl border border-line bg-card px-2 text-sm md:w-[142px]'
-            aria-label='문장 정렬'
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            <option value='date'>등록순</option>
-            <option value='latest'>최근 등록순</option>
-            <option value='page'>쪽수순</option>
-          </select>
+          <Select value={sort} onValueChange={setSort}>
+            <SelectTrigger
+              aria-label='문장 정렬'
+              className='h-10 w-[122px] shrink-0 rounded-xl border-line bg-card md:w-[142px]'
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent aria-label='문장 정렬'>
+              <SelectItem value='date'>등록순</SelectItem>
+              <SelectItem value='latest'>최근 등록순</SelectItem>
+              <SelectItem value='page'>쪽수순</SelectItem>
+            </SelectContent>
+          </Select>
         )}
       </div>
       {daily && days.length > 0 && (
@@ -586,9 +613,8 @@ export const Notebook = ({
                 </div>
               </article>
             ))
-          : list.map((g, index) => {
-              const open =
-                expanded[g.isbn] ?? (!!term || !!date || index === 0);
+          : list.map((g) => {
+              const open = expanded[g.isbn] ?? (!!term || !!date);
               const firstDay = dateOf(g.quotes[0]);
               const commonDay = g.quotes.every((q) => dateOf(q) === firstDay)
                 ? firstDay

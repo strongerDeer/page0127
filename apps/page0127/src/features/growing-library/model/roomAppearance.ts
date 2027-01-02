@@ -10,11 +10,12 @@ import {
 
 import type { AvatarGender } from '../config/sceneAssets';
 import type { RoomAvatarLook } from './roomAvatarLook';
-import type { RoomDecor } from './roomDecor';
+import type { RoomDecor, ShelfOrder } from './roomDecor';
 import type { RoomStyle } from './roomStyle';
 
 export type RoomSettingsChanges = {
   style?: RoomStyle;
+  shelfOrder?: ShelfOrder;
   avatar?: { gender: AvatarGender; look: RoomAvatarLook };
   decor?: RoomDecor;
 };

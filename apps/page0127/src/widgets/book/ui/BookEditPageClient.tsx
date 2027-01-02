@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 
 import { getBookDetail } from '@/shared/api/book';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 
 import { bookApi, fillMissingSpine } from '@/entities/book';
 import { isNewlyCompleted } from '@/entities/book/model/completion';
@@ -219,6 +220,7 @@ export const BookEditPageClient = ({
           return;
         }
         setQuoteDrafts([]);
+        markLibraryChanged();
         trackEvent('quote_save', { edit: false, from: 'edit' });
       }
 
