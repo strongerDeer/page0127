@@ -3,9 +3,10 @@ import Link from 'next/link';
 
 import { Button, cn } from '@repo/ui';
 import { PageContainer, PageHeader } from '@repo/ui';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
 
 import { CtaLink } from '@/shared/lib/analytics/CtaLink';
+import { toKstDateKey } from '@/shared/lib/date';
 
 import {
   emphasizeBookTitles,
@@ -42,6 +43,12 @@ const TASTE_LOADING = {
 };
 
 type TasteAnalysisResultProps = {
+  embedded?: boolean;
+  exclusions?: ComponentProps<typeof RecommendationGroups>['exclusions'];
+  onExclude?: ComponentProps<typeof RecommendationGroups>['onExclude'];
+  recommendationsFailed?: boolean;
+  actions?: Record<string, React.ReactNode>;
+  chemistry?: React.ReactNode;
   analysis: TasteAnalysisWithRecommendations;
   username: string;
   /** 내 분석 이력(최신순) — 2회부터 분석 기록, 성향이 두 가지 이상이면 '취향의 변화'도 보여 준다 */
@@ -73,6 +80,12 @@ export const TasteAnalysisResult = ({
   analysis,
   username,
   history = [],
+  embedded,
+  exclusions,
+  onExclude,
+  recommendationsFailed,
+  actions,
+  chemistry,
   roomPreviewHref,
   visitorOf,
 }: TasteAnalysisResultProps) => {
@@ -97,6 +110,151 @@ export const TasteAnalysisResult = ({
       recommendations.challenge.length >
     0;
 
+  if (!visitorOf) {
+    const content = (
+      <article className='mx-auto max-w-5xl'>
+        <header className='rounded-2xl bg-accent p-5 sm:p-7'>
+          <div className='mb-4 flex items-center justify-between gap-2 text-sm text-text-body'>
+            <time dateTime={analysis.created_at}>
+              {toKstDateKey(new Date(analysis.created_at)).replaceAll(
+                '-',
+                '. '
+              )}{' '}
+              분석
+            </time>
+            <ShareSheetButton
+              location='taste'
+              path={'/' + username}
+              imagePath={
+                '/dashboard/taste-analysis/' + analysis.id + '/story-image'
+              }
+              fileName={'page0127-taste-' + username + '.png'}
+              title={personality_type + ' · AI 독서 성향'}
+              sheetTitle='취향 분석 이미지 저장'
+              triggerLabel='이미지 저장'
+              triggerVariant='outline'
+              downloadOnly
+              loadingMessages={TASTE_LOADING}
+              description='이미지에는 공개한 책만 담겨요.'
+            />
+          </div>
+          <div className='flex items-center gap-4'>
+            {image && (
+              <Image
+                src={image}
+                alt=''
+                width={112}
+                height={112}
+                unoptimized
+                className='size-16 shrink-0 object-contain md:size-24'
+              />
+            )}
+            <div>
+              <h2 className='text-xl font-extrabold break-keep text-text-strong sm:text-2xl'>
+                {personality_type}
+              </h2>
+              {preference_profile.headline && (
+                <p className='mt-1 text-sm font-medium break-keep text-text-body sm:text-base'>
+                  {preference_profile.headline}
+                </p>
+              )}
+              <div className='mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-primary'>
+                {preference_profile.liked.topics.slice(0, 3).map((t) => (
+                  <span key={t}>#{t}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </header>
+        <div className='space-y-4 py-6 leading-[1.9] break-keep text-text-body'>
+          {paragraphs.map((paragraph, i) => (
+            <p key={i}>
+              <DescText desc={paragraph} />
+            </p>
+          ))}
+          {preference_profile.recent_shift && (
+            <p>{preference_profile.recent_shift}</p>
+          )}
+        </div>
+        <div className='divide-y divide-line-soft border-y border-line-soft'>
+          {!!evidence.length && (
+            <Fold title='어떤 책에서 드러났을까?'>
+              <TasteEvidenceList evidence={evidence} />
+            </Fold>
+          )}
+          <Fold title='내가 좋아하는 주제와 문체'>
+            <ShelfGrain
+              profile={preference_profile}
+              evidence={evidence}
+              title='내 책장의 결'
+            />
+          </Fold>
+          {(hasRecommendations ||
+            !!exclusions?.length ||
+            recommendationsFailed) && (
+            <Fold
+              title={
+                recommendationsFailed
+                  ? '다음에 읽을 책'
+                  : '다음에 읽을 책 ' +
+                    (recommendations.match.length +
+                      recommendations.expand.length +
+                      recommendations.challenge.length) +
+                    '권'
+              }
+            >
+              {recommendationsFailed ? (
+                <p role='alert'>
+                  추천 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                </p>
+              ) : (
+                <RecommendationGroups
+                  {...recommendations}
+                  actions={actions}
+                  exclusions={exclusions}
+                  onExclude={onExclude}
+                />
+              )}
+            </Fold>
+          )}
+          {typeCopy && (
+            <Fold title='내 독서 성향 더 알아보기'>
+              <ResultChecks checks={typeCopy.checks} />
+              <blockquote className='my-4'>{typeCopy.scene}</blockquote>
+              <PairCard label='잘 맞는 책장' {...typeCopy.match} />
+              <PairCard label='서로 넓혀 주는 책장' {...typeCopy.swap} />
+              {roomPreviewHref && (
+                <Link className='text-primary' href={roomPreviewHref}>
+                  서재에서 성향 미리보기
+                </Link>
+              )}
+            </Fold>
+          )}
+          {chemistry && <Fold title='독서 궁합'>{chemistry}</Fold>}
+          {history.length > 1 && (
+            <Fold title={'지난 분석 · ' + history.length + '회'}>
+              <TasteHistoryTrail history={history} currentId={analysis.id} />
+            </Fold>
+          )}
+        </div>
+      </article>
+    );
+    return embedded ? (
+      content
+    ) : (
+      <PageContainer>
+        <PageHeader
+          title='독서 취향 분석'
+          above={
+            <Link href={'/' + username + '?section=taste#library-tabs'}>
+              서재로
+            </Link>
+          }
+        />
+        {content}
+      </PageContainer>
+    );
+  }
   return (
     <PageContainer>
       <PageHeader
@@ -105,7 +263,7 @@ export const TasteAnalysisResult = ({
           <Button asChild variant='outline' size='sm'>
             <Link href={`/${username}`}>
               <ArrowLeft className='h-4 w-4' />
-              {visitorOf ? `${visitorOf.displayName}님의 서재로` : '내 서재로'}
+              {visitorOf.displayName}님의 서재로
             </Link>
           </Button>
         }
@@ -123,7 +281,7 @@ export const TasteAnalysisResult = ({
       >
         {/* 1. 무엇인가 — 그림·계열·이름 */}
         <p className='text-xs font-semibold tracking-[0.08em] text-primary'>
-          {visitorOf ? '이 책장으로 본 독서 성향' : '내 책장으로 본 독서 성향'}
+          이 책장으로 본 독서 성향
         </p>
         {image && (
           <Image
@@ -157,37 +315,6 @@ export const TasteAnalysisResult = ({
           지금 기록과 가장 가까운 타입이에요
         </p>
 
-        {!visitorOf && (
-          <div className='mt-5 flex flex-wrap gap-2'>
-            {roomPreviewHref && (
-              <Button
-                asChild
-                className='h-11 w-full sm:w-auto'
-                variant='outline'
-              >
-                <Link href={roomPreviewHref} prefetch={false}>
-                  서재에서 성향 미리보기
-                </Link>
-              </Button>
-            )}
-            <ShareSheetButton
-              location='taste'
-              path={`/${username}`}
-              imagePath={`/dashboard/taste-analysis/${analysis.id}/story-image`}
-              fileName={`page0127-taste-${username}.png`}
-              title={`${personality_type} · AI 독서 성향`}
-              sheetTitle='취향 분석 이미지 저장'
-              triggerLabel='취향 분석 이미지 저장'
-              triggerVariant='default'
-              triggerClassName='h-11 w-full sm:w-auto'
-              prominent
-              downloadOnly
-              loadingMessages={TASTE_LOADING}
-              description='이미지에는 공개한 책만 담겨요.'
-            />
-          </div>
-        )}
-
         {/* 2. 왜 — AI 설명(문단 나눔·강조) */}
         <div className='mt-6 space-y-4 text-[1.0625rem] leading-[1.9] break-keep text-text-body'>
           {paragraphs.map((paragraph, i) => (
@@ -207,7 +334,7 @@ export const TasteAnalysisResult = ({
         <ShelfGrain
           profile={preference_profile}
           evidence={evidence}
-          title={visitorOf ? '이 책장의 결' : '내 책장의 결'}
+          title='이 책장의 결'
         />
 
         {/* 요즘 달라진 점 — 요즘 책과 오래 남은 책을 견준 한 문단. 비교할 예전 책이 없으면 null 이라 빠진다 */}
@@ -251,22 +378,11 @@ export const TasteAnalysisResult = ({
           </>
         )}
 
-        {/* 5. 다음에 읽을 책 — 맞춤·확장·챌린지 소제목으로 모두 펼침(HJ 12/4 탭 대신) */}
+        {/* 5. 공식 서재는 유형별 추천만 보여 주고 소유자의 제외 내역은 넘기지 않는다. */}
         {hasRecommendations && (
           <section className='mt-10'>
             <ChapterTitle>다음에 읽을 책</ChapterTitle>
             <RecommendationGroups {...recommendations} />
-          </section>
-        )}
-
-        {/* 6. 지난 분석 — 부록이라 맨 아래(예전엔 설명과 근거 책 사이에 끼어 있었다).
-            성향이 한 가지뿐이어도 지난 회차로 갈 수 있게 2회부터 보인다 */}
-        {!visitorOf && history.length > 1 && (
-          <section className='mt-10'>
-            <ChapterTitle>지난 분석</ChapterTitle>
-            <div className='mt-3'>
-              <TasteHistoryTrail history={history} currentId={analysis.id} />
-            </div>
           </section>
         )}
 
@@ -441,5 +557,28 @@ const PersonalityFamilyLine = ({ typeName }: { typeName: string }) => {
       />
       {family}
     </p>
+  );
+};
+
+const Fold = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) => {
+  return (
+    <details className='group/fold'>
+      <summary className='flex cursor-pointer list-none items-center justify-between py-5 text-sm font-bold text-text-strong sm:text-base [&::-webkit-details-marker]:hidden'>
+        {title}
+        <ChevronDown
+          aria-hidden
+          className='size-5 group-open/fold:rotate-180'
+        />
+      </summary>
+      <div className='mb-5 border-l-2 border-line pl-4 [&>section:first-child]:mt-0'>
+        {children}
+      </div>
+    </details>
   );
 };

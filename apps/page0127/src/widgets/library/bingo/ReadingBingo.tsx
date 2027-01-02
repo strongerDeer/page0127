@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import {
+  type Ref,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
 import { useRouter } from 'next/navigation';
 
@@ -46,6 +53,7 @@ import {
   startMission,
   syncCompletions,
 } from './autoFill';
+import { BingoEntry } from './BingoEntry';
 import { BingoProgress } from './BingoProgress';
 import {
   available,
@@ -72,17 +80,30 @@ import styles from './bingo.module.css';
 
 type Panel = 'share' | 'restart' | 'history' | number | null;
 
-type Props = { owner: string; books: Book[]; library: Book[] };
+type Props = {
+  owner: string;
+  books: Book[];
+  library: Book[];
+  summary?: boolean;
+  triggerRef?: Ref<HTMLButtonElement>;
+};
 
 // 2026-12-24 HJ: one board at a time, no calendar year. A board counts the
 // completions from the day it starts. Finished boards go to "완료한 빙고".
-export const ReadingBingo = ({ owner, books, library }: Props) => {
+export const ReadingBingo = ({
+  owner,
+  books,
+  library,
+  summary = false,
+  triggerRef,
+}: Props) => {
   const [{ game, status, history }, show] = useState<AccountState>({
     game: null,
     status: 'loading',
     history: [],
   });
   const [open, setOpen] = useState(false);
+  const [visited, setVisited] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [session] = useState(() => {
     let saving = false;
@@ -116,6 +137,10 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
     }
   }, [panel]);
   const pool = candidates(books, owner);
+  useEffect(() => {
+    if (summary)
+      void session.open(candidates(books, owner), library, false, true);
+  }, [session, summary, books, owner, library]);
   function load(reload = false) {
     setPanel(null);
     return session.open(pool, library, reload);
@@ -128,15 +153,33 @@ export const ReadingBingo = ({ owner, books, library }: Props) => {
           previousPanel.current = null;
           setPanel(null);
         }
-        if (show) void load();
+        if (show) {
+          setVisited(true);
+          void load();
+        }
       }}
     >
-      {!open && game && status === 'saved' && (
+      {visited && !open && game && status === 'saved' && (
         <RefreshShelfBadges game={game} />
       )}
-      <Dialog.Trigger className='mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-semibold text-text-strong'>
-        <Grid3X3 size={17} /> 독서 빙고
-      </Dialog.Trigger>
+      {summary ? (
+        <Dialog.Trigger
+          ref={triggerRef}
+          disabled={status === 'loading'}
+          aria-busy={status === 'loading'}
+          className='flex min-h-16 items-center gap-3 rounded-xl border border-line-soft bg-card px-3 py-2.5 text-text-strong hover:border-primary md:min-w-80'
+        >
+          <BingoEntry
+            loading={status === 'loading'}
+            game={game}
+            failed={status === 'failed'}
+          />
+        </Dialog.Trigger>
+      ) : (
+        <Dialog.Trigger className='mb-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line bg-card text-sm font-semibold text-text-strong'>
+          <Grid3X3 size={17} /> 독서 빙고
+        </Dialog.Trigger>
+      )}
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
@@ -608,7 +651,7 @@ const Play = ({
               {tile ? (
                 <>
                   <BookFace tile={tile} index={i} />
-                  {!challengeLocked && tile.pinned && (
+                  {preparing && tile.pinned && (
                     <span className={styles.pin}>
                       <Pin size={12} fill='currentColor' />
                     </span>

@@ -225,3 +225,13 @@ it('시작일 없이 예전에 자동 등록된 도전판은 시작 전 상태�
   expect(game?.auto).toBeUndefined();
   expect(game?.missions).toBeUndefined();
 });
+
+it('목표 옆 빙고 요약은 비어 있는 계정에 판을 생성하지 않는다', async () => {
+  const { request, session, last } = setup();
+  request.mockResolvedValueOnce(
+    Response.json({ ...season, revision: 0, game: null })
+  );
+  await session.open([], [], false, true);
+  expect(last()?.game).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+});

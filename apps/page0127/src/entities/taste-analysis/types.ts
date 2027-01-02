@@ -134,8 +134,8 @@ export type BookRecommendation = {
   /** 추천 타입 */
   recommendation_type: RecommendationType;
 
-  /** ISBN */
-  isbn: string;
+  /** 서점 대조 전에는 ISBN이 없을 수 있다. */
+  isbn: string | null;
 
   /** 제목 */
   title: string;

@@ -3,14 +3,15 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { ErrorBoundary } from '@repo/ui';
 import { ChevronRight } from 'lucide-react';
 
+import { fetchAll } from '@/shared/api/fetchAll';
 import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 import { getAdminEmails, isAdminEmail } from '@/shared/lib/admin/config';
 import { checkUsageLimit } from '@/shared/lib/aiUsage';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
+import { toKstDateKey } from '@/shared/lib/date';
 import { OG_SIZE } from '@/shared/lib/og/theme';
 import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 import { JsonLd } from '@/shared/lib/seo/JsonLd';
@@ -40,7 +41,6 @@ import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublishedStories } from '@/entities/story/server';
 import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
-import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { getSealedBadges } from '@/features/badge/api/getSealedBadges';
@@ -75,10 +75,10 @@ import {
   resolveLibrarySpecialTabs,
 } from '@/widgets/public-library/model/recommendedShelfView';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
+import { OwnerSection } from '@/widgets/public-library/OwnerSection';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
 import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
 import { PublicLibrarySkeleton } from '@/widgets/public-library/PublicLibrarySkeleton';
-import { RandomQuoteCard } from '@/widgets/quote/ui/RandomQuoteCard';
 
 import type { Profile } from '@/entities/profile/types';
 import type { AuthUser } from '@/shared/lib/auth/getVerifiedUser';
@@ -89,7 +89,12 @@ const ROUTE = '/[username]';
 
 type PageProps = {
   params: Promise<{ username: string }>;
-  searchParams: Promise<{ year?: string | string[] }>;
+  searchParams: Promise<{
+    year?: string | string[];
+    section?: string;
+    tab?: string;
+    date?: string;
+  }>;
 };
 
 const libraryRetryHref = async (
@@ -454,7 +459,6 @@ const renderLibraryContent = async ({
   const profileDetails = Promise.all([
     headerData,
     follow,
-    getPublicTasteTestResult(profile.id),
     isOwnProfile && currentUser
       ? supabase.then((client) =>
           Promise.all([
@@ -479,7 +483,7 @@ const renderLibraryContent = async ({
           ])
         )
       : null,
-  ]).then(([header, followSnapshot, publicTasteTest, ownerTaste]) => {
+  ]).then(([header, followSnapshot, ownerTaste]) => {
     const [{ count }, { remaining }, { data: latestSelection }] =
       ownerTaste ?? [{ count: null }, { remaining: 0 }, { data: null }];
     const analyzableBookCount = count ?? 0;
@@ -490,7 +494,6 @@ const renderLibraryContent = async ({
         header.readerCard ??
         libraryReaderCard(shelfBooks, currentYear, undefined),
       taste: libraryTaste(header.tasteHistory[0], profile.id, shelfBooks),
-      publicTasteTest,
       followSnapshot,
       showVisitorTasteTest: header.showVisitorTasteTest,
       analyzableBookCount,
@@ -520,40 +523,92 @@ const renderLibraryContent = async ({
   const readingGoals = isOwnProfile
     ? getReadingGoalHistory(profile.id)
     : undefined;
+  const { year, section: requested, tab, date } = await searchParams;
+  const section =
+    requested === 'stats' ||
+    (isOwnProfile && (requested === 'taste' || requested === 'notes'))
+      ? requested
+      : 'shelf';
+
+  const reading = shelfBooks.filter((b) => b.status === 'reading' && b.isbn);
   const readingMaps =
-    isOwnProfile &&
-    shelfBooks.some((book) => book.status === 'reading' && book.isbn)
-      ? getPublishedStories()
-          .catch(() => [])
-          .then((stories) => readingMapLinks(shelfBooks, stories))
+    isOwnProfile && section === 'shelf' && reading.length
+      ? Promise.all([
+          getPublishedStories().catch(() => []),
+          supabase.then((client) =>
+            fetchAll<{ isbn: string }>(
+              (from, to) =>
+                client
+                  .from('book_quotes')
+                  .select('isbn')
+                  .eq('user_id', profile.id)
+                  .in(
+                    'isbn',
+                    reading.map((b) => b.isbn)
+                  )
+                  .order('id')
+                  .range(from, to),
+              '읽는 중 문장 수'
+            )
+          ),
+        ]).then(([stories, quotes]) => {
+          const byIsbn = new Map<string, number>();
+          for (const { isbn } of quotes ?? [])
+            byIsbn.set(isbn, (byIsbn.get(isbn) ?? 0) + 1);
+          return {
+            links: readingMapLinks(reading, stories),
+            counts: Object.fromEntries(
+              reading.map((b) => [b.id, byIsbn.get(b.isbn) ?? 0])
+            ),
+          };
+        })
       : undefined;
-  const sentenceData = isOwnProfile
-    ? supabase.then(async (client) => {
-        const [draws, hasPool] = await Promise.all([
-          getDailySentences(client, profile.id),
-          hasDailySentences(client),
-        ]);
-        const todaySentence =
-          draws.find((sentence) => sentence.draw_date === today) ?? null;
-        const todayBookId = todaySentence
-          ? await getBookInfoId(client, todaySentence.isbn)
-          : null;
-        return {
-          draws,
-          todaySlot:
-            hasPool || todaySentence ? (
-              <DailySentenceCard
-                today={todaySentence}
-                todayBookHref={
-                  todaySentence
-                    ? sentenceBookHref(todaySentence, todayBookId)
-                    : null
-                }
-              />
-            ) : null,
-        };
-      })
-    : undefined;
+  const sentenceData =
+    isOwnProfile && (section === 'stats' || section === 'notes')
+      ? supabase.then(async (client) => {
+          const [draws, hasPool, saved] = await Promise.all([
+            getDailySentences(client, profile.id),
+            hasDailySentences(client),
+            section === 'stats'
+              ? fetchAll<{ created_at: string }>(
+                  (from, to) =>
+                    client
+                      .from('book_quotes')
+                      .select('created_at')
+                      .eq('user_id', profile.id)
+                      .order('id')
+                      .range(from, to),
+                  '달력 문장 수'
+                )
+              : [],
+          ]);
+          const todaySentence =
+            draws.find((sentence) => sentence.draw_date === today) ?? null;
+          const todayBookId = todaySentence
+            ? await getBookInfoId(client, todaySentence.isbn)
+            : null;
+          const counts: Record<string, number> = {};
+          for (const { created_at } of saved ?? []) {
+            const day = toKstDateKey(new Date(created_at));
+            counts[day] = (counts[day] ?? 0) + 1;
+          }
+          return {
+            counts,
+            draws,
+            todaySlot:
+              hasPool || todaySentence ? (
+                <DailySentenceCard
+                  today={todaySentence}
+                  todayBookHref={
+                    todaySentence
+                      ? sentenceBookHref(todaySentence, todayBookId)
+                      : null
+                  }
+                />
+              ) : null,
+          };
+        })
+      : undefined;
   const growingRoom = (
     isOwnProfile
       ? canAccessGrowingLibrary(currentUser)
@@ -592,7 +647,6 @@ const renderLibraryContent = async ({
       currentYear
     );
   const allBooks = mergeByCompletedDate(shelfBooks, maskedBooks);
-  const { year } = await searchParams;
   const selectedYear = Array.isArray(year) ? year[0] : year;
   const books =
     !isOwnProfile && (selectedYear === undefined || selectedYear === 'all')
@@ -601,6 +655,28 @@ const renderLibraryContent = async ({
 
   return (
     <PublicLibraryContent
+      section={section}
+      sectionSlot={
+        isOwnProfile && (section === 'taste' || section === 'notes') ? (
+          <Suspense fallback={<p role='status'>내 기록을 불러오고 있어요.</p>}>
+            <OwnerSection
+              section={section}
+              username={username}
+              owner={profile.id}
+              books={shelfBooks}
+              today={today}
+              date={
+                typeof date === 'string' &&
+                /^\d{4}-(0[1-9]|1[0-2])(?:-\d{2})?$/.test(date)
+                  ? date
+                  : undefined
+              }
+              daily={tab === 'daily'}
+              sentences={sentenceData}
+            />
+          </Suspense>
+        ) : null
+      }
       key={profile.id + ':' + (currentUser?.id ?? '')}
       profile={profile}
       username={username}
@@ -629,26 +705,13 @@ const renderLibraryContent = async ({
       sentenceData={sentenceData}
       sentenceMonthCounts={sentenceMonthCounts}
       readingGoals={readingGoals}
-      // 새 소식·연말 응원 카드는 서재에서 뺐다 — 서재 위에 카드가 너무 쌓여서 알림으로 옮겼다
-      // (HJ 2026-12-05, /api/cron/daily-notices 의 service_notice·year_cheer)
-      // 서재 위쪽 카드 셋(오늘의 문장·주간 회상·내가 모은 문장)은 독서 캘린더 패널로 옮겼다(HJ B안, 2026-11-10).
-      // 패널 맨 아래 — 내가 모은 문장 하나(나만 보기)
-      calendarFooterSlot={
-        isOwnProfile ? (
-          <ErrorBoundary fallback={null}>
-            <Suspense fallback={null}>
-              <RandomQuoteCard username={username} />
-            </Suspense>
-          </ErrorBoundary>
-        ) : null
-      }
       // 달력 바로 아래 완독 줄 오른쪽 — 문장 노트·주간 회상으로 가는 길.
       // 예전엔 패널 맨 아래 작은 회색 글씨라 잘 안 보였다(HJ, 2026-11-26)
       calendarSummaryLinks={
         isOwnProfile ? (
           <div className='flex items-center gap-4'>
             <Link
-              href={`/${username}/quotes`}
+              href={`/${username}?section=notes#library-tabs`}
               className='inline-flex items-center gap-1.5 text-sm font-semibold text-text-strong hover:text-primary'
             >
               <CarrotSproutSvg className='h-3.5 w-[19px]' />

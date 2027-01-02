@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, use, useCallback, useMemo, useState } from 'react';
+import { Suspense, use, useCallback, useMemo, useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -53,7 +53,7 @@ import {
   type VisitorLibraryBooks,
 } from './model/visitorLibraryBooks';
 import { OfficialLibraryStickyCta } from './OfficialLibraryStickyCta';
-import { PublicLibraryHeader } from './PublicLibraryHeader';
+import { PublicLibraryHeader, TasteControls } from './PublicLibraryHeader';
 import { PublicLibraryLoadError } from './PublicLibraryLoadError';
 import { PublicLibraryHeaderSkeleton } from './PublicLibrarySkeleton';
 import { VisitorSignupBanner } from './VisitorCta';
@@ -67,7 +67,6 @@ import type { OverallStats } from '@/entities/book';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { Profile, ReadingGoal } from '@/entities/profile/types';
 import type { SentenceMonthCounts } from '@/entities/quote';
-import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { Badge, BadgeActivity } from '@/features/badge/model/badges';
 import type { RoomSnapshotUrls } from '@/features/growing-library/model/roomSnapshot';
 import type { RoomStyle } from '@/features/growing-library/model/roomStyle';
@@ -128,7 +127,6 @@ type LibraryProfileDetails = {
   newBooksSinceLastAnalysis: number | null;
   readerCard: ReaderCard;
   taste: LibraryTaste | null;
-  publicTasteTest: PublicTasteTestBadge | null;
   showVisitorTasteTest: boolean;
   tasteAnalysisRemaining: number;
   followSnapshot: FollowSnapshot | null;
@@ -154,7 +152,10 @@ type PublicLibraryContentProps = {
   bingoOwnerId?: string;
   canCheckLibrary?: boolean;
   books: Book[] | VisitorLibraryBooks;
-  readingMaps?: Promise<ReadingMapLinks>;
+  readingMaps?: Promise<{
+    links: ReadingMapLinks;
+    counts: Record<string, number>;
+  }>;
   overallStats: OverallStats;
   visitorRecordStats?: VisitorRecordStats;
   currentYear: number;
@@ -166,8 +167,9 @@ type PublicLibraryContentProps = {
   /** 비공개 책으로 받은 배지는 책 정보를 지워 방문자에게 전달한다. */
   sealedBadges?: Promise<Badge[]>;
   recapSlot?: ReactNode;
+  sectionSlot?: ReactNode;
+  section?: string;
   sentenceData?: Promise<LibrarySentenceData>;
-  calendarFooterSlot?: ReactNode;
   calendarSummaryLinks?: ReactNode;
   sentenceMonthCounts?: Promise<SentenceMonthCounts>;
   readingGoals?: Promise<ReadingGoal[] | null>;
@@ -206,8 +208,9 @@ export const PublicLibraryContent = ({
   badgeActivity,
   sealedBadges,
   recapSlot,
+  sectionSlot,
+  section,
   sentenceData,
-  calendarFooterSlot,
   calendarSummaryLinks,
   sentenceMonthCounts,
   readingGoals,
@@ -253,6 +256,7 @@ export const PublicLibraryContent = ({
     !isAllView && Number.isInteger(parsedYear) ? parsedYear : defaultYear;
   const selectedPeriod = isAllView ? null : selectedYear;
 
+  const bingoTrigger = useRef<HTMLButtonElement>(null);
   const handleGoalOpen = () => setGoalDialog('open');
   const handleGoalClose = useCallback(() => setGoalDialog('closed'), []);
   const handleGoalSuccess = useCallback(() => router.refresh(), [router]);
@@ -299,9 +303,15 @@ export const PublicLibraryContent = ({
   const wishlistBooks = useMemo(
     () =>
       showWishlist
-        ? dedupeReadings(books.filter((book) => book.status === 'want_to_read'))
+        ? dedupeReadings(
+            books.filter(
+              (book) =>
+                book.status === 'want_to_read' &&
+                (isOwnProfile || (book.is_public && !book.is_masked))
+            )
+          )
         : [],
-    [books, showWishlist]
+    [books, showWishlist, isOwnProfile]
   );
 
   const stats = useMemo(
@@ -357,6 +367,7 @@ export const PublicLibraryContent = ({
     if (yearParam === value) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set('year', value);
+    if (value !== 'wishlist') params.delete('shelf');
 
     // Next.js가 History API를 useSearchParams와 동기화하므로 서버 재요청 없이
     // URL·뒤로가기 기록은 유지하면서 화면만 즉시 바뀐다.
@@ -389,34 +400,7 @@ export const PublicLibraryContent = ({
 
   return (
     <>
-      {/* 머리 띠는 페이지 여백 밖 — 화면 끝까지 꽉 채운다 */}
-      <DeferredLibrarySection
-        data={profileDetails}
-        pending={<PublicLibraryHeaderSkeleton />}
-        failed={
-          <PageContainer>
-            <h1 className='py-8 text-xl font-bold'>{ownerName}님의 서재</h1>
-          </PageContainer>
-        }
-      >
-        {(details) => (
-          <PublicLibraryHeader
-            compatibilityBookCount={compatibilityBookCount}
-            profile={profile}
-            username={username}
-            isOwnProfile={isOwnProfile}
-            currentUserId={currentUserId}
-            {...details}
-            ratingNudge={ratingNudgeFor(details.analyzableBookCount)}
-            hasShareableBooks={books.some(
-              (book) =>
-                book.is_public &&
-                (book.status === 'completed' || book.status === 'reading')
-            )}
-          />
-        )}
-      </DeferredLibrarySection>
-      <PageContainer className='space-y-10'>
+      <div className='mx-auto max-w-[1080px] md:mt-5'>
         <DeferredLibrarySection data={growingRoom}>
           {(room) =>
             room && (
@@ -431,26 +415,62 @@ export const PublicLibraryContent = ({
             )
           }
         </DeferredLibrarySection>
-        {isOwnProfile && (
-          <DeferredLibrarySection data={profileDetails}>
-            {({ analyzableBookCount }) => {
-              const nudge = ratingNudgeFor(analyzableBookCount);
-              return (
-                nudge && (
-                  <RatingNudgeCard
-                    nudge={nudge}
-                    books={unratedBooks}
-                    onSaved={() => router.refresh()}
-                  />
-                )
-              );
-            }}
-          </DeferredLibrarySection>
-        )}
-
-        {recapSlot}
-
+        <DeferredLibrarySection
+          data={profileDetails}
+          pending={<PublicLibraryHeaderSkeleton />}
+          failed={
+            <PageContainer>
+              <h1 className='py-8 text-xl font-bold'>{ownerName}님의 서재</h1>
+            </PageContainer>
+          }
+        >
+          {(details) => (
+            <PublicLibraryHeader
+              compatibilityBookCount={compatibilityBookCount}
+              profile={profile}
+              username={username}
+              isOwnProfile={isOwnProfile}
+              currentUserId={currentUserId}
+              {...details}
+              ratingNudge={ratingNudgeFor(details.analyzableBookCount)}
+              onSetGoal={handleGoalOpen}
+              onOpenBingo={
+                bingoOwnerId ? () => bingoTrigger.current?.click() : undefined
+              }
+            />
+          )}
+        </DeferredLibrarySection>
+      </div>
+      <div className='mx-auto max-w-[1080px] space-y-6 px-5 pb-12 md:px-7'>
         <LibraryView
+          sectionSlot={
+            section === 'taste' && isOwnProfile ? (
+              <div className='space-y-4'>
+                {sectionSlot}
+                <DeferredLibrarySection data={profileDetails}>
+                  {(details) => {
+                    const nudge = ratingNudgeFor(details.analyzableBookCount);
+                    return (
+                      <>
+                        <TasteControls {...details} ratingNudge={nudge} />
+                        {nudge && (
+                          <RatingNudgeCard
+                            nudge={nudge}
+                            books={unratedBooks}
+                            onSaved={() => router.refresh()}
+                          />
+                        )}
+                      </>
+                    );
+                  }}
+                </DeferredLibrarySection>
+              </div>
+            ) : (
+              sectionSlot
+            )
+          }
+          section={section}
+          recapSlot={recapSlot}
           overallStats={overallStats}
           stats={stats}
           currentYearStats={currentYearStats}
@@ -475,7 +495,6 @@ export const PublicLibraryContent = ({
           calendarBooks={books}
           visitorRecordStats={visitorRecordStats}
           sentenceData={sentenceData}
-          calendarFooterSlot={calendarFooterSlot}
           calendarSummaryLinks={calendarSummaryLinks}
           sentenceMonthCounts={sentenceMonthCounts}
           readingGoals={readingGoals}
@@ -539,7 +558,8 @@ export const PublicLibraryContent = ({
               : undefined
           }
           showWishlist={showWishlist}
-          bingoOwnerId={showWishlist ? bingoOwnerId : undefined}
+          bingoOwnerId={bingoOwnerId}
+          bingoTrigger={bingoTrigger}
           canCheckLibrary={canCheckLibrary}
           isOwner={isOwnProfile}
           isWishlistView={isWishlistView}
@@ -589,7 +609,7 @@ export const PublicLibraryContent = ({
         ) : (
           coachTip
         )}
-      </PageContainer>
+      </div>
     </>
   );
 };

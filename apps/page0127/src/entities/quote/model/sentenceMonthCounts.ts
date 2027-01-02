@@ -1,5 +1,8 @@
-/** 'YYYY-MM' → 그 달에 모은 문장 수 */
-export type SentenceMonthCounts = Record<string, number>;
+/** 'YYYY-MM' → 그 달에 저장한 문장 수와 오늘의 문장 뽑기 횟수 */
+export type SentenceMonthCounts = Record<
+  string,
+  { saved: number; drawn: number }
+>;
 
 const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 
@@ -9,24 +12,17 @@ const toSeoulMonth = (timestamp: string) =>
     .toISOString()
     .slice(0, 7);
 
-/**
- * 방문자 캘린더의 "이 달 모은 문장 N개" — 문장 서랍의 두 탭(내가 적은 문장 + 펼친 오늘의 문장)을
- * 달별 개수로만 접는다. 글·책·날짜는 여기서 버려져 화면으로 나가지 않는다.
- */
-export const countSentencesByMonth = ({
-  quoteCreatedAts,
-  drawDates,
-}: {
-  /** book_quotes.created_at (timestamptz) */
-  quoteCreatedAts: string[];
-  /** sentence_draws.draw_date ('YYYY-MM-DD', 이미 한국 날짜) */
-  drawDates: string[];
-}): SentenceMonthCounts => {
+// 내 문장에 저장한 기록만 센다. 뽑은 날짜는 저장일과 다를 수 있다.
+export const countSentencesByMonth = (
+  quoteCreatedAts: string[],
+  drawDates: string[] = []
+): SentenceMonthCounts => {
   const counts: SentenceMonthCounts = {};
-  const add = (month: string) => {
-    counts[month] = (counts[month] ?? 0) + 1;
+  const add = (month: string, kind: 'saved' | 'drawn') => {
+    counts[month] ??= { saved: 0, drawn: 0 };
+    counts[month][kind]++;
   };
-  quoteCreatedAts.forEach((ts) => add(toSeoulMonth(ts)));
-  drawDates.forEach((date) => add(date.slice(0, 7)));
+  quoteCreatedAts.forEach((ts) => add(toSeoulMonth(ts), 'saved'));
+  drawDates.forEach((date) => add(date.slice(0, 7), 'drawn'));
   return counts;
 };

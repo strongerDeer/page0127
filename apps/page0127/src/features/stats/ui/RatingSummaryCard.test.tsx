@@ -27,7 +27,7 @@ const render = (lifeBooks: ReturnType<typeof createTestBook>[]) =>
   );
 
 describe('RatingSummaryCard', () => {
-  it('분포(0점 제외)와 올해의 인생책', () => {
+  it('분포(0점은 평가 안 함)와 올해의 인생책', () => {
     const html = render([
       createTestBook({
         title: '데이터 삽질 끝에 UX가 보였다',
@@ -38,7 +38,8 @@ describe('RatingSummaryCard', () => {
     expect(html).toContain('평균 3.2 · 14권');
     expect(html).toContain('인생책');
     expect(html).not.toContain('0점');
-    expect(html).toContain('2026 인생책');
+    expect(html).toContain('평가 안 함');
+    expect(html).toContain('2026년 인생책');
     expect(html).toContain('데이터 삽질 끝에 UX가 보였다');
   });
 
@@ -49,7 +50,7 @@ describe('RatingSummaryCard', () => {
   });
 
   it('인생책이 없으면 그 칸을 그리지 않는다', () => {
-    expect(render([])).not.toContain('2026 인생책');
+    expect(render([])).not.toContain('2026년 인생책');
   });
 
   it('평가한 책이 없으면 0 막대 대신 한 줄 안내', () => {

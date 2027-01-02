@@ -1,20 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { Button, isPreOptimizedImageSrc } from '@repo/ui';
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  isPreOptimizedImageSrc,
+} from '@repo/ui';
 import {
   ArrowRight,
   BookOpen,
-  Download,
+  ChevronRight,
+  Grid3X3,
   LibraryBig,
   Loader2,
+  NotebookPen,
+  Palette,
   Quote,
   Settings,
+  Trophy,
   UserPlus,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -33,9 +45,9 @@ import {
 
 import { FollowButton } from '@/features/follow/ui/FollowButton';
 import { FollowStats } from '@/features/follow/ui/FollowStats';
+import { MY_ROOM_PATH } from '@/features/growing-library/model/roomPath';
 import { coachTarget } from '@/features/onboarding/model/coachTips';
 import { toLockedAnalysisMessage } from '@/features/rating-nudge/model/ratingNudge';
-import { ShareSheetButton } from '@/features/share';
 
 import { LibraryFeatureBanner } from './LibraryFeatureBanner';
 import {
@@ -48,7 +60,6 @@ import { TasteEvidenceStrip } from './TasteEvidenceStrip';
 
 import type { LibraryTaste } from './model/libraryTaste';
 import type { FollowSnapshot } from '@/entities/follow';
-import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 import type { RatingNudge } from '@/features/rating-nudge/model/ratingNudge';
 import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
 
@@ -90,8 +101,6 @@ type PublicLibraryHeaderProps = {
   newBooksSinceLastAnalysis: number | null;
   /** 최신 분석의 공개용 요약과 현재 공개된 완독 책 */
   taste: LibraryTaste | null;
-  /** 주인이 공개로 둔 성향 테스트 최근 결과 — 없으면 null */
-  publicTasteTest: PublicTasteTestBadge | null;
   showVisitorTasteTest: boolean;
   /** 이번 달 취향분석 남은 횟수 (0~3) — 방문자는 항상 0 */
   tasteAnalysisRemaining: number;
@@ -101,8 +110,8 @@ type PublicLibraryHeaderProps = {
   readerCard: ReaderCard;
   /** 서버가 함께 읽은 팔로우 숫자·여부 — null 이면 브라우저가 불러온다 */
   followSnapshot: FollowSnapshot | null;
-  /** 공유 이미지에 담을 공개 완독·읽는 중 책이 하나라도 있는지 */
-  hasShareableBooks: boolean;
+  onSetGoal?: () => void;
+  onOpenBingo?: () => void;
 };
 
 export const PublicLibraryHeader = ({
@@ -111,26 +120,337 @@ export const PublicLibraryHeader = ({
   isOwnProfile,
   compatibilityBookCount,
   currentUserId,
+  taste,
+  showVisitorTasteTest,
+  readerCard,
+  followSnapshot,
+  onSetGoal,
+  onOpenBingo,
+}: PublicLibraryHeaderProps) => {
+  const [followersModalOpen, setFollowersModalOpen] = useState(false);
+  const [followingModalOpen, setFollowingModalOpen] = useState(false);
+  const displayName = profile.nickname || username;
+  const { identity } = readerCard;
+  const banner = resolveLibraryFeatureBanner({
+    isOwnProfile,
+    isSignedIn: Boolean(currentUserId),
+    compatibilityBookCount,
+    showVisitorTasteTest,
+    identityName: identity?.name,
+  });
+
+  const featureBanner =
+    banner?.kind === 'me' ? (
+      /*
+      케미를 할 수 없는 로그인 방문자에게는 본인 테스트를 완료하기 전까지만 '나는?' 배너를 보인다.
+    */
+      /*
+      비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
+      주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 독서 성향 테스트(/taste-test, 12문항)로 보낸다.
+      처음엔 홈 맛보기(책 3권 → 첫인상)였는데, 책을 몰라도 1분에 같은 16타입 이름을 받는 테스트가
+      문턱이 낮다(HJ 12/3). 테스트 결과의 "내 책장 만들기"가 다시 홈 3권 고르기로 잇는다.
+      예전엔 이름 아래 작은 버튼 + 오른쪽 케미 배너로 할 일이 둘이라 위쪽이 어수선했다 → 한 장으로.
+      케미는 어차피 로그인부터 해야 해서 첫 방문자에겐 문턱이 높다.
+    */
+      <LibraryFeatureBanner
+        kind='me'
+        // 손님은 아직 자기 성향이 없다 — 물음표 그림 한 장
+        image={banner.image}
+        // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
+        title='나는 어떤 사람일까?'
+        description='12문항, 1분이면 내 독서 성향이 나와요'
+        actions={
+          <Button asChild size='sm'>
+            <IntentPrefetchLink
+              href={LIBRARY_TASTE_TEST_PATH}
+              onClick={() =>
+                trackEvent('cta_click', {
+                  location: 'library_taste',
+                  label: '나는 어떤 사람일까',
+                })
+              }
+            >
+              테스트 하기
+              <ArrowRight aria-hidden className='h-4 w-4' />
+            </IntentPrefetchLink>
+          </Button>
+        }
+      />
+    ) : banner?.kind === 'chemistry' ? (
+      <LibraryFeatureBanner
+        kind='chemistry'
+        image={banner.image}
+        title='나와 이 서재, 얼마나 닮았을까?'
+        description='겹치는 책과 취향을 AI가 찾아 줘요'
+        actions={
+          <>
+            <Button asChild size='sm'>
+              <IntentPrefetchLink
+                href={`/${username}/compatibility`}
+                onClick={() =>
+                  trackEvent('cta_click', {
+                    location: 'library_chemi',
+                    label: '독서 케미',
+                  })
+                }
+              >
+                둘의 궁합 보기
+                <ArrowRight aria-hidden className='h-4 w-4' />
+              </IntentPrefetchLink>
+            </Button>
+            {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조.
+              '둘의'·'내'를 붙여 누구 얘기인지 구분(HJ 12/5). cta label 은 지표 이어지게 그대로 */}
+            <Button asChild size='sm' variant='outline' className='shadow-none'>
+              <IntentPrefetchLink
+                href={LIBRARY_TASTE_TEST_PATH}
+                onClick={() =>
+                  trackEvent('cta_click', {
+                    location: 'library_taste',
+                    label: '성향 테스트',
+                  })
+                }
+              >
+                내 성향 테스트
+              </IntentPrefetchLink>
+            </Button>
+          </>
+        }
+      />
+    ) : null;
+
+  const settingsTitle = useRef<HTMLHeadingElement>(null);
+  const settings = isOwnProfile && (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type='button'
+          aria-label='서재 설정'
+          className='grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-text-body hover:bg-accent hover:text-primary'
+        >
+          <Settings aria-hidden size={20} />
+        </button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          settingsTitle.current?.focus();
+        }}
+        className='max-h-[88dvh] overflow-y-auto rounded-2xl border-line-soft bg-card p-5 sm:max-w-md'
+      >
+        <DialogTitle
+          ref={settingsTitle}
+          tabIndex={-1}
+          className='text-lg font-bold outline-none'
+        >
+          내 서재 관리
+        </DialogTitle>
+        <nav aria-label='서재 관리' className='divide-y divide-line-soft'>
+          {[
+            { label: '책장 관리', icon: LibraryBig, href: '/library/manage' },
+            { label: '서재 꾸미기', icon: Palette, href: MY_ROOM_PATH },
+            { label: '독서 목표', icon: Trophy, run: onSetGoal },
+            {
+              label: '문장 노트',
+              icon: NotebookPen,
+              href: '/' + username + '?section=notes#library-tabs',
+            },
+            { label: '독서 빙고', icon: Grid3X3, run: onOpenBingo },
+            { label: '프로필 설정', icon: Settings, href: '/settings' },
+          ].map(({ label, icon: Icon, href, run }) => {
+            if (!href && !run) return null;
+            const content = (
+              <>
+                <Icon size={19} aria-hidden className='text-primary' />
+                {label}
+                <ChevronRight
+                  size={16}
+                  aria-hidden
+                  className='ml-auto text-text-subtle'
+                />
+              </>
+            );
+            const row =
+              'flex w-full items-center gap-3 py-4 text-sm font-semibold text-text-strong hover:text-primary';
+            return (
+              <DialogClose asChild key={label}>
+                {href ? (
+                  <IntentPrefetchLink href={href} className={row}>
+                    {content}
+                  </IntentPrefetchLink>
+                ) : (
+                  <button type='button' onClick={run} className={row}>
+                    {content}
+                  </button>
+                )}
+              </DialogClose>
+            );
+          })}
+        </nav>
+      </DialogContent>
+    </Dialog>
+  );
+  return (
+    <>
+      <header className={styles.band}>
+        <div className='px-5 pb-4 md:px-7 md:pb-5'>
+          {/* 사진 위, 정보 아래. 한줄 소개는 사진 옆 말풍선으로 — 주인이 직접 건네는 말처럼 읽힌다 */}
+          <div className={styles.layout}>
+            <div className={styles.greeting}>
+              {profile.photo_url ? (
+                <div className='relative size-[68px] shrink-0 overflow-hidden rounded-[1.25rem] border-4 border-card bg-muted md:size-21'>
+                  <Image
+                    src={profile.photo_url}
+                    alt={`${displayName} 프로필`}
+                    fill
+                    sizes='80px'
+                    className='object-cover'
+                    // 첫 화면에 보이니 lazy 로 미루지는 않되, preload 는 하지 않는다.
+                    // 80px 사진은 LCP 후보가 아니라(제목 글자·표지가 더 크다) priority 의
+                    // <link rel=preload> + 높은 우선순위가 폰트·CSS 와 대역폭만 다툰다.
+                    loading='eager'
+                    unoptimized={isPreOptimizedImageSrc(profile.photo_url)}
+                  />
+                </div>
+              ) : (
+                // 띠 배경이 bg-accent 라 같은 색이면 원이 사라진다 → 말풍선·버튼처럼 흰 카드 + 옅은 테두리로 띄운다
+                <div className='flex size-[68px] shrink-0 items-center justify-center rounded-[1.25rem] md:size-21 border border-line-soft bg-card text-2xl font-bold text-primary'>
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              {profile.bio && (
+                <p className={styles.bubble}>
+                  {/* 말풍선 꼬리 — 사진 쪽을 가리킨다 */}
+                  <span aria-hidden className={styles.tail} />
+                  <span className='relative flex gap-1.5'>
+                    {/* 주인이 건네는 한 마디 — 따옴표 아이콘(2026-12-03 HJ) */}
+                    <Quote
+                      aria-hidden
+                      className='mt-0.5 size-3.5 shrink-0 text-primary'
+                    />
+                    <span>{profile.bio}</span>
+                  </span>
+                </p>
+              )}
+            </div>
+
+            {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다(긴 nowrap 줄이 생기면 폰에서 옆으로 넘친다) */}
+            <div className='min-w-0'>
+              <div className='flex items-center justify-between gap-3'>
+                <h1 className='heading-1 [overflow-wrap:anywhere]'>
+                  {displayName}의 서재
+                  {profile.nickname && profile.nickname !== username && (
+                    <span className='ml-2 text-sm font-normal text-text-body'>
+                      @{username}
+                    </span>
+                  )}
+                </h1>
+                {settings}
+              </div>
+              <TasteEvidenceStrip
+                identity={identity}
+                taste={taste}
+                username={username}
+                isOwnProfile={isOwnProfile}
+              />
+              <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 md:gap-x-4'>
+                {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
+                {(readerCard.totalBooks ?? 0) > 0 && (
+                  <span className='inline-flex items-center gap-1.5 text-sm text-text-body'>
+                    <BookOpen aria-hidden className='size-4 text-primary' />
+                    {/* 숫자와 '권'은 한 덩어리 — gap 안에 따로 두면 '42 권'으로 벌어진다 */}
+                    <span>
+                      <span className='font-medium text-text-strong'>
+                        {readerCard.totalBooks}
+                      </span>
+                      권 완독
+                    </span>
+                  </span>
+                )}
+                {/* 숫자는 누구나, 명단(모달)은 본인만 — 남의 서재에선 숫자만 글자로 보인다.
+                    API(403)·DB(follows RLS)도 같은 규칙이다 (2026-11-23) */}
+                <FollowStats
+                  userId={profile.id}
+                  onFollowersClick={
+                    isOwnProfile ? () => setFollowersModalOpen(true) : undefined
+                  }
+                  onFollowingClick={
+                    isOwnProfile ? () => setFollowingModalOpen(true) : undefined
+                  }
+                  initialStats={followSnapshot?.stats}
+                />
+                {/* 방문자의 [팔로우]는 숫자 줄 바로 옆(HJ 12/5 A안) — 좁은 폰에선 flex-wrap 으로 버튼만 아래로 */}
+                {/*
+                  로그인 안 한 방문자의 팔로우는 로그인 화면으로 보낸다 — 독서 케미 링크와 같은 동작.
+                  예전엔 버튼이 바로 API 를 불러서 잠깐 '언팔로우'로 뒤집혔다가 401 로 되돌아가며
+                  실패 토스트가 떴다(2026-11-24 HJ). 인증이 필요한 행동은 실패 후 알리지 말고 먼저 막는다.
+                */}
+                {!isOwnProfile &&
+                  (currentUserId ? (
+                    <FollowButton
+                      size='sm'
+                      userId={profile.id}
+                      initialIsFollowing={followSnapshot?.isFollowing}
+                    />
+                  ) : (
+                    <Button asChild size='sm'>
+                      <IntentPrefetchLink
+                        href={`/login?redirect=${encodeURIComponent(`/${username}`)}`}
+                      >
+                        <UserPlus aria-hidden className='h-4 w-4' />
+                        팔로우
+                      </IntentPrefetchLink>
+                    </Button>
+                  ))}
+              </div>
+            </div>
+            {featureBanner}
+          </div>
+        </div>
+      </header>
+
+      {isOwnProfile && (followersModalOpen || followingModalOpen) && (
+        <>
+          <FollowListModal
+            userId={profile.id}
+            type='followers'
+            open={followersModalOpen}
+            onOpenChange={setFollowersModalOpen}
+            currentUserId={currentUserId}
+          />
+          <FollowListModal
+            userId={profile.id}
+            type='following'
+            open={followingModalOpen}
+            onOpenChange={setFollowingModalOpen}
+            currentUserId={currentUserId}
+          />
+        </>
+      )}
+    </>
+  );
+};
+
+export const TasteControls = ({
   analyzableBookCount,
   newBooksSinceLastAnalysis,
   taste,
-  publicTasteTest,
-  showVisitorTasteTest,
   tasteAnalysisRemaining,
   ratingNudge,
-  readerCard,
-  followSnapshot,
-  hasShareableBooks,
-}: PublicLibraryHeaderProps) => {
+}: Pick<
+  PublicLibraryHeaderProps,
+  | 'analyzableBookCount'
+  | 'newBooksSinceLastAnalysis'
+  | 'taste'
+  | 'tasteAnalysisRemaining'
+  | 'ratingNudge'
+>) => {
   const router = useRouter();
-  const [followersModalOpen, setFollowersModalOpen] = useState(false);
-  const [followingModalOpen, setFollowingModalOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   // 서버 스트림이 알려 주는 단계·전체 진행률 — 분석 중 화면의 막대와 문구
   const [analysisProgress, setAnalysisProgress] =
     useState<AnalysisProgress | null>(null);
   const [isAnalyzeDialogOpen, setIsAnalyzeDialogOpen] = useState(false);
-  const displayName = profile.nickname || username;
 
   const isTasteAnalysisUnlocked =
     analyzableBookCount >= TASTE_ANALYSIS_MIN_BOOKS;
@@ -196,7 +516,7 @@ export const PublicLibraryHeader = ({
       // 이 라우트의 캐시를 무효화해둔다 — 나중에 "내 서재로" 등으로
       // 돌아왔을 때 남은 횟수가 갱신 전 값으로 보이는 것을 방지한다.
       router.refresh();
-      router.push('/dashboard/taste-analysis');
+      document.getElementById('library-tabs')?.scrollIntoView();
     } catch (error) {
       toastApiError(error, '취향 분석 중 오류가 발생했어요.');
     } finally {
@@ -204,9 +524,7 @@ export const PublicLibraryHeader = ({
     }
   };
 
-  // 분석 버튼은 상단 배너(LibraryFeatureBanner) 안 주 버튼 자리 — 버튼 줄에선 약해 보였다(2026-11-24 HJ).
-  // 분석 전엔 버튼 글자("취향 분석 3/5권")와 배너 설명 줄이 남은 권수를 알린다.
-  const analyzeButton = isOwnProfile ? (
+  const analyzeButton = (
     <Button
       onClick={handleAnalyzeTaste}
       disabled={isAnalyzing}
@@ -232,335 +550,53 @@ export const PublicLibraryHeader = ({
         <ArrowRight aria-hidden className='h-4 w-4' />
       )}
     </Button>
-  ) : undefined;
+  );
 
-  const latestAnalysisId = taste?.id;
-  const { identity } = readerCard;
-  const banner = resolveLibraryFeatureBanner({
-    isOwnProfile,
-    isSignedIn: Boolean(currentUserId),
-    compatibilityBookCount,
-    showVisitorTasteTest,
-    identityName: identity?.name,
-  });
-
-  // 상단 배너 — 주인은 AI 취향 분석, 비로그인 방문자는 "나는?", 로그인한 방문자는 독서 케미(양쪽 책이 모자라면 배너 없음).
-  // 아래에 따로 있던 비로그인용 "독서 케미는?" 카드와 버튼 줄의 '독서 케미' 버튼을 이 한 장으로 모았다.
-  const featureBanner =
-    banner?.kind === 'taste' ? (
-      <LibraryFeatureBanner
-        kind='taste'
-        image={banner.image}
-        title={
-          <>
-            내 책장이 말해 주는
-            <br />
-            나의 독서 성향
-          </>
-        }
-        description={toTasteBannerDescription({
-          unlocked: isTasteAnalysisUnlocked,
-          booksToUnlock: TASTE_ANALYSIS_MIN_BOOKS - analyzableBookCount,
-          lastAnalyzedAt: taste?.createdAt ?? null,
-          remaining: tasteAnalysisRemaining,
-          bookLabel: TASTE_ANALYSIS_BOOK_LABEL,
-        })}
-        actions={
-          <>
-            {latestAnalysisId && (
-              // 다시 분석이 아직이면 지금 할 수 있는 일은 결과 보기 — 이쪽이 주 버튼이 된다
-              <Button
-                asChild
-                variant={reanalyzeLocked ? 'default' : 'outline'}
-                className={reanalyzeLocked ? undefined : 'shadow-none'}
-              >
-                <IntentPrefetchLink
-                  href={`/dashboard/taste-analysis/${latestAnalysisId}`}
-                >
-                  결과 보기
-                  {reanalyzeLocked && (
-                    <ArrowRight aria-hidden className='h-4 w-4' />
-                  )}
-                </IntentPrefetchLink>
-              </Button>
-            )}
-            {analyzeButton}
-          </>
-        }
-      />
-    ) : banner?.kind === 'me' ? (
-      /*
-      케미를 할 수 없는 로그인 방문자에게는 본인 테스트를 완료하기 전까지만 '나는?' 배너를 보인다.
-    */
-      /*
-      비로그인 방문자 — 케미 배너 대신 "나는?" 배너(2026-12-03 HJ).
-      주인의 성향 이름을 본 사람이 자기 이름을 받으러 가는 길: 독서 성향 테스트(/taste-test, 12문항)로 보낸다.
-      처음엔 홈 맛보기(책 3권 → 첫인상)였는데, 책을 몰라도 1분에 같은 16타입 이름을 받는 테스트가
-      문턱이 낮다(HJ 12/3). 테스트 결과의 "내 책장 만들기"가 다시 홈 3권 고르기로 잇는다.
-      예전엔 이름 아래 작은 버튼 + 오른쪽 케미 배너로 할 일이 둘이라 위쪽이 어수선했다 → 한 장으로.
-      케미는 어차피 로그인부터 해야 해서 첫 방문자에겐 문턱이 높다.
-    */
-      <LibraryFeatureBanner
-        kind='me'
-        // 손님은 아직 자기 성향이 없다 — 물음표 그림 한 장
-        image={banner.image}
-        // 질문 한 줄만 — 앞에 붙던 "○○님은 '성향'."은 왼쪽에 이미 크게 있고, 길어서 질문이 묻혔다(HJ)
-        title='나는 어떤 사람일까?'
-        description='12문항, 1분이면 내 독서 성향이 나와요'
-        actions={
-          <Button asChild>
-            <IntentPrefetchLink
-              href={LIBRARY_TASTE_TEST_PATH}
-              onClick={() =>
-                trackEvent('cta_click', {
-                  location: 'library_taste',
-                  label: '나는 어떤 사람일까',
-                })
-              }
-            >
-              테스트 하기
-              <ArrowRight aria-hidden className='h-4 w-4' />
-            </IntentPrefetchLink>
-          </Button>
-        }
-      />
-    ) : banner?.kind === 'chemistry' ? (
-      <LibraryFeatureBanner
-        kind='chemistry'
-        image={banner.image}
-        title={
-          <>
-            나와 이 서재,
-            <br />
-            얼마나 닮았을까?
-          </>
-        }
-        description='겹치는 책과 취향을 AI가 찾아 줘요'
-        actions={
-          <>
-            <Button asChild>
-              <IntentPrefetchLink
-                href={`/${username}/compatibility`}
-                onClick={() =>
-                  trackEvent('cta_click', {
-                    location: 'library_chemi',
-                    label: '독서 케미',
-                  })
-                }
-              >
-                둘의 궁합 보기
-                <ArrowRight aria-hidden className='h-4 w-4' />
-              </IntentPrefetchLink>
-            </Button>
-            {/* 로그인 방문자에게도 성향 테스트 입구(HJ 12/3) — 케미가 주 버튼, 테스트는 보조.
-              '둘의'·'내'를 붙여 누구 얘기인지 구분(HJ 12/5). cta label 은 지표 이어지게 그대로 */}
-            <Button asChild variant='outline' className='shadow-none'>
-              <IntentPrefetchLink
-                href={LIBRARY_TASTE_TEST_PATH}
-                onClick={() =>
-                  trackEvent('cta_click', {
-                    location: 'library_taste',
-                    label: '성향 테스트',
-                  })
-                }
-              >
-                내 성향 테스트
-              </IntentPrefetchLink>
-            </Button>
-          </>
-        }
-      />
-    ) : null;
-
+  const goal = taste ? TASTE_REANALYZE_MIN_NEW_BOOKS : TASTE_ANALYSIS_MIN_BOOKS;
+  const count = taste ? newBooksSinceLastAnalysis : analyzableBookCount;
   return (
     <>
-      {/* 스카이 틴트 띠 — 공개 서재의 '전시장 입구'. 화면 끝까지 꽉 채운다(둥근 카드로 띄우지 않는다).
-          왼쪽은 누구인지, 오른쪽은 어떤 독자인지 */}
-      <header className={styles.band}>
-        {/* 넓은 화면: 왼쪽 명함 · 오른쪽 배너. 좁은 화면: 명함 아래 배너 */}
-        <div
-          className={`page-width grid items-center gap-8 py-8 md:py-10 ${
-            featureBanner
-              ? 'lg:grid-cols-[minmax(0,1fr)_344px] lg:py-10 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-16'
-              : ''
-          }`}
-        >
-          {/* 사진 위, 정보 아래. 한줄 소개는 사진 옆 말풍선으로 — 주인이 직접 건네는 말처럼 읽힌다 */}
-          <div className='flex min-w-0 flex-col items-start gap-4'>
-            <div className='flex w-full items-center gap-4'>
-              {profile.photo_url ? (
-                <div className='relative size-20 shrink-0 overflow-hidden rounded-full bg-muted'>
-                  <Image
-                    src={profile.photo_url}
-                    alt={`${displayName} 프로필`}
-                    fill
-                    sizes='80px'
-                    className='object-cover'
-                    // 첫 화면에 보이니 lazy 로 미루지는 않되, preload 는 하지 않는다.
-                    // 80px 사진은 LCP 후보가 아니라(제목 글자·표지가 더 크다) priority 의
-                    // <link rel=preload> + 높은 우선순위가 폰트·CSS 와 대역폭만 다툰다.
-                    loading='eager'
-                    unoptimized={isPreOptimizedImageSrc(profile.photo_url)}
-                  />
-                </div>
-              ) : (
-                // 띠 배경이 bg-accent 라 같은 색이면 원이 사라진다 → 말풍선·버튼처럼 흰 카드 + 옅은 테두리로 띄운다
-                <div className='flex size-20 shrink-0 items-center justify-center rounded-full border border-line-soft bg-card text-2xl font-bold text-primary'>
-                  {displayName.charAt(0).toUpperCase()}
-                </div>
-              )}
-              {profile.bio && (
-                <p className='relative max-w-md break-keep rounded-2xl border border-line-soft bg-card px-4 py-3 text-sm leading-relaxed text-text-body'>
-                  {/* 말풍선 꼬리 — 사진 쪽을 가리킨다 */}
-                  <span
-                    aria-hidden
-                    className='absolute -left-1.5 top-1/2 size-3 -translate-y-1/2 rotate-45 bg-card'
-                  />
-                  <span className='relative flex gap-1.5'>
-                    {/* 주인이 건네는 한 마디 — 따옴표 아이콘(2026-12-03 HJ) */}
-                    <Quote
-                      aria-hidden
-                      className='mt-0.5 size-3.5 shrink-0 text-primary'
-                    />
-                    <span>{profile.bio}</span>
-                  </span>
-                </p>
-              )}
+      <section
+        className='space-y-3 py-4 text-sm text-text-body'
+        aria-label='취향 분석 진행 상황'
+      >
+        {count !== null && (
+          <div>
+            <div className='mb-2 flex justify-between font-medium'>
+              {taste ? '지난 분석 이후 평가한 완독 책' : '평가한 완독 책'}
+              <strong className='text-primary'>
+                {Math.min(count, goal)} / {goal}권
+              </strong>
             </div>
-
-            {/* w-full — 부모가 items-start 라 폭이 내용 길이를 따라간다(긴 nowrap 줄이 생기면 폰에서 옆으로 넘친다) */}
-            <div className='w-full min-w-0'>
-              <h1 className='heading-1 [overflow-wrap:anywhere]'>
-                {displayName}님의 서재
-                {profile.nickname && profile.nickname !== username && (
-                  <span className='ml-2 text-sm font-normal text-text-body'>
-                    @{username}
-                  </span>
-                )}
-              </h1>
-              <TasteEvidenceStrip
-                identity={identity}
-                taste={taste}
-                username={username}
-                isOwnProfile={isOwnProfile}
-                testResult={publicTasteTest}
-              />
-              <div className='mt-4 flex flex-wrap items-center gap-x-4 gap-y-2'>
-                {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
-                {(readerCard.totalBooks ?? 0) > 0 && (
-                  <span className='inline-flex items-center gap-1.5 text-sm text-text-body'>
-                    <BookOpen aria-hidden className='size-4 text-primary' />
-                    {/* 숫자와 '권'은 한 덩어리 — gap 안에 따로 두면 '42 권'으로 벌어진다 */}
-                    <span>
-                      <span className='font-medium text-text-strong'>
-                        {readerCard.totalBooks}
-                      </span>
-                      권 완독
-                    </span>
-                  </span>
-                )}
-                {/* 숫자는 누구나, 명단(모달)은 본인만 — 남의 서재에선 숫자만 글자로 보인다.
-                    API(403)·DB(follows RLS)도 같은 규칙이다 (2026-11-23) */}
-                <FollowStats
-                  userId={profile.id}
-                  onFollowersClick={
-                    isOwnProfile ? () => setFollowersModalOpen(true) : undefined
+            <div className='flex gap-1' aria-hidden>
+              {Array.from({ length: goal }, (_, i) => (
+                <span
+                  key={i}
+                  className={
+                    'h-1.5 flex-1 rounded-full ' +
+                    (i < count ? 'bg-primary' : 'bg-muted')
                   }
-                  onFollowingClick={
-                    isOwnProfile ? () => setFollowingModalOpen(true) : undefined
-                  }
-                  initialStats={followSnapshot?.stats}
                 />
-                {/* 방문자의 [팔로우]는 숫자 줄 바로 옆(HJ 12/5 A안) — 좁은 폰에선 flex-wrap 으로 버튼만 아래로 */}
-                {/*
-                  로그인 안 한 방문자의 팔로우는 로그인 화면으로 보낸다 — 독서 케미 링크와 같은 동작.
-                  예전엔 버튼이 바로 API 를 불러서 잠깐 '언팔로우'로 뒤집혔다가 401 로 되돌아가며
-                  실패 토스트가 떴다(2026-11-24 HJ). 인증이 필요한 행동은 실패 후 알리지 말고 먼저 막는다.
-                */}
-                {!isOwnProfile &&
-                  (currentUserId ? (
-                    <FollowButton
-                      size='sm'
-                      userId={profile.id}
-                      initialIsFollowing={followSnapshot?.isFollowing}
-                    />
-                  ) : (
-                    <Button asChild size='sm'>
-                      <IntentPrefetchLink
-                        href={`/login?redirect=${encodeURIComponent(`/${username}`)}`}
-                      >
-                        <UserPlus aria-hidden className='h-4 w-4' />
-                        팔로우
-                      </IntentPrefetchLink>
-                    </Button>
-                  ))}
-              </div>
-
-              {isOwnProfile && (
-                <div
-                  className={`${styles.ownerActions} mt-4 flex flex-wrap items-center gap-2`}
-                >
-                  {hasShareableBooks && (
-                    <ShareSheetButton
-                      location='library'
-                      path={`/${username}`}
-                      imagePath={`/${username}/story-image`}
-                      versionPath={`/${username}/story-image/version`}
-                      // 처음 그리기 9~10초 — 주인이 서재를 보는 동안 미리 그려 둔다
-                      prefetchOnIdle
-                      fileName={`page0127-${username}.png`}
-                      title={`${displayName}님의 서재`}
-                      sheetTitle='서재 이미지 저장'
-                      downloadOnly
-                      renderTrigger={(openShare) => (
-                        <Button
-                          type='button'
-                          aria-haspopup='dialog'
-                          onClick={openShare}
-                        >
-                          <Download aria-hidden />
-                          서재 이미지 저장
-                        </Button>
-                      )}
-                    />
-                  )}
-                  <div className='flex items-center gap-2'>
-                    <Button asChild variant='outline'>
-                      <IntentPrefetchLink href='/library/manage'>
-                        <LibraryBig aria-hidden className='h-4 w-4' />
-                        서재 관리
-                      </IntentPrefetchLink>
-                    </Button>
-                    <Button
-                      asChild
-                      variant='outline'
-                      size='icon-md'
-                      className={styles.settingsButton}
-                    >
-                      <IntentPrefetchLink
-                        href='/settings'
-                        aria-label='설정'
-                        title='설정'
-                      >
-                        <Settings aria-hidden />
-                      </IntentPrefetchLink>
-                    </Button>
-                  </div>
-                </div>
-              )}
+              ))}
             </div>
           </div>
-          {featureBanner}
-        </div>
-      </header>
-
-      {isOwnProfile && (
-        <TasteAnalysisDialog
-          open={isAnalyzeDialogOpen}
-          onOpenChange={setIsAnalyzeDialogOpen}
-          onConfirm={doAnalyzeTaste}
-        />
-      )}
+        )}
+        <div className='grid'>{analyzeButton}</div>
+        <p className='text-center text-xs text-text-subtle'>
+          {toTasteBannerDescription({
+            unlocked: isTasteAnalysisUnlocked,
+            booksToUnlock: TASTE_ANALYSIS_MIN_BOOKS - analyzableBookCount,
+            lastAnalyzedAt: taste?.createdAt ?? null,
+            remaining: tasteAnalysisRemaining,
+            bookLabel: TASTE_ANALYSIS_BOOK_LABEL,
+          })}
+        </p>
+      </section>
+      <TasteAnalysisDialog
+        open={isAnalyzeDialogOpen}
+        onOpenChange={setIsAnalyzeDialogOpen}
+        onConfirm={doAnalyzeTaste}
+      />
 
       {isAnalyzing && (
         // 서재 위를 덮고 가운데에 케미와 같은 책장 그림을 띄운다 — 분석 중 다른 버튼을 못 누르게
@@ -569,25 +605,6 @@ export const PublicLibraryHeader = ({
             <TasteAnalysisLoading progress={analysisProgress?.progress ?? 0} />
           </div>
         </div>
-      )}
-
-      {isOwnProfile && (followersModalOpen || followingModalOpen) && (
-        <>
-          <FollowListModal
-            userId={profile.id}
-            type='followers'
-            open={followersModalOpen}
-            onOpenChange={setFollowersModalOpen}
-            currentUserId={currentUserId}
-          />
-          <FollowListModal
-            userId={profile.id}
-            type='following'
-            open={followingModalOpen}
-            onOpenChange={setFollowingModalOpen}
-            currentUserId={currentUserId}
-          />
-        </>
       )}
     </>
   );

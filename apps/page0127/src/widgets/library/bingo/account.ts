@@ -1,4 +1,9 @@
-import { syncCompletions, verifyMarks } from './autoFill';
+import {
+  playingKeys,
+  showBoard,
+  syncCompletions,
+  verifyMarks,
+} from './autoFill';
 import {
   type Board,
   type Game,
@@ -138,7 +143,12 @@ export function accountSession(
     }
     void flush();
   }
-  async function open(pool: Tile[], library: Book[], reload = false) {
+  async function open(
+    pool: Tile[],
+    library: Book[],
+    reload = false,
+    preview = false
+  ) {
     if (status === 'saving' || status === 'loading') return;
     if (pending && !reload) {
       notify(status);
@@ -162,6 +172,7 @@ export function accountSession(
       if (!Number.isSafeInteger(revision) || revision < 0)
         throw new Error('revision');
       let previous: Game;
+      let localStorageGame = false;
       if (revision === 0) {
         let legacy = null;
         try {
@@ -169,6 +180,7 @@ export function accountSession(
         } catch {
           /* Storage may be disabled. */
         }
+        localStorageGame = !!legacy;
         previous = restore(legacy, pool);
       } else {
         const parsed = parseGame(result.game);
@@ -177,7 +189,13 @@ export function accountSession(
       }
       const verified = dropUndatedQueues(verifyMarks(previous, library, owner));
       current = syncCompletions(verified, library, owner);
-      if (!revision || current !== previous) save(current);
+      const running = playingKeys(current)[0];
+      const changed = current !== previous;
+      if (running) current = showBoard(current, running);
+      if (preview) {
+        if (!revision && !localStorageGame) current = null;
+        notify('saved');
+      } else if (!revision || changed) save(current);
       else notify('saved');
     } catch {
       notify('failed');

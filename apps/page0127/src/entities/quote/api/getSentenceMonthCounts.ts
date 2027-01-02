@@ -1,3 +1,4 @@
+import { fetchAll } from '@/shared/api/fetchAll';
 import { createAdminClient } from '@/shared/config/supabase/admin';
 
 import {
@@ -21,22 +22,34 @@ export const getSentenceMonthCounts = async (
   try {
     const admin = createAdminClient();
     const [quotes, draws] = await Promise.all([
-      admin.from('book_quotes').select('created_at').eq('user_id', userId),
-      admin.from('sentence_draws').select('draw_date').eq('user_id', userId),
+      fetchAll<{ created_at: string }>(
+        (from, to) =>
+          admin
+            .from('book_quotes')
+            .select('created_at')
+            .eq('user_id', userId)
+            .order('id')
+            .range(from, to),
+        '방문자 월별 문장 수'
+      ),
+      fetchAll<{ draw_date: string }>(
+        (from, to) =>
+          admin
+            .from('sentence_draws')
+            .select('draw_date')
+            .eq('user_id', userId)
+            // 내 문장이 뽑힌 날도 한 번이다. 원문 삭제로 양쪽이 빈 날은 노트와 같이 제외한다.
+            .or('sentence_id.not.is.null,quote_id.not.is.null')
+            .order('draw_date')
+            .range(from, to),
+        '방문자 월별 뽑기 수'
+      ),
     ]);
-
-    if (quotes.error || draws.error) {
-      console.error(
-        '모은 문장 수 조회 실패:',
-        quotes.error?.message ?? draws.error?.message
-      );
-      return {};
-    }
-
-    return countSentencesByMonth({
-      quoteCreatedAts: (quotes.data ?? []).map((row) => row.created_at),
-      drawDates: (draws.data ?? []).map((row) => row.draw_date),
-    });
+    if (!quotes || !draws) return {};
+    return countSentencesByMonth(
+      quotes.map((row) => row.created_at),
+      draws.map((row) => row.draw_date)
+    );
   } catch (error) {
     // 키가 없는 로컬 등 — 개수 줄만 안 보이면 된다
     console.error('모은 문장 수 조회 실패:', error);

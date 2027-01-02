@@ -28,6 +28,9 @@ const {
   dailySentences: vi.fn(),
   badgeActivity: vi.fn(),
 }));
+vi.mock('@/widgets/public-library/OwnerSection', () => ({
+  OwnerSection: () => null,
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('@/shared/config/supabase/server', () => ({
   createClient: async () => {
@@ -35,9 +38,11 @@ vi.mock('@/shared/config/supabase/server', () => ({
       from: () => query,
       select: () => query,
       eq: () => query,
+      limit: () => ({ maybeSingle: async () => ({ data: null }) }),
       maybeSingle: read,
       not: async () => ({ count: 0 }),
       order: () => ({
+        range: async () => ({ data: [], error: null }),
         limit: () => ({ maybeSingle: async () => ({ data: null }) }),
       }),
     };
@@ -122,9 +127,6 @@ vi.mock('@/entities/story/server', () => ({}));
 vi.mock('@/entities/taste-test/server', () => ({
   getPublicTasteTestResult: publicTaste,
 }));
-vi.mock('@/widgets/quote/ui/RandomQuoteCard', () => ({
-  RandomQuoteCard: () => null,
-}));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -187,10 +189,13 @@ describe.each(['page0127', 'reader'])('공개 서재 %s', (username) => {
   });
 });
 
-const renderShelf = async () => {
+const renderShelf = async (section?: string) => {
   const page = await LibraryPage({
     params: Promise.resolve({ username: 'reader' }),
-    searchParams: Promise.resolve({ year: '2026' }),
+    searchParams: Promise.resolve({
+      year: '2026',
+      ...(section ? { section } : {}),
+    }),
   });
   const content = page.props.children[2].props.children;
   return (await content.type(content.props)) as ReactElement<
@@ -240,6 +245,23 @@ describe('서재 본문 조회', () => {
     }
   );
 
+  it.each(['notes', 'taste'])(
+    '방문자가 %s를 직접 요청해도 내 기록을 불러오지 않는다',
+    async (section) => {
+      read.mockResolvedValue({
+        data: { id: 'reader-id', username: 'reader' },
+        error: null,
+      });
+      currentUser.mockResolvedValue({ id: 'guest' });
+      bookList.mockResolvedValue([]);
+      privateBooks.mockResolvedValue([]);
+      const page = await renderShelf(section);
+      expect(page.props.section).toBe('shelf');
+      expect(page.props.sectionSlot).toBeNull();
+      expect(page.props.sentenceData).toBeUndefined();
+      expect(dailySentences).not.toHaveBeenCalled();
+    }
+  );
   it('목록 실패 안내를 비공개 권수보다 먼저 반환하고 다음 요청에서 복구한다', async () => {
     read.mockResolvedValue({
       data: { id: 'reader-id', username: 'reader' },
@@ -267,7 +289,7 @@ describe('서재 본문 조회', () => {
     expect(bookList).toHaveBeenCalledTimes(2);
   });
 
-  it('공개 성향·문장·배지 조회가 끝나기 전에도 소유자의 책장을 반환한다', async () => {
+  it('문장·배지 조회가 끝나기 전에도 소유자의 책장을 반환한다', async () => {
     read.mockResolvedValue({
       data: { id: 'reader-id', username: 'reader' },
       error: null,
@@ -275,21 +297,19 @@ describe('서재 본문 조회', () => {
     currentUser.mockResolvedValue({ id: 'reader-id' });
     const book = createTestBook({ title: '시험용 책', status: 'completed' });
     bookList.mockResolvedValue([book]);
-    const taste = Promise.withResolvers<null>();
     const sentences = Promise.withResolvers<[]>();
     const badges = Promise.withResolvers<undefined>();
-    publicTaste.mockReturnValue(taste.promise);
     dailySentences.mockReturnValue(sentences.promise);
     badgeActivity.mockReturnValue(badges.promise);
 
-    const shelf = await renderShelf();
+    const shelf = await renderShelf('stats');
     expect(shelf.type).toBe(PublicLibraryContent);
     expect(shelf.props.books).toEqual([book]);
     expect(shelf.props.badgeActivity).toBe(badges.promise);
     expect(dailySentences).toHaveBeenCalledTimes(1);
     expect(privateBooks).not.toHaveBeenCalled();
 
-    taste.resolve(null);
+    expect(publicTaste).not.toHaveBeenCalled();
     sentences.resolve([]);
     badges.resolve(undefined);
     await expect(shelf.props.sentenceData).resolves.toMatchObject({
@@ -297,7 +317,7 @@ describe('서재 본문 조회', () => {
       todaySlot: null,
     });
     await expect(shelf.props.profileDetails).resolves.toMatchObject({
-      publicTasteTest: null,
+      analyzableBookCount: expect.any(Number),
     });
   });
 });

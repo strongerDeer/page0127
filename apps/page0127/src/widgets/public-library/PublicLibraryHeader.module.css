@@ -1,25 +1,91 @@
 .band {
-  --library-action-height: 2.25rem;
-  background: var(--accent);
+  position: relative;
+  padding-top: 20px;
+  background: var(--card);
+  border-radius: 24px 24px 0 0;
 }
-
-@media (width < 40rem) {
-  .band {
-    --library-action-height: 2.75rem;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  row-gap: 12px;
+}
+.greeting {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  grid-column: 1/-1;
+  min-width: 0;
+}
+:global([data-room]) + .band {
+  margin-top: -20px;
+  padding-top: 0;
+}
+:global([data-room]) + .band .greeting {
+  /* 방이 있을 때는 띠의 위쪽 여백 없이 사진을 경계선에 걸친다. */
+  margin-top: -30px;
+  align-items: flex-start;
+}
+.bubble {
+  position: relative;
+  align-self: center;
+  max-width: 32rem;
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--accent) 50%, var(--card));
+  border: 1px solid var(--line-soft);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.tail {
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 11px;
+  height: 11px;
+  transform: translateY(-50%) rotate(45deg);
+  background: inherit;
+  border-left: inherit;
+  border-bottom: inherit;
+}
+@media (min-width: 48rem) {
+  .greeting {
+    gap: 18px;
+  }
+  :global([data-room]) + .band .greeting {
+    margin-top: -62px;
+    padding-right: 160px;
+  }
+  .bubble {
+    font-size: 0.9375rem;
+    padding: 12px 17px;
+    border-radius: 16px;
+  }
+  :global([data-room]) + .band .bubble {
+    margin-top: 0;
+    margin-bottom: 35px;
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    backdrop-filter: blur(10px);
+    border-color: transparent;
+  }
+  :global([data-room]) + .band .tail {
+    top: auto;
+    bottom: 10px;
+    left: -9px;
+    transform: none;
+    width: 9px;
+    height: 16px;
+    clip-path: polygon(0 60%, 100% 0, 100% 100%);
   }
 }
-
-.ownerActions :global([data-slot="button"]),
-.band :global([data-feature-banner] [data-slot="button"]) {
-  height: var(--library-action-height);
-}
-
-.settingsButton {
-  width: var(--library-action-height);
-}
-
-@media (prefers-color-scheme: dark) {
-  .band {
-    background: var(--muted);
+@media (min-width: 64rem) {
+  .layout:has([data-feature-banner]) {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 39%);
+    column-gap: 32px;
   }
 }

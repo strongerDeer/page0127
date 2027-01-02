@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 
 import { BookCover } from '@repo/ui';
-import { ChevronDown, ChevronRight, ClipboardCheck } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
@@ -12,7 +12,6 @@ import { toIdentityLabel } from './model/readerCard';
 
 import type { LibraryTaste } from './model/libraryTaste';
 import type { ReaderIdentity } from './model/readerCard';
-import type { PublicTasteTestBadge } from '@/entities/taste-test/server';
 
 const headlineClass =
   'mt-1.5 text-left text-lg leading-snug font-semibold break-keep text-text-strong [overflow-wrap:anywhere] md:text-[1.1875rem]';
@@ -24,13 +23,11 @@ export const TasteEvidenceStrip = ({
   taste,
   username,
   isOwnProfile,
-  testResult,
 }: {
   identity: ReaderIdentity | null;
   taste: LibraryTaste | null;
   username: string;
   isOwnProfile: boolean;
-  testResult: PublicTasteTestBadge | null;
 }) => {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -40,7 +37,7 @@ export const TasteEvidenceStrip = ({
   const detailHref = !analysis
     ? null
     : isOwnProfile
-      ? `/dashboard/taste-analysis/${analysis.id}`
+      ? `/${username}?section=taste#library-tabs`
       : isOfficialUsername(username)
         ? `/${username}/taste`
         : null;
@@ -82,7 +79,7 @@ export const TasteEvidenceStrip = ({
       ) : (
         headline && <p className={headlineClass}>{headline}</p>
       )}
-      {(topics.length > 0 || testResult) && (
+      {topics.length > 0 && (
         <ul
           aria-label='독서 취향'
           className='mt-2 flex flex-wrap items-center gap-1.5 text-xs leading-5 font-normal break-keep text-text-body [overflow-wrap:anywhere] md:text-[0.8125rem]'
@@ -95,23 +92,6 @@ export const TasteEvidenceStrip = ({
               #{topic}
             </li>
           ))}
-          {testResult && (
-            <li className='flex min-w-0'>
-              <IntentPrefetchLink
-                href={`/taste-test/${testResult.slug}`}
-                className={`inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2 py-0.5 font-medium text-text-strong hover:border-primary ${interactive}`}
-              >
-                <ClipboardCheck
-                  aria-hidden
-                  className='size-3.5 shrink-0 text-primary'
-                />
-                <span>
-                  <span className='sr-only'>성향 테스트 결과: </span>
-                  {testResult.name}
-                </span>
-              </IntentPrefetchLink>
-            </li>
-          )}
         </ul>
       )}
       {books.length > 0 && (

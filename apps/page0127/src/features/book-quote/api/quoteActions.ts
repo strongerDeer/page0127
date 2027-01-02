@@ -176,3 +176,38 @@ export const addQuotesAction = async (
   }
   return { ok: true, saved: rows.length };
 };
+
+export const saveNoteAction = async (
+  form: FormData
+): Promise<QuoteActionResult> => {
+  const { supabase, user } = await requireUser();
+  if (!user || user.id !== form.get('owner'))
+    return { ok: false, message: '서재를 다시 열어 주세요.' };
+  if (isDemoUser(user)) return { ok: false, message: DEMO_READ_ONLY_MESSAGE };
+  const draw = String(form.get('draw') || '') || null;
+  const quote = String(form.get('quote') || '') || null;
+  const action = form.get('action');
+  const fail = {
+    ok: false as const,
+    message: '저장하지 못했어요. 다시 시도해 주세요.',
+  };
+  if (
+    (draw && !/^\d{4}-\d{2}-\d{2}$/.test(draw)) ||
+    (quote && !uuid.test(quote))
+  )
+    return fail;
+  if (action === 'collect' && draw) {
+    const { error, data } = await supabase.rpc('collect_daily_quote', {
+      p_draw: draw,
+    });
+    return error || !data ? fail : { ok: true };
+  }
+  if (action !== 'memo' && action !== 'mark' && action !== 'undo') return fail;
+  const { data, error } = await supabase.rpc('write_quote_note', {
+    p_quote: quote,
+    p_draw: draw,
+    p_memo: action === 'memo' ? String(form.get('memo') || '').trim() : null,
+    p_mark: action === 'memo' ? null : action === 'mark',
+  });
+  return !error && data ? { ok: true } : fail;
+};

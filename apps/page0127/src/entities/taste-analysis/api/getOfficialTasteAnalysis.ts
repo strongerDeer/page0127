@@ -4,8 +4,7 @@ import { createAdminClient } from '@/shared/config/supabase/admin';
 
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 
-import { groupRecommendationsByType } from '../model/recommendations';
-import { attachRecommendationHrefs } from './attachRecommendationHrefs';
+import { getReaderRecommendations } from './getReaderRecommendations';
 
 import type { TasteAnalysisWithRecommendations } from '../types';
 
@@ -47,23 +46,14 @@ export const getOfficialTasteAnalysis = cache(
     }
     if (!analysis) return null;
 
-    const { data: recommendations, error: recError } = await admin
-      .from('book_recommendations')
-      .select('*')
-      .eq('taste_analysis_id', analysis.id)
-      .order('recommendation_type')
-      .order('display_order');
-
-    if (recError) {
-      // 추천이 없어도 분석 본문은 보여 준다
-      console.error('공식 서재 추천 책 조회 실패:', recError.message);
-    }
-
+    const { recommendations } = await getReaderRecommendations(
+      admin,
+      profile.id,
+      analysis.id
+    );
     return {
       ...analysis,
-      recommendations: groupRecommendationsByType(
-        await attachRecommendationHrefs(admin, recommendations)
-      ),
+      recommendations,
     } as TasteAnalysisWithRecommendations;
   }
 );

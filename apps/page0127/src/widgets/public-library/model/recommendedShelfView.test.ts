@@ -32,7 +32,7 @@ it.each([true, false])(
   }
 );
 
-it('일반 서재에서는 소유자만 읽고 싶어요 탭을 열 수 있다', () => {
+it('일반 서재에서는 방문자도 공개된 읽고 싶은 책 탭을 열 수 있다', () => {
   expect(
     resolveLibrarySpecialTabs({
       isOfficialLibrary: false,
@@ -51,8 +51,8 @@ it('일반 서재에서는 소유자만 읽고 싶어요 탭을 열 수 있다',
       year: 'wishlist',
     })
   ).toEqual({
-    showWishlist: false,
-    isWishlistView: false,
+    showWishlist: true,
+    isWishlistView: true,
     isRecommendationsView: false,
   });
 });

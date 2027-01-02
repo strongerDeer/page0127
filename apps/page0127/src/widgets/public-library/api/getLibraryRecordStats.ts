@@ -17,6 +17,7 @@ import type { PrivateCompletedBookRow } from '@/entities/book/api/getMaskedPriva
 import 'server-only';
 
 type YearRecordStats = Pick<BookStats, 'ratingReading' | 'averageRating'> & {
+  totalPages?: number;
   balance: ReadingBalance;
 };
 
@@ -100,7 +101,7 @@ export const getLibraryRecordStats = (
     years: Object.fromEntries(
       getLibraryYears(readings, currentYear).map((year) => {
         const yearBooks = getYearBooks(year);
-        const { ratingReading, averageRating } = calculateBookStats(
+        const { ratingReading, averageRating, totalPages } = calculateBookStats(
           yearBooks,
           null,
           currentYear
@@ -110,6 +111,7 @@ export const getLibraryRecordStats = (
           {
             ratingReading,
             averageRating,
+            totalPages,
             balance: calculateReadingBalance(yearBooks, getYearBooks(year - 1)),
           },
         ];
