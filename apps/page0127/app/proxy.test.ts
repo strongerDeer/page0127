@@ -141,3 +141,115 @@ describe('proxy matcher — 정적 파일에는 proxy(세션 확인)를 태우�
     expect(matches(path)).toBe(true);
   });
 });
+
+describe('비회원 공개 화면 재사용', () => {
+  it('홈 주소와 첫 방문 유입을 유지하며 공용 렌더로 보낸다', async () => {
+    vi.stubEnv('HERO_AB', 'off');
+    const response = await proxy(
+      new NextRequest('https://page0127.com/?utm_source=fixture', {
+        headers: { 'user-agent': 'Mozilla/5.0' },
+      })
+    );
+    expect(mocks.updateSession).not.toHaveBeenCalled();
+    expect(response.headers.get('x-middleware-rewrite')).toMatch(
+      /^https:\/\/page0127\.com\/public-render\/home\/\d+\?utm_source=fixture$/
+    );
+    expect(response.headers.get('Cache-Control')).toContain('private');
+    expect(response.headers.get('Set-Cookie')).toContain('p27_ft=');
+  });
+
+  it.each([
+    { hours: '14:59:59', day: '2027-01-01', view: 'calendar' },
+    { hours: '15:00:00', day: '2027-01-02', view: 'list' },
+  ])(
+    '한국 자정 $hours UTC에 해당 날짜의 달력을 쓴다',
+    async ({ hours, day, view }) => {
+      vi.setSystemTime(new Date(`2027-01-01T${hours}Z`));
+      try {
+        const suffix = view === 'list' ? '?v=list' : '';
+        const response = await proxy(
+          new NextRequest(`https://page0127.com/book-calendar${suffix}`)
+        );
+        expect(response.headers.get('x-middleware-rewrite')).toBe(
+          `https://page0127.com/public-render/calendar/${day}/${view}${suffix}`
+        );
+        expect(mocks.updateSession).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
+  it.each([
+    '/?from=share',
+    '/book-calendar?m=2027-02',
+    '/book-calendar?k=exhibition',
+    '/blog/fixture',
+  ])('공개 경로 %s의 기존 화면을 사용한다', async (path) => {
+    const response = await proxy(
+      new NextRequest(`https://page0127.com${path}`)
+    );
+    expect(response.headers.has('x-middleware-rewrite')).toBe(false);
+    expect(mocks.updateSession).not.toHaveBeenCalled();
+  });
+
+  it('홈과 달력의 RSC prefetch는 문서 렌더 및 유입 캐시를 사용하지 않는다', async () => {
+    for (const path of ['/', '/book-calendar?v=list']) {
+      const response = await proxy(
+        new NextRequest(`https://page0127.com${path}`, {
+          headers: { rsc: '1', 'next-router-prefetch': '1' },
+        })
+      );
+      expect(response.headers.has('x-middleware-rewrite')).toBe(false);
+      expect(response.headers.has('Set-Cookie')).toBe(false);
+    }
+    expect(mocks.updateSession).not.toHaveBeenCalled();
+  });
+
+  it('홈 실험 활성화 중에는 공용 렌더를 사용하지 않는다', async () => {
+    vi.stubEnv('HERO_AB', 'on');
+    const request = new NextRequest('https://page0127.com/');
+    mocks.updateSession.mockResolvedValue({
+      response: NextResponse.next(),
+      user: null,
+    });
+    const response = await proxy(request);
+    expect(mocks.updateSession).toHaveBeenCalledWith(request);
+    expect(request.cookies.get('hero_variant')?.value).toMatch(/^[ab]$/);
+    expect(response.headers.has('x-middleware-rewrite')).toBe(false);
+  });
+
+  it.each([
+    { path: '/', headers: { cookie: 'sb-test-auth-token.0=fixture' } },
+    { path: '/book-calendar', headers: { authorization: 'Bearer fixture' } },
+    { path: '/', headers: { cookie: '__prerender_bypass=fixture' } },
+    { path: '/books/add' },
+    { path: '/admin/book-calendar' },
+    { path: '/api/books', method: 'GET' },
+    { path: '/', method: 'POST' },
+  ])(
+    '세션 경계 $path $headers $method에는 기존 검사를 거친다',
+    async ({ path, headers, method }) => {
+      mocks.updateSession.mockResolvedValue({
+        response: NextResponse.next(),
+        user: null,
+      });
+      const response = await proxy(
+        new NextRequest(`https://page0127.com${path}`, {
+          headers: headers as HeadersInit,
+          method,
+        })
+      );
+      expect(response.headers.has('x-middleware-rewrite')).toBe(false);
+      expect(mocks.updateSession).toHaveBeenCalledOnce();
+    }
+  );
+
+  it('내부 렌더 주소에 직접 접근할 수 없다', async () => {
+    const response = await proxy(
+      new NextRequest('https://page0127.com/public-render/home/30000000')
+    );
+    expect(response.status).toBe(404);
+    expect(mocks.updateSession).not.toHaveBeenCalled();
+  });
+});

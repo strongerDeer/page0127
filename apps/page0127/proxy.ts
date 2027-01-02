@@ -9,6 +9,12 @@ import {
   serializeFirstTouch,
   shouldRecordFirstTouch,
 } from '@/shared/lib/attribution/firstTouch';
+import { hasAuthCookie } from '@/shared/lib/auth/hasAuthCookie';
+import {
+  PUBLIC_RENDER_PREFIX,
+  publicCalendarRenderPath,
+  publicHomeRenderPath,
+} from '@/shared/lib/cache/publicRenderPaths';
 import {
   DEMO_READ_ONLY_CODE,
   DEMO_READ_ONLY_MESSAGE,
@@ -39,6 +45,15 @@ import { checkApiRateLimit } from '@/shared/lib/rate-limit';
  * - matcher로 실행할 경로 지정 (성능 최적화)
  */
 export async function proxy(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  // 내부 렌더 경로는 공개 주소의 rewrite로만 제공한다.
+  if (
+    pathname === PUBLIC_RENDER_PREFIX ||
+    pathname.startsWith(PUBLIC_RENDER_PREFIX + '/')
+  )
+    return new NextResponse(null, { status: 404 });
+
+  const cookieNames = request.cookies.getAll().map(({ name }) => name);
   // 홈 히어로 A/B — 홈에 처음 온 비로그인 방문자에게 그룹을 정한다(shared/lib/experiment/heroVariant)
   const abOn = isHeroAbOn(process.env.HERO_AB);
   const currentVariant = request.cookies.get(HERO_VARIANT_COOKIE)?.value;
@@ -46,7 +61,7 @@ export async function proxy(request: NextRequest) {
     abOn,
     pathname: request.nextUrl.pathname,
     entry: request.nextUrl.searchParams.get(HOME_ENTRY_PARAM),
-    cookieNames: request.cookies.getAll().map((c) => c.name),
+    cookieNames,
     current: currentVariant,
   })
     ? pickHeroVariant()
@@ -57,7 +72,47 @@ export async function proxy(request: NextRequest) {
     request.cookies.set(HERO_VARIANT_COOKIE, assignedVariant);
   }
 
-  const { response, user } = await updateSession(request);
+  const anonymousRead =
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    !assignedVariant &&
+    !request.headers.has('authorization') &&
+    !hasAuthCookie(cookieNames) &&
+    !request.cookies.has('__prerender_bypass') &&
+    isPublicReadPath(pathname);
+
+  const isPrefetch = isPrefetchOrRsc(request);
+  let renderPath: string | undefined;
+  // RSC를 정적 prefetch로 바꾸면 브라우저의 라우터가 렌더 구간이 끝난 뒤에도
+  // 그 결과를 재사용할 수 있다. 문서 요청만 공용 렌더를 쓴다.
+  if (anonymousRead && !isPrefetch) {
+    const now = new Date();
+    if (pathname === '/' && !abOn && !searchParams.has(HOME_ENTRY_PARAM))
+      renderPath = publicHomeRenderPath(now);
+    if (
+      pathname === '/book-calendar' &&
+      !searchParams.has('m') &&
+      !searchParams.has('k') &&
+      (!searchParams.has('v') || searchParams.get('v') === 'list')
+    )
+      renderPath = publicCalendarRenderPath(
+        now,
+        searchParams.get('v') === 'list' ? 'list' : 'calendar'
+      );
+  }
+  const target = renderPath ? request.nextUrl.clone() : undefined;
+  if (target && renderPath) target.pathname = renderPath;
+  const { response, user } = anonymousRead
+    ? {
+        // 경로별 렌더 결과는 Next ISR에만 공유한다. 바깥 응답은 유입 쿠키나
+        // 다음 로그인 요청과 섞이지 않게 브라우저/공유 프록시에 저장하지 않는다.
+        response: target
+          ? NextResponse.rewrite(target, {
+              headers: { 'Cache-Control': 'private, no-store' },
+            })
+          : NextResponse.next(),
+        user: null,
+      }
+    : await updateSession(request);
 
   if (assignedVariant) {
     response.cookies.set(HERO_VARIANT_COOKIE, assignedVariant, {
@@ -85,7 +140,7 @@ export async function proxy(request: NextRequest) {
       hasCookie: request.cookies.has(FIRST_TOUCH_COOKIE),
       isLoggedIn: Boolean(user),
       userAgent,
-      isPrefetchOrRsc: isPrefetchOrRsc(request),
+      isPrefetchOrRsc: isPrefetch,
     })
   ) {
     const firstTouch = buildFirstTouch({
@@ -132,6 +187,18 @@ export async function proxy(request: NextRequest) {
 
   return response;
 }
+
+const isPublicReadPath = (pathname: string) =>
+  [
+    '/',
+    '/book-calendar',
+    '/about',
+    '/updates',
+    '/books/all',
+    '/book-bingo',
+    '/taste-test',
+    '/blog',
+  ].includes(pathname) || /^\/blog\/[a-z0-9-]+$/.test(pathname);
 
 /**
  * 사람이 주소창·링크로 연 "문서" 요청이 아닌 것 — Next 의 RSC·prefetch, 이미지·스크립트 요청.

@@ -4,6 +4,10 @@ import { revalidatePath, updateTag } from 'next/cache';
 
 import { createAdminClient } from '@/shared/config/supabase/admin';
 import { assertAdmin } from '@/shared/lib/admin/assertAdmin';
+import {
+  PUBLIC_CALENDAR_RENDER_PAGE,
+  PUBLIC_HOME_RENDER_PAGE,
+} from '@/shared/lib/cache/publicRenderPaths';
 
 import { BOOK_EVENTS_CACHE_TAG } from '@/entities/book-calendar/server';
 
@@ -57,6 +61,8 @@ function assertOwnPoster(url: string | null) {
 
 function revalidate() {
   updateTag(BOOK_EVENTS_CACHE_TAG);
+  revalidatePath(PUBLIC_CALENDAR_RENDER_PAGE, 'page');
+  revalidatePath(PUBLIC_HOME_RENDER_PAGE, 'page');
   revalidatePath('/admin/book-calendar');
 }
 

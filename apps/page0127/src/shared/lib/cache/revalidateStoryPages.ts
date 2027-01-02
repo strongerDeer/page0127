@@ -1,6 +1,10 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 import { STORIES_CACHE_TAG } from './cacheTags';
+import {
+  PUBLIC_CALENDAR_RENDER_PAGE,
+  PUBLIC_HOME_RENDER_PAGE,
+} from './publicRenderPaths';
 
 /**
  * 책 이야기 글을 저장·공개·삭제한 뒤 부른다 — 배포 없이 다음 방문자부터 새 글이 보인다.
@@ -15,6 +19,8 @@ import { STORIES_CACHE_TAG } from './cacheTags';
  */
 export const revalidateStoryPages = () => {
   revalidateTag(STORIES_CACHE_TAG, { expire: 0 });
+  revalidatePath(PUBLIC_CALENDAR_RENDER_PAGE, 'page');
+  revalidatePath(PUBLIC_HOME_RENDER_PAGE, 'page');
   revalidatePath('/(static)/blog', 'page');
   // 'layout' — 글 페이지와 그 아래 경로까지 함께 버린다. 공유 이미지는 주소에 수정 시각(?v=)이 붙어 저장하면 새 주소가 된다
   revalidatePath('/(static)/blog/[slug]', 'layout');

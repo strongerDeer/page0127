@@ -113,6 +113,10 @@ it('정상값이 5분을 넘으면 공식 도서를 숨긴다', async () => {
   await expect(getOfficialReaderShelf()).resolves.toMatchObject({
     books: [{ id: 'was-public' }],
   });
+  // 렌더를 재사용하는 동안에만 노출 상한을 넘는 경우도 미리 숨긴다.
+  await expect(
+    getOfficialReaderShelf(Date.now() + 5 * 60 * 1000 + 1)
+  ).resolves.toBeNull();
   vi.advanceTimersByTime(5 * 60 * 1000 + 1);
   await expect(getOfficialReaderShelf()).resolves.toBeNull();
 });

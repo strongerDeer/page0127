@@ -1,6 +1,11 @@
+import {
+  BOOKS_ALL_CACHE_TAG,
+  STORIES_CACHE_TAG,
+} from '@/shared/lib/cache/cacheTags';
+import { cachePublicOg } from '@/shared/lib/og/cachePublicOg';
 import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
 import { type LoadedImage, loadImage } from '@/shared/lib/og/loadImage';
-import { renderOg } from '@/shared/lib/og/render';
+import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
   FeatureStage,
@@ -24,7 +29,7 @@ import { getPublishedStory } from '@/entities/story/server';
 
 import { getStoryBook } from '@/widgets/story';
 
-import type { StoryLeadStat } from '@/entities/story';
+import type { Story, StoryLeadStat } from '@/entities/story';
 
 // 책 이야기 한 편의 공유 이미지 — 글을 저장하면 코드가 그린다(HJ 2026-11-24: 썸네일 직접 안 만들기).
 //
@@ -183,18 +188,10 @@ const TypingStoryStage = ({ image }: { image: LoadedImage }) => (
   </StageCard>
 );
 
-export const GET = async (_request: Request, { params }: Context) => {
-  const { slug } = await params;
-  const story = await getPublishedStory(slug).catch((error: unknown) => {
-    console.error('책 이야기 OG 조회 실패:', error);
-    return null;
-  });
-
-  if (!story) return renderOg(<BrandStage cta={CTA_BOOK} />);
-
+const renderStoryImage = async (story: Story) => {
   // Satori가 못 그리는 업로드 WebP는 원본을 받지 않고 기존 자동 그림을 쓴다.
   // 다른 주소는 loadImage가 응답 형식을 확인한다.
-  const isTypingStory = slug === LITTLE_PRINCE_TYPING_STORY_SLUG;
+  const isTypingStory = story.slug === LITTLE_PRINCE_TYPING_STORY_SLUG;
   const artwork = isTypingStory
     ? (story.coverImage ?? story.shareImage)
     : (story.shareImage ?? story.coverImage);
@@ -241,4 +238,27 @@ export const GET = async (_request: Request, { params }: Context) => {
     );
 
   return renderOg(<BrandStage cta={CTA_TALK} />);
+};
+
+export const GET = async (_request: Request, { params }: Context) => {
+  const { slug } = await params;
+  const story = await getPublishedStory(slug).catch((error: unknown) => {
+    console.error('책 이야기 OG 조회 실패:', error);
+    return null;
+  });
+
+  if (!story)
+    return renderOg(
+      <BrandStage cta={CTA_BOOK} />,
+      OG_SIZE,
+      PRIVATE_IMAGE_CACHE_CONTROL
+    );
+
+  return cachePublicOg(
+    ['story', slug, story.updatedAt],
+    story.bookId
+      ? [STORIES_CACHE_TAG, BOOKS_ALL_CACHE_TAG]
+      : [STORIES_CACHE_TAG],
+    () => renderStoryImage(story)
+  );
 };

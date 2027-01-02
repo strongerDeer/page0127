@@ -82,8 +82,11 @@ const readCachedShelf = unstable_cache(
   }
 );
 
-export async function getOfficialReaderShelf(): Promise<ReaderShelf | null> {
+export const getOfficialReaderShelf = async (
+  renderUntil?: number
+): Promise<ReaderShelf | null> => {
   const { loadedAt, shelf } = await readCachedShelf();
-  // 장애가 계속되면 이미 공개했던 표지도 계속 보여 주지 않는다.
-  return Date.now() - loadedAt <= MAX_AGE_MS ? shelf : null;
-}
+  // 재사용하는 화면은 해당 렌더 구간이 끝날 때까지 공개 데이터의 최대 나이가 5분을 넘지 않아야 한다.
+  const lastShownAt = Math.max(Date.now(), renderUntil ?? 0);
+  return lastShownAt - loadedAt <= MAX_AGE_MS ? shelf : null;
+};

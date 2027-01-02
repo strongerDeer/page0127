@@ -10,6 +10,7 @@ import { getNewsStamps } from '@/widgets/news-notice/server';
 type StandaloneShellProps = {
   loginHref: string;
   bodyClassName?: string;
+  guest?: boolean;
   children: React.ReactNode;
 };
 
@@ -17,9 +18,13 @@ type StandaloneShellProps = {
 export const StandaloneShell = async ({
   loginHref,
   bodyClassName,
+  guest = false,
   children,
 }: StandaloneShellProps) => {
-  const [user, news] = await Promise.all([getCurrentUser(), getNewsStamps()]);
+  const [user, news] = await Promise.all([
+    guest ? null : getCurrentUser(),
+    getNewsStamps(),
+  ]);
   const shellUser = user ? await getShellUser(user) : null;
 
   return (

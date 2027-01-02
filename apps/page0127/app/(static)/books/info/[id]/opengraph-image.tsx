@@ -1,6 +1,9 @@
+import { connection } from 'next/server';
+
+import { cachePublicOg } from '@/shared/lib/og/cachePublicOg';
 import { loadOptionalCoverSource } from '@/shared/lib/og/coverFit';
 import { RatingStars } from '@/shared/lib/og/RatingStars';
-import { renderOg } from '@/shared/lib/og/render';
+import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import {
   BrandStage,
   FeatureStage,
@@ -10,7 +13,10 @@ import {
 } from '@/shared/lib/og/StageCard';
 import { OG_COLORS, OG_SIZE } from '@/shared/lib/og/theme';
 
-import { getGlobalBookCard } from '@/entities/book/api/getGlobalBookCard';
+import {
+  getGlobalBookCard,
+  type GlobalBookCard,
+} from '@/entities/book/api/getGlobalBookCard';
 
 // 도서 상세(/books/info/[id])의 OG — 표지 한 장과 "몇 명이 읽었나"를 무대에 세운다.
 //
@@ -30,17 +36,7 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
-const Image = async ({ params }: Props) => {
-  const { id } = await params;
-  const book = await getGlobalBookCard(id).catch((error: unknown) => {
-    console.error('도서 OG 조회 실패:', error);
-    return null;
-  });
-
-  if (!book) {
-    return renderOg(<BrandStage cta='책 둘러보기' />);
-  }
-
+const renderBookImage = async (book: GlobalBookCard) => {
   const read = book.completedCount > 0;
 
   return renderOg(
@@ -112,6 +108,27 @@ const Image = async ({ params }: Props) => {
         )}
       </FeatureStage>
     </StageCard>
+  );
+};
+
+const Image = async ({ params }: Props) => {
+  await connection();
+  const { id } = await params;
+  const book = await getGlobalBookCard(id).catch((error: unknown) => {
+    console.error('도서 OG 조회 실패:', error);
+    return null;
+  });
+
+  if (!book) {
+    return renderOg(
+      <BrandStage cta='책 둘러보기' />,
+      OG_SIZE,
+      PRIVATE_IMAGE_CACHE_CONTROL
+    );
+  }
+
+  return cachePublicOg(['book', id, JSON.stringify(book)], [], () =>
+    renderBookImage(book)
   );
 };
 
