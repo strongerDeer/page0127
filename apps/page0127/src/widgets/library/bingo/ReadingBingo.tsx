@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  type Ref,
   useEffect,
   useEffectEvent,
   useId,
@@ -87,7 +86,6 @@ type Props = {
   books: Book[];
   library: Book[];
   summary?: boolean;
-  triggerRef?: Ref<HTMLButtonElement>;
 };
 
 // 2026-12-24 HJ: one board at a time, no calendar year. A board counts the
@@ -97,7 +95,6 @@ export const ReadingBingo = ({
   books,
   library,
   summary = false,
-  triggerRef,
 }: Props) => {
   const [{ game, status, history }, show] = useState<AccountState>({
     game: null,
@@ -189,7 +186,6 @@ export const ReadingBingo = ({
       )}
       {summary ? (
         <Dialog.Trigger
-          ref={triggerRef}
           disabled={status === 'loading'}
           aria-busy={status === 'loading'}
           className='flex min-h-16 items-center gap-3 rounded-xl border border-line-soft bg-card px-3 py-2.5 text-text-strong hover:border-primary md:min-w-80'

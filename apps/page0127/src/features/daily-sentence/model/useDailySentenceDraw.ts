@@ -17,10 +17,8 @@ import type { DailySentence } from '@/entities/daily-sentence';
 
 /** 비회원 브라우저 열쇠 — 오늘의 문장·점수를 "이 브라우저"에 묶는다. 개인정보가 아닌 무작위 문자열 */
 const GUEST_KEY = 'page0127:sentence-key';
-/** 비회원이 오늘 펼친 결과 — 다시 열면 연출 없이 바로 보여 준다 */
+/** 비회원이 오늘 펼친 결과 — 다시 열면 같은 문장을 보여 준다 */
 const GUEST_TODAY = 'page0127:sentence-today';
-/** 비회원이 뽑은 날짜들(최근 14일) — 랜딩의 "이번 주 내 기록" */
-const GUEST_DAYS = 'page0127:sentence-days';
 /**
  * 이 브라우저에서 마지막으로 뽑은 날(회원·비회원 공통) — 홈 당근 말풍선이 "오늘의 문장 보기"로 바뀐다.
  * 홈은 모두에게 같은 화면으로 캐시되므로 서버가 아니라 브라우저가 판단한다.
@@ -34,8 +32,6 @@ export const LAST_DRAWN_KEY = 'page0127:sentence-drawn';
 export const AUTO_DRAW_KEY = 'page0127:sentence-auto';
 /** 누르고 이 안에 모달이 떠야 자동으로 뽑는다 — 오래된 표시로 나중에 연 모달이 혼자 뽑히지 않게 */
 export const AUTO_DRAW_TTL_MS = 10_000;
-
-const KEEP_DAYS = 14;
 
 export type DrawnSentence = {
   sentence: DailySentence;
@@ -84,7 +80,6 @@ export const useDailySentenceDraw = ({
     GUEST_TODAY,
     null
   );
-  const [guestDays, setGuestDays] = useLocalStorage<string[]>(GUEST_DAYS, []);
   const [, setLastDrawn] = useLocalStorage<string | null>(LAST_DRAWN_KEY, null);
 
   // 이번 화면에서 펼친 결과 — 회원은 서버가 준 오늘 문장으로 시작한다
@@ -120,9 +115,6 @@ export const useDailySentenceDraw = ({
     }
     const bookHref = body.bookHref ?? null;
     setGuestToday({ date: todayKey, sentence: body.sentence, bookHref });
-    setGuestDays((prev) =>
-      [...new Set([...prev, todayKey])].sort().slice(-KEEP_DAYS)
-    );
     return { ok: true, sentence: body.sentence, bookHref };
   };
 
@@ -147,5 +139,5 @@ export const useDailySentenceDraw = ({
     }
   };
 
-  return { result, score, seed, todayKey, guestDays, fetchDraw, commit };
+  return { result, score, todayKey, fetchDraw, commit };
 };

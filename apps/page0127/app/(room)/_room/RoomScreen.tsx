@@ -310,7 +310,7 @@ export const RoomScreen = async ({
       {isOwner && canWrite && <PendingShelfClaimer />}
       {isOwner ? (
         <PersonalGrowingLibrary
-          key={`${profile.id}:${typeof source === 'string' ? source : ''}`}
+          key={`${profile.id}:${typeof source === 'string' ? source : ''}:${decor === '1' ? 'decor' : 'room'}`}
           savedStyle={appearance.style}
           canPreviewGrowth={isAdminEmail(viewer?.email, getAdminEmails())}
           canEditAvatar={canWrite}
