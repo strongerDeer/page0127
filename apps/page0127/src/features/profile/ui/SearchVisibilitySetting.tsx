@@ -56,8 +56,8 @@ export const SearchVisibilitySetting = ({
             검색엔진에 내 서재 보이기
           </h2>
           <p className='mt-1 text-sm text-text-subtle'>
-            끄면 구글·네이버 같은 검색 결과에 내 서재가 나오지 않아요. 링크로
-            들어오는 사람은 지금처럼 볼 수 있어요.
+            끄면 구글·네이버 같은 검색 결과에서 내 서재를 숨겨요. 링크로
+            들어오는 사람에게는 서재 공개 설정이 적용돼요.
           </p>
         </div>
         <Switch

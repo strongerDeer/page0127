@@ -24,6 +24,8 @@ export const isSearchIndexable = (
  * 끌 때도 noimageindex 를 유지한다 — 페이지 robots 는 레이아웃 값을 통째로 덮어쓴다.
  */
 export const libraryRobots = (
-  profile: Pick<Profile, 'search_indexable'>
+  profile: Pick<Profile, 'search_indexable' | 'library_is_private'>
 ): Pick<Metadata, 'robots'> =>
-  isSearchIndexable(profile) ? {} : { robots: coverPageRobots({ index: false }) };
+  isSearchIndexable(profile) && !profile.library_is_private
+    ? {}
+    : { robots: coverPageRobots({ index: false }) };

@@ -1,5 +1,5 @@
 import { loadAvatarSrc } from '@/shared/lib/og/loadImage';
-import { renderOg } from '@/shared/lib/og/render';
+import { PRIVATE_IMAGE_CACHE_CONTROL, renderOg } from '@/shared/lib/og/render';
 import { StoryCard } from '@/shared/lib/og/StoryCard';
 import { STORY_SIZE } from '@/shared/lib/og/theme';
 
@@ -14,7 +14,7 @@ import { toGoalStoryProps } from '@/widgets/public-library/model/goalStory';
 // 서재 스토리(story-image)와 같은 데이터·같은 틀, 주인공만 목표다.
 //
 // runtime 을 지정하지 않는다 = Node.js 런타임 (opengraph-image.tsx 와 같은 이유 —
-// next/og 번들이 Edge 1MB 한도를 넘는다). 캐시 헤더는 renderOg 가 붙인다(1시간).
+// next/og 번들이 Edge 1MB 한도를 넘는다).
 
 type Context = { params: Promise<{ username: string }> };
 
@@ -49,6 +49,7 @@ export const GET = async (_request: Request, { params }: Context) => {
       shelf={shelf}
       covers={shelf ? [] : await resolveStoryCovers(props.covers)}
     />,
-    STORY_SIZE
+    STORY_SIZE,
+    PRIVATE_IMAGE_CACHE_CONTROL
   );
 };

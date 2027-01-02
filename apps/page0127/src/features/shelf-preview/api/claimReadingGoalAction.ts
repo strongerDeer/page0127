@@ -30,14 +30,20 @@ export const claimReadingGoalAction = async (
 
   const { data: profile, error: readError } = await supabase
     .from('profiles')
-    .select('reading_goal')
+    .select('reading_goal, library_is_private')
     .eq('id', user.id)
     .single();
   if (readError) {
     console.error('맛보기 목표 조회 실패:', readError.message);
     return false;
   }
-  if (!shouldClaimGoal(profile?.reading_goal, goal.year)) return false;
+  let currentGoal = profile?.reading_goal;
+  if (profile?.library_is_private) {
+    const { data, error } = await supabase.rpc('get_private_library_goal', { p_owner: user.id });
+    if (error) return false;
+    currentGoal = data;
+  }
+  if (!shouldClaimGoal(currentGoal, goal.year)) return false;
 
   const { error } = await supabase
     .from('profiles')

@@ -119,6 +119,9 @@ const renderMetadata = async ({
   const context = await getBookDetailContext(username, bookId);
   if (!context) notFound();
   const { profile, currentUser, guestBook } = context;
+  if (profile.library_is_private) {
+    return { title: '비공개 서재의 독서 기록 | page0127.', ...libraryRobots(profile) };
+  }
   const book = guestBook ?? (await getPublicBookRecord(profile.id, bookId));
 
   if (!book) {

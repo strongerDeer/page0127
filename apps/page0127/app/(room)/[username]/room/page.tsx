@@ -72,7 +72,7 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   ]);
   // 잠겨 있으면(관리자만) 남에게 주인 이름도 알리지 않는다
   const viewer = user && !user.is_anonymous ? user : null;
-  if (!profile?.username || !(await canViewGrowingLibrary(viewer))) {
+  if (!profile?.username || profile.library_is_private || !(await canViewGrowingLibrary(viewer))) {
     return { title: '자라는 서재 | page0127.', robots };
   }
   const title = `${toDisplayName(profile)}님의 자라는 서재 | page0127.`;

@@ -23,10 +23,9 @@ export const getRoomSnapshot = async (ownerId: string): Promise<RoomSnapshot> =>
       .eq('user_id', ownerId)
       .maybeSingle();
     if (error || !data) return EMPTY;
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     return {
       key: typeof data.snapshot_key === 'string' ? data.snapshot_key : null,
-      urls: supabaseUrl ? roomSnapshotUrls(supabaseUrl, ownerId, data.snapshot_at) : null,
+      urls: roomSnapshotUrls(ownerId, data.snapshot_at),
     };
   } catch {
     return EMPTY;

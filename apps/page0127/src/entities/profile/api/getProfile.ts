@@ -4,6 +4,7 @@ import { createClient } from '@/shared/config/supabase/server';
 
 import { toIdentityDefaults } from '../model/identityDefaults';
 import { generateUsernameSeed, USERNAME_MAX_LENGTH } from '../model/username';
+import { getPrivateLibraryGoal } from './getLibraryAccess';
 import { PROFILE_PUBLIC_COLUMNS } from './profileColumns';
 
 import type { Profile } from '../types';
@@ -45,6 +46,9 @@ export const getProfileResult = cache(
       return { ok: false, profile: null };
     }
 
+    if (profile?.library_is_private) {
+      profile.reading_goal = await getPrivateLibraryGoal(userId);
+    }
     return { ok: true, profile };
   }
 );

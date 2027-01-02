@@ -28,5 +28,5 @@ export const getPublicProfileByUsername = async (
     return null;
   }
 
-  return data;
+  return data?.library_is_private ? null : data;
 };

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestBook } from '@/entities/book/model/createTestBook';
 
+import { PrivateLibraryProfile } from '@/widgets/public-library/PrivateLibraryProfile';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
 import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
 
@@ -10,6 +11,8 @@ import LibraryPage, { generateMetadata } from './page';
 import type { ComponentProps, ReactElement } from 'react';
 
 const {
+  privateAccess,
+  pendingRequest,
   read,
   bookList,
   tasteHistory,
@@ -19,6 +22,8 @@ const {
   dailySentences,
   badgeActivity,
 } = vi.hoisted(() => ({
+  privateAccess: vi.fn(),
+  pendingRequest: vi.fn(),
   read: vi.fn(),
   bookList: vi.fn(),
   tasteHistory: vi.fn(async () => [] as unknown[]),
@@ -112,6 +117,11 @@ vi.mock('@/entities/follow/api/getFollowSnapshot', () => ({
 vi.mock('@/entities/profile/api/getReadingGoals', () => ({
   getReadingGoalHistory: async () => [],
 }));
+vi.mock('@/entities/profile/api/getLibraryAccess', () => ({
+  canReadPrivateLibrary: privateAccess,
+  getLibraryFollowRequest: pendingRequest,
+  getPrivateLibraryGoal: async () => null,
+}));
 vi.mock('@/features/badge/api/getBadgeActivity', () => ({
   getBadgeActivity: badgeActivity,
 }));
@@ -133,7 +143,10 @@ vi.mock('@/entities/taste-test/server', () => ({
 afterEach(() => {
   vi.restoreAllMocks();
   read.mockReset();
+  tasteHistory.mockClear();
   for (const mock of [
+    privateAccess,
+    pendingRequest,
     bookList,
     currentUser,
     privateBooks,
@@ -206,6 +219,27 @@ const renderShelf = async (section?: string) => {
 };
 
 describe('서재 본문 조회', () => {
+  it('비공개 서재의 비회원과 미승인 회원에게 책 목록을 요청하지 않는다', async () => {
+    const props = {
+      params: Promise.resolve({ username: 'reader' }),
+      searchParams: Promise.resolve({}),
+    };
+    read.mockResolvedValue({
+      data: { id: 'reader-id', username: 'reader', library_is_private: true },
+      error: null,
+    });
+    currentUser.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'visitor' });
+    privateAccess.mockResolvedValue(false);
+    pendingRequest.mockResolvedValue(true);
+    expect(await generateMetadata(props)).toMatchObject({ robots: { index: false } });
+    expect((await LibraryPage(props)).type).toBe(PrivateLibraryProfile);
+    const requested = await LibraryPage(props);
+    expect(requested.type).toBe(PrivateLibraryProfile);
+    expect(requested.props.requested).toBe(true);
+    expect(bookList).not.toHaveBeenCalled();
+    expect(tasteHistory).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])(
     '프로필은 최신 분석의 요약만 전달한다 (본인 %s)',
     async (owner) => {

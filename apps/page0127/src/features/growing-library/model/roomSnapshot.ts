@@ -64,14 +64,13 @@ export const roomSnapshotPath = (userId: string, kind: RoomSnapshotKind) =>
   `${userId}/${kind}.webp`;
 
 export const roomSnapshotUrls = (
-  supabaseUrl: string,
   userId: string,
   savedAt: string | null
 ): RoomSnapshotUrls | null => {
   const version = savedAt ? Date.parse(savedAt) : NaN;
   if (!Number.isFinite(version)) return null;
   const url = (kind: RoomSnapshotKind) =>
-    `${supabaseUrl}/storage/v1/object/public/${ROOM_SNAPSHOT_BUCKET}/${roomSnapshotPath(userId, kind)}?v=${version}`;
+    `/api/room-snapshot/${encodeURIComponent(userId)}/${kind}?v=${version}`;
   return { thumb: url('thumb'), wide: url('wide') };
 };
 
