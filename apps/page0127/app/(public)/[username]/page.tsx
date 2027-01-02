@@ -41,6 +41,7 @@ import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublishedStories } from '@/entities/story/server';
 import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
 import { PERSONALITY_TEASER_IMAGE } from '@/entities/taste-analysis/model/personalityImages';
+import { getPublicTasteTestResult } from '@/entities/taste-test/server';
 
 import { getBadgeActivity } from '@/features/badge/api/getBadgeActivity';
 import { getSealedBadges } from '@/features/badge/api/getSealedBadges';
@@ -58,6 +59,7 @@ import { getLibraryBooksOrNull } from '@/widgets/public-library/api/getLibraryBo
 import { getLibraryRecordStats } from '@/widgets/public-library/api/getLibraryRecordStats';
 import { loadRecommendationShelf } from '@/widgets/public-library/api/getRecommendedCatalog';
 import { getLibraryFeatureArtworkSrc } from '@/widgets/public-library/LibraryFeatureBanner';
+import { LibraryTasteTestBadge } from '@/widgets/public-library/LibraryTasteTestBadge';
 import {
   countNewBooksSinceAnalysis,
   resolveLibraryFeatureBanner,
@@ -278,6 +280,11 @@ const loadLibraryHeaderData = async (
 };
 
 type LibraryHeaderData = ReturnType<typeof loadLibraryHeaderData>;
+
+async function PublicTasteTestBadge({ ownerId }: { ownerId: string }) {
+  const result = await getPublicTasteTestResult(ownerId).catch(() => null);
+  return result ? <LibraryTasteTestBadge result={result} /> : null;
+}
 
 function LibraryBannerPreload({ image }: { image: string }) {
   return (
@@ -667,6 +674,11 @@ const renderLibraryContent = async ({
       currentYear={currentYear}
       today={today}
       profileDetails={profileDetails}
+      tasteTestBadge={
+        <Suspense fallback={null}>
+          <PublicTasteTestBadge ownerId={profile.id} />
+        </Suspense>
+      }
       firstTasteAnalysisAt={firstTasteAnalysisAt}
       badgeActivity={badgeActivity}
       sealedBadges={sealedBadges}

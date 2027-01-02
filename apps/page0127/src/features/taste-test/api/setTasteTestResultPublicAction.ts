@@ -1,5 +1,7 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+
 import { createClient } from '@/shared/config/supabase/server';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
@@ -28,5 +30,17 @@ export const setTasteTestResultPublicAction = async (
     console.error('성향 테스트 공개 설정 실패:', error.message);
     return { ok: false };
   }
-  return { ok: (data ?? []).length === 1 };
+  if (data?.length !== 1) return { ok: false };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('username')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profile?.username) {
+    revalidatePath(`/${encodeURIComponent(profile.username)}`);
+  } else {
+    revalidatePath('/[username]', 'page');
+  }
+  return { ok: true };
 };

@@ -178,6 +178,7 @@ type PublicLibraryContentProps = {
   sealedBadges?: Promise<Badge[]>;
   recapSlot?: ReactNode;
   sectionSlot?: { taste: ReactNode; notes: ReactNode } | null;
+  tasteTestBadge?: ReactNode;
   sentenceData?: Promise<LibrarySentenceData>;
   calendarSummaryLinks?: ReactNode;
   sentenceMonthCounts?: Promise<SentenceMonthCounts>;
@@ -218,6 +219,7 @@ export const PublicLibraryContent = ({
   sealedBadges,
   recapSlot,
   sectionSlot,
+  tasteTestBadge,
   sentenceData,
   calendarSummaryLinks,
   sentenceMonthCounts,
@@ -445,6 +447,7 @@ export const PublicLibraryContent = ({
               username={username}
               isOwnProfile={isOwnProfile}
               currentUserId={currentUserId}
+              tasteTestBadge={tasteTestBadge}
               {...details}
               ratingNudge={ratingNudgeFor(details.analyzableBookCount)}
               goalSettings={
