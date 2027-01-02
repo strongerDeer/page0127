@@ -20,12 +20,8 @@
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  width: min(72vw, clamp(200px, calc((100svh - 485px) * 0.7), 285px));
+  width: min(78%, clamp(244px, calc((100svh - 385px) * 0.7), 318px));
   aspect-ratio: 7/10;
-  transition: translate var(--motion);
-}
-.book[data-open="true"] {
-  translate: min(6vw, 24px) 0;
 }
 .book .carrot {
   --carrot-peek: 52%;
@@ -313,6 +309,39 @@
 .controls[inert] {
   visibility: hidden;
 }
+/* 두 버튼 묶음은 같은 자리를 쓴다. 문장을 기다리는 동안에도 책 아래 높이를 유지한다. */
+.actionBar {
+  display: grid;
+  align-items: center;
+  min-height: 98px;
+}
+.actionBar > div {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.actionBar > [inert] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actionBar > div {
+    transition:
+      opacity 0.2s ease 0.2s,
+      visibility 0s 0.2s;
+  }
+  .actionBar > [inert] {
+    transition:
+      opacity 0.18s ease,
+      visibility 0s 0.18s;
+  }
+  .actionBar[data-note="cover"] > .doors {
+    transition-delay: 0.48s, 0.66s;
+  }
+  .actionBar[data-note="cover"] > .sentenceActions {
+    transition-delay: 0.68s;
+  }
+}
 .doors {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -351,16 +380,17 @@
 @media (min-width: 640px) {
   .book {
     width: clamp(276px, calc((100svh - 340px) * 0.7), 370px);
-    max-width: 44vw;
-  }
-  .book[data-open="true"] {
-    translate: 50% 0;
+    /* 중심에서 왼쪽 끝까지 한 장 반과 넘김 여백 24px을 확보한다. */
+    max-width: calc((100% - 48px) / 3);
   }
   .stage {
     padding: 76px 0 30px;
   }
   .hero {
     padding-bottom: 32px;
+  }
+  .actionBar {
+    min-height: 76px;
   }
   .doors :is(a, button) {
     padding-block: 14px;
@@ -408,7 +438,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .book,
   .lid,
   .view,
   .corner {
@@ -422,4 +451,104 @@
 }
 .book .carrot:not([data-drawn]) svg {
   animation-duration: 5.2s;
+}
+
+/* 표지를 열고 서재 그림을 한 장 더 넘긴다. 문장은 오른쪽에 고정된다. */
+.roomLeaf,
+.verso,
+.note {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.roomLeaf {
+  transform-origin: left;
+  transform-style: preserve-3d;
+  transition: transform var(--motion);
+}
+.room,
+.verso {
+  backface-visibility: hidden;
+}
+.verso {
+  transform: rotateY(180deg);
+  pointer-events: none;
+  border-radius: 10px 0 0 10px;
+  background:
+    linear-gradient(270deg, #39270e30, #6c4c240a 5%, transparent 12%),
+    radial-gradient(#6584a838 1px, transparent 1px) 0 0/14px 14px,
+    #faf8f1;
+  box-shadow:
+    -2px 1px 0 2px #efede6,
+    -2px 2px 0 2px #cfcec7,
+    -1px 1px 0 5px var(--cover);
+  clip-path: inset(-8px 0 -8px -8px);
+}
+.verso span {
+  position: absolute;
+  bottom: 9%;
+  width: 100%;
+  text-align: center;
+  font-weight: 800;
+  color: #819bc1;
+  font-size: 4cqw;
+}
+.book[data-note] .roomLeaf {
+  transform: perspective(1800px) rotateY(-180deg);
+  pointer-events: none;
+  z-index: 2;
+}
+.book[data-note] .lid {
+  pointer-events: none;
+}
+.book[data-note] .carrot svg {
+  animation: none;
+}
+.note {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background:
+    linear-gradient(90deg, #39270e25, #6c4c240c 3%, transparent 8%), #fffcf6;
+  color: #14294e;
+  overflow: hidden;
+  box-shadow:
+    2px 1px 0 2px #efede6,
+    2px 2px 0 2px #cfcec7,
+    1px 1px 0 5px var(--cover);
+  clip-path: inset(-8px -8px -8px 0);
+}
+.note > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 3%;
+  font-size: clamp(13px, 3cqw, 15px);
+  color: #425f86;
+}
+.note > button:hover {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book[data-note="cover"] .roomLeaf {
+    transition-delay: 0.48s;
+  }
+  /* 첫 회전 중에는 표지가, 두 번째 회전부터는 서재 속지가 위에 온다. */
+  .book[data-note="cover"] .lid {
+    animation: lower-lid 0.48s step-end;
+  }
+}
+@keyframes lower-lid {
+  from {
+    z-index: 3;
+  }
+  to {
+    z-index: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roomLeaf {
+    transition: none;
+  }
 }

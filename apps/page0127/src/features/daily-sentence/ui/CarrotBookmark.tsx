@@ -20,6 +20,7 @@ type CarrotBookmarkProps = {
   className?: string;
   onOpen?: () => void;
   loading?: boolean;
+  expanded?: boolean;
 };
 
 const CarrotHint = ({ label }: { label: string }) => {
@@ -47,6 +48,7 @@ const noopSubscribe = () => () => {};
  */
 export const CarrotBookmark = ({
   onOpen,
+  expanded,
   loading,
   label = '당근을 뽑아 보세요!',
   className,
@@ -88,7 +90,14 @@ export const CarrotBookmark = ({
       className={`${styles.carrot} ${className ?? ''}`}
       aria-busy={loading}
       data-drawn={drawnToday ? '' : undefined}
-      aria-label={drawnToday ? '오늘의 문장 보기' : '오늘의 문장 뽑기'}
+      aria-expanded={expanded}
+      aria-label={
+        expanded
+          ? '오늘의 문장 접기'
+          : drawnToday
+            ? '오늘의 문장 보기'
+            : '오늘의 문장 뽑기'
+      }
     >
       <FirstSentenceTap className={`${coverDetails.bubble} ${styles.bubble}`} />
       {hydrated && (
@@ -96,9 +105,11 @@ export const CarrotBookmark = ({
           label={
             loading
               ? '문장을 여는 중이에요'
-              : drawnToday
-                ? '오늘의 문장 보기'
-                : label
+              : expanded
+                ? '오늘의 문장 접기'
+                : drawnToday
+                  ? '오늘의 문장 보기'
+                  : label
           }
         />
       )}

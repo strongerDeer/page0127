@@ -7,8 +7,6 @@ import {
   sentenceBookHref,
 } from '@/entities/daily-sentence';
 
-import { RECENT_SENTENCE_DAYS } from './getTodaySentenceState';
-
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import 'server-only';
@@ -21,11 +19,8 @@ export const getCalendarSentence = async (
   const date = toKstDateKey(now);
   const month = date.slice(0, 7);
   const firstDay = `${month}-01`;
-  const since = toKstDateKey(
-    new Date(now.getTime() - RECENT_SENTENCE_DAYS * 86_400_000)
-  );
   const draws = await getDailySentences(supabase, memberId, {
-    from: firstDay < since ? firstDay : since,
+    from: firstDay,
     to: date,
   });
   const today = draws.find(({ draw_date }) => draw_date === date) ?? null;
@@ -44,7 +39,6 @@ export const getCalendarSentence = async (
       memberId,
       today,
       todayBookHref,
-      drawDates: drawDates.filter((day) => day > since),
       libraryHref: null,
       theme: resolveSentenceTheme(date),
     },

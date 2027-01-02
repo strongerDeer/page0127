@@ -90,6 +90,46 @@ const ShelfCoverImage = ({
   );
 };
 
+// 표지는 포인터가 잠시 머문 책만 불러온다. 선반 전체를 다시 그리지 않는다.
+const SpinePreview = ({
+  book,
+  height,
+}: {
+  book: ShelfBook;
+  height: number;
+}) => {
+  const [requested, setRequested] = useState(false);
+  const [ready, setReady] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancel = () => clearTimeout(timer.current);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <span
+      className={styles.previewTarget}
+      data-preview-width={Math.ceil(height * 0.72)}
+      aria-hidden
+      onPointerEnter={(event) => {
+        if (requested || event.pointerType !== 'mouse') return;
+        cancel();
+        timer.current = setTimeout(() => setRequested(true), 100);
+      }}
+      onPointerLeave={cancel}
+    >
+      {requested && (
+        <span className={styles.previewFace} data-ready={ready || undefined}>
+          <CoverImage
+            {...toCoverSource(book)}
+            alt=''
+            width={146}
+            height={216}
+            onLoad={() => setReady(true)}
+          />
+        </span>
+      )}
+    </span>
+  );
+};
+
 const ShelfSpineImage = ({
   alt,
   pending,
@@ -336,6 +376,19 @@ export const PublicBookShelf = <T extends ShelfBook>({
       shelf.getBoundingClientRect()
     );
     tip.style.setProperty('--tip-shift', `${shift}px`);
+    const target = event.currentTarget.querySelector<HTMLElement>(
+      '[data-preview-width]'
+    );
+    if (target) {
+      const rect = target.getBoundingClientRect();
+      const center = (rect.left + rect.right) / 2;
+      const half = Number(target.dataset.previewWidth) / 2;
+      const offset = tooltipShift(
+        { left: center - half, right: center + half },
+        shelf.getBoundingClientRect()
+      );
+      target.style.setProperty('--preview-shift', `${offset}px`);
+    }
   };
 
   // 화면 밖 이미지를 늦출 때만 감싼다 — 꺼져 있으면 지금처럼 이미지 태그를 바로 그린다
@@ -353,7 +406,8 @@ export const PublicBookShelf = <T extends ShelfBook>({
     narrowHidden = false
   ) => {
     // 최고 평가(5점·인생책)만 표지를 크게 세우고 나머지는 책등으로 꽂는다
-    const isMasked = book.is_masked === true || (!isOwner && book.is_public !== true);
+    const isMasked =
+      book.is_masked === true || (!isOwner && book.is_public !== true);
     const privateOwnerBook = !isMasked && book.is_public !== true;
     const isCoverView = !isMasked && isTopRated(book.rating, book.is_life_book);
     // 표지는 CoverImage 가 YES24 → Storage 사본 → 이미지 없음 순으로 대체한다.
@@ -487,6 +541,13 @@ export const PublicBookShelf = <T extends ShelfBook>({
           />
         )}
 
+        {!isMasked && !isCoverView && book.cover_image && (
+          <SpinePreview
+            key={book.cover_image}
+            book={book}
+            height={volumeHeight}
+          />
+        )}
         {(isMasked || privateOwnerBook) && (
           <PrivateBookLock
             width={volumeWidth}
@@ -545,11 +606,14 @@ export const PublicBookShelf = <T extends ShelfBook>({
                     화면낭독기에만 읽힌다 — 이 말풍선이 링크의 설명(aria-describedby)이다 */}
           <span data-tip-text className={styles.tipText}>
             {isMasked ? privateLabel : book.title}
-            {!isMasked && isRated(book.rating) &&
+            {!isMasked &&
+              isRated(book.rating) &&
               !book.is_life_book &&
               ` · ${book.rating}점`}
           </span>
-          {!isMasked && book.is_life_book && <span className='sr-only'> · 인생책</span>}
+          {!isMasked && book.is_life_book && (
+            <span className='sr-only'> · 인생책</span>
+          )}
         </span>
         {isReading && (
           <span data-bookmark aria-hidden className={styles.bookmark} />
@@ -574,7 +638,9 @@ export const PublicBookShelf = <T extends ShelfBook>({
         {href === null ? (
           // 상세가 없는 책은 초점만 받는 칸에서 말풍선으로 제목을 알린다.
           <span
-            aria-label={privateOwnerBook ? `${book.title} (${privateLabel})` : undefined}
+            aria-label={
+              privateOwnerBook ? `${book.title} (${privateLabel})` : undefined
+            }
             tabIndex={0}
             className={itemClassName}
             style={bookStyle}
@@ -595,7 +661,9 @@ export const PublicBookShelf = <T extends ShelfBook>({
                 ? `${book.title} (${isReading ? '읽는 중 · ' : ''}${privateLabel})`
                 : isReading
                   ? `${book.title} (읽는 중)`
-                  : deferOffscreenImages ? book.title : undefined
+                  : deferOffscreenImages
+                    ? book.title
+                    : undefined
             }
             aria-describedby={tipId}
           >

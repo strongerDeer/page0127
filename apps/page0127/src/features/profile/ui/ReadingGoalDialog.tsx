@@ -51,16 +51,27 @@ const initialState: ReadingGoalActionState = { status: 'idle', message: '' };
  * - 제출은 onSubmit/preventDefault 대신 <form action={formAction}>
  * - 성공/실패 후처리(toast·콜백)는 state 변화를 useEffect로 감지
  */
-export const ReadingGoalDialog = ({
-  isOpen,
+export const ReadingGoalDialog = ({ isOpen, ...form }: Props) => (
+  <Dialog open={isOpen} onOpenChange={(open) => !open && form.onClose()}>
+    <DialogContent onOpenAutoFocus={(event) => event.preventDefault()}>
+      <ReadingGoalForm {...form} />
+    </DialogContent>
+  </Dialog>
+);
+
+export const ReadingGoalForm = ({
   onClose,
   currentYear,
   currentGoal,
   onSuccess,
   showGoalCard = false,
-}: Props) => {
+}: Omit<Props, 'isOpen'>) => {
   const targetId = useId();
   const targetInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    targetInput.current?.focus({ preventScroll: true });
+  }, []);
 
   // [state, formAction] — Server Action을 연결
   // isPending은 제출 버튼(SubmitButton)이 useFormStatus로 직접 읽으므로 구조분해하지 않음
@@ -95,52 +106,44 @@ export const ReadingGoalDialog = ({
   }, [state, onSuccess, onClose, showGoalCard, currentYear, hasCurrentGoal]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        onOpenAutoFocus={(event) => {
-          if (!targetInput.current) return;
-          event.preventDefault();
-          targetInput.current.focus();
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>{currentYear}년 독서 목표 설정</DialogTitle>
-          <DialogDescription>
-            올해 읽고 싶은 책의 권수를 설정하세요.
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogHeader>
+        <DialogTitle>{currentYear}년 독서 목표 설정</DialogTitle>
+        <DialogDescription>
+          올해 읽고 싶은 책의 권수를 설정하세요.
+        </DialogDescription>
+      </DialogHeader>
 
-        {/* onSubmit 대신 action에 Server Action을 연결 */}
-        <form action={formAction}>
-          <div className='space-y-4 py-4'>
-            <div className='space-y-2'>
-              <Label htmlFor={targetId}>목표 권수</Label>
-              <Input
-                ref={targetInput}
-                id={targetId}
-                name='target'
-                type='number'
-                inputMode='numeric'
-                defaultValue={currentTarget ?? 12}
-                min={1}
-                max={1000}
-                placeholder='예: 12'
-              />
-              <p className='text-xs text-muted-foreground'>
-                읽고 싶은 책의 권수를 입력하세요 (1~1,000권)
-              </p>
-            </div>
+      {/* onSubmit 대신 action에 Server Action을 연결 */}
+      <form action={formAction}>
+        <div className='space-y-4 py-4'>
+          <div className='space-y-2'>
+            <Label htmlFor={targetId}>목표 권수</Label>
+            <Input
+              ref={targetInput}
+              id={targetId}
+              name='target'
+              type='number'
+              inputMode='numeric'
+              defaultValue={currentTarget ?? 12}
+              min={1}
+              max={1000}
+              placeholder='예: 12'
+            />
+            <p className='text-xs text-muted-foreground'>
+              읽고 싶은 책의 권수를 입력하세요 (1~1,000권)
+            </p>
           </div>
+        </div>
 
-          <DialogFooter>
-            <Button type='button' variant='outline' onClick={onClose}>
-              취소
-            </Button>
-            {/* useFormStatus가 부모 <form>의 pending을 직접 읽음 → isPending prop 불필요 */}
-            <SubmitButton />
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        <DialogFooter>
+          <Button type='button' variant='outline' onClick={onClose}>
+            취소
+          </Button>
+          {/* useFormStatus가 부모 <form>의 pending을 직접 읽음 → isPending prop 불필요 */}
+          <SubmitButton />
+        </DialogFooter>
+      </form>
+    </>
   );
 };

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const width of [320, 390, 768, 1280]) {
+for (const width of [320, 390, 640, 768, 1280]) {
   test(
     '홈 표지 비율과 펼침, 하단 메뉴 여백 ' + width + 'px',
     async ({ page }) => {
