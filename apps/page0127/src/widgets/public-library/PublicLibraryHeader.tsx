@@ -61,6 +61,7 @@ import type { LibraryTaste } from './model/libraryTaste';
 import type { FollowSnapshot } from '@/entities/follow';
 import type { RatingNudge } from '@/features/rating-nudge/model/ratingNudge';
 import type { AnalysisProgress } from '@/shared/api/postAnalysisStream';
+import type { ReactNode } from 'react';
 
 import styles from './PublicLibraryHeader.module.css';
 
@@ -100,6 +101,7 @@ type PublicLibraryHeaderProps = {
   newBooksSinceLastAnalysis: number | null;
   /** 최신 분석의 공개용 요약과 현재 공개된 완독 책 */
   taste: LibraryTaste | null;
+  tasteTestBadge?: ReactNode;
   showVisitorTasteTest: boolean;
   /** 이번 달 취향분석 남은 횟수 (0~3) — 방문자는 항상 0 */
   tasteAnalysisRemaining: number;
@@ -120,6 +122,7 @@ export const PublicLibraryHeader = ({
   compatibilityBookCount,
   currentUserId,
   taste,
+  tasteTestBadge,
   showVisitorTasteTest,
   readerCard,
   followSnapshot,
@@ -346,10 +349,8 @@ export const PublicLibraryHeader = ({
                 </h1>
                 {settings}
               </div>
-              <TasteEvidenceStrip
-                identity={identity}
-                taste={taste}
-              />
+              {tasteTestBadge}
+              <TasteEvidenceStrip identity={identity} taste={taste} />
               <div className='mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 md:gap-x-4'>
                 {/* 올해 완독보다 쌓아 온 전체가 서재를 더 잘 말한다(2026-12-03 HJ) — 공유 카드(OG)는 stat 규칙 그대로 */}
                 {(readerCard.totalBooks ?? 0) > 0 && (

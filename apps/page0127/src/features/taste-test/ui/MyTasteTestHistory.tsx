@@ -98,6 +98,10 @@ export const MyTasteTestHistory = ({
       <h2 id='taste-history' className='text-sm font-bold text-text-strong'>
         지난 결과
       </h2>
+      <p className='mt-1 text-xs text-text-subtle'>
+        공개한 결과 중 가장 최근 유형이 서재에 보여요. 문항별 답변은 나만 볼 수
+        있어요.
+      </p>
       <ul className='divide-y divide-line-soft'>
         {records.map((r) => (
           <HistoryRow key={r.id} record={r} />
