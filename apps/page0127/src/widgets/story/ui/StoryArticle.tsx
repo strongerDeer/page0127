@@ -11,6 +11,8 @@ import {
   StoryMarkdown,
   storySection,
 } from '@/entities/story';
+import { readReadingTrendsDraft } from '@/entities/story/ui/readingTrends2026/readingTrendsDraft';
+import { ReadingTrendsPreview } from '@/entities/story/ui/readingTrends2026/ReadingTrendsPreview';
 
 import { StoryPoll } from '@/features/story-poll/ui/StoryPoll';
 import { withStoryPoll } from '@/features/story-poll/withStoryPoll';
@@ -60,6 +62,18 @@ export const StoryArticle = ({
   rankingBooks,
   preview,
 }: StoryArticleProps) => {
+  const report = readReadingTrendsDraft(story.slug, story.body);
+  if (report) {
+    return (
+      <>
+        <ReadingTrendsPreview title={story.title} prose={report} />
+        {afterBody && (
+          <div className='page-width mx-auto pb-12'>{afterBody}</div>
+        )}
+      </>
+    );
+  }
+
   const renderPoll = (headingLevel: 2 | 3) =>
     poll && (
       <StoryPoll

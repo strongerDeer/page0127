@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 
 import { PageContainer } from '@repo/ui';
 
+import { readReadingTrendsDraft } from '@/entities/story/ui/readingTrends2026/readingTrendsDraft';
+
 import {
   STORY_PREVIEW_DRAFT,
   STORY_PREVIEW_READY,
@@ -48,7 +50,11 @@ export const StoryPreviewFrame = () => {
     rating: draft.rating,
   };
   return (
-    <PageContainer>
+    <PageContainer
+      className={
+        readReadingTrendsDraft(draft.slug, draft.body) ? 'px-0!' : undefined
+      }
+    >
       <StoryArticle
         story={draft}
         rankingBooks={draft.rankingBooks}

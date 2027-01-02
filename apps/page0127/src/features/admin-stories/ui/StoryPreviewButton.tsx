@@ -12,18 +12,25 @@ import {
 
 import type { RankingBook } from '@/entities/story/model/chartBlock';
 
+const VIEW_LABEL = '공개 화면 미리보기';
+const BUTTON_CLASS =
+  'inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-3 text-xs font-medium hover:bg-accent';
+
 export const StoryPreviewButton = ({
   getDraft,
   rankingBooks,
+  alternate,
 }: {
   getDraft: () => StoryPreviewDraft;
   rankingBooks?: RankingBook[];
+  alternate?: { label: string; getDraft: () => StoryPreviewDraft };
 }) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const snapshot = useRef<StoryPreviewDraft | null>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState(VIEW_LABEL);
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
 
   const sendDraft = useCallback(() => {
@@ -59,20 +66,33 @@ export const StoryPreviewButton = ({
     sendDraft();
   }, [open, rankingBooks, sendDraft]);
 
+  const openPreview = (load: () => StoryPreviewDraft, heading: string) => {
+    snapshot.current = load();
+    setLabel(heading);
+    dialog.current?.showModal();
+    setOpen(true);
+  };
+
   return (
     <>
       <button
         type='button'
-        className='inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-3 text-xs font-medium hover:bg-accent'
-        onClick={() => {
-          snapshot.current = getDraft();
-          dialog.current?.showModal();
-          setOpen(true);
-        }}
+        className={BUTTON_CLASS}
+        onClick={() => openPreview(getDraft, VIEW_LABEL)}
       >
         <Eye aria-hidden className='size-4' />
-        공개 화면 미리보기
+        {VIEW_LABEL}
       </button>
+      {alternate && (
+        <button
+          type='button'
+          className={BUTTON_CLASS}
+          onClick={() => openPreview(alternate.getDraft, alternate.label)}
+        >
+          <Eye aria-hidden className='size-4' />
+          {alternate.label}
+        </button>
+      )}
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
@@ -84,7 +104,7 @@ export const StoryPreviewButton = ({
       >
         <div className='flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 sm:px-4'>
           <h2 id={titleId} className='mr-auto text-sm font-semibold'>
-            공개 화면 미리보기
+            {label}
           </h2>
           <div
             role='group'

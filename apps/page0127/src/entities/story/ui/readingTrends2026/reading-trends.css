@@ -1,0 +1,3469 @@
+/* Approved 2026 report layout, scoped to the article. */
+/* Restore the editorial defaults suppressed by Tailwind Preflight. */
+.reading-trends-2026 :is(h1, h2, h3, h4) {
+  font-weight: 700;
+}
+.reading-trends-2026 a {
+  text-decoration-line: underline;
+}
+.reading-trends-2026 #sources ul {
+  list-style-type: disc;
+}
+
+.reading-trends-2026,
+.reading-trends-2026 * {
+  box-sizing: border-box;
+}
+.reading-trends-2026 {
+  background: #fff;
+  color: #14294e;
+}
+.reading-trends-2026 {
+  margin: 0;
+  font:
+    17px/1.84 "Pretendard Variable",
+    Pretendard,
+    "Apple SD Gothic Neo",
+    sans-serif;
+  letter-spacing: -0.024em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.reading-trends-2026 {
+  max-width: 870px;
+  margin: auto;
+  padding: 0 24px 76px;
+}
+.reading-trends-2026 nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e2e8ef;
+  padding: 18px 0 12px;
+  color: #647493;
+  font-size: 13px;
+}
+.reading-trends-2026 nav b {
+  font-size: 21px;
+  color: #14294e;
+  letter-spacing: -0.06em;
+}
+.reading-trends-2026 nav a {
+  margin-left: 16px;
+  text-decoration: none;
+}
+.reading-trends-2026 nav a[aria-current] {
+  font-weight: 700;
+  color: #14294e;
+}
+.reading-trends-2026 a {
+  color: #1e64bc;
+  text-underline-offset: 4px;
+}
+.reading-trends-2026 a:hover {
+  text-decoration-thickness: 2px;
+}
+.reading-trends-2026 header {
+  margin: 46px 0 34px;
+}
+.reading-trends-2026 header b {
+  color: #1e69cb;
+  font-size: 17px;
+}
+.reading-trends-2026 h1,
+.reading-trends-2026 h2,
+.reading-trends-2026 h3,
+.reading-trends-2026 p {
+  margin: 0;
+}
+.reading-trends-2026 h1 {
+  font-size: clamp(30px, 4.4vw, 43px);
+  line-height: 1.27;
+  margin: 10px 0 23px;
+  letter-spacing: -0.05em;
+}
+.reading-trends-2026 p {
+  margin: 14px 0;
+  color: #344764;
+}
+.reading-trends-2026 strong {
+  color: #14294e;
+  font-weight: 700;
+}
+.reading-trends-2026 h2 {
+  margin: 64px 0 22px;
+  font-size: 27px;
+  line-height: 1.4;
+  letter-spacing: -0.042em;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.reading-trends-2026 header + h2 {
+  margin-top: 36px;
+}
+.reading-trends-2026 h2 span {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  color: #1e69cb;
+}
+.reading-trends-2026 h3 {
+  font-size: 21px;
+  margin: 37px 0 12px;
+  line-height: 1.43;
+}
+.reading-trends-2026 img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.reading-trends-2026 .jump {
+  font-size: 14px;
+  display: flex;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.reading-trends-2026 .jump a {
+  text-decoration: none;
+  font-weight: 600;
+}
+.reading-trends-2026 .jump a:hover {
+  text-decoration: underline;
+}
+.reading-trends-2026 footer {
+  padding-top: 25px;
+  margin-top: 54px;
+  border-top: 1px solid #dfe6ef;
+  color: #5d708f;
+  font-size: 14px;
+}
+.reading-trends-2026 footer b {
+  float: right;
+  color: #14294e;
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 {
+    max-width: 390px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 {
+    max-width: 390px;
+    padding: 0 16px 52px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 h1 {
+    font-size: 30px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 h2 {
+    font-size: 23px;
+    margin-top: 47px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 h3 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 header {
+    margin-top: 30px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 nav a {
+    margin-left: 10px;
+  }
+}
+.reading-trends-2026 p {
+  font-size: 16px;
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 .jump {
+    gap: 8px 14px;
+  }
+}
+@media (max-width: 745px) {
+  .reading-trends-2026 {
+    max-width: 465px;
+    padding: 0 16px 52px;
+  }
+  .reading-trends-2026 h1 {
+    font-size: 30px;
+  }
+  .reading-trends-2026 h2 {
+    font-size: 23px;
+    margin-top: 47px;
+  }
+  .reading-trends-2026 h3 {
+    font-size: 20px;
+  }
+  .reading-trends-2026 header {
+    margin-top: 30px;
+  }
+  .reading-trends-2026 nav a {
+    margin-left: 10px;
+  }
+  .reading-trends-2026 p {
+    font-size: 16px;
+  }
+  .reading-trends-2026 .jump {
+    gap: 8px 14px;
+  }
+}
+.reading-trends-2026,
+.reading-trends-2026 * {
+  font-synthesis: none;
+}
+.reading-trends-2026 {
+  --blue: #1e69cb;
+  --green: #00775f;
+  --line: #dce5ef;
+  --muted: #566c87;
+  --ink: #14294e;
+}
+.reading-trends-2026 {
+  container: paper/inline-size;
+}
+.reading-trends-2026 summary,
+.reading-trends-2026 a {
+  cursor: pointer;
+}
+.reading-trends-2026 a:focus-visible,
+.reading-trends-2026 summary:focus-visible {
+  outline: 3px solid #3c86dd;
+  outline-offset: 2px;
+}
+.reading-trends-2026 small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.reading-trends-2026 em,
+.reading-trends-2026 i {
+  font-style: normal;
+}
+.reading-trends-2026 #shared,
+.reading-trends-2026 .vis {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  overflow: hidden;
+}
+.reading-trends-2026 #shared {
+  padding: 0 24px;
+  margin: 24px 0;
+}
+.reading-trends-2026 .chead,
+.reading-trends-2026 .crow {
+  display: grid;
+  grid-template-columns: 2.9fr repeat(5, 1fr);
+  align-items: center;
+  text-align: center;
+}
+.reading-trends-2026 .chead {
+  font-size: 14px;
+  color: var(--muted);
+  height: 50px;
+  font-weight: 600;
+}
+.reading-trends-2026 .chead b {
+  text-align: left;
+}
+.reading-trends-2026 .crow {
+  min-height: 78px;
+  border-top: 1px solid #e6edf4;
+  line-height: 1.4;
+}
+.reading-trends-2026 .title {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+}
+.reading-trends-2026 .title small {
+  margin-top: 3px;
+}
+.reading-trends-2026 .badges {
+  display: contents;
+}
+.reading-trends-2026 .place {
+  color: #294974;
+  font-weight: 650;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.reading-trends-2026 .place small {
+  font-size: 11px;
+}
+.reading-trends-2026 .place.p1 {
+  color: var(--blue);
+  font-weight: 800;
+  background: #edf5ff;
+  border-radius: 8px;
+  padding: 6px 0;
+  margin: 0 10%;
+}
+.reading-trends-2026 .no {
+  color: #b3c2d4;
+}
+.reading-trends-2026 .place em {
+  display: none;
+}
+.reading-trends-2026 .guide,
+.reading-trends-2026 .meta {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.62;
+}
+.reading-trends-2026 .guide {
+  padding: 15px 0 18px;
+  border-top: 1px solid var(--line);
+}
+.reading-trends-2026 .list {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  scroll-margin: 20px;
+  background: white;
+}
+.reading-trends-2026 .list summary {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  line-height: 1.4;
+  list-style: none;
+  gap: 9px;
+}
+.reading-trends-2026 .list summary::-webkit-details-marker {
+  display: none;
+}
+.reading-trends-2026 .list summary strong {
+  font-size: 16px;
+}
+.reading-trends-2026 .list summary span {
+  color: var(--muted);
+  font-size: 13px;
+  margin-left: auto;
+}
+.reading-trends-2026 .list summary:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  margin: -4px 3px 0 7px;
+  border-right: 2px solid var(--blue);
+  border-bottom: 2px solid var(--blue);
+}
+.reading-trends-2026 .list[open] summary:after {
+  transform: rotate(225deg);
+  margin-top: 4px;
+}
+.reading-trends-2026 .list[open] {
+  border-color: #abc9ef;
+}
+.reading-trends-2026 .range {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 0 16px 10px;
+}
+.reading-trends-2026 .list[open] summary {
+  padding-bottom: 4px;
+}
+.reading-trends-2026 .list summary:hover {
+  background: #f6faff;
+}
+.reading-trends-2026 .list ol {
+  padding: 0;
+  margin: 0;
+}
+.reading-trends-2026 .list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  min-height: 59px;
+  line-height: 1.36;
+  padding: 8px 15px;
+  font-size: 15px;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  border-top: 1px solid #e7edf4;
+}
+.reading-trends-2026 .list li b {
+  color: var(--blue);
+  text-align: center;
+  width: 18px;
+  flex: none;
+}
+.reading-trends-2026 .list small {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.reading-trends-2026 .list li span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+  margin-left: auto;
+  flex: none;
+}
+.reading-trends-2026 .list li.fresh {
+  background: #ecfbf5;
+}
+.reading-trends-2026 .list .fresh span,
+.reading-trends-2026 .list .fresh b {
+  color: var(--green);
+}
+.reading-trends-2026 .return {
+  display: block;
+  text-align: center;
+  padding: 12px;
+  font-size: 13px;
+  text-decoration: none;
+  background: #f3f8ff;
+  font-weight: 650;
+}
+.reading-trends-2026 .vis {
+  max-width: 696px;
+  margin: 24px auto;
+  padding: clamp(16px, 4.7cqw, 36px);
+  container: graph/inline-size;
+  scroll-margin-top: 20px;
+  line-height: 1.4;
+}
+.reading-trends-2026 .vis figcaption {
+  font-size: clamp(17px, 4.75cqw, 28px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.3;
+}
+.reading-trends-2026 .vis .meta {
+  margin-top: 8px;
+  font-size: clamp(12px, 3.36cqw, 16px);
+  font-weight: 500;
+  line-height: 1.53;
+}
+.reading-trends-2026 .meta br {
+  display: none;
+}
+.reading-trends-2026 .meta br:before {
+  content: " ";
+}
+.reading-trends-2026 .scale,
+.reading-trends-2026 .bar {
+  display: grid;
+  grid-template-columns: 22% 59% 19%;
+  align-items: center;
+  text-align: right;
+  position: relative;
+  font-size: clamp(12px, 3.6cqw, 18px);
+  min-height: clamp(31px, 9cqw, 47px);
+  font-variant-numeric: tabular-nums;
+}
+.reading-trends-2026 .scale {
+  margin-top: 19px;
+  color: var(--muted);
+  font-size: clamp(11px, 3cqw, 14px);
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.reading-trends-2026 .scale div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4%;
+}
+.reading-trends-2026 .scale b {
+  position: absolute;
+  left: 51.5%;
+  transform: translateX(-50%);
+}
+.reading-trends-2026 .scale em,
+.reading-trends-2026 .neg b {
+  color: var(--green);
+}
+.reading-trends-2026 .scale strong,
+.reading-trends-2026 .pos b {
+  color: var(--blue);
+}
+.reading-trends-2026 .bar span,
+.reading-trends-2026 .scale span:first-child {
+  text-align: left;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+.reading-trends-2026 .bar div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  background: linear-gradient(
+    to right,
+    transparent calc(25% - 0.5px),
+    #eff2f6 calc(25% - 0.5px) calc(25% + 0.5px),
+    transparent calc(25% + 0.5px) calc(75% - 0.5px),
+    #eff2f6 calc(75% - 0.5px) calc(75% + 0.5px),
+    transparent calc(75% + 0.5px)
+  );
+}
+.reading-trends-2026 .bar div:after {
+  position: absolute;
+  content: "";
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 1.4px solid #8ca0b9;
+}
+.reading-trends-2026 .bar i {
+  position: absolute;
+  height: 39%;
+}
+.reading-trends-2026 .pos i {
+  left: 50%;
+  background: var(--blue);
+  border-radius: 0 4px 4px 0;
+}
+.reading-trends-2026 .neg i {
+  right: 50%;
+  background: #23b398;
+  border-radius: 4px 0 0 4px;
+}
+.reading-trends-2026 .sen {
+  border-radius: 9px;
+  padding: 14px 16px;
+  background: #edfaf5;
+  color: #104d41;
+  font-size: clamp(13px, 3.75cqw, 18px);
+}
+.reading-trends-2026 .sen small {
+  margin-top: 5px;
+  color: #39645b;
+  font-size: clamp(11px, 3.1cqw, 15px);
+}
+.reading-trends-2026 .existing {
+  max-width: 680px;
+  margin: 22px auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.reading-trends-2026 .existing img {
+  margin-bottom: -7.6%;
+}
+.reading-trends-2026 .existing.mill img {
+  margin-bottom: -8%;
+}
+.reading-trends-2026 #sources {
+  margin-top: 60px;
+  border-top: 2px solid #263f66;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.reading-trends-2026 #sources h2 {
+  margin: 26px 0 4px;
+  font-size: 23px;
+}
+.reading-trends-2026 #sources p {
+  margin: 3px 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.reading-trends-2026 dt {
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  font-size: 15px;
+  padding-top: 15px;
+}
+.reading-trends-2026 dd {
+  margin: 4px 0 14px;
+  color: var(--muted);
+}
+.reading-trends-2026 .bib summary {
+  color: var(--blue);
+  font-weight: 600;
+  margin-top: 7px;
+}
+.reading-trends-2026 .bib a {
+  white-space: normal;
+}
+@container graph (max-width:490px) {
+  .reading-trends-2026 .meta br {
+    display: block;
+  }
+  .reading-trends-2026 .bar,
+  .reading-trends-2026 .scale {
+    grid-template-columns: 23.5% 58% 18.5%;
+  }
+  .reading-trends-2026 .scale b {
+    left: 52.5%;
+  }
+  .reading-trends-2026 .bar span {
+    font-size: clamp(11px, 3.39cqw, 15px);
+  }
+  .reading-trends-2026 .sen {
+    padding: 12px;
+  }
+}
+@container paper (max-width:665px) {
+  .reading-trends-2026 #shared {
+    padding: 0 14px;
+  }
+  .reading-trends-2026 .chead,
+  .reading-trends-2026 .no {
+    display: none;
+  }
+  .reading-trends-2026 .crow {
+    display: block;
+    text-align: left;
+    min-height: 0;
+    padding: 15px 0;
+    position: relative;
+  }
+  .reading-trends-2026 .chead + .crow {
+    border: none;
+  }
+  .reading-trends-2026 .title {
+    gap: 11px;
+  }
+  .reading-trends-2026 .title b {
+    font-size: 16px;
+  }
+  .reading-trends-2026 .title small {
+    font-size: 12px;
+  }
+  .reading-trends-2026 .badges {
+    display: flex;
+    gap: 5px 10px;
+    flex-wrap: wrap;
+    padding: 9px 0 0;
+  }
+  .reading-trends-2026 .place,
+  .reading-trends-2026 .place.p1 {
+    margin: 0;
+    padding: 0;
+    font-size: 12.5px;
+    background: none;
+    color: #1c65be;
+  }
+  .reading-trends-2026 .place small {
+    display: inline;
+    font-size: 11.5px;
+  }
+  .reading-trends-2026 .place em {
+    display: inline;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .reading-trends-2026 .guide {
+    font-size: 12.5px;
+  }
+  .reading-trends-2026 .guide br {
+    display: none;
+  }
+  .reading-trends-2026 .list li {
+    font-size: 14px;
+  }
+  .reading-trends-2026 .list summary {
+    font-size: 15px;
+  }
+  .reading-trends-2026 .list summary strong {
+    font-size: 15px;
+  }
+  .reading-trends-2026 .list summary span {
+    font-size: 12px;
+  }
+  .reading-trends-2026 .list summary {
+    padding: 14px;
+  }
+  .reading-trends-2026 .list li {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .reading-trends-2026 .list li span {
+    font-size: 11px;
+  }
+  .reading-trends-2026 .list li.fresh {
+    flex-wrap: wrap;
+  }
+  .reading-trends-2026 .list li.fresh div {
+    max-width: calc(100% - 66px);
+  }
+  .reading-trends-2026 .list li.fresh span {
+    margin-left: 64px;
+  }
+  .reading-trends-2026 .list small {
+    font-size: 12px;
+  }
+  .reading-trends-2026 .vis {
+    border-radius: 14px;
+  }
+  .reading-trends-2026 .jump {
+    font-size: 13px;
+  }
+  .reading-trends-2026 #sources {
+    font-size: 13.5px;
+  }
+}
+
+.reading-trends-2026 #growth .meta br {
+  display: block;
+}
+.reading-trends-2026 .vis .meta {
+  letter-spacing: -0.02em;
+}
+.reading-trends-2026 .vis .meta,
+.reading-trends-2026 .sen small {
+  font-weight: 500;
+}
+@container graph (max-width:490px) {
+  .reading-trends-2026 .bar span {
+    font-size: clamp(11.5px, 3.78cqw, 16px);
+  }
+  .reading-trends-2026 .bar,
+  .reading-trends-2026 .scale {
+    grid-template-columns: 24% 56% 20%;
+    font-size: clamp(12px, 4.12cqw, 16px);
+    min-height: clamp(32px, 10.4cqw, 45px);
+  }
+  .reading-trends-2026 .scale {
+    font-size: 12px;
+  }
+  .reading-trends-2026 .scale b {
+    left: 52%;
+  }
+  .reading-trends-2026 .sen small {
+    font-size: clamp(11.5px, 3.75cqw, 14px);
+  }
+  .reading-trends-2026 .vis .meta {
+    font-size: clamp(12px, 3.9cqw, 15px);
+  }
+  .reading-trends-2026 .sen {
+    font-size: clamp(13px, 4.3cqw, 18px);
+  }
+}
+@container graph (max-width:275px) {
+  .reading-trends-2026 .scale {
+    font-size: 11px;
+  }
+  .reading-trends-2026 .vis .meta {
+    font-size: 11.5px;
+  }
+}
+@media (min-width: 746px) {
+}
+.reading-trends-2026 #lists,
+.reading-trends-2026 #ranking-station {
+  scroll-margin-top: 18px;
+}
+.reading-trends-2026 #ranking-station {
+  padding: 2px 0 0;
+  margin: 9px 0 20px;
+  background: #fff;
+  overflow-anchor: none;
+  overflow-wrap: break-word;
+}
+.reading-trends-2026 #ranking-station .hint {
+  color: #526682;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 15px;
+}
+.reading-trends-2026 #switcher {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.reading-trends-2026 #switcher button {
+  font: inherit;
+  font-size: 16px;
+  color: #14294e;
+  padding: 12px 4px;
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  letter-spacing: -0.025em;
+  cursor: pointer;
+  border: 1px solid #cddae9;
+  background: #fff;
+  border-radius: 12px;
+  line-height: 1.32;
+  min-height: 70px;
+  min-width: 0;
+  touch-action: manipulation;
+}
+.reading-trends-2026 #switcher button span {
+  color: #506785;
+  font-size: 13px;
+  font-weight: 500;
+}
+.reading-trends-2026 #switcher button:hover {
+  background: #f1f7ff;
+  border-color: #7da9e2;
+}
+.reading-trends-2026 #switcher button[aria-expanded="true"] {
+  border-color: #155fca;
+  color: white;
+  background: #175fbf;
+}
+.reading-trends-2026 #switcher button[aria-expanded="true"] span {
+  color: #eef6ff;
+}
+.reading-trends-2026 #switcher button span::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
+  margin: 0 1px 3px 7px;
+}
+.reading-trends-2026 #switcher button[aria-expanded="true"] span::after {
+  transform: rotate(225deg);
+  margin: 0 1px 0 7px;
+}
+.reading-trends-2026 #switcher button:focus-visible,
+.reading-trends-2026 .rank-screen:focus-visible {
+  outline: 3px solid #4385dc;
+  outline-offset: 2px;
+}
+.reading-trends-2026 #rank-area {
+  width: 100%;
+  margin: 0;
+}
+.reading-trends-2026 #rank-area [hidden] {
+  display: none !important;
+}
+.reading-trends-2026 #rank-area .rank-screen {
+  margin: 14px 0 0;
+  border: 1px solid #cfdeef;
+  display: block;
+  width: 100%;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 4px 18px #13274e04;
+  break-inside: auto;
+}
+.reading-trends-2026 #rank-area h4 {
+  letter-spacing: -0.04em;
+  font-size: 20px;
+  margin: 0;
+  line-height: 1.4;
+}
+.reading-trends-2026 .headline {
+  padding: 18px 22px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  background: #f3f8ff;
+}
+.reading-trends-2026 .headline .range {
+  padding: 0;
+  color: #486182;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.reading-trends-2026 #rank-area li {
+  font-size: 16px;
+  min-height: 62px;
+  padding: 9px 22px;
+  gap: 16px;
+  display: grid;
+  grid-template-columns: 22px 30px minmax(0, 1fr) max-content;
+  align-items: center;
+}
+.reading-trends-2026 #rank-area ol {
+  list-style: decimal;
+}
+.reading-trends-2026 #rank-area li b {
+  width: 22px;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.reading-trends-2026 #rank-area li span {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: #1e559d;
+}
+.reading-trends-2026 #rank-area .fresh span {
+  color: var(--green);
+  font-size: 13px;
+}
+.reading-trends-2026 #rank-area .return {
+  font-size: 14px;
+}
+.reading-trends-2026 #rank-area .credit {
+  display: block;
+  padding: 10px 15px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #506582;
+  background: #f7f9fc;
+}
+.reading-trends-2026 .sr {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+@container paper (max-width:665px) {
+  .reading-trends-2026 #switcher {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .reading-trends-2026 #switcher button {
+    grid-column: span 2;
+    font-size: 14px;
+    padding: 9px 1px;
+    gap: 3px;
+    min-height: 59px;
+    border-radius: 10px;
+  }
+  .reading-trends-2026 #switcher button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .reading-trends-2026 #switcher button span {
+    font-size: 12px;
+  }
+  .reading-trends-2026 #ranking-station .hint {
+    font-size: 13px;
+    margin: 0 0 12px;
+  }
+  .reading-trends-2026 #rank-area h4 {
+    font-size: 17px;
+  }
+  .reading-trends-2026 #rank-area .rank-screen {
+    margin-top: 12px;
+    border-radius: 12px;
+  }
+  .reading-trends-2026 .headline {
+    display: block;
+    padding: 14px;
+  }
+  .reading-trends-2026 .headline .range {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  .reading-trends-2026 #rank-area li {
+    font-size: 14.5px;
+    padding: 9px 12px;
+    gap: 6px 10px;
+    grid-template-columns: 17px 30px minmax(0, 1fr) max-content;
+  }
+  .reading-trends-2026 #rank-area li b {
+    width: 17px;
+    font-size: 14px;
+  }
+  .reading-trends-2026 #rank-area li span {
+    font-size: 13px;
+  }
+  .reading-trends-2026 #rank-area .fresh span {
+    grid-column: 3/5;
+    justify-self: start;
+    margin: 0;
+    font-size: 12px;
+  }
+  .reading-trends-2026 #rank-area li div:last-child,
+  .reading-trends-2026 #rank-area .fresh div {
+    grid-column: 3/5;
+    max-width: none;
+  }
+  .reading-trends-2026 #rank-area .fresh {
+    row-gap: 2px;
+  }
+}
+@container paper (max-width:327px) {
+  .reading-trends-2026 #rank-area li {
+    padding: 8px 9px;
+    gap: 4px 7px;
+    font-size: 13.5px;
+  }
+  .reading-trends-2026 #rank-area li span {
+    font-size: 12px;
+  }
+  .reading-trends-2026 #switcher button {
+    font-size: 13px;
+  }
+  .reading-trends-2026 #switcher button span {
+    font-size: 11px;
+  }
+}
+
+.reading-trends-2026 #rank-area li > b {
+  white-space: nowrap;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.reading-trends-2026 #rank-area li {
+  overflow-wrap: normal;
+}
+
+.reading-trends-2026 .thumb {
+  display: block;
+  width: 30px;
+  height: 43px;
+  flex: none;
+  position: relative;
+  line-height: 1;
+  background: #f0f4f9;
+  border-radius: 2px;
+}
+.reading-trends-2026 .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #162b4e18);
+}
+.reading-trends-2026 .thumb u,
+.reading-trends-2026 .thumb.fail img {
+  display: none;
+}
+.reading-trends-2026 .thumb.fail u {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  font-size: 9px;
+  text-align: center;
+  line-height: 1.2;
+  height: 100%;
+  color: #365777;
+  word-break: normal;
+  padding: 2px;
+}
+.reading-trends-2026 #spines {
+  max-width: 822px;
+  padding: clamp(16px, 4cqw, 30px);
+}
+.reading-trends-2026 #spines .sen {
+  margin: 16px 0;
+  background: #ebfbf5;
+  border-left: 4px solid #17b98a;
+  padding: 13px 16px;
+}
+@container graph (max-width:575px) {
+}
+@container graph (max-width:295px) {
+}
+.reading-trends-2026 h2 > span:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+@container paper (max-width:470px) {
+}
+.reading-trends-2026 .spine-run {
+  grid-area: 1/2/3;
+  container-type: inline-size;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 2px solid #c8d1df;
+  padding-top: 3px;
+}
+.reading-trends-2026 .spine-run .spine {
+  flex: none;
+  background: #1e69cb;
+  width: 7.65cqw;
+  height: 27cqw;
+  border-radius: 1cqw 1cqw 0.35cqw 0.35cqw;
+  position: relative;
+}
+.reading-trends-2026 .spine-run .spine:before {
+  content: "";
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 18%;
+  height: 2.4%;
+  background: #a7ccfe;
+}
+.reading-trends-2026 .spine-run i + i {
+  margin-left: 1.13cqw;
+}
+.reading-trends-2026 .spine-run .solo {
+  height: 27cqw;
+  width: 18.3cqw;
+  background: transparent;
+  align-self: flex-end;
+}
+.reading-trends-2026 .spine-run .solo img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+.reading-trends-2026 .spine-run .solo.fail {
+  background: #d3f7e9;
+}
+@container graph (max-width:565px) {
+  .reading-trends-2026 #spines .spine-run {
+    grid-area: 3/1/4/3;
+    margin: 7px auto 0;
+    width: 100%;
+    max-width: 350px;
+  }
+}
+.reading-trends-2026 .feature h3 {
+  font-size: clamp(30px, 5.3cqw, 44px);
+  margin: 18px 0;
+  color: white;
+  line-height: 1.17;
+}
+.reading-trends-2026 .feature p {
+  color: #edf4ff;
+  font-size: clamp(15px, 2.12cqw, 17.5px);
+}
+.reading-trends-2026 .feature p b {
+  color: #9bf7db;
+}
+@container paper (max-width:630px) {
+  .reading-trends-2026 .feature h3 {
+    font-size: clamp(19px, 6.4cqw, 32px);
+    margin: 12px 0 17px;
+  }
+  .reading-trends-2026 .feature p {
+    font-size: 15px;
+  }
+}
+
+.reading-trends-2026 #spines {
+  max-width: 736px;
+}
+.reading-trends-2026 #spines .one-shelf {
+  background: #f5f7fa;
+  border-radius: 14px;
+  margin: 19px 0 0;
+  padding: clamp(14px, 3.8cqw, 24px) 4cqw clamp(10px, 3cqw, 19px);
+}
+.reading-trends-2026 #spines .one-shelf .spine-run {
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 73% 24%;
+  gap: 9px 3%;
+  align-items: end;
+  border: 0;
+  padding: 0;
+  justify-items: center;
+}
+.reading-trends-2026 .backlist,
+.reading-trends-2026 .frontlist {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  width: 100%;
+  border-bottom: 2px solid #8da6cb;
+}
+.reading-trends-2026 .frontlist {
+  border-color: #22a985;
+}
+.reading-trends-2026 #spines .one-shelf .spine {
+  width: 6.65cqw;
+  height: 24cqw;
+}
+.reading-trends-2026 #spines .one-shelf .solo {
+  width: 16cqw;
+  height: 24cqw;
+}
+.reading-trends-2026 .one-shelf .spine-run b {
+  font-size: clamp(12px, 4.9cqw, 17px);
+  color: #2059ac;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+}
+.reading-trends-2026 .one-shelf .spine-run b:last-child {
+  color: #006850;
+}
+.reading-trends-2026 #spines .sen {
+  background: none;
+  text-align: center;
+  padding: 0;
+  border: none;
+  margin: 17px 0 6px;
+}
+.reading-trends-2026 #spines .sen b {
+  font-size: clamp(14px, 4.2cqw, 19px);
+  color: #112d54;
+}
+.reading-trends-2026 #spines .sen small {
+  display: block;
+  color: #536782;
+  margin: 5px 0 0;
+  font-size: clamp(12px, 3.45cqw, 14px);
+}
+@container graph (max-width:340px) {
+}
+@container graph (max-width:282px) {
+}
+@container paper (max-width:638px) {
+}
+@container card (max-width:315px) {
+}
+@container paper (min-width:639px) {
+}
+
+.reading-trends-2026 #ranking-station .hint {
+  font-size: clamp(13px, 2.3cqw, 15px);
+  margin-bottom: 13px;
+}
+.reading-trends-2026 #switcher {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: #eff4fa;
+  gap: 3px;
+  padding: 5px;
+  border-radius: 16px;
+  align-items: stretch;
+}
+.reading-trends-2026 #switcher button,
+.reading-trends-2026 #switcher button:nth-child(n + 4) {
+  grid-column: auto;
+  min-height: 60px;
+  padding: 9px 1px;
+  border: 0;
+  background: transparent;
+  color: #324865;
+  gap: 3px;
+  border-radius: 12px;
+  font-size: 16px;
+  text-align: center;
+}
+.reading-trends-2026 #switcher button i,
+.reading-trends-2026 #switcher button span:after {
+  display: none;
+}
+.reading-trends-2026 #switcher button span {
+  font-size: 12px;
+  font-weight: 500;
+}
+.reading-trends-2026 #switcher button:hover {
+  color: #165bbe;
+  background: #fff;
+}
+.reading-trends-2026 #switcher button[aria-expanded="true"] {
+  color: white;
+  background: #195fc9;
+  box-shadow: 0 2px 5px #193d7020;
+}
+.reading-trends-2026 #switcher button:focus-visible {
+  outline-offset: 1px;
+  outline: 2px solid #163960;
+}
+.reading-trends-2026 #rank-area .rank-screen {
+  background: #f6f8fb;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: none;
+  overflow: hidden;
+  margin: 12px 0 0;
+  padding: 0 clamp(12px, 3cqw, 26px) 10px;
+}
+.reading-trends-2026 #rank-area .headline {
+  padding: 21px 0 16px;
+  gap: 5px 10px;
+  background: none;
+  border-bottom: 1px solid #cfdaea;
+}
+.reading-trends-2026 #rank-area .headline h4 {
+  font-size: clamp(16px, 3.3cqw, 21px);
+  letter-spacing: -0.035em;
+  font-weight: 760;
+}
+.reading-trends-2026 #rank-area .range {
+  font-size: clamp(12px, 2.5cqw, 14px);
+  color: #506583;
+}
+.reading-trends-2026 #rank-area .rank-screen li {
+  display: grid;
+  grid-template-columns: 24px 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 clamp(12px, 2cqw, 19px);
+  padding: 10px 1px;
+  min-height: 63px;
+  background: transparent;
+  border: 0;
+  letter-spacing: -0.025em;
+  font-size: 16px;
+}
+.reading-trends-2026 #rank-area .rank-screen li + li {
+  border-top: 1px solid #e0e7ef;
+}
+.reading-trends-2026 #rank-area .rank-screen li > b {
+  font-weight: 700;
+  width: 100%;
+  font-size: 16px;
+  color: #52657f;
+  letter-spacing: -0.02em;
+}
+.reading-trends-2026 #rank-area .rank-screen li:nth-child(-n + 3) > b {
+  color: #155ec5;
+}
+.reading-trends-2026 #rank-area .rank-screen li > div {
+  min-width: 0;
+  max-width: none;
+  grid-column: 3/4;
+  line-height: 1.46;
+  overflow-wrap: anywhere;
+}
+.reading-trends-2026 #rank-area .rank-screen li > div:last-child {
+  grid-column: 3/-1;
+}
+.reading-trends-2026 #rank-area .rank-screen li > span {
+  grid-column: 4;
+  justify-self: end;
+  white-space: nowrap;
+  margin: 0;
+  color: #164fa3;
+  font-size: 15px;
+  font-weight: 650;
+}
+.reading-trends-2026 #rank-area .rank-screen li.fresh > span {
+  color: #006956;
+  font-size: 13px;
+}
+.reading-trends-2026 #rank-area li small {
+  border: none;
+  font-weight: 450;
+  font-size: 12px;
+  color: #506583;
+}
+.reading-trends-2026 #rank-area .rank-screen .credit,
+.reading-trends-2026 #rank-area .return {
+  background: transparent;
+  padding: 12px 0 5px;
+  border-top: 1px solid #dae2ec;
+}
+.reading-trends-2026 #rank-area .return:hover {
+  text-decoration: underline;
+}
+.reading-trends-2026 #rank-area .rank-screen li > i {
+  justify-self: center;
+}
+@container paper (max-width:620px) {
+  .reading-trends-2026 #switcher {
+    gap: 1px;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .reading-trends-2026 #switcher button,
+  .reading-trends-2026 #switcher button:nth-child(n + 4) {
+    min-height: 44px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    white-space: nowrap;
+    font-size: clamp(12px, 3.7cqw, 15px);
+    letter-spacing: -0.05em;
+    border-radius: 10px;
+  }
+  .reading-trends-2026 #switcher button span,
+  .reading-trends-2026 #switcher button:nth-child(n + 4) b {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .reading-trends-2026 #switcher button i {
+    display: block;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .reading-trends-2026 #rank-area .rank-screen {
+    border-radius: 14px;
+    margin-top: 9px;
+    padding: 0 3.7cqw 6px;
+  }
+  .reading-trends-2026 #rank-area .headline {
+    padding: 14px 0 12px;
+  }
+  .reading-trends-2026 #rank-area .rank-screen li {
+    grid-template-columns: 17px 30px minmax(0, 1fr) auto;
+    gap: 0 clamp(7px, 2.5cqw, 12px);
+    padding: 8px 0;
+    min-height: 58px;
+    font-size: clamp(14px, 4.12cqw, 16px);
+  }
+  .reading-trends-2026 #rank-area .rank-screen li > span {
+    font-size: clamp(12px, 3.74cqw, 15px);
+  }
+  .reading-trends-2026 #rank-area .rank-screen li > b {
+    font-size: 14px;
+  }
+  .reading-trends-2026 #rank-area .rank-screen li.fresh > span {
+    font-size: 12px;
+  }
+  .reading-trends-2026 #rank-area .rank-screen li.fresh > i,
+  .reading-trends-2026 #rank-area .rank-screen li.fresh > b {
+    grid-row: 1/3;
+  }
+  .reading-trends-2026 #rank-area .rank-screen li.fresh > div {
+    grid-column: 3/-1;
+  }
+  .reading-trends-2026 #rank-area .rank-screen li.fresh > span {
+    grid-column: 3/-1;
+    justify-self: start;
+  }
+}
+@container paper (min-width:639px) {
+}
+@container paper (max-width:638px) {
+}
+@container card (max-width:320px) {
+}
+@container paper (min-width:639px) {
+}
+@container paper (max-width:638px) {
+}
+@container card (max-width:320px) {
+}
+@container paper (min-width:639px) {
+}
+
+@media (max-width: 745px) {
+  .reading-trends-2026 {
+    max-width: 448px;
+  }
+}
+@container story (max-width:320px) {
+}
+@container paper (min-width:660px) {
+}
+@container paper (max-width:659px) {
+}
+@media (max-width: 355px) {
+}
+.reading-trends-2026 #picks,
+.reading-trends-2026 #editors {
+  scroll-margin-top: 32px;
+  margin: 56px 0 20px;
+}
+.reading-trends-2026 #picks h3,
+.reading-trends-2026 #editors h3 {
+  font-size: clamp(22px, 3.2vw, 26px);
+  letter-spacing: -0.045em;
+}
+.reading-trends-2026 .jacket {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  aspect-ratio: 1 / 1.45;
+  width: 100%;
+  text-decoration: none;
+  color: #446288;
+  position: relative;
+  flex-shrink: 0;
+}
+.reading-trends-2026 .jacket img {
+  display: block;
+  object-fit: contain;
+  object-position: center bottom;
+  height: 100%;
+  max-width: 100%;
+  width: 100%;
+  border-radius: 1px;
+  filter: drop-shadow(1px 4px 4px rgba(33, 42, 56, 0.14));
+  transition: transform 0.2s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .reading-trends-2026 .jacket:hover img {
+    transform: translateY(-3px);
+  }
+}
+.reading-trends-2026 .jacket:focus-visible,
+.reading-trends-2026 summary:focus-visible {
+  outline: 2px solid #1967c9;
+  outline-offset: 5px;
+}
+.reading-trends-2026 .editorial11 {
+  margin: 26px auto;
+  background: #f7f8fa;
+  border-radius: 18px;
+  padding: 30px 25px 28px;
+}
+.reading-trends-2026 .rubric {
+  color: #1b62b8;
+  font-weight: 650;
+  font-size: 17px;
+  text-align: center;
+  line-height: 1.45;
+  letter-spacing: -0.03em;
+  margin-bottom: 19px;
+}
+.reading-trends-2026 .editorial11 .rubric {
+  color: #11715c;
+}
+.reading-trends-2026 .edition11 {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.38;
+  text-align: center;
+  letter-spacing: -0.03em;
+  font-size: 16px;
+  padding: 0 4%;
+}
+.reading-trends-2026 .edition11 span {
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #4a5970;
+}
+.reading-trends-2026 .edition11 b {
+  font-weight: 620;
+  margin-top: 15px;
+  max-width: 9.6em;
+  text-wrap: balance;
+}
+.reading-trends-2026 .edition11 small,
+.reading-trends-2026 .feature small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: #58677b;
+  margin-top: 4px;
+}
+.reading-trends-2026 .edition11 .jacket {
+  width: min(14.7cqw, 119px);
+}
+.reading-trends-2026 .extras11 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.reading-trends-2026 .marginal {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  margin: 24px auto;
+}
+.reading-trends-2026 .marginal p {
+  margin: 0;
+}
+.reading-trends-2026 .marginal .jacket {
+  width: clamp(70px, 10.4cqw, 90px);
+  align-self: flex-start;
+}
+.reading-trends-2026 .editorial11 {
+  background: #faf8f4;
+  padding: 30px 4% 26px;
+}
+.reading-trends-2026 .editorial11 .rubric {
+  margin-bottom: 25px;
+}
+.reading-trends-2026 .pair11 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5%;
+}
+.reading-trends-2026 .feature {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  font-size: 15px;
+  line-height: 1.53;
+}
+.reading-trends-2026 .feature .jacket {
+  width: 36%;
+}
+.reading-trends-2026 .feature b {
+  font-size: 20px;
+  font-weight: 650;
+}
+.reading-trends-2026 .feature p {
+  margin: 10px 0 0;
+  line-height: 1.64;
+  color: #384656;
+  text-wrap: pretty;
+}
+.reading-trends-2026 .extras11 {
+  margin: 26px 0 0;
+  border-top: 1px solid #e6e1d9;
+  padding: 24px 6% 0;
+}
+.reading-trends-2026 .extras11 .jacket {
+  width: min(10.6cqw, 90px);
+}
+.reading-trends-2026 .extras11 .edition11 b {
+  font-size: 15px;
+}
+@container paper (max-width:680px) {
+  .reading-trends-2026 .edition11 {
+    font-size: 14px;
+  }
+  .reading-trends-2026 .rubric {
+    font-size: 16px;
+    margin-bottom: 14px;
+  }
+  .reading-trends-2026 .edition11 .jacket {
+    width: 23.6cqw;
+  }
+  .reading-trends-2026 .edition11 b {
+    margin-top: 11px;
+    line-height: 1.4;
+  }
+  .reading-trends-2026 .edition11 span,
+  .reading-trends-2026 .edition11 small {
+    font-size: 13px;
+  }
+  .reading-trends-2026 .marginal {
+    gap: 5cqw;
+  }
+  .reading-trends-2026 .marginal .jacket {
+    width: min(21cqw, 85px);
+    align-self: center;
+  }
+  .reading-trends-2026 .editorial11 {
+    padding: 23px 4.5%;
+  }
+  .reading-trends-2026 .editorial11 .rubric {
+    margin-bottom: 22px;
+  }
+  .reading-trends-2026 .pair11 {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .reading-trends-2026 .feature {
+    gap: 6%;
+  }
+  .reading-trends-2026 .feature .jacket {
+    width: 30%;
+  }
+  .reading-trends-2026 .feature b {
+    font-size: 18px;
+  }
+  .reading-trends-2026 .feature small {
+    margin-top: 0;
+  }
+  .reading-trends-2026 .feature p {
+    font-size: 15px;
+    line-height: 1.58;
+    margin-top: 6px;
+  }
+  .reading-trends-2026 .extras11 {
+    padding: 20px 0 0;
+    margin-top: 22px;
+  }
+  .reading-trends-2026 .extras11 .jacket {
+    width: 21cqw;
+  }
+  .reading-trends-2026 .extras11 .edition11 b {
+    font-size: 14px;
+  }
+}
+@container paper (max-width:542px) {
+  .reading-trends-2026 header .jump {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    gap: 8px 5px;
+    justify-content: space-between;
+    padding: 15px 4%;
+    border-block: 1px solid #e5ebf1;
+    font-size: clamp(13px, 3.8cqw, 15px);
+    line-height: 1.65;
+  }
+  .reading-trends-2026 header .jump a {
+    font-weight: 500;
+    letter-spacing: -0.035em;
+  }
+}
+.reading-trends-2026 .tiles12 {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2.1%;
+  aspect-ratio: 1;
+}
+.reading-trends-2026 .tiles12 i {
+  display: block;
+  background: #e1e7ef;
+  border-radius: 18%;
+  aspect-ratio: 1;
+}
+@container paper (max-width:659px) {
+}
+@media (min-width: 1080px) {
+}
+.reading-trends-2026 #growth {
+  margin: 0 auto 24px;
+}
+@container paper (max-width:600px) {
+}
+@container paper (max-width:335px) {
+}
+.reading-trends-2026 .kind14 {
+  font-style: normal;
+  color: #106f5d;
+  background: #e9f7f2;
+  display: inline-block;
+  padding: 3px 9px;
+  margin: 7px auto 0;
+  border-radius: 5px;
+  line-height: 1.5;
+  font-weight: 520;
+  letter-spacing: -0.025em;
+  font-size: clamp(12px, 1.9cqw, 14px);
+}
+.reading-trends-2026 #waffle14,
+.reading-trends-2026 #growth {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 704px;
+  margin: 1.7em auto;
+  padding: 4.7%;
+  border: 1px solid #dce4ee;
+  border-radius: 17px;
+  background: white;
+  color: #132a50;
+  font-variant-numeric: tabular-nums;
+}
+.reading-trends-2026 #waffle14 figcaption,
+.reading-trends-2026 #growth figcaption {
+  font-size: clamp(19px, 3.2cqw, 25px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.045em;
+}
+.reading-trends-2026 #waffle14 .meta14,
+.reading-trends-2026 #growth .meta {
+  color: #536c8d;
+  font-size: clamp(13px, 2.1cqw, 16px);
+  margin-top: 7px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.reading-trends-2026 .grids14 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5.3%;
+  margin: 5% auto 4%;
+  text-align: center;
+  font-size: clamp(13px, 2.4cqw, 17px);
+}
+.reading-trends-2026 .grids14 b {
+  font-weight: 600;
+}
+.reading-trends-2026 #waffle14 .tiles12 {
+  margin-top: 7%;
+  gap: 2.05%;
+}
+.reading-trends-2026 .key14 {
+  display: grid;
+  gap: 1px;
+}
+.reading-trends-2026 #waffle14 .numbers14 {
+  display: grid;
+  grid-template-columns: 1.65fr repeat(3, 1fr);
+  padding: 6px 1.5%;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  line-height: 1.45;
+  font-size: clamp(14px, 2.25cqw, 17px);
+  font-family: inherit;
+  text-align: right;
+  color: #354d6e;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+  border: 0;
+  background: white;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+.reading-trends-2026 #waffle14 .numbers14 span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-weight: 510;
+}
+.reading-trends-2026 .numbers14 span:last-child {
+  font-weight: 660;
+  color: #142b4c;
+}
+.reading-trends-2026 .numbers14 i {
+  display: block;
+  width: 0.83em;
+  height: 0.83em;
+  border-radius: 20%;
+}
+.reading-trends-2026 #waffle14 .years14 {
+  font-size: clamp(12px, 2cqw, 14px);
+  color: #60708b;
+  border-bottom: 1px solid #dbe3ee;
+  border-radius: 0;
+  padding-bottom: 9px;
+  margin-bottom: 3px;
+}
+.reading-trends-2026 #waffle14 button {
+  cursor: pointer;
+}
+.reading-trends-2026 #waffle14 button[aria-pressed="true"],
+.reading-trends-2026 #waffle14 button:hover {
+  background: #f0f5fc;
+}
+.reading-trends-2026 .hint14 {
+  margin: 13px 0 0;
+  font-size: clamp(12px, 1.85cqw, 14px);
+  color: #556a87;
+  line-height: 1.55;
+}
+.reading-trends-2026 #sources summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 19px 1px;
+  list-style: none;
+  font-size: clamp(18px, 2.75cqw, 21px);
+  font-weight: 620;
+  color: #152d52;
+}
+.reading-trends-2026 #sources summary::-webkit-details-marker {
+  display: none;
+}
+.reading-trends-2026 #sources summary:after {
+  content: "펼치기 ＋";
+  font-size: 14px;
+  color: #1a5bb8;
+  font-weight: 500;
+}
+.reading-trends-2026 #sources[open] summary:after {
+  content: "접기 －";
+}
+.reading-trends-2026 #sources {
+  overflow-wrap: anywhere;
+  scroll-margin-top: 25px;
+}
+.reading-trends-2026 #sources:not([open]) + footer {
+  margin-top: 0;
+}
+@container (max-width:520px) {
+  .reading-trends-2026 #waffle14,
+  .reading-trends-2026 #growth {
+    padding: 5.4% 4%;
+    border-radius: 14px;
+  }
+  .reading-trends-2026 .grids14 {
+    gap: 4.3%;
+    margin: 7% 0 5%;
+  }
+  .reading-trends-2026 #waffle14 .numbers14 {
+    padding: 6px 1%;
+  }
+}
+.reading-trends-2026 #waffle14 button:hover:not([aria-pressed="true"]) {
+  background: white;
+}
+@media (hover: hover) {
+  .reading-trends-2026 #waffle14 button:hover:not([aria-pressed="true"]) {
+    background: #f7f9fc;
+  }
+}
+
+.reading-trends-2026 #waffle14 {
+  --ink: #183c69;
+  --soft: #d0e3fc;
+  --blue: #2c62ad;
+  --green: #10776d;
+  --sea: #b5e5d9;
+  --slate: #586a83;
+  --outline: #8495a9;
+}
+.reading-trends-2026 #waffle14 i {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18%;
+  box-sizing: border-box;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.reading-trends-2026 #waffle14 .g0 {
+  background: var(--ink);
+}
+.reading-trends-2026 #waffle14 .g1 {
+  background: linear-gradient(
+    135deg,
+    var(--soft) 42%,
+    var(--blue) 42% 58%,
+    var(--soft) 58%
+  );
+}
+.reading-trends-2026 #waffle14 .g2 {
+  background: radial-gradient(circle at center, white 0 31%, var(--green) 33%);
+}
+.reading-trends-2026 #waffle14 .g3 {
+  background: var(--sea);
+}
+.reading-trends-2026 #waffle14 .g3:after {
+  content: "";
+  position: absolute;
+  inset: 40% 15%;
+  background: #185e59;
+  border-radius: 2px;
+  min-height: 1px;
+}
+.reading-trends-2026 #waffle14 .g4 {
+  background: linear-gradient(45deg, var(--slate) 50%, #dbe2ec 50%);
+}
+.reading-trends-2026 #waffle14 .g5 {
+  background: white;
+  border: 1px solid var(--outline);
+}
+.reading-trends-2026 #waffle14 .tiles12 {
+  gap: 1.75%;
+}
+.reading-trends-2026 #waffle14 .tiles12 i.dim14 {
+  border-color: transparent;
+  background: #edf1f6;
+}
+.reading-trends-2026 #waffle14 .tiles12 i.dim14:after {
+  display: none;
+}
+.reading-trends-2026 #waffle14 .numbers14 i {
+  width: 1.06em;
+  height: 1.06em;
+  flex: none;
+}
+.reading-trends-2026 #waffle14 .numbers14 span:first-child {
+  gap: 0.7em;
+}
+.reading-trends-2026 #waffle14 .key14 {
+  gap: 0;
+}
+.reading-trends-2026 #waffle14 button.numbers14 {
+  min-height: 44px;
+  line-height: 1.42;
+  padding-inline: 1.6%;
+}
+.reading-trends-2026 #waffle14 .years14 {
+  padding-inline: 1.6%;
+  color: #475d7a;
+}
+.reading-trends-2026 #waffle14 button:focus-visible {
+  outline: 3px solid #1869c9;
+  outline-offset: 1px;
+  z-index: 2;
+}
+.reading-trends-2026 #waffle14 button[aria-pressed="true"] {
+  background: #edf5ff;
+  box-shadow: inset 3px 0 0 #2166b7;
+  font-weight: 650;
+}
+.reading-trends-2026 #waffle14 button[aria-pressed="true"] span:first-child {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reading-trends-2026 #waffle14 .hint14 {
+  margin: 9px 0 0;
+  border-top: 1px solid #dbe3ee;
+  padding: 13px 0 0;
+  font-size: clamp(13px, 1.9cqw, 14px);
+  line-height: 1.5;
+  color: #4b627f;
+}
+@container (max-width:480px) {
+  .reading-trends-2026 #waffle14 .grids14 {
+    gap: 3.7%;
+  }
+  .reading-trends-2026 #waffle14 .tiles12 {
+    gap: 1.4%;
+  }
+  .reading-trends-2026 #waffle14 .hint14 {
+    min-height: 3em;
+  }
+}
+@media (forced-colors: active) {
+  .reading-trends-2026 #waffle14 i {
+    forced-color-adjust: none;
+    --ink: CanvasText;
+    --soft: Canvas;
+    --blue: CanvasText;
+    --green: CanvasText;
+    --sea: Canvas;
+    --slate: CanvasText;
+    --outline: CanvasText;
+  }
+  .reading-trends-2026 #waffle14 .g2 {
+    background: radial-gradient(circle at center, Canvas 0 31%, CanvasText 33%);
+  }
+  .reading-trends-2026 #waffle14 .g3:after {
+    background: CanvasText;
+  }
+  .reading-trends-2026 #waffle14 .g4 {
+    background: linear-gradient(45deg, CanvasText 50%, Canvas 50%);
+  }
+  .reading-trends-2026 #waffle14 .g5 {
+    background: Canvas;
+  }
+  .reading-trends-2026 #waffle14 .tiles12 i.dim14 {
+    background: Canvas;
+  }
+  .reading-trends-2026 #waffle14 button:focus-visible {
+    outline-color: Highlight;
+  }
+}
+.reading-trends-2026 #waffle14 .meta14 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  margin-top: 3px;
+}
+.reading-trends-2026 #waffle14 .reset15 {
+  font: inherit;
+  color: #1857a4;
+  border: none;
+  cursor: pointer;
+  flex: none;
+  font-weight: 600;
+  border-radius: 8px;
+  min-height: 38px;
+  padding: 5px 11px;
+  background: #edf4ff;
+}
+.reading-trends-2026 #waffle14 .reset15:before {
+  content: "↺";
+  font-size: 1.15em;
+  display: inline-block;
+  margin-right: 5px;
+}
+.reading-trends-2026 #waffle14 .grids14 {
+  margin-top: 1.6%;
+}
+.reading-trends-2026 #waffle14 .grids14 b {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25em;
+  line-height: 1.25;
+  min-height: 3.5em;
+}
+.reading-trends-2026 #waffle14 .grids14 strong {
+  font-size: 1.54em;
+  color: #163b6b;
+  letter-spacing: -0.04em;
+  font-weight: 690;
+}
+.reading-trends-2026 #waffle14 .grids14 strong:empty {
+  display: none;
+}
+.reading-trends-2026 #waffle14 .tiles12 {
+  margin-top: 4%;
+}
+.reading-trends-2026 #waffle14 .g5:not(.dim14) {
+  border-color: #75869b;
+}
+.reading-trends-2026 #waffle14 button.reset15:hover {
+  background: #dfeeff;
+}
+@media (forced-colors: active) {
+  .reading-trends-2026 #waffle14 .tiles12 i.g5:not(.dim14),
+  .reading-trends-2026 #waffle14 .key14 .g5 {
+    border-color: CanvasText;
+  }
+}
+.reading-trends-2026 #waffle14 .hint14 {
+  min-height: 3em;
+  box-sizing: content-box;
+}
+.reading-trends-2026 #waffle14 .grids14 b {
+  min-height: 3.6em;
+}
+.reading-trends-2026 #waffle14 .meta14 {
+  min-height: max(40px, 3.1em);
+}
+@container (max-width:400px) {
+  .reading-trends-2026 #waffle14 .reset15 {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+}
+
+.reading-trends-2026 .card16 {
+  border-radius: 18px;
+  border: 1px solid #dbe3ee;
+  color: #162e51;
+  text-align: left;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+  container-type: inline-size;
+  padding: clamp(14px, 4%, 32px);
+  margin: 24px 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.reading-trends-2026 .hd16 {
+  font-size: clamp(19px, 3.6cqw, 25px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.reading-trends-2026 .sub16,
+.reading-trends-2026 .bt16,
+.reading-trends-2026 .tip16 {
+  font-size: clamp(13px, 2.15cqw, 15px);
+  color: #536982;
+  line-height: 1.55;
+  margin-top: 6px;
+}
+.reading-trends-2026 .tip16 {
+  margin-top: 20px;
+  color: #214e87;
+}
+.reading-trends-2026 .bt16 {
+  padding-top: 14px;
+  border-top: 1px solid #dbe3ee;
+}
+.reading-trends-2026 .buttons16 {
+  display: none;
+  gap: 4px;
+  margin: 14px 0 12px;
+}
+.reading-trends-2026 .ready16 .buttons16 {
+  display: flex;
+}
+.reading-trends-2026 .buttons16 button {
+  font: inherit;
+  font-size: clamp(12px, 3.8cqw, 16px);
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  cursor: pointer;
+  background: #f2f5f9;
+  color: #354c6c;
+  border: 0;
+  border-radius: 9px;
+  padding: 5px 1px;
+}
+.reading-trends-2026 .buttons16 button:last-child {
+  flex: 1.5;
+  white-space: nowrap;
+}
+.reading-trends-2026 .buttons16 button[aria-pressed="true"] {
+  background: #1d5fb6;
+  color: #fff;
+  font-weight: 700;
+}
+.reading-trends-2026 .buttons16 button:focus-visible {
+  outline: 3px solid #0366cc;
+  outline-offset: 2px;
+}
+.reading-trends-2026 .buttons16 button span {
+  display: none;
+}
+.reading-trends-2026 .pane16 {
+  min-width: 0;
+}
+.reading-trends-2026 .panes16 {
+  display: grid;
+}
+.reading-trends-2026 .ready16 .pane16:not(.active16) {
+  display: none;
+}
+.reading-trends-2026 .label16 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 0 9px;
+  color: #175caa;
+  font-weight: 650;
+  font-size: 16px;
+  border-bottom: 1px solid #d7e0ea;
+}
+.reading-trends-2026 .label16 span {
+  font-weight: 450;
+  color: #506784;
+  font-size: 13px;
+}
+.reading-trends-2026 .card16 ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.reading-trends-2026 .card16 li {
+  display: flex;
+  gap: clamp(8px, 2.4cqw, 17px);
+  padding: 10px 0;
+  align-items: center;
+  margin: 0;
+  border-bottom: 1px solid #ebeff5;
+  font-size: clamp(14px, 2.65cqw, 17px);
+  min-height: 70px;
+}
+.reading-trends-2026 .card16 li:last-child {
+  border-bottom: 0;
+}
+.reading-trends-2026 .card16 li em {
+  font-style: normal;
+  font-weight: 600;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: #62768f;
+}
+.reading-trends-2026 .card16 li em {
+  width: 1em;
+  text-align: center;
+}
+.reading-trends-2026 .card16 li img,
+.reading-trends-2026 .buttons16 img {
+  width: 36px;
+  height: 51px;
+  object-fit: contain;
+}
+.reading-trends-2026 .card16 li b {
+  font-weight: 550;
+}
+.reading-trends-2026 .card16 li:first-child b,
+.reading-trends-2026 .card16 li:first-child em {
+  color: #155aaf;
+  font-weight: 700;
+}
+.reading-trends-2026 .card16 li small {
+  display: block;
+  color: #536982;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.reading-trends-2026 .card16 li strong {
+  margin-left: auto;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: #25476d;
+  font-size: clamp(13px, 2.5cqw, 16px);
+}
+.reading-trends-2026 #vote16 button {
+  flex: 1;
+  white-space: normal;
+}
+.reading-trends-2026 #vote16 .label16 {
+  color: #263f61;
+}
+.reading-trends-2026 #vote16 li {
+  min-height: 50px;
+  gap: 7px;
+  font-size: 15px;
+}
+.reading-trends-2026 #vote16.ready16 .label16 {
+  display: none;
+}
+@container (min-width:540px) {
+  .reading-trends-2026 #vote16 .buttons16 {
+    display: none;
+  }
+  .reading-trends-2026 #vote16 .panes16 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4%;
+  }
+  .reading-trends-2026 #vote16.ready16 .pane16 {
+    display: block;
+  }
+  .reading-trends-2026 #vote16.ready16 .label16 {
+    display: flex;
+  }
+  .reading-trends-2026 #vote16 li {
+    min-height: 65px;
+  }
+  .reading-trends-2026 #ages16 .buttons16 {
+    gap: 9px;
+  }
+  .reading-trends-2026 #ages16 .buttons16 button {
+    white-space: normal;
+    flex: 1;
+    padding: 13px 4px 11px;
+    font-size: 15px;
+    color: #314767;
+    background: #f6f8fb;
+  }
+  .reading-trends-2026 #ages16 .buttons16 button[aria-pressed="true"] {
+    color: #124e9c;
+    box-shadow: inset 0 0 0 2px #2669c8;
+    background: #ebf4ff;
+  }
+  .reading-trends-2026 #ages16 button span {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 11px;
+    margin-top: 10px;
+  }
+  .reading-trends-2026 #ages16 button span img {
+    width: clamp(54px, 10.7cqw, 74px);
+    height: clamp(80px, 15.8cqw, 108px);
+    filter: drop-shadow(0 3px 4px #15233b1f);
+  }
+  .reading-trends-2026 #ages16 button span b {
+    font-size: clamp(13px, 2.14cqw, 15px);
+    font-weight: 580;
+    min-height: 2.8em;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@container (max-width:480px) {
+}
+@media (forced-colors: none) {
+  .reading-trends-2026 #waffle14:not(.pattern16) .g0:not(.dim14) {
+    background: #255cad;
+  }
+  .reading-trends-2026 #waffle14:not(.pattern16) .g1:not(.dim14) {
+    background: #9fc3ee;
+  }
+  .reading-trends-2026 #waffle14:not(.pattern16) .g2:not(.dim14) {
+    background: #107974;
+  }
+  .reading-trends-2026 #waffle14:not(.pattern16) .g3:not(.dim14) {
+    background: #8ad5c1;
+  }
+  .reading-trends-2026 #waffle14:not(.pattern16) .g3:after {
+    display: none;
+  }
+  .reading-trends-2026 #waffle14:not(.pattern16) .g4:not(.dim14) {
+    background: #556582;
+  }
+  .reading-trends-2026 #waffle14:not(.pattern16) .g5:not(.dim14) {
+    background: #d9e1ec;
+    border: none;
+  }
+}
+.reading-trends-2026 #waffle14 .footer16 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 7px;
+  border-top: 1px solid #dbe3ee;
+  justify-content: space-between;
+}
+.reading-trends-2026 #waffle14 .footer16 .hint14 {
+  padding: 0;
+  margin: 0;
+  min-height: 3em;
+  display: flex;
+  align-items: center;
+  border: 0;
+}
+.reading-trends-2026 .footer16 label {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  flex: none;
+  color: #224d77;
+}
+.reading-trends-2026 .footer16 input {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: #215db4;
+}
+@container (max-width:360px) {
+  .reading-trends-2026 #waffle14 .footer16 .hint14 {
+    min-height: 4.5em;
+  }
+  .reading-trends-2026 .footer16 label {
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .reading-trends-2026 .buttons16 button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    text-decoration: underline;
+  }
+  .reading-trends-2026 .footer16 label {
+    display: none;
+  }
+}
+@media print {
+  .reading-trends-2026 .card16 .buttons16,
+  .reading-trends-2026 .card16 .tip16 {
+    display: none !important;
+  }
+  .reading-trends-2026 .card16 .pane16 {
+    display: block !important;
+    break-inside: avoid;
+  }
+  .reading-trends-2026 .card16 .pane16 .label16 {
+    display: flex !important;
+  }
+}
+@media (forced-colors: none) {
+}
+
+.reading-trends-2026 .award17,
+.reading-trends-2026 .milli17 {
+  color: #152e52;
+  container-type: inline-size;
+  letter-spacing: -0.03em;
+  line-height: 1.42;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.reading-trends-2026 .award17 {
+  border: 1px solid #dbe4ef;
+  border-radius: 18px;
+  overflow: hidden;
+  margin: 24px 0;
+}
+.reading-trends-2026 .award17 a,
+.reading-trends-2026 .milli17 a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.reading-trends-2026 .award17 img,
+.reading-trends-2026 .milli17 img {
+  display: block;
+  object-fit: contain;
+  max-width: 100%;
+  height: 100%;
+  width: 100%;
+  border-radius: 2px;
+  filter: drop-shadow(0 2px 3px #12274920);
+}
+.reading-trends-2026 .sales17 {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3.2cqw, 28px);
+  padding: clamp(17px, 3.2cqw, 26px) 5%;
+  background: #eff6ff;
+}
+.reading-trends-2026 .sales17 a {
+  width: clamp(54px, 11cqw, 84px);
+  height: clamp(79px, 16cqw, 122px);
+}
+.reading-trends-2026 .sup17 {
+  font-size: clamp(13px, 2cqw, 16px);
+  font-weight: 600;
+  color: #1c60bd;
+}
+.reading-trends-2026 .sales17 b {
+  font-size: clamp(18px, 3.45cqw, 26px);
+  display: block;
+  margin: 4px 0;
+  letter-spacing: -0.04em;
+}
+.reading-trends-2026 .award17 small,
+.reading-trends-2026 .milli17 small {
+  display: block;
+  color: #526883;
+  font-size: clamp(13px, 2cqw, 15px);
+  font-weight: 400;
+}
+.reading-trends-2026 .awardtitle17 {
+  font-size: clamp(18px, 3cqw, 23px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  padding: clamp(21px, 4cqw, 32px) 4% clamp(13px, 3cqw, 22px);
+  text-align: center;
+}
+.reading-trends-2026 .awardtitle17 span {
+  color: #0b7b69;
+}
+.reading-trends-2026 .stores17 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 1% 2%;
+}
+.reading-trends-2026 .store17 {
+  padding: 0 6%;
+}
+.reading-trends-2026 .store17 + .store17 {
+  border-left: 1px solid #dee7ef;
+}
+.reading-trends-2026 .top17 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 0 17px;
+}
+.reading-trends-2026 .shop17 {
+  font-size: clamp(15px, 2.25cqw, 18px);
+  font-weight: 650;
+  color: #24405f;
+}
+.reading-trends-2026 .shop17 span {
+  color: #087762;
+}
+.reading-trends-2026 .top17 a {
+  height: clamp(110px, 18.5cqw, 154px);
+  width: clamp(78px, 13cqw, 109px);
+  margin: 16px 0 11px;
+}
+.reading-trends-2026 .top17 b {
+  font-size: clamp(15px, 2.1cqw, 17px);
+  min-height: 2.84em;
+  display: grid;
+  place-items: center;
+  text-wrap: balance;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.reading-trends-2026 .top17 small {
+  margin: 3px 0 1px;
+}
+.reading-trends-2026 .store17 ol,
+.reading-trends-2026 .more17 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reading-trends-2026 .store17 li,
+.reading-trends-2026 .more17 li {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 1.35cqw, 12px);
+  padding: 9px 0;
+  margin: 0;
+  border-top: 1px solid #e2e9f1;
+  min-height: 75px;
+  font-size: clamp(14px, 1.96cqw, 16px);
+  font-weight: 520;
+}
+.reading-trends-2026 .store17 li em,
+.reading-trends-2026 .more17 em {
+  flex: none;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 600;
+  color: #59708b;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.reading-trends-2026 .store17 li em {
+  width: 1em;
+}
+.reading-trends-2026 .store17 li a,
+.reading-trends-2026 .more17 a {
+  width: clamp(31px, 4.76cqw, 39px);
+  height: clamp(45px, 6.9cqw, 57px);
+}
+.reading-trends-2026 .choose17 {
+  display: none;
+}
+@container (max-width:637px) {
+  .reading-trends-2026 .award17.on17 .choose17 {
+    display: flex;
+    gap: 5px;
+    padding: 0 5%;
+  }
+  .reading-trends-2026 .choose17 button {
+    font: inherit;
+    font-size: 14px;
+    letter-spacing: -0.03em;
+    color: #395471;
+    background: #f2f6fa;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    flex: 1;
+    padding: 0;
+    font-weight: 570;
+    min-height: 44px;
+  }
+  .reading-trends-2026 .choose17 button[aria-pressed="true"] {
+    background: #107965;
+    color: white;
+    font-weight: 650;
+  }
+  .reading-trends-2026 .stores17 {
+    display: block;
+    padding: 0 5% 2%;
+  }
+  .reading-trends-2026 .store17 {
+    padding: 0;
+  }
+  .reading-trends-2026 .store17 + .store17 {
+    border: 0;
+  }
+  .reading-trends-2026 .award17.on17 .store17:not(.show17) {
+    display: none;
+  }
+  .reading-trends-2026 .top17 {
+    display: grid;
+    text-align: left;
+    grid-template-columns: clamp(78px, 23cqw, 104px) 1fr;
+    column-gap: 5%;
+    padding: 19px 0;
+    align-items: center;
+  }
+  .reading-trends-2026 .top17 a {
+    grid-area: 1/1/5/2;
+    margin: 0;
+    width: 100%;
+    height: clamp(116px, 34cqw, 155px);
+  }
+  .reading-trends-2026 .top17 b {
+    display: block;
+    min-height: 0;
+    font-size: clamp(16px, 4.8cqw, 19px);
+    margin: 3px 0;
+    text-wrap: balance;
+  }
+  .reading-trends-2026 .top17 .kind14 {
+    justify-self: start;
+    margin: 4px 0 0;
+  }
+  .reading-trends-2026 .shop17 {
+    font-size: 14px;
+  }
+  .reading-trends-2026 .store17 li {
+    font-size: 15px;
+    min-height: 70px;
+    gap: 12px;
+  }
+  .reading-trends-2026 .store17 li a {
+    width: 36px;
+    height: 52px;
+  }
+}
+@media print {
+  .reading-trends-2026 .award17.on17 .choose17 {
+    display: none;
+  }
+  .reading-trends-2026 .award17.on17 .store17 {
+    display: block !important;
+  }
+}
+@media (forced-colors: active) {
+  .reading-trends-2026 .choose17 button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    text-decoration: underline;
+  }
+}
+.reading-trends-2026 .milli17 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f7f9fc;
+  border-radius: 18px;
+  margin: 20px 0 10px;
+  padding: 26px 1.4% 15px;
+}
+.reading-trends-2026 .mcol17 {
+  padding: 0 6%;
+  min-width: 0;
+}
+.reading-trends-2026 .mcol17 + .mcol17 {
+  border-left: 1px solid #d8e1eb;
+}
+.reading-trends-2026 .mlead17 {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.reading-trends-2026 .mlead17 div {
+  display: contents;
+}
+.reading-trends-2026 .mlead17 span {
+  order: -1;
+  color: #1b60bd;
+  font-weight: 650;
+  font-size: 17px;
+}
+.reading-trends-2026 .mcol17 + .mcol17 .mlead17 span {
+  color: #087762;
+}
+.reading-trends-2026 .mlead17 a {
+  width: 106px;
+  height: 154px;
+  margin: 15px 0;
+}
+.reading-trends-2026 .mlead17 b {
+  font-size: 17px;
+}
+.reading-trends-2026 .mlead17 small {
+  margin: 5px 0 16px;
+}
+.reading-trends-2026 .more17 li {
+  font-size: clamp(14px, 2.1cqw, 16px);
+  gap: clamp(6px, 1.4cqw, 12px);
+}
+.reading-trends-2026 .more17 i {
+  font-style: normal;
+  display: inline-block;
+  white-space: nowrap;
+  font-size: clamp(11px, 1.72cqw, 12px);
+  letter-spacing: -0.025em;
+  margin-left: 5px;
+  color: #4b627e;
+  font-weight: 450;
+}
+.reading-trends-2026 .more17 li div {
+  white-space: nowrap;
+}
+@container (max-width:589px) {
+  .reading-trends-2026 .mcol17 {
+    padding: 0 3.7%;
+  }
+  .reading-trends-2026 .mcol17 + .mcol17 {
+    border: 0;
+    border-top: 1px solid #cdd8e5;
+    padding-top: 21px;
+    margin-top: 12px;
+  }
+  .reading-trends-2026 .mlead17 {
+    flex-direction: row;
+    text-align: left;
+    gap: 6%;
+    padding-bottom: 16px;
+  }
+  .reading-trends-2026 .mlead17 div {
+    display: block;
+  }
+  .reading-trends-2026 .mlead17 a {
+    margin: 0;
+    width: clamp(62px, 22cqw, 88px);
+    height: clamp(90px, 32cqw, 128px);
+  }
+  .reading-trends-2026 .mlead17 span {
+    font-size: 14px;
+  }
+  .reading-trends-2026 .mlead17 b {
+    display: block;
+    font-size: clamp(15px, 5.2cqw, 18px);
+    margin: 6px 0 4px;
+  }
+  .reading-trends-2026 .mlead17 small {
+    margin: 0;
+  }
+  .reading-trends-2026 .more17 li {
+    min-height: 65px;
+    font-size: clamp(13px, 4.5cqw, 16px);
+    gap: clamp(6px, 3cqw, 13px);
+  }
+  .reading-trends-2026 .more17 i {
+    font-size: clamp(11px, 3.4cqw, 12px);
+  }
+}
+@container paper (max-width:610px) {
+  .reading-trends-2026 .milli17 {
+    grid-template-columns: 1fr;
+    padding: 20px 2% 10px;
+  }
+}
+@media (forced-colors: none) {
+  .reading-trends-2026 #waffle14 {
+    --g0: #2876f4;
+    --g1: #55dbc3;
+    --g2: #9175e9;
+    --g3: #ffb880;
+    --g4: #53baf1;
+    --g5: #e3e9f2;
+  }
+  .reading-trends-2026 #waffle14#waffle14 i:not(.dim14) {
+    border: none;
+    background: var(--fill);
+    border-radius: 20%;
+  }
+  .reading-trends-2026 #waffle14 .g0 {
+    --fill: var(--g0);
+  }
+  .reading-trends-2026 #waffle14 .g1 {
+    --fill: var(--g1);
+  }
+  .reading-trends-2026 #waffle14 .g2 {
+    --fill: var(--g2);
+  }
+  .reading-trends-2026 #waffle14 .g3 {
+    --fill: var(--g3);
+  }
+  .reading-trends-2026 #waffle14 .g4 {
+    --fill: var(--g4);
+  }
+  .reading-trends-2026 #waffle14 .g5 {
+    --fill: var(--g5);
+  }
+  .reading-trends-2026 #waffle14#waffle14 .g3:after {
+    display: none;
+  }
+  .reading-trends-2026
+    #waffle14.pattern16
+    :is(.g1, .g2, .g3, .g4):not(.dim14):before {
+    content: "";
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 78%;
+    height: max(1.25px, 12%);
+    background: var(--mark);
+    border-radius: 10px;
+    transform: translate(-50%, -50%) rotate(var(--angle, 0deg));
+  }
+  .reading-trends-2026 #waffle14.pattern16 .g1 {
+    --mark: #0a8276;
+    --angle: -45deg;
+  }
+  .reading-trends-2026 #waffle14.pattern16 .g3 {
+    --mark: #b35829;
+    --angle: 45deg;
+  }
+  .reading-trends-2026 #waffle14.pattern16 .g4 {
+    --mark: #126998;
+  }
+  .reading-trends-2026 #waffle14.pattern16 .g4:not(.dim14):before {
+    width: 58%;
+  }
+  .reading-trends-2026 #waffle14.pattern16 .g2:not(.dim14):before {
+    width: 33%;
+    height: 33%;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .reading-trends-2026 #waffle14#waffle14 .tiles12 i.dim14 {
+    background: #eff3f8;
+    border: none;
+  }
+}
+
+.reading-trends-2026 {
+  overflow-wrap: break-word;
+}
+.reading-trends-2026 h1,
+.reading-trends-2026 h2,
+.reading-trends-2026 h3 {
+  text-wrap: balance;
+}
+.reading-trends-2026 header .jump {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 12px 0;
+  border-block: 1px solid #e3eaf4;
+}
+.reading-trends-2026 header .jump a {
+  font-size: 15px;
+  line-height: 1.6;
+  padding: 6px 0;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+}
+.reading-trends-2026 header .jump a:hover {
+  text-decoration: underline;
+}
+.reading-trends-2026 header .jump a:focus-visible,
+.reading-trends-2026 summary:focus-visible {
+  outline: 3px solid #2965d3;
+  outline-offset: 3px;
+}
+.reading-trends-2026 #switcher {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.reading-trends-2026 #switcher button {
+  grid-column: auto;
+  min-width: 0;
+}
+.reading-trends-2026 #switcher button b,
+.reading-trends-2026 #switcher button span {
+  display: block;
+}
+.reading-trends-2026 #rank-area .rank-screen {
+  margin-bottom: 12px;
+}
+.reading-trends-2026 .top19 {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  padding: 22px 6%;
+  border-radius: 16px;
+  background: #f3f7fc;
+  margin: 18px 0 20px;
+}
+.reading-trends-2026 .top19 img {
+  display: block;
+  width: clamp(70px, 16cqw, 107px);
+  height: auto;
+  box-shadow: 1px 5px 13px #152c5126;
+}
+.reading-trends-2026 .top19 span {
+  font-size: 14px;
+  color: #1b60bd;
+  font-weight: 650;
+}
+.reading-trends-2026 .top19 b {
+  display: block;
+  font-size: clamp(19px, 4cqw, 28px);
+  line-height: 1.32;
+  letter-spacing: -0.055em;
+  margin: 8px 0 3px;
+}
+.reading-trends-2026 .top19 small {
+  color: #4e6280;
+  font-size: 15px;
+}
+.reading-trends-2026 .lib19 {
+  margin: 22px 0 32px;
+  border: 1px solid #dce5f1;
+  border-radius: 17px;
+  overflow: hidden;
+}
+.reading-trends-2026 .lib19 ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.reading-trends-2026 .lib19 li {
+  display: grid;
+  grid-template-columns: 25px 36px minmax(0, 1fr) auto;
+  gap: 15px;
+  align-items: center;
+  min-height: 64px;
+  margin: 0 24px;
+  border-top: 1px solid #e7edf5;
+  padding: 10px 0;
+  line-height: 1.45;
+  font-size: 16px;
+}
+.reading-trends-2026 .lib19 li b {
+  text-align: center;
+  color: #627593;
+  font-size: 15px;
+}
+.reading-trends-2026 .lib19 li span {
+  font-size: 15px;
+  color: #1856ae;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.reading-trends-2026 .lib19 .thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 49px;
+  overflow: hidden;
+  border-radius: 1px;
+}
+.reading-trends-2026 .lib19 img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reading-trends-2026 .lib19 .headline {
+  padding: 21px 24px 15px;
+  display: block;
+  background: none;
+}
+.reading-trends-2026 .lib19 h3 {
+  font-size: 20px;
+  margin: 0;
+  line-height: 1.34;
+}
+.reading-trends-2026 .lib19 .range,
+.reading-trends-2026 .lib19 .credit {
+  font-size: 14px;
+  color: #546580;
+  line-height: 1.5;
+  margin-top: 5px;
+}
+.reading-trends-2026 .lib19 summary,
+.reading-trends-2026 .lib19 .credit {
+  padding: 13px 24px;
+  background: #f5f8fd;
+}
+.reading-trends-2026 .lib19 summary {
+  cursor: pointer;
+  color: #1958ae;
+  font-size: 15px;
+  font-weight: 600;
+}
+.reading-trends-2026 .lib19 summary .hide,
+.reading-trends-2026 .lib19 details[open] summary .show {
+  display: none;
+}
+.reading-trends-2026 .lib19 details[open] summary .hide {
+  display: inline;
+}
+.reading-trends-2026 #library,
+.reading-trends-2026 #shared,
+.reading-trends-2026 #lists,
+.reading-trends-2026 #age,
+.reading-trends-2026 #millie,
+.reading-trends-2026 #common,
+.reading-trends-2026 #trend,
+.reading-trends-2026 #picks {
+  scroll-margin-top: 24px;
+}
+.reading-trends-2026 #sources > summary {
+  text-wrap: initial;
+}
+.reading-trends-2026 #sources details.bib summary::after {
+  content: none;
+}
+@container paper (max-width:550px) {
+  .reading-trends-2026 header .jump {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 2px 4px;
+  }
+  .reading-trends-2026 header .jump a {
+    font-size: 13.5px;
+  }
+  .reading-trends-2026 .top19 {
+    padding: 18px 5%;
+  }
+  .reading-trends-2026 .top19 span {
+    font-size: 13px;
+  }
+  .reading-trends-2026 .top19 small {
+    font-size: 14px;
+  }
+  .reading-trends-2026 .top19 b {
+    margin-top: 4px;
+  }
+  .reading-trends-2026 .lib19 li {
+    margin: 0 13px;
+    grid-template-columns: 17px 30px minmax(0, 1fr) auto;
+    gap: 9px;
+    font-size: 14px;
+  }
+  .reading-trends-2026 .lib19 .headline,
+  .reading-trends-2026 .lib19 summary,
+  .reading-trends-2026 .lib19 .credit {
+    padding: 14px;
+  }
+  .reading-trends-2026 .lib19 .thumb {
+    width: 30px;
+    height: 44px;
+  }
+  .reading-trends-2026 .lib19 h3 {
+    font-size: 18px;
+  }
+  .reading-trends-2026 .lib19 li span,
+  .reading-trends-2026 .lib19 .range,
+  .reading-trends-2026 .lib19 .credit {
+    font-size: 13px;
+  }
+  .reading-trends-2026 #switcher button span {
+    font-size: 12px;
+  }
+  .reading-trends-2026 #switcher button b {
+    font-size: 14px;
+  }
+  .reading-trends-2026 #switcher button {
+    padding-inline: 0;
+  }
+}
+
+.reading-trends-2026 #press {
+  margin-top: 40px;
+}
+.reading-trends-2026 #editors,
+.reading-trends-2026 #picks,
+.reading-trends-2026 #goethe,
+.reading-trends-2026 #press,
+.reading-trends-2026 #hani {
+  scroll-margin-top: 28px;
+}
+.reading-trends-2026 .shelf20 {
+  margin: 24px 0 26px;
+  padding: 28px 30px 20px;
+  background: #f6f8fb;
+  border-radius: 17px;
+}
+.reading-trends-2026 .shelf20 h4 {
+  color: #14294e;
+  line-height: 1.4;
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.reading-trends-2026 .shelf20 p {
+  font-size: 14px;
+  color: #536680;
+  line-height: 1.55;
+  margin: 5px 0 16px;
+}
+.reading-trends-2026 .shelf20 ul,
+.reading-trends-2026 .shelf20 li {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.reading-trends-2026 .shelf20 ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 32px;
+}
+.reading-trends-2026 .shelf20 li {
+  display: grid;
+  align-items: center;
+  border-top: 1px solid #dae2ec;
+  padding: 16px 0;
+  min-width: 0;
+}
+.reading-trends-2026 .shelf20 li a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  color: #14294e;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.reading-trends-2026 .shelf20 li a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reading-trends-2026 .shelf20 li a:focus-visible {
+  outline: 3px solid #1565c4;
+  outline-offset: 4px;
+}
+.reading-trends-2026 .shelf20 img {
+  display: block;
+  flex: none;
+  width: 58px;
+  height: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px #1229491c);
+}
+.reading-trends-2026 .shelf20 b,
+.reading-trends-2026 .shelf20 small {
+  display: block;
+  word-break: keep-all;
+}
+.reading-trends-2026 .shelf20 b {
+  font-weight: 650;
+  letter-spacing: -0.033em;
+}
+.reading-trends-2026 .shelf20 small {
+  font-size: 14px;
+  color: #556780;
+  margin-top: 3px;
+}
+.reading-trends-2026 .badge20,
+.reading-trends-2026 .set20 {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #046657;
+  line-height: 1.6;
+  margin-bottom: 5px;
+}
+.reading-trends-2026 .badge20 {
+  background: #dbf4ed;
+  width: fit-content;
+  border-radius: 5px;
+  padding: 1px 7px;
+}
+.reading-trends-2026 .shelf20 .jeju {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.reading-trends-2026 .shelf20 .jeju img {
+  width: 39px;
+  height: 56px;
+}
+.reading-trends-2026 .shelf20 .jeju a {
+  font-size: 15px;
+  gap: 12px;
+}
+.reading-trends-2026 .set20 {
+  margin: 0;
+  color: #476483;
+  font-size: 13px;
+}
+.reading-trends-2026 .note20 {
+  font-size: 13px;
+  color: #50627c;
+  line-height: 1.65;
+  border-top: 1px solid #dae2ec;
+  padding-top: 15px;
+}
+@container paper (max-width:640px) {
+  .reading-trends-2026 .shelf20 {
+    padding: 20px 17px;
+  }
+  .reading-trends-2026 .shelf20 ul {
+    grid-template-columns: 1fr;
+  }
+  .reading-trends-2026 .shelf20 h4 {
+    font-size: 18px;
+  }
+  .reading-trends-2026 .shelf20 p {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .reading-trends-2026 .shelf20 li {
+    padding: 13px 0;
+  }
+  .reading-trends-2026 .shelf20 li a,
+  .reading-trends-2026 .shelf20 .jeju a {
+    font-size: 15px;
+    gap: 13px;
+  }
+  .reading-trends-2026 .shelf20 img,
+  .reading-trends-2026 .shelf20 .jeju img {
+    width: 46px;
+    height: 67px;
+  }
+  .reading-trends-2026 .shelf20 small {
+    font-size: 13px;
+  }
+  .reading-trends-2026 .shelf20 .jeju {
+    gap: 13px;
+  }
+}
+
+.reading-trends-2026 #fiction {
+  scroll-margin-top: 24px;
+}
+.reading-trends-2026 .sales20 {
+  margin: 25px 0 20px;
+  padding: 23px 26px;
+  border-radius: 16px;
+  background: #f5f8fc;
+}
+.reading-trends-2026 .sales20 figcaption {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.reading-trends-2026 .sales20 .stripe {
+  display: flex;
+  align-items: stretch;
+  margin: 16px 0 12px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.reading-trends-2026 .stripe span {
+  padding: 10px 0;
+  text-align: center;
+  color: white;
+  background: #165ec0;
+  font-size: 15px;
+}
+.reading-trends-2026 .stripe span + span {
+  background: #087461;
+}
+.reading-trends-2026 .stripe b {
+  font-weight: 650;
+  font-size: 19px;
+  margin-left: 5px;
+}
+.reading-trends-2026 .sales20 small {
+  display: block;
+  color: #506480;
+  font-size: 14px;
+  line-height: 1.5;
+}
+@container paper (max-width:640px) {
+  .reading-trends-2026 .sales20 figcaption {
+    font-size: 18px;
+  }
+  .reading-trends-2026 .sales20 {
+    padding: 17px 14px;
+  }
+  .reading-trends-2026 .stripe span {
+    font-size: 14px;
+  }
+  .reading-trends-2026 .stripe b {
+    font-size: 18px;
+    display: block;
+    margin: 0;
+  }
+}
+@container paper (max-width:339px) {
+}
+.reading-trends-2026 #ranking-station .hint a {
+  color: #345f90;
+  text-underline-offset: 3px;
+}
+.reading-trends-2026 #picks,
+.reading-trends-2026 #fiction,
+.reading-trends-2026 #editors,
+.reading-trends-2026 #trend {
+  scroll-margin-top: 22px;
+}
+.reading-trends-2026 #fiction {
+  margin-top: 34px;
+}
+.reading-trends-2026 #sources .scope21 {
+  margin-bottom: 28px;
+  font-size: 15px;
+}
+.reading-trends-2026 #sources .scope21 li {
+  margin: 6px 0;
+}
+.reading-trends-2026 #sources .scope21 ul {
+  padding-left: 20px;
+}
+.reading-trends-2026 #sources .scope21 b {
+  color: #183355;
+}
+.reading-trends-2026 #sources .scope21 p {
+  font-size: 15px;
+}
+.reading-trends-2026 #goethe {
+  margin-top: 19px;
+}
+@container paper (max-width:540px) {
+}
+
+.reading-trends-2026 #ending {
+  margin-top: 34px;
+  scroll-margin-top: 20px;
+}
+.reading-trends-2026 #ending p:last-child {
+  margin-top: 22px;
+}
+.reading-trends-2026 #han-list {
+  scroll-margin-top: 20px;
+}
+.reading-trends-2026 .related22 {
+  font-size: 14px;
+  padding: 15px 0;
+  border-top: 1px solid #dee5ee;
+}
+.reading-trends-2026 .related22 a {
+  color: #36557e;
+  text-decoration: none;
+}
+.reading-trends-2026 .related22 a:hover {
+  text-decoration: underline;
+}
+.reading-trends-2026 .related22 + footer {
+  margin-top: 0;
+}
+
+.reading-trends-2026 #shared .title b {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.reading-trends-2026 #shared .crow:nth-child(2) .title small {
+  color: #116c60;
+  font-weight: 650;
+}
+.reading-trends-2026 #shared .place {
+  white-space: nowrap;
+}
+.reading-trends-2026 #shared .place small:not(:empty) {
+  display: block;
+  line-height: 1.3;
+}
+.reading-trends-2026 #shared .title {
+  padding: 9px 6px 9px 0;
+}
+.reading-trends-2026 #shared .badges[hidden] {
+  display: none;
+}
+@media (max-width: 680px) {
+  .reading-trends-2026 #shared .title {
+    padding: 0;
+  }
+  .reading-trends-2026 #shared .place small:not(:empty) {
+    display: inline;
+  }
+  .reading-trends-2026 #shared .badges {
+    row-gap: 4px;
+  }
+}
+
+.reading-trends-2026 [id] {
+  scroll-margin-top: 5rem;
+}
+.reading-trends-2026 .millie-share {
+  margin: 0;
+  padding: 4.5% 4.5% 1%;
+  color: #14294e;
+}
+.reading-trends-2026 .millie-share figcaption {
+  font-size: clamp(15px, 4cqw, 34px);
+  font-weight: 800;
+}
+.reading-trends-2026 .millie-share small {
+  font-size: clamp(10px, 2.5cqw, 21px);
+}
+.reading-trends-2026 .millie-share-row {
+  display: grid;
+  grid-template-columns: 1fr 2.25fr 1fr;
+  align-items: center;
+  margin: 5% 0 4%;
+  padding: 4%;
+  border-radius: 14px;
+  background: #f4f5f6;
+  text-align: center;
+  font-size: clamp(11px, 3.1cqw, 24px);
+  font-weight: 700;
+}
+.reading-trends-2026 .millie-share-row strong {
+  display: block;
+  font-size: clamp(20px, 5.7cqw, 48px);
+}
+.reading-trends-2026 .millie-spines {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 1%;
+  border-bottom: 3px solid #d4dae2;
+}
+.reading-trends-2026 .millie-spines i {
+  position: relative;
+  aspect-ratio: 2 / 7;
+  border-radius: 4px;
+  background: #1d65bf;
+}
+.reading-trends-2026 .millie-spines i:last-child {
+  background: #70e6ba;
+}
+.reading-trends-2026 .millie-spines i::after {
+  position: absolute;
+  content: "";
+  inset: 18% 16% auto;
+  height: 4%;
+  background: #ffffffb5;
+}
+.reading-trends-2026 .millie-share > small:last-child {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.reading-trends-2026 .millie-share a {
+  color: inherit;
+  text-decoration: none;
+}
+.reading-trends-2026 .millie-share a::before {
+  content: "●";
+  color: #63dcaf;
+  margin-right: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reading-trends-2026 .tiles12[data-filtered] i:not(.dim14) {
+    animation: reading-trends-cell 160ms ease-out;
+  }
+}
+@keyframes reading-trends-cell {
+  from {
+    opacity: 0.35;
+    transform: scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
