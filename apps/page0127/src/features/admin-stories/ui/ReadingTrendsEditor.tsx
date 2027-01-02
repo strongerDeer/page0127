@@ -131,7 +131,7 @@ export const ReadingTrendsEditor = ({
   onTitleChange,
   onParagraphChange,
 }: Props) => (
-  <div className='min-w-0'>
+  <div className='-mx-10 min-w-0 sm:mx-0'>
     <ReadingTrendsPreview
       title={title}
       prose={prose}
