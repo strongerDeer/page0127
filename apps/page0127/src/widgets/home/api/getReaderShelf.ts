@@ -10,9 +10,10 @@ import 'server-only';
 
 // 공개 화면에는 공개 완독 도서만 사용한다. 회원별 조회는 공유 캐시에 저장하지 않는다.
 export async function getReaderShelf(
-  memberId: string | null
+  memberId: string | null,
+  guestRenderUntil?: number
 ): Promise<ReaderShelf | null> {
-  if (!memberId) return getOfficialReaderShelf();
+  if (!memberId) return getOfficialReaderShelf(guestRenderUntil);
 
   const db = await createClient();
   const books = () =>

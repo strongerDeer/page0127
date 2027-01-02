@@ -1,10 +1,9 @@
 import { after } from 'next/server';
 
-const COVER_BUDGET_MS = 500;
-
-export async function withHomeCoverBudget<T>(
+export async function withHomeReadBudget<T>(
   query: Promise<T>,
-  fallback: T
+  fallback: T,
+  budgetMs: number
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const pending = Symbol();
@@ -12,11 +11,11 @@ export async function withHomeCoverBudget<T>(
     const result = await Promise.race([
       query,
       new Promise<typeof pending>((resolve) => {
-        timer = setTimeout(() => resolve(pending), COVER_BUDGET_MS);
+        timer = setTimeout(() => resolve(pending), budgetMs);
       }),
     ]);
     if (result !== pending) return result;
-    // 첫 방문의 DB 응답으로 다음 요청의 테마 캐시는 채울 수 있다.
+    // 먼저 응답하더라도 진행 중인 조회가 다음 요청의 데이터 캐시를 채울 수 있게 한다.
     after(async () => {
       await query;
     });
