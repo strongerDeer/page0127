@@ -49,6 +49,31 @@ describe('서재 꾸미기 일괄 적용', () => {
     mocks.write.mockResolvedValue(true);
   });
 
+  it.each(['completed', 'category', 'series'] as const)('책장 정렬 %s을 소품과 함께 보존하고 재입장 때 읽는다', async (shelfOrder) => {
+    mocks.appearance.mockResolvedValueOnce(parseRoomAppearance({ decor: changes.decor }));
+    expect(await saveRoomSettingsAction({ shelfOrder })).toEqual({ ok: true });
+    expect(mocks.write).toHaveBeenCalledExactlyOnceWith('owner', {
+      decor: { ...changes.decor, shelfOrder },
+    });
+    expect(parseRoomAppearance(mocks.write.mock.calls[0][1]).decor.shelfOrder).toBe(shelfOrder);
+    expect(mocks.books).not.toHaveBeenCalled();
+  });
+
+  it('소품만 변경해도 주인이 저장한 정렬은 유지한다', async () => {
+    mocks.appearance.mockResolvedValueOnce(parseRoomAppearance({ decor: { shelfOrder: 'series' } }));
+    expect(await saveRoomSettingsAction({ decor: changes.decor })).toEqual({ ok: true });
+    expect(mocks.write).toHaveBeenCalledExactlyOnceWith('owner', {
+      decor: { ...changes.decor, shelfOrder: 'series' },
+    });
+  });
+
+  it('알 수 없는 정렬이나 기존 설정 조회 실패는 저장하지 않는다', async () => {
+    expect((await saveRoomSettingsAction({ shelfOrder: 'oops' } as unknown as RoomSettingsChanges)).ok).toBe(false);
+    mocks.appearance.mockResolvedValueOnce({ ...parseRoomAppearance(), avatar: undefined });
+    expect((await saveRoomSettingsAction({ shelfOrder: 'series' })).ok).toBe(false);
+    expect(mocks.write).not.toHaveBeenCalled();
+  });
+
   it('세 탭의 변경을 한 번에 저장한다', async () => {
     expect(await save()).toEqual({ ok: true });
     expect(mocks.write).toHaveBeenCalledExactlyOnceWith('owner', {

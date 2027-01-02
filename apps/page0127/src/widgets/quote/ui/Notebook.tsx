@@ -4,7 +4,15 @@ import { type ReactNode, useState, useTransition } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import { BookCover } from '@repo/ui';
+import {
+  BookCover,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui';
 import {
   Bookmark,
   ChevronDown,
@@ -226,19 +234,21 @@ export const Notebook = ({
         ) : group ? (
           <input type='hidden' name='isbn' value={group.isbn} />
         ) : (
-          <select
-            className={field}
-            required
-            name='isbn'
-            aria-label='문장을 남길 책'
-          >
-            <option value=''>책 선택</option>
-            {books.map((b) => (
-              <option key={b.isbn} value={b.isbn}>
-                {b.title}
-              </option>
-            ))}
-          </select>
+          <Select required name='isbn'>
+            <SelectTrigger
+              className='w-full rounded-xl border-line bg-card'
+              aria-label='문장을 남길 책'
+            >
+              <SelectValue placeholder='책 선택' />
+            </SelectTrigger>
+            <SelectContent aria-label='문장을 남길 책'>
+              {books.map((b) => (
+                <SelectItem key={b.isbn} value={b.isbn}>
+                  {b.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
         <textarea
           className={field}
@@ -518,9 +528,9 @@ export const Notebook = ({
       {editor === 'add' && editForm()}
       {error && <p role='alert'>{error}</p>}
       <div className='flex gap-2 md:gap-2.5'>
-        <input
+        <Input
           type='search'
-          className={field + ' min-w-0'}
+          className='h-10 rounded-xl border-line bg-card text-sm'
           aria-label='문장, 메모, 책 제목 검색'
           placeholder='문장, 메모, 책 제목 검색'
           value={search}
@@ -530,16 +540,19 @@ export const Notebook = ({
           }}
         />
         {!daily && (
-          <select
-            className='w-[122px] shrink-0 rounded-xl border border-line bg-card px-2 text-sm md:w-[142px]'
-            aria-label='문장 정렬'
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            <option value='date'>등록순</option>
-            <option value='latest'>최근 등록순</option>
-            <option value='page'>쪽수순</option>
-          </select>
+          <Select value={sort} onValueChange={setSort}>
+            <SelectTrigger
+              aria-label='문장 정렬'
+              className='h-10 w-[122px] shrink-0 rounded-xl border-line bg-card md:w-[142px]'
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent aria-label='문장 정렬'>
+              <SelectItem value='date'>등록순</SelectItem>
+              <SelectItem value='latest'>최근 등록순</SelectItem>
+              <SelectItem value='page'>쪽수순</SelectItem>
+            </SelectContent>
+          </Select>
         )}
       </div>
       {daily && days.length > 0 && (
@@ -586,9 +599,8 @@ export const Notebook = ({
                 </div>
               </article>
             ))
-          : list.map((g, index) => {
-              const open =
-                expanded[g.isbn] ?? (!!term || !!date || index === 0);
+          : list.map((g) => {
+              const open = expanded[g.isbn] ?? (!!term || !!date);
               const firstDay = dateOf(g.quotes[0]);
               const commonDay = g.quotes.every((q) => dateOf(q) === firstDay)
                 ? firstDay

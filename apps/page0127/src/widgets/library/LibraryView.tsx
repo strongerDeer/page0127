@@ -3,8 +3,10 @@
 import { type ComponentProps, type ReactNode, type Ref, useState } from 'react';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+
+import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
 import { dedupeReadings } from '@/entities/book';
 
@@ -21,6 +23,18 @@ import type { SentenceMonthCounts } from '@/entities/quote';
 import type { ViewTabs } from '@/widgets/dashboard/ViewTabs';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 import type { VisitorRecordStats } from '@/widgets/public-library/api/getLibraryRecordStats';
+
+const TabProgress = () => {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span
+      role='status'
+      className='absolute inset-x-0 -bottom-[3px] h-[3px] bg-primary/50 motion-safe:animate-pulse'
+    >
+      <span className='sr-only'>불러오는 중</span>
+    </span>
+  ) : null;
+};
 
 const ReadingBingo = dynamic(() =>
   import('./bingo/ReadingBingo').then((m) => m.ReadingBingo)
@@ -410,27 +424,27 @@ export const LibraryView = ({
         className='flex scroll-mt-20 border-b border-line-soft text-sm font-semibold text-text-subtle md:text-base'
       >
         {tabs.map(([k, label]) => (
-          <Link
+          <IntentPrefetchLink
             key={k}
-            prefetch={false}
             href={root + '?section=' + k + '#library-tabs'}
             aria-current={
               k === section && !additionalView?.active ? 'page' : undefined
             }
-            className='flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
+            className='relative flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
           >
             {label}
-          </Link>
+            <TabProgress />
+          </IntentPrefetchLink>
         ))}
         {additionalView && (
-          <Link
+          <IntentPrefetchLink
             href={root + '?year=recommendations#library-tabs'}
-            prefetch={false}
-            className='flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
+            className='relative flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
             aria-current={additionalView.active ? 'page' : undefined}
           >
             {additionalView.label} {additionalView.countSlot}
-          </Link>
+            <TabProgress />
+          </IntentPrefetchLink>
         )}
       </nav>
       {additionalView?.active ? (

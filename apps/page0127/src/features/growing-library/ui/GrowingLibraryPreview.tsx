@@ -117,6 +117,7 @@ import {
   isRoomTasteHidden,
   type RoomDecor,
   roomDecorFor,
+  type ShelfOrder,
 } from '../model/roomDecor';
 import {
   groupShelfBooksByCategory,
@@ -277,6 +278,7 @@ export type GrowingLibraryPreviewProps = {
   roomAvatarLook?: RoomAvatarLook;
   roomSettings?: Record<Exclude<RoomSettingsSection, 'decor'>, ReactNode>;
   roomDecor?: RoomDecor;
+  onShelfOrderChange?: (order: ShelfOrder) => void;
   onHideTaste?: (id: TasteId, onHidden: () => void) => void;
   hidingTaste?: boolean;
   hideTasteError?: { id: TasteId; message: string } | null;
@@ -322,7 +324,6 @@ export type GrowingLibraryPreviewProps = {
 };
 
 type Source = 'mine' | 'demo';
-type ShelfOrder = 'completed' | 'category' | 'series';
 type View = 'room' | 'wide';
 type RoomExport = 'image' | 'video';
 
@@ -419,6 +420,7 @@ export const GrowingLibraryPreview = ({
   roomAvatarLook,
   roomSettings,
   roomDecor,
+  onShelfOrderChange,
   onHideTaste,
   hidingTaste,
   hideTasteError,
@@ -486,7 +488,15 @@ export const GrowingLibraryPreview = ({
   const [fitRoom, setFitRoom] = useState(defaultFitRoom);
   const [roomZoom, setRoomZoom] = useState(1);
   const [cameraReset, setCameraReset] = useState(0);
-  const [shelfOrder, setShelfOrder] = useState<ShelfOrder>('completed');
+  const [localOrder, setLocalOrder] = useState<ShelfOrder>();
+  const preferredOrder = localOrder ?? roomDecor?.shelfOrder;
+  const hasCategories = books.some(({ category }) => Boolean(category));
+  const hasSeriesOrder = books.some(({ seriesRank }) => seriesRank !== undefined);
+  const shelfOrder =
+    (preferredOrder === 'category' && hasCategories) ||
+    (preferredOrder === 'series' && hasSeriesOrder)
+      ? preferredOrder
+      : 'completed';
   const [bookFinder, setBookFinder] = useState<BookFinderMode | null>(null);
   const bookFinderOpener = useRef<HTMLButtonElement>(null);
   const viewOptionsTrigger = useRef<HTMLButtonElement>(null);
@@ -1312,8 +1322,6 @@ export const GrowingLibraryPreview = ({
     source === 'mine' &&
     !timelapseActive &&
     books.some(({ detail }) => detail);
-  const hasCategories = books.some(({ category }) => Boolean(category));
-  const hasSeriesOrder = books.some(({ seriesRank }) => seriesRank !== undefined);
   const canSortShelves =
     presentation &&
     source === 'mine' &&
@@ -1757,7 +1765,7 @@ export const GrowingLibraryPreview = ({
     [exportBooks, roomStyle, roomAvatar, roomAvatarLook, roomDecor]
   );
   const snapshotIdle =
-    Boolean(roomSnapshot) &&
+    Boolean(roomSnapshot) && !roomSettingsPending &&
     canTakeRoomSnapshot({
       visitorView,
       source,
@@ -1812,7 +1820,9 @@ export const GrowingLibraryPreview = ({
   );
   const changeShelfOrder = (value: string) => {
     setBookToFind(undefined);
-    setShelfOrder(value === 'category' || value === 'series' ? value : 'completed');
+    const next = value === 'category' || value === 'series' ? value : 'completed';
+    if (onShelfOrderChange) onShelfOrderChange(next);
+    else setLocalOrder(next);
   };
   const resetRoomCamera = (fit = defaultFitRoom) => {
     setFitRoom(fit);
@@ -1853,7 +1863,7 @@ export const GrowingLibraryPreview = ({
             <RoomSelect
               aria-label='책장 정렬'
               value={shelfOrder}
-              disabled={Boolean(insertingBook || expandingFrom)}
+              disabled={Boolean(roomSettingsPending || insertingBook || expandingFrom)}
               onValueChange={changeShelfOrder}
               className='min-h-9 cursor-pointer rounded-xl border-0 bg-sunken text-[13px] shadow-none'
             >

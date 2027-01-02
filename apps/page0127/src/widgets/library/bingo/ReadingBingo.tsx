@@ -5,6 +5,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -52,6 +53,7 @@ import {
   showBoard,
   startMission,
   syncCompletions,
+  verifyMarks,
 } from './autoFill';
 import { BingoEntry } from './BingoEntry';
 import { BingoProgress } from './BingoProgress';
@@ -105,11 +107,15 @@ export const ReadingBingo = ({
   const [open, setOpen] = useState(false);
   const [visited, setVisited] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  // undefined는 첫 조회 전, null은 시작한 판이 없는 계정이다.
+  const [lastBoard, setLastBoard] = useState<Game | null>();
   const [session] = useState(() => {
     let saving = false;
     return accountSession(owner, (state) => {
       setJustSaved(saving && state.status === 'saved');
       saving = state.status === 'saving';
+      if (state.status !== 'loading' && state.status !== 'failed')
+        setLastBoard(state.game);
       show(state);
     });
   });
@@ -136,16 +142,29 @@ export const ReadingBingo = ({
       ).focus();
     }
   }, [panel]);
-  const pool = candidates(books, owner);
-  // 열린 판의 완독 동기화는 Play가 담당한다. router.refresh()로 새 배열이
-  // 도착할 때 요약을 다시 열면 판이 사라지고 Play가 다시 마운트된다.
+  const pool = useMemo(() => candidates(books, owner), [books, owner]);
+  // 탭 전환으로 책 배열만 새로 도착하면 이미 받은 판에 완독 기록만 다시 맞춘다.
+  // 계정 판은 첫 진입, 다른 창에서 복귀, 직접 열 때 다시 확인한다.
   const preview = useEffectEvent(() => {
-    if (!open)
-      void session.open(candidates(books, owner), library, false, true);
+    if (!open) void session.open(pool, library, false, true);
   });
   useEffect(() => {
-    if (summary) preview();
-  }, [summary, books, library, owner]);
+    if (!summary) return;
+    preview();
+    const resume = () => {
+      if (document.visibilityState === 'visible') preview();
+    };
+    document.addEventListener('visibilitychange', resume);
+    return () => document.removeEventListener('visibilitychange', resume);
+  }, [summary, owner]);
+  const previewGame = useMemo(() => {
+    if (!summary || !lastBoard) return null;
+    return syncCompletions(
+      verifyMarks(lastBoard, library, owner),
+      library,
+      owner
+    );
+  }, [summary, lastBoard, library, owner]);
 
   function load(reload = false) {
     setPanel(null);
@@ -176,8 +195,8 @@ export const ReadingBingo = ({
           className='flex min-h-16 items-center gap-3 rounded-xl border border-line-soft bg-card px-3 py-2.5 text-text-strong hover:border-primary md:min-w-80'
         >
           <BingoEntry
-            loading={status === 'loading'}
-            game={game}
+            loading={status === 'loading' && lastBoard === undefined}
+            game={previewGame}
             failed={status === 'failed'}
           />
         </Dialog.Trigger>

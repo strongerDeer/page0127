@@ -24,6 +24,7 @@ import {
 } from '@/features/growing-library/model/roomAvatarLook';
 import {
   eligibleRoomDecor,
+  isShelfOrder,
   readRoomDecor,
 } from '@/features/growing-library/model/roomDecor';
 import { isRoomAvatar, isRoomStyle } from '@/features/growing-library/model/roomStyle';
@@ -44,10 +45,12 @@ export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
     return { ok: false, message: DEMO_READ_ONLY_MESSAGE } as const;
 
   if (!input || typeof input !== 'object' ||
-      (input.style === undefined && !input.avatar && !input.decor)) {
+      (input.style === undefined && !input.avatar && !input.decor && input.shelfOrder === undefined)) {
     return { ok: false, message: '변경할 항목을 선택해 주세요.' } as const;
   }
-  const { style, avatar } = input;
+  const { style, avatar, shelfOrder } = input;
+  if (shelfOrder !== undefined && !isShelfOrder(shelfOrder))
+    return { ok: false, message: '책장 정렬을 다시 골라 주세요.' } as const;
   if (style !== undefined && !isRoomStyle(style))
     return { ok: false, message: '서재 스타일을 다시 골라 주세요.' } as const;
   if (avatar !== undefined && !isRoomAvatar(avatar?.gender))
@@ -58,7 +61,7 @@ export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
   const deferredChoices = Object.values(decor?.choices ?? {}).filter(
     (id) => !FIRST_RELEASE_ROOM_REWARDS.some((reward) => reward.id === id)
   );
-  const savedAppearance = avatar || deferredChoices.length
+  const savedAppearance = avatar || decor || shelfOrder
     ? await getPublishedRoomAppearance(user.id, supabase)
     : null;
   if (savedAppearance && savedAppearance.avatar === undefined)
@@ -122,6 +125,10 @@ export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
     }
   }
 
+  // 정렬만 바꿀 때는 저장된 소품을 그대로 두고, 소품을 바꿀 때도 최신 정렬을 보존한다.
+  const order = shelfOrder ?? savedAppearance?.decor.shelfOrder;
+  const nextDecor = decor ?? (shelfOrder ? savedAppearance?.decor : undefined);
+
   // 변경된 탭만 한 번에 저장한다. 검증이 실패하면 어느 탭도 반영하지 않는다.
   const saved = await writeRoomAppearance(user.id, {
     ...(style && { style }),
@@ -129,7 +136,7 @@ export const saveRoomSettingsAction = async (input: RoomSettingsChanges) => {
       avatar: avatar.gender,
       avatar_look: look,
     }),
-    ...(decor && { decor }),
+    ...(nextDecor && { decor: { ...nextDecor, ...(order && { shelfOrder: order }) } }),
   });
   if (!saved) {
     return {
