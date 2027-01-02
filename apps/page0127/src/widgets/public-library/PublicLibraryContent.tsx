@@ -14,6 +14,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { ErrorBoundary, PageContainer } from '@repo/ui';
 
+import { PrivateBookRecordingGuard } from '@/shared/lib/analytics/PrivateBookRecordingGuard';
 import { watchLibraryChanges } from '@/shared/lib/libraryRevision';
 
 import {
@@ -156,6 +157,7 @@ type PublicLibraryContentProps = {
   growingRoom: Promise<{
     style: RoomStyle;
     snapshot: RoomSnapshotUrls | null;
+    emptyRoomPhoto?: boolean;
     started: boolean;
   } | null>;
   currentUserId?: string;
@@ -416,6 +418,9 @@ export const PublicLibraryContent = ({
 
   return (
     <>
+      {isOwnProfile && books.some((book) => book.is_public !== true) && (
+        <PrivateBookRecordingGuard />
+      )}
       <div className='mx-auto max-w-[1080px] md:mt-5'>
         <DeferredLibrarySection data={growingRoom}>
           {(room) =>

@@ -28,6 +28,7 @@ export const ROOM_SNAPSHOT_CROPS: Record<
 
 type KeyInput = {
   books: readonly { id: string; is_masked?: boolean }[];
+  desk?: { reading: string[]; wanted: string[] };
   style: string;
   avatar: string | null | undefined;
   look: unknown;
@@ -46,14 +47,19 @@ const hash = (text: string) => {
 /** 사진에 쓰는 렌더링이 바뀌면 같은 방도 다시 저장한다. */
 export const ROOM_SNAPSHOT_VERSION = 4;
 
-export const roomSnapshotKey = ({ books, style, avatar, look, decor }: KeyInput) =>
-  `v${ROOM_SNAPSHOT_VERSION}-${hash(
+// 예전 해시는 최대 7자. 빈 방에서 새로 촬영한 사진만 0권 배너로 허용한다.
+const EMPTY_ROOM_PREFIX = `v${ROOM_SNAPSHOT_VERSION}-emptyroom`;
+export const isEmptyRoomPhoto = (key: string | null) => !!key?.startsWith(EMPTY_ROOM_PREFIX);
+
+export const roomSnapshotKey = ({ books, desk, style, avatar, look, decor }: KeyInput) =>
+  `${books.length ? 'v' + ROOM_SNAPSHOT_VERSION + '-' : EMPTY_ROOM_PREFIX}${hash(
     JSON.stringify([
       books.map(({ id, is_masked }) => `${id}${is_masked ? '*' : ''}`),
       style,
       avatar ?? null,
       look ?? null,
       decor ?? null,
+      ...(desk && (desk.reading.length || desk.wanted.length) ? [desk] : []),
     ])
   )}`;
 

@@ -19,6 +19,8 @@ import { StatePanel } from '@repo/ui';
 import { CoverImage, isPreOptimizedImageSrc, ReadCountBadge } from '@repo/ui';
 import { ChevronDown } from 'lucide-react';
 
+import { PrivateBookRecordingGuard } from '@/shared/lib/analytics/PrivateBookRecordingGuard';
+
 import {
   isRated,
   isTopRated,
@@ -41,7 +43,6 @@ import { useShelfImage } from '@/entities/book/ui/useShelfImage';
 import {
   BOOKEND_PX,
   countShelfItemsAfterBatches,
-  estimateShelfItemWidth,
   NARROW_SHELF_GUESS_PX,
   packShelfRows,
   SHELF_ROW_GAP,
@@ -289,6 +290,10 @@ export const PublicBookShelf = <T extends ShelfBook>({
   const [failedSpines, setFailedSpines] = useState<Record<string, string[]>>(
     {}
   );
+  // 본인만 볼 수 있는 원본은 외부 판형 분석에 보내지 않고 로드된 그림에서 잰다.
+  const [privateAspects, setPrivateAspects] = useState<Map<string, number>>(
+    () => new Map()
+  );
   const shelfId = useId();
   const shelfRef = useRef<HTMLDivElement>(null);
   const [shelfWidth, setShelfWidth] = useState(DEFAULT_SHELF_WIDTH);
@@ -400,6 +405,24 @@ export const PublicBookShelf = <T extends ShelfBook>({
     );
 
   const size = compact ? 'compact' : 'normal';
+  const dimensions = (book: T) => {
+    if (isOwner && book.is_public !== true && !book.is_masked &&
+      !isTopRated(book.rating, book.is_life_book)) {
+      const source = toSpineSource(book);
+      const src = [source.src, source.fallbackSrc].find(
+        (url) => url && !failedSpines[book.id]?.includes(url)
+      );
+      const ratio = src && privateAspects.get(src);
+      if (ratio) {
+        const volumeWidth = shelfHeightPx(book, size) * ratio;
+        return {
+          volumeWidth,
+          itemWidth: physicalSpines && naturalSpines ? volumeWidth : Math.max(24, volumeWidth),
+        };
+      }
+    }
+    return shelfItemDimensions(book, size, physicalSpines, naturalSpines);
+  };
   const renderItem = (
     { book, isReading, bookend, tipId }: (typeof shelfItems)[number],
     // 첫 그림에서만 쓰는 폰용 숨김 — 실제 폭을 재면 visibleCount 가 정확해져 빠진다
@@ -445,17 +468,14 @@ export const PublicBookShelf = <T extends ShelfBook>({
       height: 240,
     };
 
-    const { volumeWidth, itemWidth } = shelfItemDimensions(
-      book,
-      size,
-      physicalSpines,
-      naturalSpines
-    );
+    const { volumeWidth, itemWidth } = dimensions(book);
+    const privatePhoto = privateOwnerBook && !isCoverView && !!renderedSpine;
     const widenSpine =
-      physicalSpines && !isCoverView && itemWidth > volumeWidth;
+      (physicalSpines || privatePhoto) && !isCoverView && itemWidth > volumeWidth;
     const itemClassName = [
       styles.item,
       !isCoverView && styles.spineItem,
+      privatePhoto && styles.privatePhoto,
       widenSpine && styles.spineHitTarget,
       isCoverView && styles.coverItem,
     ]
@@ -475,7 +495,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
       '--volume-width': volumeWidth + 'px',
       '--item-width': widenSpine ? itemWidth + 'px' : undefined,
       '--spine-background': binding ? bindingBackground(binding) : undefined,
-      '--spine-depth': SPINE_DEPTH,
+      '--spine-depth': privatePhoto ? 0.28 : SPINE_DEPTH,
     } as CSSProperties;
     const itemBody = (
       <>
@@ -523,6 +543,10 @@ export const PublicBookShelf = <T extends ShelfBook>({
                 // YES24의 회색 대체 그림(420×600) 대신 저장된 사본을 시도한다.
                 if (!isSpineShaped(currentTarget)) {
                   onSpineFail(book.id, renderedSpine);
+                } else if (privatePhoto && currentTarget.naturalHeight && currentTarget.naturalWidth) {
+                  const ratio = currentTarget.naturalWidth / currentTarget.naturalHeight;
+                  setPrivateAspects((prev) => prev.get(renderedSpine) === ratio
+                    ? prev : new Map(prev).set(renderedSpine, ratio));
                 }
               }}
             />
@@ -624,6 +648,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
     return (
       <li
         key={book.id}
+        data-clarity-mask={privateOwnerBook || undefined}
         className={narrowHidden ? styles.narrowHidden : undefined}
         onMouseEnter={placeTip}
         onFocus={placeTip}
@@ -686,7 +711,7 @@ export const PublicBookShelf = <T extends ShelfBook>({
   // ── 더 보기 ── 가상화하는 큰 책장(300권+)은 이미 보이는 단만 그리므로 나누지 않는다
   const itemWidths = shelfItems.map(
     ({ book, bookend }) =>
-      estimateShelfItemWidth(book, size, physicalSpines, naturalSpines) +
+      dimensions(book).itemWidth +
       (bookend ? BOOKEND_PX : 0)
   );
   const canPaginate = paginate && !shouldVirtualize;
@@ -727,6 +752,9 @@ export const PublicBookShelf = <T extends ShelfBook>({
 
   return (
     <>
+      {isOwner && shelfItems.some(({book}) => book.is_public !== true && !book.is_masked) && (
+        <PrivateBookRecordingGuard />
+      )}
       <div
         ref={shelfRef}
         className={`${styles.shelf} ${compact ? styles.compact : ''} ${physicalSpines ? styles.physicalSpines : ''} ${naturalSpines ? styles.naturalSpines : ''}`}

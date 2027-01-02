@@ -27,6 +27,7 @@ const runClarityInit = (opts: {
   webdriver?: boolean;
   path?: string;
   initialPath?: string;
+  privateBooks?: 'server' | 'navigation';
 }) => {
   const inserted: { src?: string; async?: number }[] = [];
   const firstScript = {
@@ -52,7 +53,9 @@ const runClarityInit = (opts: {
       webdriver: opts.webdriver,
     },
     localStorage: opts.storage ?? { getItem: () => null },
+    privateBooksVisible: opts.privateBooks === 'navigation',
     document: {
+      querySelector: (selector: string) => opts.privateBooks === 'server' && selector === '[data-private-books]',
       createElement: () => ({}),
       getElementsByTagName: () => [firstScript],
     },
@@ -203,4 +206,8 @@ it.each([
   'blob:https://page0127.com/id',
 ])('복사본 %s 에서 녹화를 시작하지 않는다', (path) => {
   expect(runClarityInit({ path })).toEqual({ inserted: [], queue: [] });
+});
+
+it.each(['server', 'navigation'] as const)('비공개 책이 있는 문서에는 녹화기를 넣지 않는다 (%s)', (privateBooks) => {
+  expect(runClarityInit({ privateBooks }).inserted).toEqual([]);
 });

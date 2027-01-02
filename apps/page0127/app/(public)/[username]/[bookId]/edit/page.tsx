@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { PrivateBookRecordingGuard } from '@/shared/lib/analytics/PrivateBookRecordingGuard';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { coverPageRobots } from '@/shared/lib/seo/coverImageRobots';
 
@@ -31,7 +32,12 @@ const BookEditPage = async ({ params }: PageProps) => {
     notFound();
   }
 
-  return <BookEditPageClient bookId={bookId} username={username} />;
+  return (
+    <>
+      <PrivateBookRecordingGuard />
+      <BookEditPageClient bookId={bookId} username={username} />
+    </>
+  );
 };
 
 export default BookEditPage;

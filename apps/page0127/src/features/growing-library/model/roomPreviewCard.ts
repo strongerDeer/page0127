@@ -41,8 +41,9 @@ export const isRoomPreviewStarter = (snapshot: RoomSnapshotUrls | null, bookCoun
 export const roomPreviewImage = (
   style: RoomStyle | undefined,
   snapshot: RoomSnapshotUrls | null = null,
-  bookCount = 0
-) => (snapshot && bookCount > 0 ? snapshot : PREVIEW_IMAGE[style ?? 'blue']);
+  bookCount = 0,
+  emptyRoomPhoto = false
+) => (snapshot && (bookCount > 0 || emptyRoomPhoto) ? snapshot : PREVIEW_IMAGE[style ?? 'blue']);
 
 /** 시작 = 아바타를 고른 적 있음(HJ 12/24). 사진이 아직 없어도 이미 시작한 주인에게는 들어가기 */
 export const roomPreviewAction = ({ isOwner, started }: { isOwner: boolean; started: boolean }) =>

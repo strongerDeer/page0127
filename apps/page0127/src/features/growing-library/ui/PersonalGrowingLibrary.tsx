@@ -1,6 +1,6 @@
 'use client';
 
-import { useOptimistic, useState, useTransition } from 'react';
+import { useOptimistic, useRef, useState, useTransition } from 'react';
 
 import { Button } from '@repo/ui';
 import { toast } from 'sonner';
@@ -38,12 +38,14 @@ const SettingsFooter = ({
   dirty,
   pending,
   message,
+  retry,
   onCancel,
   onApply,
 }: {
   dirty: boolean;
   pending: boolean;
   message?: string;
+  retry: boolean;
   onCancel: () => void;
   onApply: () => void;
 }) => (
@@ -65,10 +67,10 @@ const SettingsFooter = ({
     <Button
       type='button'
       className='min-h-11'
-      disabled={!dirty || pending}
+      disabled={(!dirty && !retry) || pending}
       onClick={onApply}
     >
-      {pending ? '적용 중…' : '적용'}
+      {pending ? '적용 중…' : retry ? '사진 재시도' : '적용'}
     </Button>
   </div>
 );
@@ -84,6 +86,9 @@ export const PersonalGrowingLibrary = ({
   const [saved, setSaved] = useState<RoomSettingsChanges>({});
   const [draft, setDraft] = useState<RoomSettingsChanges>({});
   const [message, setMessage] = useState('');
+  const applying = useRef(false);
+  const photoRef = useRef<(() => Promise<boolean | 'stale'>) | null>(null);
+  const [retryPhoto, setRetryPhoto] = useState(false);
   const [pending, startSaving] = useTransition();
   const currentStyle = saved.style ?? savedStyle;
   const shownStyle = draft.style ?? currentStyle;
@@ -115,32 +120,53 @@ export const PersonalGrowingLibrary = ({
   const dirty = Boolean(draft.style || draft.avatar || draft.decor);
   const change = (changes: RoomSettingsChanges) => {
     if (pending) return;
+    setRetryPhoto(false);
     setMessage('');
     setDraft((previous) => ({ ...previous, ...changes }));
   };
   const cancelSettings = () => {
+    setRetryPhoto(false);
     setDraft({});
     setMessage('');
   };
   const saveSettings = () => {
-    if (!dirty || pending) return;
+    if ((!dirty && !retryPhoto) || pending || applying.current) return;
+    applying.current = true;
     setMessage('');
     startSaving(async () => {
       try {
-        const changes: RoomSettingsChanges = {};
-        if (draft.style) changes.style = draft.style;
-        if (draft.avatar) changes.avatar = draft.avatar;
-        if (draft.decor) changes.decor = draft.decor;
-        const result = await onSaveSettings(changes);
-        if (!result.ok) {
-          setMessage(result.message);
+        if (dirty) {
+          const changes: RoomSettingsChanges = {};
+          if (draft.style) changes.style = draft.style;
+          if (draft.avatar) changes.avatar = draft.avatar;
+          if (draft.decor) changes.decor = draft.decor;
+          const result = await onSaveSettings(changes);
+          if (!result.ok) {
+            setMessage(result.message);
+            return;
+          }
+          setSaved((previous) => ({ ...previous, ...changes }));
+          setDraft({});
+        }
+        if (!room.roomSnapshot) {
+          setMessage('서재에 적용했어요.');
           return;
         }
-        setSaved((previous) => ({ ...previous, ...changes }));
-        setDraft({});
-        setMessage('변경 사항을 모두 적용했어요.');
+        setMessage('저장했어요. 대표 사진을 바꾸고 있어요…');
+        const ok = await photoRef.current?.();
+        if (ok === 'stale') {
+          setRetryPhoto(false);
+          setMessage('다른 창에서 서재가 바뀌었어요. 새로고침해 최신 방을 확인해 주세요.');
+          return;
+        }
+        setRetryPhoto(!ok);
+        setMessage(ok
+          ? '서재와 대표 사진에 적용했어요.'
+          : '서재는 저장됐지만 대표 사진을 바꾸지 못했어요.');
       } catch {
         setMessage('서재를 저장하지 못했어요. 다시 적용해 주세요.');
+      } finally {
+        applying.current = false;
       }
     });
   };
@@ -223,12 +249,14 @@ export const PersonalGrowingLibrary = ({
           </div>
         ),
       }}
+      photoRef={photoRef}
       roomSettingsFooter={
         <SettingsFooter
           dirty={dirty}
           pending={pending}
           message={message}
           onCancel={cancelSettings}
+          retry={retryPhoto}
           onApply={saveSettings}
         />
       }

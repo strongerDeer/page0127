@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   canTakeRoomSnapshot,
+  isEmptyRoomPhoto,
   isRoomSnapshotKey,
   ROOM_SNAPSHOT_CROPS,
   ROOM_SNAPSHOT_VERSION,
@@ -32,6 +33,17 @@ describe('방 사진 열쇠', () => {
     // 앞선 방식으로 다시 찍은 사진도 새 책등 색 보정을 적용한다.
     expect(key.startsWith(`v${ROOM_SNAPSHOT_VERSION}-`)).toBe(true);
     expect(key).not.toMatch(/^v2-/);
+  });
+
+  it('빈 방에서 찍은 사진만 0권일 때 표시하고 책상 변경도 구분한다', () => {
+    const empty = roomSnapshotKey({ ...base, books: [] });
+    const desk = roomSnapshotKey({ ...base, books: [], desk: { reading: ['a'], wanted: [] } });
+    expect(isRoomSnapshotKey(empty)).toBe(true);
+    expect(isEmptyRoomPhoto(empty)).toBe(true);
+    expect(isEmptyRoomPhoto(desk)).toBe(true);
+    expect(desk).not.toBe(empty);
+    expect(isEmptyRoomPhoto(roomSnapshotKey(base))).toBe(false);
+    expect(isEmptyRoomPhoto(null)).toBe(false);
   });
 
   it('서버는 짧은 열쇠 모양만 받는다', () => {
