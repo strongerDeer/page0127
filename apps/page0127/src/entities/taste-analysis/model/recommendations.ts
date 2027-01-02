@@ -46,3 +46,27 @@ export function groupRecommendationsByType<T extends BookRecommendation>(
     challenge: pick('challenge'),
   };
 }
+
+export type RecommendationExclusion = {
+  id: string;
+  isbn: string | null;
+  title: string;
+  author: string | null;
+};
+
+const normalize = (text: string) =>
+  text.normalize('NFKC').toLowerCase().replace(/\s+/gu, '');
+const identity = (book: RecommendationExclusion) =>
+  JSON.stringify([normalize(book.title), normalize(book.author ?? '')]);
+
+// The provider may supply the ISBN later. Never conflate same-title books by different writers.
+export function withoutExcluded<T extends RecommendationExclusion>(
+  rows: T[],
+  hidden: RecommendationExclusion[]
+) {
+  const isbns = new Set(hidden.flatMap((b) => (b.isbn ? [b.isbn] : [])));
+  const works = new Set(hidden.map(identity));
+  return rows.filter(
+    (b) => !(b.isbn && isbns.has(b.isbn)) && !works.has(identity(b))
+  );
+}

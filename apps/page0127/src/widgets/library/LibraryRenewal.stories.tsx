@@ -130,9 +130,42 @@ export const Calendar: StoryObj<typeof ShelfPreview> = {
     await expect(
       canvas.queryByRole('button', { name: '날짜 상세 닫기' })
     ).toBeNull();
-    await userEvent.click(today);
+    const selector = canvas.queryByRole('combobox', { name: '월 선택' });
+    if (selector) {
+      await userEvent.selectOptions(selector, '11');
+      await expect(selector).toHaveValue('11');
+      await userEvent.selectOptions(selector, '12');
+      await expect(
+        canvas.getByRole('link', { name: '모은 문장 5개' })
+      ).toHaveAttribute(
+        'href',
+        '/reader?section=notes&date=2026-12#library-tabs'
+      );
+      await expect(
+        canvas.getByRole('link', { name: /25일 · 오늘의 문장/ })
+      ).toHaveAttribute(
+        'href',
+        '/reader?section=notes&tab=daily&date=2026-12#library-tabs'
+      );
+    } else {
+      await userEvent.click(
+        canvas.getByRole('button', { name: '2026년 12월 달 선택' })
+      );
+      const months = within(
+        await within(document.body).findByRole('dialog', {
+          name: '2026년 월 선택',
+        })
+      );
+      await userEvent.click(
+        months.getByRole('button', { name: '12월, 완독 있음' })
+      );
+      await waitFor(() =>
+        expect(within(document.body).queryByRole('dialog')).toBeNull()
+      );
+    }
+    await userEvent.click(canvas.getByRole('button', { name: /12월 31 일/ }));
     await expect(canvas.getByText('오늘의 문장 펼치기')).toBeVisible();
-    await userEvent.click(today);
+    await userEvent.click(canvas.getByRole('button', { name: /12월 31 일/ }));
     await expect(canvas.queryByText('오늘의 문장 펼치기')).toBeNull();
     await userEvent.click(canvas.getByRole('button', { name: /12월 24 일/ }));
     await expect(
@@ -163,6 +196,7 @@ const StatisticsPreview = ({ annual = false }: { annual?: boolean }) => {
     year: 2023 + i,
     count,
   }));
+  const [selected, setSelected] = useState(2026);
   const books = yearlyTrend.flatMap(({ year, count }) =>
     Array.from({ length: count }, (_, i) => {
       const month =
@@ -200,19 +234,21 @@ const StatisticsPreview = ({ annual = false }: { annual?: boolean }) => {
         username='reader'
         isOwner
         isAllView={!annual}
-        books={annual ? books.filter((b) => b.completed_year === 2026) : books}
+        books={
+          annual ? books.filter((b) => b.completed_year === selected) : books
+        }
         allBooks={books}
         calendarBooks={books}
         currentYear={2026}
-        selectedYear={2026}
+        selectedYear={selected}
         today='2026-12-31'
         availableYears={[2026, 2025, 2024, 2023]}
-        stats={annual ? getYearStats(2026) : stats}
+        stats={annual ? getYearStats(selected) : stats}
         getYearStats={getYearStats}
         currentYearStats={getYearStats(2026)}
         goalTarget={24}
         currentGoalTarget={24}
-        onViewChange={() => {}}
+        onViewChange={(value) => setSelected(Number(value))}
         overallStats={{
           yearlyTrend,
           ratingDistribution: stats.ratingReading.map((r) => ({
@@ -262,15 +298,31 @@ export const Statistics: StoryObj<typeof ShelfPreview> = {
       ).toBeVisible();
     }
     await expect(
-      c.getByRole('list', { name: '획득한 배지 책장' })
+      window.innerWidth > 760
+        ? c.getByRole('list', { name: '획득한 배지 책장' })
+        : c.getByRole('link', { name: /배지 책장/ })
     ).toBeVisible();
+    await userEvent.click(c.getByRole('button', { name: '다음 달' }));
+    await expect(
+      c.getByRole('combobox', { name: '월 선택' })
+    ).toHaveDisplayValue('2027년 1월');
+    await expect(
+      c.getByRole('heading', { name: '2027년 월별 완독' })
+    ).toBeVisible();
+    await expect(c.getByText('지금까지의 기록')).toBeVisible();
+    await userEvent.click(c.getByRole('button', { name: '이전 달' }));
+    await expect(
+      c.getByRole('combobox', { name: '월 선택' })
+    ).toHaveDisplayValue('2026년 12월');
     for (const month of [3, 12]) {
       const bar = c.getByRole('button', {
         name: new RegExp('^' + month + '\\s*월, .*캘린더에서 보기'),
       });
       await userEvent.click(bar);
       await expect(bar).toHaveAttribute('aria-pressed', 'true');
-      await expect(c.getByText('2026년 ' + month + '월')).toBeVisible();
+      await expect(
+        c.getByRole('combobox', { name: '월 선택' })
+      ).toHaveDisplayValue('2026년 ' + month + '월');
     }
     await userEvent.click(c.getByRole('button', { name: '전체 5권 보기' }));
     const page = within(document.body);
@@ -299,19 +351,31 @@ export const Annual: StoryObj<typeof ShelfPreview> = {
     await expect(summary.getByText('예상 독서 시간')).toBeVisible();
     await expect(summary.getByText('122')).toBeVisible();
     await expect(summary.getByText('쌓으면 48cm')).toBeVisible();
-    for (const [label, heading, count] of [
-      ['완독', '2026년 완독 24권', 24],
-      ['인생책', '2026년 인생책 1권', 1],
-      ['읽은 쪽수', '독서량 계산 기준', 0],
-    ] as const) {
-      await userEvent.click(summary.getByRole('button', { name: label }));
-      const dialog = within(await page.findByRole('dialog', { name: heading }));
-      if (count) await expect(dialog.getAllByRole('link')).toHaveLength(count);
-      else
-        await waitFor(() => expect(dialog.getByText(/7,320쪽/)).toBeVisible());
-      await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
-    }
+    for (const name of ['완독', '인생책'])
+      await expect(summary.getByRole('button', { name })).toBeVisible();
+    await userEvent.click(summary.getByRole('button', { name: '읽은 쪽수' }));
+    const dialog = within(
+      await page.findByRole('dialog', { name: '독서량 계산 기준' })
+    );
+    await waitFor(() => expect(dialog.getByText(/7,320쪽/)).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+    await userEvent.click(c.getByRole('button', { name: '달성 카드' }));
+    const reward = await page.findByRole('dialog', { name: '목표 달성 카드' });
+    await waitFor(() => expect(reward).toBeVisible());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+    await userEvent.click(c.getByRole('button', { name: '다음 달' }));
+    await expect(
+      c.getByRole('heading', { name: '2027년 독서 기록' })
+    ).toBeVisible();
+    await expect(
+      c.getByRole('heading', { name: '2027년 월별 완독' })
+    ).toBeVisible();
+    await userEvent.click(c.getByRole('button', { name: '이전 달' }));
+    await expect(
+      c.getByRole('heading', { name: '2026년 독서 기록' })
+    ).toBeVisible();
   },
 };
 

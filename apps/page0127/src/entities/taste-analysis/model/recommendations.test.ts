@@ -4,6 +4,7 @@ import {
   groupRecommendationsByType,
   RECOMMENDATIONS_DISPLAY_LIMIT,
   RECOMMENDATIONS_REQUEST_COUNT,
+  withoutExcluded,
 } from './recommendations';
 
 import type { BookRecommendation } from '../types';
@@ -82,5 +83,36 @@ describe('추천 권수 상수', () => {
     expect(RECOMMENDATIONS_REQUEST_COUNT).toBeGreaterThan(
       RECOMMENDATIONS_DISPLAY_LIMIT
     );
+  });
+});
+
+describe('추천 제외', () => {
+  it('다음 분석에서도 같은 ISBN 또는 정규화한 제목·저자를 제외하고 동명의 다른 작가는 남긴다', () => {
+    const first = makeRecommendation({
+      recommendation_type: 'match',
+      display_order: 0,
+      title: 'A B',
+      author: '가 나',
+    });
+    const next = [
+      { ...first, id: 'changed', title: '수정 제목' },
+      { ...first, id: 'later', isbn: null, title: 'Ａb', author: '가나' },
+      { ...first, id: 'other', isbn: null, author: '다른 저자' },
+    ];
+    expect(withoutExcluded(next, [first])).toEqual([next[2]]);
+    expect(withoutExcluded(next, [])).toEqual(next);
+  });
+  it('유형별 상한을 적용하기 전에 제외해 후순위 책을 보여 준다', () => {
+    const rows = [1, 2, 3, 4].map((n) =>
+      makeRecommendation({
+        recommendation_type: 'challenge',
+        display_order: n,
+        title: '제목' + n,
+        isbn: null,
+      })
+    );
+    expect(
+      groupRecommendationsByType(withoutExcluded(rows, [rows[0]])).challenge
+    ).toEqual(rows.slice(1));
   });
 });

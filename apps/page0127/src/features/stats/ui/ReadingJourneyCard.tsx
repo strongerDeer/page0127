@@ -20,12 +20,12 @@ type Props = {
   completedTotal?: number;
   compact?: boolean;
   showIcons?: boolean;
+  onSelect?: (view: 'books' | 'facts' | 'life') => void;
 } & (
   | { annual?: false; data: ReadingJourney }
   | {
       annual: true;
       data: Pick<ReadingJourney, 'totalBooks' | 'totalPages' | 'lifeBookCount'>;
-      onSelect: (view: 'books' | 'facts' | 'life') => void;
     }
 );
 
@@ -105,6 +105,7 @@ const JourneyStat = ({
 export const ReadingJourneyCard = (props: Props) => {
   const {
     data,
+    onSelect,
     completedTotal = data.totalBooks,
     compact = false,
     showIcons = !compact,
@@ -135,9 +136,7 @@ export const ReadingJourneyCard = (props: Props) => {
           icon={<BookCheck className='size-4' />}
           label={props.annual ? '완독' : '누적 완독'}
           onClick={
-            props.annual && completedTotal
-              ? () => props.onSelect('books')
-              : undefined
+            onSelect && completedTotal ? () => onSelect('books') : undefined
           }
           value={completedTotal.toLocaleString()}
           unit='권'
@@ -161,9 +160,7 @@ export const ReadingJourneyCard = (props: Props) => {
           icon={<FileText className='size-4' />}
           label='읽은 쪽수'
           onClick={
-            props.annual && data.totalPages
-              ? () => props.onSelect('facts')
-              : undefined
+            onSelect && data.totalPages ? () => onSelect('facts') : undefined
           }
           value={data.totalPages.toLocaleString()}
           unit='쪽'
@@ -178,9 +175,7 @@ export const ReadingJourneyCard = (props: Props) => {
           icon={<Star className='size-4' />}
           label='인생책'
           onClick={
-            props.annual && data.lifeBookCount
-              ? () => props.onSelect('life')
-              : undefined
+            onSelect && data.lifeBookCount ? () => onSelect('life') : undefined
           }
           value={data.lifeBookCount.toLocaleString()}
           unit='권'

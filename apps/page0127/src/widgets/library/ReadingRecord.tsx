@@ -11,15 +11,11 @@ type ReadingRecordProps = {
   /** 캘린더에 그대로 넘길 것 — 연·월(view)은 여기서 들고 있으므로 빼고 받는다 */
   calendar: Omit<
     ComponentProps<typeof ReadingCalendar>,
-    'view' | 'onViewChange' | 'initialMonth'
+    'view' | 'onViewChange'
   >;
   /** 달마다 완독 권수 — 1월부터 12개 */
   monthlyCounts: readonly number[];
-  /**
-   * 월별 막대의 연도 — 기본은 캘린더 연도.
-   * 전체 보기에서 연도별 추이 막대로 고른 해를 보여 줄 때 캘린더(올해)와 달라진다
-   */
-  monthlyYear?: number;
+  onYearChange: (next: CalendarView) => void;
   /** 전체 기간에는 월별 막대 앞에 연도별 추이를 함께 보여 준다. */
   leftCard?: ReactNode;
   /** 두 칸 위에 붙는 줄 — 전체 보기에서 고른 해를 보고 있을 때 '← 연도별' 버튼 */
@@ -39,16 +35,16 @@ type ReadingRecordProps = {
 export const ReadingRecord = ({
   calendar,
   monthlyCounts,
-  monthlyYear,
+  onYearChange,
   leftCard,
   pairHeader,
   ratingCard,
 }: ReadingRecordProps) => {
   const { books, year, today } = calendar;
-  const barYear = monthlyYear ?? year;
+  const barYear = year;
   const [view, setView] = useState<CalendarView>(() => ({
     year,
-    month: getInitialCalendarMonth(books, year, today),
+    month: calendar.initialMonth ?? getInitialCalendarMonth(books, year, today),
   }));
 
   const thisMonth = today.startsWith(`${barYear}-`)
@@ -56,7 +52,6 @@ export const ReadingRecord = ({
     : undefined;
 
   const handleSelectMonth = (month: number) => {
-    // 막대의 해가 캘린더와 달라도(전체 보기에서 고른 지난해) 캘린더는 그 해 그 달로 간다
     setView({ year: barYear, month });
     // 달력 머리가 화면 위로 지나갔으면 바뀐 달을 보여 준다
     const target = document.getElementById('reading-calendar');
@@ -83,12 +78,20 @@ export const ReadingRecord = ({
         <MonthlyReadingCard
           year={barYear}
           counts={monthlyCounts}
+          annualBookCount={calendar.annualBookCount}
           selectedMonth={view.year === barYear ? view.month : undefined}
           thisMonth={thisMonth}
           onSelect={handleSelectMonth}
         />
       </div>
-      <ReadingCalendar {...calendar} view={view} onViewChange={setView} />
+      <ReadingCalendar
+        {...calendar}
+        view={view}
+        onViewChange={(next) => {
+          if (next.year === year) setView(next);
+          else onYearChange(next);
+        }}
+      />
       {ratingCard}
     </>
   );

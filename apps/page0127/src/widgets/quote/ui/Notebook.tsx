@@ -134,7 +134,7 @@ export const Notebook = ({
       quotes: g.quotes
         .filter(
           (q) =>
-            (!date || dateOf(q) === date) &&
+            (!date || dateOf(q).startsWith(date)) &&
             (matches(title(g)) ||
               matches(g.book?.author ?? '') ||
               (q.page != null && matches(q.page + '쪽')) ||
@@ -404,7 +404,7 @@ export const Notebook = ({
   }
   const days = draws.filter(
     (d) =>
-      (!date || date === d.draw_date) &&
+      (!date || d.draw_date.startsWith(date)) &&
       (matches(d.book_title) ||
         matches(d.text) ||
         matches(
@@ -495,7 +495,12 @@ export const Notebook = ({
       </div>
       {date && (
         <div className='flex items-center justify-between text-sm'>
-          <strong>{date} 기록</strong>
+          <strong>
+            {date.length === 7
+              ? date.slice(0, 4) + '년 ' + Number(date.slice(5)) + '월'
+              : date}{' '}
+            기록
+          </strong>
           <button onClick={() => setDate(undefined)} className={action}>
             전체 날짜 보기
           </button>

@@ -2,7 +2,12 @@ import Link from 'next/link';
 
 import { BookCover, DialogContent, DialogTitle } from '@repo/ui';
 
-import { type Book, isRated, toCoverSource } from '@/entities/book';
+import {
+  type Book,
+  isRated,
+  readingDayCount,
+  toCoverSource,
+} from '@/entities/book';
 
 import type { ReactNode } from 'react';
 
@@ -42,6 +47,15 @@ export const RecordBooks = ({ books, bookHref, preview }: RecordBooksProps) => (
           : preview === 'month'
             ? Number(date.slice(-2)) + '일'
             : date.replaceAll('-', '.');
+      const start = book.start_date;
+      const duration =
+        date && start && start <= date ? readingDayCount(start, date) : null;
+      const period =
+        duration && start && date
+          ? duration === 1
+            ? date.replaceAll('-', '.')
+            : start.replaceAll('-', '.') + ' – ' + date.replaceAll('-', '.')
+          : when;
       const rating =
         !book.is_masked && isRated(book.rating)
           ? book.is_life_book
@@ -90,11 +104,16 @@ export const RecordBooks = ({ books, bookHref, preview }: RecordBooksProps) => (
               <span className='block truncate text-sm text-text-subtle'>
                 {book.author}
               </span>
-              {!preview && (
+              {preview !== 'month' && (
                 <span className='mt-1 block break-keep text-xs text-text-subtle'>
                   {[
-                    right,
-                    book.read_count > 1 && book.read_count + '회독',
+                    book.read_count && book.read_count + '회독',
+                    period,
+                    duration &&
+                      (duration === 1
+                        ? '당일 완독'
+                        : duration + '일 만에 완독'),
+                    rating,
                     !book.is_public && '비공개',
                   ]
                     .filter(Boolean)
@@ -107,10 +126,10 @@ export const RecordBooks = ({ books, bookHref, preview }: RecordBooksProps) => (
                 </span>
               )}
             </span>
-            {preview && !book.is_public && (
+            {preview === 'month' && !book.is_public && (
               <span className='text-xs text-text-subtle'>비공개</span>
             )}
-            {preview && right && (
+            {preview === 'month' && right && (
               <span className='shrink-0 text-right text-xs font-medium text-text-body'>
                 {right}
               </span>

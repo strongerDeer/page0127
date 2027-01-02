@@ -1,9 +1,22 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+
 import Link from 'next/link';
 
-import { BookCover } from '@repo/ui';
+import {
+  BookCover,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from '@repo/ui';
+import { PenLine } from 'lucide-react';
 
 import { toCoverSource } from '@/entities/book';
 
+import type { RecommendationExclusion } from '@/entities/taste-analysis/model/recommendations';
 import type { BookRecommendation } from '@/entities/taste-analysis/types';
 
 type RecommendedBook = Pick<
@@ -40,42 +53,169 @@ const GROUPS: Omit<Group, 'books'>[] = [
 ];
 
 type RecommendationGroupsProps = Record<Group['key'], RecommendedBook[]> & {
+  exclusions?: RecommendationExclusion[];
+  onExclude?: (id: string, hide: boolean) => Promise<boolean>;
   actions?: Record<string, React.ReactNode>;
 };
 
-/**
- * 다음에 읽을 책 — 맞춤·확장·챌린지를 소제목으로 나눠 모두 펼친다.
- *
- * 처음엔 탭이었는데(한 번에 한 종류) HJ 12/4 "탭 말고 그냥 펼쳐 줘" — 종류마다 1~2권이라
- * 누르지 않고 한눈에 보는 편이 낫다. 빈 종류는 소제목째 빼고, 전부 비면 영역째 그리지 않는다.
- * 클릭 상태가 없어져 서버 컴포넌트로 남는다(클라이언트 JS 0).
- */
 export const RecommendationGroups = (props: RecommendationGroupsProps) => {
-  const groups = GROUPS.map((g) => ({
-    ...g,
-    books: props[g.key] ?? [],
-  })).filter((g) => g.books.length > 0);
-  if (groups.length === 0) return null;
-
+  const [selected, select] = useState<Group['key']>();
+  const [pending, startTransition] = useTransition();
+  const [confirming, confirm] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const { onExclude, exclusions = [] } = props;
+  const group =
+    GROUPS.find((g) => g.key === selected) ??
+    GROUPS.find((g) => props[g.key].length) ??
+    GROUPS[0];
+  const update = (id: string, hide: boolean) => {
+    if (!onExclude || pending) return;
+    setFailed(false);
+    startTransition(async () => {
+      try {
+        if (await onExclude(id, hide)) {
+          confirm(undefined);
+          return;
+        }
+      } catch {
+        // Keep the existing recommendation visible if saving failed.
+      }
+      setFailed(true);
+    });
+  };
+  const error = failed && (
+    <p role='alert' className='text-sm text-text-body'>
+      저장하지 못했어요. 다시 시도해 주세요.
+    </p>
+  );
   return (
-    <div className='mt-4 space-y-8'>
-      {groups.map((group) => (
-        <section key={group.key}>
-          <h3 className='text-sm font-semibold text-primary'>{group.label}</h3>
-          <p className='mt-0.5 text-sm break-keep text-text-subtle'>
-            {group.description}
-          </p>
-          <ul className='mt-3 space-y-5'>
-            {group.books.map((book) => (
-              <RecommendedBookItem
+    <div className='mt-4'>
+      <div
+        role='group'
+        aria-label='추천 유형'
+        className='flex gap-1 rounded-xl bg-background p-1'
+      >
+        {GROUPS.map((g) => (
+          <button
+            key={g.key}
+            type='button'
+            aria-pressed={g.key === group.key}
+            onClick={() => select(g.key)}
+            className='min-h-10 flex-1 rounded-lg text-sm font-semibold text-text-body aria-pressed:bg-primary aria-pressed:text-white'
+          >
+            {g.label}
+          </button>
+        ))}
+      </div>
+      <p className='my-4 text-sm break-keep text-text-subtle'>
+        {group.description}
+      </p>
+      {!props[group.key].length && (
+        <p className='py-3 text-sm text-text-subtle'>
+          이 유형의 추천을 모두 확인했어요.
+        </p>
+      )}
+      <ul className='divide-y divide-line-soft'>
+        {props[group.key].map((book) => (
+          <RecommendedBookItem
+            key={book.id}
+            book={book}
+            actions={
+              (props.actions?.[book.id] || onExclude) && (
+                <div className='mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold text-primary'>
+                  {props.actions?.[book.id]}
+                  {onExclude && (
+                    <Dialog
+                      open={confirming === book.id}
+                      onOpenChange={(open) => {
+                        if (!pending) {
+                          setFailed(false);
+                          confirm(open ? book.id : undefined);
+                        }
+                      }}
+                    >
+                      <DialogTrigger asChild>
+                        <button
+                          type='button'
+                          disabled={pending}
+                          className='inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-3 text-text-body'
+                        >
+                          <PenLine size={15} aria-hidden />
+                          읽었어요
+                        </button>
+                      </DialogTrigger>
+                      <DialogContent
+                        aria-describedby={undefined}
+                        className='max-w-sm p-6'
+                      >
+                        <DialogTitle className='pr-7 font-bold'>
+                          다시 추천하지 않기
+                        </DialogTitle>
+                        <p className='mt-4 font-semibold break-keep'>
+                          {book.title}
+                        </p>
+                        <p className='my-3 text-sm leading-relaxed text-text-body'>
+                          이 책을 앞으로도 추천에서 제외할까요? 서재의 독서
+                          기록은 그대로 유지돼요.
+                        </p>
+                        {error}
+                        <div className='mt-5 flex justify-end gap-2'>
+                          <Button
+                            variant='ghost'
+                            disabled={pending}
+                            onClick={() => confirm(undefined)}
+                          >
+                            취소
+                          </Button>
+                          <Button
+                            disabled={pending}
+                            onClick={() => update(book.id, true)}
+                          >
+                            다시 추천하지 않기
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  )}
+                </div>
+              )
+            }
+          />
+        ))}
+      </ul>
+      {onExclude && exclusions.length > 0 && (
+        <details className='mt-4 border-t border-line-soft text-sm'>
+          <summary className='cursor-pointer py-4 font-semibold'>
+            추천에서 제외한 책 {exclusions.length}권
+          </summary>
+          {!confirming && error}
+          <ul>
+            {exclusions.map((book) => (
+              <li
                 key={book.id}
-                book={book}
-                actions={props.actions?.[book.id]}
-              />
+                className='flex items-center justify-between gap-3 py-2'
+              >
+                <span className='min-w-0 break-words'>
+                  {book.title}
+                  {book.author && (
+                    <span className='block text-xs text-text-subtle'>
+                      {book.author}
+                    </span>
+                  )}
+                </span>
+                <button
+                  type='button'
+                  disabled={pending}
+                  className='min-h-10 shrink-0 font-semibold text-primary'
+                  onClick={() => update(book.id, false)}
+                >
+                  되돌리기
+                </button>
+              </li>
             ))}
           </ul>
-        </section>
-      ))}
+        </details>
+      )}
     </div>
   );
 };
@@ -87,7 +227,7 @@ const RecommendedBookItem = ({
   book: RecommendedBook;
   actions?: React.ReactNode;
 }) => (
-  <li className='flex gap-4'>
+  <li className='flex gap-4 py-4'>
     {/* 표지가 없으면 빈 상자를 세우지 않는다 */}
     {book.cover_image &&
       (book.href ? (

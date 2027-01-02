@@ -5,10 +5,19 @@ import { type ReactNode, Suspense, use, useReducer, useState } from 'react';
 import Link from 'next/link';
 
 import { BookCover, Button, Dialog, DialogTrigger } from '@repo/ui';
-import { Bookmark, BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import {
+  Bookmark,
+  BookOpen,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from 'lucide-react';
 
 import {
   buildCalendarMonth,
+  dedupeReadings,
+  getCompletedYear,
   getInitialCalendarMonth,
   toCoverSource,
 } from '@/entities/book';
@@ -30,6 +39,7 @@ import type { SentenceMonthCounts } from '@/entities/quote';
 type ReadingCalendarProps = {
   /** 방문자에게는 비공개 완독을 가린 책으로 전달한다. */
   books: Book[];
+  annualBookCount?: number;
   pagesByMonth?: Record<string, number>;
   year: number;
   /** 한국 시간 기준 오늘 'YYYY-MM-DD' */
@@ -65,7 +75,7 @@ type ReadingCalendarProps = {
    */
   summaryLinks?: ReactNode;
   /**
-   * 방문자에게만 — 달마다 모은 문장 개수('YYYY-MM' → 개수).
+   * 방문자에게만 — 달마다 저장한 문장 수와 오늘의 문장 뽑기 횟수.
    * 문장 글은 나만 보기라 개수만 서버에서 접어 넘긴다(HJ, 2026-11-24)
    */
   sentenceMonthCounts?: Promise<SentenceMonthCounts>;
@@ -96,7 +106,7 @@ const monthReducer = (
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 /** 표지 겹쳐 쌓기 — 이보다 많으면 +N */
-const MAX_COVERS = 2;
+const MAX_COVERS = 1;
 const PREVIEW_LIMIT = 4;
 
 /**
@@ -108,6 +118,7 @@ const PREVIEW_LIMIT = 4;
  */
 export const ReadingCalendar = ({
   books,
+  annualBookCount,
   pagesByMonth,
   year,
   today,
@@ -163,75 +174,131 @@ export const ReadingCalendar = ({
     .flatMap((day) => day.completions.map(({ book }) => book));
   const monthTitle = `${view.year}년 ${view.month}월`;
   const pages = pagesByMonth?.[monthKey] ?? summary.pages;
-
+  const yearBooks = books.filter(
+    (b) => b.status === 'completed' && getCompletedYear(b) === view.year
+  );
+  const repeats =
+    yearBooks.length > (annualBookCount ?? dedupeReadings(yearBooks).length);
+  const unit = repeats ? '회' : '권';
+  const savedMonth = isOwner
+    ? Object.entries(savedCounts).reduce(
+        (total, [date, n]) => total + (date.startsWith(monthKey) ? n : 0),
+        0
+      )
+    : 0;
+  const latest = isOwner
+    ? sentenceDraws
+        .filter((d) => d.draw_date.startsWith(monthKey))
+        .sort((a, b) => b.draw_date.localeCompare(a.draw_date))[0]
+    : undefined;
+  const [choosing, setChoosing] = useState(false);
+  const period = selected?.date ?? monthKey;
+  const saved = selected ? savedCounts[period] : savedMonth;
+  const dailyHref =
+    notesPath && isOwner
+      ? notesPath + '&tab=daily&date=' + period + '#library-tabs'
+      : undefined;
   return (
     <section
       id='reading-calendar'
-      className='scroll-mt-32 rounded-2xl border border-line-soft bg-card p-5'
+      className='scroll-mt-32 rounded-2xl border border-line-soft bg-card p-4 sm:p-5'
     >
-      <div className='flex items-center justify-between'>
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-2'>
         <h2 className='text-base font-bold text-text-strong'>독서 캘린더</h2>
-        <div className='flex items-center gap-1'>
-          <Button
-            variant='outline'
-            size='icon-sm'
-            className='shadow-none'
-            onClick={() => dispatch({ type: 'PREV' })}
-            aria-label='이전 달'
-          >
-            <ChevronLeft className='size-4' />
-          </Button>
-          <span className='min-w-[86px] text-center text-sm font-medium text-text-body'>
-            {view.year}년 {view.month}월
-          </span>
-          <Button
-            variant='outline'
-            size='icon-sm'
-            className='shadow-none'
-            onClick={() => dispatch({ type: 'NEXT' })}
-            aria-label='다음 달'
-          >
-            <ChevronRight className='size-4' />
-          </Button>
+        <div className='flex flex-wrap gap-3 text-xs text-text-subtle'>
+          {savedMonth > 0 && (
+            <span className='inline-flex items-center gap-1.5'>
+              <i className='size-1.5 rounded-full bg-primary' />
+              모은 문장
+            </span>
+          )}
+          {latest && (
+            <span className='inline-flex items-center gap-1'>
+              <SentenceDayIcon
+                kind={specialDraws.get(latest.draw_date)}
+                className='size-4'
+              />
+              오늘의 문장
+            </span>
+          )}
         </div>
       </div>
-
-      {/* 넓은 화면: 왼쪽 달력 + 오른쪽 그날 패널 / 폰: 달력 아래에 패널 (HJ B안, 2026-11-10) */}
-      <div className='mt-3 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]'>
+      <div className='grid grid-cols-1 gap-5 min-[761px]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]'>
         <div className='flex min-w-0 flex-col'>
-          {/* 월 칩 — 공개 완독이 있는 달에 점. 달마다 몇 권인지는 아래 월별 완독 카드가 막대로 보여 준다 */}
-          <div className='grid grid-cols-12 gap-0.5'>
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
-              const isOn = m === view.month;
-              const hasBooks = month.activeMonths.includes(m);
-              return (
+          <div className='flex items-center justify-center gap-2'>
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              onClick={() => dispatch({ type: 'PREV' })}
+              aria-label='이전 달'
+            >
+              <ChevronLeft className='size-4' />
+            </Button>
+            <label className='relative hidden items-center min-[761px]:inline-flex'>
+              <select
+                aria-label='월 선택'
+                className='h-10 cursor-pointer appearance-none rounded-lg bg-transparent pr-7 pl-3 font-bold text-text-strong hover:bg-muted focus-visible:outline-primary'
+                value={view.month}
+                onChange={(e) =>
+                  dispatch({ type: 'GO', month: Number(e.target.value) })
+                }
+              >
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {view.year}년 {i + 1}월
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden
+                size={16}
+                className='pointer-events-none absolute right-1'
+              />
+            </label>
+            <Dialog open={choosing} onOpenChange={setChoosing}>
+              <DialogTrigger asChild>
                 <button
-                  key={m}
                   type='button'
-                  data-month-chip
-                  onClick={() => dispatch({ type: 'GO', month: m })}
-                  aria-pressed={isOn}
-                  aria-label={`${m} 월${hasBooks ? ', 완독 있음' : ''}`}
-                  className={`relative rounded-md py-1 text-xs ${
-                    isOn
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-text-subtle hover:bg-sunken'
-                  }`}
+                  aria-label={monthTitle + ' 달 선택'}
+                  className='inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 font-bold text-text-strong hover:bg-muted min-[761px]:hidden'
                 >
-                  {m}
-                  {hasBooks && (
-                    <span
-                      aria-hidden
-                      className={`absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full ${
-                        isOn ? 'bg-primary-foreground' : 'bg-primary'
-                      }`}
-                    />
-                  )}
+                  {monthTitle}
+                  <ChevronDown size={16} aria-hidden />
                 </button>
-              );
-            })}
+              </DialogTrigger>
+              <RecordDialogContent title={view.year + '년 월 선택'}>
+                <div className='grid grid-cols-3 gap-2 py-3 sm:grid-cols-4'>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <button
+                      key={m}
+                      type='button'
+                      aria-pressed={view.month === m}
+                      aria-label={
+                        m +
+                        '월' +
+                        (month.activeMonths.includes(m) ? ', 완독 있음' : '')
+                      }
+                      className='min-h-11 rounded-xl bg-muted font-semibold hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+                      onClick={() => {
+                        dispatch({ type: 'GO', month: m });
+                        setChoosing(false);
+                      }}
+                    >
+                      {m}월
+                    </button>
+                  ))}
+                </div>
+              </RecordDialogContent>
+            </Dialog>
+            <Button
+              variant='ghost'
+              size='icon-sm'
+              onClick={() => dispatch({ type: 'NEXT' })}
+              aria-label='다음 달'
+            >
+              <ChevronRight className='size-4' />
+            </Button>
           </div>
-
           {/* 날짜 숫자가 칸 왼쪽 위에 있으므로 요일도 왼쪽에 맞춘다 (가운데면 열이 어긋나 보인다) */}
           <div className='mt-3 grid grid-cols-7 px-1 text-left text-xs text-text-subtle'>
             {WEEKDAYS.map((d, i) => (
@@ -266,12 +333,12 @@ export const ReadingCalendar = ({
                       : undefined,
                 })),
               ];
-              const saved = isOwner ? (savedCounts[day.date] ?? 0) : 0;
+              const daySaved = isOwner ? (savedCounts[day.date] ?? 0) : 0;
               const sentence = sentenceByDate.get(day.date);
               const specialDraw = specialDraws.get(day.date);
               const label = [
-                saved > 0 && `모은 문장 ${saved}개`,
-                count > 0 && `${count}권 완독`,
+                daySaved > 0 && `모은 문장 ${daySaved}개`,
+                count > 0 && `${count}${unit} 완독`,
                 sentence && specialDrawTitle(specialDraw, day.date),
               ]
                 .filter(Boolean)
@@ -286,7 +353,7 @@ export const ReadingCalendar = ({
                   // 방문자에게 빈 오늘 칸은 눌러도 "기록 없음"뿐이다
                   disabled={
                     covers.length === 0 &&
-                    !saved &&
+                    !daySaved &&
                     !sentence &&
                     !(isToday && isOwner)
                   }
@@ -311,7 +378,7 @@ export const ReadingCalendar = ({
                     {day.day}
                   </span>
 
-                  {saved > 0 && (
+                  {daySaved > 0 && (
                     <span
                       aria-hidden
                       className='absolute right-1 top-1.5 size-1.5 rounded-full bg-primary'
@@ -398,66 +465,74 @@ export const ReadingCalendar = ({
           <div className='mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:mt-auto lg:pb-4 lg:pt-3'>
             <p className='text-xs text-text-subtle'>
               {view.month}월{' '}
-              <b className='text-text-strong'>{summary.count}권</b> 완독
+              <b className='text-text-strong'>
+                {summary.count}
+                {unit}
+              </b>{' '}
+              완독
               {pages > 0 && ` · ${pages.toLocaleString()}쪽`}
               {isOwner &&
                 summary.privateCount > 0 &&
-                ` · 그중 나만 보기 ${summary.privateCount}권`}
+                ` · 그중 나만 보기 ${summary.privateCount}${unit}`}
             </p>
             {monthBooks.length > PREVIEW_LIMIT && (
-              <div className='lg:hidden'>
+              <div className='min-[761px]:hidden'>
                 <AllCompletions
                   period={monthTitle}
+                  unit={unit}
                   books={monthBooks}
                   bookHref={bookHref}
                 />
               </div>
             )}
             {summaryLinks}
+            {!isOwner && sentenceMonthCounts && (
+              <Suspense fallback={null}>
+                <MonthSentenceFooter
+                  counts={sentenceMonthCounts}
+                  monthKey={monthKey}
+                  month={view.month}
+                />
+              </Suspense>
+            )}
           </div>
         </div>
 
         <DayPanel
           noteLinks={
-            selected &&
             notesPath &&
             isOwner &&
-            (!!savedCounts[selected.date] || selectedSentence) && (
-              <div className='flex flex-wrap gap-x-4 text-xs font-semibold text-primary'>
-                {!!savedCounts[selected.date] && (
+            (saved > 0 || selectedSentence) && (
+              <div className='flex flex-wrap gap-2 text-xs font-semibold text-primary'>
+                {saved > 0 && (
                   <Link
-                    className='inline-flex min-h-8 items-center'
-                    href={
-                      notesPath + '&date=' + selected.date + '#library-tabs'
-                    }
+                    className='inline-flex min-h-9 items-center gap-1 rounded-lg bg-card px-2'
+                    href={notesPath + '&date=' + period + '#library-tabs'}
                   >
-                    모은 문장 {savedCounts[selected.date]}개
-                    <ChevronRight size={14} />
+                    <Bookmark size={14} aria-hidden />
+                    모은 문장 {saved}개<ChevronRight size={14} aria-hidden />
                   </Link>
                 )}
-                {selectedSentence && (
+                {selectedSentence && dailyHref && (
                   <Link
-                    className='inline-flex min-h-8 items-center'
-                    href={
-                      notesPath +
-                      '&tab=daily&date=' +
-                      selected.date +
-                      '#library-tabs'
-                    }
+                    className='inline-flex min-h-9 items-center gap-1 rounded-lg bg-card px-2'
+                    href={dailyHref}
                   >
+                    <SentenceDayIcon
+                      kind={specialDraws.get(selectedSentence.draw_date)}
+                      className='size-4'
+                    />
                     오늘의 문장 기록
-                    <ChevronRight size={14} />
+                    <ChevronRight size={14} aria-hidden />
                   </Link>
                 )}
               </div>
             )
           }
+          unit={unit}
+          dailyHref={dailyHref}
           close={() => setSelectedDate(null)}
-          latest={
-            sentenceDraws
-              .filter((d) => d.draw_date.startsWith(monthKey))
-              .sort((a, b) => b.draw_date.localeCompare(a.draw_date))[0]
-          }
+          latest={latest}
           day={selected}
           month={view.month}
           monthBooks={monthBooks}
@@ -471,20 +546,18 @@ export const ReadingCalendar = ({
               <div className='mt-auto border-t border-line-soft pt-3'>
                 {footerSlot}
               </div>
-            ) : sentenceMonthCounts ? (
-              <Suspense fallback={null}>
-                <MonthSentenceFooter
-                  counts={sentenceMonthCounts}
-                  monthKey={monthKey}
-                  month={view.month}
-                />
-              </Suspense>
             ) : null
           }
           bookHref={bookHref}
           isOwner={isOwner}
         />
       </div>
+      {repeats && (
+        <p className='mt-4 text-xs leading-relaxed text-text-subtle'>
+          달력에는 완독한 날을 모두 남겨요. 월별 그래프는 같은 책을 그해
+          마지막으로 읽은 달에 한 번만 세요.
+        </p>
+      )}
     </section>
   );
 };
@@ -498,18 +571,23 @@ const MonthSentenceFooter = ({
   monthKey: string;
   month: number;
 }) => {
-  const count = use(counts)[monthKey] ?? 0;
+  const count = use(counts)[monthKey];
   if (!count) return null;
   return (
-    <p className='mt-auto flex items-center gap-1.5 border-t border-line-soft pt-3 text-xs text-text-subtle'>
-      <Bookmark aria-hidden className='size-3.5' />
-      {month}월에 모은 문장{' '}
-      <b className='font-medium text-text-strong'>{count}개</b>
+    <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-subtle'>
+      <span>
+        {month}월에 저장한 문장 <b>{count.saved}개</b>
+      </span>
+      <span>
+        오늘의 문장 뽑기 <b>{count.drawn}회</b>
+      </span>
     </p>
   );
 };
 
 type DayPanelProps = {
+  unit: string;
+  dailyHref?: string;
   noteLinks?: ReactNode;
   close: () => void;
   latest?: DailySentence;
@@ -531,6 +609,8 @@ type DayPanelProps = {
 /* 날짜를 선택하면 PC는 월 요약 자리에, 모바일은 달력 아래에 상세를 표시한다. */
 const DayPanel = ({
   noteLinks,
+  unit,
+  dailyHref,
   close,
   latest,
   day,
@@ -547,12 +627,19 @@ const DayPanel = ({
 }: DayPanelProps) => {
   const isToday = day?.date === today;
   const hasBooks = !!day && day.completions.length > 0;
+  const dayPages =
+    day && !day.completions.some(({ book }) => book.is_masked)
+      ? day.completions.reduce(
+          (sum, { book }) => sum + (book.page_count ?? 0),
+          0
+        )
+      : 0;
   const showTodaySlot = isToday && !!todaySlot;
 
   return (
     <aside
       aria-live='polite'
-      className={`min-w-0 flex-col gap-4 rounded-xl bg-sunken p-4 ${day ? 'flex' : 'hidden lg:flex'}`}
+      className={`min-w-0 flex-col gap-4 rounded-xl bg-sunken p-4 ${day ? 'flex' : 'hidden min-[761px]:flex'}`}
     >
       <div className='flex items-center justify-between'>
         <h3 className='text-sm font-bold text-text-strong'>
@@ -570,11 +657,28 @@ const DayPanel = ({
           </button>
         )}
       </div>
+      {day && hasBooks && (
+        <p className='-mt-2 text-xs font-semibold text-text-body'>
+          완독 {day.completions.length}
+          {unit}
+          {dayPages > 0 && ' · ' + dayPages.toLocaleString() + '쪽'}
+        </p>
+      )}
       {noteLinks}
       {!day && latest && (
-        <div className='border-b border-line-soft pb-4'>
+        <div className='relative border-b border-line-soft pb-4'>
           <p className='mb-2 text-xs text-text-subtle'>
-            {Number(latest.draw_date.slice(-2))}일 · 오늘의 문장
+            {dailyHref ? (
+              <Link
+                href={dailyHref}
+                className='inline-flex items-center gap-1 font-semibold text-primary after:absolute after:inset-0'
+              >
+                {Number(latest.draw_date.slice(-2))}일 · 오늘의 문장{' '}
+                <ChevronRight size={14} />
+              </Link>
+            ) : (
+              '오늘의 문장'
+            )}
           </p>
           <blockquote className='line-clamp-4 text-sm leading-relaxed'>
             {latest.text}
@@ -589,6 +693,7 @@ const DayPanel = ({
       {!day && (
         <MonthOverview
           books={monthBooks}
+          unit={unit}
           period={monthTitle}
           bookHref={bookHref}
           isOwner={isOwner}
@@ -630,6 +735,7 @@ const DayPanel = ({
 
       {day && day.completions.length > 0 && (
         <CompletionPreview
+          unit={unit}
           period={monthTitle + ' ' + day.day + '일'}
           books={day.completions.map(({ book }) => book)}
           bookHref={bookHref}
@@ -648,23 +754,25 @@ const DayPanel = ({
 };
 
 type RecordProps = {
+  unit: string;
   period: string;
   books: Book[];
   bookHref: (book: Book) => string;
 };
 
-const AllCompletions = ({ period, books, bookHref }: RecordProps) => (
+const AllCompletions = ({ period, books, bookHref, unit }: RecordProps) => (
   <Dialog>
     <DialogTrigger asChild>
       <button
         type='button'
         className='inline-flex min-h-9 items-center gap-1 whitespace-nowrap text-xs font-bold text-primary hover:underline'
       >
-        전체 {books.length}권 보기
+        전체 {books.length}
+        {unit} 보기
         <ChevronRight aria-hidden size={14} />
       </button>
     </DialogTrigger>
-    <RecordDialogContent title={period + ' 완독 ' + books.length + '권'}>
+    <RecordDialogContent title={period + ' 완독 ' + books.length + unit}>
       <RecordBooks books={books} bookHref={bookHref} />
     </RecordDialogContent>
   </Dialog>

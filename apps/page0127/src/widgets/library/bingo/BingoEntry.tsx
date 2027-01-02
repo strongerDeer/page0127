@@ -1,5 +1,5 @@
 import { boardKey, playingKeys, showBoard } from './autoFill';
-import { type Game, score } from './board';
+import { bingoLines, type Game, score } from './board';
 
 export function activeBoard(game: Game) {
   const key = playingKeys(game)[0];
@@ -24,6 +24,15 @@ export const BingoEntry = ({
   const size = board ? Math.sqrt(board.length) : 3;
   const started = selected && selected.auto?.queues[boardKey(selected)];
   const { read, wins } = score(board ?? Array(9).fill(null));
+  const filled = board?.filter(Boolean).length ?? 0;
+  const left = Math.min(
+    ...bingoLines(size).map(
+      (line) => line.filter((i) => !board?.[i]?.read).length
+    )
+  );
+  const progress = wins.length
+    ? wins.length + '줄 완성'
+    : '첫 줄까지 ' + left + '권';
   const label = loading
     ? '불러오는 중'
     : failed
@@ -32,7 +41,7 @@ export const BingoEntry = ({
         ? wins.length >= size
           ? '결과 보기'
           : '빙고판 보기'
-        : board?.some(Boolean)
+        : filled > 0
           ? '이어서 만들기'
           : '만들기';
   return (
@@ -54,11 +63,15 @@ export const BingoEntry = ({
         <span className='text-xs font-normal text-text-subtle'>
           {loading
             ? '진행 상황을 확인하고 있어요'
-            : started
-              ? `${read}/${size * size}권 · ${wins.length}/${size}줄 완성`
-              : failed
-                ? '진행 상태를 확인해 주세요'
-                : '읽고 싶은 책으로 한 줄을 채워 보세요'}
+            : failed
+              ? '진행 상태를 확인해 주세요'
+              : started
+                ? wins.length >= size
+                  ? '목표 달성 · ' + progress
+                  : read + '/' + size * size + '권 완독 · ' + progress
+                : filled > 0
+                  ? '준비 중 · ' + filled + ' / ' + size * size + '칸 선택'
+                  : '읽고 싶은 책으로 한 줄씩 채워요'}
         </span>
       </span>
       <span className='text-xs font-bold text-primary'>{label}</span>

@@ -44,6 +44,9 @@ export const attachRecommendationHrefs = async (
 
   return rows.map((row) => ({
     ...row,
-    href: recommendationBookHref(row, infoIdByIsbn.get(row.isbn) ?? null),
+    href: recommendationBookHref(
+      row,
+      row.isbn ? (infoIdByIsbn.get(row.isbn) ?? null) : null
+    ),
   }));
 };

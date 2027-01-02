@@ -155,6 +155,8 @@ export function sortShelf(books: Book[], shelf: Shelf, order: string) {
 }
 
 type Props = {
+  collection?: string | null;
+  clearCollection?: () => void;
   collections: Record<Shelf, Book[]>;
   shelf: Shelf;
   onShelf: (s: Shelf) => void;
@@ -170,6 +172,8 @@ type Props = {
   empty?: ReactNode;
 };
 export const ShelfBrowser = ({
+  collection,
+  clearCollection,
   collections,
   shelf,
   onShelf,
@@ -185,7 +189,8 @@ export const ShelfBrowser = ({
   empty,
 }: Props) => {
   const [views, setViews] = useState<Record<Shelf, Mode>>({
-    completed: 'spine',
+    completed:
+      collection === 'life' || collection === 'books' ? 'list' : 'spine',
     reading: 'list',
     want_to_read: 'feed',
   });
@@ -198,7 +203,13 @@ export const ShelfBrowser = ({
   const mode = views[shelf],
     order = orders[shelf];
   const source = collections[shelf];
-  const filtered = sortShelf(source, shelf, order).filter(
+  const filtered = sortShelf(
+    collection === 'life'
+      ? source.filter((b) => b.is_life_book && !b.is_masked)
+      : source,
+    shelf,
+    order
+  ).filter(
     (b) => !search?.trim() || matchesLibraryBook(b, search.trim().toLowerCase())
   );
   const rankMap = new Map<string, number>();
@@ -280,6 +291,15 @@ export const ShelfBrowser = ({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+      )}
+      {collection === 'life' && (
+        <button
+          className='inline-flex items-center gap-2 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-primary'
+          aria-label='인생책 필터 해제'
+          onClick={clearCollection}
+        >
+          인생책 {filtered.length}권<X size={14} />
+        </button>
       )}
       {extra}
       <div key={[shelf, mode, search, order, source.length].join(':')}>

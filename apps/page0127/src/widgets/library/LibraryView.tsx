@@ -8,9 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import { dedupeReadings } from '@/entities/book';
 
-import { ReadingJourneyCard } from '@/features/stats/ui/ReadingJourneyCard';
-
-import { AnnualRecord } from './AnnualRecord';
+import { AnnualRecord, YearAction } from './AnnualRecord';
 import { DeferredLibrarySection } from './DeferredLibrarySection';
 import { Picker, Rows, type Shelf, ShelfBrowser } from './ShelfBrowser';
 import { YearGoalStrip } from './YearGoalStrip';
@@ -269,10 +267,16 @@ export const LibraryView = ({
     <Picker
       name='기간 선택'
       value={isAllView ? 'all' : String(selectedYear)}
-      change={onViewChange}
+      change={(v) => {
+        setCrossing(null);
+        onViewChange(v);
+      }}
       options={Object.fromEntries([
         ['all', '전체 기간'],
-        ...availableYears.map((y) => [String(y), y + '년']),
+        ...Array.from(new Set([...availableYears, selectedYear])).map((y) => [
+          String(y),
+          y + '년',
+        ]),
       ])}
     />
   );
@@ -285,6 +289,7 @@ export const LibraryView = ({
   );
   const selectShelf = (s: Shelf) => {
     const params = new URLSearchParams(query.toString());
+    params.delete('collection');
     if (s === 'reading') params.set('shelf', 'reading');
     else params.delete('shelf');
     if (s === 'want_to_read') params.set('year', 'wishlist');
@@ -303,6 +308,10 @@ export const LibraryView = ({
   ];
   const [rating, setRating] = useState<number | 'life' | null>(null);
   const [year, setYear] = useState<number | null>(null);
+  const [crossing, setCrossing] = useState<{
+    year: number;
+    month: number;
+  } | null>(null);
   const barYear = isAllView ? (year ?? currentYear) : selectedYear;
   const monthly =
     barYear === currentYear ? currentYearStats : getYearStats(barYear);
@@ -322,6 +331,8 @@ export const LibraryView = ({
     counts: Record<string, number>;
   }) => (
     <ShelfBrowser
+      collection={shelf === 'completed' ? query.get('collection') : null}
+      clearCollection={() => selectShelf('completed')}
       collections={{ completed, reading, want_to_read: wishlistBooks }}
       shelf={shelf}
       onShelf={selectShelf}
@@ -362,7 +373,10 @@ export const LibraryView = ({
       data={overallStats.yearlyTrend}
       goals={goals ?? undefined}
       year={barYear}
-      onYearClick={setYear}
+      onYearClick={(y) => {
+        setCrossing(null);
+        setYear(y);
+      }}
     />
   );
   return (
@@ -425,29 +439,39 @@ export const LibraryView = ({
         sectionSlot
       ) : section === 'stats' ? (
         <div className='space-y-5' id='library-record'>
-          <div className='flex items-center justify-between'>
-            <h2 className='text-lg font-bold'>독서 통계</h2>
+          <div className='flex flex-wrap items-center justify-between gap-x-3'>
+            <h2 className='sr-only'>독서 통계</h2>
             {period}
+            {isOwner &&
+              !isAllView &&
+              selectedYear === currentYear &&
+              currentGoalTarget > 0 && (
+                <YearAction
+                  completed={completed}
+                  reading={reading}
+                  target={currentGoalTarget}
+                  year={currentYear}
+                  bookHref={bookHref}
+                />
+              )}
           </div>
           <section className='space-y-5 rounded-2xl border border-line-soft bg-card p-5'>
             <h3 className='font-bold'>
               {isAllView ? '지금까지의 기록' : selectedYear + '년 독서 기록'}
             </h3>
-            {isAllView ? (
-              <ReadingJourneyCard
-                data={overallStats.journey}
-                completedTotal={stats.totalCompletedBooks}
-              />
-            ) : (
-              <AnnualRecord
-                key={selectedYear}
-                year={selectedYear}
-                completed={completed}
-                total={stats.totalCompletedBooks}
-                pages={visitorYear?.totalPages ?? stats.totalPages}
-                bookHref={bookHref}
-              />
-            )}
+            <AnnualRecord
+              key={isAllView ? 'all' : selectedYear}
+              root={root}
+              year={selectedYear}
+              completed={completed}
+              total={stats.totalCompletedBooks}
+              pages={
+                isAllView
+                  ? overallStats.journey.totalPages
+                  : (visitorYear?.totalPages ?? stats.totalPages)
+              }
+              journey={isAllView ? overallStats.journey : undefined}
+            />
             {visitorRecordStats && (
               <p className='text-xs text-text-subtle'>
                 비공개 완독도 포함해요. 인생책은 공개한 책만 보여요.
@@ -456,13 +480,21 @@ export const LibraryView = ({
           </section>
           <LibraryReadingRecord
             key={barYear}
+            onYearChange={(next) => {
+              setCrossing(next);
+              if (isAllView) setYear(next.year);
+              else onViewChange(String(next.year));
+            }}
             sentences={sentenceData}
             calendar={{
               year: barYear,
+              initialMonth:
+                crossing?.year === barYear ? crossing.month : undefined,
               books: calendarBooks,
               today,
               isOwner,
               bookHref,
+              annualBookCount: monthly.totalCompletedBooks,
               pagesByMonth: visitorRecordStats?.calendarPagesByMonth,
               summaryLinks: calendarSummaryLinks,
               notesPath: isOwner ? root + '?section=notes' : undefined,

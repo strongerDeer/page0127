@@ -10,7 +10,7 @@ import { ReadingCalendar } from './ReadingCalendar';
 const href = (book: { id: string }) => `/me/${book.id}`;
 
 describe('ReadingCalendar', () => {
-  it('이번 달 · 월 칩 12개 · 완독 표지 · 요약', () => {
+  it('이번 달 · 월 선택 · 완독 표지 · 요약', () => {
     const book = createTestBook({
       title: '모든 것이 되는 법',
       completed_date: '2026-10-13',
@@ -26,10 +26,27 @@ describe('ReadingCalendar', () => {
       />
     );
     expect(html).toContain('2026년 10월');
-    expect((html.match(/data-month-chip/g) ?? []).length).toBe(12);
+    expect(html).toContain('2026년 10월 달 선택');
     expect(html).toContain('aria-label="10월 13 일, 오늘, 1권 완독"');
     // 요약은 "10월 <b>1권</b> 완독 · 300쪽" — 굵은 글씨 태그 때문에 나눠서 본다
     expect(html).toContain('>1권</b> 완독 · 300쪽');
+  });
+
+  it('한 해에 다시 읽은 책이 있으면 달력과 월 그래프의 단위 차이를 설명한다', () => {
+    const html = renderToStaticMarkup(
+      <ReadingCalendar
+        year={2026}
+        today='2026-10-13'
+        isOwner
+        bookHref={href}
+        annualBookCount={1}
+        books={['2026-10-01', '2026-10-10'].map((completed_date) =>
+          createTestBook({ id: completed_date, completed_date })
+        )}
+      />
+    );
+    expect(html).toContain('>2회</b> 완독');
+    expect(html).toContain('마지막으로 읽은 달에 한 번만');
   });
 
   it('shows the monthly page total without a private cover or details link', () => {
@@ -75,7 +92,7 @@ describe('ReadingCalendar', () => {
       />
     );
     expect(html).toContain('2026년 3월');
-    expect(html).toContain('aria-label="3 월, 완독 있음"');
+    expect(html).toContain('aria-label="2026년 3월 달 선택"');
   });
 
   it('initialMonth 가 오면 그 달로 연다', () => {
@@ -233,7 +250,7 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
     expect(html).toMatch(/disabled=""[^>]*aria-current="date"/);
   });
 
-  it('방문자에겐 이 달 모은 문장 개수만 — 없으면 줄이 없다', async () => {
+  it('방문자에게 저장한 문장 수와 뽑기 횟수를 구분해 표시하고 기록이 없는 달에는 숨긴다', async () => {
     const render = async (counts: Record<string, number>) => {
       const stream = await renderToReadableStream(
         <ReadingCalendar
@@ -242,15 +259,23 @@ describe('ReadingCalendar · 그날 패널 (B안)', () => {
           today='2026-10-13'
           isOwner={false}
           bookHref={href}
-          sentenceMonthCounts={Promise.resolve(counts)}
+          sentenceMonthCounts={Promise.resolve(
+            Object.fromEntries(
+              Object.entries(counts).map(([m, n]) => [
+                m,
+                { saved: n, drawn: 3 },
+              ])
+            )
+          )}
         />
       );
       await stream.allReady;
       return (await new Response(stream).text()).replaceAll('<!-- -->', '');
     };
-    expect(await render({ '2026-10': 5 })).toContain('10월에 모은 문장');
-    expect(await render({ '2026-10': 5 })).toContain('5개');
-    expect(await render({ '2026-09': 2 })).not.toContain('모은 문장');
+    const html = await render({ '2026-10': 5 });
+    expect(html).toContain('10월에 저장한 문장 <b>5개</b>');
+    expect(html).toContain('오늘의 문장 뽑기 <b>3회</b>');
+    expect(await render({ '2026-09': 2 })).not.toContain('저장한 문장');
   });
 
   it('주인의 첫 화면에서 완독 책은 월 목록에, 한줄평은 날짜 선택 뒤에만 보인다', () => {

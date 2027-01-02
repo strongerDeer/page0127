@@ -244,13 +244,14 @@ it('독서 빙고 첫 한 줄은 기존 성장 배지 책장에만 한 번 표�
     earned: true,
     earnedAt: '2027-01-27',
   });
-  for (const html of [
-    renderToStaticMarkup(<BadgeCollection {...props} />),
-    renderToStaticMarkup(<BadgeSummary {...props} />),
-  ]) {
-    expect(html).toContain('첫 빙고');
+  const collection = renderToStaticMarkup(<BadgeCollection {...props} />);
+  const summary = renderToStaticMarkup(<BadgeSummary {...props} />);
+  // A compact link on phones, a shelf on desktop. Only one is visible at a time.
+  const [compact, shelf] = summary.split('<section');
+  for (const html of [collection, compact, shelf])
     expect(html.match(/data-cover="bingo"/g)).toHaveLength(1);
-  }
+  expect(collection).toContain('첫 빙고');
+  expect(shelf).toContain('첫 빙고');
 });
 
 it('자유 모드에서 건너뛴 크기의 기록은 비워 두고 최고 표지 한 종만 센다', () => {

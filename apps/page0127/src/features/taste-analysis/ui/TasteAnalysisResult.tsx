@@ -44,6 +44,9 @@ const TASTE_LOADING = {
 
 type TasteAnalysisResultProps = {
   embedded?: boolean;
+  exclusions?: ComponentProps<typeof RecommendationGroups>['exclusions'];
+  onExclude?: ComponentProps<typeof RecommendationGroups>['onExclude'];
+  recommendationsFailed?: boolean;
   actions?: Record<string, React.ReactNode>;
   chemistry?: React.ReactNode;
   analysis: TasteAnalysisWithRecommendations;
@@ -78,6 +81,9 @@ export const TasteAnalysisResult = ({
   username,
   history = [],
   embedded,
+  exclusions,
+  onExclude,
+  recommendationsFailed,
   actions,
   chemistry,
   roomPreviewHref,
@@ -183,17 +189,32 @@ export const TasteAnalysisResult = ({
               title='내 책장의 결'
             />
           </Fold>
-          {hasRecommendations && (
+          {(hasRecommendations ||
+            !!exclusions?.length ||
+            recommendationsFailed) && (
             <Fold
               title={
-                '다음에 읽을 책 ' +
-                (recommendations.match.length +
-                  recommendations.expand.length +
-                  recommendations.challenge.length) +
-                '권'
+                recommendationsFailed
+                  ? '다음에 읽을 책'
+                  : '다음에 읽을 책 ' +
+                    (recommendations.match.length +
+                      recommendations.expand.length +
+                      recommendations.challenge.length) +
+                    '권'
               }
             >
-              <RecommendationGroups {...recommendations} actions={actions} />
+              {recommendationsFailed ? (
+                <p role='alert'>
+                  추천 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                </p>
+              ) : (
+                <RecommendationGroups
+                  {...recommendations}
+                  actions={actions}
+                  exclusions={exclusions}
+                  onExclude={onExclude}
+                />
+              )}
             </Fold>
           )}
           {typeCopy && (

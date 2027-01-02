@@ -2,6 +2,7 @@ type MonthlyReadingCardProps = {
   year: number;
   /** 달마다 완독 권수 — 1월부터 12개 */
   counts: readonly number[];
+  annualBookCount?: number;
   /** 아래 캘린더가 지금 보는 달 — 다른 해를 보고 있으면 없음 */
   selectedMonth?: number;
   /** 이번 달 — 올해를 볼 때만 민트로 표시 */
@@ -25,6 +26,7 @@ type MonthlyReadingCardProps = {
 export const MonthlyReadingCard = ({
   year,
   counts,
+  annualBookCount,
   selectedMonth,
   thisMonth,
   onSelect,
@@ -91,6 +93,15 @@ export const MonthlyReadingCard = ({
         })}
       </div>
 
+      <div className='space-y-1 text-xs text-text-subtle'>
+        {annualBookCount !== undefined && annualBookCount > total && (
+          <p>
+            연도만 기록한 {annualBookCount - total}권은 월별 통계에서
+            제외했어요.
+          </p>
+        )}
+        <p>월을 누르면 해당 달의 캘린더를 볼 수 있어요.</p>
+      </div>
       <dl className='mt-auto grid grid-cols-3 gap-2'>
         <SummaryTile
           label='최다 완독'

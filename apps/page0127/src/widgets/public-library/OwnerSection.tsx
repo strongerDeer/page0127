@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { BookOpenCheck, ChevronRight, Lock, Users } from 'lucide-react';
+import { BookOpen, ChevronRight, Lock, Users } from 'lucide-react';
 
 import { fetchAll } from '@/shared/api/fetchAll';
 import { createClient } from '@/shared/config/supabase/server';
@@ -8,14 +8,14 @@ import { toKstDateKey } from '@/shared/lib/date';
 
 import { toShareViewState } from '@/entities/compatibility/model/share';
 import { getQuoteShelf } from '@/entities/quote';
-import { attachRecommendationHrefs } from '@/entities/taste-analysis/api/attachRecommendationHrefs';
-import { groupRecommendationsByType } from '@/entities/taste-analysis/model/recommendations';
+import { getReaderRecommendations } from '@/entities/taste-analysis/api/getReaderRecommendations';
 
 import {
   addQuoteAction,
   saveNoteAction,
   updateQuoteAction,
 } from '@/features/book-quote/api/quoteActions';
+import { setRecommendationExcluded } from '@/features/taste-analysis/api/setRecommendationExcluded';
 import { TasteAnalysisResult } from '@/features/taste-analysis/ui/TasteAnalysisResult';
 
 import { BookWishlistButton } from '@/widgets/book/ui/BookWishlistButton';
@@ -210,27 +210,18 @@ export const OwnerSection = async ({
         {chemistry}
       </>
     );
-  const { data: rows } = await client
-    .from('book_recommendations')
-    .select('*')
-    .eq('taste_analysis_id', analysis.id)
-    .order('display_order');
-  const recommendations = groupRecommendationsByType(
-    await attachRecommendationHrefs(client, rows)
-  );
+  const { recommendations, exclusions, recommendationsFailed } =
+    await getReaderRecommendations(client, owner, analysis.id);
   const actions: Record<string, React.ReactNode> = {};
   for (const b of Object.values(recommendations).flat()) {
     if (!b.isbn) continue;
     const mine = books.find((book) => book.isbn === b.isbn);
-    const record = mine
-      ? '/' + username + '/' + mine.id + '/edit'
-      : '/books/add?' + new URLSearchParams({ isbn: b.isbn, title: b.title });
     actions[b.id] = (
-      <div className='mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold text-primary'>
+      <>
         {b.href && (
           <Link href={b.href} className='inline-flex items-center gap-1'>
+            <BookOpen size={15} aria-hidden />
             자세히 보기
-            <ChevronRight size={14} />
           </Link>
         )}
         <BookWishlistButton
@@ -251,14 +242,7 @@ export const OwnerSection = async ({
           isRecorded={!!mine && mine.status !== 'want_to_read'}
           isUnavailable={false}
         />
-        <Link
-          className='inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2'
-          href={record}
-        >
-          <BookOpenCheck size={16} />
-          {mine?.status === 'completed' ? '기록 수정' : '읽었어요'}
-        </Link>
-      </div>
+      </>
     );
   }
   return (
@@ -268,6 +252,9 @@ export const OwnerSection = async ({
       username={username}
       history={history ?? []}
       actions={actions}
+      onExclude={setRecommendationExcluded}
+      exclusions={exclusions}
+      recommendationsFailed={recommendationsFailed}
       chemistry={chemistry}
     />
   );
