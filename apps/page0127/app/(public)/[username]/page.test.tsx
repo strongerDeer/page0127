@@ -37,11 +37,13 @@ vi.mock('@/shared/config/supabase/server', () => ({
     const query = {
       from: () => query,
       select: () => query,
+      range: async () => ({ data: [], error: null }),
       eq: () => query,
       limit: () => ({ maybeSingle: async () => ({ data: null }) }),
       maybeSingle: read,
       not: async () => ({ count: 0 }),
       order: () => ({
+        order: () => query,
         range: async () => ({ data: [], error: null }),
         limit: () => ({ maybeSingle: async () => ({ data: null }) }),
       }),
@@ -258,7 +260,6 @@ describe('서재 본문 조회', () => {
       bookList.mockResolvedValue([]);
       privateBooks.mockResolvedValue([]);
       const page = await renderShelf(section);
-      expect(page.props.section).toBe('shelf');
       expect(page.props.sectionSlot).toBeNull();
       expect(page.props.sentenceData).toBeUndefined();
       expect(dailySentences).not.toHaveBeenCalled();
@@ -291,35 +292,42 @@ describe('서재 본문 조회', () => {
     expect(bookList).toHaveBeenCalledTimes(2);
   });
 
-  it('문장·배지 조회가 끝나기 전에도 소유자의 책장을 반환한다', async () => {
-    read.mockResolvedValue({
-      data: { id: 'reader-id', username: 'reader' },
-      error: null,
-    });
-    currentUser.mockResolvedValue({ id: 'reader-id' });
-    const book = createTestBook({ title: '시험용 책', status: 'completed' });
-    bookList.mockResolvedValue([book]);
-    const sentences = Promise.withResolvers<[]>();
-    const badges = Promise.withResolvers<undefined>();
-    dailySentences.mockReturnValue(sentences.promise);
-    badgeActivity.mockReturnValue(badges.promise);
+  it.each(['shelf', 'stats', 'notes', 'taste'])(
+    '%s 진입 시 문장·배지를 기다리지 않고 주인에게 모든 탭을 제공한다',
+    async (section) => {
+      read.mockResolvedValue({
+        data: { id: 'reader-id', username: 'reader' },
+        error: null,
+      });
+      currentUser.mockResolvedValue({ id: 'reader-id' });
+      const book = createTestBook({ title: '시험용 책', status: 'completed' });
+      bookList.mockResolvedValue([book]);
+      const sentences = Promise.withResolvers<[]>();
+      const badges = Promise.withResolvers<undefined>();
+      dailySentences.mockReturnValue(sentences.promise);
+      badgeActivity.mockReturnValue(badges.promise);
 
-    const shelf = await renderShelf('stats');
-    expect(shelf.type).toBe(PublicLibraryContent);
-    expect(shelf.props.books).toEqual([book]);
-    expect(shelf.props.badgeActivity).toBe(badges.promise);
-    expect(dailySentences).toHaveBeenCalledTimes(1);
-    expect(privateBooks).not.toHaveBeenCalled();
+      const shelf = await renderShelf(section);
+      expect(Object.keys(shelf.props.sectionSlot ?? {})).toEqual([
+        'taste',
+        'notes',
+      ]);
+      expect(shelf.type).toBe(PublicLibraryContent);
+      expect(shelf.props.books).toEqual([book]);
+      expect(shelf.props.badgeActivity).toBe(badges.promise);
+      expect(dailySentences).toHaveBeenCalledTimes(1);
+      expect(privateBooks).not.toHaveBeenCalled();
 
-    expect(publicTaste).not.toHaveBeenCalled();
-    sentences.resolve([]);
-    badges.resolve(undefined);
-    await expect(shelf.props.sentenceData).resolves.toMatchObject({
-      draws: [],
-      todaySlot: null,
-    });
-    await expect(shelf.props.profileDetails).resolves.toMatchObject({
-      analyzableBookCount: expect.any(Number),
-    });
-  });
+      expect(publicTaste).not.toHaveBeenCalled();
+      sentences.resolve([]);
+      badges.resolve(undefined);
+      await expect(shelf.props.sentenceData).resolves.toMatchObject({
+        draws: [],
+        todaySlot: null,
+      });
+      await expect(shelf.props.profileDetails).resolves.toMatchObject({
+        analyzableBookCount: expect.any(Number),
+      });
+    }
+  );
 });

@@ -1,7 +1,6 @@
 import { useState, useTransition } from 'react';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import { BookCover, Dialog, DialogTrigger } from '@repo/ui';
 import { ChevronRight } from 'lucide-react';
@@ -15,6 +14,7 @@ import {
 
 import { ReadingJourneyCard } from '@/features/stats/ui/ReadingJourneyCard';
 
+import { openLibraryTab } from './libraryNavigation';
 import { RecordBooks, RecordDialogContent } from './RecordBooks';
 
 type Props = {
@@ -35,7 +35,6 @@ export const AnnualRecord = ({
   root,
 }: Props) => {
   const [facts, setFacts] = useState(false);
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [destination, setDestination] = useState<'books' | 'life'>('books');
   const lifeBooks = completed.filter(
@@ -49,7 +48,7 @@ export const AnnualRecord = ({
       collection: view,
     });
     setDestination(view);
-    startTransition(() => router.push(root + '?' + query + '#library-tabs'));
+    startTransition(() => openLibraryTab(root + '?' + query + '#library-tabs'));
   };
   return (
     <>

@@ -5,7 +5,6 @@ import { notFound } from 'next/navigation';
 
 import { ChevronRight } from 'lucide-react';
 
-import { fetchAll } from '@/shared/api/fetchAll';
 import { withSupabaseRenderDiagnostics } from '@/shared/config/supabase/renderDiagnostics';
 import { createClient } from '@/shared/config/supabase/server';
 import { getAdminEmails, isAdminEmail } from '@/shared/lib/admin/config';
@@ -37,6 +36,7 @@ import { getReadingGoalHistory } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
 import { isOfficialUsername } from '@/entities/profile/model/officialLibrary';
 import { libraryRobots } from '@/entities/profile/model/searchIndexable';
+import { getShelfQuotes } from '@/entities/quote';
 import { getSentenceMonthCounts } from '@/entities/quote/server';
 import { getPublishedStories } from '@/entities/story/server';
 import { getLibraryTasteHistory } from '@/entities/taste-analysis/api/getPublicTasteHistory';
@@ -523,34 +523,16 @@ const renderLibraryContent = async ({
   const readingGoals = isOwnProfile
     ? getReadingGoalHistory(profile.id)
     : undefined;
-  const { year, section: requested, tab, date } = await searchParams;
-  const section =
-    requested === 'stats' ||
-    (isOwnProfile && (requested === 'taste' || requested === 'notes'))
-      ? requested
-      : 'shelf';
-
+  const { year } = await searchParams;
+  const shelfQuotes = isOwnProfile
+    ? supabase.then((client) => getShelfQuotes(client, profile.id))
+    : undefined;
   const reading = shelfBooks.filter((b) => b.status === 'reading' && b.isbn);
   const readingMaps =
-    isOwnProfile && section === 'shelf' && reading.length
+    shelfQuotes && reading.length
       ? Promise.all([
           getPublishedStories().catch(() => []),
-          supabase.then((client) =>
-            fetchAll<{ isbn: string }>(
-              (from, to) =>
-                client
-                  .from('book_quotes')
-                  .select('isbn')
-                  .eq('user_id', profile.id)
-                  .in(
-                    'isbn',
-                    reading.map((b) => b.isbn)
-                  )
-                  .order('id')
-                  .range(from, to),
-              '읽는 중 문장 수'
-            )
-          ),
+          shelfQuotes,
         ]).then(([stories, quotes]) => {
           const byIsbn = new Map<string, number>();
           for (const { isbn } of quotes ?? [])
@@ -564,23 +546,12 @@ const renderLibraryContent = async ({
         })
       : undefined;
   const sentenceData =
-    isOwnProfile && (section === 'stats' || section === 'notes')
+    shelfQuotes
       ? supabase.then(async (client) => {
           const [draws, hasPool, saved] = await Promise.all([
             getDailySentences(client, profile.id),
             hasDailySentences(client),
-            section === 'stats'
-              ? fetchAll<{ created_at: string }>(
-                  (from, to) =>
-                    client
-                      .from('book_quotes')
-                      .select('created_at')
-                      .eq('user_id', profile.id)
-                      .order('id')
-                      .range(from, to),
-                  '달력 문장 수'
-                )
-              : [],
+            shelfQuotes,
           ]);
           const todaySentence =
             draws.find((sentence) => sentence.draw_date === today) ?? null;
@@ -653,29 +624,26 @@ const renderLibraryContent = async ({
       ? packVisitorLibraryBooks(allBooks)
       : allBooks;
 
+  // 소유자의 두 탭은 서로 기다리지 않고 전송한다. 방문자에게는 슬롯 자체를 만들지 않는다.
+  const ownerTab = (section: 'taste' | 'notes') => (
+    <Suspense fallback={<p role='status'>내 기록을 불러오고 있어요.</p>}>
+      <OwnerSection
+        section={section}
+        username={username}
+        owner={profile.id}
+        books={shelfBooks}
+        today={today}
+        quotes={shelfQuotes}
+        sentences={sentenceData}
+      />
+    </Suspense>
+  );
   return (
     <PublicLibraryContent
-      section={section}
       sectionSlot={
-        isOwnProfile && (section === 'taste' || section === 'notes') ? (
-          <Suspense fallback={<p role='status'>내 기록을 불러오고 있어요.</p>}>
-            <OwnerSection
-              section={section}
-              username={username}
-              owner={profile.id}
-              books={shelfBooks}
-              today={today}
-              date={
-                typeof date === 'string' &&
-                /^\d{4}-(0[1-9]|1[0-2])(?:-\d{2})?$/.test(date)
-                  ? date
-                  : undefined
-              }
-              daily={tab === 'daily'}
-              sentences={sentenceData}
-            />
-          </Suspense>
-        ) : null
+        isOwnProfile
+          ? { taste: ownerTab('taste'), notes: ownerTab('notes') }
+          : null
       }
       key={profile.id + ':' + (currentUser?.id ?? '')}
       profile={profile}

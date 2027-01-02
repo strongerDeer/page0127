@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 
 import { addQuotesAction } from '../api/quoteActions';
 import { QUOTE_BATCH_MAX, type QuoteDraftInput } from '../model/quoteDrafts';
@@ -33,6 +34,7 @@ export const QuotePasteForm = ({ isbn, onDone }: QuotePasteFormProps) => {
       trackEvent('quote_save', { edit: false, from: 'paste', count });
       toast.success(`문장 ${count}개를 간직했어요.`);
       onDone();
+      markLibraryChanged();
       router.refresh();
     });
 

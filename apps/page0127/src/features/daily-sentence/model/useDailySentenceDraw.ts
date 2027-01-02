@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { toKstDateKey } from '@/shared/lib/date';
 import { useLocalStorage } from '@/shared/lib/hooks/useLocalStorage';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 
 import { dailyScore } from '@/entities/daily-sentence';
 
@@ -140,7 +141,10 @@ export const useDailySentenceDraw = ({
       kind: outcome.sentence.source === 'mine' ? 'mine' : 'daily',
     });
     // 뒤 화면(서재 배너·캘린더 책갈피)을 다시 그린다 — 모달이 떠 있어도 그대로 유지된다
-    if (memberId) router.refresh();
+    if (memberId) {
+      markLibraryChanged();
+      router.refresh();
+    }
   };
 
   return { result, score, seed, todayKey, guestDays, fetchDraw, commit };

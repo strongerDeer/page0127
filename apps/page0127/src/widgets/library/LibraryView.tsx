@@ -3,15 +3,14 @@
 import { type ComponentProps, type ReactNode, type Ref, useState } from 'react';
 
 import dynamic from 'next/dynamic';
-import Link, { useLinkStatus } from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-
-import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 import { dedupeReadings } from '@/entities/book';
 
 import { AnnualRecord, YearAction } from './AnnualRecord';
 import { DeferredLibrarySection } from './DeferredLibrarySection';
+import { openLibraryTab, selectLibraryTab } from './libraryNavigation';
 import { Picker, Rows, type Shelf, ShelfBrowser } from './ShelfBrowser';
 import { YearGoalStrip } from './YearGoalStrip';
 
@@ -23,18 +22,6 @@ import type { SentenceMonthCounts } from '@/entities/quote';
 import type { ViewTabs } from '@/widgets/dashboard/ViewTabs';
 import type { ReadingMapLinks } from '@/widgets/library/readingMaps';
 import type { VisitorRecordStats } from '@/widgets/public-library/api/getLibraryRecordStats';
-
-const TabProgress = () => {
-  const { pending } = useLinkStatus();
-  return pending ? (
-    <span
-      role='status'
-      className='absolute inset-x-0 -bottom-[3px] h-[3px] bg-primary/50 motion-safe:animate-pulse'
-    >
-      <span className='sr-only'>불러오는 중</span>
-    </span>
-  ) : null;
-};
 
 const ReadingBingo = dynamic(() =>
   import('./bingo/ReadingBingo').then((m) => m.ReadingBingo)
@@ -269,8 +256,7 @@ export const LibraryView = ({
     return `/${username}/${book.id}/info`;
   };
 
-  const router = useRouter(),
-    query = useSearchParams();
+  const query = useSearchParams();
   const shelf: Shelf = isWishlistView
     ? 'want_to_read'
     : query.get('shelf') === 'reading'
@@ -401,7 +387,7 @@ export const LibraryView = ({
           target={currentGoalTarget}
           onSetGoal={onSetGoal}
           onOpenYear={() =>
-            router.push(
+            openLibraryTab(
               root + '?section=stats&year=' + currentYear + '#library-tabs'
             )
           }
@@ -424,7 +410,8 @@ export const LibraryView = ({
         className='flex scroll-mt-20 border-b border-line-soft text-sm font-semibold text-text-subtle md:text-base'
       >
         {tabs.map(([k, label]) => (
-          <IntentPrefetchLink
+          <a
+            onClick={selectLibraryTab}
             key={k}
             href={root + '?section=' + k + '#library-tabs'}
             aria-current={
@@ -433,18 +420,17 @@ export const LibraryView = ({
             className='relative flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
           >
             {label}
-            <TabProgress />
-          </IntentPrefetchLink>
+          </a>
         ))}
         {additionalView && (
-          <IntentPrefetchLink
+          <a
+            onClick={selectLibraryTab}
             href={root + '?year=recommendations#library-tabs'}
             className='relative flex-1 border-b-[3px] border-transparent py-3 text-center hover:text-primary aria-[current=page]:border-primary aria-[current=page]:text-primary'
             aria-current={additionalView.active ? 'page' : undefined}
           >
             {additionalView.label} {additionalView.countSlot}
-            <TabProgress />
-          </IntentPrefetchLink>
+          </a>
         )}
       </nav>
       {additionalView?.active ? (

@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '@/shared/config/endpoints';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 
 import type { Book, BookCompletionNotes, BookInput, BookStats } from '../types';
 
@@ -21,6 +22,7 @@ export const bookApi = {
       API_ENDPOINTS.books.create,
       bookData
     );
+    markLibraryChanged();
     return response.data;
   },
 
@@ -31,6 +33,7 @@ export const bookApi = {
       bookData,
       { params: { saveOnce: '1' } }
     );
+    if (response.status === 201) markLibraryChanged();
     return { book: response.data, changed: response.status === 201 };
   },
 
@@ -123,6 +126,8 @@ export const bookApi = {
       API_ENDPOINTS.books.update(id),
       updates
     );
+    if (Object.keys(updates).some((field) => field !== 'spine_image'))
+      markLibraryChanged();
     return response.data;
   },
 
@@ -136,6 +141,7 @@ export const bookApi = {
       { status: 'completed', ...notes },
       { params: { complete: 'today' } }
     );
+    markLibraryChanged();
     return response.data;
   },
 
@@ -146,11 +152,13 @@ export const bookApi = {
   deleteBook: async (id: string): Promise<void> => {
     const { apiClient } = await import('@/shared/api/client');
     await apiClient.delete(API_ENDPOINTS.books.delete(id));
+    markLibraryChanged();
   },
 
   removeFromWishlist: async (isbn: string): Promise<void> => {
     const { apiClient } = await import('@/shared/api/client');
     await apiClient.delete(API_ENDPOINTS.books.wishlist(isbn));
+    markLibraryChanged();
   },
 
   /**

@@ -7,7 +7,7 @@ import { createClient } from '@/shared/config/supabase/server';
 import { toKstDateKey } from '@/shared/lib/date';
 
 import { toShareViewState } from '@/entities/compatibility/model/share';
-import { getQuoteShelf } from '@/entities/quote';
+import { type BookQuote, groupQuotesByBook } from '@/entities/quote';
 import { getReaderRecommendations } from '@/entities/taste-analysis/api/getReaderRecommendations';
 
 import {
@@ -30,8 +30,7 @@ type Props = {
   books: Book[];
   today: string;
   section: 'notes' | 'taste';
-  daily: boolean;
-  date?: string;
+  quotes?: Promise<BookQuote[] | null>;
   sentences?: Promise<LibrarySentenceData>;
 };
 
@@ -43,14 +42,13 @@ export const OwnerSection = async ({
   books,
   today,
   section,
-  daily,
-  date,
+  quotes,
   sentences,
 }: Props) => {
   const client = await createClient();
   if (section === 'notes') {
-    const [groups, records, annotation] = await Promise.all([
-      getQuoteShelf(client, owner),
+    const [saved, records, annotation] = await Promise.all([
+      quotes,
       sentences,
       fetchAll<Annotation>(
         (from, to) =>
@@ -63,7 +61,7 @@ export const OwnerSection = async ({
         '문장 메모'
       ),
     ]);
-    if (!annotation || !groups)
+    if (!annotation || !saved)
       return (
         <p role='alert'>
           문장 메모를 불러오지 못했어요. 잠시 후 다시 열어 주세요.
@@ -81,16 +79,13 @@ export const OwnerSection = async ({
         saveNoteAction={saveNoteAction}
         addQuoteAction={addQuoteAction}
         updateQuoteAction={updateQuoteAction}
-        groups={groups}
+        groups={groupQuotesByBook(saved, books)}
         draws={records?.draws ?? []}
         todaySlot={records?.todaySlot}
         annotations={annotation}
         owner={owner}
         today={today}
         books={options}
-        key={String(daily) + (date ?? '')}
-        initialDate={date}
-        initialDaily={daily}
       />
     );
   }

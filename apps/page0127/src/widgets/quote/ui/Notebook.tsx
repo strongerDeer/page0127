@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState, useTransition } from 'react';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import {
   BookCover,
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import { toKstDateKey } from '@/shared/lib/date';
+import { markLibraryChanged } from '@/shared/lib/libraryRevision';
 
 import {
   buildSpecialDraws,
@@ -55,7 +56,7 @@ type Props = {
   draws: DailySentence[];
   annotations: Annotation[];
   books: { isbn: string; title: string }[];
-  initialDaily: boolean;
+  initialDaily?: boolean;
   initialDate?: string;
   todaySlot?: ReactNode;
 };
@@ -96,12 +97,22 @@ export const Notebook = ({
   draws,
   annotations,
   books,
-  initialDaily,
+  initialDaily = false,
   initialDate,
   todaySlot,
 }: Props) => {
-  const [date, setDate] = useState(initialDate);
-  const [daily, setDaily] = useState(initialDaily);
+  const [localDate, setDate] = useState(initialDate);
+  const [localDaily, setDaily] = useState(initialDaily);
+  // 달력에서 들어온 날짜와 뒤로 가기는 현재 주소를 따른다.
+  const query = useSearchParams();
+  const inLibrary = query.get('section') === 'notes';
+  const requested = query.get('date');
+  const date = inLibrary
+    ? requested && /^\d{4}-(0[1-9]|1[0-2])(?:-\d{2})?$/.test(requested)
+      ? requested
+      : undefined
+    : localDate;
+  const daily = inLibrary ? query.get('tab') === 'daily' : localDaily;
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('date');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -172,10 +183,12 @@ export const Notebook = ({
     setError('');
   }
   function showAll(nextDaily: boolean) {
-    setDate(undefined);
-    setDaily(nextDaily);
+    if (!inLibrary) {
+      setDate(undefined);
+      setDaily(nextDaily);
+      return;
+    }
     const url = new URL(window.location.href);
-    if (url.searchParams.get('section') !== 'notes') return;
     url.searchParams.delete('date');
     if (nextDaily) url.searchParams.set('tab', 'daily');
     else url.searchParams.delete('tab');
@@ -214,6 +227,7 @@ export const Notebook = ({
           showAll(false);
         }
         setEditor('');
+        markLibraryChanged();
         router.refresh();
       } catch {
         setError('저장하지 못했어요. 다시 시도해 주세요.');
