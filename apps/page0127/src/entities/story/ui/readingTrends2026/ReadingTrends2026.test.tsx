@@ -30,11 +30,19 @@ describe('2026 독서 트렌드 1편', () => {
     for (const id of ['panel-kyobo', 'panel-yes24', 'panel-aladin']) {
       expect(report).toMatch(new RegExp(`id="${id}"[^>]* hidden=""`));
     }
-    const grids = [...report.matchAll(/<div class="tiles12">([\s\S]*?)<\/div>/g)];
+    const grids = [
+      ...report.matchAll(/<div class="tiles12">([\s\S]*?)<\/div>/g),
+    ];
     expect(grids.map(([, tiles]) => tiles.match(/<i /g)?.length)).toEqual([
       100, 100, 100,
     ]);
-    expect(report).toContain('오디오북');
+    expect(report).toContain('밀리의서재 『프로젝트 헤일메리』 오디오북</a>');
+    expect(report).toContain(
+      '오디오북 카드 두 곳도 예스24 종이책 표지를 사용했어요.'
+    );
+    expect(report).not.toContain(
+      '밀리의서재 『프로젝트 헤일메리』 오디오북 표지'
+    );
     expect(report).toContain('안녕이라 그랬어');
     expect(report).not.toContain('data:image');
     expect(report).not.toContain('image.millie.co.kr');
