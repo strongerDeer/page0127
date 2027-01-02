@@ -4,9 +4,13 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   rpc: vi.fn(),
   revalidate: vi.fn(),
+  invalidateShelf: vi.fn(),
   profile: vi.fn(),
 }));
-vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidate }));
+vi.mock('next/cache', () => ({
+  revalidatePath: mocks.revalidate,
+  revalidateTag: mocks.invalidateShelf,
+}));
 vi.mock('./auth', () => ({
   getCurrentUser: mocks.auth,
   getSupabaseClient: async () => ({
@@ -116,6 +120,9 @@ describe('bulk API boundary', () => {
       p_before: null,
     });
     expect(mocks.revalidate).toHaveBeenCalledWith('/reader', 'layout');
+    expect(mocks.invalidateShelf).toHaveBeenCalledWith('official-home-shelf', {
+      expire: 0,
+    });
   });
   it('maps ownership conflicts to 403 and never reports success after a rollback', async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: { code: '42501' } });

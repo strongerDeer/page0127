@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -588,34 +590,87 @@ const Activities = ({
   );
 };
 
+type StoryFeed = { stories: StorySummary[]; covers: ShelfBook[] };
+type Pending = {
+  shelf: Promise<ReaderShelf | null>;
+  stories: Promise<StoryFeed>;
+  events: Promise<BookEventRow[]>;
+};
 type Props = {
   username: string | null;
   profileUnavailable?: boolean;
-  shelf: ReaderShelf | null;
-  stories: StorySummary[];
-  covers: ShelfBook[];
-  events: BookEventRow[];
+  shelf?: ReaderShelf | null;
+  stories?: StorySummary[];
+  covers?: ShelfBook[];
+  events?: BookEventRow[];
+  pending?: Pending;
   demo: boolean;
+};
+
+const ShelfData = async ({
+  username,
+  data,
+}: {
+  username: string | null;
+  data: Pending['shelf'];
+}) => {
+  const shelf = await data;
+  return <Shelf username={username} shelf={shelf} />;
+};
+
+const StoryData = async ({
+  member,
+  data,
+}: {
+  member: boolean;
+  data: Pending['stories'];
+}) => {
+  const feed = await data;
+  return <Stories member={member} {...feed} />;
+};
+
+const CalendarData = async ({ data }: { data: Pending['events'] }) => {
+  const events = await data;
+  return <Calendar events={events} />;
 };
 export const HomeJournal = ({
   username,
   profileUnavailable = false,
-  shelf,
-  stories,
-  covers,
-  events,
+  shelf = null,
+  stories = [],
+  covers = [],
+  events = [],
+  pending,
   demo,
 }: Props) => {
+  const member = !!username && username !== OFFICIAL_USERNAME && !demo;
   return (
     <div className={s.journal}>
-      {!profileUnavailable && <Shelf username={username} shelf={shelf} />}
-      <Stories
-        stories={stories}
-        covers={covers}
-        member={!!username && username !== OFFICIAL_USERNAME && !demo}
-      />
+      {!profileUnavailable &&
+        (pending ? (
+          <Suspense fallback={<Shelf username={username} shelf={null} />}>
+            <ShelfData username={username} data={pending.shelf} />
+          </Suspense>
+        ) : (
+          <Shelf username={username} shelf={shelf} />
+        ))}
+      {pending ? (
+        <Suspense
+          fallback={<Stories member={member} stories={[]} covers={[]} />}
+        >
+          <StoryData member={member} data={pending.stories} />
+        </Suspense>
+      ) : (
+        <Stories member={member} stories={stories} covers={covers} />
+      )}
       <Playground />
-      <Calendar events={events} />
+      {pending ? (
+        <Suspense fallback={<Calendar events={[]} />}>
+          <CalendarData data={pending.events} />
+        </Suspense>
+      ) : (
+        <Calendar events={events} />
+      )}
       {!profileUnavailable && <Activities username={username} demo={demo} />}
     </div>
   );

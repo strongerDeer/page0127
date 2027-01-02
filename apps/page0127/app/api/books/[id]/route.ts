@@ -1,6 +1,7 @@
 import { after, NextRequest } from 'next/server';
 
 import { revalidateBookInfoPages } from '@/shared/lib/cache/revalidateBookInfoPages';
+import { revalidateOfficialHomeShelf } from '@/shared/lib/cache/revalidateOfficialHomeShelf';
 import { toKstDateKey } from '@/shared/lib/date';
 
 import { bookSelect, withPersonalMemo } from '@/entities/book/api/bookMemo';
@@ -145,6 +146,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
         : notFoundResponse('책');
     }
 
+    if (body.is_public !== undefined) revalidateOfficialHomeShelf();
+
     if (
       completeToday ||
       body.status === 'completed' ||
@@ -218,6 +221,7 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (error) return errorResponse(error.message);
     if (!data || data.length === 0) return notFoundResponse('책');
 
+    revalidateOfficialHomeShelf();
     await removeDeletedBookNotifications([id]);
 
     revalidateBookInfoPages();

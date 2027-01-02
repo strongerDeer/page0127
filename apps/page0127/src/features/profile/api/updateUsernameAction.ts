@@ -3,11 +3,13 @@
 import { revalidatePath } from 'next/cache';
 
 import { createClient } from '@/shared/config/supabase/server';
+import { revalidateOfficialHomeShelf } from '@/shared/lib/cache/revalidateOfficialHomeShelf';
 import {
   DEMO_READ_ONLY_MESSAGE,
   isDemoUser,
 } from '@/shared/lib/demo/demoAccount';
 
+import { OFFICIAL_USERNAME } from '@/entities/profile/model/officialLibrary';
 import {
   normalizeUsername,
   validateUsername,
@@ -111,6 +113,12 @@ export const updateUsernameAction = async (
     console.error('아이디 변경 실패:', error.message);
     return { status: 'error', message: '아이디 변경에 실패했어요.' };
   }
+
+  if (
+    current.username === OFFICIAL_USERNAME ||
+    nextUsername === OFFICIAL_USERNAME
+  )
+    revalidateOfficialHomeShelf();
 
   // 예전 주소는 이 순간부터 404 다. 공개 서재와 설정 화면을 함께 갱신한다.
   revalidatePath('/settings');

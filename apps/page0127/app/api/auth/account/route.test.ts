@@ -24,6 +24,10 @@ vi.mock('@/shared/lib/cache/revalidateBookInfoPages', () => ({
   revalidateBookInfoPages: vi.fn(),
 }));
 
+vi.mock('@/shared/lib/cache/revalidateOfficialHomeShelf', () => ({
+  revalidateOfficialHomeShelf: vi.fn(),
+}));
+
 import { DELETE } from './route';
 
 const userId = 'verified-reader-fixture';

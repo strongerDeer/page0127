@@ -1,5 +1,7 @@
 import { revalidatePath } from 'next/cache';
 
+import { revalidateOfficialHomeShelf } from '@/shared/lib/cache/revalidateOfficialHomeShelf';
+
 import { MAX_BULK_SELECTION } from '@/features/bulk-management/model/types';
 
 import { getCurrentUser, getSupabaseClient } from './auth';
@@ -86,6 +88,7 @@ export async function handleBulkAction(
     );
   }
   if (resource === 'books') {
+    revalidateOfficialHomeShelf();
     const { data: profile } = await supabase
       .from('profiles')
       .select('username')
