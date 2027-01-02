@@ -4,6 +4,7 @@ import { createClient } from '@/shared/config/supabase/server';
 
 import { toIdentityDefaults } from '../model/identityDefaults';
 import { generateUsernameSeed, USERNAME_MAX_LENGTH } from '../model/username';
+import { getOwnReadingGoal } from './getLibraryAccess';
 import { PROFILE_PUBLIC_COLUMNS } from './profileColumns';
 
 import type { Profile } from '../types';
@@ -45,12 +46,17 @@ export const getProfileResult = cache(
       return { ok: false, profile: null };
     }
 
-    return { ok: true, profile };
+    return {
+      ok: true,
+      profile: profile ? { ...profile, reading_goal: null } : null,
+    };
   }
 );
 
-export const getProfile = async (userId: string): Promise<Profile | null> =>
-  (await getProfileResult(userId)).profile;
+export const getProfile = async (userId: string): Promise<Profile | null> => {
+  const { profile } = await getProfileResult(userId);
+  return profile ? { ...profile, reading_goal: await getOwnReadingGoal(userId) } : null;
+};
 
 /** 접미사를 붙여도 20자를 넘지 않도록 앞부분을 자른다 */
 const withSuffix = (base: string, suffix: string): string =>
@@ -187,7 +193,9 @@ export const upsertProfile = async (
     return {
       ok: true,
       savedRows: data?.length ?? 0,
-      profile: data?.[0] ?? null,
+      profile: data?.[0]
+        ? { ...data[0], reading_goal: existingProfile?.reading_goal ?? null }
+        : null,
     };
 
   // username 을 만들지 않은 호출(이미 있는 프로필)이면 재시도해도 결과가 같다
@@ -213,7 +221,9 @@ export const upsertProfile = async (
   return {
     ok: true,
     savedRows: retryData?.length ?? 0,
-    profile: retryData?.[0] ?? null,
+    profile: retryData?.[0]
+      ? { ...retryData[0], reading_goal: existingProfile?.reading_goal ?? null }
+      : null,
   };
 };
 

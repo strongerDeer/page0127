@@ -19,6 +19,7 @@ const { after, cover, currentUser, lookup, readerShelf, redirect } = vi.hoisted(
 
 vi.mock('next/navigation', () => ({ redirect }));
 vi.mock('next/server', () => ({ after }));
+vi.mock('server-only', () => ({}));
 vi.mock('@/shared/lib/auth/getCurrentUser', () => ({
   getCurrentUser: currentUser,
 }));

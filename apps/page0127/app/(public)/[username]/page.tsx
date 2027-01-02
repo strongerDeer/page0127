@@ -31,6 +31,11 @@ import {
   sentenceBookHref,
 } from '@/entities/daily-sentence';
 import { getFollowSnapshot } from '@/entities/follow/api/getFollowSnapshot';
+import {
+  canReadPrivateLibrary,
+  getLibraryFollowRequest,
+  getOwnReadingGoal,
+} from '@/entities/profile/api/getLibraryAccess';
 import { lookupProfileByUsername } from '@/entities/profile/api/getProfileByUsername';
 import { getReadingGoalHistory } from '@/entities/profile/api/getReadingGoals';
 import { toDisplayName } from '@/entities/profile/model/displayName';
@@ -78,6 +83,7 @@ import {
 } from '@/widgets/public-library/model/recommendedShelfView';
 import { packVisitorLibraryBooks } from '@/widgets/public-library/model/visitorLibraryBooks';
 import { OwnerSection } from '@/widgets/public-library/OwnerSection';
+import { PrivateLibraryProfile } from '@/widgets/public-library/PrivateLibraryProfile';
 import { PublicLibraryContent } from '@/widgets/public-library/PublicLibraryContent';
 import { PublicLibraryLoadError } from '@/widgets/public-library/PublicLibraryLoadError';
 import { PublicLibrarySkeleton } from '@/widgets/public-library/PublicLibrarySkeleton';
@@ -158,6 +164,14 @@ const renderMetadata = async ({
     canonical: `/${encodeURIComponent(username)}`,
     languages: { 'ko-KR': `/${encodeURIComponent(username)}` },
   };
+  if (profile.library_is_private) {
+    return {
+      title,
+      description: '승인된 팔로워만 볼 수 있는 서재예요.',
+      alternates,
+      robots: coverPageRobots({ index: false }),
+    };
+  }
   const robots = libraryRobots(profile);
 
   const isOfficialLibrary = isOfficialUsername(username);
@@ -281,8 +295,13 @@ const loadLibraryHeaderData = async (
 
 type LibraryHeaderData = ReturnType<typeof loadLibraryHeaderData>;
 
-async function PublicTasteTestBadge({ ownerId }: { ownerId: string }) {
-  const result = await getPublicTasteTestResult(ownerId).catch(() => null);
+async function PublicTasteTestBadge({ ownerId, privateLibrary }: {
+  ownerId: string;
+  privateLibrary?: boolean;
+}) {
+  const result = await (privateLibrary
+    ? getPublicTasteTestResult(ownerId, true)
+    : getPublicTasteTestResult(ownerId)).catch(() => null);
   return result ? <LibraryTasteTestBadge result={result} /> : null;
 }
 
@@ -361,6 +380,18 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
     notFound();
   }
 
+  if (profile.library_is_private && currentUser?.id !== profile.id) {
+    if (!currentUser || !(await canReadPrivateLibrary(profile.id))) {
+      return (
+        <PrivateLibraryProfile
+          profile={profile}
+          signedIn={Boolean(currentUser)}
+          requested={currentUser ? await getLibraryFollowRequest(profile.id, currentUser.id) : false}
+        />
+      );
+    }
+  }
+
   // 공개 서재 = 한 사람의 프로필 페이지 — 화면에 보이는 이름·소개·사진만 넣는다.
   // Suspense 밖(프로필만 읽은 시점)에 두어 첫 HTML 에 바로 실린다
   const name = toDisplayName(profile);
@@ -403,7 +434,9 @@ const renderLibraryPage = async ({ params, searchParams }: PageProps) => {
       <JsonLd data={profileJsonLd} />
       <Suspense fallback={<PublicLibrarySkeleton />}>
         <LibraryContent
-          profile={profile}
+          profile={currentUser?.id === profile.id
+            ? { ...profile, reading_goal: await getOwnReadingGoal(profile.id) }
+            : profile}
           currentUser={currentUser}
           username={username}
           searchParams={searchParams}
@@ -444,7 +477,7 @@ const renderLibraryContent = async ({
 }: LibraryContentProps) => {
   const isOwnProfile = currentUser?.id === profile.id;
   const isOfficialLibrary = isOfficialUsername(username);
-  const privateCompleted = isOwnProfile
+  const privateCompleted = isOwnProfile || profile.library_is_private
     ? []
     : getPrivateCompletedBookRows(profile.id);
   const shelfBooks = await bookList;
@@ -521,10 +554,10 @@ const renderLibraryContent = async ({
   const firstTasteAnalysisAt = headerData.then(
     ({ tasteHistory }) => tasteHistory.at(-1)?.created_at ?? null
   );
-  const sealedBadges = isOwnProfile
+  const sealedBadges = isOwnProfile || profile.library_is_private
     ? undefined
     : getSealedBadges(profile.id, shelfBooks, profile.reading_goal ?? null);
-  const sentenceMonthCounts = isOwnProfile
+  const sentenceMonthCounts = isOwnProfile || profile.library_is_private
     ? undefined
     : getSentenceMonthCounts(profile.id);
   const readingGoals = isOwnProfile
@@ -676,7 +709,7 @@ const renderLibraryContent = async ({
       profileDetails={profileDetails}
       tasteTestBadge={
         <Suspense fallback={null}>
-          <PublicTasteTestBadge ownerId={profile.id} />
+          <PublicTasteTestBadge ownerId={profile.id} privateLibrary={profile.library_is_private} />
         </Suspense>
       }
       firstTasteAnalysisAt={firstTasteAnalysisAt}

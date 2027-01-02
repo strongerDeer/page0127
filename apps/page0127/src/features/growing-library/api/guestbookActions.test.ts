@@ -9,12 +9,13 @@ import {
 const mocks = vi.hoisted(() => ({
   user: vi.fn(),
   rpc: vi.fn(),
+  accessRpc: vi.fn(),
   admin: vi.fn(),
   page: vi.fn(),
 }));
 
 vi.mock('@/shared/config/supabase/server', () => ({
-  createClient: async () => ({ auth: { getUser: mocks.user } }),
+  createClient: async () => ({ auth: { getUser: mocks.user }, rpc: mocks.accessRpc }),
 }));
 vi.mock('@/shared/config/supabase/admin', () => ({ createAdminClient: mocks.admin }));
 vi.mock('@/shared/lib/demo/demoAccount', () => ({
@@ -49,6 +50,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   access.open = false;
   mocks.admin.mockReturnValue({ rpc: mocks.rpc });
+  mocks.accessRpc.mockResolvedValue({ data: true, error: null });
   vi.stubEnv('ADMIN_EMAILS', 'admin@example.test');
   mocks.user.mockResolvedValue({ data: { user: { id: viewer, email: 'admin@example.test' } } });
 });
@@ -95,6 +97,15 @@ describe('방명록 서버 액션', () => {
       'submit_library_guestbook_note',
       expect.objectContaining({ p_author_id: viewer, p_room_owner_id: room })
     );
+  });
+
+  it('서비스가 열려 있어도 비공개 서재 접근이 거절되면 쪽지를 읽거나 저장하지 않는다', async () => {
+    access.open = true;
+    mocks.accessRpc.mockResolvedValue({ data: false, error: null });
+    expect((await loadGuestbookAction(room)).ok).toBe(false);
+    expect((await leaveGuestbookNoteAction(room, note, '쪽지', true)).ok).toBe(false);
+    expect(mocks.page).not.toHaveBeenCalled();
+    expect(mocks.admin).not.toHaveBeenCalled();
   });
 
   it('익명 세션과 체험 계정은 관리자 DB 호출 전에 거절한다', async () => {

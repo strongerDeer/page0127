@@ -1,6 +1,7 @@
 import { cache } from 'react';
 
 import { createAnonClient } from '@/shared/config/supabase/anon';
+import { createClient } from '@/shared/config/supabase/server';
 
 import { getTasteTestResult } from '../model/results';
 
@@ -14,8 +15,8 @@ export type PublicTasteTestBadge = { slug: string; name: string };
  * RPC만 공개 유형을 돌려준다. 쿠키나 공용 캐시에 결과를 저장하지 않는다.
  */
 export const getPublicTasteTestResult = cache(
-  async (userId: string): Promise<PublicTasteTestBadge | null> => {
-    const supabase = createAnonClient();
+  async (userId: string, privateLibrary = false): Promise<PublicTasteTestBadge | null> => {
+    const supabase = privateLibrary ? await createClient() : createAnonClient();
     const { data, error } = await supabase
       .rpc('get_public_taste_test_badge', { p_user_id: userId })
       .maybeSingle<{ type_slug: string }>();

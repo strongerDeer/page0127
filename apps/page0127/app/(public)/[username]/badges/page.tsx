@@ -83,7 +83,7 @@ const BadgesPage = async ({ params }: PageProps) => {
     console.error('뱃지용 책 목록 조회 실패:', error.message);
   }
 
-  const sealedBadges = isOwner
+  const sealedBadges = isOwner || profile.library_is_private
     ? undefined
     : await getSealedBadges(
         profile.id,

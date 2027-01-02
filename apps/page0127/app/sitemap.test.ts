@@ -115,12 +115,13 @@ describe('sitemap', () => {
       }),
     });
     // 검색 노출을 끈 서재는 DB 조건(search_indexable = true)으로 빠진다
-    const indexableOnly = vi.fn().mockResolvedValue({
+    const publiclyVisible = vi.fn().mockResolvedValue({
       data: [
         { username: 'reader', updated_at: '2026-10-20' },
         { username: null, updated_at: null },
       ],
     });
+    const indexableOnly = vi.fn().mockReturnValue({ eq: publiclyVisible });
     const owners = vi.fn().mockReturnValue({
       not: vi.fn().mockReturnValue({ eq: indexableOnly }),
     });
@@ -174,5 +175,6 @@ describe('sitemap', () => {
     expect(publicOnly).toHaveBeenCalledWith('is_public', true);
     expect(owners).toHaveBeenCalledWith('id', ['owner-1', 'owner-2']);
     expect(indexableOnly).toHaveBeenCalledWith('search_indexable', true);
+    expect(publiclyVisible).toHaveBeenCalledWith('library_is_private', false);
   });
 });

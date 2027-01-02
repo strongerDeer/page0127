@@ -4,6 +4,7 @@ import { createClient } from '@/shared/config/supabase/server';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { isDemoUser } from '@/shared/lib/demo/demoAccount';
 
+import { canReadPrivateLibrary, getOwnReadingGoal } from './getLibraryAccess';
 import { PROFILE_PUBLIC_COLUMNS } from './profileColumns';
 
 import type { Profile } from '../types';
@@ -45,7 +46,7 @@ export const lookupProfileByUsername = cache(
       return { status: 'success', profile: null };
     }
 
-    return { status: 'success', profile: data };
+    return { status: 'success', profile: data ? { ...data, reading_goal: null } : null };
   }
 );
 
@@ -53,5 +54,13 @@ export const getProfileByUsername = async (
   username: string
 ): Promise<Profile | null> => {
   const result = await lookupProfileByUsername(username);
-  return result.status === 'success' ? result.profile : null;
+  if (result.status !== 'success' || !result.profile) return null;
+  if (
+    result.profile.library_is_private &&
+    !(await canReadPrivateLibrary(result.profile.id))
+  ) return null;
+  const viewer = await getCurrentUser();
+  return viewer?.id === result.profile.id
+    ? { ...result.profile, reading_goal: await getOwnReadingGoal(viewer.id) }
+    : result.profile;
 };

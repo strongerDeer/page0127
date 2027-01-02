@@ -44,7 +44,10 @@ export const toGoalReachedDate = (
  * 올해만 그린다. 목표는 한 해 것만 저장돼서(profiles.reading_goal) 지난해 목표는 새 목표에 덮인다.
  */
 export const toGoalStoryProps = (
-  data: ReaderShareData,
+  data: Pick<
+    ReaderShareData,
+    'readingGoal' | 'displayName' | 'photoUrl' | 'year' | 'yearBooks' | 'books'
+  >,
   username: string,
   siteUrl: string | undefined
 ): StoryCardProps | null => {

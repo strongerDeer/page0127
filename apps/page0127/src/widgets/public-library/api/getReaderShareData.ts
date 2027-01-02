@@ -56,7 +56,7 @@ export const getReaderShareData = async (
     userId: profile.id,
     displayName: toDisplayName(profile),
     photoUrl: profile.photo_url,
-    readingGoal: profile.reading_goal ?? null,
+    readingGoal: null,
     topics: latest?.liked_topics ?? [],
     // 요약이 올해 권수를 센 해와 같은 해 — 둘 다 서울 기준 오늘이다
     year: getCurrentLibraryYear(),

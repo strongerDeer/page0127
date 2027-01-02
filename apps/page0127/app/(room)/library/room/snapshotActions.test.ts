@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ROOM_SNAPSHOT_VERSION } from '@/features/growing-library/model/roomSnapshot';
+
 import { saveRoomSnapshotAction } from './snapshotActions';
 
 const mocks = vi.hoisted(() => ({
@@ -29,9 +31,10 @@ vi.mock('@/features/growing-library/api/storeRoomSnapshot', () => ({
 
 const image = (type = 'image/webp', size = 1000) =>
   new File([new Uint8Array(size)], 'room.webp', { type });
+const snapshotKey = `v${ROOM_SNAPSHOT_VERSION}-abc123`;
 const form = (overrides: Record<string, FormDataEntryValue> = {}) => {
   const data = new FormData();
-  data.set('key', 'v1-abc123');
+  data.set('key', snapshotKey);
   data.set('thumb', image());
   data.set('wide', image());
   for (const [name, value] of Object.entries(overrides)) data.set(name, value);
@@ -51,7 +54,7 @@ describe('내 방 사진 저장', () => {
     expect(await saveRoomSnapshotAction(form())).toEqual({ ok: true });
     const [userId, key, files] = mocks.store.mock.calls[0];
     expect(userId).toBe('owner');
-    expect(key).toBe('v1-abc123');
+    expect(key).toBe(snapshotKey);
     expect(files.thumb.type).toBe('image/webp');
     expect(files.wide.type).toBe('image/webp');
   });
@@ -89,6 +92,7 @@ describe('내 방 사진 저장', () => {
     expect((await saveRoomSnapshotAction(form({ thumb: image('image/png') }))).ok).toBe(false);
     expect((await saveRoomSnapshotAction(form({ wide: image('image/webp', 2_000_001) }))).ok).toBe(false);
     expect((await saveRoomSnapshotAction(form({ key: '../x' }))).ok).toBe(false);
+    expect((await saveRoomSnapshotAction(form({ key: 'v4-abc123' }))).ok).toBe(false);
     expect((await saveRoomSnapshotAction(form({ thumb: 'text' }))).ok).toBe(false);
     expect(mocks.store).not.toHaveBeenCalled();
   });

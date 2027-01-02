@@ -4,7 +4,7 @@
  * 왜 사진을 저장해 두나:
  * - 서재 페이지에서 방(SVG)을 그대로 그리면 책 데이터를 한 번 더 불러와 서재가 느려진다.
  * - 그래서 주인이 방에 들어왔을 때, 방문자용으로 비공개 책을 가린 장면을 작은 그림 두 장으로 찍어
- *   Storage(room-snapshots, 공개 읽기)에 올려 두고, 카드는 그 그림만 불러온다.
+ *   비공개 Storage에 올려 두고, 카드는 서재 권한을 확인하는 경로로 그 그림을 불러온다.
  * - 방이 바뀌었는지는 "열쇠"로 본다. 책·스타일·아바타·소품이 같으면 다시 찍지 않는다.
  */
 
@@ -44,7 +44,7 @@ const hash = (text: string) => {
 };
 
 /** 사진에 쓰는 렌더링이 바뀌면 같은 방도 다시 저장한다. */
-export const ROOM_SNAPSHOT_VERSION = 4;
+export const ROOM_SNAPSHOT_VERSION = 5;
 
 export const roomSnapshotKey = ({ books, style, avatar, look, decor }: KeyInput) =>
   `v${ROOM_SNAPSHOT_VERSION}-${hash(
@@ -58,20 +58,21 @@ export const roomSnapshotKey = ({ books, style, avatar, look, decor }: KeyInput)
   )}`;
 
 export const isRoomSnapshotKey = (value: unknown): value is string =>
-  typeof value === 'string' && /^v\d+-[a-z0-9]{1,32}$/.test(value);
+  typeof value === 'string' &&
+  value.startsWith(`v${ROOM_SNAPSHOT_VERSION}-`) &&
+  /^v\d+-[a-z0-9]{1,32}$/.test(value);
 
 export const roomSnapshotPath = (userId: string, kind: RoomSnapshotKind) =>
-  `${userId}/${kind}.webp`;
+  `${userId}/progress-safe/${kind}.webp`;
 
 export const roomSnapshotUrls = (
-  supabaseUrl: string,
   userId: string,
   savedAt: string | null
 ): RoomSnapshotUrls | null => {
   const version = savedAt ? Date.parse(savedAt) : NaN;
   if (!Number.isFinite(version)) return null;
   const url = (kind: RoomSnapshotKind) =>
-    `${supabaseUrl}/storage/v1/object/public/${ROOM_SNAPSHOT_BUCKET}/${roomSnapshotPath(userId, kind)}?v=${version}`;
+    `/api/room-snapshot/${encodeURIComponent(userId)}/${kind}?v=${version}`;
   return { thumb: url('thumb'), wide: url('wide') };
 };
 

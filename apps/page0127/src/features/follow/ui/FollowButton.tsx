@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Button } from '@repo/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, UserMinus, UserPlus } from 'lucide-react';
@@ -31,6 +33,8 @@ type FollowButtonProps = {
   size?: React.ComponentProps<typeof Button>['size'];
   /** 서버가 페이지와 함께 읽어 온 팔로우 여부 — 있으면 버튼이 처음부터 맞는 라벨로 뜬다 */
   initialIsFollowing?: boolean;
+  privateLibrary?: boolean;
+  initialRequested?: boolean;
 };
 
 export const FollowButton = ({
@@ -38,8 +42,11 @@ export const FollowButton = ({
   variant = 'default',
   size = 'md',
   initialIsFollowing,
+  privateLibrary = false,
+  initialRequested = false,
 }: FollowButtonProps) => {
   const queryClient = useQueryClient();
+  const [requested, setRequested] = useState(initialRequested);
 
   // 팔로우 여부 조회
   const { data: isFollowing = false, isLoading } = useQuery({
@@ -75,15 +82,19 @@ export const FollowButton = ({
       const { followApi } = await import('@/entities/follow/api/followApi');
       return followApi.followUser({ following_id: userId });
     },
-    onMutate: () => optimisticToggle(true),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (result.status === 'requested') {
+        setRequested(true);
+        toast.success('팔로우 요청을 보냈어요.');
+        return;
+      }
+      queryClient.setQueryData(followKeys.isFollowing(userId), true);
       // 다른 탭에 팔로우 이벤트 전송
       followBroadcast.sendFollowEvent('follow', userId);
       trackEvent('follow_add');
       toast.success('팔로우했어요.');
     },
-    onError: (error, _vars, context) => {
-      rollbackToggle(context?.previous);
+    onError: (error) => {
       toastApiError(error, '팔로우에 실패했어요.');
     },
     // 팔로워 수·목록 등 나머지 팔로우 쿼리를 서버 값으로 맞춘다
@@ -100,6 +111,11 @@ export const FollowButton = ({
     },
     onMutate: () => optimisticToggle(false),
     onSuccess: () => {
+      setRequested(false);
+      if (requested) {
+        toast.success('팔로우 요청을 취소했어요.');
+        return;
+      }
       // 다른 탭에 언팔로우 이벤트 전송
       followBroadcast.sendFollowEvent('unfollow', userId);
       trackEvent('follow_remove');
@@ -115,7 +131,7 @@ export const FollowButton = ({
   });
 
   const handleClick = () => {
-    if (isFollowing) {
+    if (isFollowing || requested) {
       unfollowMutation.mutate();
     } else {
       followMutation.mutate();
@@ -138,19 +154,19 @@ export const FollowButton = ({
 
   return (
     <Button
-      variant={isFollowing ? 'outline' : variant}
+      variant={isFollowing || requested ? 'outline' : variant}
       size={size}
       onClick={handleClick}
       disabled={isPending}
     >
       {/* 낙관적 업데이트로 상태가 즉시 뒤집히므로 대기 스피너를 띄우지 않는다.
           연타 방지는 disabled가 맡는다. */}
-      {isFollowing ? (
+      {isFollowing || requested ? (
         <UserMinus aria-hidden className='h-4 w-4' />
       ) : (
         <UserPlus aria-hidden className='h-4 w-4' />
       )}
-      {isFollowing ? '언팔로우' : '팔로우'}
+      {isFollowing ? '언팔로우' : requested ? '요청 취소' : privateLibrary ? '팔로우 요청' : '팔로우'}
     </Button>
   );
 };

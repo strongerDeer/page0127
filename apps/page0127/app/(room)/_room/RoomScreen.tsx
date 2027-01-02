@@ -88,7 +88,7 @@ const loadRoomShelf = async (
 ) => {
   const [books, privateRows] = await Promise.all([
     getLibraryBooks(profile.id, !isOwner),
-    isOwner ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
+    isOwner || profile.library_is_private ? Promise.resolve([]) : getPrivateCompletedBookRows(profile.id),
   ]);
   if (books === null) return null;
 
@@ -202,7 +202,7 @@ export const RoomScreen = async ({
       : null;
   const ownerName = toDisplayName(profile);
   const badgeInput = {
-    readingGoal: profile.reading_goal,
+    readingGoal: isOwner ? profile.reading_goal : null,
     firstTasteAnalysisAt: tasteHistory.at(-1)?.created_at ?? null,
     activity: badgeActivity,
   };
@@ -280,7 +280,7 @@ export const RoomScreen = async ({
             }
           : null,
         goal:
-          profile.reading_goal?.year === year
+          isOwner && profile.reading_goal?.year === year
             ? profile.reading_goal.target
             : null,
       },

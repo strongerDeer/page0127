@@ -1,6 +1,6 @@
 import { createAdminClient } from '@/shared/config/supabase/admin';
 
-import { roomSnapshotUrls } from '../model/roomSnapshot';
+import { isRoomSnapshotKey, roomSnapshotUrls } from '../model/roomSnapshot';
 
 import type { RoomSnapshotUrls } from '../model/roomSnapshot';
 
@@ -22,11 +22,11 @@ export const getRoomSnapshot = async (ownerId: string): Promise<RoomSnapshot> =>
       .select('snapshot_key, snapshot_at')
       .eq('user_id', ownerId)
       .maybeSingle();
-    if (error || !data) return EMPTY;
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    // Earlier room photos could contain the owner's goal board and badges.
+    if (error || !data || !isRoomSnapshotKey(data.snapshot_key)) return EMPTY;
     return {
-      key: typeof data.snapshot_key === 'string' ? data.snapshot_key : null,
-      urls: supabaseUrl ? roomSnapshotUrls(supabaseUrl, ownerId, data.snapshot_at) : null,
+      key: data.snapshot_key,
+      urls: roomSnapshotUrls(ownerId, data.snapshot_at),
     };
   } catch {
     return EMPTY;

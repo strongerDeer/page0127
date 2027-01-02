@@ -62,7 +62,6 @@ export const GET = async (_request: Request, { params }: Context) => {
       review={book.one_line_review?.trim() || null}
     />,
     STORY_SIZE,
-    // 체험 본인 세션으로 그린 그림은 CDN 에 올리지 않는다
-    demoClient ? PRIVATE_IMAGE_CACHE_CONTROL : undefined
+    PRIVATE_IMAGE_CACHE_CONTROL
   );
 };

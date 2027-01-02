@@ -35,7 +35,8 @@ describe('방 사진 열쇠', () => {
   });
 
   it('서버는 짧은 열쇠 모양만 받는다', () => {
-    expect(isRoomSnapshotKey('v1-abc123')).toBe(true);
+    expect(isRoomSnapshotKey('v4-abc123')).toBe(false);
+    expect(isRoomSnapshotKey('v5-abc123')).toBe(true);
     expect(isRoomSnapshotKey('')).toBe(false);
     expect(isRoomSnapshotKey('v1-'.padEnd(80, 'a'))).toBe(false);
     expect(isRoomSnapshotKey('../etc')).toBe(false);
@@ -54,18 +55,18 @@ describe('방 사진 자르기', () => {
 
 describe('방 사진 주소', () => {
   it('주인 폴더 아래 두 장, 저장 시각으로 캐시를 깬다', () => {
-    expect(roomSnapshotPath('u1', 'thumb')).toBe('u1/thumb.webp');
-    expect(roomSnapshotPath('u1', 'wide')).toBe('u1/wide.webp');
+    expect(roomSnapshotPath('u1', 'thumb')).toBe('u1/progress-safe/thumb.webp');
+    expect(roomSnapshotPath('u1', 'wide')).toBe('u1/progress-safe/wide.webp');
     expect(
-      roomSnapshotUrls('https://x.supabase.co', 'u1', '2026-12-24T03:00:00.000Z')
+      roomSnapshotUrls('u1', '2026-12-24T03:00:00.000Z')
     ).toEqual({
-      thumb: 'https://x.supabase.co/storage/v1/object/public/room-snapshots/u1/thumb.webp?v=1798081200000',
-      wide: 'https://x.supabase.co/storage/v1/object/public/room-snapshots/u1/wide.webp?v=1798081200000',
+      thumb: '/api/room-snapshot/u1/thumb?v=1798081200000',
+      wide: '/api/room-snapshot/u1/wide?v=1798081200000',
     });
   });
 
   it('저장한 적 없으면 주소도 없다', () => {
-    expect(roomSnapshotUrls('https://x.supabase.co', 'u1', null)).toBeNull();
+    expect(roomSnapshotUrls('u1', null)).toBeNull();
   });
 });
 
