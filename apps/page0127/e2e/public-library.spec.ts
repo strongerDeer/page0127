@@ -61,7 +61,7 @@ test('방문자는 전체 서재부터 보고, 연도를 고르면 독서 캘린
   ).toBeVisible();
   // 월을 넘겨도 요약이 남는다 (예전엔 넘기면 API 응답 검사 버그로 항상 0권)
   await page.getByRole('button', { name: '이전 달' }).click();
-  await expect(page.getByText(/^\d+월 \d+권 완독/)).toBeVisible();
+  await expect(page.getByText(/^\d+월 \d+[권회] 완독/)).toBeVisible();
 
   await expect(page.getByText('나만 보는 비공개 책')).toHaveCount(0);
 });
@@ -87,7 +87,7 @@ test('모바일의 책장과 통계 탭, 방문자 공개 범위', async ({ page
     page.getByRole('heading', { name: '지금까지 독서 균형' })
   ).toBeVisible();
   await page.getByRole('button', { name: '이전 달' }).click();
-  await expect(page.getByText(/^\d+월 \d+권 완독/)).toBeVisible();
+  await expect(page.getByText(/^\d+월 \d+[권회] 완독/)).toBeVisible();
   await nav.getByRole('link', { name: '책장' }).click();
   await page.getByRole('button', { name: '목록 보기', exact: true }).click();
   await expect(
