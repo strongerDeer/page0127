@@ -80,12 +80,20 @@ const createdAfterDemo = (): string[] => {
   return [...tables];
 };
 
-/** zz_block_demo_writes 를 거는 마이그레이션의 표 목록(array[...] 안의 이름) */
+/** zz_block_demo_writes 를 거는 마이그레이션의 표 목록(배열 순회 또는 직접 선언) */
 const triggeredTables = (): Set<string> => {
   const tables = new Set<string>();
   for (const name of migrations) {
     const sql = read(name);
     if (!sql.includes('zz_block_demo_writes')) continue;
+    // 개별 표에 직접 선언할 때도 쓰기 세 종류와 실제 차단 함수까지 확인한다.
+    for (const match of sql
+      .replace(/--[^\n]*/g, '')
+      .matchAll(
+        /create\s+trigger\s+zz_block_demo_writes\s+before\s+insert\s+or\s+update\s+or\s+delete\s+on\s+public\.([a-z_][a-z0-9_]*)\s+for\s+each\s+statement\s+execute\s+function\s+public\.block_demo_writes\s*\(\s*\)\s*;/gi
+      )) {
+      tables.add(match[1].toLowerCase());
+    }
     for (const block of sql.matchAll(/array\s*\[([^\]]*)\]/gi)) {
       for (const item of block[1].matchAll(/'([a-z_][a-z0-9_]*)'/gi)) {
         tables.add(item[1].toLowerCase());
@@ -106,10 +114,11 @@ describe('체험 계정 DB 차단 트리거', () => {
     expect(missing).toEqual([]);
   });
 
-  it('필사 기록·독서 목표에 트리거가 걸려 있다', () => {
+  it('필사 기록·독서 목표·추천 제외에 트리거가 걸려 있다', () => {
     const triggered = triggeredTables();
     expect(triggered.has('typing_records')).toBe(true);
     expect(triggered.has('reading_goals')).toBe(true);
+    expect(triggered.has('taste_recommendation_exclusions')).toBe(true);
   });
 
   it('ALLOWED 에 없는 표 이름이 남아 있지 않다(지운 표 정리)', () => {

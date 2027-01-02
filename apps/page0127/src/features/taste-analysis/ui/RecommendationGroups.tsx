@@ -54,7 +54,10 @@ const GROUPS: Omit<Group, 'books'>[] = [
 
 type RecommendationGroupsProps = Record<Group['key'], RecommendedBook[]> & {
   exclusions?: RecommendationExclusion[];
-  onExclude?: (id: string, hide: boolean) => Promise<boolean>;
+  onExclude?: (
+    id: string,
+    hide: boolean
+  ) => Promise<{ ok: boolean; message?: string }>;
   actions?: Record<string, React.ReactNode>;
 };
 
@@ -62,7 +65,7 @@ export const RecommendationGroups = (props: RecommendationGroupsProps) => {
   const [selected, select] = useState<Group['key']>();
   const [pending, startTransition] = useTransition();
   const [confirming, confirm] = useState<string>();
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string>();
   const { onExclude, exclusions = [] } = props;
   const group =
     GROUPS.find((g) => g.key === selected) ??
@@ -70,22 +73,27 @@ export const RecommendationGroups = (props: RecommendationGroupsProps) => {
     GROUPS[0];
   const update = (id: string, hide: boolean) => {
     if (!onExclude || pending) return;
-    setFailed(false);
+    setFailure(undefined);
     startTransition(async () => {
       try {
-        if (await onExclude(id, hide)) {
+        const result = await onExclude(id, hide);
+        if (result.message) {
+          setFailure(result.message);
+          return;
+        }
+        if (result.ok) {
           confirm(undefined);
           return;
         }
       } catch {
         // Keep the existing recommendation visible if saving failed.
       }
-      setFailed(true);
+      setFailure('저장하지 못했어요. 다시 시도해 주세요.');
     });
   };
-  const error = failed && (
+  const error = failure && (
     <p role='alert' className='text-sm text-text-body'>
-      저장하지 못했어요. 다시 시도해 주세요.
+      {failure}
     </p>
   );
   return (
@@ -129,7 +137,7 @@ export const RecommendationGroups = (props: RecommendationGroupsProps) => {
                       open={confirming === book.id}
                       onOpenChange={(open) => {
                         if (!pending) {
-                          setFailed(false);
+                          setFailure(undefined);
                           confirm(open ? book.id : undefined);
                         }
                       }}
@@ -163,7 +171,10 @@ export const RecommendationGroups = (props: RecommendationGroupsProps) => {
                           <Button
                             variant='ghost'
                             disabled={pending}
-                            onClick={() => confirm(undefined)}
+                            onClick={() => {
+                              setFailure(undefined);
+                              confirm(undefined);
+                            }}
                           >
                             취소
                           </Button>
