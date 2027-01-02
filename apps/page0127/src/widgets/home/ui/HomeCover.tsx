@@ -4,11 +4,12 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import Link from 'next/link';
 
 import { isPreOptimizedImageSrc } from '@repo/ui';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 
+import { CtaLink } from '@/shared/lib/analytics/CtaLink';
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { toKstDateKey } from '@/shared/lib/date';
 import { MyShelfIcon } from '@/shared/ui/BookMenuIcons';
 
@@ -95,6 +96,7 @@ export const HomeCover = ({
       requestAnimationFrame(() => back.current?.focus({ preventScroll: true }));
       return;
     }
+    trackEvent('cta_click', { location: 'home_sentence' });
     setLoading(true);
     setFailed(false);
     try {
@@ -199,7 +201,12 @@ export const HomeCover = ({
               >
                 <ArrowLeft size={20} />
               </button>
-              <Link prefetch={false} href={roomHref} className={s.visit}>
+              <CtaLink
+                location={member ? 'home_cover_room' : 'home_cover_official'}
+                prefetch={false}
+                href={roomHref}
+                className={s.visit}
+              >
                 <span className={s.view}>
                   <span />
                 </span>
@@ -207,7 +214,7 @@ export const HomeCover = ({
                   {member ? '내 서재 둘러보기' : '공식 서재 둘러보기'}
                   <ArrowRight size={18} />
                 </strong>
-              </Link>
+              </CtaLink>
             </div>
             <div className={s.verso} aria-hidden>
               <span>page0127.</span>
@@ -248,7 +255,10 @@ export const HomeCover = ({
                 type='button'
                 aria-label='책 펼치기'
                 ref={opener}
-                onClick={() => toggle(true)}
+                onClick={() => {
+                  trackEvent('cta_click', { location: 'home_cover_open' });
+                  toggle(true);
+                }}
               >
                 {!theme && <span className={s.window} />}
                 <span className={s.corner}>
@@ -258,7 +268,12 @@ export const HomeCover = ({
               {belts.length ? (
                 <BeltCarousel belts={belts} start={start} />
               ) : (
-                <Link href='/about' className={s.band} prefetch={false}>
+                <CtaLink
+                  location='home_about'
+                  href='/about'
+                  className={s.band}
+                  prefetch={false}
+                >
                   <small>page0127.</small>
                   <strong>
                     한 권의 책에서 시작하는
@@ -268,7 +283,7 @@ export const HomeCover = ({
                   <span>
                     서비스 소개 <ArrowRight size={14} />
                   </span>
-                </Link>
+                </CtaLink>
               )}
             </div>
             <button
@@ -305,7 +320,9 @@ export const HomeCover = ({
               <span>프로필을 잠시 불러오지 못했어요.</span>
             </button>
           ) : (
-            <Link
+            <CtaLink
+              observeHome
+              location={member ? 'home_cover_library' : 'home_cover_join'}
               prefetch={false}
               href={member ? '/' + member.username : signupPath}
             >
@@ -316,15 +333,20 @@ export const HomeCover = ({
               <span>
                 {member ? '읽는 책과 문장 기록하기' : '읽은 책과 문장을 한곳에'}
               </span>
-            </Link>
+            </CtaLink>
           )}
-          <Link prefetch={false} href='/taste-test'>
+          <CtaLink
+            observeHome
+            location='home_cover_taste'
+            prefetch={false}
+            href='/taste-test?from=home_cover_taste'
+          >
             <strong>
               <Sparkles size={19} />
               독서 성향 테스트
             </strong>
             <span>1분 만에 내 유형 찾기</span>
-          </Link>
+          </CtaLink>
         </div>
       </div>
     </section>

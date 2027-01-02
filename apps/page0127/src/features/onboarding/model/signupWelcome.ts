@@ -12,9 +12,10 @@
 import { toSafeRedirect } from '@/shared/lib/auth/safeRedirect';
 
 export const SIGNUP_WELCOME_PARAM = 'welcome';
+export const SIGNUP_RECEIPT = 'p27_signup_arrival';
 
-/** 주소에 그대로 실리는 값이라 짧은 소문자만 받는다. 그 밖은 'other' 로 뭉갠다 */
-const PROVIDER_PATTERN = /^[a-z]{1,20}$/;
+/** 주소에 그대로 실리는 값이라 지원하는 로그인 방식만 받는다. 그 밖은 'other' 로 뭉갠다 */
+const PROVIDER_PATTERN = /^(google|kakao)$/;
 
 const toMethod = (provider: string | null | undefined): string =>
   provider && PROVIDER_PATTERN.test(provider) ? provider : 'other';

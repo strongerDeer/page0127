@@ -26,12 +26,15 @@ const runGaInit = (opts: {
   standalone?: boolean;
   /** document.cookie — 로그인 쿠키(sb-…-auth-token)가 있으면 회원 */
   cookie?: string;
+  referrer?: string;
+  manual?: boolean;
   session?: {
     getItem: (k: string) => string | null;
     setItem: (k: string, v: string) => void;
   };
 }) => {
   vi.stubEnv('NEXT_PUBLIC_GA_ID', GA_ID);
+  vi.stubEnv('NEXT_PUBLIC_GA_MANUAL_NAVIGATION', String(!!opts.manual));
   const fragment = GoogleAnalytics() as ReactElement<{
     children: string;
   }>;
@@ -40,6 +43,7 @@ const runGaInit = (opts: {
 
   // 브라우저처럼 window 가 곧 전역 객체여야 dataLayer 같은 전역 참조가 풀린다
   const replaced: { state: unknown; url: string }[] = [];
+  const events = new EventTarget();
   const window: Record<string, unknown> = {
     navigator: { userAgent: opts.userAgent, webdriver: opts.webdriver },
     localStorage: opts.storage,
@@ -48,10 +52,11 @@ const runGaInit = (opts: {
     matchMedia: () => ({ matches: opts.standalone === true }),
     sessionStorage: opts.session ?? { getItem: () => null, setItem: () => {} },
     Event,
-    dispatchEvent: vi.fn(),
-    addEventListener: () => {},
+    dispatchEvent: events.dispatchEvent.bind(events),
+    addEventListener: events.addEventListener.bind(events),
     document: {
       cookie: opts.cookie ?? '',
+      referrer: opts.referrer ?? '',
       createElement: () => ({}),
       head: { appendChild: vi.fn() },
     },
@@ -71,11 +76,17 @@ const runGaInit = (opts: {
 const isDisabled = (opts: Parameters<typeof runGaInit>[0]) =>
   runGaInit(opts)[`ga-disable-${GA_ID}`] === true;
 
-/** gtag('config', ID, 옵션) 으로 넘긴 옵션 — dataLayer 에 arguments 로 쌓인다 */
+/** 최초 config보다 앞서 전역으로 지정한 문서 정보 */
 const configOptions = (opts: Parameters<typeof runGaInit>[0]) => {
   const dataLayer = runGaInit(opts).dataLayer as ArrayLike<unknown>[];
-  const config = dataLayer.find((args) => args[0] === 'config');
-  return config?.[2] as { page_location?: string } | undefined;
+  const index = dataLayer.findIndex((args) => args[0] === 'config');
+  return dataLayer
+    .slice(0, index)
+    .find((args) => args[0] === 'set' && typeof args[1] === 'object')?.[1] as {
+    page_location: string;
+    page_referrer: string;
+    page_title: string;
+  };
 };
 
 const SHARE_URL = 'https://page0127.com/stronger_deer?from=share';
@@ -132,7 +143,7 @@ describe('공유 링크 출처', () => {
       href: SHARE_URL,
     })?.page_location;
     const url = new URL(loc ?? '');
-    expect(url.pathname).toBe('/stronger_deer');
+    expect(url.pathname).toBe('/profile');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       utm_source: 'share',
       utm_medium: 'social',
@@ -140,7 +151,7 @@ describe('공유 링크 출처', () => {
     });
   });
 
-  it('책 경로는 share_book, 원래 쿼리는 남긴다', () => {
+  it('책 경로는 share_book, 원문 주소는 제외한다', () => {
     const loc = configOptions({
       userAgent: DESKTOP_CHROME,
       storage: storageWith(null),
@@ -148,7 +159,8 @@ describe('공유 링크 출처', () => {
     })?.page_location;
     const url = new URL(loc ?? '');
     expect(url.searchParams.get('utm_campaign')).toBe('share_book');
-    expect(url.searchParams.get('tab')).toBe('review');
+    expect(url.pathname).toBe('/profile/record');
+    expect(url.searchParams.has('tab')).toBe(false);
     expect(url.searchParams.has('from')).toBe(false);
   });
 
@@ -191,14 +203,16 @@ describe('공유 링크 출처', () => {
     expect(new URL(loc ?? '').searchParams.get('utm_source')).toBe('kakaotalk');
   });
 
-  it('예전 utm 링크를 앱 밖 브라우저로 열면 주소를 그대로 둔다', () => {
+  it('예전 utm 링크도 공유 출처만 남긴다', () => {
     expect(
       configOptions({
         userAgent: DESKTOP_CHROME,
         storage: storageWith(null),
         href: LEGACY_SHARE_URL,
       })?.page_location
-    ).toBeUndefined();
+    ).toBe(
+      'https://page0127.com/profile?utm_source=share&utm_medium=social&utm_campaign=share_library'
+    );
   });
 
   it('공유 링크가 아니면 인앱이어도 건드리지 않는다', () => {
@@ -208,7 +222,7 @@ describe('공유 링크 출처', () => {
         storage: storageWith(null),
         href: 'https://page0127.com/?utm_source=instagram_bio',
       })?.page_location
-    ).toBeUndefined();
+    ).toBe('https://page0127.com/?utm_source=instagram_bio');
   });
 });
 
@@ -365,5 +379,62 @@ it('운영 문서에서는 GA 스크립트를 한 번 불러온다', () => {
     expect.objectContaining({
       src: 'https://www.googletagmanager.com/gtag/js?id=G-TEST',
     })
+  );
+});
+
+describe('GA4 문서 정보와 화면 이동', () => {
+  it.each([
+    ['/books/all?q=private#private', '/books/all'],
+    ['/taste-test/private?a=private&claim=private', '/taste-test/result'],
+    ['/private/private?from=share&welcome=private', '/profile/record'],
+    ['/login?redirect=%2Fprivate&token=private', '/login'],
+    ['/blog/brahms?utm_campaign=private', '/blog/brahms'],
+    ['/books/add?title=private&isbn=private', '/books/add'],
+  ])('원문 값 없이 %s 분류', (input, expected) => {
+    const context = configOptions({
+      userAgent: DESKTOP_CHROME,
+      storage: null,
+      href: 'https://page0127.com' + input,
+      referrer: 'https://page0127.com/private/room?q=private',
+    });
+    expect(new URL(context.page_location).pathname).toBe(expected);
+    expect(context.page_referrer).toBe('https://page0127.com/profile/room');
+    expect(JSON.stringify(context)).not.toContain('private');
+  });
+
+  it.each([true, false])(
+    '수동 이동 %s · 첫 config 한 번, 같은 경로는 다시 세지 않는다',
+    (manual) => {
+      const win = runGaInit({
+        userAgent: DESKTOP_CHROME,
+        storage: null,
+        manual,
+        referrer: 'https://example.com/private?q=private',
+      }) as unknown as Window & { dataLayer: unknown[][] };
+      const move = (path: string) => {
+        win.location.href = 'https://page0127.com' + path;
+        win.dispatchEvent(new Event('page0127:route'));
+      };
+      move('/?welcome=google');
+      move('/');
+      move('/private?section=shelf');
+      move('/private?section=stats');
+      move('/blog/brahms');
+      const calls = win.dataLayer;
+      expect(calls.filter(([cmd]) => cmd === 'config')).toHaveLength(1);
+      expect(calls.filter(([, name]) => name === 'page_view')).toHaveLength(
+        manual ? 2 : 0
+      );
+      expect(
+        calls
+          .filter(([cmd, ctx]) => cmd === 'set' && typeof ctx === 'object')
+          .map(([, ctx]) => (ctx as { page_referrer: string }).page_referrer)
+      ).toEqual([
+        'https://example.com/',
+        'https://page0127.com/',
+        'https://page0127.com/profile',
+      ]);
+      expect(JSON.stringify(calls)).not.toContain('private');
+    }
   );
 });

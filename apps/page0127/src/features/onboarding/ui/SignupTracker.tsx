@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { usePathname, useSearchParams } from 'next/navigation';
 
@@ -8,46 +8,52 @@ import {
   canMeasureMember,
   endOnboardingObservation,
 } from '@/shared/lib/analytics/memberMeasurement';
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
+
 import {
-  type CtaLocation,
-  trackEvent,
-} from '@/shared/lib/analytics/trackEvent';
+  readSignupMethod,
+  SIGNUP_RECEIPT,
+  SIGNUP_WELCOME_PARAM,
+} from '../model/signupWelcome';
 
-import { readSignupMethod, SIGNUP_WELCOME_PARAM } from '../model/signupWelcome';
+// 루트에 한 번만 설치한다. 이전 렌더의 searchParams 대신 현재 주소에서
+// 동기적으로 표시를 소비해야 StrictMode와 비동기 회원 판정 중에도 중복되지 않는다.
+export function reportSignupArrival() {
+  const url = new URL(window.location.href);
+  const method = readSignupMethod(url.searchParams.get(SIGNUP_WELCOME_PARAM));
+  if (!method) return;
+  const location =
+    url.pathname === '/books/add' &&
+    url.searchParams.get('from') === 'reading-stats'
+      ? 'blog_reading_stats_record'
+      : url.pathname.startsWith('/typing/') && url.searchParams.has('resume')
+        ? 'typing_result_login'
+        : url.pathname.startsWith('/taste-test/') &&
+            url.searchParams.get('claim') === '1'
+          ? 'taste_test_join'
+          : undefined;
+  url.searchParams.delete(SIGNUP_WELCOME_PARAM);
+  window.history.replaceState(null, '', url.href);
+  const receipt = SIGNUP_RECEIPT + '=' + method;
+  try {
+    if (!document.cookie.split(';').some((part) => part.trim() === receipt))
+      return;
+    document.cookie = SIGNUP_RECEIPT + '=; Path=/; Max-Age=0; SameSite=Lax';
+  } catch {
+    return;
+  }
+  endOnboardingObservation();
+  void canMeasureMember().then((allowed) => {
+    if (allowed)
+      trackEvent('sign_up', { method, ...(location ? { location } : {}) });
+  });
+}
 
-/**
- * 온보딩 완료 직후 서재에 도착하면 GA4 `sign_up` 을 한 번 보낸다.
- *
- * 화면에 아무것도 그리지 않는다(effect 전용).
- * 보낸 뒤 주소에서 표시를 지운다 — 새로고침·뒤로가기로 다시 세지 않게.
- * router.replace 대신 history.replaceState 를 쓰는 이유: 서버 컴포넌트를
- * 다시 불러오지 않고 주소만 고친다(Next 가 useSearchParams 와 동기화한다).
- */
-export const SignupTracker = ({ location }: { location?: CtaLocation }) => {
+export const SignupTracker = () => {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const method = readSignupMethod(searchParams.get(SIGNUP_WELCOME_PARAM));
-  const sent = useRef(false);
-
+  const params = useSearchParams();
   useEffect(() => {
-    if (method === null || sent.current) return;
-    sent.current = true;
-
-    endOnboardingObservation();
-    void canMeasureMember().then((allowed) => {
-      if (allowed)
-        trackEvent('sign_up', { method, ...(location ? { location } : {}) });
-    });
-
-    const params = new URLSearchParams(window.location.search);
-    params.delete(SIGNUP_WELCOME_PARAM);
-    const query = params.toString();
-    window.history.replaceState(
-      null,
-      '',
-      `${pathname}${query ? `?${query}` : ''}${window.location.hash}`
-    );
-  }, [location, method, pathname]);
-
+    if (params.has(SIGNUP_WELCOME_PARAM)) reportSignupArrival();
+  }, [pathname, params]);
   return null;
 };

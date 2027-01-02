@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation';
 
 import { Plus } from 'lucide-react';
 
+import { trackEvent } from '@/shared/lib/analytics/trackEvent';
 import { cn } from '@/shared/lib/utils';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
 
@@ -54,6 +55,17 @@ export const GnbNav = ({
             );
           const active = activeNavigation(pathname, href);
           const add = mobile && Icon === Plus;
+          const destination = add
+            ? 'add'
+            : href === discoverPath
+              ? 'discover'
+              : href === '/blog'
+                ? 'blog'
+                : href === '/books/all'
+                  ? 'catalog'
+                  : label === PUBLIC_SHELF_LABEL
+                    ? 'official'
+                    : 'library';
           const dot =
             href === '/blog' && stories
               ? '새 글'
@@ -65,9 +77,13 @@ export const GnbNav = ({
               key={href}
               href={href}
               aria-current={active ? 'page' : undefined}
-              {...(add && isLoggedIn
-                ? { onClick: requestNewBookEntry, ...coachTarget('add-book') }
-                : {})}
+              onClick={() => {
+                if (add && isLoggedIn) requestNewBookEntry();
+                trackEvent('cta_click', {
+                  location: `${mobile ? 'mobile' : 'desktop'}_${destination}`,
+                });
+              }}
+              {...(add && isLoggedIn ? coachTarget('add-book') : {})}
               className={cn(
                 'relative flex cursor-pointer items-center justify-center whitespace-nowrap transition-colors hover:text-primary',
                 !mobile &&

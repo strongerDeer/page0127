@@ -27,9 +27,9 @@ import type { ShareLocation } from '@/shared/lib/analytics/trackEvent';
 import type { ComponentProps, ReactNode } from 'react';
 
 type ShareSheetButtonProps = {
-  /** 공유할 페이지 경로. 링크 공유와 share_click 집계에 쓴다. */
+  /** 공유할 페이지 경로. 링크 공유에만 쓴다. */
   path?: string;
-  /** 이미지 다운로드만 제공한다. path 는 집계에 사용한다. */
+  /** 이미지 다운로드만 제공한다. 공유 주소는 집계하지 않는다. */
   downloadOnly?: boolean;
   /** 어느 공유 버튼인지 — GA share_click 의 location(어드민이 기능별로 나눠 센다) */
   location: ShareLocation;
@@ -148,7 +148,6 @@ export const ShareSheetButton = ({
   prefetchOnIdle = false,
 }: ShareSheetButtonProps) => {
   const linkPath = downloadOnly ? undefined : path;
-  const trackPath = path ?? imagePath;
   const TriggerIcon = downloadOnly ? Download : Share2;
   const [open, setOpen] = useState(false);
   const [image, setImage] = useState<ImageState>({ status: 'loading' });
@@ -217,7 +216,6 @@ export const ShareSheetButton = ({
       }
       trackEvent('share_click', {
         method: 'image_download',
-        path: trackPath,
         location,
       });
       toast.success('이미지를 저장했어요.');

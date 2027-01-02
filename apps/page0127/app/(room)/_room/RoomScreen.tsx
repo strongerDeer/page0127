@@ -5,7 +5,6 @@
  * 정하고(로그인·주소 규칙), 데이터 모으기와 비공개 가리기는 전부 여기서 한다.
  * viewer=null 이 비로그인 방문자 — 공개 책·공개 쪽지만, 쓰기 버튼은 없다.
  */
-import { Suspense } from 'react';
 
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -55,7 +54,6 @@ import { roomReadingData } from '@/features/growing-library/model/roomReadingDat
 import { toRoomShelfBooks } from '@/features/growing-library/model/roomSeriesOrder';
 import { PersonalGrowingLibrary } from '@/features/growing-library/ui/PersonalGrowingLibrary';
 import { RoomBooksError } from '@/features/growing-library/ui/RoomBooksError';
-import { SignupTracker } from '@/features/onboarding';
 import { PendingShelfClaimer } from '@/features/shelf-preview/ui/PendingShelfClaimer';
 
 import { getLibraryBooks } from '@/widgets/public-library/api/getLibraryBooks';
@@ -304,9 +302,6 @@ export const RoomScreen = async ({
 
   return (
     <main className='bg-background'>
-      <Suspense fallback={null}>
-        <SignupTracker />
-      </Suspense>
       {isOwner && canWrite && <PendingShelfClaimer />}
       {isOwner ? (
         <PersonalGrowingLibrary

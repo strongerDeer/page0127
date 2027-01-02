@@ -1,6 +1,9 @@
 import type { GaRow } from './ga4Reports';
 import type { DateRange } from '@/shared/lib/admin/dateRange';
-import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
+import type {
+  CtaLocation,
+  RENEWAL_LOCATIONS,
+} from '@/shared/lib/analytics/trackEvent';
 
 /**
  * 가입 유도 개편(2026-10-08~12) 효과 측정 — GA 이벤트를 깔때기 순서로 센다.
@@ -12,7 +15,7 @@ import type { CtaLocation } from '@/shared/lib/analytics/trackEvent';
  * "개편 뒤 2주 vs 앞 2주"를 기간 선택 하나로 본다.
  */
 export const FUNNEL_EVENTS = [
-  { name: 'shelf_preview_view', label: '맛보기 히어로 봄' },
+  { name: 'shelf_preview_view', label: '이전 홈 · 맛보기 히어로 봄' },
   { name: 'shelf_preview_pick', label: '맛보기에서 책 고름' },
   { name: 'shelf_preview_save', label: '맛보기 책장 저장' },
   { name: 'shelf_preview_goal', label: '맛보기 목표 저장 (0권)' },
@@ -142,6 +145,9 @@ export const parseEvents = (rows?: GaRow[]): EventRow[] => {
 export type CtaLocationRow = { location: string; count: PeriodPair };
 
 const LOGIN_PROMPTS = [
+  ['home_cover_join', '홈 표지 · 내 서재 만들기'],
+  ['home_journal_join', '홈 독서 기록 · 서재 만들기'],
+  ['home_activities_join', '홈 활동 · 서재 만들기'],
   ['library_bottom', '공개 서재 · 내 책장 만들기'],
   ['official_library_sticky', '공식 서재 · 나도 이런 서재 만들기'],
   ['sentence_join', '오늘의 문장 · 가입하고 모으기'],
@@ -150,12 +156,56 @@ const LOGIN_PROMPTS = [
   ['compatibility_guest_login', '독서 궁합 · 비회원 로그인'],
 ] as const satisfies readonly (readonly [CtaLocation, string])[];
 
+export const RENEWAL_CTA_LABELS = {
+  home_cover_join: '홈 표지 · 내 서재 만들기',
+  home_cover_library: '홈 표지 · 내 서재 가기',
+  home_cover_room: '홈 펼침 · 내 방',
+  home_cover_official: '홈 펼침 · 공식 방',
+  home_cover_taste: '홈 표지 · 성향 테스트',
+  home_cover_open: '홈 표지 · 책 펼치기',
+  home_sentence: '홈 표지 · 오늘의 문장',
+  home_about: '홈 표지 · 서비스 소개',
+  home_journal_join: '홈 독서 기록 · 서재 만들기',
+  home_journal_next: '홈 독서 기록 · 다음 행동',
+  home_activities_join: '홈 활동 · 서재 만들기',
+  home_journal_taste: '홈 본문 · 성향 테스트',
+  home_story_list: '홈 · 책 이야기 목록',
+  home_story: '홈 · 책 이야기 글',
+  home_official: '홈 · 공식 서재',
+  home_bingo: '홈 · 독서 빙고',
+  home_wishlist_bingo: '홈 · 내 책으로 빙고',
+  home_calendar: '홈 · 책 달력',
+  home_first_book: '홈 · 첫 책 등록',
+  taste_test_add: '성향 결과 · 회원 책 등록',
+  desktop_discover: '상단 · 둘러보기',
+  desktop_official: '상단 · 공식 서재',
+  desktop_library: '상단 · 내 서재',
+  desktop_add: '상단 · 책 등록',
+  desktop_blog: '상단 · 책 이야기',
+  desktop_catalog: '상단 · 전체 도서',
+  mobile_discover: '하단 · 둘러보기',
+  mobile_official: '하단 · 공식 서재',
+  mobile_library: '하단 · 내 서재',
+  mobile_add: '하단 · 책 등록',
+  mobile_blog: '하단 · 책 이야기',
+  mobile_catalog: '하단 · 전체 도서',
+  own_shelf: '내 서재 · 책장',
+  own_stats: '내 서재 · 독서 통계',
+  own_taste: '내 서재 · 취향 분석',
+  own_notes: '내 서재 · 문장 노트',
+  own_recommendations: '내 서재 · 추천',
+  public_shelf: '공개 서재 · 책장',
+  public_stats: '공개 서재 · 독서 통계',
+  public_recommendations: '공개 서재 · 추천',
+} satisfies Record<(typeof RENEWAL_LOCATIONS)[number], string>;
+
 const OTHER_CTA_LABELS: Readonly<Record<string, string>> = {
+  ...RENEWAL_CTA_LABELS,
   rating_nudge: '별점 남기기',
   cover_belt: '홈 표지 띠지 배너',
-  hero_banner: '홈 히어로 배너',
-  gnb_official_library: '메뉴에서 공식 서재 열기',
-  taste_test_join: '성향 테스트 결과 화면 버튼',
+  hero_banner: '이전 홈 · 히어로 배너',
+  gnb_official_library: '둘러보기 · 공식 서재 열기',
+  taste_test_join: '성향 결과 · 가입 유도 (변경 전 회원 포함)',
   year_cheer_entry: '연말 응원 카드 열기',
   in_app_notice: '외부 브라우저로 열기',
   library_chemi: '공개 서재에서 독서 궁합 열기',

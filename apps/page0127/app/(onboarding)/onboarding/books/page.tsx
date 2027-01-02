@@ -1,5 +1,3 @@
-import { Suspense } from 'react';
-
 import { redirect } from 'next/navigation';
 
 import { PageContainer } from '@repo/ui';
@@ -9,7 +7,6 @@ import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 
 import { getProfile } from '@/entities/profile/api/getProfile';
 
-import { SignupTracker } from '@/features/onboarding';
 import { getShelfPicks } from '@/features/shelf-preview/api/getShelfPicks';
 import { FirstBooksPicker } from '@/features/shelf-preview/ui/FirstBooksPicker';
 
@@ -44,9 +41,6 @@ const FirstBooksPage = async () => {
 
   return (
     <PageContainer>
-      <Suspense fallback={null}>
-        <SignupTracker />
-      </Suspense>
       <div className='mx-auto max-w-xl py-12'>
         <FirstBooksPicker picks={picks} target={target} />
       </div>

@@ -2,8 +2,11 @@ import { addDays, type DateRange } from '@/shared/lib/admin/dateRange';
 import {
   type AnalyticsEvent,
   type CtaLocation,
+  RENEWAL_LOCATIONS,
   STORY_BOOK_CTA_LOCATION,
 } from '@/shared/lib/analytics/trackEvent';
+
+import { RENEWAL_CTA_LABELS } from './gaEvents';
 
 import type { GaRow } from './ga4Reports';
 
@@ -18,14 +21,14 @@ type CatalogEvent = {
   name: AnalyticsEvent;
   label: string;
   /**
-   * 한 이벤트를 GA 파라미터 `location` 으로 쪼개 여러 줄로 보일 때만 쓴다(지금은 cta_click 만).
+   * 한 이벤트를 GA 파라미터 `location` 으로 쪼개 여러 줄로 보일 때만 쓴다(버튼별 노출·클릭).
    * 목록이면 그 location 만 세고, 'rest' 면 같은 이름의 다른 줄이 안 가져간 나머지(location 없음 포함)를 센다.
    */
   locations?: readonly CtaLocation[] | 'rest';
 };
 
 /**
- * cta_click 은 버튼·배너 13곳을 한 이름으로 보내서(location 으로 구분) 한 줄로 두면
+ * cta_click 은 버튼·배너 여러 곳을 한 이름으로 보내서(location 으로 구분) 한 줄로 두면
  * 띠지 배너 클릭도 '가입' 칸에 섞여 보인다(HJ 2026-11-29). 그래서 가입·로그인으로 가는 곳만
  * '가입' 묶음에 두고 나머지는 '배너·버튼' 묶음으로 나눈다. 새 location 을 심으면 여기 한 곳에 더하고,
  * 안 더해도 '그 밖의 버튼' 줄에 잡혀서 합계는 빠지지 않는다.
@@ -128,7 +131,7 @@ export const EVENT_GROUPS: {
     events: [
       {
         name: 'cta_click',
-        label: '비로그인 메뉴 서재',
+        label: '둘러보기 안의 공식 서재 링크',
         locations: ['gnb_official_library'],
       },
       {
@@ -155,9 +158,15 @@ export const EVENT_GROUPS: {
       },
       { name: 'taste_test_start', label: '테스트 시작' },
       { name: 'taste_test_complete', label: '결과 받음' },
+      { name: 'taste_test_save', label: '내 기록 저장 성공' },
       {
         name: 'cta_click',
-        label: '결과 → 내 책장 만들기',
+        label: RENEWAL_CTA_LABELS.taste_test_add,
+        locations: ['taste_test_add'],
+      },
+      {
+        name: 'cta_click',
+        label: '결과 → 가입 유도 (변경 전 회원 포함)',
         locations: ['taste_test_join'],
       },
     ],
@@ -177,12 +186,53 @@ export const EVENT_GROUPS: {
     ],
   },
   {
-    key: 'home',
-    label: '홈 책·독서 궁합',
+    key: 'renewal',
+    label: '홈·메뉴·서재 이동',
     events: [
+      ...(
+        [
+          'home_cover_join',
+          'home_cover_library',
+          'home_cover_taste',
+          'home_journal_join',
+          'home_journal_next',
+          'home_journal_taste',
+          'home_bingo',
+          'home_activities_join',
+        ] as const
+      ).map((key) => ({
+        name: 'home_cta_view' as const,
+        label: RENEWAL_CTA_LABELS[key] + ' 노출 (50% 이상)',
+        locations: [key],
+      })),
+      ...RENEWAL_LOCATIONS.filter((key) => key !== 'taste_test_add').map(
+        (key) => ({
+          name: 'cta_click' as const,
+          label: RENEWAL_CTA_LABELS[key],
+          locations: [key],
+        })
+      ),
+    ],
+  },
+  {
+    key: 'home-history',
+    label: '이전 홈 · 과거 기록',
+    events: [
+      { name: 'shelf_preview_view', label: '맛보기 히어로 노출' },
+      {
+        name: 'cta_click',
+        label: '이전 히어로 배너',
+        locations: ['hero_banner'],
+      },
       { name: 'home_page_turn', label: '홈 책 넘김' },
       { name: 'home_book_jump', label: '목차·건너뛰기' },
       { name: 'home_sound_toggle', label: '넘김 소리' },
+    ],
+  },
+  {
+    key: 'home',
+    label: '독서 궁합',
+    events: [
       { name: 'chemistry_run', label: '독서 궁합 분석' },
       { name: 'chemistry_notify', label: '독서 궁합 알리기' },
     ],
@@ -223,7 +273,7 @@ export const EVENT_GROUPS: {
       {
         name: 'cta_click',
         label: '홈 띠지 배너',
-        locations: ['cover_belt', 'hero_banner'],
+        locations: ['cover_belt'],
       },
       {
         name: 'cta_click',
@@ -271,7 +321,26 @@ export const EVENT_GROUPS: {
       { name: 'records_export', label: '기록 내려받기' },
       { name: 'quote_save', label: '문장 저장' },
       { name: 'review_save', label: '한 줄 독후감' },
-      { name: 'book_search', label: '도서 검색' },
+      { name: 'book_search', label: '등록·편집 검색 완료 (0건 포함)' },
+      { name: 'book_search_empty', label: '등록·편집 검색 중 0건' },
+      {
+        name: 'book_search_failed',
+        label: '등록·편집 검색 오류 (부분 실패 포함)',
+      },
+      { name: 'book_search_select', label: '등록·편집 검색 결과 선택' },
+      { name: 'catalog_search', label: '전체 도서 · 결과 있음 (자체·서점별)' },
+      {
+        name: 'catalog_search_empty',
+        label: '전체 도서 · 결과 0건 (자체·서점별)',
+      },
+      {
+        name: 'catalog_search_failed',
+        label: '전체 도서 · 조회 오류 (자체·서점별)',
+      },
+      {
+        name: 'catalog_search_select',
+        label: '전체 도서 · 정보 열기 또는 서점 책 선택',
+      },
     ],
   },
   {
@@ -351,7 +420,7 @@ const eventFilter = {
 /** 이벤트 × 날짜별 횟수 */
 export const toDailyEventsRequest = ({ from, to }: DateRange) => ({
   dateRanges: [{ startDate: from, endDate: to }],
-  // location: cta_click 을 줄별로 나누려고. 다른 이벤트는 '(not set)' 으로 온다
+  // location으로 버튼 노출과 클릭을 각각 분리한다.
   dimensions: [
     { name: 'eventName' },
     { name: 'date' },
@@ -476,7 +545,11 @@ export const parseRealtimeEvents = (rows: GaRow[] = []): RealtimeEventRow[] => {
   const labels = new Map<string, string>(
     CATALOG_EVENTS.map((e) => [
       e.name,
-      e.locations === undefined ? e.label : SPLIT_EVENT_LABEL,
+      e.locations === undefined
+        ? e.label
+        : e.name === 'home_cta_view'
+          ? '홈 주요 버튼 노출 (합계)'
+          : SPLIT_EVENT_LABEL,
     ])
   );
   return rows

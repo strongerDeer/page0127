@@ -297,7 +297,7 @@ export const ResultActions = ({
             href='/books/add'
             onClick={() =>
               trackEvent('cta_click', {
-                location: 'taste_test_join',
+                location: 'taste_test_add',
                 label: '읽은 책 기록하기',
                 type: slug,
               })

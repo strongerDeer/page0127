@@ -47,10 +47,10 @@ export const ClaimTasteTestResult = ({ slug }: { slug: string }) => {
   const [saving, setSaving] = useState(false);
 
   const clearClaim = useCallback(() => {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(window.location.search);
     next.delete(CLAIM_PARAM);
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
-  }, [params, pathname, router]);
+  }, [pathname, router]);
 
   const save = useCallback(async () => {
     if (!answerParam) return;

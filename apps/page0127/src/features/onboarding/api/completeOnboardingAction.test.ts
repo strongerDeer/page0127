@@ -22,13 +22,18 @@ const mocks = vi.hoisted(() => {
     rpc: vi.fn(),
     getCookie: vi.fn(),
     deleteCookie: vi.fn(),
+    setCookie: vi.fn(),
   };
 });
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/server', () => ({ after: mocks.after }));
 vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: mocks.getCookie, delete: mocks.deleteCookie }),
+  cookies: async () => ({
+    get: mocks.getCookie,
+    delete: mocks.deleteCookie,
+    set: mocks.setCookie,
+  }),
 }));
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
@@ -87,6 +92,11 @@ it('온보딩을 저장한 경우에만 해당 페이지의 가입 완료를 한
   await expect(complete()).rejects.toThrow(
     'redirect to /sentence?welcome=kakao'
   );
+  expect(mocks.setCookie).toHaveBeenCalledExactlyOnceWith(
+    'p27_signup_arrival',
+    'kakao',
+    expect.objectContaining({ maxAge: 180, path: '/' })
+  );
   expect(mocks.chain.is).toHaveBeenCalledWith('onboarded_at', null);
   expect(mocks.getCookie).toHaveBeenCalledWith(AUTH_ENTRY_COOKIE);
   expect(mocks.deleteCookie).toHaveBeenCalledWith(AUTH_ENTRY_COOKIE);
@@ -102,6 +112,7 @@ it('다른 요청이 이미 온보딩을 마친 경우 새 가입 완료를 기�
   mocks.chain.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
   await expect(complete()).resolves.toMatchObject({ status: 'error' });
   expect(mocks.after).not.toHaveBeenCalled();
+  expect(mocks.setCookie).not.toHaveBeenCalled();
 });
 
 it('공용 브라우저의 다른 계정 출처를 지우고 그 계정으로 집계하지 않는다', async () => {

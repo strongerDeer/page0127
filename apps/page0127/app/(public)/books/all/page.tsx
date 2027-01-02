@@ -12,6 +12,7 @@ import {
 import { PageContainer, PageHeader } from '@repo/ui';
 
 import { createClient } from '@/shared/config/supabase/server';
+import { TrackOnMount } from '@/shared/lib/analytics/TrackOnMount';
 import { getCurrentUser } from '@/shared/lib/auth/getCurrentUser';
 import { applyTokenSearch } from '@/shared/lib/tokenSearch';
 import { IntentPrefetchLink } from '@/shared/ui/IntentPrefetchLink';
@@ -29,6 +30,7 @@ import { storyPage } from '@/entities/book/model/storyOrder';
 import { BookListItem } from '@/widgets/book/ui/BookListItem';
 import { BookstoreSearchSection } from '@/widgets/book/ui/BookstoreSearchSection';
 import { BookWishlistButton } from '@/widgets/book/ui/BookWishlistButton';
+import { CatalogGrid } from '@/widgets/book/ui/CatalogGrid';
 import { CatalogGridSkeleton } from '@/widgets/book/ui/CatalogGridSkeleton';
 
 import { getBooksAllCanonical } from './canonical';
@@ -73,11 +75,13 @@ export const generateMetadata = async (props: {
 };
 
 async function CatalogResults({
+  searching,
   books,
   storyLinks,
   userId,
   supabase,
 }: {
+  searching: boolean;
   books: GlobalBook[];
   storyLinks: Map<string, string>;
   userId?: string;
@@ -105,7 +109,7 @@ async function CatalogResults({
   }
 
   return (
-    <div className='grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
+    <CatalogGrid searching={searching}>
       {books.map((book, index) => (
         <div className='flex min-w-0 flex-col text-center' key={book.id}>
           <BookListItem
@@ -152,7 +156,7 @@ async function CatalogResults({
           </div>
         </div>
       ))}
-    </div>
+    </CatalogGrid>
   );
 }
 
@@ -231,7 +235,7 @@ export default async function GlobalBooksPage(props: {
     .order('id', { ascending: false })
     .range(Math.max(0, from - featured.length), to);
   // 캐시를 못 읽으면(데이터 캐시·DB 일시 오류) 그 요청만 바로 DB 에 묻는다
-  const loadBooks = async (): Promise<CatalogPage> => {
+  const loadBooks = async (): Promise<CatalogPage & { failed?: boolean }> => {
     if (cacheKey) {
       try {
         return await getCachedCatalogPage(cacheKey, featured.length);
@@ -242,8 +246,12 @@ export default async function GlobalBooksPage(props: {
         );
       }
     }
-    const { data, count } = await booksQuery;
-    return { books: (data as GlobalBook[] | null) ?? [], count };
+    const { data, count, error } = await booksQuery;
+    return {
+      books: (data as GlobalBook[] | null) ?? [],
+      count,
+      failed: Boolean(error),
+    };
   };
 
   const booksRes = await loadBooks();
@@ -255,6 +263,19 @@ export default async function GlobalBooksPage(props: {
 
   return (
     <PageContainer>
+      {q && page === 1 && (
+        <TrackOnMount
+          key={q}
+          event={
+            booksRes.failed
+              ? 'catalog_search_failed'
+              : books.length
+                ? 'catalog_search'
+                : 'catalog_search_empty'
+          }
+          params={{ location: 'catalog' }}
+        />
+      )}
       <div className='mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
         <PageHeader
           className='min-w-0 flex-1 [overflow-wrap:anywhere]'
@@ -318,6 +339,7 @@ export default async function GlobalBooksPage(props: {
           fallback={<CatalogGridSkeleton count={books.length} />}
         >
           <CatalogResults
+            searching={Boolean(q)}
             storyLinks={storyLinks}
             books={books}
             userId={user?.id}

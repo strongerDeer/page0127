@@ -1,7 +1,4 @@
-import { Suspense } from 'react';
-
 import { DemoBanner } from '@/features/demo-account';
-import { SignupTracker } from '@/features/onboarding/ui/SignupTracker';
 import { PendingShelfEntry } from '@/features/shelf-preview/ui/PendingShelfEntry';
 
 import { Gnb, GnbNav } from '@/widgets/Gnb';
@@ -67,14 +64,7 @@ export const AppShellLayout = ({
         />
         {/* 홈 맛보기에서 고른 책·목표를 로그인 직후 서재에 담는다 (보관분이 없으면 아무 일도 안 한다).
           온보딩을 마친 뒤에만 — 온보딩 중 주소창으로 홈에 와도 미리 담기지 않게 한다 */}
-        {user?.onboarded && (
-          <>
-            <Suspense fallback={null}>
-              <SignupTracker />
-            </Suspense>
-            <PendingShelfEntry />
-          </>
-        )}
+        {user?.onboarded && <PendingShelfEntry />}
         {/* /updates·/blog 같은 소식 페이지를 열면 그 소식을 "봤다"로 남긴다(빨간 점 끄기) */}
         <NewsSeenTracker />
       </div>

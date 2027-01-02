@@ -64,7 +64,6 @@ export const ShareButton = ({
         // 성공한 뒤에만 센다 — 시트를 열었다 닫은 것은 공유가 아니다
         trackEvent('share_click', {
           method: 'native',
-          path: sharePath,
           location,
         });
         return;
@@ -81,7 +80,7 @@ export const ShareButton = ({
 
     try {
       await navigator.clipboard.writeText(url);
-      trackEvent('share_click', { method: 'copy', path: sharePath, location });
+      trackEvent('share_click', { method: 'copy', location });
       toast.success('주소를 복사했어요.');
     } catch {
       toast.error('주소를 복사하지 못했어요.');
